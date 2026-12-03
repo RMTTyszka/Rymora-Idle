@@ -1,3 +1,4 @@
+using System.Linq;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.World;
@@ -21,5 +22,18 @@ internal static class BootstrapCoreFactory
             new[] { party },
             content.Config,
             content.Creatures.CreateCreature);
+    }
+
+    public static GameApplication CreateHeroDashboardGame(WorldState world, TilePosition startPosition, GameContent content)
+    {
+        string[] names = ["Ayla", "Bram", "Nara"];
+        var parties = names.Select((name, index) =>
+        {
+            var party = new GameParty($"party-{index + 1}", startPosition);
+            party.AddMember(content.Creatures.CreateCreature(StartingHeroName, name));
+            return party;
+        });
+
+        return new GameApplication(world, parties, content.Config, content.Creatures.CreateCreature);
     }
 }

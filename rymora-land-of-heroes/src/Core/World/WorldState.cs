@@ -1,6 +1,7 @@
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.World;
 
@@ -19,25 +20,62 @@ public sealed class WorldState
     private readonly Dictionary<TilePosition, WorldTile> _tiles;
     private readonly IRandomSource _randomSource;
 
-    public WorldState(IEnumerable<WorldTile> tiles, IRandomSource? randomSource = null)
+    public WorldState(IEnumerable<WorldTile> tiles, IRandomSource? randomSource = null,
+        IReadOnlyDictionary<TilePosition, ZoneData>? zoneOverrides = null)
     {
         _tiles = new Dictionary<TilePosition, WorldTile>();
         foreach (var tile in tiles)
         {
-            if (!_tiles.TryAdd(tile.Position, tile))
+            var zone = zoneOverrides?.GetValueOrDefault(tile.Position);
+            if (!_tiles.TryAdd(tile.Position, zone is null ? tile : tile with { Zone = zone }))
             {
                 throw new ArgumentException($"Duplicate world tile at {tile.Position}.", nameof(tiles));
             }
         }
 
+        if (zoneOverrides is not null && zoneOverrides.Keys.Any(position => !_tiles.ContainsKey(position)))
+        {
+            throw new ArgumentException("A painted zone refers to a cell outside the map.", nameof(zoneOverrides));
+        }
+
         _randomSource = randomSource ?? new SystemRandomSource();
     }
 
+    public IReadOnlyCollection<WorldTile> Tiles => _tiles.Values;
+
     public TerrainData GetTerrain(TilePosition position) => GetTile(position).Terrain;
+    public bool IsCity(TilePosition position) => _tiles.TryGetValue(position, out var tile) && tile.Terrain.IsCity;
 
     public RegionData GetRegion(TilePosition position) => GetTile(position).Region;
 
     public ZoneData GetZone(TilePosition position) => GetTile(position).Zone;
+
+    public int GetLocationLevel(TilePosition position)
+    {
+        var tile = GetTile(position);
+        var level = tile.Place?.Level ?? tile.Zone.Level;
+        return level > 0 ? level : throw new InvalidOperationException($"Location {position} has an invalid level.");
+    }
+
+    public IReadOnlyList<MaterialItem>? GetGatheringMaterials(TilePosition position, PartyActionType action)
+    {
+        var tile = GetTile(position);
+        return tile.Place?.GetGatheringMaterials(action) ?? (action switch
+        {
+            PartyActionType.Mine => tile.TerrainMiningMaterials,
+            PartyActionType.CutWood => tile.TerrainWoodcuttingMaterials,
+            _ => null
+        });
+    }
+
+    public IReadOnlyList<EncounterTemplate> GetEncounters(TilePosition position, EncounterContext? context = null)
+    {
+        var tile = GetTile(position);
+        return context is { } selected
+            ? GetEncountersForTile(tile, selected)
+            : GetEncountersForTile(tile, EncounterContext.Travel).Concat(GetEncountersForTile(tile, EncounterContext.Exploration))
+                .DistinctBy(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase).ToArray();
+    }
 
     public bool IsWalkable(TilePosition position)
     {
@@ -107,46 +145,64 @@ public sealed class WorldState
 
     private WorldTile GetNearestSafeSpotTile(TilePosition position)
     {
-        var safeTile = _tiles.Values
+        return _tiles.Values
             .Where(tile => tile.Region.IsSafeSpot)
             .OrderBy(tile => HexDistance(position, tile.Position))
             .ThenBy(tile => tile.Position.X)
             .ThenBy(tile => tile.Position.Y)
-            .FirstOrDefault();
-
-        return safeTile ?? throw new InvalidOperationException("World has no safe spot region.");
+            .FirstOrDefault() ?? throw new InvalidOperationException("World has no safe spot region.");
     }
 
-    public EncounterTemplate SelectRandomEncounter(TilePosition position)
+    public EncounterTemplate SelectRandomEncounter(TilePosition position, Action<RollResult>? recordRoll = null,
+        EncounterContext context = EncounterContext.Travel)
     {
-        var tile = GetTile(position);
-        var encounters = GetEncountersForTile(tile);
+        var encounters = GetEncounters(position, context);
         if (encounters.Count == 0)
         {
-            throw new InvalidOperationException($"Region {tile.Region.Id} has no encounters for terrain {tile.Terrain.Type} at {position}.");
+            throw new InvalidOperationException($"No {context} encounters at {position}.");
         }
 
-        return encounters[_randomSource.NextInclusive(0, encounters.Count - 1)];
+        var value = _randomSource.NextInclusive(0, encounters.Count - 1);
+        var encounter = encounters[value];
+        recordRoll?.Invoke(new RollResult(RollKind.EncounterSelection, value, 0, encounters.Count - 1, Subject: encounter.Name));
+        return encounter;
     }
 
-    public bool ShouldTriggerEncounter(TilePosition position, float baseProbability, EncounterPolicy policy)
+    public float GetEncounterProbability(TilePosition position, float baseProbability, EncounterPolicy policy,
+        EncounterContext context = EncounterContext.Travel)
     {
         var tile = GetTile(position);
-        if (tile.Terrain.IsCity || tile.Region.IsSafeSpot || GetEncountersForTile(tile).Count == 0)
+        if (GetEncountersForTile(tile, context).Count == 0)
         {
-            return false;
+            return 0;
         }
 
         var effectiveProbability = ApplyEncounterModifier(baseProbability, tile.Terrain.EncounterRateModifier, policy)
             + tile.Region.EncounterProbabilityModifier
             + tile.Zone.EncounterProbabilityModifier;
-        effectiveProbability = Math.Clamp(effectiveProbability, 0, 100);
+        return Math.Clamp(effectiveProbability, 0, 100);
+    }
+
+    public bool ShouldTriggerEncounter(TilePosition position, float baseProbability, EncounterPolicy policy,
+        Action<RollResult>? recordRoll = null, EncounterContext context = EncounterContext.Travel, float chanceMultiplier = 1)
+    {
+        if (!float.IsFinite(chanceMultiplier) || chanceMultiplier is < 0 or > 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(chanceMultiplier), "Chance multiplier must be between zero and one.");
+        }
+
+        var effectiveProbability = GetEncounterProbability(position, baseProbability, policy, context) * chanceMultiplier;
         if (effectiveProbability <= 0)
         {
             return false;
         }
 
-        return _randomSource.NextInclusive(1, 10000) <= effectiveProbability * 100;
+        const int rollMaximum = 10_000;
+        var threshold = effectiveProbability * 100;
+        var value = _randomSource.NextInclusive(1, rollMaximum);
+        var triggered = value <= threshold;
+        recordRoll?.Invoke(new RollResult(RollKind.EncounterCheck, value, 1, rollMaximum, Threshold: threshold, Success: triggered));
+        return triggered;
     }
 
     public static IReadOnlyList<TilePosition> GetNeighbors(TilePosition position)
@@ -173,11 +229,22 @@ public sealed class WorldState
         return tile;
     }
 
-    private static IReadOnlyList<EncounterTemplate> GetEncountersForTile(WorldTile tile)
+    private static IReadOnlyList<EncounterTemplate> GetEncountersForTile(WorldTile tile, EncounterContext context)
     {
-        return tile.Region.EncountersByTerrain.TryGetValue(tile.Terrain.Type, out var encounters)
-            ? encounters
-            : Array.Empty<EncounterTemplate>();
+        if (tile.Terrain.IsCity || tile.Region.IsSafeSpot)
+        {
+            return Array.Empty<EncounterTemplate>();
+        }
+
+        var local = context switch
+        {
+            EncounterContext.Travel => tile.Place?.TravelEncounters,
+            EncounterContext.Exploration => tile.Place?.ExplorationEncounters,
+            _ => throw new ArgumentOutOfRangeException(nameof(context))
+        };
+        return local
+            ?? tile.Region.EncountersByTerrain.GetValueOrDefault(tile.Terrain.Type)?.GetEncounters(context)
+            ?? Array.Empty<EncounterTemplate>();
     }
 
     private IEnumerable<TilePosition> GetWalkableNeighbors(TilePosition position)

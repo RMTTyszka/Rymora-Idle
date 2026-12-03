@@ -1,3 +1,5 @@
+using RymoraLandOfHeroes.Core.Party;
+
 namespace RymoraLandOfHeroes.Core.Configuration;
 
 public sealed record GameConfig(
@@ -16,6 +18,11 @@ public sealed record GameConfig(
 {
     public void Validate()
     {
+        if (!float.IsFinite(EncounterInterval) || EncounterInterval <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(EncounterInterval), "Encounter interval must be finite and positive.");
+        }
+
         if (!float.IsFinite(EncounterRampPerSecond) || EncounterRampPerSecond < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(EncounterRampPerSecond), "Encounter ramp per second must be finite and non-negative.");
@@ -24,6 +31,11 @@ public sealed record GameConfig(
         if (!float.IsFinite(EncounterRampMaxBonus) || EncounterRampMaxBonus < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(EncounterRampMaxBonus), "Encounter ramp max bonus must be finite and non-negative.");
+        }
+
+        if (!float.IsFinite(Travel.MovementSpeed) || Travel.MovementSpeed <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(Travel), "Base movement speed must be finite and positive.");
         }
     }
 }
@@ -49,9 +61,26 @@ public sealed record CollectionConfig(
     float DifficultyBase,
     float DifficultyPerMaterialLevel,
     float MiningActionTime,
-    float WoodcuttingActionTime);
+    float WoodcuttingActionTime)
+{
+    public float GetGatheringActionTime(PartyActionType action)
+    {
+        var duration = action switch
+        {
+            PartyActionType.Mine => MiningActionTime,
+            PartyActionType.CutWood => WoodcuttingActionTime,
+            _ => throw new ArgumentOutOfRangeException(nameof(action))
+        };
+        if (!float.IsFinite(duration) || duration <= 0)
+        {
+            throw new InvalidOperationException($"Gathering action {action} requires a positive cycle duration.");
+        }
 
-public sealed record TravelConfig(float ActionTime);
+        return duration;
+    }
+}
+
+public sealed record TravelConfig(float ActionTime, float MovementSpeed = 1);
 
 public sealed record SaveConfig(float AutoSaveIntervalSeconds);
 

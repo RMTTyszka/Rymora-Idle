@@ -24,6 +24,8 @@ public partial class ProgramEditorPresenter : PanelContainer
     private GameApplication? _application;
     private Party? _party;
     private Action? _changed;
+    private bool _dashboard;
+    private bool _editingAllowed = true;
     private readonly List<string> _stepIds = new();
 
     public override void _Ready()
@@ -58,6 +60,30 @@ public partial class ProgramEditorPresenter : PanelContainer
         _changed = changed;
     }
 
+    internal void ConfigureDashboard()
+    {
+        _dashboard = true;
+        RepeatPolicyUi.Localize(_stepRepeatMode);
+        RepeatPolicyUi.Localize(_programRepeatMode);
+        if (_stepRepeatValue is not null) _stepRepeatValue.PlaceholderText = "Vezes ou segundos";
+        if (_programRepeatValue is not null) _programRepeatValue.PlaceholderText = "Vezes ou segundos";
+        if (_setStepRepeatButton is not null) _setStepRepeatButton.Text = "Aplicar repetição da etapa";
+        if (_setProgramRepeatButton is not null) _setProgramRepeatButton.Text = "Aplicar repetição do programa";
+        if (_moveUpButton is not null) _moveUpButton.Text = "Subir";
+        if (_moveDownButton is not null) _moveDownButton.Text = "Descer";
+        if (_removeButton is not null) _removeButton.Text = "Remover";
+    }
+
+    internal void SetEditingAllowed(bool allowed)
+    {
+        _editingAllowed = allowed;
+        if (_moveUpButton is not null) _moveUpButton.Disabled = !allowed;
+        if (_moveDownButton is not null) _moveDownButton.Disabled = !allowed;
+        if (_removeButton is not null) _removeButton.Disabled = !allowed;
+        if (_setStepRepeatButton is not null) _setStepRepeatButton.Disabled = !allowed;
+        if (_setProgramRepeatButton is not null) _setProgramRepeatButton.Disabled = !allowed;
+    }
+
     public void Open()
     {
         Show();
@@ -73,7 +99,10 @@ public partial class ProgramEditorPresenter : PanelContainer
 
         if (_titleLabel is not null)
         {
-            _titleLabel.Text = $"Program Editor: repeat {RepeatPolicyUi.Format(_party.Automation.Program.Repeat)}";
+            var repeat = _party.Automation.Program.Repeat;
+            _titleLabel.Text = _dashboard
+                ? $"Repetição do programa · {RepeatPolicyUi.FormatPortuguese(repeat)}"
+                : $"Program Editor: repeat {RepeatPolicyUi.Format(repeat)}";
         }
 
         RepeatPolicyUi.Write(_programRepeatMode, _programRepeatValue, _party.Automation.Program.Repeat);
@@ -85,7 +114,9 @@ public partial class ProgramEditorPresenter : PanelContainer
         {
             var macro = _party.Automation.TryGetMacro(step.MacroId);
             _stepIds.Add(step.Id);
-            _stepList?.AddItem($"{step.Id}: {macro?.Name ?? step.MacroId} repeat {RepeatPolicyUi.Format(step.Repeat)}");
+            var name = macro?.Name ?? step.MacroId;
+            _stepList?.AddItem(_dashboard ? $"{name} · {RepeatPolicyUi.FormatPortuguese(step.Repeat)}"
+                : $"{step.Id}: {name} repeat {RepeatPolicyUi.Format(step.Repeat)}");
         }
 
         if (_stepList is not null && _stepIds.Count > 0)
@@ -98,7 +129,7 @@ public partial class ProgramEditorPresenter : PanelContainer
 
     private void MoveSelectedStep(int offset)
     {
-        if (_application is null || _party is null)
+        if (_application is null || _party is null || !_editingAllowed)
         {
             return;
         }
@@ -117,7 +148,7 @@ public partial class ProgramEditorPresenter : PanelContainer
 
     private void OnRemovePressed()
     {
-        if (_application is null || _party is null)
+        if (_application is null || _party is null || !_editingAllowed)
         {
             return;
         }
@@ -135,7 +166,7 @@ public partial class ProgramEditorPresenter : PanelContainer
 
     private void OnSetStepRepeatPressed()
     {
-        if (_application is null || _party is null)
+        if (_application is null || _party is null || !_editingAllowed)
         {
             return;
         }
@@ -153,7 +184,8 @@ public partial class ProgramEditorPresenter : PanelContainer
 
     private void OnSetProgramRepeatPressed()
     {
-        if (_application is null || _party is null || !RepeatPolicyUi.TryRead(_programRepeatMode, _programRepeatValue, out var repeat))
+        if (_application is null || _party is null || !_editingAllowed
+            || !RepeatPolicyUi.TryRead(_programRepeatMode, _programRepeatValue, out var repeat))
         {
             return;
         }

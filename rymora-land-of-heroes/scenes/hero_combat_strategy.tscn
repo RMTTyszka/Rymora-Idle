@@ -1,0 +1,205 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Godot/Presentation/HeroCombatStrategyPresenter.cs" id="1_presenter"]
+
+[node name="HeroCombatStrategy" type="PanelContainer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = 24.0
+offset_right = -26.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_presenter")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeroName"
+text = "Estratégia de combate"
+autowrap_mode = 3
+
+[node name="StrategyBack" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Voltar"
+
+[node name="Divider" type="HSeparator" parent="Content"]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Content"]
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Roster" type="VBoxContainer" parent="Content/Scroll/Rows"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/separation = 4
+
+[node name="HeroLabel" type="Label" parent="Content/Scroll/Rows/Roster"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Herói"
+
+[node name="StrategyHero" type="OptionButton" parent="Content/Scroll/Rows/Roster"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 36)
+layout_mode = 2
+fit_to_longest_item = false
+
+[node name="Priority" type="PanelContainer" parent="Content/Scroll/Rows"]
+layout_mode = 2
+
+[node name="PriorityRows" type="VBoxContainer" parent="Content/Scroll/Rows/Priority"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PriorityLabel" type="Label" parent="Content/Scroll/Rows/Priority/PriorityRows"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Ordem de prioridade"
+
+[node name="PriorityHint" type="Label" parent="Content/Scroll/Rows/Priority/PriorityRows"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "A primeira regra, de cima para baixo, com um alvo que atende à condição de vida tem prioridade."
+autowrap_mode = 3
+
+[node name="StrategyEmpty" type="Label" parent="Content/Scroll/Rows/Priority/PriorityRows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Nenhuma regra cadastrada."
+
+[node name="StrategyRules" type="ItemList" parent="Content/Scroll/Rows/Priority/PriorityRows"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 135)
+layout_mode = 2
+text_overrun_behavior = 3
+
+[node name="RuleActions" type="HFlowContainer" parent="Content/Scroll/Rows/Priority/PriorityRows"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="StrategyNew" type="Button" parent="Content/Scroll/Rows/Priority/PriorityRows/RuleActions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Nova regra"
+
+[node name="StrategyUp" type="Button" parent="Content/Scroll/Rows/Priority/PriorityRows/RuleActions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Subir"
+
+[node name="StrategyDown" type="Button" parent="Content/Scroll/Rows/Priority/PriorityRows/RuleActions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Descer"
+
+[node name="StrategyDelete" type="Button" parent="Content/Scroll/Rows/Priority/PriorityRows/RuleActions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Remover"
+
+[node name="StrategyEditor" type="PanelContainer" parent="Content/Scroll/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="EditorRows" type="VBoxContainer" parent="Content/Scroll/Rows/StrategyEditor"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="StrategyEditorTitle" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Nova regra"
+
+[node name="Fields" type="HFlowContainer" parent="Content/Scroll/Rows/StrategyEditor/EditorRows"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 10
+
+[node name="PowerField" type="VBoxContainer" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields"]
+layout_mode = 2
+
+[node name="PowerLabel" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/PowerField"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Poder"
+
+[node name="StrategyPower" type="OptionButton" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/PowerField"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(135, 36)
+layout_mode = 2
+
+[node name="TargetField" type="VBoxContainer" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields"]
+layout_mode = 2
+
+[node name="TargetLabel" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/TargetField"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Alvo"
+
+[node name="StrategyTarget" type="OptionButton" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/TargetField"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 36)
+layout_mode = 2
+
+[node name="ConditionField" type="VBoxContainer" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields"]
+layout_mode = 2
+
+[node name="ConditionLabel" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/ConditionField"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Condição de vida"
+
+[node name="StrategyCondition" type="OptionButton" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/ConditionField"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(174, 36)
+layout_mode = 2
+
+[node name="StrategyLifeField" type="VBoxContainer" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LifeLabel" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/StrategyLifeField"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Limite de vida"
+
+[node name="StrategyLife" type="SpinBox" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/StrategyLifeField"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 36)
+layout_mode = 2
+max_value = 100.0
+step = 1.0
+value = 50.0
+suffix = "%"
+
+[node name="StrategyApply" type="Button" parent="Content/Scroll/Rows/StrategyEditor/EditorRows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Adicionar regra"

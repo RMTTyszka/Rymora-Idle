@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
 
 namespace RymoraLandOfHeroes.Core.Automation;
 
@@ -29,9 +30,53 @@ public sealed class MacroRecordingSession
     public int NextActionNumber => _nextActionNumber;
     public IReadOnlyList<MacroAction> Actions => _actions;
 
-    public void RecordMove(TilePosition target)
+    public void RecordMove(TilePosition target, bool useTerrainTiming = false)
     {
-        _actions.Add(new MoveToMacroAction(NextActionId("move"), target));
+        _actions.Add(new MoveToMacroAction(NextActionId("move"), target, useTerrainTiming));
+    }
+
+    public void RecordLocalGather(MacroActionKind kind, MaterialItem material, RepeatPolicy repeat)
+    {
+        var prefix = kind == MacroActionKind.Mine ? "mine" : "cutwood";
+        var action = new GatherMacroAction(
+            $"{Id}-{prefix}-{_nextActionNumber + 1}", kind, material.Name, material.Level, material.Weight, repeat);
+        _nextActionNumber++;
+        _actions.Add(action);
+    }
+
+    public void RecordSell(string itemName, int itemLevel)
+    {
+        var action = new SellMacroAction($"{Id}-sell-{_nextActionNumber + 1}", itemName, itemLevel);
+        _nextActionNumber++;
+        _actions.Add(action);
+    }
+
+    internal void RecordCollectionCycles(TilePosition position, MacroActionKind kind, MaterialItem material, int cycles)
+    {
+        EnsureLocation(position);
+        if (_actions[^1] is GatherMacroAction last && last.Kind == kind
+            && last.ItemName == material.Name && last.ItemLevel == material.Level
+            && last.Repeat.RepeatCount is { } previousCycles)
+        {
+            last.SetRepeat(RepeatPolicy.Count(previousCycles + cycles));
+            return;
+        }
+
+        RecordLocalGather(kind, material, cycles == 1 ? RepeatPolicy.Once : RepeatPolicy.Count(cycles));
+    }
+
+    internal void RecordCompletedSale(TilePosition position, string itemName, int itemLevel)
+    {
+        EnsureLocation(position);
+        RecordSell(itemName, itemLevel);
+    }
+
+    private void EnsureLocation(TilePosition position)
+    {
+        if (_actions.OfType<MoveToMacroAction>().LastOrDefault()?.Destination != position)
+        {
+            RecordMove(position, useTerrainTiming: true);
+        }
     }
 
     public void RecordGather(TilePosition target, MacroActionKind kind, string itemName, int itemLevel, float itemWeight)

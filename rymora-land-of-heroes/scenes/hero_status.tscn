@@ -1,0 +1,209 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Godot/Presentation/HeroStatusPresenter.cs" id="1_presenter"]
+
+[node name="HeroStatus" type="PanelContainer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = 24.0
+offset_right = -26.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_presenter")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeroName"
+text = "Status dos heróis"
+
+[node name="StatusBack" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Voltar"
+
+[node name="Divider" type="HSeparator" parent="Content"]
+layout_mode = 2
+
+[node name="Body" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Roster" type="PanelContainer" parent="Content/Body"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Content/Body/Roster"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Content/Body/Roster/Rows"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Heróis"
+
+[node name="Scroll" type="ScrollContainer" parent="Content/Body/Roster/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="StatusHeroList" type="VBoxContainer" parent="Content/Body/Roster/Rows/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Sheet" type="VBoxContainer" parent="Content/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Profile" type="PanelContainer" parent="Content/Body/Sheet"]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Content/Body/Sheet/Profile"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="Heading" type="HBoxContainer" parent="Content/Body/Sheet/Profile/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StatusName" type="Label" parent="Content/Body/Sheet/Profile/Rows/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeroName"
+
+[node name="StatusActivity" type="Label" parent="Content/Body/Sheet/Profile/Rows/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+
+[node name="StatusPartyRole" type="Label" parent="Content/Body/Sheet/Profile/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+
+[node name="Context" type="HBoxContainer" parent="Content/Body/Sheet/Profile/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="StatusLocation" type="Label" parent="Content/Body/Sheet/Profile/Rows/Context"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+
+[node name="StatusProgram" type="Label" parent="Content/Body/Sheet/Profile/Rows/Context"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+
+[node name="StatusLife" type="Label" parent="Content/Body/Sheet/Profile/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="StatusLifeBar" type="ProgressBar" parent="Content/Body/Sheet/Profile/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HealthBar"
+step = 0.0
+show_percentage = false
+
+[node name="Details" type="HBoxContainer" parent="Content/Body/Sheet"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="StatusTabs" type="TabContainer" parent="Content/Body/Sheet/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+current_tab = 0
+
+[node name="Atributos" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="StatusAttributes" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Atributos"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Perícias" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="StatusSkills" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Perícias"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Propriedades" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="StatusProperties" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Propriedades"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Equipment" type="PanelContainer" parent="Content/Body/Sheet/Details"]
+custom_minimum_size = Vector2(242, 0)
+layout_mode = 2
+size_flags_vertical = 0
+
+[node name="Rows" type="VBoxContainer" parent="Content/Body/Sheet/Details/Equipment"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Equipamento"
+
+[node name="MainHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Mão principal"
+
+[node name="StatusMainHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="OffHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Mão secundária"
+
+[node name="StatusOffHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Chest" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Armadura"
+
+[node name="StatusChest" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3

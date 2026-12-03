@@ -21,6 +21,6 @@ public sealed class SystemRandomSource : IRandomSource
             throw new ArgumentOutOfRangeException(nameof(min), "Random min cannot be greater than max.");
         }
 
-        return _random.Next(min, max + 1);
+        return max == int.MaxValue ? (int)_random.NextInt64(min, (long)max + 1) : _random.Next(min, max + 1);
     }
 }

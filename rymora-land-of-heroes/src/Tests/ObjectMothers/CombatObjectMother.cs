@@ -48,7 +48,8 @@ internal static class CombatObjectMother
             new[] { hero },
             new[] { monster },
             TestObjectMother.CreateGameConfig().Combat,
-            new SequenceRandomSource(1, 1));
+            new SequenceRandomSource(1, 1),
+            initiativeRandomSource: new SequenceRandomSource(100, 1));
 
         return new HeroVictoryScenario(
             InputCombat: combat,

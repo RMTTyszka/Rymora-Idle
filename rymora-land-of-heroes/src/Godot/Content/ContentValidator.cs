@@ -21,12 +21,16 @@ public sealed record ContentCreatureData(string Name, string? MainHandWeapon);
 
 public sealed record ContentEncounterData(string Id, IReadOnlyList<string> CreatureNames);
 
+public sealed record ContentEncounterTable(
+    IReadOnlyList<string> Travel,
+    IReadOnlyList<string> Exploration);
+
 public sealed record ContentRegionData(
     string Id,
     int AtlasX,
     int AtlasY,
     bool IsSafeSpot,
-    IReadOnlyDictionary<string, IReadOnlyList<string>> EncounterIdsByTerrain);
+    IReadOnlyDictionary<string, ContentEncounterTable> EncounterIdsByTerrain);
 
 public sealed record ContentZoneData(string Id, int AtlasX, int AtlasY);
 
@@ -89,6 +93,11 @@ public static class ContentValidator
     {
         foreach (var encounter in encounters)
         {
+            if (encounter.CreatureNames.Count == 0)
+            {
+                throw new InvalidOperationException($"Encounter {encounter.Id} requires at least one creature.");
+            }
+
             foreach (var creatureName in encounter.CreatureNames)
             {
                 if (creatureNames.Contains(creatureName))
@@ -105,17 +114,23 @@ public static class ContentValidator
     {
         foreach (var region in regions)
         {
-            foreach (var (terrain, regionEncounterIds) in region.EncounterIdsByTerrain)
+            foreach (var (terrain, table) in region.EncounterIdsByTerrain)
             {
-                foreach (var encounterId in regionEncounterIds)
-                {
-                    if (encounterIds.Contains(encounterId))
-                    {
-                        continue;
-                    }
+                ValidateRegionEncounterIds(region.Id, terrain, "travel", table.Travel, encounterIds);
+                ValidateRegionEncounterIds(region.Id, terrain, "exploration", table.Exploration, encounterIds);
+            }
+        }
+    }
 
-                    throw new InvalidOperationException($"Region {region.Id} references unknown encounter {encounterId} for terrain {terrain}.");
-                }
+    private static void ValidateRegionEncounterIds(string regionId, string terrain, string context,
+        IReadOnlyList<string> table, HashSet<string> encounterIds)
+    {
+        foreach (var encounterId in table)
+        {
+            if (!encounterIds.Contains(encounterId))
+            {
+                throw new InvalidOperationException(
+                    $"Region {regionId} references unknown encounter {encounterId} for terrain {terrain} in the {context} table.");
             }
         }
     }

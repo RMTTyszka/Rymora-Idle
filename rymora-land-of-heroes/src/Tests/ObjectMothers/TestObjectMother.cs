@@ -8,7 +8,7 @@ namespace RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 
 internal static class TestObjectMother
 {
-    public static Creature CreateCreature(string name, LifeConfig? lifeConfig = null)
+    public static Creature CreateCreature(string name, LifeConfig? lifeConfig = null, int level = 1)
     {
         var progression = new ProgressionConfig(5, 5, 5, 5);
         var attributes = StatBlock<AttributeType>.Create(progression.InitialAttributePoints, progression.AttributeValueDivisor);
@@ -19,12 +19,12 @@ internal static class TestObjectMother
             MainHand = CreateWeapon("Training Sword", attackSpeed: 1)
         };
 
-        return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10));
+        return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10), level: level);
     }
 
-    public static WeaponTemplate CreateWeapon(string name, float attackSpeed, float baseDamage = 1)
+    public static WeaponInstance CreateWeapon(string name, float attackSpeed, float baseDamage = 1)
     {
-        return new WeaponTemplate(
+        return new WeaponInstance(
             name,
             Level: 1,
             Size: WeaponSize.Light,
@@ -41,6 +41,8 @@ internal static class TestObjectMother
     {
         return CreateCreature(template.CreatureName, new LifeConfig(1, 0));
     }
+
+    public static Creature CreateMonster(CreatureTemplate template, int level) => CreateMonster(template);
 
     public static GameConfig CreateGameConfig(
         float encounterProbability = 0,
@@ -76,24 +78,27 @@ internal static class TestObjectMother
         IReadOnlyCollection<TilePosition>? minePositions = null,
         IReadOnlyCollection<TilePosition>? forestPositions = null,
         float regionEncounterModifier = 0,
-        float zoneEncounterModifier = 0)
+        float zoneEncounterModifier = 0,
+        float forestMoveSpeed = 100,
+        IReadOnlyList<EncounterTemplate>? encounters = null,
+        IReadOnlyList<EncounterTemplate>? explorationEncounters = null)
     {
         var wallSet = wallPositions?.ToHashSet() ?? new HashSet<TilePosition>();
         var mineSet = minePositions?.ToHashSet() ?? new HashSet<TilePosition>();
         var forestSet = forestPositions?.ToHashSet() ?? new HashSet<TilePosition>();
-        var encounters = new[]
+        encounters ??= new[]
         {
             new EncounterTemplate(
                 "plain-encounter",
                 "Plain Encounter",
-                Level: 1,
-                new[] { new CreatureTemplate("Goblin", MonsterClass.Combatant, new SpriteReference("goblin")) })
+                new[] { new CreatureTemplate("Goblin", new SpriteReference("goblin")) })
         };
-        var encountersByTerrain = new Dictionary<TerrainType, IReadOnlyList<EncounterTemplate>>
+        var encounterTable = new EncounterTable(encounters, explorationEncounters ?? []);
+        var encountersByTerrain = new Dictionary<TerrainType, EncounterTable>
         {
-            [TerrainType.Plain] = encounters,
-            [TerrainType.Mine] = encounters,
-            [TerrainType.Forest] = encounters
+            [TerrainType.Plain] = encounterTable,
+            [TerrainType.Mine] = encounterTable,
+            [TerrainType.Forest] = encounterTable
         };
         var wild = new RegionData(
             "wild",
@@ -106,7 +111,7 @@ internal static class TestObjectMother
             "Safe",
             IsSafeSpot: true,
             EncounterProbabilityModifier: 0,
-            EncountersByTerrain: new Dictionary<TerrainType, IReadOnlyList<EncounterTemplate>>());
+            EncountersByTerrain: new Dictionary<TerrainType, EncounterTable>());
         var zone = new ZoneData("edge", "Edge", Level: 1, EncounterProbabilityModifier: zoneEncounterModifier);
         var tiles = new List<WorldTile>();
 
@@ -129,7 +134,7 @@ internal static class TestObjectMother
                         allowsMining: isMine,
                         allowsWoodcutting: isForest);
 
-                tiles.Add(new WorldTile(position, terrain, isSafe ? safe : wild, zone));
+                tiles.Add(new WorldTile(position, isForest ? terrain with { MoveSpeed = forestMoveSpeed } : terrain, isSafe ? safe : wild, zone));
             }
         }
 

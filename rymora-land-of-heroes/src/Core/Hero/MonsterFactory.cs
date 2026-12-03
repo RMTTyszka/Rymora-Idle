@@ -1,0 +1,77 @@
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Content;
+
+namespace RymoraLandOfHeroes.Core.Hero;
+
+public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource random)
+{
+    public Creature Create(MonsterTemplate template, int level, RollRange points, SpriteReference encounterSprite = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
+        Validate(template, points);
+        var attributes = RollStats(points, progression.AttributeValueDivisor, template.AttributeBonuses);
+        var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses);
+        var sprite = string.IsNullOrWhiteSpace(encounterSprite.Id) ? template.Sprite : encounterSprite;
+        return new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
+            template.Equipment.CreateEquipment(random, level), template.Life, sprite, level: level);
+    }
+
+    public void Validate(MonsterTemplate template, RollRange points)
+    {
+        points.Validate();
+        if (points.Min < 0)
+        {
+            throw new ArgumentException("Monster base points must be non-negative.", nameof(points));
+        }
+
+        if (!template.Equipment.HasMainHand)
+        {
+            throw new InvalidOperationException($"Monster {template.Name} requires at least one main-hand weapon.");
+        }
+
+        if (!float.IsFinite(progression.AttributeValueDivisor) || progression.AttributeValueDivisor <= 0
+            || !float.IsFinite(progression.SkillValueDivisor) || progression.SkillValueDivisor <= 0)
+        {
+            throw new InvalidOperationException("Monster stat divisors must be positive and finite.");
+        }
+
+        ValidateBonuses(template.Name, points, progression.AttributeValueDivisor, template.AttributeBonuses);
+        ValidateBonuses(template.Name, points, progression.SkillValueDivisor, template.SkillBonuses);
+
+        var vitalityBonus = template.AttributeBonuses.GetValueOrDefault(AttributeType.Vitality);
+        var lowLife = template.Life.BaseLife
+            + (points.Min + vitalityBonus) / progression.AttributeValueDivisor * template.Life.VitalityLifeMultiplier;
+        var highLife = template.Life.BaseLife
+            + (points.Max + vitalityBonus) / progression.AttributeValueDivisor * template.Life.VitalityLifeMultiplier;
+        if (!float.IsFinite(lowLife) || !float.IsFinite(highLife) || Math.Min(lowLife, highLife) <= 0)
+        {
+            throw new InvalidOperationException($"Monster {template.Name} can generate invalid maximum life.");
+        }
+    }
+
+    private static void ValidateBonuses<TStat>(string name, RollRange points, float divisor, IReadOnlyDictionary<TStat, float> bonuses)
+        where TStat : struct, Enum
+    {
+        foreach (var (stat, bonus) in bonuses)
+        {
+            if (!float.IsFinite((points.Min + bonus) / divisor) || !float.IsFinite((points.Max + bonus) / divisor))
+            {
+                throw new InvalidOperationException($"Monster {name} can generate invalid points for {stat}.");
+            }
+        }
+    }
+
+    private StatBlock<TStat> RollStats<TStat>(RollRange points, float divisor, IReadOnlyDictionary<TStat, float> bonuses)
+        where TStat : struct, Enum
+    {
+        var stats = StatBlock<TStat>.Create(0, divisor);
+        foreach (var key in Enum.GetValues<TStat>())
+        {
+            var roll = points.Min == points.Max ? points.Min : random.NextInclusive(points.Min, points.Max);
+            stats[key].AddPoints(roll + bonuses.GetValueOrDefault(key));
+        }
+
+        return stats;
+    }
+}

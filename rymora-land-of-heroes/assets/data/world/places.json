@@ -1,0 +1,20 @@
+[
+  {
+    "id": "cidade",
+    "name": "Cidade",
+    "x": 5,
+    "y": 0
+  },
+  {
+    "id": "mina",
+    "name": "Mina",
+    "x": 0,
+    "y": 0
+  },
+  {
+    "id": "floresta",
+    "name": "Floresta",
+    "x": 4,
+    "y": 1
+  }
+]

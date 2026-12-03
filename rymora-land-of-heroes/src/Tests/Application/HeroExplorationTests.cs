@@ -1,0 +1,173 @@
+using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Data;
+using RymoraLandOfHeroes.Core.Party;
+using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
+using RymoraLandOfHeroes.Core.World;
+using GameParty = RymoraLandOfHeroes.Core.Party.Party;
+
+namespace RymoraLandOfHeroes.Core.Tests.Application;
+
+public sealed class HeroExplorationTests
+{
+    private static readonly CreatureTemplate Goblin = new("Goblin", new SpriteReference("goblin"));
+    private static readonly EncounterTemplate LoneGoblin = new("lone-goblin", "Goblin solitário", [Goblin]);
+    private static readonly EncounterTemplate GoblinPatrol = new("goblin-patrol", "Patrulha de goblins", [Goblin, Goblin]);
+
+    [Fact]
+    public void Encounter_monsters_use_the_level_of_the_place_where_combat_starts()
+    {
+        var source = TestObjectMother.CreateWorld(new SequenceRandomSource());
+        var position = new TilePosition(0, 0);
+        var world = new WorldState(source.Tiles.Select(tile => tile.Position == position
+            ? tile with { Place = new PlaceDefinition("mine", "Mine", position, Level: 4) }
+            : tile));
+        var party = new GameParty("party", position);
+        party.AddMember(TestObjectMother.CreateCreature("Hero"));
+        var levels = new List<int>();
+        var application = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(),
+            (reference, level) => { levels.Add(level); return TestObjectMother.CreateMonster(reference); });
+
+        application.StartCombat(party.Id, GoblinPatrol);
+
+        Assert.Equal(new[] { 4, 4 }, levels);
+    }
+
+    [Fact]
+    public void Traveling_and_exploring_the_same_location_use_separate_encounter_tables()
+    {
+        var (application, party) = CreateApplication(1, 0, 1, 0);
+        var location = new TilePosition(1, 0);
+        Assert.True(application.StartTravelActivity(party.Id, location));
+        application.Update(1);
+
+        Assert.Single(application.ActiveCombats[party.Id].Monsters);
+        application.StopActivity(party.Id);
+        Assert.Equal(location, party.Position);
+        Assert.False(application.StartCombatActivity(party.Id, GoblinPatrol));
+        Assert.True(application.StartExplorationActivity(party.Id));
+        application.Update(1);
+
+        var patrol = application.ActiveCombats[party.Id].Monsters;
+        Assert.Equal(2, patrol.Count);
+        Assert.NotSame(patrol[0].Creature, patrol[1].Creature);
+        Assert.Equal(new[] { LoneGoblin.Name, GoblinPatrol.Name }, application.ActivityHistory.EntriesWithRolls
+            .Where(entry => entry.Roll is { Kind: RollKind.EncounterSelection }).Select(entry => entry.Roll!.Value.Subject));
+        Assert.Contains(application.ActivityHistory.Entries,
+            entry => entry.Kind == ActivityEventKind.CombatStarted && entry.Subject == GoblinPatrol.Name);
+    }
+
+    [Fact]
+    public void The_same_single_monster_encounter_can_be_used_in_both_local_contexts()
+    {
+        var world = TestObjectMother.CreateWorld(new SequenceRandomSource(1, 0),
+            encounters: [LoneGoblin], explorationEncounters: [LoneGoblin]);
+        var party = new GameParty("explorer", new TilePosition(0, 0));
+        party.AddMember(TestObjectMother.CreateCreature("Explorer"));
+        var application = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(encounterProbability: 100),
+            TestObjectMother.CreateMonster);
+
+        Assert.True(application.StartCombatActivity(party.Id, LoneGoblin));
+        Assert.Single(application.ActiveCombats[party.Id].Monsters);
+        application.StopActivity(party.Id);
+        Assert.True(application.StartExplorationActivity(party.Id));
+        application.Update(1);
+
+        Assert.Single(application.ActiveCombats[party.Id].Monsters);
+        Assert.Contains(application.ActivityHistory.Entries,
+            entry => entry.Kind == ActivityEventKind.CombatStarted && entry.Subject == LoneGoblin.Name);
+    }
+
+    [Fact]
+    public void Exploration_cannot_roll_an_ambush_as_a_fallback_at_a_location_without_registered_groups()
+    {
+        var world = TestObjectMother.CreateWorld(new SequenceRandomSource());
+        var party = new GameParty("explorer", new TilePosition(0, 0));
+        party.AddMember(TestObjectMother.CreateCreature("Explorer"));
+        var application = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(encounterProbability: 100),
+            TestObjectMother.CreateMonster);
+
+        Assert.False(application.StartExplorationActivity(party.Id));
+        Assert.Equal(0, application.GetExplorationEncounterChance(party.Id));
+        Assert.False(world.ShouldTriggerEncounter(party.Position, 100, application.Config.EncounterPolicy, context: EncounterContext.Exploration));
+    }
+
+    [Fact]
+    public void Exploration_waits_for_cycles_and_preserves_the_increasing_chance_when_loaded()
+    {
+        var (application, party) = CreateApplication(9999, 9999, 9999, 9999);
+        Assert.False(application.StartExplorationActivity("city"));
+        Assert.True(application.StartExplorationActivity(party.Id));
+        application.Update(0.75f);
+
+        Assert.Empty(EncounterRolls(application));
+        Assert.Equal(5, application.GetExplorationEncounterChance(party.Id));
+        Assert.False(application.StartExplorationActivity(party.Id));
+
+        application.Update(0.25f);
+        Assert.Equal(9, application.GetExplorationEncounterChance(party.Id));
+        application.Update(2.2f);
+        Assert.Equal(new float?[] { 500, 900, 1300 }, EncounterRolls(application).Select(roll => roll.Threshold));
+        Assert.Equal(0.2f, party.ActionQueue.Current!.CurrentTime, 4);
+
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster);
+        Assert.Equal(13, restored.GetExplorationEncounterChance(party.Id));
+        restored.Update(0.8f);
+
+        Assert.Equal(new float?[] { 500, 900, 1300, 1300 }, EncounterRolls(restored).Select(roll => roll.Threshold));
+        Assert.Equal(new TilePosition(0, 0), restored.Parties.Get(party.Id).Position);
+    }
+
+    [Fact]
+    public void Exploration_pauses_during_combat_restarts_the_chance_on_victory_and_stops_on_retreat()
+    {
+        var (application, party) = CreateApplication(9999, 9999, 1, 0, 9999, 1, 0);
+        Assert.True(application.StartExplorationActivity(party.Id));
+        application.Update(10);
+
+        Assert.True(party.IsInCombat);
+        var exploration = party.ActionQueue.Current!;
+        Assert.Equal(PartyActionType.Explore, exploration.Request.ActionType);
+        Assert.Equal(3, exploration.PassedTime);
+        Assert.Equal(3, EncounterRolls(application).Length);
+
+        application.Update(1);
+        Assert.False(party.IsInCombat);
+        Assert.Same(exploration, party.ActionQueue.Current);
+        Assert.Equal(5, application.GetExplorationEncounterChance(party.Id));
+        Assert.Equal(3, EncounterRolls(application).Length);
+
+        application.Update(1);
+        Assert.Equal(500, EncounterRolls(application)[^1].Threshold);
+        application.Update(1);
+        Assert.True(party.IsInCombat);
+        application.StopActivity(party.Id);
+        application.Update(5);
+
+        Assert.False(party.IsInCombat);
+        Assert.True(party.ActionQueue.IsIdle);
+        Assert.Equal(5, EncounterRolls(application).Length);
+    }
+
+    private static RollResult[] EncounterRolls(GameApplication application) => application.ActivityHistory.EntriesWithRolls
+        .Where(entry => entry.Roll is { Kind: RollKind.EncounterCheck }).Select(entry => entry.Roll!.Value).ToArray();
+
+    private static (GameApplication Application, GameParty Party) CreateApplication(params int[] rolls)
+    {
+        var party = new GameParty("explorer", new TilePosition(0, 0));
+        party.AddMember(TestObjectMother.CreateCreature("Explorer"));
+        party.AddMember(TestObjectMother.CreateCreature("Companion"));
+        var city = new GameParty("city", new TilePosition(3, 0));
+        city.AddMember(TestObjectMother.CreateCreature("Merchant"));
+        var application = new GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource(rolls),
+                encounters: [LoneGoblin], explorationEncounters: [GoblinPatrol]),
+            [party, city], TestObjectMother.CreateGameConfig(encounterProbability: 5, encounterRampPerSecond: 4, encounterRampMaxBonus: 8),
+            TestObjectMother.CreateMonster, new SequenceRandomSource(1, 1, 1, 1),
+            progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(10_000, 12).ToArray()),
+            initiativeRandomSource: new SequenceRandomSource(Enumerable.Repeat(1, 8).ToArray()));
+        application.SetAdvancedHistoryEnabled(true);
+        return (application, party);
+    }
+}

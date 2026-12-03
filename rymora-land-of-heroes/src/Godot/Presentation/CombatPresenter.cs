@@ -92,6 +92,10 @@ public partial class CombatPresenter : Node2D
             CombatEventType.Counter => $"{combatEvent.Source.Creature.Name} counters {combatEvent.Target.Creature.Name}",
             CombatEventType.Kill => $"{combatEvent.Source.Creature.Name} kills {combatEvent.Target.Creature.Name}",
             CombatEventType.Death => $"{combatEvent.Target.Creature.Name} dies",
+            CombatEventType.PowerCastStarted => $"{combatEvent.Source.Creature.Name} prepares {combatEvent.Power} on {combatEvent.Target.Creature.Name}",
+            CombatEventType.PowerCastCancelled => $"{combatEvent.Source.Creature.Name} lost the target of {combatEvent.Power}",
+            CombatEventType.PowerHit => $"{combatEvent.Source.Creature.Name} uses {combatEvent.Power} on {combatEvent.Target.Creature.Name} for {combatEvent.Damage:0.0} damage",
+            CombatEventType.Healed => $"{combatEvent.Source.Creature.Name} heals {combatEvent.Target.Creature.Name} for {combatEvent.HealedAmount:0.0}",
             _ => $"{combatEvent.Type}: {combatEvent.Source.Creature.Name} -> {combatEvent.Target.Creature.Name}"
         };
     }

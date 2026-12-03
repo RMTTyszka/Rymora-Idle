@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Party;
+using GameParty = RymoraLandOfHeroes.Core.Party.Party;
+
+namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
+
+public partial class HeroStatusPresenter : PanelContainer
+{
+    internal event Action? Closed;
+
+    private readonly List<(Creature Hero, Button Button)> _heroes = new();
+    private GameApplication _application = null!;
+    private Func<GameParty, string> _describeActivity = null!;
+    private Func<TilePosition, string> _locationName = null!;
+    private Creature? _selectedHero;
+    private Label _heroName = null!;
+    private Label _activity = null!;
+    private Label _partyRole = null!;
+    private Label _location = null!;
+    private Label _program = null!;
+    private Label _life = null!;
+    private ProgressBar _lifeBar = null!;
+    private Label _mainHand = null!;
+    private Label _offHand = null!;
+    private Label _chest = null!;
+    private TabContainer _tabs = null!;
+    private Dictionary<AttributeType, Label> _attributes = null!;
+    private Dictionary<SkillType, Label> _skills = null!;
+    private Dictionary<PropertyType, Label> _properties = null!;
+
+    internal void Bind(
+        GameApplication application, Func<GameParty, string> describeActivity, Func<TilePosition, string> locationName)
+    {
+        _application = application;
+        _describeActivity = describeActivity;
+        _locationName = locationName;
+        _heroName = GetNode<Label>("%StatusName");
+        _activity = GetNode<Label>("%StatusActivity");
+        _partyRole = GetNode<Label>("%StatusPartyRole");
+        _location = GetNode<Label>("%StatusLocation");
+        _program = GetNode<Label>("%StatusProgram");
+        _life = GetNode<Label>("%StatusLife");
+        _lifeBar = GetNode<ProgressBar>("%StatusLifeBar");
+        _mainHand = GetNode<Label>("%StatusMainHand");
+        _offHand = GetNode<Label>("%StatusOffHand");
+        _chest = GetNode<Label>("%StatusChest");
+        _tabs = GetNode<TabContainer>("%StatusTabs");
+        _tabs.TabChanged += _ => Sync();
+        GetNode<Button>("%StatusBack").Pressed += () =>
+        {
+            Hide();
+            Closed?.Invoke();
+        };
+
+        var roster = GetNode<VBoxContainer>("%StatusHeroList");
+        var selection = new ButtonGroup();
+        foreach (var hero in application.Parties.All.SelectMany(party => party.Members))
+        {
+            var button = new Button
+            {
+                Alignment = HorizontalAlignment.Left,
+                ButtonGroup = selection,
+                CustomMinimumSize = new Vector2(0, 80),
+                ToggleMode = true
+            };
+            button.Pressed += () =>
+            {
+                if (FindParty(hero) is { } currentParty)
+                {
+                    _selectedHero = hero;
+                    application.SelectParty(currentParty.Id);
+                    Sync();
+                }
+            };
+            roster.AddChild(button);
+            _heroes.Add((hero, button));
+        }
+
+        _attributes = BuildStatTable<AttributeType>(GetNode<VBoxContainer>("%StatusAttributes"), "Atributo", HeroStatusLabels.Attribute);
+        _skills = BuildStatTable<SkillType>(GetNode<VBoxContainer>("%StatusSkills"), "Perícia", HeroStatusLabels.Skill);
+        _properties = BuildStatTable<PropertyType>(GetNode<VBoxContainer>("%StatusProperties"), "Propriedade", HeroStatusLabels.Property);
+    }
+
+    internal void Open()
+    {
+        var selectedParty = _application.Parties.Selected;
+        if (_selectedHero is null || selectedParty?.Members.Contains(_selectedHero) != true)
+        {
+            _selectedHero = selectedParty?.Leader
+                ?? _heroes.Select(row => row.Hero).FirstOrDefault(hero => hero.Id == selectedParty?.OriginalHeroId)
+                ?? _selectedHero
+                ?? _heroes.FirstOrDefault().Hero;
+        }
+
+        Show();
+        Sync();
+    }
+
+    internal void Sync()
+    {
+        if (!Visible)
+        {
+            return;
+        }
+
+        foreach (var (member, button) in _heroes)
+        {
+            var party = FindParty(member);
+            button.Visible = party is not null;
+            if (party is not null)
+            {
+                button.Text = $"{member.Name}\n{DescribeActivity(party, member)}\n{FormatLife(member)} PV";
+            }
+
+            button.SetPressedNoSignal(member == _selectedHero);
+        }
+
+        if (_selectedHero is not { } hero || FindParty(hero) is not { } selected)
+        {
+            return;
+        }
+
+        _heroName.Text = hero.Name;
+        _activity.Text = DescribeActivity(selected, hero);
+        var role = selected.Leader == hero ? "Líder" : "Integrante";
+        _partyRole.Text = $"{role} · Grupo {selected.Name}";
+        _location.Text = $"Local   {_locationName(selected.Position)}";
+        var program = selected.Automation;
+        _program.Text = program.Recording is not null
+            ? "Gravando macro"
+            : program.Program.Steps.Count == 0 ? "Sem programa" : $"Programa   {MacrosPresenter.FormatProgramState(program.Runner.State)}";
+        _life.Text = $"Vida   {FormatLife(hero)}";
+        _lifeBar.MaxValue = hero.MaxLife;
+        _lifeBar.Value = hero.Life;
+        _mainHand.Text = FormatEquipment(hero.Equipment.MainHand?.Name, hero.Equipment.MainHand?.Level);
+        _offHand.Text = FormatEquipment(hero.Equipment.Offhand?.Name, hero.Equipment.Offhand?.Level);
+        _chest.Text = FormatEquipment(hero.Equipment.Chest?.Name, hero.Equipment.Chest?.Level);
+
+        switch (_tabs.CurrentTab)
+        {
+            case 0:
+                SyncStats(_attributes, hero.Attributes);
+                break;
+            case 1:
+                SyncStats(_skills, hero.Skills);
+                break;
+            case 2:
+                SyncStats(_properties, hero.Properties);
+                break;
+        }
+    }
+
+    private GameParty? FindParty(Creature hero) =>
+        _application.Parties.All.FirstOrDefault(party => party.Members.Contains(hero));
+
+    private string DescribeActivity(GameParty party, Creature hero)
+    {
+        if (!hero.IsAlive && !party.IsDefeated)
+        {
+            return "Derrotado";
+        }
+        if (party.Leader != hero && !party.IsInCombat
+            && party.ActionQueue.CurrentOrNextRequest?.ActionType is PartyActionType.Mine or PartyActionType.CutWood)
+        {
+            return "Acompanha o grupo";
+        }
+
+        return _describeActivity(party);
+    }
+
+    private static Dictionary<TStat, Label> BuildStatTable<TStat>(
+        VBoxContainer table, string category, Func<TStat, string> displayName) where TStat : struct, Enum
+    {
+        AddStatRow(table, category, "Pontos", heading: true);
+        var rows = new Dictionary<TStat, Label>();
+        foreach (var stat in Enum.GetValues<TStat>())
+        {
+            rows.Add(stat, AddStatRow(table, displayName(stat), "", heading: false));
+        }
+        return rows;
+    }
+
+    private static Label AddStatRow(VBoxContainer table, string name, string pointsText, bool heading)
+    {
+        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 27) };
+        var nameLabel = new Label { Text = name, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var points = new Label
+        {
+            Text = pointsText, HorizontalAlignment = HorizontalAlignment.Right, CustomMinimumSize = new Vector2(62, 0)
+        };
+        if (heading)
+        {
+            nameLabel.ThemeTypeVariation = "SecondaryLabel";
+            points.ThemeTypeVariation = "SecondaryLabel";
+        }
+
+        row.AddChild(nameLabel);
+        row.AddChild(points);
+        table.AddChild(row);
+        return points;
+    }
+
+    private static void SyncStats<TStat>(
+        Dictionary<TStat, Label> rows, StatBlock<TStat> stats) where TStat : struct, Enum
+    {
+        foreach (var (type, points) in rows)
+        {
+            points.Text = $"{stats[type].Points:0.##}";
+        }
+    }
+
+    private static string FormatLife(Creature hero) => $"{hero.Life:0.#} / {hero.MaxLife:0.#}";
+
+    private static string FormatEquipment(string? name, int? level) => name switch
+    {
+        null => "Vazio",
+        "Training Sword" => $"Espada de treino · Nível {level}",
+        _ => $"{name} · Nível {level}"
+    };
+}

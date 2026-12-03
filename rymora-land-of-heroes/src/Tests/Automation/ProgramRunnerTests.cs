@@ -38,6 +38,26 @@ public sealed class ProgramRunnerTests
     }
 
     [Fact]
+    public void Changing_gather_repetition_leaves_the_current_macro_run_intact()
+    {
+        var automation = CreateAutomationWithMiningMacro();
+        automation.Program.AddStep("macro-1", RepeatPolicy.Count(2));
+        automation.Runner.Play();
+        var firstMove = automation.Runner.TryStartNextAction(automation)!;
+
+        automation.GetMacro("macro-1").SetGatherActionRepeat("mine-1", RepeatPolicy.Count(2));
+        automation.Runner.CompleteAction(firstMove.ExecutionId, 1);
+        var firstMine = automation.Runner.TryStartNextAction(automation)!;
+        Assert.Equal(RepeatPolicy.Once, Assert.IsType<GatherMacroAction>(firstMine.Action).Repeat);
+        automation.Runner.CompleteAction(firstMine.ExecutionId, 1);
+        var secondMove = automation.Runner.TryStartNextAction(automation)!;
+        Assert.IsType<MoveToMacroAction>(secondMove.Action);
+        automation.Runner.CompleteAction(secondMove.ExecutionId, 1);
+        var secondMine = automation.Runner.TryStartNextAction(automation)!;
+        Assert.Equal(RepeatPolicy.Count(2), Assert.IsType<GatherMacroAction>(secondMine.Action).Repeat);
+    }
+
+    [Fact]
     public void Gather_action_repeat_count_repeats_action_before_next_macro_action()
     {
         var automation = new PartyAutomation();

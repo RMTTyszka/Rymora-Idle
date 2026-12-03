@@ -1,0 +1,547 @@
+@tool
+extends VBoxContainer
+
+const ContentFiles = preload("res://addons/rymora_content_editor/content_files.gd")
+const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
+
+const PLACES := "res://assets/data/world/places.json"
+const MATERIALS := "res://assets/data/content/materials.json"
+const ENCOUNTERS := "res://assets/data/content/encounters.json"
+const TERRAIN := "res://assets/data/world/terrain_tiles.json"
+const REGIONS := "res://assets/data/world/regions.json"
+const MINING := "miningMaterials"
+const WOODCUTTING := "woodcuttingMaterials"
+const LEGACY_ENCOUNTER_IDS := "encounterIds"
+const EXPLORATION_ENCOUNTER_IDS := "explorationEncounterIds"
+const TRAVEL_ENCOUNTER_IDS := "travelEncounterIds"
+const ENCOUNTER_FIELDS := {EXPLORATION_ENCOUNTER_IDS: "exploration", TRAVEL_ENCOUNTER_IDS: "travel"}
+const FIELDS := {
+	MINING: "Mineração",
+	WOODCUTTING: "Corte de madeira",
+	EXPLORATION_ENCOUNTER_IDS: "Encontros de exploração",
+	TRAVEL_ENCOUNTER_IDS: "Encontros de viagem",
+}
+
+var _places: Array = []
+var _expected_source := ""
+var _catalog_materials: Dictionary = {}
+var _catalog_encounters: Dictionary = {}
+var _overrides: Dictionary = {}
+var _sections: Dictionary = {}
+var _editing_id := ""
+var _dirty := false
+var _file_loaded := false
+var _pending_navigation: Callable
+
+var _place_list: OptionButton
+var _map: MapPicker
+var _status: Label
+var _cell_status: Label
+var _save_button: Button
+var _discard: ConfirmationDialog
+var _id_input: LineEdit
+var _name_input: LineEdit
+var _level_input: LineEdit
+var _x_input: LineEdit
+var _y_input: LineEdit
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 10)
+	var toolbar := HBoxContainer.new()
+	add_child(toolbar)
+	_place_list = OptionButton.new()
+	_place_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_place_list.fit_to_longest_item = false
+	_place_list.item_selected.connect(_on_place_selected)
+	toolbar.add_child(_place_list)
+	_add_button(toolbar, "Novo lugar", func(): _after_unsaved(_open_place.bind("")))
+	_add_button(toolbar, "Recarregar", func(): _after_unsaved(_reload.bind(true)))
+	_save_button = _add_button(toolbar, "Salvar lugar", _save_place)
+	_save_button.disabled = true
+	_status = _add_label(self, "")
+
+	var split := HSplitContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(split)
+	var map_column := VBoxContainer.new()
+	map_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(map_column)
+	_add_label(map_column, "Clique em um hexágono. Os pontos amarelos indicam lugares salvos.")
+	_map = MapPicker.new()
+	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_map.cell_selected.connect(_on_map_cell_selected)
+	map_column.add_child(_map)
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.x = 280
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(scroll)
+	var form := VBoxContainer.new()
+	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(form)
+	_id_input = _add_input(form, "ID estável")
+	_name_input = _add_input(form, "Nome do lugar")
+	_level_input = _add_input(form, "Nível do lugar (vazio usa a zona)")
+	var coordinates := HBoxContainer.new()
+	form.add_child(coordinates)
+	_x_input = _add_input(coordinates, "X")
+	_y_input = _add_input(coordinates, "Y")
+	_x_input.text_changed.connect(func(_value: String): _refresh_cell())
+	_y_input.text_changed.connect(func(_value: String): _refresh_cell())
+	_cell_status = _add_label(form, "")
+	for field in FIELDS:
+		_add_override_section(form, field)
+
+	_discard = ConfirmationDialog.new()
+	_discard.title = "Alterações pendentes"
+	_discard.dialog_text = "Descartar as alterações deste lugar?"
+	_discard.ok_button_text = "Descartar"
+	_discard.confirmed.connect(_discard_changes)
+	add_child(_discard)
+	_open_place("")
+	reload_data()
+
+
+func reload_data() -> void:
+	if is_node_ready():
+		_reload(false)
+
+
+func _reload(discard_changes: bool) -> void:
+	var error := _load_catalogs()
+	if not error.is_empty():
+		_status.text = error
+		return
+	if _dirty and not discard_changes:
+		_refresh_cell()
+		return
+	if _read_places():
+		_open_place(_editing_id)
+		_status.text = "Lugares carregados."
+
+
+func _read_places() -> bool:
+	var result := ContentFiles.read_array(PLACES)
+	_file_loaded = result.ok
+	_save_button.disabled = not _file_loaded
+	if not _file_loaded:
+		_status.text = result.error
+		return false
+	_places = result.data
+	_expected_source = result.source
+	var markers: Dictionary = {}
+	_place_list.clear()
+	_place_list.add_item("Selecionar lugar")
+	_place_list.set_item_disabled(0, true)
+	for place in _places:
+		if not place is Dictionary or not place.get("id") is String or not place.get("name") is String:
+			continue
+		var x: Variant = place.get("x")
+		var y: Variant = place.get("y")
+		var label: String = place.name
+		if (x is int or x is float) and (y is int or y is float):
+			var cell := Vector2i(int(x), int(y))
+			label = "%s · (%d, %d)" % [label, cell.x, cell.y]
+			markers[cell] = place.name
+		_place_list.add_item(label)
+		_place_list.set_item_metadata(_place_list.item_count - 1, place.id)
+	_place_list.disabled = _place_list.item_count == 1
+	_map.set_markers(markers)
+	return true
+
+
+func _load_catalogs() -> String:
+	var data: Dictionary = {}
+	for path in [MATERIALS, ENCOUNTERS, TERRAIN, REGIONS]:
+		var result := ContentFiles.read_array(path)
+		if not result.ok:
+			return result.error
+		data[path] = result.data
+	var error := _map.load_map(data[TERRAIN], data[REGIONS])
+	if not error.is_empty():
+		return error
+	_catalog_materials = _index_catalog(data[MATERIALS], "name")
+	_catalog_encounters = _index_catalog(data[ENCOUNTERS], "id")
+	return ""
+
+
+func _index_catalog(rows: Array, key: String) -> Dictionary:
+	var catalog: Dictionary = {}
+	for row in rows:
+		if row is Dictionary and row.get(key) is String:
+			var id: String = row[key]
+			if not id.is_empty():
+				catalog[id.to_lower()] = row
+	return catalog
+
+
+func _add_button(parent: Control, title: String, callback: Callable) -> Button:
+	var button := Button.new()
+	button.text = title
+	button.pressed.connect(callback)
+	parent.add_child(button)
+	return button
+
+
+func _add_label(parent: Control, text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(label)
+	return label
+
+
+func _add_input(parent: Control, title: String) -> LineEdit:
+	var group := VBoxContainer.new()
+	group.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(group)
+	_add_label(group, title)
+	var field := LineEdit.new()
+	field.text_changed.connect(func(_value: String): _mark_dirty())
+	group.add_child(field)
+	return field
+
+
+func _add_override_section(form: Control, field: String) -> void:
+	form.add_child(HSeparator.new())
+	var mode := CheckBox.new()
+	mode.text = "Personalizar %s" % str(FIELDS[field]).to_lower()
+	mode.toggled.connect(_on_override_toggled.bind(field))
+	form.add_child(mode)
+	var hint := _add_label(form, "")
+	var options := VBoxContainer.new()
+	form.add_child(options)
+	_sections[field] = {"mode": mode, "hint": hint, "options": options}
+
+
+func _on_place_selected(index: int) -> void:
+	var id: String = _place_list.get_item_metadata(index)
+	if id != _editing_id:
+		_sync_place_selection()
+		_after_unsaved(_open_place.bind(id))
+
+
+func _sync_place_selection() -> void:
+	for index in range(1, _place_list.item_count):
+		if _place_list.get_item_metadata(index) == _editing_id:
+			_place_list.select(index)
+			return
+	if _place_list.item_count > 0:
+		_place_list.select(0)
+
+
+func _after_unsaved(action: Callable) -> void:
+	if not _dirty:
+		action.call()
+		return
+	_pending_navigation = action
+	_discard.popup_centered()
+
+
+func _discard_changes() -> void:
+	var action := _pending_navigation
+	_pending_navigation = Callable()
+	if action.is_valid():
+		action.call()
+
+
+func _find_place_index(id: String) -> int:
+	if not id.is_empty():
+		for index in _places.size():
+			var entry: Variant = _places[index]
+			if entry is Dictionary and str(entry.get("id", "")).nocasecmp_to(id) == 0:
+				return index
+	return -1
+
+
+func _open_place(id: String) -> void:
+	var index := _find_place_index(id)
+	var place: Dictionary = _places[index] if index >= 0 else {}
+	_editing_id = str(place.get("id", ""))
+	_id_input.text = _editing_id
+	_id_input.editable = _editing_id.is_empty()
+	_name_input.text = str(place.get("name", ""))
+	_level_input.text = _coordinate_text(place.get("level"))
+	_x_input.text = _coordinate_text(place.get("x"))
+	_y_input.text = _coordinate_text(place.get("y"))
+	var legacy_encounters: Variant = place.get(_field_key(place, LEGACY_ENCOUNTER_IDS))
+	for field in FIELDS:
+		var key := _field_key(place, field)
+		var value: Variant = place.get(key)
+		if ENCOUNTER_FIELDS.has(field) and not place.has(key) and legacy_encounters != null:
+			value = _legacy_encounters(legacy_encounters, field) if legacy_encounters is Array else legacy_encounters
+		_overrides[field] = value.duplicate() if value is Array else value
+	_dirty = false
+	_status.text = ""
+	_sync_place_selection()
+	_refresh_cell()
+
+
+func _coordinate_text(value: Variant) -> String:
+	if value is float and value == floorf(value):
+		return str(int(value))
+	return "" if value == null else str(value)
+
+
+func _current_cell() -> Variant:
+	var x_text := _x_input.text.strip_edges()
+	var y_text := _y_input.text.strip_edges()
+	if not x_text.is_valid_int() or not y_text.is_valid_int():
+		return null
+	var x := x_text.to_int()
+	var y := y_text.to_int()
+	if x < -2147483648 or x > 2147483647 or y < -2147483648 or y > 2147483647:
+		return null
+	return Vector2i(x, y)
+
+
+func _on_map_cell_selected(cell: Vector2i) -> void:
+	var info := _map.cell_info(cell)
+	if not _is_walkable(info):
+		_status.text = "Escolha um hexágono caminhável."
+		return
+	if _current_cell() == cell:
+		return
+	_x_input.text = str(cell.x)
+	_y_input.text = str(cell.y)
+	_mark_dirty()
+	_refresh_cell()
+
+
+func _refresh_cell() -> void:
+	var cell: Variant = _current_cell()
+	var info := _map.cell_info(cell) if cell is Vector2i else {}
+	_map.select_cell(cell)
+	if info.is_empty():
+		_cell_status.text = "Selecione um hexágono do mapa."
+	elif not _is_walkable(info):
+		_cell_status.text = "Este hexágono não é caminhável."
+	else:
+		var terrain := MapPicker.terrain_label(str(info.terrain.get("type", "")))
+		_cell_status.text = "%s · %s" % [terrain, info.region.get("name", "")]
+	for field in FIELDS:
+		_refresh_override(field, info)
+
+
+func _is_walkable(info: Dictionary) -> bool:
+	return not info.is_empty() and info.terrain.get("isWalkable", false) == true
+
+
+func _allows_override(info: Dictionary, field: String) -> bool:
+	if not _is_walkable(info):
+		return false
+	match field:
+		MINING:
+			return info.terrain.get("allowsMining", false) == true
+		WOODCUTTING:
+			return info.terrain.get("allowsWoodcutting", false) == true
+		EXPLORATION_ENCOUNTER_IDS, TRAVEL_ENCOUNTER_IDS:
+			return not info.terrain.get("isCity", false) and not info.region.get("isSafeSpot", false)
+	return false
+
+
+func _refresh_override(field: String, info: Dictionary) -> void:
+	var section: Dictionary = _sections[field]
+	var mode: CheckBox = section.mode
+	var hint: Label = section.hint
+	var options: VBoxContainer = section.options
+	var values: Variant = _overrides[field]
+	var allowed := _allows_override(info, field)
+	mode.set_pressed_no_signal(values != null)
+	mode.disabled = not allowed and values == null
+	for child in options.get_children():
+		options.remove_child(child)
+		child.queue_free()
+	if not allowed:
+		hint.text = "Indisponível neste hexágono."
+		if values != null and (not values is Array or not values.is_empty()):
+			hint.text = "Indisponível neste hexágono. Desative a personalização para limpar a lista anterior."
+		return
+	if values == null:
+		hint.text = _inherited_description(field, info)
+		return
+	if not values is Array:
+		hint.text = "Lista inválida. Desative a personalização para limpá-la."
+		return
+
+	hint.text = "Sem itens marcados, não haverá opções neste lugar."
+	var catalog := _catalog_for(field)
+	for key in catalog:
+		var entry: Dictionary = catalog[key]
+		var id: String = entry.id if ENCOUNTER_FIELDS.has(field) else entry.name
+		var label := _option_label(field, entry)
+		_add_option(options, field, id, label, _includes(values, id))
+	for value in values:
+		if value is String and not catalog.has(value.to_lower()):
+			_add_option(options, field, value, "%s · Fora do catálogo" % value, true)
+
+
+func _catalog_for(field: String) -> Dictionary:
+	return _catalog_encounters if ENCOUNTER_FIELDS.has(field) else _catalog_materials
+
+
+func _option_label(field: String, entry: Dictionary) -> String:
+	if ENCOUNTER_FIELDS.has(field):
+		return "%s (%s)" % [entry.get("name", entry.id), entry.id]
+	return "%s · Nível %s" % [entry.name, entry.get("level", 1)]
+
+
+func _inherited_description(field: String, info: Dictionary) -> String:
+	if not ENCOUNTER_FIELDS.has(field):
+		var key := "miningMaterial" if field == MINING else "woodcuttingMaterial"
+		return "Herda do terreno · %s" % info.terrain.get(key, "Nenhum material")
+	var region: Dictionary = info.region
+	var by_terrain: Variant = region.get(_field_key(region, "encountersByTerrain"))
+	var terrain := str(info.terrain.get("type", ""))
+	var assignments: Variant = by_terrain.get(_field_key(by_terrain, terrain)) if by_terrain is Dictionary else null
+	var ids: Variant = []
+	if assignments is Array:
+		ids = _legacy_encounters(assignments, field)
+	elif assignments is Dictionary:
+		ids = assignments.get(_field_key(assignments, ENCOUNTER_FIELDS[field]), [])
+	var labels := PackedStringArray()
+	if ids is Array:
+		for id in ids:
+			var encounter: Dictionary = _catalog_encounters.get(str(id).to_lower(), {})
+			labels.append(str(encounter.get("name", id)))
+	return "Herda da região · %s" % (", ".join(labels) if not labels.is_empty() else "Nenhum encontro")
+
+
+func _legacy_encounters(ids: Array, field: String) -> Array:
+	var exploration := field == EXPLORATION_ENCOUNTER_IDS
+	return ids.filter(func(id: Variant) -> bool:
+		var encounter: Dictionary = _catalog_encounters.get(str(id).to_lower(), {})
+		var kind := str(encounter.get(_field_key(encounter, "kind"), "")).strip_edges().to_lower()
+		var is_exploration := kind == "exploration" or kind == "1"
+		return is_exploration == exploration
+	)
+
+
+static func _field_key(record: Dictionary, key: String) -> String:
+	if not record.has(key):
+		for existing in record:
+			if str(existing).nocasecmp_to(key) == 0:
+				return existing
+	return key
+
+
+func _includes(values: Array, id: String) -> bool:
+	for value in values:
+		if value is String and value.nocasecmp_to(id) == 0:
+			return true
+	return false
+
+
+func _add_option(options: VBoxContainer, field: String, id: String, label: String, selected: bool) -> void:
+	var option := CheckBox.new()
+	option.text = label
+	option.set_pressed_no_signal(selected)
+	option.toggled.connect(_on_option_toggled.bind(field, id))
+	options.add_child(option)
+
+
+func _on_override_toggled(enabled: bool, field: String) -> void:
+	_overrides[field] = [] if enabled else null
+	_mark_dirty()
+	var cell: Variant = _current_cell()
+	_refresh_override(field, _map.cell_info(cell) if cell is Vector2i else {})
+
+
+func _on_option_toggled(enabled: bool, field: String, id: String) -> void:
+	var values: Array = _overrides[field]
+	if enabled:
+		values.append(id)
+	else:
+		for index in range(values.size() - 1, -1, -1):
+			if values[index] is String and values[index].nocasecmp_to(id) == 0:
+				values.remove_at(index)
+	_mark_dirty()
+
+
+func _mark_dirty() -> void:
+	_dirty = true
+	_status.text = "Alterações ainda não salvas."
+
+
+func _save_place() -> void:
+	if not _file_loaded:
+		return
+	var error := _load_catalogs()
+	if not error.is_empty():
+		_status.text = error
+		return
+	var id := _id_input.text.strip_edges()
+	var place_name := _name_input.text.strip_edges()
+	var level_text := _level_input.text.strip_edges()
+	if not level_text.is_empty() and (not level_text.is_valid_int() or level_text.to_int() < 1 or level_text.to_int() > 2147483647):
+		_status.text = "Informe um nível inteiro positivo ou deixe vazio para usar a zona."
+		return
+	var cell: Variant = _current_cell()
+	var info := _map.cell_info(cell) if cell is Vector2i else {}
+	var current_index := _find_place_index(_editing_id)
+	if id.is_empty() or place_name.is_empty():
+		_status.text = "Preencha o ID e o nome do lugar."
+		return
+	if not _is_walkable(info):
+		_status.text = "Escolha coordenadas de um hexágono caminhável."
+		return
+	var id_index := _find_place_index(id)
+	if id_index >= 0 and id_index != current_index:
+		_status.text = "Já existe um lugar com esse ID."
+		return
+	for index in _places.size():
+		var entry: Variant = _places[index]
+		if index != current_index and entry is Dictionary and entry.get("x") == cell.x and entry.get("y") == cell.y:
+			_status.text = "Já existe um lugar nessas coordenadas."
+			return
+
+	var place: Dictionary = _places[current_index].duplicate(true) if current_index >= 0 else {}
+	place.merge({"id": id, "name": place_name, "x": cell.x, "y": cell.y}, true)
+	if level_text.is_empty():
+		place.erase(_field_key(place, "level"))
+	else:
+		place[_field_key(place, "level")] = level_text.to_int()
+	place.erase(_field_key(place, LEGACY_ENCOUNTER_IDS))
+	for field in FIELDS:
+		var key := _field_key(place, field)
+		var values: Variant = _overrides[field]
+		if values == null:
+			place.erase(key)
+			continue
+		if not values is Array or (not values.is_empty() and not _allows_override(info, field)):
+			_status.text = "%s tem uma lista incompatível com o hexágono." % FIELDS[field]
+			_refresh_cell()
+			return
+		var canonical := _validate_options(field, values)
+		if canonical.size() != values.size():
+			_status.text = "%s contém opções inválidas ou repetidas." % FIELDS[field]
+			_refresh_cell()
+			return
+		place[key] = canonical
+
+	var updated := _places.duplicate()
+	if current_index >= 0:
+		updated[current_index] = place
+	else:
+		updated.append(place)
+	var save_error := ContentFiles.save_array(PLACES, updated, _expected_source)
+	if not save_error.is_empty():
+		_status.text = save_error
+		return
+	if _read_places():
+		_open_place(id)
+		_status.text = "Lugar salvo."
+
+
+func _validate_options(field: String, values: Array) -> Array:
+	var catalog := _catalog_for(field)
+	var result: Array = []
+	for value in values:
+		if value is String and catalog.has(value.to_lower()):
+			var entry: Dictionary = catalog[value.to_lower()]
+			var canonical: String = entry.id if ENCOUNTER_FIELDS.has(field) else entry.name
+			if not result.has(canonical):
+				result.append(canonical)
+	return result

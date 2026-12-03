@@ -1,24 +1,26 @@
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.Core.Combat;
 
 public sealed class WeaponCooldown
 {
-    public WeaponCooldown(WeaponTemplate weapon, float attackSpeedBonus)
+    public WeaponCooldown(WeaponInstance weapon, float attackSpeedBonus)
         : this(weapon, attackSpeedBonus, totalCooldownOverride: null)
     {
     }
 
-    private WeaponCooldown(WeaponTemplate weapon, float attackSpeedBonus, float? totalCooldownOverride)
+    private WeaponCooldown(WeaponInstance weapon, float attackSpeedBonus, float? totalCooldownOverride)
     {
         Weapon = weapon;
         TotalCooldown = totalCooldownOverride ?? CalculateTotalCooldown(weapon, attackSpeedBonus);
         CurrentCooldown = TotalCooldown;
     }
 
-    public WeaponTemplate Weapon { get; }
+    public WeaponInstance Weapon { get; }
     public float CurrentCooldown { get; private set; }
     public float TotalCooldown { get; }
+    public float Progress => TotalCooldown <= 0 ? 1 : Math.Clamp(1 - CurrentCooldown / TotalCooldown, 0, 1);
     public bool IsReady => CurrentCooldown <= 0;
 
     public void Tick(float deltaTime)
@@ -36,7 +38,9 @@ public sealed class WeaponCooldown
         CurrentCooldown = TotalCooldown;
     }
 
-    public static WeaponCooldown Restore(WeaponTemplate weapon, float currentCooldown, float totalCooldown)
+    internal void StartWithProgress(float progress) => CurrentCooldown = TotalCooldown * (1 - progress);
+
+    public static WeaponCooldown Restore(WeaponInstance weapon, float currentCooldown, float totalCooldown)
     {
         if (!float.IsFinite(currentCooldown) || !float.IsFinite(totalCooldown) || currentCooldown < 0 || totalCooldown < 0)
         {

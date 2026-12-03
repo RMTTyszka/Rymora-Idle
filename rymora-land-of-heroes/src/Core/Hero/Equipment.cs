@@ -1,10 +1,94 @@
+using System.Collections.ObjectModel;
 using RymoraLandOfHeroes.Core.Content;
 
 namespace RymoraLandOfHeroes.Core.Hero;
 
 public sealed class Equipment
 {
-    public WeaponTemplate? MainHand { get; set; }
-    public WeaponTemplate? Offhand { get; set; }
-    public ArmorTemplate? Chest { get; set; }
+    private readonly Dictionary<EquipmentSlot, SlottedEquipmentInstance> _additionalItems = new();
+    private WeaponInstance? _mainHand;
+    private WeaponInstance? _offhand;
+
+    public Equipment()
+    {
+        AdditionalItems = new ReadOnlyDictionary<EquipmentSlot, SlottedEquipmentInstance>(_additionalItems);
+    }
+
+    public WeaponInstance? MainHand
+    {
+        get => _mainHand;
+        set
+        {
+            if (value is not null)
+            {
+                RequireCompatibleSlot(EquipmentSlot.MainHand, value);
+            }
+
+            _mainHand = value;
+        }
+    }
+
+    public WeaponInstance? Offhand
+    {
+        get => _offhand;
+        set
+        {
+            if (value is not null)
+            {
+                RequireCompatibleSlot(EquipmentSlot.Offhand, value);
+            }
+
+            _offhand = value;
+            _additionalItems.Remove(EquipmentSlot.Offhand);
+        }
+    }
+
+    public ArmorInstance? Chest { get; set; }
+    public IReadOnlyDictionary<EquipmentSlot, SlottedEquipmentInstance> AdditionalItems { get; }
+
+    public static bool CanEquip(EquipmentSlot slot, IEquipmentTemplate template) => template switch
+    {
+        WeaponTemplate weapon => slot == EquipmentSlot.MainHand && weapon.Slot == EquipmentSlot.MainHand
+            || slot == EquipmentSlot.Offhand && weapon.Slot is EquipmentSlot.MainHand or EquipmentSlot.Offhand,
+        ArmorTemplate => slot == EquipmentSlot.Chest,
+        SlottedEquipmentTemplate item => slot == item.Slot
+            && Enum.IsDefined(slot) && slot is not (EquipmentSlot.None or EquipmentSlot.MainHand or EquipmentSlot.Chest),
+        _ => false
+    };
+
+    public void Equip(EquipmentSlot slot, IEquipmentInstance template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        RequireCompatibleSlot(slot, template);
+
+        switch (template)
+        {
+            case WeaponInstance weapon when slot == EquipmentSlot.MainHand:
+                _mainHand = weapon;
+                break;
+            case WeaponInstance weapon:
+                _offhand = weapon;
+                _additionalItems.Remove(EquipmentSlot.Offhand);
+                break;
+            case ArmorInstance armor:
+                Chest = armor;
+                break;
+            case SlottedEquipmentInstance item:
+                if (slot == EquipmentSlot.Offhand)
+                {
+                    _offhand = null;
+                }
+
+                _additionalItems[slot] = item;
+                break;
+        }
+    }
+
+    private static void RequireCompatibleSlot(EquipmentSlot slot, IEquipmentTemplate template)
+    {
+        if (!CanEquip(slot, template))
+        {
+            throw new ArgumentException($"Equipment {template.Name} is incompatible with slot {slot}.", nameof(template));
+        }
+    }
 }

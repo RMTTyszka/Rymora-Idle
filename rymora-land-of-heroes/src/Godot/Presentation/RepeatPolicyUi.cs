@@ -42,6 +42,37 @@ internal static class RepeatPolicyUi
         }
     }
 
+    public static void Localize(OptionButton? mode)
+    {
+        Configure(mode);
+        if (mode is null)
+        {
+            return;
+        }
+
+        for (var index = 0; index < mode.ItemCount; index++)
+        {
+            var label = (RepeatMode)mode.GetItemId(index) switch
+            {
+                RepeatMode.Once => "Uma vez",
+                RepeatMode.Forever => "Indefinidamente",
+                RepeatMode.Count => "Por quantidade",
+                RepeatMode.Duration => "Por tempo",
+                _ => mode.GetItemText(index)
+            };
+            mode.SetItemText(index, label);
+        }
+    }
+
+    public static string FormatPortuguese(RepeatPolicy repeat) => repeat.Mode switch
+    {
+        RepeatMode.Once => "1 vez",
+        RepeatMode.Forever => "indefinidamente",
+        RepeatMode.Count => $"{repeat.RepeatCount} vezes",
+        RepeatMode.Duration => $"{repeat.Seconds:0.##} s",
+        _ => repeat.Mode.ToString()
+    };
+
     public static void Write(OptionButton? mode, LineEdit? value, RepeatPolicy repeat)
     {
         if (mode is not null)
@@ -105,7 +136,8 @@ internal static class RepeatPolicyUi
     private static bool TryReadDuration(string? text, out RepeatPolicy repeat)
     {
         repeat = RepeatPolicy.Once;
-        if (!float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds)
+        if ((!float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds)
+             && !float.TryParse(text, NumberStyles.Float, CultureInfo.GetCultureInfo("pt-BR"), out seconds))
             || !float.IsFinite(seconds)
             || seconds <= 0)
         {

@@ -33,9 +33,9 @@ public partial class PartyPresenter : Node2D
 
         var from = worldAdapter.ToLocalPosition(party.Position);
         var to = worldAdapter.ToLocalPosition(path[current.ExecutedCount]);
-        var progress = current.Request.TimeToExecute <= 0
+        var progress = current.CurrentDuration <= 0
             ? 1
-            : Mathf.Clamp(current.CurrentTime / current.Request.TimeToExecute, 0, 1);
+            : Mathf.Clamp(current.CurrentTime / current.CurrentDuration, 0, 1);
 
         return from.Lerp(to, progress);
     }

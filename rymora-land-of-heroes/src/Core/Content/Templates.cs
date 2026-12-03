@@ -1,10 +1,15 @@
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.Core.Content;
 
-public sealed record WeaponTemplate(
+public interface IEquipmentTemplate
+{
+    string Name { get; }
+}
+
+public record WeaponTemplate(
     string Name,
-    int Level,
     WeaponSize Size,
     WeaponDamageCategory DamageCategory,
     float AttackSpeed,
@@ -12,24 +17,24 @@ public sealed record WeaponTemplate(
     float SizeMultiplier,
     float HitModifier,
     float Penetration,
-    float CounterPotential);
+    float CounterPotential,
+    EquipmentSlot Slot = EquipmentSlot.MainHand) : IEquipmentTemplate;
 
-public sealed record ArmorTemplate(
+public record ArmorTemplate(
     string Name,
-    int Level,
     ArmorCategory Category,
     float Protection,
-    float Evasion);
+    float Evasion) : IEquipmentTemplate;
+
+public record SlottedEquipmentTemplate(string Name, EquipmentSlot Slot) : IEquipmentTemplate;
 
 public sealed record CreatureTemplate(
     string CreatureName,
-    MonsterClass Class,
     SpriteReference Sprite);
 
 public sealed record EncounterTemplate(
     string Id,
     string Name,
-    int Level,
     IReadOnlyList<CreatureTemplate> Monsters);
 
 public sealed record MaterialItem(string Name, int Level, float Weight);

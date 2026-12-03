@@ -13,18 +13,25 @@ namespace RymoraLandOfHeroes.Core.Application;
 
 public sealed class GameApplication
 {
+    public const int CityItemPrice = 1;
+    private const float GatheringEncounterChanceMultiplier = 0.5f;
+
     private readonly Dictionary<string, CombatInstance> _combats = new();
-    private readonly Func<CreatureTemplate, Creature> _monsterFactory;
+    private readonly Func<CreatureTemplate, int, Creature> _monsterFactory;
     private readonly IRandomSource _randomSource;
+    private readonly IRandomSource _progressionRandomSource;
+    private readonly IRandomSource _initiativeRandomSource;
     private int _nextRecordingNumber;
 
     public GameApplication(
         WorldState world,
         IEnumerable<GameParty> parties,
         GameConfig config,
-        Func<CreatureTemplate, Creature> monsterFactory,
+        Func<CreatureTemplate, int, Creature> monsterFactory,
         IRandomSource? randomSource = null,
-        float playTimeSeconds = 0)
+        float playTimeSeconds = 0,
+        IRandomSource? progressionRandomSource = null,
+        IRandomSource? initiativeRandomSource = null)
     {
         if (!float.IsFinite(playTimeSeconds) || playTimeSeconds < 0)
         {
@@ -39,6 +46,8 @@ public sealed class GameApplication
         UI = new UIState();
         _monsterFactory = monsterFactory;
         _randomSource = randomSource ?? new SystemRandomSource();
+        _progressionRandomSource = progressionRandomSource ?? new SystemRandomSource();
+        _initiativeRandomSource = initiativeRandomSource ?? new SystemRandomSource();
         PlayTimeSeconds = playTimeSeconds;
     }
 
@@ -46,8 +55,22 @@ public sealed class GameApplication
     public PartyRegistry Parties { get; }
     public UIState UI { get; }
     public GameConfig Config { get; }
+    public ActivityHistory ActivityHistory { get; } = new();
     public IReadOnlyDictionary<string, CombatInstance> ActiveCombats => _combats;
     public float PlayTimeSeconds { get; private set; }
+
+    public void SetAdvancedHistoryEnabled(bool enabled)
+    {
+        if (!ActivityHistory.SetAdvancedEnabled(enabled))
+        {
+            return;
+        }
+
+        foreach (var (partyId, combat) in _combats)
+        {
+            combat.RollObserver = CreateRollRecorder(Parties.Get(partyId));
+        }
+    }
 
     public SaveData CreateSaveData(DateTimeOffset savedAtUtc)
     {
@@ -59,6 +82,71 @@ public sealed class GameApplication
         Parties.Select(partyId);
         UI.SelectedPartyId = partyId;
         SyncScreen();
+    }
+
+    public bool CanMoveHero(string sourcePartyId, Creature hero, string targetPartyId) =>
+        sourcePartyId != targetPartyId && Parties.TryGet(sourcePartyId, out var source)
+        && Parties.TryGet(targetPartyId, out var target) && source.Members.Contains(hero)
+        && source.Position == target.Position && CanChangePartyMembers(source) && CanChangePartyMembers(target);
+
+    public bool MoveHero(string sourcePartyId, Creature hero, string targetPartyId)
+    {
+        if (!CanMoveHero(sourcePartyId, hero, targetPartyId))
+        {
+            return false;
+        }
+
+        var source = Parties.Get(sourcePartyId);
+        var target = Parties.Get(targetPartyId);
+        RecordActivity(source, ActivityEventKind.HeroLeftParty, subject: source.Name, actor: hero);
+        source.RemoveMember(hero);
+        target.AddMember(hero);
+        RecordActivity(target, ActivityEventKind.HeroJoinedParty, subject: target.Name, actor: hero);
+
+        if (!source.IsAlive)
+        {
+            var previous = source.Automation.Runner.State;
+            HandlePartyDeath(source);
+            RecordProgramTransition(source, previous);
+        }
+
+        PromoteLivingLeader(source);
+        PromoteLivingLeader(target);
+        if (Parties.Selected == source && !source.HasHero)
+        {
+            SelectParty(target.Id);
+        }
+        return true;
+    }
+
+    public bool CanSetPartyLeader(string partyId, Creature hero) => Parties.TryGet(partyId, out var party)
+        && CanChangePartyMembers(party) && hero.IsAlive && party.Leader != hero && party.Members.Contains(hero);
+
+    public bool SetPartyLeader(string partyId, Creature hero)
+    {
+        if (!CanSetPartyLeader(partyId, hero))
+        {
+            return false;
+        }
+
+        SetPartyLeader(Parties.Get(partyId), hero);
+        return true;
+    }
+
+    private static bool CanChangePartyMembers(GameParty party) => !party.IsInCombat && !party.IsTraveling;
+
+    private void SetPartyLeader(GameParty party, Creature hero)
+    {
+        party.SetLeader(hero);
+        RecordActivity(party, ActivityEventKind.PartyLeaderChanged, subject: party.Name, actor: hero);
+    }
+
+    private void PromoteLivingLeader(GameParty party)
+    {
+        if (party.Leader is { IsAlive: false } && party.Members.FirstOrDefault(member => member.IsAlive) is { } survivor)
+        {
+            SetPartyLeader(party, survivor);
+        }
     }
 
     public void HandleInput(PlayerIntent intent)
@@ -135,6 +223,11 @@ public sealed class GameApplication
     public bool EnqueueAction(string partyId, PartyActionRequest request)
     {
         var party = Parties.Get(partyId);
+        if (party.IsReturning || request.TravelPurpose != TravelPurpose.Outbound)
+        {
+            return false;
+        }
+
         var prepared = PrepareAction(party, request);
         if (prepared is null)
         {
@@ -145,34 +238,337 @@ public sealed class GameApplication
         return true;
     }
 
+    private void RecordActionStarted(GameParty party, PartyActionRequest request)
+    {
+        if (request.ActionType == PartyActionType.Travel && request.Path is { Count: > 0 }
+            && request.TravelPurpose != TravelPurpose.ReturnToOrigin)
+        {
+            var kind = request.TravelPurpose == TravelPurpose.ManualSpiritToCity
+                ? ActivityEventKind.SpiritTravelStarted
+                : ActivityEventKind.TravelStarted;
+            RecordActivity(party, kind, position: request.Destination);
+        }
+        else if (request.AutomationActionId is null && request.ActionType is PartyActionType.Mine or PartyActionType.CutWood)
+        {
+            var kind = request.ActionType == PartyActionType.Mine
+                ? ActivityEventKind.MiningStarted
+                : ActivityEventKind.WoodcuttingStarted;
+            RecordActivity(party, kind, subject: request.ItemName);
+        }
+        else if (request.ActionType == PartyActionType.Explore)
+        {
+            RecordActivity(party, ActivityEventKind.ExplorationStarted);
+        }
+    }
+
     public void ClearActionQueueForManualAction(string partyId)
     {
         var party = Parties.Get(partyId);
+        if (party.IsReturning)
+        {
+            return;
+        }
+
         if (party.Automation.Runner.State is ProgramRunnerState.Running
             or ProgramRunnerState.PauseRequested
             or ProgramRunnerState.Paused
             or ProgramRunnerState.StopRequested)
         {
+            var previous = party.Automation.Runner.State;
             party.Automation.Runner.Fail("Program interrupted by manual action.");
+            RecordProgramTransition(party, previous);
         }
 
         party.ActionQueue.Clear();
     }
 
-    public void PlayProgram(string partyId)
+    public bool StartGatheringActivity(string partyId, PartyActionType action, MaterialItem material)
+    {
+        var duration = Config.Collection.GetGatheringActionTime(action);
+        var party = Parties.Get(partyId);
+        if (!CanStartLocalActivity(party) || !CanGatherAt(party.Position, action, material.Name, material.Level))
+        {
+            return false;
+        }
+
+        ClearActionQueueForManualAction(partyId);
+        party.ActionQueue.Enqueue(new PartyActionRequest(
+            action, PartyActionEndType.UntilStopped, duration,
+            ItemName: material.Name, ItemLevel: material.Level, ItemWeight: material.Weight,
+            IsDirectGathering: true, RecordingId: party.Automation.Recording?.Id));
+        return true;
+    }
+
+    public bool StartCombatActivity(string partyId, EncounterTemplate encounter)
     {
         var party = Parties.Get(partyId);
-        party.Automation.Runner.Play();
+        if (!CanStartLocalActivity(party))
+        {
+            return false;
+        }
+
+        var localEncounter = World.GetEncounters(party.Position, EncounterContext.Travel).FirstOrDefault(option => option.Id == encounter.Id);
+        if (localEncounter is null)
+        {
+            return false;
+        }
+
+        StartCombat(partyId, localEncounter);
+        ClearActionQueueForManualAction(partyId);
+        return true;
+    }
+
+    public bool StartExplorationActivity(string partyId)
+    {
+        var party = Parties.Get(partyId);
+        if (!CanStartLocalActivity(party) || !CanExploreAt(party.Position)
+            || party.ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Explore)
+        {
+            return false;
+        }
+
+        ClearActionQueueForManualAction(partyId);
+        party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Explore, PartyActionEndType.UntilStopped, Config.EncounterInterval));
+        return true;
+    }
+
+    public float GetExplorationEncounterChance(string partyId)
+    {
+        var party = Parties.Get(partyId);
+        var baseChance = GetExplorationBaseChance(party.ActionQueue.Current);
+        return World.GetEncounterProbability(party.Position, baseChance, Config.EncounterPolicy, EncounterContext.Exploration);
+    }
+
+    private bool CanExploreAt(TilePosition position) => World.IsWalkable(position)
+        && World.GetEncounters(position, EncounterContext.Exploration).Count > 0;
+
+    public bool SellItem(string partyId, string itemName, int itemLevel, int quantity)
+    {
+        var party = Parties.Get(partyId);
+        if (!TrySellItem(party, itemName, itemLevel, quantity))
+        {
+            return false;
+        }
+
+        party.Automation.Recording?.RecordCompletedSale(party.Position, itemName, itemLevel);
+        return true;
+    }
+
+    private bool TrySellItem(GameParty party, string itemName, int itemLevel, int quantity)
+    {
+        if (quantity <= 0 || string.IsNullOrWhiteSpace(itemName)
+            || !CanStartLocalActivity(party) || !World.GetTerrain(party.Position).IsCity)
+        {
+            return false;
+        }
+
+        var coins = (long)quantity * CityItemPrice;
+        if (!party.ExchangeItemsForCoins(itemName, itemLevel, quantity, coins))
+        {
+            return false;
+        }
+
+        RecordActivity(party, ActivityEventKind.ItemSold, subject: itemName, quantity: quantity, coins: coins);
+        return true;
+    }
+
+    public PartyActionRequest? PlanTravelActivity(string partyId, TilePosition destination)
+    {
+        var request = new PartyActionRequest(
+            PartyActionType.Travel, PartyActionEndType.ByCount, Config.Travel.ActionTime, Destination: destination);
+        return PrepareAction(Parties.Get(partyId), request, useTerrainTiming: true);
+    }
+
+    public bool StartTravelActivity(string partyId, TilePosition destination)
+    {
+        var party = Parties.Get(partyId);
+        if (party.IsDefeated)
+        {
+            if (party.IsInCombat || party.ActionQueue.CurrentOrNextRequest?.TravelPurpose == TravelPurpose.ManualSpiritToCity
+                || !World.IsCity(destination) || PlanTravelActivity(partyId, destination) is not { } spiritTravel)
+            {
+                return false;
+            }
+
+            var previous = party.Automation.Runner.State;
+            HandlePartyDeath(party);
+            RecordProgramTransition(party, previous);
+            party.ActionQueue.Enqueue(spiritTravel with { TravelPurpose = TravelPurpose.ManualSpiritToCity });
+            return true;
+        }
+
+        if (!CanStartLocalActivity(party) || PlanTravelActivity(partyId, destination) is not { } travel)
+        {
+            return false;
+        }
+
+        ClearActionQueueForManualAction(partyId);
+        party.ActionQueue.Enqueue(travel with { RecordingId = party.Automation.Recording?.Id });
+        return true;
+    }
+
+    private static bool CanStartLocalActivity(GameParty party) =>
+        party.CanRunMapActions && !party.IsTraveling;
+
+    private bool CanGatherAt(TilePosition position, PartyActionType action, string? itemName, int? itemLevel)
+    {
+        var terrain = World.GetTerrain(position);
+        var terrainAllowsGathering = action == PartyActionType.Mine ? terrain.AllowsMining : terrain.AllowsWoodcutting;
+        return terrainAllowsGathering && (World.GetGatheringMaterials(position, action) is not { } materials
+            || materials.Any(item => item.Level == itemLevel && string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    public void StopActivity(string partyId)
+    {
+        var party = Parties.Get(partyId);
+        if (_combats.Remove(partyId, out var combat))
+        {
+            combat.RollObserver = null;
+            RecordActivity(party, ActivityEventKind.CombatRetreated);
+        }
+
+        if (!party.IsReturning)
+        {
+            var stopped = party.ActionQueue.CurrentOrNextRequest;
+            var returnTrip = party.IsDefeated ? null : PlanReturnToOrigin(party);
+            ClearActionQueueForManualAction(partyId);
+            if (returnTrip is not null)
+            {
+                party.ActionQueue.Enqueue(returnTrip);
+                RecordActivity(party, ActivityEventKind.TravelReturning, position: returnTrip.Destination);
+            }
+            else if (stopped is not null)
+            {
+                var kind = stopped.ActionType == PartyActionType.Travel
+                    ? ActivityEventKind.TravelCanceled
+                    : ActivityEventKind.ActivityStopped;
+                RecordActivity(party, kind);
+            }
+        }
+
+        party.IsInCombat = false;
+        PromoteLivingLeader(party);
+        SyncScreen();
+    }
+
+    private static PartyActionRequest? PlanReturnToOrigin(GameParty party)
+    {
+        if (party.ActionQueue.Current is not { Request: { ActionType: PartyActionType.Travel, Path: { Count: > 0 } path } } travel)
+        {
+            return null;
+        }
+
+        var returnPath = new List<TilePosition>();
+        var stepTimes = new List<float>();
+        var partialStepTime = Math.Min(travel.CurrentTime, travel.CurrentDuration);
+        if (partialStepTime > 0 && travel.ExecutedCount < path.Count)
+        {
+            // Position still points to the last tile reached before turning around mid-step.
+            returnPath.Add(party.Position);
+            stepTimes.Add(partialStepTime);
+        }
+
+        var origin = travel.Request.TravelOrigin;
+        // Older saves can retrace the recorded path as far back as its first stored tile.
+        var firstLeg = origin is null ? 1 : 0;
+        for (var leg = Math.Min(travel.ExecutedCount, path.Count) - 1; leg >= firstLeg; leg--)
+        {
+            var duration = travel.Request.TravelStepTimes?[leg] ?? travel.Request.TimeToExecute;
+            if (duration <= 0)
+            {
+                break;
+            }
+
+            returnPath.Add(leg == 0 ? origin!.Value : path[leg - 1]);
+            stepTimes.Add(duration);
+        }
+
+        if (returnPath.Count == 0)
+        {
+            return null;
+        }
+
+        var outboundDuration = travel.Request.TravelDuration;
+        var outboundProgress = float.IsFinite(outboundDuration) && outboundDuration > 0 && travel.PassedTime > 0
+            ? new OutboundTravelProgress(outboundDuration, Math.Min(travel.PassedTime, outboundDuration))
+            : null;
+        return new PartyActionRequest(
+            PartyActionType.Travel,
+            PartyActionEndType.ByCount,
+            travel.Request.TimeToExecute,
+            LimitCount: returnPath.Count,
+            Destination: returnPath[^1],
+            Path: returnPath,
+            TravelStepTimes: stepTimes,
+            TravelPurpose: TravelPurpose.ReturnToOrigin,
+            OutboundProgress: outboundProgress);
+    }
+
+    public bool CanReviveHero(string partyId) => CanReviveHero(Parties.Get(partyId));
+
+    private bool CanReviveHero(GameParty party) =>
+        !party.IsInCombat && !party.IsTraveling && World.IsCity(party.Position)
+        && party.Members.Any(hero => !hero.IsAlive && hero.MaxLife > 0);
+
+    public bool ReviveHero(string partyId)
+    {
+        var party = Parties.Get(partyId);
+        if (!CanReviveHero(party))
+        {
+            return false;
+        }
+
+        var hero = party.Members.First(member => !member.IsAlive && member.MaxLife > 0);
+        hero.Heal(hero.MaxLife);
+        if (hero.IsAlive)
+        {
+            PromoteLivingLeader(party);
+            RecordActivity(party, ActivityEventKind.HeroRevived, actor: hero);
+        }
+        return hero.IsAlive;
+    }
+
+    public void PlayProgram(string partyId, bool replaceManualAction = false)
+    {
+        var party = Parties.Get(partyId);
+        if (party.IsReturning || (replaceManualAction && party.Automation.Recording is not null))
+        {
+            return;
+        }
+
+        var runner = party.Automation.Runner;
+        if (replaceManualAction && runner.State is not ProgramRunnerState.Paused)
+        {
+            if (runner.State is not (ProgramRunnerState.Idle or ProgramRunnerState.Error) || !CanStartLocalActivity(party))
+            {
+                return;
+            }
+
+            if (party.Automation.Program.Steps.Count > 0)
+            {
+                party.ActionQueue.Clear();
+            }
+        }
+
+        var previous = runner.State;
+        runner.Play();
+        RecordProgramTransition(party, previous);
     }
 
     public void PauseProgram(string partyId)
     {
-        Parties.Get(partyId).Automation.Runner.Pause();
+        var party = Parties.Get(partyId);
+        var previous = party.Automation.Runner.State;
+        party.Automation.Runner.Pause();
+        RecordProgramTransition(party, previous);
     }
 
     public void StopProgram(string partyId)
     {
-        Parties.Get(partyId).Automation.Runner.Stop();
+        var party = Parties.Get(partyId);
+        var previous = party.Automation.Runner.State;
+        party.Automation.Runner.Stop();
+        RecordProgramTransition(party, previous);
     }
 
     public void StartRecordingMacro(string partyId)
@@ -181,19 +577,24 @@ public sealed class GameApplication
         party.Automation.StartRecording(NextMacroId(party));
     }
 
-    public void RecordMoveAction(string partyId, TilePosition target)
+    public void RecordMoveAction(string partyId, TilePosition target, bool useTerrainTiming = false)
     {
-        var recording = Parties.Get(partyId).Automation.Recording
-            ?? throw new InvalidOperationException("No Macro recording session is active.");
-        recording.RecordMove(target);
+        RequireRecording(partyId).RecordMove(target, useTerrainTiming);
     }
 
     public void RecordGatherAction(string partyId, TilePosition target, MacroActionKind kind, string itemName, int itemLevel, float itemWeight)
     {
-        var recording = Parties.Get(partyId).Automation.Recording
-            ?? throw new InvalidOperationException("No Macro recording session is active.");
-        recording.RecordGather(target, kind, itemName, itemLevel, itemWeight);
+        RequireRecording(partyId).RecordGather(target, kind, itemName, itemLevel, itemWeight);
     }
+
+    public void RecordLocalGatherAction(string partyId, MacroActionKind kind, MaterialItem material, RepeatPolicy repeat) =>
+        RequireRecording(partyId).RecordLocalGather(kind, material, repeat);
+
+    public void RecordSellAction(string partyId, MaterialItem material) =>
+        RequireRecording(partyId).RecordSell(material.Name, material.Level);
+
+    private MacroRecordingSession RequireRecording(string partyId) =>
+        Parties.Get(partyId).Automation.Recording ?? throw new InvalidOperationException("No Macro recording session is active.");
 
     public PartyMacro SaveRecordingMacro(string partyId, string name)
     {
@@ -259,64 +660,97 @@ public sealed class GameApplication
 
     public void Update(float deltaTime)
     {
-        if (deltaTime < 0)
+        if (!float.IsFinite(deltaTime) || deltaTime < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(deltaTime), "Delta time cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(deltaTime), "Delta time must be finite and non-negative.");
         }
 
         PlayTimeSeconds += deltaTime;
 
         foreach (var party in Parties.All)
         {
+            var previous = party.Automation.Runner.State;
             if (party.IsInCombat)
             {
                 RunCombatTurn(party, deltaTime);
-                continue;
             }
-
-            if (party.IsDefeated)
+            else if (party.IsDefeated && party.ActionQueue.CurrentOrNextRequest?.TravelPurpose != TravelPurpose.ManualSpiritToCity)
             {
-                FailActiveAutomationForDefeatedParty(party);
                 HandlePartyDeath(party);
-                continue;
+            }
+            else
+            {
+                PromoteLivingLeader(party);
+                RunPartyActions(party, deltaTime);
             }
 
-            RunPartyActions(party, deltaTime);
+            RecordProgramTransition(party, previous);
         }
 
         SyncScreen();
     }
 
-    public CombatInstance StartCombat(string partyId, EncounterTemplate encounter)
+    public CombatInstance StartCombat(string partyId, EncounterTemplate encounter, EncounterContext context = EncounterContext.Travel)
     {
         var party = Parties.Get(partyId);
-        var monsters = encounter.Monsters.Select(_monsterFactory).ToArray();
+        var level = World.GetLocationLevel(party.Position);
+        var monsters = encounter.Monsters.Select(monster => _monsterFactory(monster, level)).ToArray();
         var combat = new CombatInstance(
             party.Members.Where(member => member.IsAlive),
             monsters,
             Config.Combat,
-            _randomSource);
+            _randomSource,
+            _progressionRandomSource,
+            _initiativeRandomSource);
 
-        _combats[party.Id] = combat;
         party.EncounterState.Reset();
-        party.IsInCombat = true;
+        SetActiveCombat(party, combat);
+        RecordActivity(party, ActivityEventKind.CombatStarted,
+            subject: context == EncounterContext.Exploration
+                ? encounter.Name
+                : string.Join(", ", monsters.Select(monster => monster.Name).Distinct()));
+        if (combat.RollObserver is { } recordRoll)
+        {
+            foreach (var roll in combat.InitiativeRolls)
+            {
+                recordRoll(roll);
+            }
+        }
+
         SyncScreen();
         return combat;
     }
 
     public void RestoreActiveCombat(string partyId, CombatInstance combat)
     {
-        var party = Parties.Get(partyId);
-        _combats[partyId] = combat;
-        party.IsInCombat = true;
+        SetActiveCombat(Parties.Get(partyId), combat);
         SyncScreen();
     }
 
-    private PartyActionRequest? PrepareAction(GameParty party, PartyActionRequest request)
+    private void SetActiveCombat(GameParty party, CombatInstance combat)
     {
+        if (_combats.TryGetValue(party.Id, out var previous))
+        {
+            previous.RollObserver = null;
+        }
+
+        _combats[party.Id] = combat;
+        party.IsInCombat = true;
+        combat.RollObserver = CreateRollRecorder(party);
+    }
+
+    private PartyActionRequest? PrepareAction(GameParty party, PartyActionRequest request, bool useTerrainTiming = false)
+    {
+        if (request.ActionType == PartyActionType.Explore)
+        {
+            return request.EndType == PartyActionEndType.UntilStopped && float.IsFinite(request.TimeToExecute)
+                && request.TimeToExecute > 0 && request.TravelStepTimes is null && !request.IsDirectGathering
+                && CanExploreAt(party.Position) ? request : null;
+        }
+
         if (request.ActionType != PartyActionType.Travel)
         {
-            return request;
+            return request.TravelStepTimes is null ? request : null;
         }
 
         if (request.Destination is null)
@@ -324,27 +758,52 @@ public sealed class GameApplication
             return null;
         }
 
+        useTerrainTiming |= request.TravelStepTimes is not null;
         var path = World.FindPath(party.Position, request.Destination.Value);
-        if (path.Count == 0 && party.Position != request.Destination.Value)
+        if (path.Count == 0 && (useTerrainTiming || party.Position != request.Destination.Value))
         {
             return null;
         }
 
-        return request with
+        var travel = request with
         {
             EndType = PartyActionEndType.ByCount,
             LimitCount = path.Count,
-            Path = path
+            Path = path,
+            TravelOrigin = party.Position
         };
+        if (!useTerrainTiming)
+        {
+            return travel;
+        }
+
+        var stepTimes = new float[path.Count];
+        var from = party.Position;
+        for (var index = 0; index < path.Count; index++)
+        {
+            var to = path[index];
+            var fromSpeed = World.GetTerrain(from).MoveSpeed;
+            var toSpeed = World.GetTerrain(to).MoveSpeed;
+            // Each hex-to-hex step crosses half of each terrain.
+            stepTimes[index] = (50 / fromSpeed + 50 / toSpeed) / Config.Travel.MovementSpeed;
+            if (!float.IsFinite(stepTimes[index]) || stepTimes[index] <= 0)
+            {
+                return null;
+            }
+            from = to;
+        }
+
+        return travel with { TravelStepTimes = stepTimes };
     }
 
     private void RunPartyActions(GameParty party, float deltaTime)
     {
         if (party.ActionQueue.IsIdle)
         {
-            QueueNextAutomationAction(party);
+            QueueNextAutomationAction(party, deltaTime);
         }
 
+        var starting = party.ActionQueue.Current is null;
         var current = party.ActionQueue.StartNextIfIdle();
         if (current is null)
         {
@@ -369,6 +828,43 @@ public sealed class GameApplication
             return;
         }
 
+        if ((current.Request.ActionType is PartyActionType.Mine or PartyActionType.CutWood)
+            && !CanGatherAt(party.Position, current.Request.ActionType, current.Request.ItemName, current.Request.ItemLevel))
+        {
+            FailAutomationIfCurrentActionIsAutomated(party, current, "Collection action failed its current tile requirements.");
+            party.ActionQueue.Clear();
+            return;
+        }
+
+        if (current.Request.ActionType == PartyActionType.Explore && !CanExploreAt(party.Position))
+        {
+            party.ActionQueue.Clear();
+            return;
+        }
+
+        if (starting)
+        {
+            RecordActionStarted(party, current.Request);
+        }
+
+        if (current.Request.ActionType == PartyActionType.Explore)
+        {
+            AdvanceExploration(party, current, deltaTime);
+            return;
+        }
+
+        if (current.Request.ActionType is PartyActionType.Mine or PartyActionType.CutWood)
+        {
+            AdvanceGathering(party, current, deltaTime);
+            return;
+        }
+
+        if (current.Request.TravelStepTimes is not null)
+        {
+            AdvanceTravelActivity(party, current, deltaTime);
+            return;
+        }
+
         if (current.Request.ActionType == PartyActionType.Travel)
         {
             party.EncounterState.AddTravelTime(deltaTime);
@@ -385,12 +881,6 @@ public sealed class GameApplication
             case PartyActionType.Travel:
                 ExecuteTravel(party, current);
                 break;
-            case PartyActionType.Mine:
-                ExecuteCollect(party, current, requiresMining: true);
-                break;
-            case PartyActionType.CutWood:
-                ExecuteCollect(party, current, requiresMining: false);
-                break;
             case PartyActionType.TransferItem:
                 ExecuteTransfer(party, current);
                 break;
@@ -401,20 +891,54 @@ public sealed class GameApplication
 
     private string NextMacroId(GameParty party)
     {
+        string id;
         do
         {
             _nextRecordingNumber++;
+            id = $"macro-{_nextRecordingNumber}";
         }
-        while (party.Automation.TryGetMacro($"macro-{_nextRecordingNumber}") is not null);
+        while (party.Automation.TryGetMacro(id) is not null || party.ActionQueue.CurrentOrNextRequest?.RecordingId == id);
 
-        return $"macro-{_nextRecordingNumber}";
+        return id;
     }
 
-    private void QueueNextAutomationAction(GameParty party)
+    private void QueueNextAutomationAction(GameParty party, float deltaTime)
     {
         var execution = party.Automation.Runner.TryStartNextAction(party.Automation);
         if (execution is null)
         {
+            return;
+        }
+
+        if (execution.Action is SellMacroAction or MoveToMacroAction { UseTerrainTiming: true } && !party.CanRunMapActions)
+        {
+            party.Automation.Runner.Fail("O herói está indisponível para executar a macro.");
+            return;
+        }
+
+        if (execution.Action is MoveToMacroAction { UseTerrainTiming: true } move && move.Destination == party.Position)
+        {
+            party.Automation.Runner.CompleteAction(execution.ExecutionId, deltaTime);
+            return;
+        }
+
+        if (execution.Action is SellMacroAction sell)
+        {
+            var runner = party.Automation.Runner;
+            if (!World.GetTerrain(party.Position).IsCity)
+            {
+                runner.Fail("Para vender, o herói precisa estar na Cidade.");
+                return;
+            }
+
+            var quantity = party.Inventory.GetQuantity(sell.ItemName, sell.ItemLevel);
+            if (quantity > 0 && !TrySellItem(party, sell.ItemName, sell.ItemLevel, quantity))
+            {
+                runner.Fail($"Não foi possível vender {sell.ItemName}.");
+                return;
+            }
+
+            runner.CompleteAction(execution.ExecutionId, deltaTime);
             return;
         }
 
@@ -438,7 +962,7 @@ public sealed class GameApplication
                     Config.Travel.ActionTime,
                     Destination: move.Destination,
                     AutomationActionId: execution.ExecutionId);
-                var prepared = PrepareAction(party, travel);
+                var prepared = PrepareAction(party, travel, useTerrainTiming: move.UseTerrainTiming);
                 if (prepared is null)
                 {
                     party.Automation.Runner.Fail($"No path to destination ({move.Destination.X}, {move.Destination.Y}).");
@@ -457,23 +981,18 @@ public sealed class GameApplication
 
     private PartyActionRequest? CreateGatherRequestForAutomationAction(GameParty party, GatherMacroAction gather, string executionId)
     {
-        var terrain = World.GetTerrain(party.Position);
-        if (gather.Kind == MacroActionKind.Mine && !terrain.AllowsMining)
+        var action = gather.Kind == MacroActionKind.Mine ? PartyActionType.Mine : PartyActionType.CutWood;
+        if (!CanGatherAt(party.Position, action, gather.ItemName, gather.ItemLevel))
         {
-            party.Automation.Runner.Fail($"Party cannot mine at ({party.Position.X}, {party.Position.Y}).");
-            return null;
-        }
-
-        if (gather.Kind == MacroActionKind.CutWood && !terrain.AllowsWoodcutting)
-        {
-            party.Automation.Runner.Fail($"Party cannot cut wood at ({party.Position.X}, {party.Position.Y}).");
+            var activity = action == PartyActionType.Mine ? "mine" : "cut wood";
+            party.Automation.Runner.Fail($"Party cannot {activity} at ({party.Position.X}, {party.Position.Y}) for {gather.ItemName}.");
             return null;
         }
 
         return new PartyActionRequest(
-            gather.Kind == MacroActionKind.Mine ? PartyActionType.Mine : PartyActionType.CutWood,
+            action,
             PartyActionEndType.ByCount,
-            gather.Kind == MacroActionKind.Mine ? Config.Collection.MiningActionTime : Config.Collection.WoodcuttingActionTime,
+            Config.Collection.GetGatheringActionTime(action),
             LimitCount: 1,
             ItemName: gather.ItemName,
             ItemLevel: gather.ItemLevel,
@@ -483,7 +1002,8 @@ public sealed class GameApplication
 
     private static bool CanExecuteCurrentAction(GameParty party, PartyActionRequest request)
     {
-        return request.ActionType == PartyActionType.TransferItem || party.CanRunMapActions;
+        return request.ActionType == PartyActionType.TransferItem || party.CanRunMapActions
+            || (party.IsDefeated && request.TravelPurpose == TravelPurpose.ManualSpiritToCity);
     }
 
     private void ExecuteTravel(GameParty party, PartyActionState state)
@@ -496,10 +1016,27 @@ public sealed class GameApplication
             return;
         }
 
+        var previousPosition = party.Position;
         party.Position = path[state.ExecutedCount];
         state.MarkExecuted();
         var travelCompleted = party.ActionQueue.CompleteCurrentIfFinished();
         NotifyAutomationActionCompleted(party, travelCompleted);
+        if (travelCompleted is not null)
+        {
+            GetRecordingForAction(party, state.Request)?.RecordMove(party.Position, useTerrainTiming: true);
+            var kind = state.Request.TravelPurpose switch
+            {
+                TravelPurpose.ReturnToOrigin => ActivityEventKind.TravelReturned,
+                TravelPurpose.ManualSpiritToCity => ActivityEventKind.SpiritArrived,
+                _ => ActivityEventKind.TravelArrived
+            };
+            RecordActivity(party, kind);
+        }
+
+        if (state.Request.TravelPurpose == TravelPurpose.ManualSpiritToCity || previousPosition == party.Position)
+        {
+            return;
+        }
 
         if (IsSafeEncounterTile(party.Position))
         {
@@ -507,9 +1044,26 @@ public sealed class GameApplication
             return;
         }
 
-        if (World.ShouldTriggerEncounter(party.Position, GetEncounterBaseChance(party), Config.EncounterPolicy))
+        TryStartEncounter(party, GetEncounterBaseChance(party.EncounterState.TravelSecondsSinceReset), EncounterContext.Travel);
+    }
+
+    private void AdvanceTravelActivity(GameParty party, PartyActionState travel, float deltaTime)
+    {
+        while (deltaTime > 0 && !party.IsInCombat && ReferenceEquals(party.ActionQueue.Current, travel))
         {
-            StartCombat(party.Id, World.SelectRandomEncounter(party.Position));
+            var elapsed = Math.Min(deltaTime, Math.Max(0, travel.CurrentDuration - travel.CurrentTime));
+            if (travel.Request.TravelPurpose != TravelPurpose.ManualSpiritToCity)
+            {
+                party.EncounterState.AddTravelTime(elapsed);
+            }
+            travel.AddProgress(elapsed);
+            if (!travel.IsReadyToExecute)
+            {
+                return;
+            }
+
+            ExecuteTravel(party, travel);
+            deltaTime -= elapsed;
         }
     }
 
@@ -518,24 +1072,64 @@ public sealed class GameApplication
         return World.GetTerrain(position).IsCity || World.GetRegion(position).IsSafeSpot;
     }
 
-    private float GetEncounterBaseChance(GameParty party)
+    private void AdvanceExploration(GameParty party, PartyActionState exploration, float deltaTime)
     {
-        var temporalBonus = Math.Min(
-            party.EncounterState.TravelSecondsSinceReset * Config.EncounterRampPerSecond,
-            Config.EncounterRampMaxBonus);
+        while (deltaTime > 0)
+        {
+            var elapsed = Math.Min(deltaTime, Math.Max(0, exploration.CurrentDuration - exploration.CurrentTime));
+            exploration.AddProgress(elapsed);
+            if (!exploration.IsReadyToExecute)
+            {
+                return;
+            }
+
+            var baseChance = GetExplorationBaseChance(exploration);
+            exploration.MarkExecuted();
+            if (TryStartEncounter(party, baseChance, EncounterContext.Exploration))
+            {
+                exploration.ResetExecutedCount();
+                return;
+            }
+
+            deltaTime -= elapsed;
+        }
+    }
+
+    private bool TryStartEncounter(GameParty party, float baseChance, EncounterContext context)
+    {
+        if (RollEncounter(party, baseChance, context) is not { } encounter)
+        {
+            return false;
+        }
+
+        StartCombat(party.Id, encounter, context);
+        return true;
+    }
+
+    private EncounterTemplate? RollEncounter(GameParty party, float baseChance, EncounterContext context, float chanceMultiplier = 1)
+    {
+        var recordRoll = CreateRollRecorder(party);
+        return World.ShouldTriggerEncounter(party.Position, baseChance, Config.EncounterPolicy, recordRoll, context, chanceMultiplier)
+            ? World.SelectRandomEncounter(party.Position, recordRoll, context)
+            : null;
+    }
+
+    private float GetExplorationBaseChance(PartyActionState? exploration)
+    {
+        var seconds = exploration?.Request.ActionType == PartyActionType.Explore
+            ? exploration.ExecutedCount * exploration.CurrentDuration
+            : 0;
+        return GetEncounterBaseChance(seconds);
+    }
+
+    private float GetEncounterBaseChance(float seconds)
+    {
+        var temporalBonus = Math.Min(seconds * Config.EncounterRampPerSecond, Config.EncounterRampMaxBonus);
         return Config.EncounterProbability + temporalBonus;
     }
 
-    private void ExecuteCollect(GameParty party, PartyActionState state, bool requiresMining)
+    private void AdvanceGathering(GameParty party, PartyActionState state, float deltaTime)
     {
-        var terrain = World.GetTerrain(party.Position);
-        if ((requiresMining && !terrain.AllowsMining) || (!requiresMining && !terrain.AllowsWoodcutting))
-        {
-            FailAutomationIfCurrentActionIsAutomated(party, state, "Collection action failed its current tile requirements.");
-            party.ActionQueue.Clear();
-            return;
-        }
-
         var request = state.Request;
         if (request.ItemName is null || request.ItemLevel is null || request.ItemWeight is null)
         {
@@ -544,21 +1138,82 @@ public sealed class GameApplication
             return;
         }
 
-        var skill = requiresMining
-            ? party.Leader!.Skills[SkillType.Mining].GetValue()
-            : party.Leader!.Skills[SkillType.Lumberjacking].GetValue();
+        var requiresMining = request.ActionType == PartyActionType.Mine;
+        var skillType = requiresMining ? SkillType.Mining : SkillType.Lumberjacking;
+        var skill = party.Leader!.Skills[skillType];
         var difficulty = Config.Collection.DifficultyBase
             + request.ItemLevel.Value * Config.Collection.DifficultyPerMaterialLevel;
-        var roll = _randomSource.NextInclusive(1, 100) + skill;
-
-        if (roll >= difficulty)
+        var previousCycles = state.ExecutedCount;
+        var gathered = 0;
+        var recordRoll = CreateRollRecorder(party);
+        var hasEncounters = World.GetEncounters(party.Position, EncounterContext.Travel).Count > 0;
+        EncounterTemplate? ambush = null;
+        do
         {
-            party.Inventory.AddItem(new Item(request.ItemName, request.ItemLevel.Value, request.ItemWeight.Value, 1));
+            var elapsed = request.IsDirectGathering
+                ? Math.Min(deltaTime, Math.Max(0, state.CurrentDuration - state.CurrentTime))
+                : deltaTime;
+            state.AddProgress(elapsed);
+            if (!state.IsReadyToExecute)
+            {
+                break;
+            }
+
+            var roll = _randomSource.NextInclusive(1, 100);
+            var total = roll + skill.GetValue();
+            var collected = total >= difficulty;
+            recordRoll?.Invoke(new RollResult(RollKind.Collection, roll, 1, 100, total, difficulty, collected, Subject: request.ItemName));
+            if (collected)
+            {
+                party.Inventory.AddItem(new Item(request.ItemName, request.ItemLevel.Value, request.ItemWeight.Value, 1));
+                gathered++;
+            }
+
+            if (StatProgression.TrainSkill(skill, request.ItemLevel.Value, _progressionRandomSource) is { } training)
+            {
+                recordRoll?.Invoke(training with { Subject = skillType.ToString() });
+            }
+            state.MarkExecuted();
+            if (hasEncounters)
+            {
+                party.EncounterState.AddGatheringTime(state.CurrentDuration);
+                var baseChance = GetEncounterBaseChance(party.EncounterState.GatheringSecondsSinceReset);
+                ambush = RollEncounter(party, baseChance, EncounterContext.Travel, GatheringEncounterChanceMultiplier);
+            }
+
+            deltaTime -= elapsed;
+        }
+        while (request.IsDirectGathering && ambush is null && (deltaTime > 0 || state.IsReadyToExecute)
+            && !state.IsComplete(GetCurrentItemQuantity(party, request)));
+
+        var cycles = state.ExecutedCount - previousCycles;
+        if (cycles == 0)
+        {
+            return;
         }
 
-        state.MarkExecuted();
+        if (gathered > 0)
+        {
+            RecordActivity(party, ActivityEventKind.ItemGathered, subject: request.ItemName, quantity: gathered);
+        }
+        else
+        {
+            RecordActivity(party, ActivityEventKind.CollectionFailed, subject: request.ItemName, quantity: cycles);
+        }
+
+        if (GetRecordingForAction(party, request) is { } recording)
+        {
+            var kind = requiresMining ? MacroActionKind.Mine : MacroActionKind.CutWood;
+            var material = new MaterialItem(request.ItemName, request.ItemLevel.Value, request.ItemWeight.Value);
+            recording.RecordCollectionCycles(party.Position, kind, material, cycles);
+        }
+
         var completed = party.ActionQueue.CompleteCurrentIfFinished(GetCurrentItemQuantity(party, request));
         NotifyAutomationActionCompleted(party, completed);
+        if (ambush is not null)
+        {
+            StartCombat(party.Id, ambush, EncounterContext.Travel);
+        }
     }
 
     private void ExecuteTransfer(GameParty party, PartyActionState state)
@@ -606,6 +1261,9 @@ public sealed class GameApplication
         party.Automation.Runner.CompleteAction(completed.Request.AutomationActionId, completed.PassedTime);
     }
 
+    private static MacroRecordingSession? GetRecordingForAction(GameParty party, PartyActionRequest request) =>
+        party.Automation.Recording is { } recording && recording.Id == request.RecordingId ? recording : null;
+
     private static void FailAutomationIfCurrentActionIsAutomated(GameParty party, PartyActionState state, string message)
     {
         if (state.Request.AutomationActionId is not null)
@@ -640,21 +1298,63 @@ public sealed class GameApplication
         }
 
         _combats.Remove(party.Id);
+        combat.RollObserver = null;
         party.IsInCombat = false;
 
         if (combat.State == CombatState.MonstersVictory)
         {
+            RecordActivity(party, ActivityEventKind.HeroDefeated);
             HandlePartyDeath(party);
+        }
+        else if (combat.State == CombatState.HeroesVictory)
+        {
+            RecordActivity(party, ActivityEventKind.CombatWon);
+            PromoteLivingLeader(party);
         }
     }
 
     private void HandlePartyDeath(GameParty party)
     {
+        FailActiveAutomationForDefeatedParty(party);
         party.ActionQueue.Clear();
         party.EncounterState.Reset();
-        party.Position = World.FindNearestSafeSpotPosition(party.Position);
-        party.IsInCombat = false;
     }
+
+    private void RecordProgramTransition(GameParty party, ProgramRunnerState previous)
+    {
+        var runner = party.Automation.Runner;
+        if (runner.State == previous)
+        {
+            return;
+        }
+
+        ActivityEventKind? kind = runner.State switch
+        {
+            ProgramRunnerState.Running when previous == ProgramRunnerState.Paused => ActivityEventKind.ProgramResumed,
+            ProgramRunnerState.Running => ActivityEventKind.ProgramStarted,
+            ProgramRunnerState.Paused => ActivityEventKind.ProgramPaused,
+            ProgramRunnerState.Idle => ActivityEventKind.ProgramEnded,
+            ProgramRunnerState.Error => ActivityEventKind.ProgramFailed,
+            _ => null
+        };
+        if (kind is { } activity)
+        {
+            RecordActivity(party, activity, subject: runner.ErrorMessage);
+        }
+    }
+
+    private void RecordActivity(GameParty party, ActivityEventKind kind, TilePosition? position = null,
+        string? subject = null, int quantity = 0, long coins = 0, Creature? actor = null, RollResult? roll = null)
+    {
+        ActivityHistory.Add(new ActivityHistoryEntry(PlayTimeSeconds, party.Id, kind, position ?? party.Position,
+            subject, quantity, coins, roll, ActorName: (actor ?? party.Leader)?.Name,
+            HeroIds: party.Members.Select(member => member.Id).ToArray()));
+    }
+
+    private Action<RollResult>? CreateRollRecorder(GameParty party) => ActivityHistory.AdvancedEnabled
+        ? roll => RecordActivity(party, ActivityEventKind.Roll,
+            actor: party.Members.FirstOrDefault(member => member.Name == roll.Actor), roll: roll)
+        : null;
 
     private int GetCurrentItemQuantity(GameParty party, PartyActionRequest request)
     {

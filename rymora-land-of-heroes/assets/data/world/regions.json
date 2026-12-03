@@ -7,20 +7,20 @@
 	"isSafeSpot": false,
 	"encounterProbabilityModifier": 0,
 	"encountersByTerrain": {
-	  "Plain": ["demo-goblin"],
-	  "Forest": ["demo-goblin"],
-	  "Mountain": ["demo-goblin"],
-	  "Mine": ["demo-goblin"],
-	  "Desert": ["demo-goblin"],
-	  "Jungle": ["demo-goblin"],
-	  "Swamp": ["demo-goblin"],
-	  "Snow": ["demo-goblin"],
-	  "Water": ["demo-goblin"],
-	  "Ice": ["demo-goblin"],
-	  "Hills": ["demo-goblin"],
-	  "Road": ["demo-goblin"],
-	  "Place": ["demo-goblin"],
-	  "Volcano": ["demo-goblin"]
+	  "Plain": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Forest": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Mountain": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
+	  "Mine": { "travel": ["demo-goblin"], "exploration": [] },
+	  "Desert": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Jungle": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Swamp": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Snow": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Water": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Ice": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Hills": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
+	  "Road": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Place": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Volcano": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] }
 	},
 	"color": "#B0472D"
   },
@@ -42,9 +42,9 @@
 	"isSafeSpot": false,
 	"encounterProbabilityModifier": 5,
 	"encountersByTerrain": {
-	  "Hills": ["demo-goblin"],
-	  "Mountain": ["demo-goblin"],
-	  "Volcano": ["demo-goblin"]
+	  "Hills": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
+	  "Mountain": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
+	  "Volcano": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] }
 	},
 	"color": "#6B5F5A"
   }

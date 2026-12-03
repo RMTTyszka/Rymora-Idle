@@ -17,23 +17,30 @@
 	"baseLife": 100,
 	"vitalityLifeMultiplier": 10
   },
+  "monsterProgression": {
+    "pointsPerLevel": 5,
+    "rangesByLevel": {
+      "2": { "min": 7, "max": 13 }
+    }
+  },
   "collection": {
 	"difficultyBase": 0,
 	"difficultyPerMaterialLevel": 0,
-	"miningActionTime": 0.1,
-	"woodcuttingActionTime": 0.1
+	"miningActionTime": 3,
+	"woodcuttingActionTime": 2
   },
   "travel": {
-	"actionTime": 0.2
+	"actionTime": 0.2,
+	"movementSpeed": 1
   },
   "combat": {
     "hitRollRange": {
 	  "min": 1,
-	  "max": 1
+	  "max": 100
 	},
 	"evadeRollRange": {
 	  "min": 1,
-	  "max": 1
+	  "max": 100
 	},
 	"baseCriticalMultiplier": 1.5,
 	"targeting": {

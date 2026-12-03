@@ -1,0 +1,237 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Hero;
+
+namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
+
+public partial class HeroHistoryPresenter : PanelContainer
+{
+    internal event Action? Closed;
+
+    private readonly List<string?> _heroIds = [null];
+    private readonly List<(PanelContainer Panel, Label Time, Label Hero, Label Details)> _rows = new();
+    private GameApplication _application = null!;
+    private Func<TilePosition, string> _locationName = null!;
+    private OptionButton _filter = null!;
+    private CheckBox _advanced = null!;
+    private Label _empty = null!;
+    private ScrollContainer _scroll = null!;
+    private VBoxContainer _list = null!;
+    private long _renderedRevision = -1;
+
+    internal void Bind(GameApplication application, Func<TilePosition, string> locationName)
+    {
+        _application = application;
+        _locationName = locationName;
+        _filter = GetNode<OptionButton>("%HeroFilter");
+        _advanced = GetNode<CheckBox>("%AdvancedHistory");
+        _empty = GetNode<Label>("%HistoryEmpty");
+        _scroll = GetNode<ScrollContainer>("%HistoryScroll");
+        _list = GetNode<VBoxContainer>("%HistoryRows");
+        _filter.AddItem("Todos os heróis");
+        foreach (var hero in application.Parties.All.SelectMany(party => party.Members))
+        {
+            _filter.AddItem(hero.Name);
+            _heroIds.Add(hero.Id);
+        }
+        _filter.Select(0);
+        _filter.ItemSelected += _ =>
+        {
+            _renderedRevision = -1;
+            _scroll.ScrollVertical = 0;
+            Sync();
+        };
+
+        _advanced.SetPressedNoSignal(application.ActivityHistory.AdvancedEnabled);
+        _advanced.Toggled += enabled =>
+        {
+            application.SetAdvancedHistoryEnabled(enabled);
+            _scroll.ScrollVertical = 0;
+            Sync();
+        };
+
+        GetNode<Button>("%HistoryBack").Pressed += () =>
+        {
+            Hide();
+            Closed?.Invoke();
+        };
+    }
+
+    internal void Open()
+    {
+        Show();
+        Sync();
+        _scroll.ScrollVertical = 0;
+    }
+
+    internal void Sync()
+    {
+        if (!Visible)
+        {
+            return;
+        }
+
+        var history = _application.ActivityHistory;
+        if (_renderedRevision == history.Revision)
+        {
+            return;
+        }
+
+        _renderedRevision = history.Revision;
+        _advanced.SetPressedNoSignal(history.AdvancedEnabled);
+        var entries = history.AdvancedEnabled ? history.EntriesWithRolls : history.Entries;
+        var heroId = _heroIds[_filter.Selected];
+        var index = 0;
+        foreach (var entry in entries.Reverse())
+        {
+            var party = _application.Parties.Get(entry.PartyId);
+            if (heroId is not null && !(entry.HeroIds?.Contains(heroId) ?? (party.OriginalHeroId == heroId)))
+            {
+                continue;
+            }
+
+            var row = index < _rows.Count ? _rows[index] : AddRow();
+            row.Time.Text = FormatTime(entry.PlayTimeSeconds);
+            row.Hero.Text = entry.ActorName ?? party.Name;
+            var roll = entry.Roll;
+            row.Details.ThemeTypeVariation = roll.HasValue ? "SecondaryLabel" : "";
+            row.Details.Text = roll is { } result ? DescribeRoll(result) : Describe(entry);
+            row.Panel.Show();
+            index++;
+        }
+
+        for (var i = index; i < _rows.Count; i++)
+        {
+            _rows[i].Panel.Hide();
+        }
+
+        _empty.Visible = index == 0;
+        _scroll.Visible = index > 0;
+    }
+
+    private (PanelContainer Panel, Label Time, Label Hero, Label Details) AddRow()
+    {
+        var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
+        var cells = new HBoxContainer();
+        cells.AddThemeConstantOverride("separation", 14);
+        var time = new Label { ThemeTypeVariation = "SecondaryLabel", CustomMinimumSize = new Vector2(86, 0) };
+        var hero = new Label { ThemeTypeVariation = "StatusLabel", CustomMinimumSize = new Vector2(94, 0) };
+        var details = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        cells.AddChild(time);
+        cells.AddChild(hero);
+        cells.AddChild(details);
+        panel.AddChild(cells);
+        _list.AddChild(panel);
+        var row = (panel, time, hero, details);
+        _rows.Add(row);
+        return row;
+    }
+
+    private string Describe(ActivityHistoryEntry entry)
+    {
+        var location = _locationName(entry.Position);
+        var material = HeroDashboardPresenter.MaterialName(entry.Subject ?? "");
+        return entry.Kind switch
+        {
+            ActivityEventKind.TravelStarted => $"Partiu para {location}",
+            ActivityEventKind.TravelArrived => $"Chegou a {location}",
+            ActivityEventKind.TravelCanceled => "Cancelou a viagem",
+            ActivityEventKind.TravelReturning => $"Cancelou a viagem e começou a voltar para {location}",
+            ActivityEventKind.TravelReturned => $"Terminou o retorno a {location}",
+            ActivityEventKind.SpiritTravelStarted => $"Partiu como espírito para {location}",
+            ActivityEventKind.SpiritArrived => $"Chegou como espírito a {location}",
+            ActivityEventKind.MiningStarted => $"Começou a minerar {material} · {location}",
+            ActivityEventKind.WoodcuttingStarted => $"Começou a cortar {material} · {location}",
+            ActivityEventKind.ItemGathered => $"Coletou {entry.Quantity:N0} × {material} · {location}",
+            ActivityEventKind.CollectionFailed => entry.Quantity == 1
+                ? $"Não conseguiu coletar {material} · {location}"
+                : $"Teve {entry.Quantity:N0} tentativas sem coletar {material} · {location}",
+            ActivityEventKind.ItemSold => $"Vendeu {entry.Quantity:N0} × {material} por {HeroDashboardPresenter.FormatCoins(entry.Coins)} · {location}",
+            ActivityEventKind.ActivityStopped => $"Parou a atividade · {location}",
+            ActivityEventKind.ExplorationStarted => $"Começou a explorar · {location}",
+            ActivityEventKind.CombatStarted => $"Entrou em combate contra {entry.Subject} · {location}",
+            ActivityEventKind.CombatRetreated => $"Recuou do combate · {location}",
+            ActivityEventKind.CombatWon => $"Venceu o combate · {location}",
+            ActivityEventKind.HeroDefeated => $"Foi derrotado em combate · {location}",
+            ActivityEventKind.HeroRevived => $"Ressuscitou na igreja · {location}",
+            ActivityEventKind.ProgramStarted => "Iniciou o programa",
+            ActivityEventKind.ProgramResumed => "Retomou o programa",
+            ActivityEventKind.ProgramPaused => "Pausou o programa",
+            ActivityEventKind.ProgramEnded => "Encerrou o programa",
+            ActivityEventKind.ProgramFailed => $"Programa interrompido · {entry.Subject}",
+            ActivityEventKind.HeroJoinedParty => $"Entrou no grupo {entry.Subject}",
+            ActivityEventKind.HeroLeftParty => $"Saiu do grupo {entry.Subject}",
+            ActivityEventKind.PartyLeaderChanged => $"Assumiu a liderança do grupo {entry.Subject}",
+            _ => throw new ArgumentOutOfRangeException(nameof(entry), entry.Kind, "Unknown activity event.")
+        };
+    }
+
+    private static string DescribeRoll(RollResult roll)
+    {
+        var (label, comparison) = roll.Kind switch
+        {
+            RollKind.Collection => ("Coleta", "≥"),
+            RollKind.Hit => ("Acerto", "≥"),
+            RollKind.Evade => ("Esquiva", ">"),
+            RollKind.Critical => ("Crítico", "≤"),
+            RollKind.Counter => ("Contra-ataque", "≤"),
+            RollKind.SkillProgression => ("Progresso de habilidade", "≤"),
+            RollKind.AttributeProgression => ("Progresso de atributo", "≤"),
+            RollKind.EncounterCheck => ("Chance de encontro", "≤"),
+            RollKind.EncounterSelection => ("Seleção de encontro", ""),
+            RollKind.PowerAmount => ("Poder", ""),
+            RollKind.Initiative => ("Iniciativa", ""),
+            _ => throw new ArgumentOutOfRangeException(nameof(roll), roll.Kind, "Unknown roll kind.")
+        };
+
+        var parts = new List<string> { label };
+        if (!string.IsNullOrWhiteSpace(roll.Subject))
+        {
+            var subject = roll.Kind switch
+            {
+                RollKind.Collection => HeroDashboardPresenter.MaterialName(roll.Subject),
+                RollKind.SkillProgression when Enum.TryParse<SkillType>(roll.Subject, out var skill) => HeroStatusLabels.Skill(skill),
+                RollKind.AttributeProgression when Enum.TryParse<AttributeType>(roll.Subject, out var attribute) => HeroStatusLabels.Attribute(attribute),
+                RollKind.PowerAmount when Enum.TryParse<CombatPower>(roll.Subject, out var power) => HeroCombatPresenter.PowerName(power),
+                _ => roll.Subject
+            };
+            parts.Add(subject);
+        }
+
+        if (roll.Actor is { Length: > 0 } actor)
+        {
+            parts.Add(roll.Target is { Length: > 0 } target ? $"{actor} → {target}" : actor);
+        }
+        else if (roll.Target is { Length: > 0 } targetOnly)
+        {
+            parts.Add($"Alvo {targetOnly}");
+        }
+
+        parts.Add($"Rolagem {roll.Value:N0} ({roll.Min:N0} a {roll.Max:N0})");
+        if (roll.Total is { } total)
+        {
+            parts.Add($"Total {total:G}");
+        }
+        if (roll.Threshold is { } threshold)
+        {
+            parts.Add(comparison.Length > 0 ? $"Limite {comparison} {threshold:G}" : $"Limite {threshold:G}");
+        }
+        if (roll.Success is { } success)
+        {
+            parts.Add(success ? "Sucesso" : "Falha");
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    private static string FormatTime(float playTimeSeconds)
+    {
+        var seconds = (long)playTimeSeconds;
+        return $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}";
+    }
+}

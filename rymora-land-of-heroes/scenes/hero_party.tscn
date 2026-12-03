@@ -1,0 +1,154 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Godot/Presentation/HeroPartyPresenter.cs" id="1_presenter"]
+
+[node name="HeroParty" type="PanelContainer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = 24.0
+offset_right = -26.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_presenter")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeroName"
+text = "Grupos"
+
+[node name="PartyBack" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Voltar"
+
+[node name="Divider" type="HSeparator" parent="Content"]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Content"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Details" type="VBoxContainer" parent="Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Overview" type="PanelContainer" parent="Content/Scroll/Details"]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Content/Scroll/Details/Overview"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PartyName" type="Label" parent="Content/Scroll/Details/Overview/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Selecione um grupo"
+
+[node name="PartyLocation" type="Label" parent="Content/Scroll/Details/Overview/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+
+[node name="PartyLeader" type="Label" parent="Content/Scroll/Details/Overview/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+
+[node name="PartyMembers" type="Label" parent="Content/Scroll/Details/Overview/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Management" type="PanelContainer" parent="Content/Scroll/Details"]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Content/Scroll/Details/Management"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeroLabel" type="Label" parent="Content/Scroll/Details/Management/Rows"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Herói"
+
+[node name="PartyHeroFilter" type="OptionButton" parent="Content/Scroll/Details/Management/Rows"]
+unique_name_in_owner = true
+disabled = true
+custom_minimum_size = Vector2(180, 36)
+layout_mode = 2
+size_flags_horizontal = 0
+tooltip_text = "Selecionar um integrante do grupo"
+
+[node name="Leadership" type="HBoxContainer" parent="Content/Scroll/Details/Management/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SetLeader" type="Button" parent="Content/Scroll/Details/Management/Rows/Leadership"]
+unique_name_in_owner = true
+disabled = true
+custom_minimum_size = Vector2(146, 36)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Tornar líder"
+
+[node name="PartyLeaderStatus" type="Label" parent="Content/Scroll/Details/Management/Rows/Leadership"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SecondaryLabel"
+autowrap_mode = 3
+vertical_alignment = 1
+
+[node name="Divider" type="HSeparator" parent="Content/Scroll/Details/Management/Rows"]
+layout_mode = 2
+
+[node name="DestinationLabel" type="Label" parent="Content/Scroll/Details/Management/Rows"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Grupo de destino"
+
+[node name="PartyDestinationFilter" type="OptionButton" parent="Content/Scroll/Details/Management/Rows"]
+unique_name_in_owner = true
+disabled = true
+custom_minimum_size = Vector2(180, 36)
+layout_mode = 2
+size_flags_horizontal = 0
+tooltip_text = "Selecionar outro grupo no mesmo local"
+
+[node name="Transfer" type="HBoxContainer" parent="Content/Scroll/Details/Management/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MoveHero" type="Button" parent="Content/Scroll/Details/Management/Rows/Transfer"]
+unique_name_in_owner = true
+disabled = true
+custom_minimum_size = Vector2(146, 36)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Mover herói"
+
+[node name="PartyMoveStatus" type="Label" parent="Content/Scroll/Details/Management/Rows/Transfer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SecondaryLabel"
+autowrap_mode = 3
+vertical_alignment = 1

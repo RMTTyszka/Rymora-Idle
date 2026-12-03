@@ -1,4 +1,7 @@
 using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Data;
 
@@ -40,6 +43,16 @@ public static class SaveValidation
             ValidateAutomation(party.PartyId, party.Automation);
             ValidateInventory(party.PartyId, party.InventoryItems);
             ValidateEncounterState(party);
+            foreach (var member in party.Members)
+            {
+                ValidateCreature(member);
+            }
+
+            if (party.Coins < 0)
+            {
+                throw new InvalidOperationException($"Party {party.PartyId} has a negative coin balance.");
+            }
+
             if (party.IsInCombat && !activeCombatPartyIds.Contains(party.PartyId))
             {
                 throw new InvalidOperationException($"Party {party.PartyId} is marked in combat but missing active combat.");
@@ -49,6 +62,24 @@ public static class SaveValidation
         if (save.SelectedPartyId is not null && !partyIds.Contains(save.SelectedPartyId))
         {
             throw new InvalidOperationException($"SelectedPartyId not found in save: {save.SelectedPartyId}.");
+        }
+
+        foreach (var entry in save.ActivityHistory ?? [])
+        {
+            if (entry is null || !partyIds.Contains(entry.PartyId) || !Enum.IsDefined(entry.Kind)
+                || !float.IsFinite(entry.PlayTimeSeconds) || entry.PlayTimeSeconds < 0
+                || entry.PlayTimeSeconds > save.PlayTimeSeconds || entry.Quantity < 0 || entry.Coins < 0
+                || entry.Sequence < 0 || (entry.Kind == ActivityEventKind.Roll) != entry.Roll.HasValue)
+            {
+                throw new InvalidOperationException("Save has an invalid activity history entry.");
+            }
+
+            if (entry.Roll is { } roll && (!Enum.IsDefined(roll.Kind) || roll.Value < roll.Min || roll.Value > roll.Max
+                || (roll.Total is { } total && !float.IsFinite(total))
+                || (roll.Threshold is { } threshold && !float.IsFinite(threshold))))
+            {
+                throw new InvalidOperationException("Save has an invalid activity history roll.");
+            }
         }
 
         foreach (var combat in save.ActiveCombats)
@@ -61,6 +92,88 @@ public static class SaveValidation
             if (!party.IsInCombat)
             {
                 throw new InvalidOperationException($"Active combat party is not marked in combat: {combat.PartyId}.");
+            }
+
+            ValidateCombatCasts(party, combat);
+        }
+    }
+
+    private static void ValidateCreature(CreatureSaveData creature)
+    {
+        if (creature.Level <= 0)
+        {
+            throw new InvalidOperationException($"Creature {creature.Name} has an invalid level.");
+        }
+
+        if (creature.CombatStrategy?.Any(rule => rule is null || !rule.IsValid()) == true)
+        {
+            throw new InvalidOperationException($"Creature {creature.Name} has an invalid combat strategy.");
+        }
+
+        var equipment = creature.Equipment;
+        if ((equipment.MainHand is { } mainHand && (mainHand.Level <= 0 || !Equipment.CanEquip(EquipmentSlot.MainHand, mainHand)))
+            || (equipment.Offhand is { } offhand && (offhand.Level <= 0 || !Equipment.CanEquip(EquipmentSlot.Offhand, offhand)))
+            || (equipment.Chest is { } chest && chest.Level <= 0))
+        {
+            throw new InvalidOperationException($"Creature {creature.Name} has an incompatible weapon.");
+        }
+
+        if (equipment.AdditionalItems is not { Count: > 0 } additionalItems)
+        {
+            return;
+        }
+
+        var occupied = new HashSet<EquipmentSlot>();
+        if (equipment.Offhand is not null)
+        {
+            occupied.Add(EquipmentSlot.Offhand);
+        }
+
+        foreach (var item in additionalItems)
+        {
+            if (item is null || item.Level <= 0 || string.IsNullOrWhiteSpace(item.Name)
+                || !Equipment.CanEquip(item.Slot, item) || !occupied.Add(item.Slot))
+            {
+                throw new InvalidOperationException($"Creature {creature.Name} has invalid or duplicate equipment.");
+            }
+        }
+    }
+
+    private static void ValidateCombatCasts(PartySaveData party, CombatSaveData combat)
+    {
+        foreach (var monster in combat.Monsters)
+        {
+            ValidateCreature(monster.Creature);
+        }
+
+        if (!combat.Heroes.Any(hero => hero.ActiveCast is not null))
+        {
+            return;
+        }
+
+        if (combat.Heroes.Any(hero => hero.MemberIndex < 0 || hero.MemberIndex >= party.Members.Count))
+        {
+            throw new InvalidOperationException($"Party {party.PartyId} has an invalid hero member index in combat.");
+        }
+
+        foreach (var hero in combat.Heroes)
+        {
+            if (hero.ActiveCast is not { } cast)
+            {
+                continue;
+            }
+
+            if (!Enum.IsDefined(cast.Power) || string.IsNullOrWhiteSpace(cast.TargetCreatureId)
+                || !float.IsFinite(cast.RemainingSeconds) || cast.RemainingSeconds <= 0)
+            {
+                throw new InvalidOperationException($"Party {party.PartyId} has an invalid active combat cast.");
+            }
+
+            var allyMatches = combat.Heroes.Count(candidate => party.Members[candidate.MemberIndex].Id == cast.TargetCreatureId);
+            var enemyMatches = combat.Monsters.Count(candidate => candidate.Creature.Id == cast.TargetCreatureId);
+            if (allyMatches + enemyMatches != 1 || (cast.Power == CombatPower.Heal ? allyMatches != 1 : enemyMatches != 1))
+            {
+                throw new InvalidOperationException($"Party {party.PartyId} has an invalid active combat cast target.");
             }
         }
     }
@@ -100,10 +213,44 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {partyId} Travel action missing Destination.");
         }
 
+        if (request.ActionType == nameof(PartyActionType.Explore)
+            && (request.EndType != nameof(PartyActionEndType.UntilStopped) || request.TimeToExecute <= 0))
+        {
+            throw new InvalidOperationException($"Party {partyId} Explore action requires a positive cycle duration and UntilStopped.");
+        }
+
+        if (request.TravelStepTimes is { } steps && (request.ActionType != nameof(PartyActionType.Travel)
+            || request.EndType != nameof(PartyActionEndType.ByCount) || steps.Count == 0
+            || steps.Count != request.Path.Count || steps.Count != request.LimitCount
+            || steps.Any(step => !float.IsFinite(step) || step <= 0)))
+        {
+            throw new InvalidOperationException($"Party {partyId} travel action has invalid step durations.");
+        }
+
+        if (request.TravelPurpose is not null && (request.TravelStepTimes is null
+            || request.TravelPurpose is not (nameof(TravelPurpose.ReturnToOrigin) or nameof(TravelPurpose.ManualSpiritToCity)
+                or PartyActionRequestSaveData.AutomaticSpiritTravel)))
+        {
+            throw new InvalidOperationException($"Party {partyId} travel action has an invalid return purpose.");
+        }
+
+        if (request.OutboundProgress is { } outbound && (request.TravelPurpose != nameof(TravelPurpose.ReturnToOrigin)
+            || !float.IsFinite(outbound.Duration) || outbound.Duration <= 0
+            || !float.IsFinite(outbound.Elapsed) || outbound.Elapsed <= 0 || outbound.Elapsed > outbound.Duration))
+        {
+            throw new InvalidOperationException($"Party {partyId} has invalid outbound progress for the return trip.");
+        }
+
         if ((request.ActionType == "Mine" || request.ActionType == "CutWood")
             && (string.IsNullOrWhiteSpace(request.ItemName) || request.ItemLevel is null || request.ItemWeight is null))
         {
             throw new InvalidOperationException($"Party {partyId} collection action missing item fields.");
+        }
+
+        if (request.IsDirectGathering && (request.ActionType is not ("Mine" or "CutWood")
+            || request.EndType != nameof(PartyActionEndType.UntilStopped) || request.TimeToExecute <= 0))
+        {
+            throw new InvalidOperationException($"Party {partyId} direct gathering action has invalid settings.");
         }
 
         if (request.ActionType == "TransferItem"
@@ -154,6 +301,11 @@ public static class SaveValidation
         if (!float.IsFinite(party.TravelSecondsSinceEncounterReset) || party.TravelSecondsSinceEncounterReset < 0)
         {
             throw new InvalidOperationException($"Party {party.PartyId} TravelSecondsSinceEncounterReset must be finite and non-negative.");
+        }
+
+        if (!float.IsFinite(party.GatheringSecondsSinceEncounterReset) || party.GatheringSecondsSinceEncounterReset < 0)
+        {
+            throw new InvalidOperationException($"Party {party.PartyId} GatheringSecondsSinceEncounterReset must be finite and non-negative.");
         }
     }
 }

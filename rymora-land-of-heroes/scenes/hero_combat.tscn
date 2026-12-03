@@ -1,0 +1,166 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Godot/Presentation/HeroCombatPresenter.cs" id="1_presenter"]
+
+[node name="HeroCombat" type="PanelContainer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = 24.0
+offset_right = -26.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_presenter")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeroName"
+text = "Combate"
+
+[node name="CombatStrategyButton" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Estratégia"
+
+[node name="CombatBack" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Voltar"
+
+[node name="Divider" type="HSeparator" parent="Content"]
+layout_mode = 2
+
+[node name="Selection" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CombatHeroFilter" type="OptionButton" parent="Content/Selection"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+tooltip_text = "Selecionar grupo"
+
+[node name="CombatLocation" type="Label" parent="Content/Selection"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SecondaryLabel"
+autowrap_mode = 3
+vertical_alignment = 1
+
+[node name="Engagement" type="PanelContainer" parent="Content"]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Content/Engagement"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Result" type="HBoxContainer" parent="Content/Engagement/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CombatState" type="Label" parent="Content/Engagement/Rows/Result"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"StatusLabel"
+text = "Nenhum combate registrado."
+autowrap_mode = 3
+vertical_alignment = 1
+
+[node name="CombatRetreat" type="Button" parent="Content/Engagement/Rows/Result"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(106, 36)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Recuar"
+
+[node name="CombatLineup" type="ScrollContainer" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Groups" type="HBoxContainer" parent="Content/CombatLineup"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Heroes" type="VBoxContainer" parent="Content/CombatLineup/Groups"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Content/CombatLineup/Groups/Heroes"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Heróis"
+
+[node name="CombatHeroes" type="VBoxContainer" parent="Content/CombatLineup/Groups/Heroes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Enemies" type="VBoxContainer" parent="Content/CombatLineup/Groups"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Content/CombatLineup/Groups/Enemies"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Inimigos"
+
+[node name="CombatEnemies" type="VBoxContainer" parent="Content/CombatLineup/Groups/Enemies"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CombatLogPanel" type="PanelContainer" parent="Content"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.4
+
+[node name="Rows" type="VBoxContainer" parent="Content/CombatLogPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Content/CombatLogPanel/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Content/CombatLogPanel/Rows/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SectionTitle"
+text = "Registro de combate"
+
+[node name="CombatLogLatest" type="Button" parent="Content/CombatLogPanel/Rows/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "Último evento"
+
+[node name="CombatLog" type="RichTextLabel" parent="Content/CombatLogPanel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_vertical = 3
+scroll_following = true
+selection_enabled = true

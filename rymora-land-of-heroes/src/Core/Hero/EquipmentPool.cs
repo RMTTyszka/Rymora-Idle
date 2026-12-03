@@ -1,0 +1,44 @@
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
+
+namespace RymoraLandOfHeroes.Core.Hero;
+
+public sealed class EquipmentPool
+{
+    private readonly (EquipmentSlot Slot, IEquipmentTemplate[] Items)[] _slots;
+
+    public EquipmentPool(IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>> candidates)
+    {
+        _slots = candidates.OrderBy(entry => entry.Key).Select(entry =>
+        {
+            ArgumentNullException.ThrowIfNull(entry.Value);
+            var items = entry.Value.ToArray();
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!Enum.IsDefined(entry.Key) || entry.Key == EquipmentSlot.None
+                || items.Any(item => item is null || string.IsNullOrWhiteSpace(item.Name)
+                    || !Equipment.CanEquip(entry.Key, item) || !names.Add(item.Name)))
+            {
+                throw new ArgumentException($"Equipment pool contains an invalid or repeated item, or an invalid slot: {entry.Key}.", nameof(candidates));
+            }
+
+            return (Slot: entry.Key, Items: items);
+        }).Where(entry => entry.Items.Length > 0).ToArray();
+    }
+
+    public bool HasMainHand => _slots.Any(entry => entry.Slot == EquipmentSlot.MainHand);
+
+    public Equipment CreateEquipment(IRandomSource random, int level)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
+        var factory = new EquipmentFactory();
+        var equipment = new Equipment();
+        foreach (var (slot, items) in _slots)
+        {
+            var index = items.Length == 1 ? 0 : random.NextInclusive(0, items.Length - 1);
+            equipment.Equip(slot, factory.Create(items[index], level));
+        }
+
+        return equipment;
+    }
+}

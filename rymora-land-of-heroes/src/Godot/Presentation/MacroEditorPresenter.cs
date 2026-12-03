@@ -28,6 +28,9 @@ public partial class MacroEditorPresenter : PanelContainer
     private Party? _party;
     private Action? _changed;
     private string? _macroId;
+    private OptionButton? _namedDestination;
+    private TilePosition[] _destinationPositions = Array.Empty<TilePosition>();
+    private Func<MacroAction?, string>? _formatAction;
     private readonly List<string> _actionIds = new();
 
     public override void _Ready()
@@ -64,6 +67,31 @@ public partial class MacroEditorPresenter : PanelContainer
         _changed = changed;
     }
 
+    internal void ConfigureDashboard(IReadOnlyDictionary<TilePosition, string> destinations, Func<MacroAction?, string> formatAction)
+    {
+        _formatAction = formatAction;
+        _destinationPositions = destinations.Keys.ToArray();
+        _namedDestination = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _namedDestination.Name = "EditDestination";
+        foreach (var name in destinations.Values)
+        {
+            _namedDestination.AddItem(name);
+        }
+        var moveFields = GetNode<HBoxContainer>("Margin/Rows/MoveFields");
+        moveFields.AddChild(_namedDestination);
+        moveFields.MoveChild(_namedDestination, 0);
+        _moveX?.Hide();
+        _moveY?.Hide();
+        if (_setMoveButton is not null) _setMoveButton.Text = "Aplicar destino";
+        if (_setRepeatButton is not null) _setRepeatButton.Text = "Aplicar repetição";
+        if (_repeatValue is not null) _repeatValue.PlaceholderText = "Vezes ou segundos";
+        if (_renameButton is not null) _renameButton.Text = "Renomear";
+        if (_moveUpButton is not null) _moveUpButton.Text = "Subir";
+        if (_moveDownButton is not null) _moveDownButton.Text = "Descer";
+        if (_removeButton is not null) _removeButton.Text = "Remover";
+        RepeatPolicyUi.Localize(_repeatMode);
+    }
+
     public void Open(string macroId)
     {
         _macroId = macroId;
@@ -79,7 +107,7 @@ public partial class MacroEditorPresenter : PanelContainer
             return;
         }
 
-        if (_titleLabel is not null) _titleLabel.Text = $"Macro Editor: {macro.Name}";
+        if (_titleLabel is not null) _titleLabel.Text = _formatAction is null ? $"Macro Editor: {macro.Name}" : $"Editar · {macro.Name}";
         if (_nameEdit is not null) _nameEdit.Text = macro.Name;
 
         var selectedAction = GetSelectedActionId();
@@ -88,15 +116,15 @@ public partial class MacroEditorPresenter : PanelContainer
         foreach (var action in macro.Actions)
         {
             _actionIds.Add(action.Id);
-            _actionList?.AddItem(FormatAction(action));
+            _actionList?.AddItem(_formatAction?.Invoke(action) ?? FormatAction(action));
         }
 
         if (_actionList is not null && _actionIds.Count > 0)
         {
             var index = selectedAction is null ? 0 : _actionIds.IndexOf(selectedAction);
             _actionList.Select(index < 0 ? 0 : index);
-            FillSelectedActionFields();
         }
+        FillSelectedActionFields();
     }
 
     private void OnRenamePressed()
@@ -163,7 +191,25 @@ public partial class MacroEditorPresenter : PanelContainer
         }
 
         var actionId = GetSelectedActionId();
-        if (actionId is null || !int.TryParse(_moveX.Text, out var x) || !int.TryParse(_moveY.Text, out var y))
+        if (actionId is null)
+        {
+            return;
+        }
+
+        TilePosition destination;
+        if (_namedDestination is not null)
+        {
+            if (_namedDestination.Selected < 0)
+            {
+                return;
+            }
+            destination = _destinationPositions[_namedDestination.Selected];
+        }
+        else if (int.TryParse(_moveX.Text, out var x) && int.TryParse(_moveY.Text, out var y))
+        {
+            destination = new TilePosition(x, y);
+        }
+        else
         {
             GD.Print("MoveTo destination requires whole-number X and Y.");
             return;
@@ -171,7 +217,7 @@ public partial class MacroEditorPresenter : PanelContainer
 
         try
         {
-            _application.SetMoveActionDestination(_party.Id, _macroId, actionId, new TilePosition(x, y));
+            _application.SetMoveActionDestination(_party.Id, _macroId, actionId, destination);
             _changed?.Invoke();
             Refresh();
         }
@@ -216,8 +262,14 @@ public partial class MacroEditorPresenter : PanelContainer
         var macro = GetMacro();
         var actionId = GetSelectedActionId();
         var action = macro?.Actions.FirstOrDefault(action => action.Id == actionId);
+        if (_namedDestination is not null)
+        {
+            GetNode<Control>("Margin/Rows/MoveFields").Visible = action is MoveToMacroAction;
+            GetNode<Control>("Margin/Rows/RepeatFields").Visible = action is GatherMacroAction;
+        }
         if (action is MoveToMacroAction move)
         {
+            _namedDestination?.Select(Array.IndexOf(_destinationPositions, move.Destination));
             if (_moveX is not null) _moveX.Text = move.Destination.X.ToString();
             if (_moveY is not null) _moveY.Text = move.Destination.Y.ToString();
         }

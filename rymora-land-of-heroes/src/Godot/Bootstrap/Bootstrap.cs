@@ -30,6 +30,7 @@ public partial class Bootstrap : Node2D
     private CombatPresenter? _combatPresenter;
     private HudPresenter? _hudPresenter;
     private MacrosPresenter? _macrosPresenter;
+    private HeroDashboardPresenter? _heroDashboard;
     private JsonSaveStore? _saveStore;
     private Button? _macrosButton;
     private PopupMenu? _contextMenu;
@@ -54,6 +55,7 @@ public partial class Bootstrap : Node2D
         _hudPresenter = GetNode<HudPresenter>("UiLayer/Hud");
         _macrosPresenter = GetNodeOrNull<MacrosPresenter>("UiLayer/MacrosModal");
         _macrosButton = GetNodeOrNull<Button>("UiLayer/MenuRail/Rows/MacrosButton");
+        _heroDashboard = GetNodeOrNull<HeroDashboardPresenter>("HeroDashboardLayer/HeroDashboard");
         _contextMenu = GetNode<PopupMenu>("UiLayer/ContextMenu");
         _contextMenu.IdPressed += OnContextMenuIdPressed;
         if (_macrosButton is not null)
@@ -67,7 +69,8 @@ public partial class Bootstrap : Node2D
         }
 
         _content = JsonGameContentLoader.LoadDefault();
-        _saveStore = new JsonSaveStore(ProjectSettings.GlobalizePath("user://saves/save-1.json"));
+        var savePath = _heroDashboard is null ? "user://saves/save-1.json" : "user://saves/heroes-v1.json";
+        _saveStore = new JsonSaveStore(ProjectSettings.GlobalizePath(savePath));
 
         regionLayer.Visible = false;
         zoneLayer.Visible = false;
@@ -78,33 +81,39 @@ public partial class Bootstrap : Node2D
         demoMapBuilder.ZoneLayer = zoneLayer;
         demoMapBuilder.BuildIfEmpty();
 
-        _worldAdapter.Configure(_content.TerrainTiles, _content.Regions, _content.Zones);
+        _worldAdapter.Configure(_content.TerrainTiles, _content.Regions, _content.Zones, _content.Places, _content.Materials);
         _worldAdapter.TerrainLayer = terrainLayer;
         _worldAdapter.RegionLayer = regionLayer;
         _worldAdapter.ZoneLayer = zoneLayer;
         var world = _worldAdapter.CreateWorld();
+        _content.Creatures.ValidateEncounterLevels(world);
         var startPosition = _worldAdapter.FindFirstPosition(TerrainType.Mine);
+        var dashboardHome = _heroDashboard is null ? startPosition : world.FindNearestSafeSpotPosition(startPosition);
         var save = _saveStore.TryLoad();
-        _application = save is null
-            ? BootstrapCoreFactory.CreateApplication(world, startPosition, _content)
-            : SaveRestorer.Restore(save, world, _content.Config, _content.Creatures.CreateCreature);
+        _application = save is not null
+            ? SaveRestorer.Restore(
+                save, world, _content.Config, _content.Creatures.CreateCreature, currentWeapons: _content.Weapons.GetAllWeapons())
+            : _heroDashboard is not null
+                ? BootstrapCoreFactory.CreateHeroDashboardGame(world, dashboardHome, _content)
+                : BootstrapCoreFactory.CreateApplication(world, startPosition, _content);
         if (_application.UI.SelectedPartyId is null)
         {
             _application.SelectParty(BootstrapCoreFactory.PartyId);
         }
 
-        var queued = false;
-        if (save is null)
+        if (_heroDashboard is not null)
         {
-            _startupMineMaterial = _worldAdapter.GetMaterialForAction(
-                startPosition,
-                PartyActionType.Mine,
-                _content.Materials);
-            if (_startupMineMaterial is null)
-            {
-                throw new InvalidOperationException("Starting mine tile has no mining material.");
-            }
+            terrainLayer.Hide();
+            GetNode<CanvasLayer>("UiLayer").Hide();
+            _heroDashboard.Bind(_application, _content, _macrosPresenter);
+            return;
+        }
 
+        var queued = false;
+        if (save is null && _worldAdapter.GetMaterialForAction(
+            startPosition, PartyActionType.Mine, _content.Materials) is { } material)
+        {
+            _startupMineMaterial = material;
             queued = _application.EnqueueAction(
                 BootstrapCoreFactory.PartyId,
                 new PartyActionRequest(
@@ -112,9 +121,9 @@ public partial class Bootstrap : Node2D
                     PartyActionEndType.ByCount,
                     _application.Config.Collection.MiningActionTime,
                     LimitCount: 1,
-                    ItemName: _startupMineMaterial.Name,
-                    ItemLevel: _startupMineMaterial.Level,
-                    ItemWeight: _startupMineMaterial.Weight));
+                    ItemName: material.Name,
+                    ItemLevel: material.Level,
+                    ItemWeight: material.Weight));
         }
 
         _partyPresenter.Sync(_application.Parties.Get(BootstrapCoreFactory.PartyId), _worldAdapter);
@@ -138,6 +147,12 @@ public partial class Bootstrap : Node2D
         {
             SaveCurrentGame();
             _saveElapsed = 0;
+        }
+
+        if (_heroDashboard is not null)
+        {
+            _heroDashboard.Sync();
+            return;
         }
 
         var party = _application.Parties.Get(BootstrapCoreFactory.PartyId);
@@ -182,7 +197,7 @@ public partial class Bootstrap : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_application is null || _worldAdapter is null || @event is not InputEventMouseButton mouseButton)
+        if (_heroDashboard is not null || _application is null || _worldAdapter is null || @event is not InputEventMouseButton mouseButton)
         {
             return;
         }
@@ -406,7 +421,7 @@ public partial class Bootstrap : Node2D
             new PartyActionRequest(
                 actionType,
                 PartyActionEndType.ByCount,
-                GetGatherActionTime(actionType),
+                _application.Config.Collection.GetGatheringActionTime(actionType),
                 LimitCount: 1,
                 ItemName: material.Name,
                 ItemLevel: material.Level,
@@ -414,16 +429,6 @@ public partial class Bootstrap : Node2D
 
         var status = queued ? "queued" : "rejected";
         GD.Print($"{actionType} {status}. Target=({target.X}, {target.Y}). Item={material.Name}.");
-    }
-
-    private float GetGatherActionTime(PartyActionType actionType)
-    {
-        return actionType switch
-        {
-            PartyActionType.Mine => _application!.Config.Collection.MiningActionTime,
-            PartyActionType.CutWood => _application!.Config.Collection.WoodcuttingActionTime,
-            _ => throw new ArgumentOutOfRangeException(nameof(actionType), "Unknown gather action type.")
-        };
     }
 
     private void SyncCombatOverlay(bool isInCombat)

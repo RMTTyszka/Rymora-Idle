@@ -6,7 +6,8 @@ public enum MacroActionKind
 {
     MoveTo,
     Mine,
-    CutWood
+    CutWood,
+    Sell
 }
 
 public abstract class MacroAction
@@ -29,18 +30,34 @@ public abstract class MacroAction
 
 public sealed class MoveToMacroAction : MacroAction
 {
-    public MoveToMacroAction(string id, TilePosition destination)
+    public MoveToMacroAction(string id, TilePosition destination, bool useTerrainTiming = false)
         : base(id, MacroActionKind.MoveTo)
     {
         Destination = destination;
+        UseTerrainTiming = useTerrainTiming;
     }
 
     public TilePosition Destination { get; private set; }
+    public bool UseTerrainTiming { get; }
 
     public void SetDestination(TilePosition destination)
     {
         Destination = destination;
     }
+}
+
+public sealed class SellMacroAction : MacroAction
+{
+    public SellMacroAction(string id, string itemName, int itemLevel) : base(id, MacroActionKind.Sell)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(itemLevel);
+        ItemName = itemName;
+        ItemLevel = itemLevel;
+    }
+
+    public string ItemName { get; }
+    public int ItemLevel { get; }
 }
 
 public sealed class GatherMacroAction : MacroAction

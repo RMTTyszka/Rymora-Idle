@@ -1,0 +1,557 @@
+@tool
+extends VBoxContainer
+
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
+
+enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, CLASSES }
+
+const PATHS := [
+	"res://assets/data/content/materials.json",
+	"res://assets/data/content/creatures.json",
+	"res://assets/data/content/encounters.json",
+	"res://assets/data/content/monster_classes.json",
+]
+const INT_MAX := 2147483647
+const FLOAT_MAX := 3.4028234663852886e38
+
+var _catalog: int
+var _records: Array = []
+var _source := ""
+var _selected := -1
+var _dirty := false
+var _loading := false
+var _available := false
+var _reference_names: Array[String] = []
+var _reference_error := ""
+var _classes: Dictionary = {}
+var _pending_action := Callable()
+var _member_rows: Array[Dictionary] = []
+
+var _list := ItemList.new()
+var _key := LineEdit.new()
+var _level: LineEdit
+var _weight: LineEdit
+var _monster_fields: MonsterFields
+var _sprite: LineEdit
+var _monster_class: OptionButton
+var _encounter_name: LineEdit
+var _composition: VBoxContainer
+var _form := VBoxContainer.new()
+var _form_title := Label.new()
+var _status := Label.new()
+var _save := Button.new()
+var _confirm := ConfirmationDialog.new()
+
+
+func configure(catalog: int) -> void:
+	_catalog = catalog
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 8)
+	var split := HSplitContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(split)
+	var browser := VBoxContainer.new()
+	browser.custom_minimum_size.x = 220
+	split.add_child(browser)
+	var actions := HBoxContainer.new()
+	browser.add_child(actions)
+	_button(actions, "Novo", func() -> void: _confirm_discard(func() -> void: _display_record(-1)))
+	_button(actions, "Recarregar", func() -> void: _confirm_discard(_reload_snapshot))
+	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_list.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	browser.add_child(_list)
+	_list.item_selected.connect(_on_record_selected)
+	var detail := VBoxContainer.new()
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(detail)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	detail.add_child(scroll)
+	_form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_form.add_theme_constant_override("separation", 10)
+	scroll.add_child(_form)
+	_form_title.add_theme_font_size_override("font_size", 19)
+	_form.add_child(_form_title)
+	_key.tooltip_text = "A chave de um registro existente é usada pelas referências do jogo."
+	_add_field(_form, "Identificador" if _catalog in [Catalog.ENCOUNTERS, Catalog.CLASSES] else "Nome", _key)
+	_build_fields()
+	_save.text = "Salvar registro"
+	_save.disabled = true
+	_save.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_save.pressed.connect(_save_record)
+	detail.add_child(_save)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.add_child(_status)
+	_confirm.title = "Alterações pendentes"
+	_confirm.dialog_text = "Descartar as alterações deste formulário?"
+	_confirm.get_ok_button().text = "Descartar"
+	_confirm.get_cancel_button().text = "Continuar editando"
+	_confirm.confirmed.connect(_on_discard_confirmed)
+	add_child(_confirm)
+
+
+func reload_data() -> void:
+	_refresh_references()
+	var snapshot := Files.read_array(PATHS[_catalog])
+	if _dirty:
+		if not snapshot.ok or snapshot.source != _source:
+			_status.text = "O catálogo mudou no disco. O formulário foi mantido."
+		return
+	if _available and snapshot.ok and snapshot.source == _source:
+		return
+	_load_snapshot(snapshot, _selected_key())
+
+
+func _reload_snapshot() -> void:
+	_refresh_references()
+	_load_snapshot(Files.read_array(PATHS[_catalog]), _selected_key())
+
+
+func _load_snapshot(snapshot: Dictionary, key: String) -> void:
+	_available = snapshot.ok
+	_form.visible = _available
+	_records = snapshot.data
+	_source = snapshot.source
+	_list.clear()
+	if not _available:
+		_status.text = snapshot.error
+		_save.disabled = true
+		return
+	var selection := -1
+	for index in range(_records.size()):
+		var record := _record_at(index)
+		var record_key := _get_string(record, _key_property())
+		var label := record_key
+		if _catalog in [Catalog.ENCOUNTERS, Catalog.CLASSES]:
+			label = "%s · %s" % [_get_string(record, "name"), record_key]
+		_list.add_item(label if not label.is_empty() else "Registro sem chave")
+		if not key.is_empty() and record_key == key:
+			selection = index
+	if selection < 0 and not _records.is_empty():
+		selection = 0
+	_display_record(selection)
+
+
+func _build_fields() -> void:
+	match _catalog:
+		Catalog.MATERIALS:
+			_level = LineEdit.new()
+			_weight = LineEdit.new()
+			_weight.placeholder_text = "Ex.: 2,5"
+			_add_field(_form, "Nível", _level)
+			_add_field(_form, "Peso", _weight)
+		Catalog.MONSTERS:
+			_sprite = LineEdit.new()
+			_monster_class = OptionButton.new()
+			_add_field(_form, "Classe", _monster_class)
+			_add_field(_form, "ID do sprite (opcional)", _sprite)
+			_monster_fields = MonsterFields.new()
+			_monster_fields.edited.connect(_mark_dirty)
+			_form.add_child(_monster_fields)
+		Catalog.ENCOUNTERS:
+			_encounter_name = LineEdit.new()
+			_add_field(_form, "Nome", _encounter_name)
+			var heading := Label.new()
+			heading.text = "Composição"
+			_form.add_child(heading)
+			_composition = VBoxContainer.new()
+			_form.add_child(_composition)
+			_button(_form, "Adicionar monstro", func() -> void:
+				_add_member_row({}, 1)
+				_mark_dirty()
+			).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		Catalog.CLASSES:
+			_encounter_name = LineEdit.new()
+			_add_field(_form, "Nome", _encounter_name)
+
+
+func _on_record_selected(index: int) -> void:
+	if index == _selected:
+		return
+	_list.deselect_all()
+	if _selected >= 0:
+		_list.select(_selected)
+	_confirm_discard(func() -> void: _display_record(index))
+
+
+func _display_record(index: int) -> void:
+	if not _available:
+		return
+	_loading = true
+	_selected = index
+	_list.deselect_all()
+	if index >= 0:
+		_list.select(index)
+	var record := _record_at(index)
+	_form_title.text = "Novo registro" if index < 0 else "Editar registro"
+	_key.editable = index < 0
+	_key.text = _get_string(record, _key_property())
+	if _level != null:
+		var previous_level: Variant = _get_field(record, "level", 1)
+		_level.text = str(int(previous_level)) if previous_level is int or previous_level is float else ""
+	match _catalog:
+		Catalog.MATERIALS:
+			_weight.text = str(_get_field(record, "weight", ""))
+		Catalog.MONSTERS:
+			_sprite.text = _get_sprite_id(record)
+			_fill_class_option(_get_field(record, "class", "Combatant"))
+			_monster_fields.display(record)
+		Catalog.ENCOUNTERS:
+			_encounter_name.text = _get_string(record, "name")
+			_fill_composition(_get_field(record, "monsters", []))
+		Catalog.CLASSES:
+			_encounter_name.text = _get_string(record, "name")
+	_loading = false
+	_dirty = false
+	_save.disabled = index < 0
+	_status.text = _reference_error
+
+
+func _refresh_references() -> void:
+	if _catalog == Catalog.MONSTERS:
+		_reference_error = _monster_fields.reload_equipment()
+		var snapshot := Files.read_array(PATHS[Catalog.CLASSES])
+		if not snapshot.ok:
+			_reference_error = snapshot.error
+		_classes.clear()
+		for entry in snapshot.data:
+			if entry is Dictionary:
+				var id := _get_string(entry, "id")
+				var display_name := _get_string(entry, "name")
+				if not id.is_empty() and not display_name.is_empty():
+					_classes[id] = display_name
+		if _monster_class.item_count > 0:
+			var selected := _option_value(_monster_class)
+			_fill_class_option(selected)
+		return
+	if _catalog != Catalog.ENCOUNTERS:
+		return
+	var weapons := Files.read_array(MonsterFields.WEAPONS_PATH)
+	var result := Files.read_array(PATHS[Catalog.MONSTERS])
+	_reference_error = weapons.error if not weapons.ok else result.error
+	var main_weapons := MonsterFields.main_hand_weapons(weapons.data)
+	_reference_names.clear()
+	for entry in result.data:
+		if not entry is Dictionary:
+			continue
+		var display_name := _get_string(entry, "name")
+		if not display_name.strip_edges().is_empty() and MonsterFields.has_main_hand(entry, main_weapons):
+			_reference_names.append(display_name)
+	for row in _member_rows:
+		_fill_reference(row.creature, _option_value(row.creature), "Selecione um monstro")
+
+
+func _fill_composition(monsters: Variant) -> void:
+	for row in _member_rows:
+		_composition.remove_child(row.panel)
+		row.panel.queue_free()
+	_member_rows.clear()
+	if not monsters is Array:
+		return
+	var previous: Dictionary = {}
+	var quantity := 0
+	for monster in monsters:
+		if not monster is Dictionary:
+			continue
+		if quantity > 0 and previous != monster:
+			_add_member_row(previous, quantity)
+			quantity = 0
+		previous = monster
+		quantity += 1
+	if quantity > 0:
+		_add_member_row(previous, quantity)
+
+
+func _add_member_row(original: Dictionary, count: int) -> void:
+	var panel := PanelContainer.new()
+	var fields := HFlowContainer.new()
+	fields.add_theme_constant_override("h_separation", 8)
+	fields.add_theme_constant_override("v_separation", 6)
+	panel.add_child(fields)
+	_composition.add_child(panel)
+	var creature := OptionButton.new()
+	creature.custom_minimum_size.x = 160
+	creature.fit_to_longest_item = false
+	_fill_reference(creature, _get_string(original, "creatureName"), "Selecione um monstro")
+	_add_member_field(fields, "Monstro", creature)
+	var sprite := LineEdit.new()
+	sprite.custom_minimum_size.x = 114
+	sprite.text = _get_sprite_id(original)
+	_add_member_field(fields, "ID do sprite", sprite)
+	var quantity := LineEdit.new()
+	quantity.custom_minimum_size.x = 65
+	quantity.text = str(count)
+	_add_member_field(fields, "Quantidade", quantity)
+	_member_rows.append({"panel": panel, "source": original, "creature": creature, "sprite": sprite, "quantity": quantity})
+	_button(fields, "Remover", func() -> void: _remove_member_row(panel)).size_flags_vertical = Control.SIZE_SHRINK_END
+
+
+func _remove_member_row(panel: PanelContainer) -> void:
+	for i in range(_member_rows.size()):
+		if _member_rows[i].panel == panel:
+			_member_rows.remove_at(i)
+			break
+	_composition.remove_child(panel)
+	panel.queue_free()
+	_mark_dirty()
+
+
+func _add_member_field(fields: HFlowContainer, title: String, control: Control) -> void:
+	var field := VBoxContainer.new()
+	fields.add_child(field)
+	_add_field(field, title, control)
+
+
+func _add_field(parent: VBoxContainer, title: String, control: Control) -> void:
+	var label := Label.new()
+	label.text = title
+	parent.add_child(label)
+	parent.add_child(control)
+	if control is LineEdit:
+		control.text_changed.connect(func(_value: String) -> void: _mark_dirty())
+	elif control is OptionButton:
+		control.item_selected.connect(func(_index: int) -> void: _mark_dirty())
+
+
+func _mark_dirty() -> void:
+	if _loading or not _available:
+		return
+	_dirty = true
+	_save.disabled = false
+	_status.text = "Alterações ainda não salvas."
+
+
+func _confirm_discard(action: Callable) -> void:
+	if _dirty:
+		_pending_action = action
+		_confirm.popup_centered()
+	else:
+		action.call()
+
+
+func _on_discard_confirmed() -> void:
+	var action := _pending_action
+	_pending_action = Callable()
+	_dirty = false
+	if action.is_valid():
+		action.call()
+
+
+func _save_record() -> void:
+	if not _available:
+		return
+	var key := _key.text.strip_edges() if _selected < 0 else _selected_key()
+	if key.is_empty():
+		_status.text = "Informe a chave do registro."
+		return
+	for i in range(_records.size()):
+		if i != _selected and _selected_key(i).nocasecmp_to(key) == 0:
+			_status.text = "Já existe um registro com a chave %s." % key
+			return
+	_refresh_references()
+	if not _reference_error.is_empty():
+		_status.text = _reference_error
+		return
+	var record := _record_at(_selected).duplicate(true)
+	_set_field(record, _key_property(), key)
+	var message := _apply_fields(record)
+	if not message.is_empty():
+		_status.text = message
+		return
+	var entries := _records.duplicate()
+	if _selected < 0:
+		entries.append(record)
+	else:
+		entries[_selected] = record
+	var path: String = PATHS[_catalog]
+	message = Files.save_array(path, entries, _source)
+	if not message.is_empty():
+		_status.text = message
+		return
+	_load_snapshot(Files.read_array(path), key)
+	if _available:
+		_status.text = "Registro salvo em %s." % path.get_file()
+
+
+func _apply_fields(record: Dictionary) -> String:
+	if _level != null:
+		var level := _positive_int(_level.text)
+		if level == 0:
+			return "Informe um nível inteiro positivo."
+		_set_field(record, "level", level)
+	match _catalog:
+		Catalog.MATERIALS:
+			var number := _weight.text.strip_edges().replace(",", ".")
+			if not number.is_valid_float():
+				return "Informe um peso numérico maior ou igual a zero."
+			var weight := number.to_float()
+			if not is_finite(weight) or weight < 0.0 or weight > FLOAT_MAX:
+				return "Informe um peso numérico maior ou igual a zero."
+			_set_field(record, "weight", weight)
+		Catalog.MONSTERS:
+			var monster_class := _option_value(_monster_class)
+			if not _classes.has(monster_class):
+				return "Selecione uma classe válida."
+			_set_field(record, "class", monster_class)
+			var template := _monster_fields.serialize()
+			if not template.error.is_empty():
+				return template.error
+			record.erase(_field_key(record, "level"))
+			_set_field(record, "attributeBonuses", template.attributes)
+			_set_field(record, "skillBonuses", template.skills)
+			_set_field(record, "equipmentPools", template.pools)
+			record.erase(_field_key(record, "mainHandWeapon"))
+			_set_sprite(record, _sprite.text.strip_edges())
+		Catalog.ENCOUNTERS:
+			return _apply_encounter(record)
+		Catalog.CLASSES:
+			var display_name := _encounter_name.text.strip_edges()
+			if display_name.is_empty():
+				return "Informe o nome da classe."
+			_set_field(record, "name", display_name)
+	return ""
+
+
+func _apply_encounter(record: Dictionary) -> String:
+	record.erase(_field_key(record, "level"))
+	var encounter_name := _encounter_name.text.strip_edges()
+	if encounter_name.is_empty():
+		return "Informe o nome do encontro."
+	var monsters: Array = []
+	for i in range(_member_rows.size()):
+		var row := _member_rows[i]
+		var creature := _option_value(row.creature)
+		if not _has_reference(creature):
+			return "Selecione um monstro com arma válida na linha %d." % (i + 1)
+		var quantity := _positive_int(row.quantity.text)
+		if quantity == 0:
+			return "Informe uma quantidade inteira positiva na linha %d." % (i + 1)
+		if monsters.size() + quantity > INT_MAX:
+			return "A composição excede o tamanho de lista suportado."
+		var monster: Dictionary = row.source.duplicate(true)
+		_set_field(monster, "creatureName", creature)
+		monster.erase(_field_key(monster, "class"))
+		_set_sprite(monster, row.sprite.text.strip_edges())
+		for copy in range(quantity):
+			monsters.append(monster)
+	if monsters.is_empty():
+		return "Adicione pelo menos 1 monstro."
+	_set_field(record, "name", encounter_name)
+	_set_field(record, "monsters", monsters)
+	return ""
+
+
+func _fill_class_option(selected: String) -> void:
+	_fill_enum(_monster_class, _classes, selected)
+	if not selected.is_empty() and not _classes.has(selected):
+		_add_option(_monster_class, "%s (referência ausente)" % selected, selected)
+		_select_option(_monster_class, selected)
+
+
+func _fill_reference(option: OptionButton, selected: String, empty_label: String) -> void:
+	option.clear()
+	_add_option(option, empty_label, "")
+	for reference in _reference_names:
+		_add_option(option, reference, reference)
+	if not selected.is_empty() and not _has_reference(selected):
+		_add_option(option, "%s (referência ausente)" % selected, selected)
+	_select_option(option, selected)
+
+
+func _has_reference(value: String) -> bool:
+	for reference in _reference_names:
+		if reference.nocasecmp_to(value) == 0:
+			return true
+	return false
+
+
+func _record_at(index: int) -> Dictionary:
+	return _records[index] if index >= 0 and index < _records.size() and _records[index] is Dictionary else {}
+
+
+func _selected_key(index: int = -2) -> String:
+	return _get_string(_record_at(_selected if index == -2 else index), _key_property())
+
+
+func _key_property() -> String:
+	return "id" if _catalog in [Catalog.ENCOUNTERS, Catalog.CLASSES] else "name"
+
+
+
+static func _positive_int(text: String) -> int:
+	var input := text.strip_edges()
+	if not input.is_valid_int():
+		return 0
+	var value := input.to_int()
+	return value if value > 0 and value <= INT_MAX else 0
+
+
+static func _get_string(record: Dictionary, key: String) -> String:
+	var value: Variant = _get_field(record, key)
+	return value if value is String else ""
+
+
+static func _get_sprite_id(record: Dictionary) -> String:
+	var sprite: Variant = _get_field(record, "sprite")
+	return _get_string(sprite, "id") if sprite is Dictionary else ""
+
+
+static func _set_sprite(record: Dictionary, sprite_id: String) -> void:
+	var sprite: Variant = _get_field(record, "sprite")
+	if not sprite_id.is_empty() or (sprite is Dictionary and sprite.has(_field_key(sprite, "id"))):
+		var fields: Dictionary = sprite if sprite is Dictionary else {}
+		_set_field(fields, "id", sprite_id)
+		_set_field(record, "sprite", fields)
+
+
+static func _get_field(record: Dictionary, key: String, fallback: Variant = null) -> Variant:
+	return record.get(_field_key(record, key), fallback)
+
+
+static func _set_field(record: Dictionary, key: String, value: Variant) -> void:
+	record[_field_key(record, key)] = value
+
+
+static func _field_key(record: Dictionary, key: String) -> String:
+	if not record.has(key):
+		for existing in record:
+			if str(existing).nocasecmp_to(key) == 0:
+				return existing
+	return key
+
+
+static func _fill_enum(option: OptionButton, choices: Dictionary, selected: String) -> void:
+	option.clear()
+	for key in choices:
+		_add_option(option, choices[key], key)
+	_select_option(option, selected)
+
+
+static func _add_option(option: OptionButton, label: String, value: String) -> void:
+	option.add_item(label)
+	option.set_item_metadata(option.item_count - 1, value)
+
+
+static func _option_value(option: OptionButton) -> String:
+	return str(option.get_item_metadata(option.selected)) if option.selected >= 0 else ""
+
+
+static func _select_option(option: OptionButton, value: String) -> void:
+	option.select(-1)
+	for i in range(option.item_count):
+		if str(option.get_item_metadata(i)).nocasecmp_to(value) == 0:
+			option.select(i)
+			break
+
+
+static func _button(parent: Control, title: String, callback: Callable) -> Button:
+	var button := Button.new()
+	button.text = title
+	button.pressed.connect(callback)
+	parent.add_child(button)
+	return button

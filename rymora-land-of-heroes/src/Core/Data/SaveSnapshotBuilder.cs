@@ -19,7 +19,9 @@ public static class SaveSnapshotBuilder
             application.UI.SelectedPartyId,
             application.UI.CurrentScreen.ToString(),
             application.Parties.All.Select(CreateParty).ToArray(),
-            application.ActiveCombats.Select(pair => CreateCombat(pair.Key, pair.Value, application.Parties.Get(pair.Key))).ToArray());
+            application.ActiveCombats.Select(pair => CreateCombat(pair.Key, pair.Value, application.Parties.Get(pair.Key))).ToArray(),
+            application.ActivityHistory.EntriesWithRolls.ToArray(),
+            application.ActivityHistory.AdvancedEnabled);
 
         SaveValidation.Validate(save);
         return save;
@@ -35,7 +37,11 @@ public static class SaveSnapshotBuilder
             party.Inventory.Items.Select(CreateItem).ToArray(),
             CreateQueue(party.ActionQueue),
             CreateAutomation(party.Automation),
-            party.EncounterState.TravelSecondsSinceReset);
+            party.EncounterState.TravelSecondsSinceReset,
+            party.Coins,
+            party.Name,
+            party.OriginalHeroId,
+            party.EncounterState.GatheringSecondsSinceReset);
     }
 
     private static CreatureSaveData CreateCreature(Creature creature)
@@ -51,7 +57,12 @@ public static class SaveSnapshotBuilder
             new EquipmentSaveData(
                 creature.Equipment.MainHand,
                 creature.Equipment.Offhand,
-                creature.Equipment.Chest));
+                creature.Equipment.Chest,
+                creature.Equipment.AdditionalItems.Values.OrderBy(item => item.Slot).ToArray()),
+            creature.VitalityLifeMultiplier,
+            creature.Id,
+            creature.CombatStrategy.ToArray(),
+            creature.Level);
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)
@@ -99,7 +110,13 @@ public static class SaveSnapshotBuilder
             request.TargetPartyId,
             request.Destination is null ? null : CreatePosition(request.Destination.Value),
             request.Path?.Select(CreatePosition).ToArray() ?? Array.Empty<TilePositionSaveData>(),
-            request.AutomationActionId);
+            request.AutomationActionId,
+            request.IsDirectGathering,
+            request.TravelStepTimes?.ToArray(),
+            request.RecordingId,
+            request.TravelOrigin is { } origin ? CreatePosition(origin) : null,
+            request.TravelPurpose == TravelPurpose.Outbound ? null : request.TravelPurpose.ToString(),
+            request.OutboundProgress);
     }
 
     private static AutomationSaveData CreateAutomation(PartyAutomation automation)
@@ -138,7 +155,8 @@ public static class SaveSnapshotBuilder
                 ItemName: null,
                 ItemLevel: null,
                 ItemWeight: null,
-                Repeat: null),
+                Repeat: null,
+                UseTerrainTiming: move.UseTerrainTiming),
             GatherMacroAction gather => new MacroActionSaveData(
                 action.Id,
                 action.Kind.ToString(),
@@ -147,6 +165,9 @@ public static class SaveSnapshotBuilder
                 gather.ItemLevel,
                 gather.ItemWeight,
                 CreateRepeat(gather.Repeat)),
+            SellMacroAction sell => new MacroActionSaveData(
+                action.Id, action.Kind.ToString(), Destination: null, sell.ItemName, sell.ItemLevel,
+                ItemWeight: null, Repeat: null),
             _ => throw new ArgumentOutOfRangeException(nameof(action), "Unknown Macro action type.")
         };
     }
@@ -201,7 +222,11 @@ public static class SaveSnapshotBuilder
     private static HeroCombatantSaveData CreateHeroCombatant(Combatant combatant, GameParty party)
     {
         var memberIndex = FindMemberIndex(party, combatant.Creature);
-        return new HeroCombatantSaveData(memberIndex, CreateCooldowns(combatant).ToArray());
+        var cast = combatant.ActiveCast;
+        return new HeroCombatantSaveData(
+            memberIndex,
+            CreateCooldowns(combatant).ToArray(),
+            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds));
     }
 
     private static MonsterCombatantSaveData CreateMonsterCombatant(Combatant combatant)

@@ -24,10 +24,3 @@ public enum ArmorCategory
     Medium,
     Heavy
 }
-
-public enum MonsterClass
-{
-    Combatant,
-    Caster,
-    Agile
-}

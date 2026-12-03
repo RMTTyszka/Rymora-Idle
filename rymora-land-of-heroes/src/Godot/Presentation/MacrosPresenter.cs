@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Automation;
+using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
@@ -32,6 +33,8 @@ public partial class MacrosPresenter : Control
     private ProgramEditorPresenter? _programEditor;
     private GameApplication? _application;
     private Party? _party;
+    private DashboardMacroRecorder? _dashboardRecorder;
+    private Label? _title;
     private readonly List<string> _macroIds = new();
     private readonly List<string> _stepIds = new();
 
@@ -80,8 +83,18 @@ public partial class MacrosPresenter : Control
 
     public void Bind(GameApplication application, Party party)
     {
+        if (_dashboardRecorder is not null && _party?.Id != party.Id)
+        {
+            _macroEditor?.Hide();
+            _programEditor?.Hide();
+            _macroList?.DeselectAll();
+            _programList?.DeselectAll();
+            if (_macroName is not null) _macroName.Text = string.Empty;
+        }
+
         _application = application;
         _party = party;
+        if (_title is not null) _title.Text = $"Macros · {party.Name}";
         _macroEditor?.Bind(application, party, Refresh);
         _programEditor?.Bind(application, party, Refresh);
         Refresh();
@@ -99,12 +112,135 @@ public partial class MacrosPresenter : Control
         RefreshMacros(selectedMacro);
         RefreshProgram(selectedStep);
 
-        if (_activeProgramLabel is not null)
+        if (_dashboardRecorder is not null)
         {
-            var runner = _party.Automation.Runner;
-            _activeProgramLabel.Text = $"Active Program: {runner.State} | Next: {FormatAction(runner.NextAction)}";
+            if (_editMacroButton is not null) _editMacroButton.Disabled = _macroIds.Count == 0;
+        }
+
+        SyncProgramStatus();
+    }
+
+    internal void ConfigureDashboard(
+        IReadOnlyDictionary<TilePosition, string> destinations, Func<TilePosition, string> locationName)
+    {
+        var rows = GetNode<VBoxContainer>("Margin/Rows/Scroll/Content");
+        rows.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        rows.AddThemeConstantOverride("separation", 10);
+        _title = GetNode<Label>("Margin/Rows/Header/Title");
+        _title.ThemeTypeVariation = "SectionTitle";
+        _title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        if (_activeProgramLabel is not null) _activeProgramLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        if (_closeButton is not null) _closeButton.Text = "Voltar";
+        if (_recordButton is not null) _recordButton.Text = "Gravar macro";
+        if (_saveButton is not null) _saveButton.Text = "Salvar macro";
+        if (_cancelButton is not null) _cancelButton.Text = "Cancelar gravação";
+        if (_addToProgramButton is not null) _addToProgramButton.Text = "Adicionar ao programa";
+        if (_editMacroButton is not null) _editMacroButton.Text = "Editar macro";
+        if (_moveStepUpButton is not null) _moveStepUpButton.Text = "Subir";
+        if (_moveStepDownButton is not null) _moveStepDownButton.Text = "Descer";
+        if (_removeStepButton is not null) _removeStepButton.Text = "Remover etapa";
+        if (_setStepRepeatButton is not null) _setStepRepeatButton.Text = "Aplicar repetição da etapa";
+        if (_editProgramButton is not null) _editProgramButton.Text = "Editar programa";
+        if (_stepRepeatValue is not null) _stepRepeatValue.PlaceholderText = "Vezes ou segundos";
+        if (_macroName is not null)
+        {
+            _macroName.PlaceholderText = "Nome da macro";
+            _macroName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            _macroName.TextChanged += _ => RefreshRecordingControls();
+        }
+
+        var recordingButtons = GroupControls(rows, _macroName, _recordButton, _saveButton, _cancelButton);
+        _dashboardRecorder = new DashboardMacroRecorder();
+        _dashboardRecorder.Configure(locationName);
+        rows.AddChild(_dashboardRecorder);
+        rows.MoveChild(_dashboardRecorder, recordingButtons.GetIndex() + 1);
+        if (_macroList is not null)
+        {
+            var heading = new Label { Text = "Macros salvas", ThemeTypeVariation = "SectionTitle" };
+            rows.AddChild(heading);
+            rows.MoveChild(heading, _macroList.GetIndex());
+        }
+
+        GroupControls(rows, _addToProgramButton, _editMacroButton);
+        GroupControls(rows, _moveStepUpButton, _moveStepDownButton, _removeStepButton);
+        GroupControls(rows, _stepRepeatMode, _stepRepeatValue, _setStepRepeatButton);
+        RepeatPolicyUi.Localize(_stepRepeatMode);
+        _macroEditor?.ConfigureDashboard(destinations, _dashboardRecorder.FormatAction);
+        _programEditor?.ConfigureDashboard();
+    }
+
+    private static HBoxContainer GroupControls(VBoxContainer rows, params Control?[] controls)
+    {
+        var group = new HBoxContainer();
+        var index = controls[0]!.GetIndex();
+        rows.AddChild(group);
+        rows.MoveChild(group, index);
+        foreach (var control in controls)
+        {
+            control?.Reparent(group, keepGlobalTransform: false);
+        }
+        return group;
+    }
+
+    private void RefreshRecordingControls()
+    {
+        var recording = _party?.Automation.Recording;
+        if (_recordButton is not null)
+        {
+            _recordButton.Visible = recording is null;
+            _recordButton.Disabled = !CanEditProgram();
+        }
+        if (_closeButton is not null) _closeButton.Text = recording is null ? "Voltar" : "Continuar gravando";
+        if (_macroName is not null) _macroName.Visible = recording is not null;
+        if (_cancelButton is not null) _cancelButton.Visible = recording is not null;
+        if (_saveButton is not null)
+        {
+            _saveButton.Visible = recording is not null;
+            _saveButton.Disabled = recording?.Actions.Count is not > 0 || string.IsNullOrWhiteSpace(_macroName?.Text);
         }
     }
+
+    internal void SyncProgramStatus()
+    {
+        if (_party is null || _application is null)
+        {
+            return;
+        }
+
+        var runner = _party.Automation.Runner;
+        if (_dashboardRecorder is not null)
+        {
+            RefreshRecordingControls();
+            var editingAllowed = CanEditProgram();
+            if (_addToProgramButton is not null) _addToProgramButton.Disabled = !editingAllowed || _macroIds.Count == 0;
+            if (_moveStepUpButton is not null) _moveStepUpButton.Disabled = !editingAllowed || _stepIds.Count < 2;
+            if (_moveStepDownButton is not null) _moveStepDownButton.Disabled = !editingAllowed || _stepIds.Count < 2;
+            if (_removeStepButton is not null) _removeStepButton.Disabled = !editingAllowed || _stepIds.Count == 0;
+            if (_setStepRepeatButton is not null) _setStepRepeatButton.Disabled = !editingAllowed || _stepIds.Count == 0;
+            _programEditor?.SetEditingAllowed(editingAllowed);
+        }
+
+        if (_activeProgramLabel is not null)
+        {
+            _activeProgramLabel.Text = _dashboardRecorder is null
+                ? $"Active Program: {runner.State} | Next: {FormatAction(runner.NextAction)}"
+                : $"Programa · {FormatProgramState(runner.State)} · {runner.ErrorMessage ?? _dashboardRecorder.FormatAction(runner.CurrentAction ?? runner.NextAction)}";
+        }
+        _dashboardRecorder?.Sync(_party.Automation.Recording);
+    }
+
+    private bool CanEditProgram() => _dashboardRecorder is null || _party?.Automation.Runner.State
+        is ProgramRunnerState.Idle or ProgramRunnerState.Error;
+
+    internal static string FormatProgramState(ProgramRunnerState state) => state switch
+    {
+        ProgramRunnerState.Running => "Em execução",
+        ProgramRunnerState.PauseRequested => "Pausando",
+        ProgramRunnerState.Paused => "Pausado",
+        ProgramRunnerState.StopRequested => "Parando",
+        ProgramRunnerState.Error => "Erro",
+        _ => "Parado"
+    };
 
     private void RefreshMacros(string? selectedMacro)
     {
@@ -118,7 +254,8 @@ public partial class MacrosPresenter : Control
         foreach (var macro in _party.Automation.Macros)
         {
             _macroIds.Add(macro.Id);
-            _macroList.AddItem($"{macro.Name} ({macro.Actions.Count} actions)");
+            var unit = _dashboardRecorder is null ? "actions" : macro.Actions.Count == 1 ? "etapa" : "etapas";
+            _macroList.AddItem($"{macro.Name} ({macro.Actions.Count} {unit})");
         }
 
         SelectById(_macroList, _macroIds, selectedMacro);
@@ -137,7 +274,10 @@ public partial class MacrosPresenter : Control
         {
             var macro = _party.Automation.TryGetMacro(step.MacroId);
             _stepIds.Add(step.Id);
-            _programList.AddItem($"{macro?.Name ?? step.MacroId} | repeat {RepeatPolicyUi.Format(step.Repeat)}");
+            var repeat = _dashboardRecorder is null
+                ? RepeatPolicyUi.Format(step.Repeat)
+                : RepeatPolicyUi.FormatPortuguese(step.Repeat);
+            _programList.AddItem($"{macro?.Name ?? step.MacroId} · {repeat}");
         }
 
         SelectById(_programList, _stepIds, selectedStep);
@@ -145,7 +285,7 @@ public partial class MacrosPresenter : Control
 
     private void OnRecordPressed()
     {
-        if (_application is null || _party is null)
+        if (_application is null || _party is null || !CanEditProgram())
         {
             return;
         }
@@ -154,6 +294,10 @@ public partial class MacrosPresenter : Control
         {
             _application.StartRecordingMacro(_party.Id);
             Refresh();
+            if (_dashboardRecorder is not null)
+            {
+                OnClosePressed();
+            }
         }
         catch (Exception ex)
         {
@@ -170,9 +314,10 @@ public partial class MacrosPresenter : Control
 
         try
         {
-            _application.SaveRecordingMacro(_party.Id, _macroName.Text);
+            var saved = _application.SaveRecordingMacro(_party.Id, _macroName.Text.Trim());
             _macroName.Text = string.Empty;
             Refresh();
+            if (_macroList is not null) SelectById(_macroList, _macroIds, saved.Id);
         }
         catch (Exception ex)
         {
@@ -193,7 +338,7 @@ public partial class MacrosPresenter : Control
 
     private void OnAddToProgramPressed()
     {
-        if (_application is null || _party is null)
+        if (_application is null || _party is null || !CanEditProgram())
         {
             return;
         }
@@ -231,7 +376,7 @@ public partial class MacrosPresenter : Control
 
     private void MoveSelectedStep(int offset)
     {
-        if (_application is null || _party is null)
+        if (_application is null || _party is null || !CanEditProgram())
         {
             return;
         }
@@ -254,7 +399,7 @@ public partial class MacrosPresenter : Control
 
     private void OnRemoveStepPressed()
     {
-        if (_application is null || _party is null)
+        if (_application is null || _party is null || !CanEditProgram())
         {
             return;
         }
@@ -271,7 +416,7 @@ public partial class MacrosPresenter : Control
 
     private void OnSetStepRepeatPressed()
     {
-        if (_application is null || _party is null)
+        if (_application is null || _party is null || !CanEditProgram())
         {
             return;
         }

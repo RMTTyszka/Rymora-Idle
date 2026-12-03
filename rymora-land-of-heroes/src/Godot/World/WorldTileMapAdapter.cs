@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
@@ -23,18 +24,26 @@ public partial class WorldTileMapAdapter : Node
     private TerrainTileCatalog? _terrainTiles;
     private RuntimeRegionCatalog? _regions;
     private RuntimeZoneCatalog? _zones;
+    private IMaterialCatalog? _materials;
+    private IReadOnlyDictionary<TilePosition, PlaceDefinition> _places = new Dictionary<TilePosition, PlaceDefinition>();
+    private WorldState? _world;
 
-    internal void Configure(TerrainTileCatalog terrainTiles, RuntimeRegionCatalog regions, RuntimeZoneCatalog zones)
+    internal void Configure(TerrainTileCatalog terrainTiles, RuntimeRegionCatalog regions, RuntimeZoneCatalog zones,
+        IReadOnlyList<PlaceDefinition> places, IMaterialCatalog materials)
     {
         _terrainTiles = terrainTiles;
         _regions = regions;
         _zones = zones;
+        _materials = materials;
+        _places = places.ToDictionary(place => place.Position);
+        _world = null;
     }
 
     public WorldState CreateWorld(IRandomSource? randomSource = null)
     {
         var tiles = ReadTiles();
-        return new WorldState(tiles, randomSource);
+        _world = new WorldState(tiles, randomSource, GetZoneCatalog().PaintedZones);
+        return _world;
     }
 
     public TilePosition FindFirstPosition(TerrainType terrainType)
@@ -74,6 +83,13 @@ public partial class WorldTileMapAdapter : Node
 
     internal MaterialItem? GetMaterialForAction(TilePosition position, PartyActionType actionType, IMaterialCatalog materials)
     {
+        var available = _world?.GetGatheringMaterials(position, actionType)
+            ?? _places.GetValueOrDefault(position)?.GetGatheringMaterials(actionType);
+        if (available is not null)
+        {
+            return available.FirstOrDefault();
+        }
+
         return GetTerrainTileDefinition(position).GetMaterialForAction(actionType, materials);
     }
 
@@ -86,16 +102,69 @@ public partial class WorldTileMapAdapter : Node
             throw new InvalidOperationException("TerrainLayer has no cells.");
         }
 
-        var tiles = new List<WorldTile>();
+        foreach (var place in _places.Values)
+        {
+            if (!HasTile(place.Position))
+            {
+                throw new InvalidOperationException($"Place {place.Id} is outside the terrain at {place.Position}.");
+            }
+        }
+
+        var materials = _materials ?? throw new InvalidOperationException("Material catalog is not configured.");
+        var terrainMaterials = GetTerrainTiles().All.ToDictionary(
+            definition => definition.Terrain.Type,
+            definition => (
+                Mining: GetTerrainMaterials(definition, PartyActionType.Mine, materials, definition.Terrain.AllowsMining),
+                Woodcutting: GetTerrainMaterials(definition, PartyActionType.CutWood, materials, definition.Terrain.AllowsWoodcutting)));
+
+        var tiles = new List<WorldTile>(usedCells.Count);
         foreach (var cell in usedCells)
         {
             var definition = GetTerrainTileDefinition(cell);
             var region = GetRegionTile(cell);
             var zone = GetZoneTile(cell);
-            tiles.Add(new WorldTile(ToTilePosition(cell), definition.Terrain, region, zone));
+            var position = ToTilePosition(cell);
+            var place = _places.GetValueOrDefault(position);
+            if (place is not null)
+            {
+                ValidatePlace(place, definition.Terrain, region);
+            }
+
+            var defaults = terrainMaterials[definition.Terrain.Type];
+            tiles.Add(new WorldTile(position, definition.Terrain, region, zone)
+            {
+                Place = place,
+                TerrainMiningMaterials = defaults.Mining,
+                TerrainWoodcuttingMaterials = defaults.Woodcutting
+            });
         }
 
         return tiles;
+    }
+
+    private static IReadOnlyList<MaterialItem> GetTerrainMaterials(
+        TerrainTileDefinition definition, PartyActionType action, IMaterialCatalog materials, bool allowsAction) =>
+        allowsAction && definition.GetMaterialForAction(action, materials) is { } material ? [material] : [];
+
+    private static void ValidatePlace(PlaceDefinition place, TerrainData terrain, RegionData region)
+    {
+        if (!terrain.IsWalkable)
+        {
+            throw new InvalidOperationException($"Place {place.Id} is on unwalkable terrain at {place.Position}.");
+        }
+        if (!terrain.AllowsMining && place.MiningMaterials is { Count: > 0 })
+        {
+            throw new InvalidOperationException($"Place {place.Id} assigns mining materials to terrain that does not allow mining.");
+        }
+        if (!terrain.AllowsWoodcutting && place.WoodcuttingMaterials is { Count: > 0 })
+        {
+            throw new InvalidOperationException($"Place {place.Id} assigns woodcutting materials to terrain that does not allow woodcutting.");
+        }
+        if ((terrain.IsCity || region.IsSafeSpot)
+            && (place.TravelEncounters is { Count: > 0 } || place.ExplorationEncounters is { Count: > 0 }))
+        {
+            throw new InvalidOperationException($"Place {place.Id} assigns encounters to a city or safe region.");
+        }
     }
 
     private TileMapLayer GetTerrainLayer()

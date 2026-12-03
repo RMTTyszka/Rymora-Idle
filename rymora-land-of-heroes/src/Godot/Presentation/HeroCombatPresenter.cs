@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Common;
+
+namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
+
+public partial class HeroCombatPresenter : PanelContainer
+{
+    internal event Action? Closed;
+    internal event Action? StrategyRequested;
+
+    private readonly List<(string Id, int HeroCount)> _partyOptions = new();
+    private readonly Dictionary<string, ActivityHistoryEntry> _lastResults = new();
+    private readonly Dictionary<string, CombatInstance> _latestCombats = new();
+    private readonly List<(Combatant Combatant, Label Label, ProgressBar Life, ProgressBar MainHand, ProgressBar? Offhand)> _combatantRows = new();
+
+    private GameApplication _application = null!;
+    private Func<TilePosition, string> _locationName = null!;
+    private OptionButton _partyFilter = null!;
+    private Label _location = null!;
+    private Label _state = null!;
+    private Control _lineup = null!;
+    private VBoxContainer _heroes = null!;
+    private VBoxContainer _enemies = null!;
+    private Button _retreat = null!;
+    private RichTextLabel _log = null!;
+    private Button _logLatest = null!;
+    private CombatInstance? _displayedCombat;
+    private CombatInstance? _loggedCombat;
+    private long _logRevision = -1;
+    private long _historyRevision = -1;
+
+    internal void Bind(GameApplication application, Func<TilePosition, string> locationName)
+    {
+        _application = application;
+        _locationName = locationName;
+        _partyFilter = GetNode<OptionButton>("%CombatHeroFilter");
+        _location = GetNode<Label>("%CombatLocation");
+        _state = GetNode<Label>("%CombatState");
+        _lineup = GetNode<Control>("%CombatLineup");
+        _heroes = GetNode<VBoxContainer>("%CombatHeroes");
+        _enemies = GetNode<VBoxContainer>("%CombatEnemies");
+        _retreat = GetNode<Button>("%CombatRetreat");
+        _log = GetNode<RichTextLabel>("%CombatLog");
+        _logLatest = GetNode<Button>("%CombatLogLatest");
+        _logLatest.Pressed += () => _log.ScrollToLine(_log.GetLineCount() - 1);
+
+        _partyFilter.ItemSelected += index =>
+        {
+            application.SelectParty(_partyOptions[(int)index].Id);
+            Sync();
+        };
+        _retreat.Pressed += Retreat;
+        GetNode<Button>("%CombatStrategyButton").Pressed += () => StrategyRequested?.Invoke();
+        GetNode<Button>("%CombatBack").Pressed += () =>
+        {
+            Hide();
+            Closed?.Invoke();
+        };
+    }
+
+    internal void Open()
+    {
+        Show();
+        Sync();
+    }
+
+    internal void Sync()
+    {
+        foreach (var (partyId, activeCombat) in _application.ActiveCombats)
+        {
+            _latestCombats[partyId] = activeCombat;
+        }
+
+        CacheLastResults();
+        if (!Visible)
+        {
+            return;
+        }
+
+        SyncPartyOptions();
+        var party = _application.Parties.Selected;
+        var selectedIndex = _partyOptions.FindIndex(option => option.Id == party?.Id);
+        if (_partyFilter.Selected != selectedIndex)
+        {
+            _partyFilter.Select(selectedIndex);
+        }
+
+        CombatInstance? combat = null;
+        if (party is not null && selectedIndex >= 0)
+        {
+            combat = GetActiveCombat(party.Id);
+            _location.Text = $"Local atual · {_locationName(party.Position)}";
+            _state.Text = combat is not null ? "Em combate" : DescribeLastResult(party.Id);
+        }
+        else
+        {
+            _location.Text = string.Empty;
+            _state.Text = _partyOptions.Count > 0 ? "Selecione um grupo." : "Nenhum grupo com heróis.";
+        }
+
+        _lineup.Visible = combat is not null;
+        _retreat.Visible = combat is not null;
+        SyncCombatantRows(combat);
+        SyncLog(party is not null && selectedIndex >= 0 ? _latestCombats.GetValueOrDefault(party.Id) : null);
+    }
+
+    private void SyncPartyOptions()
+    {
+        var index = 0;
+        foreach (var party in _application.Parties.All)
+        {
+            if (!party.HasHero)
+            {
+                continue;
+            }
+
+            var option = (party.Id, HeroCount: party.Members.Count);
+            if (index == _partyOptions.Count || _partyOptions[index] != option)
+            {
+                var label = option.HeroCount == 1 ? party.Name : $"{party.Name} · {option.HeroCount} heróis";
+                if (index == _partyOptions.Count)
+                {
+                    _partyOptions.Add(option);
+                    _partyFilter.AddItem(label);
+                }
+                else
+                {
+                    _partyOptions[index] = option;
+                    _partyFilter.SetItemText(index, label);
+                }
+            }
+
+            index++;
+        }
+
+        for (var i = _partyOptions.Count - 1; i >= index; i--)
+        {
+            _partyOptions.RemoveAt(i);
+            _partyFilter.RemoveItem(i);
+        }
+
+        _partyFilter.Disabled = _partyOptions.Count == 0;
+    }
+
+    private CombatInstance? GetActiveCombat(string partyId) =>
+        _application.ActiveCombats.TryGetValue(partyId, out var combat) && combat.State == CombatState.Ongoing
+            ? combat
+            : null;
+
+    private void Retreat()
+    {
+        if (_application.Parties.Selected is { } party && GetActiveCombat(party.Id) is not null)
+        {
+            _application.StopActivity(party.Id);
+            Sync();
+        }
+    }
+
+    private void CacheLastResults()
+    {
+        var history = _application.ActivityHistory;
+        if (history.Revision == _historyRevision)
+        {
+            return;
+        }
+
+        _historyRevision = history.Revision;
+        foreach (var entry in history.Entries)
+        {
+            if (entry.Kind is ActivityEventKind.CombatWon or ActivityEventKind.HeroDefeated or ActivityEventKind.CombatRetreated)
+            {
+                _lastResults[entry.PartyId] = entry;
+            }
+        }
+    }
+
+    private string DescribeLastResult(string partyId)
+    {
+        if (!_lastResults.TryGetValue(partyId, out var result))
+        {
+            return "Nenhum combate registrado.";
+        }
+
+        var location = _locationName(result.Position);
+        return result.Kind switch
+        {
+            ActivityEventKind.CombatWon => $"Vitória no combate · {location}",
+            ActivityEventKind.HeroDefeated => $"Derrota no combate · {location}",
+            _ => $"Recuou do combate · {location}"
+        };
+    }
+
+    private void SyncLog(CombatInstance? combat)
+    {
+        var revision = combat?.EventRevision ?? 0;
+        if (ReferenceEquals(combat, _loggedCombat) && revision == _logRevision)
+        {
+            return;
+        }
+
+        _loggedCombat = combat;
+        _logRevision = revision;
+        var lines = combat?.RecentEvents
+            .Where(combatEvent => combatEvent.Type != CombatEventType.Death)
+            .Select(DescribeCombatEvent)
+            .ToArray() ?? [];
+        _logLatest.Disabled = lines.Length == 0;
+        _log.Text = lines.Length > 0 ? string.Join("\n", lines)
+            : combat is null ? "Nenhum evento de combate nesta sessão."
+            : "Aguardando a primeira ação.";
+    }
+
+    private static string DescribeCombatEvent(CombatEvent combatEvent)
+    {
+        var source = combatEvent.Source.Creature.Name;
+        var target = combatEvent.Target.Creature.Name;
+        return combatEvent.Type switch
+        {
+            CombatEventType.Hit => $"{source} acertou {target} e causou {combatEvent.Damage:0.##} de dano.",
+            CombatEventType.Miss => $"{source} errou o ataque contra {target}.",
+            CombatEventType.Crit => $"{source} causou {combatEvent.Damage:0.##} de dano crítico em {target}.",
+            CombatEventType.Counter => $"{source} contra-atacou {target}.",
+            CombatEventType.Kill => $"{source} derrotou {target}.",
+            CombatEventType.PowerCastStarted => $"{source} começou a preparar {PowerName(combatEvent.Power)} em {target}.",
+            CombatEventType.PowerCastCancelled => $"{source} perdeu o alvo de {PowerName(combatEvent.Power)}.",
+            CombatEventType.PowerHit => $"{source} usou {PowerName(combatEvent.Power)} em {target} e causou {combatEvent.Damage:0.##} de dano.",
+            CombatEventType.Healed => $"{source} usou {PowerName(combatEvent.Power)} em {target} e recuperou {combatEvent.HealedAmount:0.##} de vida.",
+            _ => throw new ArgumentOutOfRangeException(nameof(combatEvent), combatEvent.Type, "Unknown combat log event.")
+        };
+    }
+
+    internal static string PowerName(CombatPower? power) => power switch
+    {
+        CombatPower.Heal => "Cura",
+        CombatPower.GoblinPunch => "Soco Goblin",
+        _ => "Poder"
+    };
+
+    private void SyncCombatantRows(CombatInstance? combat)
+    {
+        if (!ReferenceEquals(combat, _displayedCombat))
+        {
+            _displayedCombat = combat;
+            _combatantRows.Clear();
+            ClearRows(_heroes);
+            ClearRows(_enemies);
+
+            if (combat is not null)
+            {
+                AddCombatantRows(_heroes, combat.Heroes);
+                AddCombatantRows(_enemies, combat.Monsters);
+            }
+        }
+
+        foreach (var (combatant, label, lifeBar, mainHandBar, offhandBar) in _combatantRows)
+        {
+            var creature = combatant.Creature;
+            var life = $"{creature.Name}   {creature.Life:0.#} / {creature.MaxLife:0.#}";
+            label.Text = combatant.ActiveCast is { } cast
+                ? $"{life}\nPreparando {PowerName(cast.Power)} em {cast.Target.Creature.Name}"
+                : life;
+            lifeBar.MaxValue = creature.MaxLife;
+            lifeBar.Value = creature.Life;
+            mainHandBar.Value = creature.IsAlive ? combatant.MainHandCooldown.Progress : 0;
+            if (offhandBar is not null && combatant.OffhandCooldown is { } offhand)
+            {
+                offhandBar.Value = creature.IsAlive ? offhand.Progress : 0;
+            }
+        }
+    }
+
+    private void AddCombatantRows(VBoxContainer container, IReadOnlyList<Combatant> combatants)
+    {
+        foreach (var combatant in combatants)
+        {
+            var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
+            var row = new VBoxContainer();
+            row.AddThemeConstantOverride("separation", 6);
+            var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            var life = new ProgressBar { ThemeTypeVariation = "HealthBar", ShowPercentage = false, Step = 0 };
+            row.AddChild(label);
+            row.AddChild(life);
+            var mainHand = AddAttackBar(row, combatant.MainHandCooldown);
+            var offhand = combatant.OffhandCooldown is { } cooldown ? AddAttackBar(row, cooldown) : null;
+            panel.AddChild(row);
+            container.AddChild(panel);
+            _combatantRows.Add((combatant, label, life, mainHand, offhand));
+        }
+    }
+
+    private static ProgressBar AddAttackBar(VBoxContainer row, WeaponCooldown cooldown)
+    {
+        var bar = new ProgressBar
+        {
+            ThemeTypeVariation = "AttackBar",
+            TooltipText = $"Ataque automático · {cooldown.Weapon.Name}",
+            MouseFilter = MouseFilterEnum.Pass,
+            MaxValue = 1,
+            ShowPercentage = false,
+            Step = 0
+        };
+        row.AddChild(bar);
+        return bar;
+    }
+
+    private static void ClearRows(VBoxContainer container)
+    {
+        foreach (var child in container.GetChildren())
+        {
+            container.RemoveChild(child);
+            child.QueueFree();
+        }
+    }
+}

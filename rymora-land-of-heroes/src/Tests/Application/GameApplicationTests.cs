@@ -78,11 +78,21 @@ public sealed class GameApplicationTests
             combatRandomRolls: new[] { 1, 1 },
             destination: new TilePosition(2, 0));
 
+        scenario.InputApplication.SetAdvancedHistoryEnabled(true);
+
         scenario.InputApplication.Update(1);
         scenario.InputApplication.Update(1);
 
         Assert.True(scenario.AssertParty.IsInCombat);
         Assert.Equal(0f, scenario.AssertParty.EncounterState.TravelSecondsSinceReset);
+        var rolls = scenario.InputApplication.ActivityHistory.EntriesWithRolls
+            .Where(entry => entry.Roll.HasValue).Select(entry => entry.Roll!.Value).ToArray();
+        Assert.Collection(rolls,
+            roll => Assert.Equal(new RollResult(RollKind.EncounterCheck, 1600, 1, 10000, Threshold: 1500, Success: false), roll),
+            roll => Assert.Equal(new RollResult(RollKind.EncounterCheck, 2000, 1, 10000, Threshold: 2500, Success: true), roll),
+            roll => Assert.Equal(RollKind.EncounterSelection, roll.Kind),
+            roll => Assert.Equal(new RollResult(RollKind.Initiative, 100, 1, 100, Total: 101, Actor: "Hero"), roll),
+            roll => Assert.Equal(new RollResult(RollKind.Initiative, 1, 1, 100, Total: 2, Actor: "Goblin"), roll));
     }
 
     [Fact]
@@ -106,7 +116,7 @@ public sealed class GameApplicationTests
     }
 
     [Fact]
-    public void Update_defeated_party_resets_encounter_time_when_moved_to_safe_spot()
+    public void Defeated_party_resets_encounter_time_and_waits_for_a_travel_order()
     {
         var party = new GameParty("party-1", new TilePosition(0, 0));
         var hero = TestObjectMother.CreateCreature("Hero");
@@ -120,7 +130,13 @@ public sealed class GameApplicationTests
             TestObjectMother.CreateMonster,
             new SequenceRandomSource(1));
 
-        application.Update(1);
+        application.Update(10);
+
+        Assert.Equal(new TilePosition(0, 0), party.Position);
+        Assert.True(party.ActionQueue.IsIdle);
+        Assert.Equal(0f, party.EncounterState.TravelSecondsSinceReset);
+        Assert.True(application.StartTravelActivity(party.Id, new TilePosition(3, 0)));
+        application.Update(3);
 
         Assert.Equal(new TilePosition(3, 0), party.Position);
         Assert.Equal(0f, party.EncounterState.TravelSecondsSinceReset);
@@ -133,8 +149,7 @@ public sealed class GameApplicationTests
         var encounter = new EncounterTemplate(
             "test-encounter",
             "Test Encounter",
-            Level: 1,
-            new[] { new CreatureTemplate("Goblin", MonsterClass.Combatant, new SpriteReference("goblin")) });
+            new[] { new CreatureTemplate("Goblin", new SpriteReference("goblin")) });
         scenario.AssertParty.EncounterState.AddTravelTime(4f);
 
         scenario.InputApplication.StartCombat(scenario.AssertParty.Id, encounter);

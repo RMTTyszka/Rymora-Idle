@@ -86,8 +86,9 @@ internal static class ApplicationObjectMother
             TestObjectMother.CreateWorld(random: new SequenceRandomSource((worldRandomRolls ?? new[] { 1, 0 }).ToArray())),
             new[] { party },
             TestObjectMother.CreateGameConfig(encounterProbability, encounterRampPerSecond, encounterRampMaxBonus),
-            _ => TestObjectMother.CreateCreature("Goblin", new LifeConfig(1, 0)),
-            new SequenceRandomSource((combatRandomRolls ?? new[] { 1, 1 }).ToArray()));
+            (_, _) => TestObjectMother.CreateCreature("Goblin", new LifeConfig(1, 0)),
+            new SequenceRandomSource((combatRandomRolls ?? new[] { 1, 1 }).ToArray()),
+            initiativeRandomSource: new SequenceRandomSource(100, 1));
         application.SelectParty("party-1");
         application.EnqueueAction("party-1", new PartyActionRequest(
             PartyActionType.Travel,

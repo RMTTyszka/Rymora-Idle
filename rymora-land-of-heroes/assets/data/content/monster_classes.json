@@ -1,0 +1,5 @@
+[
+  { "id": "Combatant", "name": "Combatente" },
+  { "id": "Caster", "name": "Conjurador" },
+  { "id": "Agile", "name": "Ágil" }
+]

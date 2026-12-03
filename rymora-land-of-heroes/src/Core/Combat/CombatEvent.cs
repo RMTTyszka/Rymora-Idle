@@ -7,7 +7,11 @@ public enum CombatEventType
     Crit,
     Counter,
     Kill,
-    Death
+    Death,
+    PowerCastStarted,
+    PowerCastCancelled,
+    PowerHit,
+    Healed
 }
 
 public sealed record CombatEvent(
@@ -16,4 +20,6 @@ public sealed record CombatEvent(
     CombatEventType Type,
     float Damage,
     bool IsCritical,
-    bool IsCounter);
+    bool IsCounter,
+    CombatPower? Power = null,
+    float HealedAmount = 0);

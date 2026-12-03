@@ -7,15 +7,26 @@ public enum PartyActionType
     Travel,
     Mine,
     CutWood,
-    TransferItem
+    TransferItem,
+    Explore
 }
 
 public enum PartyActionEndType
 {
     ByCount,
     ByItemQuantity,
-    ByTime
+    ByTime,
+    UntilStopped
 }
+
+public enum TravelPurpose
+{
+    Outbound,
+    ReturnToOrigin,
+    ManualSpiritToCity
+}
+
+public sealed record OutboundTravelProgress(float Duration, float Elapsed);
 
 public sealed record PartyActionRequest(
     PartyActionType ActionType,
@@ -30,10 +41,21 @@ public sealed record PartyActionRequest(
     string? TargetPartyId = null,
     TilePosition? Destination = null,
     IReadOnlyList<TilePosition>? Path = null,
-    string? AutomationActionId = null);
+    string? AutomationActionId = null,
+    bool IsDirectGathering = false,
+    IReadOnlyList<float>? TravelStepTimes = null,
+    string? RecordingId = null,
+    TilePosition? TravelOrigin = null,
+    TravelPurpose TravelPurpose = TravelPurpose.Outbound,
+    OutboundTravelProgress? OutboundProgress = null)
+{
+    public float TravelDuration => TravelStepTimes?.Sum() ?? (Path?.Count ?? 0) * TimeToExecute;
+}
 
 public sealed class PartyActionState
 {
+    private const float TimerTolerance = 0.000001f;
+
     public PartyActionState(PartyActionRequest request)
     {
         Request = request;
@@ -65,7 +87,12 @@ public sealed class PartyActionState
     public float PassedTime { get; private set; }
     public int ExecutedCount { get; private set; }
     public bool Started { get; private set; }
-    public bool IsReadyToExecute => CurrentTime >= Request.TimeToExecute;
+    public float CurrentDuration => Request.TravelStepTimes is { } steps && ExecutedCount < steps.Count
+        ? steps[ExecutedCount]
+        : Request.TimeToExecute;
+    public bool IsReadyToExecute => Request.IsDirectGathering || Request.TravelStepTimes is not null || Request.ActionType == PartyActionType.Explore
+        ? CurrentTime >= CurrentDuration * (1 - TimerTolerance)
+        : CurrentTime >= CurrentDuration;
 
     public void MarkStarted()
     {
@@ -90,9 +117,11 @@ public sealed class PartyActionState
 
     public void MarkExecuted()
     {
+        CurrentTime = Request.IsDirectGathering ? Math.Max(0, CurrentTime - Request.TimeToExecute) : 0;
         ExecutedCount++;
-        CurrentTime = 0;
     }
+
+    internal void ResetExecutedCount() => ExecutedCount = 0;
 
     public bool IsComplete(int currentItemQuantity = 0)
     {
@@ -101,6 +130,7 @@ public sealed class PartyActionState
             PartyActionEndType.ByCount => Request.LimitCount is not null && ExecutedCount >= Request.LimitCount.Value,
             PartyActionEndType.ByItemQuantity => Request.LimitCount is not null && currentItemQuantity >= Request.LimitCount.Value,
             PartyActionEndType.ByTime => Request.EndTime is not null && PassedTime >= Request.EndTime.Value,
+            PartyActionEndType.UntilStopped => false,
             _ => false
         };
     }
@@ -111,6 +141,8 @@ public sealed class PartyActionQueue
     private readonly Queue<PartyActionRequest> _pending = new();
 
     public PartyActionState? Current { get; private set; }
+    public PartyActionRequest? CurrentOrNextRequest => Current?.Request
+        ?? (_pending.TryPeek(out var pending) ? pending : null);
     public IReadOnlyList<PartyActionRequest> PendingRequests => _pending.ToArray();
     public int PendingCount => _pending.Count;
     public bool IsIdle => Current is null && _pending.Count == 0;

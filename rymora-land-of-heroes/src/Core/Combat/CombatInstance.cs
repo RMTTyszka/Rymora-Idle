@@ -7,32 +7,46 @@ namespace RymoraLandOfHeroes.Core.Combat;
 
 public sealed class CombatInstance
 {
+    private const int RecentEventCapacity = 100;
+    private const float PowerCastSeconds = 6;
+
     private readonly CombatConfig _config;
     private readonly IRandomSource _randomSource;
+    private readonly IRandomSource _progressionRandomSource;
+    private readonly Queue<CombatEvent> _recentEvents = new();
 
     public CombatInstance(
         IEnumerable<Creature> heroes,
         IEnumerable<Creature> monsters,
         CombatConfig config,
-        IRandomSource? randomSource = null)
+        IRandomSource? randomSource = null,
+        IRandomSource? progressionRandomSource = null,
+        IRandomSource? initiativeRandomSource = null)
         : this(
             heroes.Select(hero => new Combatant(hero)).ToArray(),
             monsters.Select(monster => new Combatant(monster)).ToArray(),
             config,
-            randomSource)
+            randomSource,
+            progressionRandomSource)
     {
+        if (State == CombatState.Ongoing)
+        {
+            InitiativeRolls = RollInitiative(initiativeRandomSource ?? new SystemRandomSource());
+        }
     }
 
     private CombatInstance(
         IReadOnlyList<Combatant> heroes,
         IReadOnlyList<Combatant> monsters,
         CombatConfig config,
-        IRandomSource? randomSource = null)
+        IRandomSource? randomSource,
+        IRandomSource? progressionRandomSource)
     {
         _config = config;
         _config.HitRollRange.Validate();
         _config.EvadeRollRange.Validate();
         _randomSource = randomSource ?? new SystemRandomSource();
+        _progressionRandomSource = progressionRandomSource ?? new SystemRandomSource();
         Heroes = heroes;
         Monsters = monsters;
         UpdateState();
@@ -42,15 +56,52 @@ public sealed class CombatInstance
         IEnumerable<Combatant> heroes,
         IEnumerable<Combatant> monsters,
         CombatConfig config,
-        IRandomSource? randomSource = null)
+        IRandomSource? randomSource = null,
+        IRandomSource? progressionRandomSource = null)
     {
-        return new CombatInstance(heroes.ToArray(), monsters.ToArray(), config, randomSource);
+        return new CombatInstance(heroes.ToArray(), monsters.ToArray(), config, randomSource, progressionRandomSource);
     }
 
     public IReadOnlyList<Combatant> Heroes { get; }
     public IReadOnlyList<Combatant> Monsters { get; }
     public CombatState State { get; private set; }
+    public IReadOnlyCollection<CombatEvent> RecentEvents => _recentEvents;
+    public long EventRevision { get; private set; }
     public event Action<CombatEvent>? OnEvent;
+    internal Action<RollResult>? RollObserver { get; set; }
+    internal IReadOnlyList<RollResult> InitiativeRolls { get; } = [];
+
+    private IReadOnlyList<RollResult> RollInitiative(IRandomSource random)
+    {
+        const int minRoll = 1;
+        const int maxRoll = 100;
+        var ranked = Heroes.Concat(Monsters).Where(combatant => combatant.Creature.IsAlive)
+            .Select(combatant =>
+            {
+                var agility = combatant.Creature.Attributes[AttributeType.Agility].GetValue();
+                var roll = random.NextInclusive(minRoll, maxRoll);
+                return (Combatant: combatant, Agility: agility, Roll: roll, Total: roll + agility);
+            })
+            .OrderByDescending(entry => entry.Total)
+            .ThenByDescending(entry => entry.Agility)
+            .ToArray();
+
+        var lastRank = ranked.Length - 1;
+        var rolls = new RollResult[ranked.Length];
+        for (var rank = 0; rank < ranked.Length; rank++)
+        {
+            var entry = ranked[rank];
+            var progress = 0.5f * (lastRank - rank) / lastRank;
+            foreach (var cooldown in entry.Combatant.Cooldowns)
+            {
+                cooldown.StartWithProgress(progress);
+            }
+
+            rolls[rank] = new(RollKind.Initiative, entry.Roll, minRoll, maxRoll, entry.Total, Actor: entry.Combatant.Creature.Name);
+        }
+
+        return rolls;
+    }
 
     public void RunTurn(float deltaTime)
     {
@@ -59,48 +110,179 @@ public sealed class CombatInstance
             throw new ArgumentOutOfRangeException(nameof(deltaTime), "Delta time cannot be negative.");
         }
 
-        if (State != CombatState.Ongoing)
+        if (State != CombatState.Ongoing || UpdateState() != CombatState.Ongoing)
         {
             return;
         }
 
-        RunSide(Heroes, Monsters, deltaTime);
-        if (UpdateState() != CombatState.Ongoing)
+        List<TimedAction>? actions = null;
+        TickSide(Heroes, Monsters, deltaTime, usePowerStrategy: true, ref actions);
+        TickSide(Monsters, Heroes, deltaTime, usePowerStrategy: false, ref actions);
+        if (actions is null)
         {
             return;
         }
 
-        RunSide(Monsters, Heroes, deltaTime);
-        UpdateState();
+        foreach (var action in actions.OrderBy(action => action.DueAt))
+        {
+            if (!action.Source.Creature.IsAlive)
+            {
+                continue;
+            }
+
+            WeaponCooldown? attackedWith = null;
+            if (action.Cast is { } cast)
+            {
+                action.Source.ActiveCast = null;
+                if (cast.Target.Creature.IsAlive)
+                {
+                    ResolvePower(action.Source, cast);
+                }
+                else
+                {
+                    Publish(new(action.Source, cast.Target, CombatEventType.PowerCastCancelled, 0, false, false, cast.Power));
+                }
+            }
+            else if (action.Weapon is { } cooldown && ChooseTarget(action.Opponents) is { } target)
+            {
+                ResolveAttack(action.Source, target, cooldown.Weapon, isCounter: false);
+                cooldown.Reset();
+                attackedWith = cooldown;
+            }
+
+            if (UpdateState() != CombatState.Ongoing)
+            {
+                return;
+            }
+
+            attackedWith?.Tick(deltaTime - action.DueAt);
+        }
     }
 
-    private void RunSide(IReadOnlyList<Combatant> attackers, IReadOnlyList<Combatant> defenders, float deltaTime)
+    private void TickSide(IReadOnlyList<Combatant> attackers, IReadOnlyList<Combatant> defenders, float deltaTime,
+        bool usePowerStrategy, ref List<TimedAction>? actions)
     {
         foreach (var attacker in attackers.Where(combatant => combatant.Creature.IsAlive))
         {
+            if (usePowerStrategy && TickPowerStrategy(attacker, attackers, defenders, deltaTime) is { } cast)
+            {
+                (actions ??= []).Add(cast);
+            }
+
             foreach (var cooldown in attacker.Cooldowns)
             {
+                var dueAt = cooldown.CurrentCooldown;
                 cooldown.Tick(deltaTime);
-                if (!cooldown.IsReady)
+                if (cooldown.IsReady)
+                {
+                    (actions ??= []).Add(new(dueAt, attacker, defenders, Weapon: cooldown));
+                }
+            }
+        }
+    }
+
+    private readonly record struct TimedAction(float DueAt, Combatant Source, IReadOnlyList<Combatant> Opponents,
+        WeaponCooldown? Weapon = null, CombatPowerCast? Cast = null);
+
+    private TimedAction? TickPowerStrategy(Combatant caster, IReadOnlyList<Combatant> allies, IReadOnlyList<Combatant> enemies, float deltaTime)
+    {
+        if (caster.ActiveCast is { Target.Creature.IsAlive: false } cancelled)
+        {
+            caster.ActiveCast = null;
+            Publish(new(caster, cancelled.Target, CombatEventType.PowerCastCancelled, 0, false, false, cancelled.Power));
+        }
+
+        if (caster.ActiveCast is null)
+        {
+            foreach (var rule in caster.Creature.CombatStrategy)
+            {
+                var target = FindPowerTarget(caster, rule, allies, enemies);
+                if (target is null)
                 {
                     continue;
                 }
 
-                var target = ChooseTarget(defenders);
-                if (target is null)
-                {
-                    return;
-                }
-
-                ResolveAttack(attacker, target, cooldown.Weapon, isCounter: false);
-                cooldown.Reset();
-
-                if (UpdateState() != CombatState.Ongoing)
-                {
-                    return;
-                }
+                caster.ActiveCast = new(rule.Power, target, PowerCastSeconds);
+                Publish(new(caster, target, CombatEventType.PowerCastStarted, 0, false, false, rule.Power));
+                break;
             }
         }
+
+        if (caster.ActiveCast is not { } cast)
+        {
+            return null;
+        }
+
+        var speed = caster.Creature.Properties[PropertyType.CastingSpeed].GetValue();
+        var speedMultiplier = Math.Max(0.01f, 1 + speed / 100);
+        var dueAt = cast.RemainingSeconds / speedMultiplier;
+        var remaining = cast.RemainingSeconds - deltaTime * speedMultiplier;
+        if (remaining <= 0)
+        {
+            return new(dueAt, caster, enemies, Cast: cast);
+        }
+
+        cast.RemainingSeconds = remaining;
+        return null;
+    }
+
+    private static Combatant? FindPowerTarget(Combatant caster, CombatStrategyRule rule,
+        IReadOnlyList<Combatant> allies, IReadOnlyList<Combatant> enemies)
+    {
+        if (rule.Target == CombatRuleTarget.Self)
+        {
+            return rule.MatchesLife(LifePercent(caster.Creature)) ? caster : null;
+        }
+
+        var candidates = rule.Target == CombatRuleTarget.Allies ? allies : enemies;
+        foreach (var candidate in candidates)
+        {
+            if (candidate.Creature.IsAlive && rule.MatchesLife(LifePercent(candidate.Creature)))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private static double LifePercent(Creature creature) => (double)creature.Life * 100 / creature.MaxLife;
+
+    private void ResolvePower(Combatant caster, CombatPowerCast cast)
+    {
+        var target = cast.Target;
+        var recordRoll = RollObserver;
+        if (cast.Power == CombatPower.Heal)
+        {
+            var averageLevel = Monsters.Count == 0 ? 0 : Monsters.Average(monster => (float)monster.Creature.Level);
+            var bonus = 2 * (UseAttribute(caster, AttributeType.Wisdom, averageLevel, recordRoll)
+                + UseSkill(caster, SkillType.Healing, averageLevel, recordRoll)
+                + UseSkill(caster, SkillType.Magery, averageLevel, recordRoll));
+            var amount = RollPowerAmount(caster, cast, min: 5, max: 15, bonus);
+            var lifeBefore = target.Creature.Life;
+            target.Creature.Heal(amount);
+            var healed = target.Creature.Life - lifeBefore;
+            Publish(new(caster, target, CombatEventType.Healed, 0, false, false, cast.Power, HealedAmount: healed));
+            return;
+        }
+
+        var impact = UseAttribute(caster, AttributeType.Strength, target.Creature.Level, recordRoll)
+            + UseSkill(caster, SkillType.Wrestling, target.Creature.Level, recordRoll)
+            + UseAttribute(caster, AttributeType.Vitality, target.Creature.Level, recordRoll)
+            + caster.Creature.Properties[PropertyType.PowerDamage].GetValue();
+        var damage = RollPowerAmount(caster, cast, min: 7, max: 22, impact / (float)(LifePercent(target.Creature) / 100));
+        target.Creature.TakeDamage(damage);
+        Publish(new(caster, target, CombatEventType.PowerHit, damage, false, false, cast.Power));
+        PublishDeathIfNeeded(caster, target, isCounter: false);
+    }
+
+    private float RollPowerAmount(Combatant caster, CombatPowerCast cast, int min, int max, float bonus)
+    {
+        var roll = _randomSource.NextInclusive(min, max);
+        var total = Math.Max(0, roll + bonus);
+        RollObserver?.Invoke(new(RollKind.PowerAmount, roll, min, max, total,
+            Actor: caster.Creature.Name, Target: cast.Target.Creature.Name, Subject: cast.Power.ToString()));
+        return total;
     }
 
     private Combatant? ChooseTarget(IEnumerable<Combatant> candidates)
@@ -122,14 +304,14 @@ public sealed class CombatInstance
 
     private void ResolveAttack(Combatant source, Combatant target, WeaponTemplate weapon, bool isCounter)
     {
-        if (!RollHit(source.Creature, target.Creature, weapon))
+        if (!RollHit(source, target, weapon))
         {
             Publish(new CombatEvent(source, target, CombatEventType.Miss, 0, IsCritical: false, IsCounter: isCounter));
             TryCounter(source, target, isCounter);
             return;
         }
 
-        var damage = CalculateDamage(source.Creature, target.Creature, weapon);
+        var damage = CalculateDamage(source, target, weapon);
         var critical = RollCritical(source.Creature, target.Creature);
         if (critical)
         {
@@ -138,44 +320,77 @@ public sealed class CombatInstance
 
         target.Creature.TakeDamage(damage);
         Publish(new CombatEvent(source, target, critical ? CombatEventType.Crit : CombatEventType.Hit, damage, critical, isCounter));
+        PublishDeathIfNeeded(source, target, isCounter);
+    }
 
+    private void PublishDeathIfNeeded(Combatant source, Combatant target, bool isCounter)
+    {
         if (!target.Creature.IsAlive)
         {
+            target.ActiveCast = null;
             Publish(new CombatEvent(source, target, CombatEventType.Kill, 0, IsCritical: false, IsCounter: isCounter));
             Publish(new CombatEvent(target, target, CombatEventType.Death, 0, IsCritical: false, IsCounter: isCounter));
         }
     }
 
-    private bool RollHit(Creature source, Creature target, WeaponTemplate weapon)
+    private bool RollHit(Combatant source, Combatant target, WeaponTemplate weapon)
     {
-        var hitRoll = Roll(_config.HitRollRange)
-            + GetWeaponSkill(source, weapon).GetValue()
-            + GetHitAttribute(source, weapon).GetValue()
-            + source.Properties[PropertyType.Hit].GetValue()
+        var recordRoll = RollObserver;
+        // The opposed check needs both totals before it can be logged, so retain training rolls in draw order.
+        var trainingRolls = recordRoll is null ? null : new List<RollResult>(4);
+        Action<RollResult>? recordTraining = trainingRolls is null ? null : trainingRolls.Add;
+        var hitRange = _config.HitRollRange;
+        var hitValue = Roll(hitRange);
+        var hitRoll = hitValue
+            + UseSkill(source, GetWeaponSkill(weapon), target.Creature.Level, recordTraining)
+            + UseAttribute(source, GetHitAttribute(weapon), target.Creature.Level, recordTraining)
+            + source.Creature.Properties[PropertyType.Hit].GetValue()
             + weapon.HitModifier;
+        var hitTrainingCount = trainingRolls?.Count ?? 0;
 
-        var evadeRoll = Roll(_config.EvadeRollRange)
-            + target.Attributes[AttributeType.Agility].GetValue()
-            + target.Skills[SkillType.Tactics].GetValue()
-            + target.Properties[PropertyType.Evasion].GetValue()
-            + (target.Equipment.Chest?.Evasion ?? 0);
+        var evadeRange = _config.EvadeRollRange;
+        var evadeValue = Roll(evadeRange);
+        var evadeRoll = evadeValue
+            + UseAttribute(target, AttributeType.Agility, source.Creature.Level, recordTraining)
+            + UseSkill(target, SkillType.Tactics, source.Creature.Level, recordTraining)
+            + target.Creature.Properties[PropertyType.Evasion].GetValue()
+            + (target.Creature.Equipment.Chest?.Evasion ?? 0);
 
-        return hitRoll >= evadeRoll;
+        var hit = hitRoll >= evadeRoll;
+        if (recordRoll is not null && trainingRolls is not null)
+        {
+            recordRoll(new RollResult(RollKind.Hit, hitValue, hitRange.Min, hitRange.Max, hitRoll, evadeRoll, hit,
+                source.Creature.Name, target.Creature.Name));
+            for (var i = 0; i < hitTrainingCount; i++)
+            {
+                recordRoll(trainingRolls[i]);
+            }
+
+            recordRoll(new RollResult(RollKind.Evade, evadeValue, evadeRange.Min, evadeRange.Max, evadeRoll, hitRoll, !hit,
+                target.Creature.Name, source.Creature.Name));
+            for (var i = hitTrainingCount; i < trainingRolls.Count; i++)
+            {
+                recordRoll(trainingRolls[i]);
+            }
+        }
+
+        return hit;
     }
 
-    private float CalculateDamage(Creature source, Creature target, WeaponTemplate weapon)
+    private float CalculateDamage(Combatant source, Combatant target, WeaponTemplate weapon)
     {
+        var recordRoll = RollObserver;
         var damage = weapon.BaseDamage * weapon.SizeMultiplier
-            + GetWeaponSkill(source, weapon).GetValue()
-            + source.Skills[SkillType.Armslore].GetValue()
-            + GetDamageAttribute(source, weapon).GetValue()
-            + source.Properties[PropertyType.AttackDamage].GetValue();
+            + UseSkill(source, GetWeaponSkill(weapon), target.Creature.Level, recordRoll)
+            + UseSkill(source, SkillType.Armslore, target.Creature.Level, recordRoll)
+            + UseAttribute(source, GetDamageAttribute(weapon), target.Creature.Level, recordRoll)
+            + source.Creature.Properties[PropertyType.AttackDamage].GetValue();
 
-        var fortitude = target.Skills[SkillType.Parry].GetValue()
-            + target.Attributes[AttributeType.Vitality].GetValue()
-            + target.Properties[PropertyType.Fortitude].GetValue();
-        var protection = target.Properties[PropertyType.Protection].GetValue() + (target.Equipment.Chest?.Protection ?? 0);
-        var penetration = weapon.Penetration + source.Properties[PropertyType.ArmorPenetration].GetValue();
+        var fortitude = UseSkill(target, SkillType.Parry, source.Creature.Level, recordRoll)
+            + UseAttribute(target, AttributeType.Vitality, source.Creature.Level, recordRoll)
+            + target.Creature.Properties[PropertyType.Fortitude].GetValue();
+        var protection = target.Creature.Properties[PropertyType.Protection].GetValue() + (target.Creature.Equipment.Chest?.Protection ?? 0);
+        var penetration = weapon.Penetration + source.Creature.Properties[PropertyType.ArmorPenetration].GetValue();
         var effectiveProtection = Math.Max(0, protection - penetration);
 
         return Math.Max(0, damage - fortitude - effectiveProtection);
@@ -186,7 +401,7 @@ public sealed class CombatInstance
         var chance = source.Properties[PropertyType.Critical].GetValue()
             - target.Properties[PropertyType.Resiliense].GetValue();
 
-        return chance > 0 && _randomSource.NextInclusive(1, 100) <= chance;
+        return chance > 0 && RollPercent(RollKind.Critical, chance, source, target);
     }
 
     private void TryCounter(Combatant source, Combatant target, bool isCounter)
@@ -198,7 +413,7 @@ public sealed class CombatInstance
 
         var chance = target.Creature.Properties[PropertyType.Counter].GetValue()
             + target.Creature.Equipment.MainHand.CounterPotential;
-        if (chance <= 0 || _randomSource.NextInclusive(1, 100) > chance)
+        if (chance <= 0 || !RollPercent(RollKind.Counter, chance, target.Creature, source.Creature))
         {
             return;
         }
@@ -209,9 +424,49 @@ public sealed class CombatInstance
 
     private int Roll(RollRange range) => _randomSource.NextInclusive(range.Min, range.Max);
 
-    private static StatInstance GetWeaponSkill(Creature creature, WeaponTemplate weapon)
+    private bool RollPercent(RollKind kind, float chance, Creature actor, Creature target)
     {
-        return creature.Skills[weapon.DamageCategory switch
+        var roll = _randomSource.NextInclusive(1, 100);
+        var success = roll <= chance;
+        RollObserver?.Invoke(new RollResult(kind, roll, 1, 100, Threshold: chance, Success: success,
+            Actor: actor.Name, Target: target.Name));
+        return success;
+    }
+
+    private float UseSkill(Combatant combatant, SkillType skill, float challengeLevel, Action<RollResult>? recordRoll)
+    {
+        var stat = combatant.Creature.Skills[skill];
+        var value = stat.GetValue();
+        if (challengeLevel > 0 && Heroes.Contains(combatant))
+        {
+            var roll = StatProgression.TrainSkill(stat, challengeLevel, _progressionRandomSource);
+            if (roll is { } result)
+            {
+                recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = skill.ToString() });
+            }
+        }
+
+        return value;
+    }
+
+    private float UseAttribute(Combatant combatant, AttributeType attribute, float challengeLevel, Action<RollResult>? recordRoll)
+    {
+        var value = combatant.Creature.Attributes[attribute].GetValue();
+        if (challengeLevel > 0 && Heroes.Contains(combatant))
+        {
+            var roll = StatProgression.TrainAttribute(combatant.Creature, attribute, challengeLevel, _progressionRandomSource);
+            if (roll is { } result)
+            {
+                recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = attribute.ToString() });
+            }
+        }
+
+        return value;
+    }
+
+    private static SkillType GetWeaponSkill(WeaponTemplate weapon)
+    {
+        return weapon.DamageCategory switch
         {
             WeaponDamageCategory.Cutting => SkillType.Swordmanship,
             WeaponDamageCategory.Piercing => SkillType.Fencing,
@@ -221,12 +476,12 @@ public sealed class CombatInstance
             WeaponDamageCategory.None => SkillType.Wrestling,
             WeaponDamageCategory.Smashing => SkillType.Heavyweaponship,
             _ => throw new ArgumentOutOfRangeException(nameof(weapon), "Unknown weapon damage category.")
-        }];
+        };
     }
 
-    private static StatInstance GetHitAttribute(Creature creature, WeaponTemplate weapon)
+    private static AttributeType GetHitAttribute(WeaponTemplate weapon)
     {
-        return creature.Attributes[weapon.DamageCategory switch
+        return weapon.DamageCategory switch
         {
             WeaponDamageCategory.Cutting => AttributeType.Strength,
             WeaponDamageCategory.Piercing => AttributeType.Agility,
@@ -236,12 +491,12 @@ public sealed class CombatInstance
             WeaponDamageCategory.None => AttributeType.Vitality,
             WeaponDamageCategory.Smashing => AttributeType.Vitality,
             _ => throw new ArgumentOutOfRangeException(nameof(weapon), "Unknown weapon damage category.")
-        }];
+        };
     }
 
-    private static StatInstance GetDamageAttribute(Creature creature, WeaponTemplate weapon)
+    private static AttributeType GetDamageAttribute(WeaponTemplate weapon)
     {
-        return creature.Attributes[weapon.DamageCategory switch
+        return weapon.DamageCategory switch
         {
             WeaponDamageCategory.Cutting => AttributeType.Strength,
             WeaponDamageCategory.Piercing => AttributeType.Agility,
@@ -251,7 +506,7 @@ public sealed class CombatInstance
             WeaponDamageCategory.None => AttributeType.Vitality,
             WeaponDamageCategory.Smashing => AttributeType.Strength,
             _ => throw new ArgumentOutOfRangeException(nameof(weapon), "Unknown weapon damage category.")
-        }];
+        };
     }
 
     private CombatState UpdateState()
@@ -270,5 +525,15 @@ public sealed class CombatInstance
         return State;
     }
 
-    private void Publish(CombatEvent combatEvent) => OnEvent?.Invoke(combatEvent);
+    private void Publish(CombatEvent combatEvent)
+    {
+        if (_recentEvents.Count == RecentEventCapacity)
+        {
+            _recentEvents.Dequeue();
+        }
+
+        _recentEvents.Enqueue(combatEvent);
+        EventRevision++;
+        OnEvent?.Invoke(combatEvent);
+    }
 }

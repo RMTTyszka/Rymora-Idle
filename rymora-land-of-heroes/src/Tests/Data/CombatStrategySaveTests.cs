@@ -1,0 +1,206 @@
+using System.Text.Json;
+using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Data;
+using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
+using GameParty = RymoraLandOfHeroes.Core.Party.Party;
+
+namespace RymoraLandOfHeroes.Core.Tests.Data;
+
+public sealed class CombatStrategySaveTests
+{
+    [Fact]
+    public void Heroes_keep_their_own_ordered_rules_through_a_json_round_trip()
+    {
+        var application = CreateApplication();
+        var heroes = application.Parties.Get("party-1").Members;
+        CombatStrategyRule[] rules =
+        [
+            new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 40),
+            new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtLeast, 70)
+        ];
+        heroes[0].SetCombatStrategy(rules);
+        heroes[1].SetCombatStrategy([rules[1]]);
+
+        var restored = Restore(application, RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch)));
+        var restoredHeroes = restored.Parties.Get("party-1").Members;
+
+        Assert.Equal(rules, restoredHeroes[0].CombatStrategy);
+        Assert.Equal(rules[1], Assert.Single(restoredHeroes[1].CombatStrategy));
+    }
+
+    [Theory]
+    [InlineData(CombatPower.Heal, "self")]
+    [InlineData(CombatPower.Heal, "ally")]
+    [InlineData(CombatPower.GoblinPunch, "enemy")]
+    public void Active_cast_rebinds_its_target_to_the_restored_combatant(CombatPower power, string target)
+    {
+        var application = CreateApplication();
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var originalCombat = application.ActiveCombats["party-1"];
+        var targetId = FindTarget(originalCombat, target).Creature.Id;
+        var cast = new CombatPowerCastSaveData(power, targetId, 0.75f);
+
+        var restored = Restore(application, RoundTrip(WithCast(save, cast)));
+        var restoredCombat = restored.ActiveCombats["party-1"];
+        var restoredCast = Assert.IsType<CombatPowerCast>(restoredCombat.Heroes[0].ActiveCast);
+
+        Assert.Equal(power, restoredCast.Power);
+        Assert.Equal(0.75f, restoredCast.RemainingSeconds);
+        Assert.Same(FindTarget(restoredCombat, target), restoredCast.Target);
+        var resaved = restored.CreateSaveData(DateTimeOffset.UnixEpoch);
+        Assert.Equal(cast, Assert.Single(resaved.ActiveCombats).Heroes[0].ActiveCast);
+    }
+
+    [Fact]
+    public void A_partially_finished_heal_resumes_and_affects_the_restored_ally()
+    {
+        var application = CreateApplication(weaponAttackTime: 30);
+        var heroes = application.Parties.Get("party-1").Members;
+        heroes[0].SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 70)]);
+        heroes[1].TakeDamage(50);
+        application.Update(2);
+        var remaining = application.ActiveCombats["party-1"].Heroes[0].ActiveCast!.RemainingSeconds;
+        var save = RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch));
+
+        var restored = Restore(application, save);
+        var cast = restored.ActiveCombats["party-1"].Heroes[0].ActiveCast!;
+        var ally = restored.Parties.Get("party-1").Members[1];
+        Assert.Same(ally, cast.Target.Creature);
+        Assert.Equal(remaining, cast.RemainingSeconds);
+
+        restored.Update(remaining - 0.25f);
+        Assert.Equal(heroes[1].Life, ally.Life);
+        restored.Update(0.25f);
+
+        Assert.True(ally.Life > heroes[1].Life);
+        Assert.Null(restored.ActiveCombats["party-1"].Heroes[0].ActiveCast);
+    }
+
+    [Fact]
+    public void Existing_save_without_strategy_or_cast_fields_restores_empty_defaults()
+    {
+        var application = CreateApplication();
+        var json = JsonSerializer.SerializeToNode(application.CreateSaveData(DateTimeOffset.UnixEpoch))!;
+        foreach (var hero in json["Parties"]![0]!["Members"]!.AsArray())
+        {
+            hero!.AsObject().Remove(nameof(CreatureSaveData.CombatStrategy));
+        }
+        foreach (var combatant in json["ActiveCombats"]![0]!["Heroes"]!.AsArray())
+        {
+            combatant!.AsObject().Remove(nameof(HeroCombatantSaveData.ActiveCast));
+        }
+
+        var restored = Restore(application, json.Deserialize<SaveData>()!);
+
+        Assert.All(restored.Parties.Get("party-1").Members, hero => Assert.Empty(hero.CombatStrategy));
+        Assert.All(restored.ActiveCombats["party-1"].Heroes, hero => Assert.Null(hero.ActiveCast));
+    }
+
+    [Theory]
+    [InlineData(CombatPower.Heal, "LowestLifeAlly", "Allies")]
+    [InlineData(CombatPower.Heal, "HighestLifeAlly", "Allies")]
+    [InlineData(CombatPower.GoblinPunch, "LowestLifeEnemy", "Enemies")]
+    [InlineData(CombatPower.GoblinPunch, "HighestLifeEnemy", "Enemies")]
+    public void A_saved_strategy_keeps_its_threshold_and_migrates_its_target_to_the_matching_side(
+        CombatPower power, string oldTarget, string updatedTarget)
+    {
+        var application = CreateApplication();
+        var json = JsonSerializer.SerializeToNode(application.CreateSaveData(DateTimeOffset.UnixEpoch))!;
+        json["Parties"]![0]!["Members"]![0]![nameof(CreatureSaveData.CombatStrategy)] =
+            JsonSerializer.SerializeToNode(new[] { new { Power = power, Target = oldTarget, Condition = CombatRuleCondition.LifeAtMost, LifePercent = 35 } });
+
+        var restored = Restore(application, json.Deserialize<SaveData>()!);
+        var rule = Assert.Single(restored.Parties.Get("party-1").Members[0].CombatStrategy);
+
+        Assert.Equal(35, rule.LifePercent);
+        Assert.Equal(CombatRuleCondition.LifeAtMost, rule.Condition);
+        Assert.Equal(power, rule.Power);
+        Assert.Equal($"\"{updatedTarget}\"", JsonSerializer.Serialize(rule.Target));
+    }
+
+    [Fact]
+    public void Validation_rejects_a_strategy_with_an_unsupported_target_for_the_power()
+    {
+        var save = CreateApplication().CreateSaveData(DateTimeOffset.UnixEpoch);
+        var party = Assert.Single(save.Parties);
+        var hero = party.Members[0] with
+        {
+            CombatStrategy = [new(CombatPower.Heal, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtMost, 50)]
+        };
+        var invalid = save with { Parties = [party with { Members = [hero, party.Members[1]] }] };
+
+        Assert.Throws<InvalidOperationException>(() => SaveValidation.Validate(invalid));
+    }
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(-1f)]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    public void Validation_rejects_a_cast_without_positive_finite_remaining_time(float time)
+    {
+        var application = CreateApplication();
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var id = application.ActiveCombats["party-1"].Monsters[0].Creature.Id;
+
+        Assert.Throws<InvalidOperationException>(() => SaveValidation.Validate(WithCast(save, new(CombatPower.GoblinPunch, id, time))));
+    }
+
+    [Theory]
+    [InlineData(CombatPower.Heal, "enemy")]
+    [InlineData(CombatPower.GoblinPunch, "ally")]
+    [InlineData(CombatPower.Heal, "outside")]
+    public void Validation_rejects_a_cast_target_outside_the_correct_combat_side(CombatPower power, string target)
+    {
+        var application = CreateApplication();
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var id = target == "outside" ? "other-battle" : FindTarget(application.ActiveCombats["party-1"], target).Creature.Id;
+
+        Assert.Throws<InvalidOperationException>(() => SaveValidation.Validate(WithCast(save, new(power, id, 0.75f))));
+    }
+
+    private static GameApplication CreateApplication(float weaponAttackTime = 1)
+    {
+        var party = new GameParty("party-1", new TilePosition(0, 0));
+        party.AddMember(TestObjectMother.CreateCreature("Ayla"));
+        party.AddMember(TestObjectMother.CreateCreature("Bram"));
+        foreach (var hero in party.Members)
+        {
+            hero.Equipment.MainHand = hero.Equipment.MainHand! with { AttackSpeed = weaponAttackTime };
+        }
+
+        var application = new GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource()), [party],
+            TestObjectMother.CreateGameConfig(), (template, _) =>
+            {
+                var monster = TestObjectMother.CreateMonster(template);
+                monster.Equipment.MainHand = monster.Equipment.MainHand! with { AttackSpeed = weaponAttackTime };
+                return monster;
+            });
+        application.StartCombat(party.Id, new EncounterTemplate("goblin", "Goblin",
+            [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]));
+        return application;
+    }
+
+    private static Combatant FindTarget(CombatInstance combat, string target) => target switch
+    {
+        "self" => combat.Heroes[0],
+        "ally" => combat.Heroes[1],
+        "enemy" => combat.Monsters[0],
+        _ => throw new ArgumentOutOfRangeException(nameof(target))
+    };
+
+    private static SaveData WithCast(SaveData save, CombatPowerCastSaveData cast)
+    {
+        var combat = Assert.Single(save.ActiveCombats);
+        var caster = combat.Heroes[0] with { ActiveCast = cast };
+        return save with { ActiveCombats = [combat with { Heroes = [caster, combat.Heroes[1]] }] };
+    }
+
+    private static SaveData RoundTrip(SaveData save) => JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(save))!;
+
+    private static GameApplication Restore(GameApplication application, SaveData save) =>
+        SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster);
+}

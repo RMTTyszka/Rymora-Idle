@@ -66,6 +66,30 @@ public sealed class SaveRestorerTests
     }
 
     [Fact]
+    public void Restore_updates_equipped_weapon_speed_and_preserves_combat_cooldown_progress()
+    {
+        var scenario = ApplicationObjectMother.ApplicationWithTravelActionQueued(encounterProbability: 100);
+        var application = scenario.InputApplication;
+        application.Update(1);
+        application.Update(0.25f);
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var original = scenario.AssertParty.Leader!.Equipment.MainHand!;
+        var balance = original with { AttackSpeed = 5, BaseDamage = original.BaseDamage + 20 };
+        var previousCooldown = application.ActiveCombats["party-1"].Heroes[0].MainHandCooldown;
+
+        var restored = SaveRestorer.Restore(
+            save, application.World, application.Config, TestObjectMother.CreateMonster, currentWeapons: [balance]);
+
+        var equipped = restored.Parties.Get("party-1").Leader!.Equipment.MainHand!;
+        var cooldown = restored.ActiveCombats["party-1"].Heroes[0].MainHandCooldown;
+        Assert.Equal(original with { AttackSpeed = 5 }, equipped);
+        Assert.Equal(equipped, cooldown.Weapon);
+        Assert.Equal(previousCooldown.TotalCooldown * 5 / original.AttackSpeed, cooldown.TotalCooldown);
+        Assert.Equal(previousCooldown.CurrentCooldown * 5 / original.AttackSpeed, cooldown.CurrentCooldown);
+        Assert.Equal(previousCooldown.Progress, cooldown.Progress);
+    }
+
+    [Fact]
     public void Restore_preserves_play_time()
     {
         var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();

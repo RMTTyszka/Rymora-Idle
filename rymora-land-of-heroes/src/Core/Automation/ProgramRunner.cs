@@ -41,6 +41,7 @@ public sealed class ProgramRunner
     public ProgramRunnerState State { get; private set; } = ProgramRunnerState.Idle;
     public string? ErrorMessage { get; private set; }
     public MacroAction? CurrentAction { get; private set; }
+    public int CurrentActionIteration => _actionIteration;
     public MacroAction? NextAction => _macroActionIndex < _currentMacroActions.Count ? _currentMacroActions[_macroActionIndex] : null;
 
     public ProgramRunnerRuntimeState CaptureState()
@@ -248,7 +249,13 @@ public sealed class ProgramRunner
                 return false;
             }
 
-            _currentMacroActions = macro.Actions.ToArray();
+            _currentMacroActions = macro.Actions.Select(action => action switch
+            {
+                MoveToMacroAction move => new MoveToMacroAction(move.Id, move.Destination, move.UseTerrainTiming),
+                GatherMacroAction gather => new GatherMacroAction(
+                    gather.Id, gather.Kind, gather.ItemName, gather.ItemLevel, gather.ItemWeight, gather.Repeat),
+                _ => action
+            }).ToArray();
             _macroActionIndex = 0;
             _actionIteration = 0;
             _actionElapsedSeconds = 0;

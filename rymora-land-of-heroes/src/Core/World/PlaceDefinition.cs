@@ -1,0 +1,23 @@
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Party;
+
+namespace RymoraLandOfHeroes.Core.World;
+
+public sealed record PlaceDefinition(
+    string Id,
+    string Name,
+    TilePosition Position,
+    IReadOnlyList<MaterialItem>? MiningMaterials = null,
+    IReadOnlyList<MaterialItem>? WoodcuttingMaterials = null,
+    IReadOnlyList<EncounterTemplate>? TravelEncounters = null,
+    IReadOnlyList<EncounterTemplate>? ExplorationEncounters = null,
+    int? Level = null)
+{
+    public IReadOnlyList<MaterialItem>? GetGatheringMaterials(PartyActionType action) => action switch
+    {
+        PartyActionType.Mine => MiningMaterials,
+        PartyActionType.CutWood => WoodcuttingMaterials,
+        _ => null
+    };
+}

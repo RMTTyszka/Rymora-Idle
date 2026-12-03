@@ -50,4 +50,35 @@ public sealed class JsonSaveStoreTests
 
         Assert.Null(loaded);
     }
+
+    [Fact]
+    public void TryLoad_upgrades_version_one_in_memory_without_rewriting_the_file()
+    {
+        using var file = new TempFile();
+        const string legacySave = """
+            {
+                "SaveVersion": "1",
+                "SavedAtUtc": "2026-05-28T00:00:00+00:00",
+                "PlayTimeSeconds": 12,
+                "CurrentScreen": "Map",
+                "Parties": [],
+                "ActiveCombats": []
+            }
+            """;
+        File.WriteAllText(file.Path, legacySave);
+
+        var loaded = new JsonSaveStore(file.Path).TryLoad();
+
+        Assert.NotNull(loaded);
+        Assert.Equal(SaveData.CurrentVersion, loaded.SaveVersion);
+        Assert.Equal(12, loaded.PlayTimeSeconds);
+        Assert.Equal(legacySave, File.ReadAllText(file.Path));
+    }
+
+    private sealed class TempFile : IDisposable
+    {
+        public string Path { get; } = System.IO.Path.GetTempFileName();
+
+        public void Dispose() => File.Delete(Path);
+    }
 }

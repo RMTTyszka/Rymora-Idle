@@ -1,0 +1,635 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Automation;
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Party;
+using RymoraLandOfHeroes.Core.World;
+using RymoraLandOfHeroes.GodotAdapter.Content;
+using GameParty = RymoraLandOfHeroes.Core.Party.Party;
+
+namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
+
+public partial class HeroDashboardPresenter : Control
+{
+    private readonly Dictionary<string, Button> _heroButtons = new();
+    private readonly Dictionary<TilePosition, (string Name, Label Summary, Button Button)> _destinations = new();
+    private readonly HashSet<TilePosition> _reachableDestinations = new();
+    private readonly List<(Button Button, PartyActionType Action, MaterialItem Material)> _gatherButtons = new();
+    private Button? _exploreButton;
+    private readonly List<Button> _saleButtons = new();
+
+    private GameApplication _application = null!;
+    private Label _heroName = null!;
+    private Label _heroStatus = null!;
+    private Label _heroLocation = null!;
+    private Label _partyCompanions = null!;
+    private Label _heroLife = null!;
+    private ProgressBar _lifeBar = null!;
+    private Label _activityDetails = null!;
+    private Label _activityAvailability = null!;
+    private VBoxContainer _activityList = null!;
+    private ProgressBar _cycleBar = null!;
+    private Label _inventory = null!;
+    private Label _coins = null!;
+    private Button _stopButton = null!;
+    private Button _reviveButton = null!;
+    private Button _programPlay = null!;
+    private Button _programPause = null!;
+    private Button _programStop = null!;
+    private Button _macrosButton = null!;
+    private Button _combatButton = null!;
+    private Label _programStatus = null!;
+    private MacrosPresenter? _macros;
+    private HeroStatusPresenter _status = null!;
+    private HeroHistoryPresenter _history = null!;
+    private HeroCombatPresenter _combat = null!;
+    private HeroPartyPresenter _party = null!;
+    private TilePosition? _previewPosition;
+    private TilePosition? _activityPosition;
+    private IReadOnlyList<Item> _displayedSaleItems = Array.Empty<Item>();
+
+    internal void Bind(GameApplication application, GameContent content, MacrosPresenter? macros)
+    {
+        _application = application;
+        _heroName = GetNode<Label>("%HeroName");
+        _heroStatus = GetNode<Label>("%HeroStatus");
+        _heroLocation = GetNode<Label>("%HeroLocation");
+        _partyCompanions = GetNode<Label>("%PartyCompanions");
+        _heroLife = GetNode<Label>("%HeroLife");
+        _lifeBar = GetNode<ProgressBar>("%LifeBar");
+        _activityDetails = GetNode<Label>("%ActivityDetails");
+        _activityAvailability = GetNode<Label>("%ActivityAvailability");
+        _activityList = GetNode<VBoxContainer>("%ActivityList");
+        _cycleBar = GetNode<ProgressBar>("%CycleBar");
+        _inventory = GetNode<Label>("%Inventory");
+        _coins = GetNode<Label>("%Coins");
+        _stopButton = GetNode<Button>("%StopActivity");
+        _stopButton.Pressed += StopActivity;
+        _reviveButton = GetNode<Button>("%ReviveHero");
+        _reviveButton.Pressed += () => StartActivity(application.ReviveHero);
+
+        var heroList = GetNode<VBoxContainer>("%HeroList");
+        var heroSelection = new ButtonGroup();
+        foreach (var party in application.Parties.All)
+        {
+            var button = new Button
+            {
+                Alignment = HorizontalAlignment.Left,
+                ButtonGroup = heroSelection,
+                CustomMinimumSize = new Vector2(0, 62),
+                ToggleMode = true
+            };
+            button.Pressed += () =>
+            {
+                application.SelectParty(party.Id);
+                Sync();
+            };
+            heroList.AddChild(button);
+            _heroButtons.Add(party.Id, button);
+        }
+
+        var destinationList = GetNode<VBoxContainer>("%DestinationList");
+        foreach (var place in content.Places)
+        {
+            AddDestination(destinationList, place.Position, place.Name);
+        }
+
+        ConfigureMacros(macros);
+        ConfigureStatus();
+        ConfigureHistory();
+        ConfigureCombat();
+        ConfigureParty();
+        Sync();
+    }
+
+    private void ConfigureParty()
+    {
+        var scroll = GetNode<ScrollContainer>("Scroll");
+        _party = GetNode<HeroPartyPresenter>("HeroParty");
+        _party.Bind(_application, LocationName);
+        GetNode<Button>("%PartyButton").Pressed += () =>
+        {
+            scroll.Hide();
+            _party.Open();
+        };
+        _party.Closed += () =>
+        {
+            scroll.Show();
+            Sync();
+        };
+    }
+
+    private void ConfigureHistory()
+    {
+        var scroll = GetNode<ScrollContainer>("Scroll");
+        _history = GetNode<HeroHistoryPresenter>("HeroHistory");
+        _history.Bind(_application, LocationName);
+        GetNode<Button>("%HistoryButton").Pressed += () =>
+        {
+            scroll.Hide();
+            _history.Open();
+        };
+        _history.Closed += scroll.Show;
+    }
+
+    private void ConfigureCombat()
+    {
+        var scroll = GetNode<ScrollContainer>("Scroll");
+        _combat = GetNode<HeroCombatPresenter>("HeroCombat");
+        _combat.Bind(_application, LocationName);
+        var strategy = GetNode<HeroCombatStrategyPresenter>("HeroCombatStrategy");
+        strategy.Bind(_application);
+        _combat.StrategyRequested += () =>
+        {
+            _combat.Hide();
+            strategy.Open();
+        };
+        strategy.Closed += _combat.Open;
+        _combatButton = GetNode<Button>("%CombatButton");
+        _combatButton.Pressed += () =>
+        {
+            scroll.Hide();
+            _combat.Open();
+        };
+        _combat.Closed += () =>
+        {
+            scroll.Show();
+            Sync();
+        };
+    }
+
+    private void ConfigureStatus()
+    {
+        var scroll = GetNode<ScrollContainer>("Scroll");
+        _status = GetNode<HeroStatusPresenter>("HeroStatus");
+        _status.Bind(_application, DescribeActivity, LocationName);
+        GetNode<Button>("%StatusButton").Pressed += () =>
+        {
+            scroll.Hide();
+            _status.Open();
+        };
+        _status.Closed += () =>
+        {
+            scroll.Show();
+            Sync();
+        };
+    }
+
+    private void ConfigureMacros(MacrosPresenter? macros)
+    {
+        _programPlay = GetNode<Button>("%ProgramPlay");
+        _programPause = GetNode<Button>("%ProgramPause");
+        _programStop = GetNode<Button>("%ProgramStop");
+        _programStatus = GetNode<Label>("%ProgramStatus");
+        _programPlay.Pressed += () => RunProgramCommand(id => _application.PlayProgram(id, replaceManualAction: true));
+        _programPause.Pressed += () => RunProgramCommand(_application.PauseProgram);
+        _programStop.Pressed += () => RunProgramCommand(_application.StopProgram);
+
+        _macrosButton = GetNode<Button>("%MacrosButton");
+        _macrosButton.Disabled = macros is null;
+        if (macros is null)
+        {
+            return;
+        }
+
+        _macros = macros;
+        var scroll = GetNode<ScrollContainer>("Scroll");
+        macros.Reparent(this, keepGlobalTransform: false);
+        macros.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        macros.OffsetLeft = 26;
+        macros.OffsetTop = 24;
+        macros.OffsetRight = -26;
+        macros.OffsetBottom = -24;
+        macros.ConfigureDashboard(_destinations.ToDictionary(entry => entry.Key, entry => entry.Value.Name), LocationName);
+        macros.Closed += () =>
+        {
+            scroll.Show();
+            Sync();
+        };
+        _macrosButton.Pressed += () =>
+        {
+            if (_application.Parties.Selected is { } party)
+            {
+                macros.Bind(_application, party);
+                scroll.Hide();
+                macros.Show();
+            }
+        };
+    }
+
+    private void RunProgramCommand(Action<string> command)
+    {
+        if (_application.Parties.Selected is { } party)
+        {
+            command(party.Id);
+            Sync();
+        }
+    }
+
+    public void Sync()
+    {
+        var combatCount = _application.ActiveCombats.Count;
+        _combatButton.Text = combatCount > 0 ? $"Combate ({combatCount})" : "Combate";
+        _combat.Sync();
+        _party.Sync();
+
+        var selected = _application.Parties.Selected;
+        foreach (var (partyId, button) in _heroButtons)
+        {
+            var party = _application.Parties.Get(partyId);
+            var name = party.Leader?.Name ?? $"Grupo {party.Name}";
+            var company = party.Members.Count > 1 ? $" +{party.Members.Count - 1}" : "";
+            button.Text = $"{name}{company}\n{DescribeActivity(party)}";
+            button.SetPressedNoSignal(party == selected);
+        }
+
+        if (selected is null)
+        {
+            return;
+        }
+
+        var hero = selected.Leader;
+        var isInCombat = selected.IsInCombat;
+        var action = selected.ActionQueue.Current;
+        var request = selected.ActionQueue.CurrentOrNextRequest;
+        var isTraveling = selected.IsTraveling;
+        var isExploring = request?.ActionType == PartyActionType.Explore;
+        var canRevive = _application.CanReviveHero(selected.Id);
+        var automationActive = SyncProgramControls(selected);
+        _heroName.Text = hero?.Name ?? $"Grupo {selected.Name}";
+        _heroStatus.Text = DescribeActivity(selected);
+        _heroLocation.Text = $"Local atual   {LocationName(selected.Position)}";
+        _partyCompanions.Visible = selected.Members.Count > 1;
+        if (_partyCompanions.Visible)
+        {
+            _partyCompanions.Text = $"Acompanhantes · {string.Join(", ", selected.Members.Skip(1).Select(member => member.Name))}";
+        }
+        _heroLife.Visible = hero is not null;
+        _lifeBar.Visible = hero is not null;
+        if (hero is not null)
+        {
+            _heroLife.Text = $"Vida   {hero.Life:0.#} / {hero.MaxLife:0.#}";
+            _lifeBar.MaxValue = hero.MaxLife;
+            _lifeBar.Value = hero.Life;
+        }
+        _stopButton.Visible = !isInCombat && request is not null && !selected.IsReturning
+            && request.AutomationActionId is null && !automationActive;
+        _stopButton.Text = isTraveling ? "Cancelar viagem" : isExploring ? "Parar exploração" : "Parar atividade";
+        _reviveButton.Visible = canRevive;
+        if (canRevive)
+        {
+            var fallen = selected.Members.First(member => !member.IsAlive && member.MaxLife > 0);
+            _reviveButton.Text = selected.Members.Count > 1 ? $"Ressuscitar {fallen.Name} na igreja" : "Ressuscitar na igreja";
+        }
+
+        var canGiveOrder = !isInCombat && !isTraveling && !automationActive;
+        var leaderIsAlive = hero?.IsAlive == true;
+        var canChoose = leaderIsAlive && canGiveOrder;
+        SyncDestinations(selected, canGiveOrder && (leaderIsAlive || selected.IsDefeated));
+        var items = selected.Inventory.Items;
+        var terrain = _application.World.GetTerrain(selected.Position);
+        if (!isTraveling && (_activityPosition != selected.Position || (terrain.IsCity && !_displayedSaleItems.SequenceEqual(items))))
+        {
+            _activityPosition = selected.Position;
+            _displayedSaleItems = terrain.IsCity ? items : Array.Empty<Item>();
+            PopulateLocalActivities(selected.Position, terrain);
+        }
+
+        _activityList.Visible = selected.HasHero && !isTraveling && !selected.IsDefeated;
+        _activityAvailability.Visible = isTraveling || (_activityList.Visible && _activityList.GetChildCount() == 0);
+        _activityAvailability.Text = request?.TravelPurpose switch
+        {
+            TravelPurpose.ManualSpiritToCity => "A igreja fica disponível quando o espírito chega à cidade.",
+            _ when isTraveling => "Chegue ao destino para ver as atividades do local.",
+            _ => "Nenhuma atividade disponível aqui."
+        };
+
+        foreach (var (button, actionType, material) in _gatherButtons)
+        {
+            button.Disabled = !canChoose
+                || (request?.ActionType == actionType && request.ItemName == material.Name);
+        }
+
+        if (_exploreButton is not null)
+        {
+            _exploreButton.Disabled = !canChoose || isExploring;
+        }
+
+        foreach (var button in _saleButtons)
+        {
+            button.Disabled = !canChoose;
+        }
+
+        var travelTime = request?.TravelDuration ?? 0;
+        var travelElapsed = action?.PassedTime ?? 0;
+        var travelRemaining = Math.Max(0, travelTime - travelElapsed);
+        _cycleBar.Visible = !isInCombat && request is not null;
+        if (request is null)
+        {
+            _cycleBar.Value = 0;
+        }
+        else if (_cycleBar.Visible)
+        {
+            _cycleBar.MaxValue = isTraveling ? request.OutboundProgress?.Duration ?? travelTime : request.TimeToExecute;
+            if (request.TravelPurpose == TravelPurpose.ReturnToOrigin)
+            {
+                _cycleBar.Value = request.OutboundProgress is { } outbound && travelTime > 0
+                    ? outbound.Elapsed * (travelRemaining / travelTime)
+                    : travelRemaining;
+            }
+            else
+            {
+                _cycleBar.Value = isTraveling ? travelElapsed : action?.CurrentTime ?? 0;
+            }
+        }
+
+        if (isTraveling && !isInCombat && request?.Destination is { } destination)
+        {
+            _activityDetails.Text = $"{FormatTime(travelRemaining)} até {LocationName(destination)}";
+        }
+        else if (isExploring && !isInCombat)
+        {
+            var chance = _application.GetExplorationEncounterChance(selected.Id);
+            _activityDetails.Text = $"Chance de encontro no próximo ciclo   {chance:0.#}%";
+        }
+        else if (selected.IsDefeated && !canRevive)
+        {
+            _activityDetails.Text = _reachableDestinations.Any(_application.World.IsCity)
+                ? "Escolha Viajar na Cidade para enviar o espírito."
+                : "Sem rota até uma cidade.";
+        }
+        else
+        {
+            _activityDetails.Text = GetActivityDetails(selected, request, action, canRevive);
+        }
+
+        _coins.Text = FormatCoins(selected.Coins);
+        _inventory.Text = items.Count > 0
+            ? string.Join("\n", items.Select(item => $"{MaterialName(item.Name)}   ×{item.Quantity:N0}"))
+            : "Inventário vazio";
+        _status.Sync();
+        _history.Sync();
+    }
+
+    private bool SyncProgramControls(GameParty party)
+    {
+        var runner = party.Automation.Runner;
+        var hasProgram = party.Automation.Program.Steps.Count > 0;
+        var state = runner.State;
+        var recording = party.Automation.Recording;
+        _macrosButton.Text = recording is null ? "Macros" : "Revisar gravação";
+        _programStatus.ThemeTypeVariation = recording is null ? "SecondaryLabel" : "StatusLabel";
+        _programStatus.Text = recording is null
+            ? runner.ErrorMessage ?? (hasProgram ? MacrosPresenter.FormatProgramState(state) : "Sem programa")
+            : $"Gravando · {recording.Actions.Count} {(recording.Actions.Count == 1 ? "etapa" : "etapas")}";
+        _programPlay.Text = state == ProgramRunnerState.Paused ? "Retomar" : "Iniciar";
+        _programPlay.Disabled = !party.CanRunMapActions || party.IsReturning || !hasProgram || recording is not null
+            || (party.IsTraveling && state != ProgramRunnerState.Paused)
+            || state is not (ProgramRunnerState.Idle or ProgramRunnerState.Error or ProgramRunnerState.Paused);
+        _programPause.Disabled = state != ProgramRunnerState.Running;
+        _programStop.Disabled = state is not (ProgramRunnerState.Running or ProgramRunnerState.PauseRequested or ProgramRunnerState.Paused);
+        if (_macros?.Visible == true)
+        {
+            _macros.SyncProgramStatus();
+        }
+        return state is ProgramRunnerState.Running or ProgramRunnerState.PauseRequested or ProgramRunnerState.Paused or ProgramRunnerState.StopRequested;
+    }
+
+    private void AddDestination(VBoxContainer list, TilePosition position, string name)
+    {
+        var (button, summary) = AddRow(list, name, "", "Viajar");
+        button.Pressed += () => StartActivity(id => _application.StartTravelActivity(id, position));
+        _destinations.Add(position, (name, summary, button));
+    }
+
+    private void SyncDestinations(GameParty party, bool canTravel)
+    {
+        if (_previewPosition != party.Position)
+        {
+            _previewPosition = party.Position;
+            _reachableDestinations.Clear();
+            foreach (var (position, (_, summary, _)) in _destinations)
+            {
+                var route = _application.PlanTravelActivity(party.Id, position);
+                if (route?.TravelStepTimes is { } steps)
+                {
+                    _reachableDestinations.Add(position);
+                    var distance = steps.Count == 1 ? "1 trecho" : $"{steps.Count} trechos";
+                    summary.Text = $"{distance}  ·  {FormatTime(steps.Sum())}";
+                }
+                else
+                {
+                    summary.Text = position == party.Position ? "Local atual" : "Sem rota";
+                }
+            }
+        }
+
+        foreach (var (position, (_, _, button)) in _destinations)
+        {
+            button.Disabled = !canTravel || !_reachableDestinations.Contains(position)
+                || (party.IsDefeated && !_application.World.IsCity(position));
+        }
+    }
+
+    private void PopulateLocalActivities(TilePosition position, TerrainData terrain)
+    {
+        foreach (var child in _activityList.GetChildren())
+        {
+            _activityList.RemoveChild(child);
+            child.QueueFree();
+        }
+        _gatherButtons.Clear();
+        _exploreButton = null;
+        _saleButtons.Clear();
+
+        if (terrain.IsCity)
+        {
+            AddSaleActivities();
+        }
+
+        if (terrain.AllowsMining)
+        {
+            AddGatherActivities(position, PartyActionType.Mine, "Mineração", "Minerar");
+        }
+        if (terrain.AllowsWoodcutting)
+        {
+            AddGatherActivities(position, PartyActionType.CutWood, "Corte de madeira", "Cortar");
+        }
+
+        if (_application.World.GetEncounters(position, EncounterContext.Exploration).Count > 0)
+        {
+            var interval = FormatTime(_application.Config.EncounterInterval);
+            var (button, _) = AddRow(_activityList, "Arredores", $"Busca por encontros a cada {interval}", "Explorar");
+            button.Pressed += () => StartActivity(_application.StartExplorationActivity);
+            _exploreButton = button;
+        }
+    }
+
+    private void AddSaleActivities()
+    {
+        if (_displayedSaleItems.Count == 0)
+        {
+            var (button, _) = AddRow(_activityList, "Venda de itens", "Traga itens no inventário", "Vender");
+            button.Disabled = true;
+            return;
+        }
+
+        foreach (var item in _displayedSaleItems)
+        {
+            var price = (long)item.Quantity * GameApplication.CityItemPrice;
+            var title = $"{MaterialName(item.Name)}  ×{item.Quantity:N0}";
+            var (button, _) = AddRow(_activityList, title, $"{FormatCoins(price)} pelo lote", "Vender");
+            button.Pressed += () => StartActivity(id => _application.SellItem(id, item.Name, item.Level, item.Quantity));
+            _saleButtons.Add(button);
+        }
+    }
+
+    private void AddGatherActivities(TilePosition position, PartyActionType action, string category, string verb)
+    {
+        foreach (var material in _application.World.GetGatheringMaterials(position, action) ?? [])
+        {
+            var (button, _) = AddRow(_activityList, $"{MaterialName(material.Name)}  ·  Nível {material.Level}", category, verb);
+            button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, material));
+            _gatherButtons.Add((button, action, material));
+        }
+    }
+
+    private static (Button Button, Label Description) AddRow(VBoxContainer list, string title, string description, string verb)
+    {
+        var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 12);
+        var labels = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        labels.AddChild(new Label { Text = title });
+        var detail = new Label { Text = description, ThemeTypeVariation = "SecondaryLabel" };
+        labels.AddChild(detail);
+        var button = new Button { Text = verb, CustomMinimumSize = new Vector2(106, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        row.AddChild(labels);
+        row.AddChild(button);
+        panel.AddChild(row);
+        list.AddChild(panel);
+        return (button, detail);
+    }
+
+    private void StartActivity(Func<string, bool> start)
+    {
+        var party = _application.Parties.Selected;
+        if (party is not null && start(party.Id))
+        {
+            Sync();
+        }
+    }
+
+    private void StopActivity()
+    {
+        if (_application.Parties.Selected is { IsInCombat: false } party)
+        {
+            _application.StopActivity(party.Id);
+            Sync();
+        }
+    }
+
+    private string DescribeActivity(GameParty party)
+    {
+        if (!party.HasHero)
+        {
+            return "Sem heróis";
+        }
+
+        var request = party.ActionQueue.CurrentOrNextRequest;
+        if (party.IsDefeated)
+        {
+            return request is { TravelPurpose: TravelPurpose.ManualSpiritToCity, Destination: { } city }
+                ? $"Espírito a caminho · {LocationName(city)}"
+                : "Fantasma";
+        }
+        if (party.IsInCombat)
+        {
+            return "Em combate";
+        }
+
+        return request?.ActionType switch
+        {
+            PartyActionType.Mine => $"Minerando {MaterialName(request.ItemName!).ToLowerInvariant()}",
+            PartyActionType.CutWood => $"Cortando {MaterialName(request.ItemName!).ToLowerInvariant()}",
+            PartyActionType.Explore => "Explorando",
+            PartyActionType.Travel when request is { TravelPurpose: TravelPurpose.ReturnToOrigin, Destination: { } origin } =>
+                $"Voltando · {LocationName(origin)}",
+            PartyActionType.Travel when request.Destination is { } destination => $"Viajando · {LocationName(destination)}",
+            _ => "Disponível"
+        };
+    }
+
+    private static string GetActivityDetails(
+        GameParty party, PartyActionRequest? request, PartyActionState? action, bool canRevive)
+    {
+        if (!party.HasHero)
+        {
+            return "O grupo precisa de um herói para agir.";
+        }
+
+        if (party.IsInCombat)
+        {
+            return "Combate em andamento";
+        }
+
+        if (request is { ItemName: not null, ItemLevel: not null })
+        {
+            var quantity = party.Inventory.GetQuantity(request.ItemName, request.ItemLevel.Value);
+            var cycles = request.AutomationActionId is null
+                ? action?.ExecutedCount ?? 0
+                : Math.Max(0, party.Automation.Runner.CurrentActionIteration - 1);
+            return $"{cycles:N0} ciclos concluídos  ·  {quantity:N0} no inventário";
+        }
+
+        return canRevive ? "Ressuscite na igreja para voltar às atividades." : "Escolha um destino ou uma atividade do local.";
+    }
+
+    private string LocationName(TilePosition position)
+    {
+        if (_destinations.TryGetValue(position, out var destination))
+        {
+            return destination.Name;
+        }
+
+        if (!_application.World.IsWalkable(position))
+        {
+            return $"({position.X}, {position.Y})";
+        }
+
+        return _application.World.GetTerrain(position).Type switch
+        {
+            TerrainType.City => "Cidade",
+            TerrainType.Forest => "Floresta",
+            TerrainType.Mine => "Mina",
+            TerrainType.Mountain => "Montanha",
+            TerrainType.Volcano => "Vulcão",
+            TerrainType.Road => "Estrada",
+            TerrainType.Desert => "Deserto",
+            TerrainType.Swamp => "Pântano",
+            TerrainType.Jungle => "Selva",
+            TerrainType.Snow => "Neve",
+            TerrainType.Water => "Água",
+            TerrainType.Ice => "Gelo",
+            TerrainType.Hills => "Colinas",
+            TerrainType.Plain => "Planície",
+            _ => "Interior"
+        };
+    }
+
+    private static string FormatTime(float seconds) => $"{seconds:0.#} s";
+
+    internal static string FormatCoins(long coins) => coins == 1 ? "1 moeda" : $"{coins:N0} moedas";
+
+    internal static string MaterialName(string name) => name switch
+    {
+        "Iron" => "Ferro",
+        "Oak" => "Carvalho",
+        _ => name
+    };
+}

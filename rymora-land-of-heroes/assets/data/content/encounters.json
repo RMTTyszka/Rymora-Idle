@@ -1,16 +1,32 @@
 [
   {
     "id": "demo-goblin",
-    "name": "Demo Goblin",
-    "level": 1,
+    "name": "Goblin solitário",
     "monsters": [
       {
         "creatureName": "Goblin",
-        "class": "Combatant",
         "sprite": {
           "id": "goblin"
         }
       }
+    ]
+  },
+  {
+    "id": "goblin-patrol",
+    "name": "Patrulha de goblins",
+    "monsters": [
+      { "creatureName": "Goblin", "sprite": { "id": "goblin" } },
+      { "creatureName": "Goblin", "sprite": { "id": "goblin" } },
+      { "creatureName": "Goblin", "sprite": { "id": "goblin" } }
+    ]
+  },
+  {
+    "id": "goblin-band",
+    "name": "Bando de goblins",
+    "monsters": [
+      { "creatureName": "Goblin", "sprite": { "id": "goblin" } },
+      { "creatureName": "Goblin", "sprite": { "id": "goblin" } },
+      { "creatureName": "Goblin", "sprite": { "id": "goblin" } }
     ]
   }
 ]

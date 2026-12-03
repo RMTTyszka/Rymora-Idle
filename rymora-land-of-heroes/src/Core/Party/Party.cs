@@ -7,28 +7,39 @@ namespace RymoraLandOfHeroes.Core.Party;
 public sealed class Party
 {
     private readonly List<Creature> _members = new();
+    private string? _name;
 
-    public Party(string id, TilePosition position, Inventory? inventory = null)
+    public Party(string id, TilePosition position, Inventory? inventory = null, long coins = 0,
+        string? name = null, string? originalHeroId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        ArgumentOutOfRangeException.ThrowIfNegative(coins);
 
         Id = id;
         Position = position;
         Inventory = inventory ?? new Inventory();
+        Coins = coins;
+        _name = name;
+        OriginalHeroId = originalHeroId;
     }
 
     public string Id { get; }
+    public string Name => _name ?? Id;
+    public string? OriginalHeroId { get; private set; }
     public IReadOnlyList<Creature> Members => _members;
     public Creature? Leader => _members.Count == 0 ? null : _members[0];
     public PartyActionQueue ActionQueue { get; } = new();
     public PartyEncounterState EncounterState { get; } = new();
     public Inventory Inventory { get; }
+    public long Coins { get; private set; }
     public PartyAutomation Automation { get; } = new();
     public TilePosition Position { get; set; }
     public bool IsInCombat { get; set; }
     public bool HasHero => _members.Count > 0;
     public bool IsAlive => _members.Any(member => member.IsAlive);
     public bool IsDefeated => HasHero && _members.All(member => !member.IsAlive);
+    public bool IsTraveling => ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Travel;
+    public bool IsReturning => ActionQueue.CurrentOrNextRequest is { TravelPurpose: not TravelPurpose.Outbound };
     public bool CanRunMapActions => Leader?.IsAlive == true && !IsInCombat;
 
     public void AddMember(Creature hero)
@@ -39,7 +50,26 @@ public sealed class Party
         }
 
         _members.Add(hero);
+        _name ??= hero.Name;
+        OriginalHeroId ??= hero.Id;
     }
 
     public bool RemoveMember(Creature hero) => _members.Remove(hero);
+
+    internal void SetLeader(Creature hero)
+    {
+        _members.Remove(hero);
+        _members.Insert(0, hero);
+    }
+
+    internal bool ExchangeItemsForCoins(string name, int level, int quantity, long coins)
+    {
+        if (coins > long.MaxValue - Coins || !Inventory.RemoveItem(name, level, quantity))
+        {
+            return false;
+        }
+
+        Coins += coins;
+        return true;
+    }
 }

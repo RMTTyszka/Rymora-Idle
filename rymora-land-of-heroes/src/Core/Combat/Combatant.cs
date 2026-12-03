@@ -24,6 +24,7 @@ public sealed class Combatant
 	}
 
 	public Creature Creature { get; }
+	public CombatPowerCast? ActiveCast { get; internal set; }
 	public WeaponCooldown MainHandCooldown { get; }
 	public WeaponCooldown? OffhandCooldown { get; }
 
@@ -44,7 +45,7 @@ public sealed class Combatant
 		return new Combatant(creature, mainHandCooldown, offhandCooldown);
 	}
 
-	private static WeaponCooldown CreateCooldown(WeaponTemplate? weapon, float attackSpeed, string slotName)
+	private static WeaponCooldown CreateCooldown(WeaponInstance? weapon, float attackSpeed, string slotName)
 	{
 		if (weapon is null)
 		{
@@ -53,4 +54,11 @@ public sealed class Combatant
 
 		return new WeaponCooldown(weapon, attackSpeed);
 	}
+}
+
+public sealed class CombatPowerCast(CombatPower power, Combatant target, float remainingSeconds)
+{
+	public CombatPower Power { get; } = power;
+	public Combatant Target { get; } = target;
+	public float RemainingSeconds { get; internal set; } = remainingSeconds;
 }

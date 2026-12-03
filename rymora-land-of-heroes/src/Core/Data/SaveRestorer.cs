@@ -17,19 +17,26 @@ public static class SaveRestorer
         SaveData save,
         WorldState world,
         GameConfig config,
-        Func<CreatureTemplate, Creature> monsterFactory,
-        IRandomSource? randomSource = null)
+        Func<CreatureTemplate, int, Creature> monsterFactory,
+        IRandomSource? randomSource = null,
+        IReadOnlyList<WeaponTemplate>? currentWeapons = null,
+        IRandomSource? progressionRandomSource = null)
     {
         SaveValidation.Validate(save);
+        progressionRandomSource ??= new SystemRandomSource();
 
-        var parties = save.Parties.Select(RestoreParty).ToArray();
+        var weaponsByName = (currentWeapons ?? []).ToDictionary(weapon => weapon.Name, StringComparer.OrdinalIgnoreCase);
+        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName)).ToArray();
         var application = new GameApplication(
             world,
             parties,
             config,
             monsterFactory,
             randomSource,
-            save.PlayTimeSeconds);
+            save.PlayTimeSeconds,
+            progressionRandomSource);
+        application.ActivityHistory.Restore(save.ActivityHistory ?? []);
+        application.SetAdvancedHistoryEnabled(save.AdvancedHistoryEnabled);
 
         if (save.SelectedPartyId is not null)
         {
@@ -38,7 +45,9 @@ public static class SaveRestorer
 
         foreach (var combat in save.ActiveCombats)
         {
-            application.RestoreActiveCombat(combat.PartyId, RestoreCombat(combat, application.Parties.Get(combat.PartyId), config, randomSource));
+            var party = application.Parties.Get(combat.PartyId);
+            application.RestoreActiveCombat(combat.PartyId,
+                RestoreCombat(combat, party, config.Combat, randomSource, progressionRandomSource, weaponsByName));
         }
 
         application.UI.CurrentScreen = ParseEnum<Screen>(save.CurrentScreen);
@@ -46,7 +55,10 @@ public static class SaveRestorer
         return application;
     }
 
-    private static GameParty RestoreParty(PartySaveData save)
+    private static GameParty RestoreParty(
+        PartySaveData save,
+        GameConfig config,
+        IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
     {
         var inventory = new Inventory();
         foreach (var item in save.InventoryItems)
@@ -54,19 +66,25 @@ public static class SaveRestorer
             inventory.AddItem(new Item(item.Name, item.Level, item.Weight, item.Quantity));
         }
 
-        var party = new GameParty(save.PartyId, RestorePosition(save.Position), inventory)
+        var party = new GameParty(save.PartyId, RestorePosition(save.Position), inventory, save.Coins,
+            save.Name, save.OriginalHeroId)
         {
             IsInCombat = save.IsInCombat
         };
 
         foreach (var member in save.Members)
         {
-            party.AddMember(RestoreCreature(member));
+            party.AddMember(RestoreCreature(member, weaponsByName, config.Life.VitalityLifeMultiplier));
         }
 
+        var current = save.ActionQueue.Current;
         party.ActionQueue.Restore(
-            save.ActionQueue.Current is null ? null : RestoreActionState(save.ActionQueue.Current),
-            save.ActionQueue.Pending.Select(RestoreRequest));
+            current is not null && current.Request.TravelPurpose != PartyActionRequestSaveData.AutomaticSpiritTravel
+                ? RestoreActionState(current, config.Collection)
+                : null,
+            save.ActionQueue.Pending
+                .Where(request => request.TravelPurpose != PartyActionRequestSaveData.AutomaticSpiritTravel)
+                .Select(request => RestoreRequest(request, config.Collection)));
 
         party.Automation.Restore(
             save.Automation.Macros.Select(RestoreMacro),
@@ -76,27 +94,41 @@ public static class SaveRestorer
             save.Automation.Program.NextStepNumber,
             RestoreRunner(save.Automation.Runner));
 
-        party.EncounterState.Restore(save.TravelSecondsSinceEncounterReset);
+        party.EncounterState.Restore(save.TravelSecondsSinceEncounterReset, save.GatheringSecondsSinceEncounterReset);
 
         return party;
     }
 
-    private static Creature RestoreCreature(CreatureSaveData save)
+    private static Creature RestoreCreature(
+        CreatureSaveData save,
+        IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
+        float legacyVitalityLifeMultiplier = 0)
     {
-        return Creature.Restore(
+        var equipment = new Equipment
+        {
+            MainHand = RestoreWeapon(save.Equipment.MainHand, weaponsByName),
+            Offhand = RestoreWeapon(save.Equipment.Offhand, weaponsByName),
+            Chest = save.Equipment.Chest
+        };
+        foreach (var item in save.Equipment.AdditionalItems ?? [])
+        {
+            equipment.Equip(item.Slot, item);
+        }
+
+        var creature = Creature.Restore(
             save.Name,
             RestoreStats<AttributeType>(save.Attributes),
             RestoreStats<SkillType>(save.Skills),
             RestoreStats<PropertyType>(save.Properties),
-            new Equipment
-            {
-                MainHand = save.Equipment.MainHand,
-                Offhand = save.Equipment.Offhand,
-                Chest = save.Equipment.Chest
-            },
+            equipment,
             new SpriteReference(save.SpriteId),
             save.Life,
-            save.MaxLife);
+            save.MaxLife,
+            save.VitalityLifeMultiplier ?? legacyVitalityLifeMultiplier,
+            save.Id,
+            save.Level);
+        creature.SetCombatStrategy(save.CombatStrategy ?? []);
+        return creature;
     }
 
     private static StatBlock<TStat> RestoreStats<TStat>(IReadOnlyDictionary<string, StatSaveData> save)
@@ -108,22 +140,27 @@ public static class SaveRestorer
         return StatBlock<TStat>.FromInstances(stats);
     }
 
-    private static PartyActionState RestoreActionState(PartyActionStateSaveData save)
+    private static PartyActionState RestoreActionState(PartyActionStateSaveData save, CollectionConfig collection)
     {
+        var request = RestoreRequest(save.Request, collection);
+        var currentTime = request.TimeToExecute == save.Request.TimeToExecute
+            ? save.CurrentTime
+            : save.CurrentTime / save.Request.TimeToExecute * request.TimeToExecute;
         return PartyActionState.Restore(
-            RestoreRequest(save.Request),
-            save.CurrentTime,
+            request,
+            currentTime,
             save.PassedTime,
             save.ExecutedCount,
             save.Started);
     }
 
-    private static PartyActionRequest RestoreRequest(PartyActionRequestSaveData save)
+    private static PartyActionRequest RestoreRequest(PartyActionRequestSaveData save, CollectionConfig collection)
     {
+        var action = ParseEnum<PartyActionType>(save.ActionType);
         return new PartyActionRequest(
-            ParseEnum<PartyActionType>(save.ActionType),
+            action,
             ParseEnum<PartyActionEndType>(save.EndType),
-            save.TimeToExecute,
+            save.IsDirectGathering ? collection.GetGatheringActionTime(action) : save.TimeToExecute,
             save.LimitCount,
             save.EndTime,
             save.ItemName,
@@ -133,7 +170,13 @@ public static class SaveRestorer
             save.TargetPartyId,
             save.Destination is null ? null : RestorePosition(save.Destination),
             save.Path.Select(RestorePosition).ToArray(),
-            save.AutomationActionId);
+            save.AutomationActionId,
+            save.IsDirectGathering,
+            save.TravelStepTimes?.ToArray(),
+            save.RecordingId,
+            save.TravelOrigin is null ? null : RestorePosition(save.TravelOrigin),
+            save.TravelPurpose is null ? TravelPurpose.Outbound : ParseEnum<TravelPurpose>(save.TravelPurpose),
+            save.OutboundProgress);
     }
 
     private static MacroRecordingSession RestoreRecording(MacroRecordingSaveData save)
@@ -151,7 +194,7 @@ public static class SaveRestorer
         var kind = ParseEnum<MacroActionKind>(save.Kind);
         return kind switch
         {
-            MacroActionKind.MoveTo => new MoveToMacroAction(save.Id, RestorePosition(save.Destination!)),
+            MacroActionKind.MoveTo => new MoveToMacroAction(save.Id, RestorePosition(save.Destination!), save.UseTerrainTiming),
             MacroActionKind.Mine or MacroActionKind.CutWood => new GatherMacroAction(
                 save.Id,
                 kind,
@@ -159,6 +202,7 @@ public static class SaveRestorer
                 save.ItemLevel!.Value,
                 save.ItemWeight!.Value,
                 RestoreRepeat(save.Repeat!)),
+            MacroActionKind.Sell => new SellMacroAction(save.Id, save.ItemName!, save.ItemLevel!.Value),
             _ => throw new ArgumentOutOfRangeException(nameof(save), "Unknown Macro action kind.")
         };
     }
@@ -186,32 +230,56 @@ public static class SaveRestorer
             save.CurrentExecutionId);
     }
 
-    private static CombatInstance RestoreCombat(CombatSaveData save, GameParty party, GameConfig config, IRandomSource? randomSource)
+    private static CombatInstance RestoreCombat(
+        CombatSaveData save,
+        GameParty party,
+        CombatConfig config,
+        IRandomSource? randomSource,
+        IRandomSource progressionRandomSource,
+        IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
     {
-        var heroes = save.Heroes.Select(hero => RestoreHeroCombatant(hero, party)).ToArray();
-        var monsters = save.Monsters.Select(RestoreMonsterCombatant).ToArray();
-        return CombatInstance.Restore(heroes, monsters, config.Combat, randomSource);
+        var heroes = save.Heroes.Select(hero => RestoreHeroCombatant(hero, party, weaponsByName)).ToArray();
+        var monsters = save.Monsters.Select(monster => RestoreMonsterCombatant(monster, weaponsByName)).ToArray();
+        for (var index = 0; index < heroes.Length; index++)
+        {
+            if (save.Heroes[index].ActiveCast is { } cast)
+            {
+                var target = heroes.Concat(monsters).Single(combatant => combatant.Creature.Id == cast.TargetCreatureId);
+                heroes[index].ActiveCast = new CombatPowerCast(cast.Power, target, cast.RemainingSeconds);
+            }
+        }
+
+        return CombatInstance.Restore(heroes, monsters, config, randomSource, progressionRandomSource);
     }
 
-    private static Combatant RestoreHeroCombatant(HeroCombatantSaveData save, GameParty party)
+    private static Combatant RestoreHeroCombatant(
+        HeroCombatantSaveData save,
+        GameParty party,
+        IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
     {
-        var cooldowns = RestoreCooldowns(save.Cooldowns);
+        var cooldowns = RestoreCooldowns(save.Cooldowns, weaponsByName);
         return Combatant.Restore(party.Members[save.MemberIndex], cooldowns.MainHand, cooldowns.Offhand);
     }
 
-    private static Combatant RestoreMonsterCombatant(MonsterCombatantSaveData save)
+    private static Combatant RestoreMonsterCombatant(
+        MonsterCombatantSaveData save,
+        IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
     {
-        var cooldowns = RestoreCooldowns(save.Cooldowns);
-        return Combatant.Restore(RestoreCreature(save.Creature), cooldowns.MainHand, cooldowns.Offhand);
+        var cooldowns = RestoreCooldowns(save.Cooldowns, weaponsByName);
+        return Combatant.Restore(RestoreCreature(save.Creature, weaponsByName), cooldowns.MainHand, cooldowns.Offhand);
     }
 
-    private static (WeaponCooldown MainHand, WeaponCooldown? Offhand) RestoreCooldowns(IReadOnlyList<WeaponCooldownSaveData> save)
+    private static (WeaponCooldown MainHand, WeaponCooldown? Offhand) RestoreCooldowns(
+        IReadOnlyList<WeaponCooldownSaveData> save,
+        IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
     {
         WeaponCooldown? mainHand = null;
         WeaponCooldown? offhand = null;
         foreach (var cooldown in save)
         {
-            var restored = WeaponCooldown.Restore(cooldown.Weapon, cooldown.CurrentCooldown, cooldown.TotalCooldown);
+            var weapon = RestoreWeapon(cooldown.Weapon, weaponsByName)!;
+            var scale = cooldown.Weapon.AttackSpeed > 0 ? weapon.AttackSpeed / cooldown.Weapon.AttackSpeed : 1;
+            var restored = WeaponCooldown.Restore(weapon, cooldown.CurrentCooldown * scale, cooldown.TotalCooldown * scale);
             if (cooldown.Slot == "MainHand")
             {
                 mainHand = restored;
@@ -223,6 +291,14 @@ public static class SaveRestorer
         }
 
         return (mainHand ?? throw new InvalidOperationException("Saved combatant missing MainHand cooldown."), offhand);
+    }
+
+    private static WeaponInstance? RestoreWeapon(WeaponInstance? saved, IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
+    {
+        return saved is not null && weaponsByName.TryGetValue(saved.Name, out var current)
+            && saved.AttackSpeed != current.AttackSpeed
+            ? saved with { AttackSpeed = current.AttackSpeed }
+            : saved;
     }
 
     private static RepeatPolicy RestoreRepeat(RepeatPolicySaveData save)

@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 
@@ -12,8 +13,9 @@ public sealed class Creature
         StatBlock<PropertyType> properties,
         Equipment equipment,
         LifeConfig lifeConfig,
-        SpriteReference sprite = default)
-        : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null)
+        SpriteReference sprite = default,
+        int level = 1)
+        : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, id: null, level: level)
     {
     }
 
@@ -26,16 +28,22 @@ public sealed class Creature
         LifeConfig lifeConfig,
         SpriteReference sprite,
         float? life,
-        float? maxLife)
+        float? maxLife,
+        string? id,
+        int level)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
 
+        Id = id ?? Guid.NewGuid().ToString("N");
         Name = name;
+        Level = level;
         Attributes = attributes;
         Skills = skills;
         Properties = properties;
         Equipment = equipment;
         Sprite = sprite;
+        VitalityLifeMultiplier = lifeConfig.VitalityLifeMultiplier;
         var calculatedMaxLife = lifeConfig.BaseLife + Attributes[AttributeType.Vitality].GetValue() * lifeConfig.VitalityLifeMultiplier;
         MaxLife = maxLife ?? calculatedMaxLife;
         Life = life ?? MaxLife;
@@ -49,25 +57,48 @@ public sealed class Creature
         Equipment equipment,
         SpriteReference sprite,
         float life,
-        float maxLife)
+        float maxLife,
+        float vitalityLifeMultiplier = 0,
+        string? id = null,
+        int level = 1)
     {
         if (!float.IsFinite(maxLife) || !float.IsFinite(life) || maxLife < 0 || life < 0 || life > maxLife)
         {
             throw new ArgumentOutOfRangeException(nameof(life), "Saved life must be between zero and max life.");
         }
 
-        return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, 0), sprite, life, maxLife);
+        return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier), sprite, life, maxLife, id, level);
     }
 
+    public string Id { get; }
     public string Name { get; }
+    public int Level { get; }
     public float Life { get; private set; }
-    public float MaxLife { get; }
+    public float MaxLife { get; private set; }
+    public float VitalityLifeMultiplier { get; }
     public StatBlock<AttributeType> Attributes { get; }
     public StatBlock<SkillType> Skills { get; }
     public StatBlock<PropertyType> Properties { get; }
     public Equipment Equipment { get; }
     public SpriteReference Sprite { get; }
     public bool IsAlive => Life > 0;
+    public IReadOnlyList<CombatStrategyRule> CombatStrategy { get; private set; } = [];
+
+    public void SetCombatStrategy(IEnumerable<CombatStrategyRule> rules)
+    {
+        var strategy = rules.ToArray();
+        if (strategy.Any(rule => rule is null || !rule.IsValid()))
+        {
+            throw new ArgumentException("Combat strategy contains an invalid rule.", nameof(rules));
+        }
+
+        CombatStrategy = Array.AsReadOnly(strategy);
+    }
+
+    internal void IncreaseMaxLifeForVitalityPoint()
+    {
+        MaxLife += VitalityLifeMultiplier / Attributes[AttributeType.Vitality].ValueDivisor;
+    }
 
     public void TakeDamage(float amount)
     {

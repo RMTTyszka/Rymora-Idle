@@ -6,7 +6,6 @@ using Godot;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
-using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
 
@@ -22,7 +21,8 @@ internal sealed class GameContent
         RuntimeRegionCatalog regions,
         RuntimeZoneCatalog zones,
         CreatureCatalog creatures,
-        TerrainTileCatalog terrainTiles)
+        TerrainTileCatalog terrainTiles,
+        IReadOnlyList<PlaceDefinition> places)
     {
         Config = config;
         Weapons = weapons;
@@ -32,6 +32,7 @@ internal sealed class GameContent
         Zones = zones;
         Creatures = creatures;
         TerrainTiles = terrainTiles;
+        Places = places;
     }
 
     public GameConfig Config { get; }
@@ -42,6 +43,7 @@ internal sealed class GameContent
     public RuntimeZoneCatalog Zones { get; }
     public CreatureCatalog Creatures { get; }
     public TerrainTileCatalog TerrainTiles { get; }
+    public IReadOnlyList<PlaceDefinition> Places { get; }
 }
 
 internal sealed class RuntimeWeaponCatalog : IWeaponCatalog
@@ -101,7 +103,9 @@ internal sealed class RuntimeEncounterCatalog : IEncounterCatalog
         foreach (var region in regions)
         {
             var regionEncounters = new List<EncounterTemplate>();
-            foreach (var encounterId in region.EncounterIdsByTerrain.Values.SelectMany(encounterIds => encounterIds).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var encounterId in region.EncounterIdsByTerrain.Values
+                .SelectMany(table => table.Travel.Concat(table.Exploration))
+                .Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 regionEncounters.Add(GetEncounter(encounterId));
             }
@@ -155,7 +159,9 @@ internal sealed class RuntimeRegionCatalog
 
         var encountersByTerrain = definition.EncounterIdsByTerrain.ToDictionary(
             pair => pair.Key,
-            pair => (IReadOnlyList<EncounterTemplate>)pair.Value.Select(_encounters.GetEncounter).ToArray());
+            pair => new EncounterTable(
+                pair.Value.Travel.Select(_encounters.GetEncounter).ToArray(),
+                pair.Value.Exploration.Select(_encounters.GetEncounter).ToArray()));
 
         return new RegionData(
             definition.Id,
@@ -179,22 +185,34 @@ internal sealed record RegionDefinition(
     string Name,
     bool IsSafeSpot,
     float EncounterProbabilityModifier,
-    IReadOnlyDictionary<TerrainType, IReadOnlyList<string>> EncounterIdsByTerrain,
+    IReadOnlyDictionary<TerrainType, ContentEncounterTable> EncounterIdsByTerrain,
     Color Color);
 
 internal sealed class RuntimeZoneCatalog
 {
     private readonly Dictionary<Vector2I, ZoneDefinition> _zonesByAtlasCoords;
     private readonly Dictionary<string, ZoneDefinition> _zonesById;
+    private readonly Dictionary<TilePosition, ZoneData> _paintedZones = new();
 
     public RuntimeZoneCatalog(IEnumerable<ZoneDefinition> zones)
     {
         var zoneArray = zones.ToArray();
         _zonesByAtlasCoords = zoneArray.ToDictionary(zone => zone.AtlasCoords);
         _zonesById = zoneArray.ToDictionary(zone => zone.Id, StringComparer.OrdinalIgnoreCase);
+        foreach (var zone in zoneArray)
+        {
+            foreach (var position in zone.Cells)
+            {
+                if (!_paintedZones.TryAdd(position, ToZoneData(zone)))
+                {
+                    throw new InvalidOperationException($"Multiple zones assign cell {position}.");
+                }
+            }
+        }
     }
 
     public IReadOnlyList<ZoneDefinition> All => _zonesByAtlasCoords.Values.ToArray();
+    public IReadOnlyDictionary<TilePosition, ZoneData> PaintedZones => _paintedZones;
 
     public ZoneData GetZone(Vector2I atlasCoords)
     {
@@ -202,12 +220,11 @@ internal sealed class RuntimeZoneCatalog
             ? zone
             : throw new KeyNotFoundException($"Zone not found at atlas coords {atlasCoords}.");
 
-        return new ZoneData(
-            definition.Id,
-            definition.Name,
-            definition.Level,
-            definition.EncounterProbabilityModifier);
+        return ToZoneData(definition);
     }
+
+    private static ZoneData ToZoneData(ZoneDefinition definition) => new(
+        definition.Id, definition.Name, definition.Level, definition.EncounterProbabilityModifier);
 
     public ZoneDefinition GetDefinition(string id)
     {
@@ -223,79 +240,8 @@ internal sealed record ZoneDefinition(
     string Name,
     int Level,
     float EncounterProbabilityModifier,
-    Color Color);
-
-internal sealed class CreatureCatalog
-{
-    private readonly GameConfig _config;
-    private readonly IWeaponCatalog _weaponCatalog;
-    private readonly Dictionary<string, CreatureDefinition> _creatures;
-
-    public CreatureCatalog(
-        GameConfig config,
-        IWeaponCatalog weaponCatalog,
-        IEnumerable<CreatureDefinition> creatures)
-    {
-        _config = config;
-        _weaponCatalog = weaponCatalog;
-        _creatures = creatures.ToDictionary(creature => creature.Name, StringComparer.OrdinalIgnoreCase);
-    }
-
-    public Creature CreateCreature(string name)
-    {
-        var definition = _creatures.TryGetValue(name, out var creature)
-            ? creature
-            : throw new KeyNotFoundException($"Creature not found: {name}.");
-
-        return CreateCreature(definition, definition.Sprite);
-    }
-
-    public Creature CreateCreature(CreatureTemplate template)
-    {
-        var definition = _creatures.TryGetValue(template.CreatureName, out var creature)
-            ? creature
-            : throw new KeyNotFoundException($"Creature not found: {template.CreatureName}.");
-
-        var sprite = string.IsNullOrWhiteSpace(template.Sprite.Id)
-            ? definition.Sprite
-            : template.Sprite;
-
-        return CreateCreature(definition, sprite);
-    }
-
-    private Creature CreateCreature(CreatureDefinition definition, SpriteReference sprite)
-    {
-        var attributes = StatBlock<AttributeType>.Create(
-            _config.Progression.InitialAttributePoints,
-            _config.Progression.AttributeValueDivisor);
-        var skills = StatBlock<SkillType>.Create(
-            _config.Progression.InitialSkillPoints,
-            _config.Progression.SkillValueDivisor);
-        var properties = StatBlock<PropertyType>.Create(0, 1);
-        var equipment = new Equipment
-        {
-            MainHand = string.IsNullOrWhiteSpace(definition.MainHandWeapon)
-                ? null
-                : _weaponCatalog.GetWeapon(definition.MainHandWeapon)
-        };
-
-        return new Creature(
-            definition.Name,
-            attributes,
-            skills,
-            properties,
-            equipment,
-            new LifeConfig(definition.BaseLife, definition.VitalityLifeMultiplier),
-            sprite);
-    }
-}
-
-internal sealed record CreatureDefinition(
-    string Name,
-    float BaseLife,
-    float VitalityLifeMultiplier,
-    string? MainHandWeapon,
-    SpriteReference Sprite);
+    Color Color,
+    IReadOnlyList<TilePosition> Cells);
 
 internal sealed class TerrainTileCatalog
 {

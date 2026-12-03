@@ -1,4 +1,8 @@
+using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Data;
 
@@ -9,7 +13,9 @@ public sealed record SaveData(
     string? SelectedPartyId,
     string CurrentScreen,
     IReadOnlyList<PartySaveData> Parties,
-    IReadOnlyList<CombatSaveData> ActiveCombats)
+    IReadOnlyList<CombatSaveData> ActiveCombats,
+    IReadOnlyList<ActivityHistoryEntry>? ActivityHistory = null,
+    bool AdvancedHistoryEnabled = false)
 {
     public const string CurrentVersion = "2";
 }
@@ -24,7 +30,11 @@ public sealed record PartySaveData(
     IReadOnlyList<ItemSaveData> InventoryItems,
     ActionQueueSaveData ActionQueue,
     AutomationSaveData Automation,
-    float TravelSecondsSinceEncounterReset = 0);
+    float TravelSecondsSinceEncounterReset = 0,
+    long Coins = 0,
+    string? Name = null,
+    string? OriginalHeroId = null,
+    float GatheringSecondsSinceEncounterReset = 0);
 
 public sealed record CreatureSaveData(
     string Name,
@@ -34,14 +44,19 @@ public sealed record CreatureSaveData(
     IReadOnlyDictionary<string, StatSaveData> Attributes,
     IReadOnlyDictionary<string, StatSaveData> Skills,
     IReadOnlyDictionary<string, StatSaveData> Properties,
-    EquipmentSaveData Equipment);
+    EquipmentSaveData Equipment,
+    float? VitalityLifeMultiplier = null,
+    string? Id = null,
+    IReadOnlyList<CombatStrategyRule>? CombatStrategy = null,
+    int Level = 1);
 
 public sealed record StatSaveData(float Points, float ValueDivisor);
 
 public sealed record EquipmentSaveData(
-    WeaponTemplate? MainHand,
-    WeaponTemplate? Offhand,
-    ArmorTemplate? Chest)
+    WeaponInstance? MainHand,
+    WeaponInstance? Offhand,
+    ArmorInstance? Chest,
+    IReadOnlyList<SlottedEquipmentInstance>? AdditionalItems = null)
 {
     public static EquipmentSaveData Empty { get; } = new(null, null, null);
 }
@@ -72,7 +87,16 @@ public sealed record PartyActionRequestSaveData(
     string? TargetPartyId,
     TilePositionSaveData? Destination,
     IReadOnlyList<TilePositionSaveData> Path,
-    string? AutomationActionId);
+    string? AutomationActionId,
+    bool IsDirectGathering = false,
+    IReadOnlyList<float>? TravelStepTimes = null,
+    string? RecordingId = null,
+    TilePositionSaveData? TravelOrigin = null,
+    string? TravelPurpose = null,
+    OutboundTravelProgress? OutboundProgress = null)
+{
+    internal const string AutomaticSpiritTravel = "SpiritToCity";
+}
 
 public sealed record AutomationSaveData(
     MacroRecordingSaveData? Recording,
@@ -104,7 +128,8 @@ public sealed record MacroActionSaveData(
     string? ItemName,
     int? ItemLevel,
     float? ItemWeight,
-    RepeatPolicySaveData? Repeat);
+    RepeatPolicySaveData? Repeat,
+    bool UseTerrainTiming = false);
 
 public sealed record RepeatPolicySaveData(string Mode, int? RepeatCount, float? Seconds);
 
@@ -159,7 +184,13 @@ public sealed record CombatSaveData(
 
 public sealed record HeroCombatantSaveData(
     int MemberIndex,
-    IReadOnlyList<WeaponCooldownSaveData> Cooldowns);
+    IReadOnlyList<WeaponCooldownSaveData> Cooldowns,
+    CombatPowerCastSaveData? ActiveCast = null);
+
+public sealed record CombatPowerCastSaveData(
+    CombatPower Power,
+    string TargetCreatureId,
+    float RemainingSeconds);
 
 public sealed record MonsterCombatantSaveData(
     CreatureSaveData Creature,
@@ -167,6 +198,6 @@ public sealed record MonsterCombatantSaveData(
 
 public sealed record WeaponCooldownSaveData(
     string Slot,
-    WeaponTemplate Weapon,
+    WeaponInstance Weapon,
     float CurrentCooldown,
     float TotalCooldown);
