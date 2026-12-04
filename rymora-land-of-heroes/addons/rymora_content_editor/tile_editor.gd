@@ -8,19 +8,21 @@ signal terrain_changed
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const TerrainConfigEditor = preload("res://addons/rymora_content_editor/terrain_config_editor.gd")
+const ZoneEditor = preload("res://addons/rymora_content_editor/zone_editor.gd")
 const TILES := "res://assets/data/world/additional_tiles.json"
 const TERRAIN := "res://assets/data/world/terrain_tiles.json"
 const TERRAIN_OVERRIDES := "res://assets/data/world/terrain_overrides.json"
-const ATLAS := preload("res://assets/art/world/terrain_hex_atlas.png")
-const EXTRA_ATLAS := preload("res://assets/art/world/extra_terrain_hex_atlas.svg")
+const BLOCKED := "res://assets/data/world/blocked_tiles.json"
 
 var _map: MapPicker
 var _zones_editor: Control
 var _terrain := ItemList.new()
 var _add_mode := CheckButton.new()
+var _operation := OptionButton.new()
 var _status := Label.new()
 var _tiles := {}
 var _terrain_snapshot := {}
+var _blocked_snapshot := {}
 var _terrain_entries: Array = []
 var _config: TerrainConfigEditor
 
@@ -42,6 +44,10 @@ func _ready() -> void:
 	_terrain.custom_minimum_size.y = 210
 	_terrain.item_selected.connect(_on_terrain_selected)
 	add_child(_terrain)
+	_operation.add_item("Pintar terreno")
+	_operation.add_item("Bloquear hexágonos")
+	_operation.add_item("Liberar hexágonos")
+	add_child(_operation)
 	_add_mode.text = "Adicionar hexágonos"
 	_add_mode.toggled.connect(func(enabled: bool) -> void:
 		adding_changed.emit(enabled)
@@ -60,7 +66,8 @@ func reload_data() -> void:
 	var terrain := Files.read_array(TERRAIN)
 	_tiles = Files.read_array(TILES)
 	_terrain_snapshot = Files.read_array(TERRAIN_OVERRIDES)
-	for catalog in [terrain, _tiles, _terrain_snapshot]:
+	_blocked_snapshot = Files.read_array(BLOCKED)
+	for catalog in [terrain, _tiles, _terrain_snapshot, _blocked_snapshot]:
 		if not catalog.ok:
 			_status.text = catalog.error
 			_add_mode.disabled = true
@@ -95,6 +102,9 @@ func stop_adding() -> void:
 
 func paint_cell(cell: Vector2i) -> void:
 	var info: Dictionary = _map.cell_info(cell)
+	if _operation.selected != 0:
+		_paint_blocked(cell, info, _operation.selected == 1)
+		return
 	var terrain := _selected_terrain()
 	if info.is_empty() or terrain.is_empty(): return
 	if str(info.terrain.get("type", "")) == str(terrain.type): return
@@ -103,7 +113,7 @@ func paint_cell(cell: Vector2i) -> void:
 		if not terrain.get("isWalkable", false):
 			_status.text = "O lugar precisa permanecer em terreno caminhável."
 			return
-		if (not terrain.get("allowsMining", false) and MapPicker.has_custom_entries(place, ["miningMaterials"])) or (not terrain.get("allowsWoodcutting", false) and MapPicker.has_custom_entries(place, ["woodcuttingMaterials"])):
+		if not terrain.get("allowsWoodcutting", false) and MapPicker.has_custom_entries(place, ["woodcuttingMaterials"]):
 			_status.text = "O lugar tem materiais incompatíveis com este terreno."
 			return
 		if terrain.get("isCity", false) and MapPicker.has_custom_entries(place, ["travelEncounterIds", "explorationEncounterIds", "encounterIds"]):
@@ -123,13 +133,32 @@ func paint_cell(cell: Vector2i) -> void:
 	terrain_changed.emit()
 
 
+func _paint_blocked(cell: Vector2i, info: Dictionary, blocked: bool) -> void:
+	if info.is_empty() or info.get("blocked", false) == blocked:
+		return
+	if blocked and not info.place.is_empty():
+		_status.text = "Não é possível bloquear um hexágono com lugar."
+		return
+	var updated: Array = _blocked_snapshot.data.duplicate(true)
+	for index in range(updated.size() - 1, -1, -1):
+		if int(updated[index].x) == cell.x and int(updated[index].y) == cell.y:
+			updated.remove_at(index)
+	if blocked:
+		updated.append({"x": cell.x, "y": cell.y})
+	var error := Files.save_array(BLOCKED, updated, _blocked_snapshot.source)
+	if not error.is_empty():
+		_status.text = error
+		return
+	_blocked_snapshot = Files.read_array(BLOCKED)
+	_map.set_cell_blocked(cell, blocked)
+	terrain_changed.emit()
+
+
 func _fill_terrain() -> void:
 	var selected := str(_selected_terrain().get("type", ""))
 	_terrain.clear()
 	for entry in _terrain_entries:
-		var texture := AtlasTexture.new()
-		texture.atlas = EXTRA_ATLAS if int(entry.get("sourceId", 0)) == 1 else ATLAS
-		texture.region = Rect2(int(entry.atlasX) * 96, int(entry.atlasY) * 96, 96, 96)
+		var texture := ZoneEditor._tile_icon(Color.from_string(str(entry.get("color", "")), Color.DIM_GRAY))
 		_terrain.add_item(MapPicker.terrain_label(str(entry.type)), texture)
 		_terrain.set_item_metadata(_terrain.item_count - 1, entry)
 		_terrain.set_item_tooltip(_terrain.item_count - 1, MapPicker.terrain_label(str(entry.type)))
@@ -163,6 +192,7 @@ func _on_terrain_saved(entry: Dictionary) -> void:
 		if str(_terrain_entries[index].type) == str(entry.type):
 			_terrain_entries[index] = entry
 			_terrain.set_item_metadata(index, entry)
+			_terrain.set_item_icon(index, ZoneEditor._tile_icon(Color.from_string(str(entry.get("color", "")), Color.DIM_GRAY)))
 	for cell in _map.used_cells():
 		if str(_map.cell_info(cell).terrain.get("type", "")) == str(entry.type):
 			_map.set_cell_terrain(cell, entry)

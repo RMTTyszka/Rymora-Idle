@@ -19,7 +19,7 @@ public partial class HeroDashboardPresenter : Control
     private readonly Dictionary<string, Button> _heroButtons = new();
     private readonly Dictionary<TilePosition, (string Name, Label Summary, Button Button)> _destinations = new();
     private readonly HashSet<TilePosition> _reachableDestinations = new();
-    private readonly List<(Button Button, PartyActionType Action, MaterialItem Material)> _gatherButtons = new();
+    private readonly List<(Button Button, PartyActionType Action, MaterialItem? Material)> _gatherButtons = new();
     private Button? _exploreButton;
     private CheckBox _cautious = null!;
     private readonly List<Button> _saleButtons = new();
@@ -298,10 +298,11 @@ public partial class HeroDashboardPresenter : Control
         SyncDestinations(selected, canGiveOrder && (leaderIsAlive || selected.IsDefeated));
         var items = selected.Inventory.Items;
         var terrain = _application.World.GetTerrain(selected.Position);
-        if (!isTraveling && (_activityPosition != selected.Position || (terrain.IsCity && !_displayedSaleItems.SequenceEqual(items))))
+        var isCity = _application.World.IsCity(selected.Position);
+        if (!isTraveling && (_activityPosition != selected.Position || (isCity && !_displayedSaleItems.SequenceEqual(items))))
         {
             _activityPosition = selected.Position;
-            _displayedSaleItems = terrain.IsCity ? items : Array.Empty<Item>();
+            _displayedSaleItems = isCity ? items : Array.Empty<Item>();
             PopulateLocalActivities(selected.Position, terrain);
         }
 
@@ -317,7 +318,7 @@ public partial class HeroDashboardPresenter : Control
         foreach (var (button, actionType, material) in _gatherButtons)
         {
             button.Disabled = !canChoose
-                || (request?.ActionType == actionType && request.ItemName == material.Name);
+                || (request?.ActionType == actionType && (material is null || request.ItemName == material.Name));
         }
 
         if (_exploreButton is not null)
@@ -456,12 +457,21 @@ public partial class HeroDashboardPresenter : Control
         _exploreButton = null;
         _saleButtons.Clear();
 
-        if (terrain.IsCity)
+        if (_application.World.IsCity(position))
         {
             AddSaleActivities();
         }
 
-        if (terrain.AllowsMining)
+        if (_application.World.GetMiningTable(position) is { } mining)
+        {
+            var chances = string.Join("\n", mining.Chances.Select(ore =>
+                $"{MaterialName(ore.Material.Name)} · {ore.Percentage}%{(ore.IsRare ? " · raro" : "")}"));
+            var (button, _) = AddRow(_activityList, "Mineração", chances, "Minerar");
+            button.Pressed += () => StartActivity(id =>
+                _application.StartGatheringActivity(id, PartyActionType.Mine, null, _cautious.ButtonPressed));
+            _gatherButtons.Add((button, PartyActionType.Mine, null));
+        }
+        else if (terrain.AllowsMining && !_application.World.UsesOreTables)
         {
             AddGatherActivities(position, PartyActionType.Mine, "Mineração", "Minerar");
         }
@@ -564,7 +574,7 @@ public partial class HeroDashboardPresenter : Control
 
         return request?.ActionType switch
         {
-            PartyActionType.Mine => $"Minerando {MaterialName(request.ItemName!).ToLowerInvariant()}",
+            PartyActionType.Mine => "Minerando",
             PartyActionType.CutWood => $"Cortando {MaterialName(request.ItemName!).ToLowerInvariant()}",
             PartyActionType.Explore => "Explorando",
             PartyActionType.Travel when request is { TravelPurpose: TravelPurpose.ReturnToOrigin, Destination: { } origin } =>
@@ -621,6 +631,7 @@ public partial class HeroDashboardPresenter : Control
             TerrainType.DenseForest => "Floresta Densa",
             TerrainType.Marsh => "Charco",
             TerrainType.Trail => "Trilha",
+            TerrainType.Caatinga => "Caatinga",
             TerrainType.Volcano => "Vulcão",
             TerrainType.Road => "Estrada",
             TerrainType.Desert => "Deserto",
@@ -642,6 +653,26 @@ public partial class HeroDashboardPresenter : Control
     internal static string MaterialName(string name) => name switch
     {
         "Iron" => "Ferro",
+        "Copper" => "Cobre",
+        "Silver" => "Prata",
+        "Gold" => "Ouro",
+        "Tin" => "Estanho",
+        "Zinc" => "Zinco",
+        "Lead" => "Chumbo",
+        "Nickel" => "Níquel",
+        "Cobalt" => "Cobalto",
+        "Tungsten" => "Tungstênio",
+        "Platinum" => "Platina",
+        "Titanium" => "Titânio",
+        "Palladium" => "Paládio",
+        "Iridium" => "Irídio",
+        "Rhodium" => "Ródio",
+        "Orichalcum" => "Oricalco",
+        "Adamantite" => "Adamantita",
+        "Rare Ore I" => "Minério raro I",
+        "Rare Ore II" => "Minério raro II",
+        "Rare Ore III" => "Minério raro III",
+        "Rare Ore IV" => "Minério raro IV",
         "Oak" => "Carvalho",
         _ => name
     };

@@ -12,7 +12,8 @@ public sealed record PlaceDefinition(
     IReadOnlyList<MaterialItem>? WoodcuttingMaterials = null,
     IReadOnlyList<EncounterTemplate>? TravelEncounters = null,
     IReadOnlyList<EncounterTemplate>? ExplorationEncounters = null,
-    int? Level = null)
+    int? Level = null,
+    bool IsCity = false)
 {
     public IReadOnlyList<MaterialItem>? GetGatheringMaterials(PartyActionType action) => action switch
     {

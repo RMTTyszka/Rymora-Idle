@@ -1,0 +1,22 @@
+[
+  { "level": 1, "ores": [{ "material": "Iron", "percentage": 99 }, { "material": "Rare Ore I", "percentage": 1, "rare": true }] },
+  { "level": 2, "ores": [{ "material": "Iron", "percentage": 90 }, { "material": "Bronze", "percentage": 9 }, { "material": "Rare Ore I", "percentage": 1, "rare": true }] },
+  { "level": 3, "ores": [{ "material": "Iron", "percentage": 30 }, { "material": "Bronze", "percentage": 60 }, { "material": "Copper", "percentage": 9 }, { "material": "Rare Ore I", "percentage": 1, "rare": true }] },
+  { "level": 4, "ores": [{ "material": "Bronze", "percentage": 30 }, { "material": "Copper", "percentage": 60 }, { "material": "Silver", "percentage": 9 }, { "material": "Rare Ore I", "percentage": 1, "rare": true }] },
+  { "level": 5, "ores": [{ "material": "Copper", "percentage": 30 }, { "material": "Silver", "percentage": 60 }, { "material": "Gold", "percentage": 9 }, { "material": "Rare Ore I", "percentage": 1, "rare": true }] },
+  { "level": 6, "ores": [{ "material": "Silver", "percentage": 30 }, { "material": "Gold", "percentage": 60 }, { "material": "Mythril", "percentage": 9 }, { "material": "Rare Ore II", "percentage": 1, "rare": true }] },
+  { "level": 7, "ores": [{ "material": "Gold", "percentage": 30 }, { "material": "Mythril", "percentage": 60 }, { "material": "Tin", "percentage": 9 }, { "material": "Rare Ore II", "percentage": 1, "rare": true }] },
+  { "level": 8, "ores": [{ "material": "Mythril", "percentage": 30 }, { "material": "Tin", "percentage": 60 }, { "material": "Zinc", "percentage": 9 }, { "material": "Rare Ore II", "percentage": 1, "rare": true }] },
+  { "level": 9, "ores": [{ "material": "Tin", "percentage": 30 }, { "material": "Zinc", "percentage": 60 }, { "material": "Lead", "percentage": 9 }, { "material": "Rare Ore II", "percentage": 1, "rare": true }] },
+  { "level": 10, "ores": [{ "material": "Zinc", "percentage": 30 }, { "material": "Lead", "percentage": 60 }, { "material": "Nickel", "percentage": 9 }, { "material": "Rare Ore II", "percentage": 1, "rare": true }] },
+  { "level": 11, "ores": [{ "material": "Lead", "percentage": 30 }, { "material": "Nickel", "percentage": 60 }, { "material": "Cobalt", "percentage": 9 }, { "material": "Rare Ore III", "percentage": 1, "rare": true }] },
+  { "level": 12, "ores": [{ "material": "Nickel", "percentage": 30 }, { "material": "Cobalt", "percentage": 60 }, { "material": "Tungsten", "percentage": 9 }, { "material": "Rare Ore III", "percentage": 1, "rare": true }] },
+  { "level": 13, "ores": [{ "material": "Cobalt", "percentage": 30 }, { "material": "Tungsten", "percentage": 60 }, { "material": "Platinum", "percentage": 9 }, { "material": "Rare Ore III", "percentage": 1, "rare": true }] },
+  { "level": 14, "ores": [{ "material": "Tungsten", "percentage": 30 }, { "material": "Platinum", "percentage": 60 }, { "material": "Titanium", "percentage": 9 }, { "material": "Rare Ore III", "percentage": 1, "rare": true }] },
+  { "level": 15, "ores": [{ "material": "Platinum", "percentage": 30 }, { "material": "Titanium", "percentage": 60 }, { "material": "Palladium", "percentage": 9 }, { "material": "Rare Ore III", "percentage": 1, "rare": true }] },
+  { "level": 16, "ores": [{ "material": "Titanium", "percentage": 30 }, { "material": "Palladium", "percentage": 60 }, { "material": "Iridium", "percentage": 9 }, { "material": "Rare Ore IV", "percentage": 1, "rare": true }] },
+  { "level": 17, "ores": [{ "material": "Palladium", "percentage": 30 }, { "material": "Iridium", "percentage": 60 }, { "material": "Rhodium", "percentage": 9 }, { "material": "Rare Ore IV", "percentage": 1, "rare": true }] },
+  { "level": 18, "ores": [{ "material": "Iridium", "percentage": 30 }, { "material": "Rhodium", "percentage": 60 }, { "material": "Orichalcum", "percentage": 9 }, { "material": "Rare Ore IV", "percentage": 1, "rare": true }] },
+  { "level": 19, "ores": [{ "material": "Rhodium", "percentage": 30 }, { "material": "Orichalcum", "percentage": 60 }, { "material": "Adamantite", "percentage": 9 }, { "material": "Rare Ore IV", "percentage": 1, "rare": true }] },
+  { "level": 20, "ores": [{ "material": "Orichalcum", "percentage": 30 }, { "material": "Adamantite", "percentage": 60 }, { "material": "Aetherium", "percentage": 9 }, { "material": "Rare Ore IV", "percentage": 1, "rare": true }] }
+]

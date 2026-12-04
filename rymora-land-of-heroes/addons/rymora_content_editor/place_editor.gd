@@ -10,14 +10,12 @@ const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const PLACES := "res://assets/data/world/places.json"
 const MATERIALS := "res://assets/data/content/materials.json"
 const ENCOUNTERS := "res://assets/data/content/encounters.json"
-const MINING := "miningMaterials"
 const WOODCUTTING := "woodcuttingMaterials"
 const LEGACY_ENCOUNTER_IDS := "encounterIds"
 const EXPLORATION_ENCOUNTER_IDS := "explorationEncounterIds"
 const TRAVEL_ENCOUNTER_IDS := "travelEncounterIds"
 const ENCOUNTER_FIELDS := {EXPLORATION_ENCOUNTER_IDS: "exploration", TRAVEL_ENCOUNTER_IDS: "travel"}
 const FIELDS := {
-	MINING: "Mineração",
 	WOODCUTTING: "Corte de madeira",
 	EXPLORATION_ENCOUNTER_IDS: "Encontros de exploração",
 	TRAVEL_ENCOUNTER_IDS: "Encontros de viagem",
@@ -42,6 +40,7 @@ var _save_button: Button
 var _discard: ConfirmationDialog
 var _id_input: LineEdit
 var _name_input: LineEdit
+var _is_city := CheckBox.new()
 var _level_input: LineEdit
 var _x_input: LineEdit
 var _y_input: LineEdit
@@ -78,6 +77,12 @@ func _ready() -> void:
 	scroll.add_child(form)
 	_id_input = _add_input(form, "ID estável")
 	_name_input = _add_input(form, "Nome do lugar")
+	_is_city.text = "Cidade"
+	_is_city.toggled.connect(func(_value: bool) -> void:
+		_mark_dirty()
+		_refresh_cell(false)
+	)
+	form.add_child(_is_city)
 	_level_input = _add_input(form, "Nível do lugar (vazio usa a periculosidade)")
 	_choose_position.text = "Escolher posição no mapa"
 	form.add_child(_choose_position)
@@ -256,6 +261,7 @@ func _open_place(id: String) -> void:
 	_id_input.text = _editing_id
 	_id_input.editable = _editing_id.is_empty()
 	_name_input.text = str(place.get("name", ""))
+	_is_city.set_pressed_no_signal(bool(place.get("isCity", false)))
 	_level_input.text = _coordinate_text(place.get("level"))
 	_x_input.text = _coordinate_text(place.get("x"))
 	_y_input.text = _coordinate_text(place.get("y"))
@@ -347,19 +353,17 @@ func _refresh_cell(focus_map := true) -> void:
 
 
 func _is_walkable(info: Dictionary) -> bool:
-	return not info.is_empty() and info.terrain.get("isWalkable", false) == true
+	return not info.is_empty() and not info.get("blocked", false) and info.terrain.get("isWalkable", false) == true
 
 
 func _allows_override(info: Dictionary, field: String) -> bool:
 	if not _is_walkable(info):
 		return false
 	match field:
-		MINING:
-			return info.terrain.get("allowsMining", false) == true
 		WOODCUTTING:
 			return info.terrain.get("allowsWoodcutting", false) == true
 		EXPLORATION_ENCOUNTER_IDS, TRAVEL_ENCOUNTER_IDS:
-			return not info.terrain.get("isCity", false) and not info.region.get("isSafeSpot", false)
+			return not _is_city.button_pressed and not info.terrain.get("isCity", false) and not info.region.get("isSafeSpot", false)
 	return false
 
 
@@ -410,24 +414,11 @@ func _option_label(field: String, entry: Dictionary) -> String:
 
 
 func _inherited_description(field: String, info: Dictionary) -> String:
+	if field == EXPLORATION_ENCOUNTER_IDS:
+		return "Nenhum encontro de exploração cadastrado."
 	if not ENCOUNTER_FIELDS.has(field):
-		var key := "miningMaterial" if field == MINING else "woodcuttingMaterial"
-		return "Herda do terreno · %s" % info.terrain.get(key, "Nenhum material")
-	var region: Dictionary = info.region
-	var by_terrain: Variant = region.get(_field_key(region, "encountersByTerrain"))
-	var terrain := str(info.terrain.get("type", ""))
-	var assignments: Variant = by_terrain.get(_field_key(by_terrain, terrain)) if by_terrain is Dictionary else null
-	var ids: Variant = []
-	if assignments is Array:
-		ids = _legacy_encounters(assignments, field)
-	elif assignments is Dictionary:
-		ids = assignments.get(_field_key(assignments, ENCOUNTER_FIELDS[field]), [])
-	var labels := PackedStringArray()
-	if ids is Array:
-		for id in ids:
-			var encounter: Dictionary = _catalog_encounters.get(str(id).to_lower(), {})
-			labels.append(str(encounter.get("name", id)))
-	return "Herda da região · %s" % (", ".join(labels) if not labels.is_empty() else "Nenhum encontro")
+		return "Herda do terreno · %s" % info.terrain.get("woodcuttingMaterial", "Nenhum material")
+	return "Encontros do terreno e da região."
 
 
 func _legacy_encounters(ids: Array, field: String) -> Array:
@@ -520,6 +511,7 @@ func _save_place() -> void:
 
 	var place: Dictionary = _places[current_index].duplicate(true) if current_index >= 0 else {}
 	place.merge({"id": id, "name": place_name, "x": cell.x, "y": cell.y}, true)
+	place["isCity"] = _is_city.button_pressed
 	if level_text.is_empty():
 		place.erase(_field_key(place, "level"))
 	else:

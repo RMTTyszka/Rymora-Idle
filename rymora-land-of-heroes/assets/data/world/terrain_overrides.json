@@ -288,5 +288,40 @@
     "x": -1,
     "y": -4,
     "terrain": "Mountain"
+  },
+  {
+    "x": -3,
+    "y": -4,
+    "terrain": "DenseForest"
+  },
+  {
+    "x": -3,
+    "y": -2,
+    "terrain": "DenseForest"
+  },
+  {
+    "x": -3,
+    "y": -1,
+    "terrain": "DenseForest"
+  },
+  {
+    "x": -3,
+    "y": 0,
+    "terrain": "DenseForest"
+  },
+  {
+    "x": -3,
+    "y": 4,
+    "terrain": "DenseForest"
+  },
+  {
+    "x": 0,
+    "y": 0,
+    "terrain": "Mountain"
+  },
+  {
+    "x": 5,
+    "y": 0,
+    "terrain": "Plain"
   }
 ]

@@ -134,7 +134,10 @@ internal static class TestObjectMother
                         allowsMining: isMine,
                         allowsWoodcutting: isForest);
 
-                tiles.Add(new WorldTile(position, isForest ? terrain with { MoveSpeed = forestMoveSpeed } : terrain, isSafe ? safe : wild, zone));
+                tiles.Add(new WorldTile(position, isForest ? terrain with { MoveSpeed = forestMoveSpeed } : terrain, isSafe ? safe : wild, zone)
+                {
+                    TerrainTravelEncounters = encounters
+                });
             }
         }
 

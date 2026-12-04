@@ -23,7 +23,8 @@ internal sealed class GameContent
         RuntimeZoneCatalog zones,
         CreatureCatalog creatures,
         TerrainTileCatalog terrainTiles,
-        IReadOnlyList<PlaceDefinition> places, PowerCatalog powers)
+        IReadOnlyList<PlaceDefinition> places, PowerCatalog powers,
+        IReadOnlyDictionary<int, MiningTable> oreTables)
     {
         Config = config;
         Weapons = weapons;
@@ -35,9 +36,11 @@ internal sealed class GameContent
         TerrainTiles = terrainTiles;
         Places = places;
         Powers = powers;
+        OreTables = oreTables;
     }
 
     public PowerCatalog Powers { get; }
+    public IReadOnlyDictionary<int, MiningTable> OreTables { get; }
     public GameConfig Config { get; }
     public RuntimeWeaponCatalog Weapons { get; }
     public RuntimeMaterialCatalog Materials { get; }
@@ -281,7 +284,8 @@ internal sealed record TerrainTileDefinition(
     string? MiningMaterial,
     string? WoodcuttingMaterial,
     Color Color,
-    int SourceId)
+    int SourceId,
+    IReadOnlyList<EncounterTemplate> TravelEncounters)
 {
     public MaterialItem? GetMaterialForAction(PartyActionType actionType, IMaterialCatalog materials)
     {

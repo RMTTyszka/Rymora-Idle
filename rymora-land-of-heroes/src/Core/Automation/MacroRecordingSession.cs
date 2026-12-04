@@ -35,11 +35,11 @@ public sealed class MacroRecordingSession
         _actions.Add(new MoveToMacroAction(NextActionId("move"), target, useTerrainTiming, cautious));
     }
 
-    public void RecordLocalGather(MacroActionKind kind, MaterialItem material, RepeatPolicy repeat, bool cautious = false)
+    public void RecordLocalGather(MacroActionKind kind, MaterialItem? material, RepeatPolicy repeat, bool cautious = false)
     {
         var prefix = kind == MacroActionKind.Mine ? "mine" : "cutwood";
         var action = new GatherMacroAction(
-            $"{Id}-{prefix}-{_nextActionNumber + 1}", kind, material.Name, material.Level, material.Weight, repeat, cautious);
+            $"{Id}-{prefix}-{_nextActionNumber + 1}", kind, material?.Name, material?.Level, material?.Weight, repeat, cautious);
         _nextActionNumber++;
         _actions.Add(action);
     }
@@ -51,11 +51,11 @@ public sealed class MacroRecordingSession
         _actions.Add(action);
     }
 
-    internal void RecordCollectionCycles(TilePosition position, MacroActionKind kind, MaterialItem material, int cycles, bool cautious = false)
+    internal void RecordCollectionCycles(TilePosition position, MacroActionKind kind, MaterialItem? material, int cycles, bool cautious = false)
     {
         EnsureLocation(position);
         if (_actions[^1] is GatherMacroAction last && last.Kind == kind
-            && last.ItemName == material.Name && last.ItemLevel == material.Level && last.Cautious == cautious
+            && last.ItemName == material?.Name && last.ItemLevel == material?.Level && last.Cautious == cautious
             && last.Repeat.RepeatCount is { } previousCycles)
         {
             last.SetRepeat(RepeatPolicy.Count(previousCycles + cycles));
@@ -79,7 +79,7 @@ public sealed class MacroRecordingSession
         }
     }
 
-    public void RecordGather(TilePosition target, MacroActionKind kind, string itemName, int itemLevel, float itemWeight)
+    public void RecordGather(TilePosition target, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight)
     {
         var nextActionNumber = _nextActionNumber;
         var move = new MoveToMacroAction($"{Id}-move-{nextActionNumber + 1}", target);

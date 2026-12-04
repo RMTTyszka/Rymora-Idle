@@ -21,5 +21,6 @@ public enum TerrainType
     Peak,
     DenseForest,
     Marsh,
-    Trail
+    Trail,
+    Caatinga
 }

@@ -5,6 +5,121 @@
     "weight": 3
   },
   {
+    "name": "Bronze",
+    "level": 2,
+    "weight": 4
+  },
+  {
+    "name": "Copper",
+    "level": 3,
+    "weight": 2
+  },
+  {
+    "name": "Silver",
+    "level": 4,
+    "weight": 2
+  },
+  {
+    "name": "Gold",
+    "level": 5,
+    "weight": 2
+  },
+  {
+    "name": "Mythril",
+    "level": 6,
+    "weight": 3
+  },
+  {
+    "name": "Tin",
+    "level": 7,
+    "weight": 3
+  },
+  {
+    "name": "Zinc",
+    "level": 8,
+    "weight": 3
+  },
+  {
+    "name": "Lead",
+    "level": 9,
+    "weight": 3
+  },
+  {
+    "name": "Nickel",
+    "level": 10,
+    "weight": 3
+  },
+  {
+    "name": "Cobalt",
+    "level": 11,
+    "weight": 3
+  },
+  {
+    "name": "Tungsten",
+    "level": 12,
+    "weight": 3
+  },
+  {
+    "name": "Platinum",
+    "level": 13,
+    "weight": 3
+  },
+  {
+    "name": "Titanium",
+    "level": 14,
+    "weight": 3
+  },
+  {
+    "name": "Palladium",
+    "level": 15,
+    "weight": 3
+  },
+  {
+    "name": "Iridium",
+    "level": 16,
+    "weight": 3
+  },
+  {
+    "name": "Rhodium",
+    "level": 17,
+    "weight": 3
+  },
+  {
+    "name": "Orichalcum",
+    "level": 18,
+    "weight": 3
+  },
+  {
+    "name": "Adamantite",
+    "level": 19,
+    "weight": 3
+  },
+  {
+    "name": "Aetherium",
+    "level": 20,
+    "weight": 3
+  },
+  {
+    "name": "Rare Ore I",
+    "level": 5,
+    "weight": 3
+  },
+  {
+    "name": "Rare Ore II",
+    "level": 10,
+    "weight": 3
+  },
+  {
+    "name": "Rare Ore III",
+    "level": 15,
+    "weight": 3
+  },
+  {
+    "name": "Rare Ore IV",
+    "level": 20,
+    "weight": 3
+  },
+  {
     "name": "Oak",
     "level": 1,
     "weight": 4

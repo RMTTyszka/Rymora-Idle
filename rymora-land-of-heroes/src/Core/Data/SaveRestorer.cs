@@ -207,9 +207,9 @@ public static class SaveRestorer
             MacroActionKind.Mine or MacroActionKind.CutWood => new GatherMacroAction(
                 save.Id,
                 kind,
-                save.ItemName!,
-                save.ItemLevel!.Value,
-                save.ItemWeight!.Value,
+                save.ItemName,
+                save.ItemLevel,
+                save.ItemWeight,
                 RestoreRepeat(save.Repeat!), save.Cautious),
             MacroActionKind.Sell => new SellMacroAction(save.Id, save.ItemName!, save.ItemLevel!.Value),
             _ => throw new ArgumentOutOfRangeException(nameof(save), "Unknown Macro action kind.")

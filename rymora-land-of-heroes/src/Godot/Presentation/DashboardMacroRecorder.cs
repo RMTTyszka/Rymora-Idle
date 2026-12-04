@@ -49,7 +49,8 @@ public partial class DashboardMacroRecorder : Label
     internal string FormatAction(MacroAction? action) => action switch
     {
         MoveToMacroAction move => $"Viajar para {_locationName(move.Destination)}",
-        GatherMacroAction gather => $"{(gather.Kind == MacroActionKind.Mine ? "Minerar" : "Cortar")} {HeroDashboardPresenter.MaterialName(gather.ItemName)} · {RepeatPolicyUi.FormatPortuguese(gather.Repeat)}",
+        GatherMacroAction { Kind: MacroActionKind.Mine } gather => $"Minerar · {RepeatPolicyUi.FormatPortuguese(gather.Repeat)}",
+        GatherMacroAction gather => $"Cortar {HeroDashboardPresenter.MaterialName(gather.ItemName!)} · {RepeatPolicyUi.FormatPortuguese(gather.Repeat)}",
         SellMacroAction sell => $"Vender lote de {HeroDashboardPresenter.MaterialName(sell.ItemName)}",
         null => "—",
         _ => action.Kind.ToString()

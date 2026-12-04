@@ -19,10 +19,13 @@ public sealed class WorldState
 
     private readonly Dictionary<TilePosition, WorldTile> _tiles;
     private readonly IRandomSource _randomSource;
+    private readonly IReadOnlyDictionary<int, MiningTable>? _oreTables;
 
     public WorldState(IEnumerable<WorldTile> tiles, IRandomSource? randomSource = null,
-        IReadOnlyDictionary<TilePosition, ZoneData>? zoneOverrides = null)
+        IReadOnlyDictionary<TilePosition, ZoneData>? zoneOverrides = null,
+        IReadOnlyDictionary<int, MiningTable>? oreTables = null)
     {
+        _oreTables = oreTables;
         _tiles = new Dictionary<TilePosition, WorldTile>();
         foreach (var tile in tiles)
         {
@@ -44,11 +47,20 @@ public sealed class WorldState
     public IReadOnlyCollection<WorldTile> Tiles => _tiles.Values;
 
     public TerrainData GetTerrain(TilePosition position) => GetTile(position).Terrain;
-    public bool IsCity(TilePosition position) => _tiles.TryGetValue(position, out var tile) && tile.Terrain.IsCity;
+    public bool IsCity(TilePosition position) => _tiles.TryGetValue(position, out var tile) && (tile.Place?.IsCity == true || tile.Terrain.IsCity);
 
     public RegionData? GetRegion(TilePosition position) => GetTile(position).Region;
 
     public ZoneData? GetZone(TilePosition position) => GetTile(position).Zone;
+    public bool UsesOreTables => _oreTables is not null;
+
+    public MiningTable? GetMiningTable(TilePosition position)
+    {
+        var tile = GetTile(position);
+        return tile.Terrain.AllowsMining && tile.Zone is { } zone
+            ? _oreTables?.GetValueOrDefault(zone.Level)
+            : null;
+    }
 
     public int GetLocationLevel(TilePosition position)
     {
@@ -59,6 +71,11 @@ public sealed class WorldState
 
     public IReadOnlyList<MaterialItem>? GetGatheringMaterials(TilePosition position, PartyActionType action)
     {
+        if (action == PartyActionType.Mine && UsesOreTables)
+        {
+            return GetMiningTable(position)?.Materials ?? [];
+        }
+
         var tile = GetTile(position);
         return tile.Place?.GetGatheringMaterials(action) ?? (action switch
         {
@@ -79,7 +96,7 @@ public sealed class WorldState
 
     public bool IsWalkable(TilePosition position)
     {
-        return _tiles.TryGetValue(position, out var tile) && tile.Terrain.IsWalkable;
+        return _tiles.TryGetValue(position, out var tile) && tile.Terrain.IsWalkable && !tile.IsBlocked;
     }
 
     public IReadOnlyList<TilePosition> FindPath(TilePosition from, TilePosition to)
@@ -153,13 +170,25 @@ public sealed class WorldState
             .FirstOrDefault() ?? throw new InvalidOperationException("World has no safe spot region.");
     }
 
-    public EncounterTemplate SelectRandomEncounter(TilePosition position, Action<RollResult>? recordRoll = null,
+    public EncounterTemplate? SelectRandomEncounter(TilePosition position, Action<RollResult>? recordRoll = null,
         EncounterContext context = EncounterContext.Travel)
     {
+        var tile = GetTile(position);
         var encounters = GetEncounters(position, context);
+        if (context == EncounterContext.Travel && tile.Region is not null && tile.Place?.TravelEncounters is null
+            && tile.Region.EncountersByTerrain.TryGetValue(tile.Terrain.Type, out var regionTable)
+            && !tile.TerrainTravelEncounters.SequenceEqual(regionTable.Travel))
+        {
+            var sourceRoll = _randomSource.NextInclusive(1, 100);
+            var useTerrain = sourceRoll <= 10;
+            recordRoll?.Invoke(new RollResult(RollKind.EncounterSource, sourceRoll, 1, 100,
+                Threshold: 10, Success: useTerrain, Subject: useTerrain ? "Terreno" : "Região"));
+            encounters = useTerrain ? tile.TerrainTravelEncounters : regionTable.Travel;
+        }
+
         if (encounters.Count == 0)
         {
-            throw new InvalidOperationException($"No {context} encounters at {position}.");
+            return null;
         }
 
         var value = _randomSource.NextInclusive(0, encounters.Count - 1);
@@ -178,7 +207,7 @@ public sealed class WorldState
         }
 
         var effectiveProbability = ApplyEncounterModifier(baseProbability, tile.Terrain.EncounterRateModifier, policy)
-            + tile.Region!.EncounterProbabilityModifier
+            + (tile.Region?.EncounterProbabilityModifier ?? 0)
             + tile.Zone!.EncounterProbabilityModifier;
         return Math.Clamp(effectiveProbability, 0, 100);
     }
@@ -231,20 +260,24 @@ public sealed class WorldState
 
     private static IReadOnlyList<EncounterTemplate> GetEncountersForTile(WorldTile tile, EncounterContext context)
     {
-        if (tile.Region is null || tile.Zone is null || tile.Terrain.IsCity || tile.Region.IsSafeSpot)
+        if (tile.Zone is null || tile.Place?.IsCity == true || tile.Terrain.IsCity || tile.Region?.IsSafeSpot == true)
         {
             return Array.Empty<EncounterTemplate>();
         }
 
-        var local = context switch
+        if (context == EncounterContext.Exploration)
         {
-            EncounterContext.Travel => tile.Place?.TravelEncounters,
-            EncounterContext.Exploration => tile.Place?.ExplorationEncounters,
-            _ => throw new ArgumentOutOfRangeException(nameof(context))
-        };
-        return local
-            ?? tile.Region.EncountersByTerrain.GetValueOrDefault(tile.Terrain.Type)?.GetEncounters(context)
-            ?? Array.Empty<EncounterTemplate>();
+            return tile.Place?.ExplorationEncounters ?? Array.Empty<EncounterTemplate>();
+        }
+
+        if (context != EncounterContext.Travel)
+            throw new ArgumentOutOfRangeException(nameof(context));
+        if (tile.Place?.TravelEncounters is { } local)
+            return local;
+        if (tile.Region?.EncountersByTerrain.GetValueOrDefault(tile.Terrain.Type) is not { } region)
+            return tile.TerrainTravelEncounters;
+        return region.Travel.Concat(tile.TerrainTravelEncounters)
+            .DistinctBy(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
     private IEnumerable<TilePosition> GetWalkableNeighbors(TilePosition position)

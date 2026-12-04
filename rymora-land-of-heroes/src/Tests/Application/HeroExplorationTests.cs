@@ -80,8 +80,9 @@ public sealed class HeroExplorationTests
     [Fact]
     public void The_same_single_monster_encounter_can_be_used_in_both_local_contexts()
     {
-        var world = TestObjectMother.CreateWorld(new SequenceRandomSource(1, 0),
+        var source = TestObjectMother.CreateWorld(new SequenceRandomSource(1, 0),
             encounters: [LoneGoblin], explorationEncounters: [LoneGoblin]);
+        var world = WithPlaces(source, [LoneGoblin], new SequenceRandomSource(1, 0));
         var party = new GameParty("explorer", new TilePosition(0, 0));
         party.AddMember(TestObjectMother.CreateCreature("Explorer"));
         var application = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(encounterProbability: 100),
@@ -180,8 +181,10 @@ public sealed class HeroExplorationTests
         party.AddMember(TestObjectMother.CreateCreature("Companion"));
         var city = new GameParty("city", new TilePosition(3, 0));
         city.AddMember(TestObjectMother.CreateCreature("Merchant"));
-        var application = new GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource(rolls),
-                encounters: [LoneGoblin], explorationEncounters: [GoblinPatrol]),
+        var source = TestObjectMother.CreateWorld(new SequenceRandomSource(),
+            encounters: [LoneGoblin], explorationEncounters: [GoblinPatrol]);
+        var world = WithPlaces(source, [GoblinPatrol], new SequenceRandomSource(rolls));
+        var application = new GameApplication(world,
             [party, city], TestObjectMother.CreateGameConfig(encounterProbability: 5, encounterRampPerSecond: 4, encounterRampMaxBonus: 8),
             TestObjectMother.CreateMonster, new SequenceRandomSource(1, 1, 1, 1),
             progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(10_000, 12).ToArray()),
@@ -189,4 +192,9 @@ public sealed class HeroExplorationTests
         application.SetAdvancedHistoryEnabled(true);
         return (application, party);
     }
+
+    private static WorldState WithPlaces(WorldState source, IReadOnlyList<EncounterTemplate> encounters, IRandomSource random) =>
+        new(source.Tiles.Select(tile => tile.Position.Y == 0 && tile.Position.X is 0 or 1
+            ? tile with { Place = new PlaceDefinition($"place-{tile.Position.X}", "Lugar", tile.Position, ExplorationEncounters: encounters) }
+            : tile), random);
 }

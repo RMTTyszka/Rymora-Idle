@@ -95,27 +95,27 @@ public partial class DemoTileMapBuilder : Node
     {
         if ((x == -2 && y == 0) || (x == -1 && y == 1) || (x == 2 && y == -1) || (x == 3 && y == 1))
         {
-            return TerrainType.Wall;
+            return TerrainType.Plain;
         }
 
         if (x == 0 && y == 0)
         {
-            return TerrainType.Mine;
+            return TerrainType.Mountain;
         }
 
         if (x == 5 && y == 0)
         {
-            return TerrainType.City;
+            return TerrainType.Plain;
         }
 
         if (x == 4 && y == -2)
         {
-            return TerrainType.Place;
+            return TerrainType.Plain;
         }
 
         if (x == 4 && y == -1)
         {
-            return TerrainType.Volcano;
+            return TerrainType.Mountain;
         }
 
         if (y == 0 && x > 0)
@@ -130,7 +130,7 @@ public partial class DemoTileMapBuilder : Node
 
         if (x == -3)
         {
-            return TerrainType.Jungle;
+            return TerrainType.DenseForest;
         }
 
         if (x == -2)

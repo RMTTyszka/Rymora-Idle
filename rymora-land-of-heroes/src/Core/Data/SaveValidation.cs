@@ -285,7 +285,9 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {partyId} has invalid outbound progress for the return trip.");
         }
 
-        if ((request.ActionType == "Mine" || request.ActionType == "CutWood")
+        var rollsForOre = request.ActionType == "Mine" && request.ItemName is null && request.ItemLevel is null
+            && request.ItemWeight is null && request.EndType != nameof(PartyActionEndType.ByItemQuantity);
+        if ((request.ActionType == "Mine" || request.ActionType == "CutWood") && !rollsForOre
             && (string.IsNullOrWhiteSpace(request.ItemName) || request.ItemLevel is null || request.ItemWeight is null))
         {
             throw new InvalidOperationException($"Party {partyId} collection action missing item fields.");

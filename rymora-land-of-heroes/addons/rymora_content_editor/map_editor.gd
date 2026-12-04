@@ -69,9 +69,6 @@ func _ready() -> void:
 	_regions.name = "Regiões"
 	_tiles.name = "Hexágonos"
 	_zones.map_changed.connect(_refresh_zones)
-	_zones.painting_changed.connect(func(enabled: bool) -> void:
-		_map.drag_paint_enabled = enabled and _editing_zones()
-	)
 	_places.places_changed.connect(_refresh_details)
 	_tiles.map_changed.connect(func() -> void:
 		_zones.reload_data()
@@ -85,7 +82,6 @@ func _ready() -> void:
 		_places.refresh_map_details()
 		_refresh_details()
 	)
-	_regions.painting_changed.connect(func(enabled: bool) -> void: _map.drag_paint_enabled = enabled and _editors.get_current_tab_control() == _regions)
 	_regions.region_changed.connect(func() -> void:
 		_places.refresh_map_details()
 		_refresh_details()
@@ -103,14 +99,12 @@ func _ready() -> void:
 
 
 func reload_data() -> void:
-	_zones.stop_painting()
-	_regions.stop_painting()
 	_tiles.stop_adding()
 	_zones.reload_data()
 	_places.reload_data()
 	_tiles.reload_data()
 	_regions.reload_data()
-	_map.drag_paint_enabled = _editors.get_current_tab_control() == _tiles
+	_map.drag_paint_enabled = _editing_paint_layer()
 	_refresh_details()
 
 
@@ -118,9 +112,11 @@ func _editing_zones() -> bool:
 	return _editors.get_current_tab_control() == _zones
 
 
+func _editing_paint_layer() -> bool:
+	return _editors.get_current_tab_control() in [_zones, _regions, _tiles]
+
+
 func _on_editor_changed(_index: int) -> void:
-	_zones.stop_painting()
-	_regions.stop_painting()
 	_tiles.stop_adding()
 	_places.stop_choosing_position()
 	var showing_regions := _editors.get_current_tab_control() == _regions
@@ -132,7 +128,7 @@ func _on_editor_changed(_index: int) -> void:
 		_regions.reload_data()
 	if _editors.get_current_tab_control() == _tiles:
 		_tiles.reload_data()
-	_map.drag_paint_enabled = _editors.get_current_tab_control() == _tiles
+	_map.drag_paint_enabled = _editing_paint_layer()
 	if not _editing_zones():
 		_places.refresh_map_details()
 	_refresh_details()

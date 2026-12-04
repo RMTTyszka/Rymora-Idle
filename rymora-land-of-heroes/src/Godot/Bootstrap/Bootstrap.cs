@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Automation;
@@ -81,13 +82,14 @@ public partial class Bootstrap : Node2D
         demoMapBuilder.ZoneLayer = zoneLayer;
         demoMapBuilder.BuildIfEmpty();
 
-        _worldAdapter.Configure(_content.TerrainTiles, _content.Regions, _content.Zones, _content.Places, _content.Materials);
+        _worldAdapter.Configure(_content.TerrainTiles, _content.Regions, _content.Zones, _content.Places, _content.Materials, _content.OreTables);
         _worldAdapter.TerrainLayer = terrainLayer;
         _worldAdapter.RegionLayer = regionLayer;
         _worldAdapter.ZoneLayer = zoneLayer;
         var world = _worldAdapter.CreateWorld();
         _content.Creatures.ValidateEncounterLevels(world);
-        var startPosition = _worldAdapter.FindFirstPosition(TerrainType.Mine);
+        var startPosition = _content.Places.FirstOrDefault(place => place.IsCity)?.Position
+            ?? _worldAdapter.FindFirstPosition(TerrainType.Plain);
         var dashboardHome = _heroDashboard is null ? startPosition : world.FindNearestSafeSpotPosition(startPosition);
         var save = _saveStore.TryLoad();
         _application = save is not null
@@ -249,7 +251,7 @@ public partial class Bootstrap : Node2D
                 _contextMenu.AddItem("Move", (int)ContextAction.Move);
             }
 
-            if (terrain.AllowsMining)
+            if (_application.World.GetMiningTable(_contextMenuTarget) is not null)
             {
                 _contextMenu.AddItem("Mine", (int)ContextAction.Mine);
             }
@@ -300,7 +302,7 @@ public partial class Bootstrap : Node2D
 
     private void RecordContextAction(ContextAction action)
     {
-        if (_application is null || _worldAdapter is null || _content is null)
+        if (_application is null || _worldAdapter is null || _content is null || !_worldAdapter.HasTile(_contextMenuTarget))
         {
             return;
         }
@@ -327,8 +329,9 @@ public partial class Bootstrap : Node2D
             return;
         }
 
-        var material = _worldAdapter.GetMaterialForAction(_contextMenuTarget, partyActionType, _content.Materials);
-        if (material is null)
+        var mining = partyActionType == PartyActionType.Mine;
+        var material = mining ? null : _worldAdapter.GetMaterialForAction(_contextMenuTarget, partyActionType, _content.Materials);
+        if (mining ? _application.World.GetMiningTable(_contextMenuTarget) is null : material is null)
         {
             GD.Print($"Cannot record {macroKind}. Tile has no material.");
             return;
@@ -338,9 +341,9 @@ public partial class Bootstrap : Node2D
             BootstrapCoreFactory.PartyId,
             _contextMenuTarget,
             macroKind,
-            material.Name,
-            material.Level,
-            material.Weight);
+            material?.Name,
+            material?.Level,
+            material?.Weight);
         GD.Print($"Recorded {macroKind} at ({_contextMenuTarget.X}, {_contextMenuTarget.Y}).");
     }
 
@@ -395,8 +398,9 @@ public partial class Bootstrap : Node2D
             return;
         }
 
-        var material = _worldAdapter.GetMaterialForAction(target, actionType, _content.Materials);
-        if (material is null)
+        var mining = actionType == PartyActionType.Mine;
+        var material = mining ? null : _worldAdapter.GetMaterialForAction(target, actionType, _content.Materials);
+        if (mining ? _application.World.GetMiningTable(target) is null : material is null)
         {
             GD.Print($"{actionType} rejected. Tile has no material. Tile=({target.X}, {target.Y}).");
             return;
@@ -423,12 +427,12 @@ public partial class Bootstrap : Node2D
                 PartyActionEndType.ByCount,
                 _application.Config.Collection.GetGatheringActionTime(actionType),
                 LimitCount: 1,
-                ItemName: material.Name,
-                ItemLevel: material.Level,
-                ItemWeight: material.Weight));
+                ItemName: material?.Name,
+                ItemLevel: material?.Level,
+                ItemWeight: material?.Weight));
 
         var status = queued ? "queued" : "rejected";
-        GD.Print($"{actionType} {status}. Target=({target.X}, {target.Y}). Item={material.Name}.");
+        GD.Print($"{actionType} {status}. Target=({target.X}, {target.Y}).");
     }
 
     private void SyncCombatOverlay(bool isInCombat)

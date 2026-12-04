@@ -65,18 +65,21 @@ public sealed class SellMacroAction : MacroAction
 
 public sealed class GatherMacroAction : MacroAction
 {
-    public GatherMacroAction(string id, MacroActionKind kind, string itemName, int itemLevel, float itemWeight, RepeatPolicy repeat, bool cautious = false)
+    public GatherMacroAction(string id, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, RepeatPolicy repeat, bool cautious = false)
         : base(RequireId(id), ValidateKind(kind))
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
-        if (itemLevel <= 0)
+        if (kind != MacroActionKind.Mine || itemName is not null || itemLevel is not null || itemWeight is not null)
         {
-            throw new ArgumentOutOfRangeException(nameof(itemLevel), "Item level must be positive.");
-        }
+            ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
+            if (itemLevel is null or <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(itemLevel), "Item level must be positive.");
+            }
 
-        if (!float.IsFinite(itemWeight) || itemWeight < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(itemWeight), "Item weight cannot be negative.");
+            if (itemWeight is null || !float.IsFinite(itemWeight.Value) || itemWeight < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(itemWeight), "Item weight cannot be negative.");
+            }
         }
 
         ItemName = itemName;
@@ -88,9 +91,9 @@ public sealed class GatherMacroAction : MacroAction
 
     public bool Cautious { get; private set; }
     public void SetCautious(bool cautious) => Cautious = cautious;
-    public string ItemName { get; }
-    public int ItemLevel { get; }
-    public float ItemWeight { get; }
+    public string? ItemName { get; }
+    public int? ItemLevel { get; }
+    public float? ItemWeight { get; }
     public RepeatPolicy Repeat { get; private set; }
 
     public void SetRepeat(RepeatPolicy repeat)

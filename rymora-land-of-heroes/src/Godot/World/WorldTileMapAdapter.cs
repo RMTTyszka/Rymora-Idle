@@ -26,18 +26,20 @@ public partial class WorldTileMapAdapter : Node
     private RuntimeRegionCatalog? _regions;
     private RuntimeZoneCatalog? _zones;
     private IMaterialCatalog? _materials;
+    private IReadOnlyDictionary<int, MiningTable>? _oreTables;
     private IReadOnlyDictionary<TilePosition, PlaceDefinition> _places = new Dictionary<TilePosition, PlaceDefinition>();
     private WorldState? _world;
     private bool _additionalTilesApplied;
     private readonly Dictionary<TilePosition, ZoneData> _additionalZones = new();
 
     internal void Configure(TerrainTileCatalog terrainTiles, RuntimeRegionCatalog regions, RuntimeZoneCatalog zones,
-        IReadOnlyList<PlaceDefinition> places, IMaterialCatalog materials)
+        IReadOnlyList<PlaceDefinition> places, IMaterialCatalog materials, IReadOnlyDictionary<int, MiningTable> oreTables)
     {
         _terrainTiles = terrainTiles;
         _regions = regions;
         _zones = zones;
         _materials = materials;
+        _oreTables = oreTables;
         _places = places.ToDictionary(place => place.Position);
         _world = null;
     }
@@ -49,13 +51,14 @@ public partial class WorldTileMapAdapter : Node
         var zones = new Dictionary<TilePosition, ZoneData>(_additionalZones);
         foreach (var (position, zone) in GetZoneCatalog().PaintedZones)
             zones[position] = zone;
-        _world = new WorldState(tiles, randomSource, zones);
+        _world = new WorldState(tiles, randomSource, zones, _oreTables);
         return _world;
     }
 
     private sealed record AdditionalTile(int X, int Y, string Terrain, string? Region, string? Zone);
     private sealed record TerrainOverride(int X, int Y, string Terrain);
     private sealed record RegionOverride(int X, int Y, string Region);
+    private sealed record BlockedTile(int X, int Y);
 
     private void ApplyAdditionalTiles()
     {
@@ -203,11 +206,16 @@ public partial class WorldTileMapAdapter : Node
         var materials = _materials ?? throw new InvalidOperationException("Material catalog is not configured.");
         var terrainMaterials = GetTerrainTiles().All.ToDictionary(
             definition => definition.Terrain.Type,
-            definition => (
-                Mining: GetTerrainMaterials(definition, PartyActionType.Mine, materials, definition.Terrain.AllowsMining),
-                Woodcutting: GetTerrainMaterials(definition, PartyActionType.CutWood, materials, definition.Terrain.AllowsWoodcutting)));
+            definition => GetTerrainMaterials(definition, PartyActionType.CutWood, materials, definition.Terrain.AllowsWoodcutting));
 
         var tiles = new List<WorldTile>(usedCells.Count);
+        var blocked = new HashSet<TilePosition>();
+        foreach (var entry in ReadOverrides<BlockedTile>("res://assets/data/world/blocked_tiles.json"))
+        {
+            var position = new TilePosition(entry.X, entry.Y);
+            if (!HasTile(position) || !blocked.Add(position))
+                throw new InvalidOperationException($"Invalid or duplicate blocked tile at {position}.");
+        }
         foreach (var cell in usedCells)
         {
             var definition = GetTerrainTileDefinition(cell);
@@ -224,8 +232,9 @@ public partial class WorldTileMapAdapter : Node
             tiles.Add(new WorldTile(position, definition.Terrain, region, zone)
             {
                 Place = place,
-                TerrainMiningMaterials = defaults.Mining,
-                TerrainWoodcuttingMaterials = defaults.Woodcutting
+                IsBlocked = blocked.Contains(position),
+                TerrainTravelEncounters = definition.TravelEncounters,
+                TerrainWoodcuttingMaterials = defaults
             });
         }
 
@@ -242,15 +251,11 @@ public partial class WorldTileMapAdapter : Node
         {
             throw new InvalidOperationException($"Place {place.Id} is on unwalkable terrain at {place.Position}.");
         }
-        if (!terrain.AllowsMining && place.MiningMaterials is { Count: > 0 })
-        {
-            throw new InvalidOperationException($"Place {place.Id} assigns mining materials to terrain that does not allow mining.");
-        }
         if (!terrain.AllowsWoodcutting && place.WoodcuttingMaterials is { Count: > 0 })
         {
             throw new InvalidOperationException($"Place {place.Id} assigns woodcutting materials to terrain that does not allow woodcutting.");
         }
-        if ((terrain.IsCity || region?.IsSafeSpot == true)
+        if ((terrain.IsCity || place.IsCity || region?.IsSafeSpot == true)
             && (place.TravelEncounters is { Count: > 0 } || place.ExplorationEncounters is { Count: > 0 }))
         {
             throw new InvalidOperationException($"Place {place.Id} assigns encounters to a city or safe region.");

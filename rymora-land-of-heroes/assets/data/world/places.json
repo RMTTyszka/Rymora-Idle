@@ -2,6 +2,7 @@
   {
     "id": "cidade",
     "name": "Cidade",
+    "isCity": true,
     "x": 5,
     "y": 0
   },
@@ -15,6 +16,7 @@
     "id": "floresta",
     "name": "Floresta",
     "x": 4,
-    "y": 2
+    "y": 2,
+    "explorationEncounterIds": ["goblin-patrol"]
   }
 ]

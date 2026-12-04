@@ -2,16 +2,17 @@
 extends VBoxContainer
 
 signal map_changed
-signal painting_changed(enabled: bool)
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const ZONES := "res://assets/data/world/zones.json"
 const TERRAIN := "res://assets/data/world/terrain_tiles.json"
 const REGIONS := "res://assets/data/world/regions.json"
+const ORE_TABLES := "res://assets/data/world/mining_tables.json"
 
 var _zones: Array = []
 var _painted: Dictionary = {}
+var _ore_tables: Dictionary = {}
 var _source := ""
 var _selected := -1
 var _dirty := false
@@ -22,7 +23,7 @@ var _pending_action := Callable()
 var _list := ItemList.new()
 var _modifier := LineEdit.new()
 var _color := ColorPickerButton.new()
-var _paint_mode := CheckButton.new()
+var _ores := Label.new()
 var _map: MapPicker
 var _status := Label.new()
 var _save: Button
@@ -59,9 +60,8 @@ func _ready() -> void:
 	_color.custom_minimum_size.y = 32
 	_color.color_changed.connect(func(_value: Color) -> void: _form_changed())
 	_form.add_child(_color)
-	_paint_mode.text = "Pintar periculosidade selecionada"
-	_paint_mode.toggled.connect(func(enabled: bool) -> void: painting_changed.emit(enabled))
-	_form.add_child(_paint_mode)
+	_ores.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_form.add_child(_ores)
 	_confirm.title = "Alterações pendentes"
 	_confirm.dialog_text = "Descartar as alterações da periculosidade?"
 	_confirm.ok_button_text = "Descartar"
@@ -115,6 +115,12 @@ func _reload() -> void:
 		return
 	_source = snapshot.source
 	_zones = zones
+	_ore_tables.clear()
+	var ore_catalog := Files.read_array(ORE_TABLES)
+	if ore_catalog.ok:
+		for row in ore_catalog.data:
+			if row is Dictionary and row.get("level") is float and row.get("ores") is Array:
+				_ore_tables[int(row.level)] = row.ores
 	_painted.clear()
 	_list.clear()
 	for index in _zones.size():
@@ -147,8 +153,13 @@ func _set_error(message: String) -> void:
 func _select_zone(index: int) -> void:
 	if index == _selected:
 		return
-	_restore_selection()
-	_confirm_discard(func() -> void: _display_zone(index))
+	if _dirty:
+		var modifier := _modifier.text.strip_edges().replace(",", ".")
+		if not modifier.is_valid_float() or not is_finite(modifier.to_float()) or absf(modifier.to_float()) > 3.4028234663852886e38:
+			_restore_selection()
+			_status.text = "Informe um modificador numérico válido."
+			return
+	_display_zone(index)
 
 
 func _restore_selection() -> void:
@@ -163,11 +174,16 @@ func _display_zone(index: int) -> void:
 	var zone: Dictionary = _zones[index]
 	_modifier.text = str(zone.get("encounterProbabilityModifier", 0))
 	_color.color = Color.from_string(str(zone.get("color", "#808080")), Color.GRAY)
+	var ore_labels := PackedStringArray()
+	for ore in _ore_tables.get(int(zone.level), []):
+		if ore is Dictionary and ore.get("material") is String and ore.get("percentage") is float:
+			var rarity := " (raro)" if ore.get("rare", false) else ""
+			ore_labels.append("%s %d%%%s" % [ore.material, int(ore.percentage), rarity])
+	_ores.text = "Minérios · %s" % "  |  ".join(ore_labels)
+	_ores.visible = not ore_labels.is_empty()
 	_form.visible = true
 	_restore_selection()
 	_loading = false
-	_dirty = false
-	_save.disabled = true
 
 
 func _form_changed() -> void:
@@ -185,15 +201,13 @@ func _form_changed() -> void:
 
 
 func paint_cell(cell: Vector2i) -> void:
-	if not _available or _selected < 0 or not _paint_mode.button_pressed:
+	if not _available or _selected < 0 or _map.cell_info(cell).is_empty():
+		return
+	if _painted.get(cell, -1) == _selected or (_painted.get(cell, -1) == -1 and _map.cell_info(cell).zone.get("id", "") == _zones[_selected].id):
 		return
 	_painted[cell] = _selected
 	_map.set_cell_zone(cell, _zones[_selected])
 	_mark_dirty()
-
-
-func stop_painting() -> void:
-	_paint_mode.button_pressed = false
 
 
 func zones() -> Array:

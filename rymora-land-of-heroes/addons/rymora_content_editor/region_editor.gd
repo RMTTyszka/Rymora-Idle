@@ -1,7 +1,6 @@
 @tool
 extends VBoxContainer
 
-signal painting_changed(enabled: bool)
 signal region_changed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
@@ -13,7 +12,6 @@ var _map: Control
 var _regions: Array = []
 var _snapshot := {}
 var _list := ItemList.new()
-var _paint := CheckButton.new()
 var _status := Label.new()
 
 
@@ -25,9 +23,6 @@ func _ready() -> void:
 	_list.custom_minimum_size.y = 150
 	_list.item_selected.connect(_on_region_selected)
 	add_child(_list)
-	_paint.text = "Pintar região selecionada"
-	_paint.toggled.connect(func(enabled: bool) -> void: painting_changed.emit(enabled))
-	add_child(_paint)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_status)
 	reload_data()
@@ -38,7 +33,6 @@ func reload_data() -> void:
 	_snapshot = Files.read_array(OVERRIDES)
 	if not catalog.ok or not _snapshot.ok:
 		_status.text = catalog.error if not catalog.ok else _snapshot.error
-		_paint.disabled = true
 		_map.set_highlighted_region("")
 		return
 	var previous := selected_region_id()
@@ -56,7 +50,6 @@ func reload_data() -> void:
 		_on_region_selected(index)
 	else:
 		_map.set_highlighted_region("")
-	_paint.disabled = _regions.is_empty()
 
 
 func selected_region_id() -> String:
@@ -69,10 +62,11 @@ func _on_region_selected(index: int) -> void:
 
 
 func paint_cell(cell: Vector2i) -> void:
-	if not _paint.button_pressed or _list.get_selected_items().is_empty(): return
+	if not _snapshot.get("ok", false) or _list.get_selected_items().is_empty(): return
 	var region: Dictionary = _regions[_list.get_selected_items()[0]]
 	var info: Dictionary = _map.cell_info(cell)
 	if info.is_empty(): return
+	if str(info.region.get("id", "")).nocasecmp_to(str(region.id)) == 0: return
 	var place: Dictionary = info.place
 	if region.get("isSafeSpot", false) and MapPicker.has_custom_entries(place, ["travelEncounterIds", "explorationEncounterIds", "encounterIds"]):
 		_status.text = "O lugar tem encontros próprios. Remova-os antes de definir uma região segura."
@@ -89,10 +83,6 @@ func paint_cell(cell: Vector2i) -> void:
 	_map.set_cell_region(cell, region)
 	_status.text = "Região aplicada em (%d, %d)." % [cell.x, cell.y]
 	region_changed.emit()
-
-
-func stop_painting() -> void:
-	_paint.button_pressed = false
 
 
 func regions() -> Array:

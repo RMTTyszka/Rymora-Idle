@@ -213,6 +213,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.TravelReturned => $"Terminou o retorno a {location}",
             ActivityEventKind.SpiritTravelStarted => $"Partiu como espírito para {location}",
             ActivityEventKind.SpiritArrived => $"Chegou como espírito a {location}",
+            ActivityEventKind.MiningStarted when entry.Subject is null => $"Começou a minerar · {location}",
             ActivityEventKind.MiningStarted => $"Começou a minerar {material} · {location}",
             ActivityEventKind.WoodcuttingStarted => $"Começou a cortar {material} · {location}",
             ActivityEventKind.ItemGathered => $"Coletou {entry.Quantity:N0} × {material} · {location}",
@@ -244,6 +245,7 @@ public partial class HeroHistoryPresenter : PanelContainer
         var (label, comparison) = roll.Kind switch
         {
             RollKind.Collection => ("Coleta", "≥"),
+            RollKind.OreSelection => ("Sorteio de minério", ""),
             RollKind.Hit => ("Acerto", "≥"),
             RollKind.Evade => ("Esquiva", ">"),
             RollKind.Critical => ("Crítico", "≤"),
@@ -252,6 +254,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             RollKind.AttributeProgression => ("Progresso de atributo", "≤"),
             RollKind.EncounterCheck => ("Chance de encontro", "≤"),
             RollKind.EncounterSelection => ("Seleção de encontro", ""),
+            RollKind.EncounterSource => ("Origem do encontro", "≤"),
             RollKind.PowerAmount => ("Poder", ""),
             RollKind.Initiative => ("Iniciativa", ""),
             RollKind.Cautious => ("Furtividade cautelosa", "≥"),
@@ -263,7 +266,7 @@ public partial class HeroHistoryPresenter : PanelContainer
         {
             var subject = roll.Kind switch
             {
-                RollKind.Collection => HeroDashboardPresenter.MaterialName(roll.Subject),
+                RollKind.Collection or RollKind.OreSelection => HeroDashboardPresenter.MaterialName(roll.Subject),
                 RollKind.SkillProgression when Enum.TryParse<SkillType>(roll.Subject, out var skill) => HeroStatusLabels.Skill(skill),
                 RollKind.AttributeProgression when Enum.TryParse<AttributeType>(roll.Subject, out var attribute) => HeroStatusLabels.Attribute(attribute),
                 RollKind.PowerAmount => _application.Powers.All.FirstOrDefault(power => string.Equals(power.Id, roll.Subject, StringComparison.OrdinalIgnoreCase))?.Name ?? roll.Subject,

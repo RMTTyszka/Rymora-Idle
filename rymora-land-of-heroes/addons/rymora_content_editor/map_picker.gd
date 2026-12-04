@@ -14,6 +14,7 @@ const TERRAIN_LABELS := {
 	"Swamp": "Pântano", "Snow": "Neve", "Water": "Água", "Ice": "Gelo",
 	"Hills": "Colinas", "Road": "Estrada", "Place": "Lugar", "Volcano": "Vulcão",
 	"Peak": "Pico", "DenseForest": "Floresta Densa", "Marsh": "Charco", "Trail": "Trilha",
+	"Caatinga": "Caatinga",
 }
 
 var _cells: Dictionary = {}
@@ -115,6 +116,20 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 				return "Mais de uma zona está atribuída ao mesmo hexágono."
 			painted[painted_cell] = zone
 	var half_tile := Vector2(terrain_layer.tile_set.tile_size) / 2.0
+	var blocked_snapshot := preload("res://addons/rymora_content_editor/content_files.gd").read_array("res://assets/data/world/blocked_tiles.json")
+	if not blocked_snapshot.ok:
+		world.free()
+		return blocked_snapshot.error
+	var blocked: Dictionary = {}
+	for entry in blocked_snapshot.data:
+		if entry is not Dictionary or not entry.has("x") or not entry.has("y"):
+			world.free()
+			return "Há um bloqueio inválido."
+		var position := Vector2i(int(entry.x), int(entry.y))
+		if blocked.has(position) or terrain_layer.get_cell_source_id(position) == -1:
+			world.free()
+			return "Há um bloqueio duplicado ou fora do mapa."
+		blocked[position] = true
 	var cells: Dictionary = {}
 	var bounds := Rect2()
 	for cell in terrain_layer.get_used_cells():
@@ -135,7 +150,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 			if zone.is_empty() and not additional_cells.has(cell):
 				world.free()
 				return "Zona sem definição no hexágono (%d, %d)." % [cell.x, cell.y]
-		cells[cell] = {"center": center, "terrain": terrain, "region": region, "zone": zone}
+		cells[cell] = {"center": center, "terrain": terrain, "region": region, "zone": zone, "blocked": blocked.has(cell)}
 	for cell in painted:
 		if not cells.has(cell):
 			world.free()
@@ -219,6 +234,12 @@ func set_cell_terrain(cell: Vector2i, terrain: Dictionary) -> void:
 		queue_redraw()
 
 
+func set_cell_blocked(cell: Vector2i, blocked: bool) -> void:
+	if _cells.has(cell):
+		_cells[cell].blocked = blocked
+		queue_redraw()
+
+
 static func terrain_label(terrain_type: String) -> String:
 	return TERRAIN_LABELS.get(terrain_type, terrain_type)
 
@@ -283,6 +304,10 @@ func _draw() -> void:
 		draw_colored_polygon(polygon, fill)
 		polygon.append(polygon[0])
 		draw_polyline(polygon, Color.WHITE if highlighted else BACKGROUND, 2.0 if highlighted else 1.0, true)
+		if info.get("blocked", false):
+			var middle := map_transform * center
+			draw_line(middle + Vector2(-7, -7), middle + Vector2(7, 7), Color.BLACK, 3.0, true)
+			draw_line(middle + Vector2(7, -7), middle + Vector2(-7, 7), Color.BLACK, 3.0, true)
 
 	if _cells.has(_selected_cell):
 		var polygon := _tile_polygon(_cells[_selected_cell].center, map_transform)
@@ -343,6 +368,8 @@ func describe_cell(cell: Vector2i) -> String:
 	if info.is_empty():
 		return ""
 	var parts := PackedStringArray()
+	if info.get("blocked", false):
+		parts.append("Bloqueado")
 	var place: Dictionary = info.place
 	if not place.is_empty():
 		var level: Variant = place.get("level")

@@ -54,7 +54,7 @@ internal static class JsonGameContentLoader
                 throw new InvalidOperationException($"Creature {creature.Name} references unknown class {creature.Class}.");
             }
         }
-        var terrainTileDefinitions = LoadTerrainTiles("res://assets/data/world/terrain_tiles.json");
+        var terrainTileDefinitions = LoadTerrainTiles("res://assets/data/world/terrain_tiles.json", encounterTemplates);
 
         ContentValidator.Validate(CreateValidationData(
             weaponTemplates,
@@ -67,6 +67,7 @@ internal static class JsonGameContentLoader
 
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
+        var oreTables = LoadMiningTables(materials);
         var encounters = new RuntimeEncounterCatalog(encounterTemplates, regionDefinitions);
         var regions = new RuntimeRegionCatalog(regionDefinitions, encounters);
         var zones = new RuntimeZoneCatalog(zoneDefinitions);
@@ -79,8 +80,47 @@ internal static class JsonGameContentLoader
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
         var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds);
 
-        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers);
+        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables);
     }
+
+    private static IReadOnlyDictionary<int, MiningTable> LoadMiningTables(IMaterialCatalog materials)
+    {
+        var rows = ReadJson<List<MiningTableDto>>("res://assets/data/world/mining_tables.json");
+        if (!rows.Select(row => row.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
+            throw new InvalidOperationException("Mining requires one table for each danger level from 1 to 20.");
+
+        var introduced = new Dictionary<int, string>();
+        var rareByBand = new Dictionary<int, string>();
+        var tables = new Dictionary<int, MiningTable>();
+        foreach (var row in rows.OrderBy(row => row.Level))
+        {
+            var table = new MiningTable(row.Ores.Select(ore =>
+                new OreChance(materials.GetMaterial(ore.Material), ore.Percentage, ore.Rare)));
+            var common = table.Chances.Where(ore => !ore.IsRare);
+            var current = common.SingleOrDefault(ore => ore.Material.Level == row.Level)
+                ?? throw new InvalidOperationException($"Mining table {row.Level} needs an ore of its own level.");
+            introduced.Add(row.Level, current.Material.Name);
+            if (common.Any(ore => !introduced.TryGetValue(ore.Material.Level, out var name) || name != ore.Material.Name)
+                || (row.Level == 20 && current.Percentage > 10))
+            {
+                throw new InvalidOperationException($"Invalid mining distribution at danger level {row.Level}.");
+            }
+
+            var bandStart = ((row.Level - 1) / 5) * 5 + 1;
+            var rare = table.Chances.SingleOrDefault(ore => ore.IsRare);
+            if (rare is null)
+                throw new InvalidOperationException($"Mining table {row.Level} requires the rare ore for the band starting at level {bandStart}.");
+            if (!rareByBand.TryAdd(bandStart, rare.Material.Name) && rareByBand[bandStart] != rare.Material.Name)
+                throw new InvalidOperationException($"Mining tables in the band starting at level {bandStart} must share the same rare ore.");
+
+            tables.Add(row.Level, table);
+        }
+
+        return tables;
+    }
+
+    private sealed record MiningTableDto(int Level, List<OreChanceDto> Ores);
+    private sealed record OreChanceDto(string Material, int Percentage, bool Rare = false);
 
     private static ContentValidationData CreateValidationData(
         IReadOnlyList<WeaponTemplate> weapons,
@@ -389,10 +429,10 @@ internal static class JsonGameContentLoader
                 : ReadEncounterIds(entry.ExplorationEncounterIds, $"Place {entry.Id} exploration table");
             places.Add(new PlaceDefinition(
                 entry.Id, entry.Name, position,
-                ResolvePlaceReferences(entry.MiningMaterials, materials.GetMaterial, entry.Id, "mining material"),
-                ResolvePlaceReferences(entry.WoodcuttingMaterials, materials.GetMaterial, entry.Id, "woodcutting material"),
-                ResolvePlaceReferences(travel, encounters.GetEncounter, entry.Id, "travel encounter"),
-                ResolvePlaceReferences(exploration, encounters.GetEncounter, entry.Id, "exploration encounter"), entry.Level));
+                WoodcuttingMaterials: ResolvePlaceReferences(entry.WoodcuttingMaterials, materials.GetMaterial, entry.Id, "woodcutting material"),
+                TravelEncounters: ResolvePlaceReferences(travel, encounters.GetEncounter, entry.Id, "travel encounter"),
+                ExplorationEncounters: ResolvePlaceReferences(exploration, encounters.GetEncounter, entry.Id, "exploration encounter"),
+                Level: entry.Level, IsCity: entry.IsCity));
         }
 
         return places.AsReadOnly();
@@ -427,9 +467,10 @@ internal static class JsonGameContentLoader
         return resolved.AsReadOnly();
     }
 
-    private static IReadOnlyList<TerrainTileDefinition> LoadTerrainTiles(string path)
+    private static IReadOnlyList<TerrainTileDefinition> LoadTerrainTiles(string path, IReadOnlyList<EncounterTemplate> encounters)
     {
         var terrainTiles = ReadJson<List<TerrainTileDto>>(path);
+        var byId = encounters.ToDictionary(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase);
         return terrainTiles.ConvertAll(tile => new TerrainTileDefinition(
             new Vector2I(tile.AtlasX, tile.AtlasY),
             new TerrainData(
@@ -445,7 +486,8 @@ internal static class JsonGameContentLoader
             tile.MiningMaterial,
             tile.WoodcuttingMaterial,
             GodotColorParser.ParseHex(tile.Color),
-            tile.SourceId));
+            tile.SourceId,
+            ResolvePlaceReferences(tile.TravelEncounterIds, id => byId[id], tile.Type, "terrain travel encounter") ?? []));
     }
 
     private static T ReadJson<T>(string path)
@@ -470,12 +512,12 @@ internal static class JsonGameContentLoader
 
     private sealed class PlaceDto
     {
+        public bool IsCity { get; set; }
         public string? Id { get; set; }
         public string? Name { get; set; }
         public required int X { get; set; }
         public required int Y { get; set; }
         public int? Level { get; set; }
-        public List<string?>? MiningMaterials { get; set; }
         public List<string?>? WoodcuttingMaterials { get; set; }
         public JsonElement TravelEncounterIds { get; set; }
         public JsonElement ExplorationEncounterIds { get; set; }
@@ -672,6 +714,7 @@ internal static class JsonGameContentLoader
 
     private sealed class TerrainTileDto
     {
+        public List<string?>? TravelEncounterIds { get; set; }
         public int SourceId { get; set; }
         public int AtlasX { get; set; }
         public int AtlasY { get; set; }
