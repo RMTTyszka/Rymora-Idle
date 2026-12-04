@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
@@ -14,6 +15,24 @@ public sealed class HeroExplorationTests
     private static readonly CreatureTemplate Goblin = new("Goblin", new SpriteReference("goblin"));
     private static readonly EncounterTemplate LoneGoblin = new("lone-goblin", "Goblin solitário", [Goblin]);
     private static readonly EncounterTemplate GoblinPatrol = new("goblin-patrol", "Patrulha de goblins", [Goblin, Goblin]);
+
+    [Fact]
+    public void Encounter_assigns_independent_strategies_to_each_monster()
+    {
+        var world = TestObjectMother.CreateWorld(new SequenceRandomSource());
+        var party = new GameParty("party", new TilePosition(0, 0));
+        party.AddMember(TestObjectMother.CreateCreature("Hero"));
+        var application = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster);
+        CombatStrategyRule heal = new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, 40);
+        CombatStrategyRule punch = new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0);
+        var encounter = new EncounterTemplate("pair", "Pair", [Goblin with { Strategy = [heal] }, Goblin with { Strategy = [punch] }]);
+
+        var combat = application.StartCombat(party.Id, encounter);
+
+        Assert.Equal(heal, Assert.Single(combat.Monsters[0].Creature.CombatStrategy));
+        Assert.Equal(punch, Assert.Single(combat.Monsters[1].Creature.CombatStrategy));
+        Assert.NotSame(combat.Monsters[0].Creature, combat.Monsters[1].Creature);
+    }
 
     [Fact]
     public void Encounter_monsters_use_the_level_of_the_place_where_combat_starts()

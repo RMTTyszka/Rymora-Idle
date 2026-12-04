@@ -20,9 +20,11 @@ public static class SaveRestorer
         Func<CreatureTemplate, int, Creature> monsterFactory,
         IRandomSource? randomSource = null,
         IReadOnlyList<WeaponTemplate>? currentWeapons = null,
-        IRandomSource? progressionRandomSource = null)
+        IRandomSource? progressionRandomSource = null,
+        PowerCatalog? powers = null)
     {
-        SaveValidation.Validate(save);
+        powers ??= PowerCatalog.Default;
+        SaveValidation.Validate(save, powers);
         progressionRandomSource ??= new SystemRandomSource();
 
         var weaponsByName = (currentWeapons ?? []).ToDictionary(weapon => weapon.Name, StringComparer.OrdinalIgnoreCase);
@@ -34,7 +36,8 @@ public static class SaveRestorer
             monsterFactory,
             randomSource,
             save.PlayTimeSeconds,
-            progressionRandomSource);
+            progressionRandomSource,
+            powers: powers);
         application.ActivityHistory.Restore(save.ActivityHistory ?? []);
         application.SetAdvancedHistoryEnabled(save.AdvancedHistoryEnabled);
 
@@ -47,7 +50,7 @@ public static class SaveRestorer
         {
             var party = application.Parties.Get(combat.PartyId);
             application.RestoreActiveCombat(combat.PartyId,
-                RestoreCombat(combat, party, config.Combat, randomSource, progressionRandomSource, weaponsByName));
+                RestoreCombat(combat, party, config.Combat, randomSource, progressionRandomSource, weaponsByName, powers));
         }
 
         application.UI.CurrentScreen = ParseEnum<Screen>(save.CurrentScreen);
@@ -236,7 +239,8 @@ public static class SaveRestorer
         CombatConfig config,
         IRandomSource? randomSource,
         IRandomSource progressionRandomSource,
-        IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
+        IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
+        PowerCatalog powers)
     {
         var heroes = save.Heroes.Select(hero => RestoreHeroCombatant(hero, party, weaponsByName)).ToArray();
         var monsters = save.Monsters.Select(monster => RestoreMonsterCombatant(monster, weaponsByName)).ToArray();
@@ -245,11 +249,20 @@ public static class SaveRestorer
             if (save.Heroes[index].ActiveCast is { } cast)
             {
                 var target = heroes.Concat(monsters).Single(combatant => combatant.Creature.Id == cast.TargetCreatureId);
-                heroes[index].ActiveCast = new CombatPowerCast(cast.Power, target, cast.RemainingSeconds);
+                heroes[index].ActiveCast = new CombatPowerCast(cast.Power, target, cast.RemainingSeconds, cast.PowerId, cast.Definition);
             }
         }
 
-        return CombatInstance.Restore(heroes, monsters, config, randomSource, progressionRandomSource);
+        for (var index = 0; index < monsters.Length; index++)
+        {
+            if (save.Monsters[index].ActiveCast is { } cast)
+            {
+                var target = heroes.Concat(monsters).Single(combatant => combatant.Creature.Id == cast.TargetCreatureId);
+                monsters[index].ActiveCast = new CombatPowerCast(cast.Power, target, cast.RemainingSeconds, cast.PowerId, cast.Definition);
+            }
+        }
+
+        return CombatInstance.Restore(heroes, monsters, config, randomSource, progressionRandomSource, powers);
     }
 
     private static Combatant RestoreHeroCombatant(

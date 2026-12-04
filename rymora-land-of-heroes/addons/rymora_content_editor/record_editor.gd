@@ -3,6 +3,7 @@ extends VBoxContainer
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
+const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
 
 enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, CLASSES }
 
@@ -77,7 +78,7 @@ func _ready() -> void:
 	scroll.add_child(_form)
 	_form_title.add_theme_font_size_override("font_size", 19)
 	_form.add_child(_form_title)
-	_key.tooltip_text = "A chave de um registro existente é usada pelas referências do jogo."
+	_key.tooltip_text = "A chave de um registro existente Ã© usada pelas referÃªncias do jogo."
 	_add_field(_form, "Identificador" if _catalog in [Catalog.ENCOUNTERS, Catalog.CLASSES] else "Nome", _key)
 	_build_fields()
 	_save.text = "Salvar registro"
@@ -87,8 +88,8 @@ func _ready() -> void:
 	detail.add_child(_save)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(_status)
-	_confirm.title = "Alterações pendentes"
-	_confirm.dialog_text = "Descartar as alterações deste formulário?"
+	_confirm.title = "AlteraÃ§Ãµes pendentes"
+	_confirm.dialog_text = "Descartar as alteraÃ§Ãµes deste formulÃ¡rio?"
 	_confirm.get_ok_button().text = "Descartar"
 	_confirm.get_cancel_button().text = "Continuar editando"
 	_confirm.confirmed.connect(_on_discard_confirmed)
@@ -97,10 +98,13 @@ func _ready() -> void:
 
 func reload_data() -> void:
 	_refresh_references()
+	if _catalog == Catalog.ENCOUNTERS:
+		for row in _member_rows:
+			row.strategy.reload_powers()
 	var snapshot := Files.read_array(PATHS[_catalog])
 	if _dirty:
 		if not snapshot.ok or snapshot.source != _source:
-			_status.text = "O catálogo mudou no disco. O formulário foi mantido."
+			_status.text = "O catÃ¡logo mudou no disco. O formulÃ¡rio foi mantido."
 		return
 	if _available and snapshot.ok and snapshot.source == _source:
 		return
@@ -128,7 +132,7 @@ func _load_snapshot(snapshot: Dictionary, key: String) -> void:
 		var record_key := _get_string(record, _key_property())
 		var label := record_key
 		if _catalog in [Catalog.ENCOUNTERS, Catalog.CLASSES]:
-			label = "%s · %s" % [_get_string(record, "name"), record_key]
+			label = "%s Â· %s" % [_get_string(record, "name"), record_key]
 		_list.add_item(label if not label.is_empty() else "Registro sem chave")
 		if not key.is_empty() and record_key == key:
 			selection = index
@@ -143,7 +147,7 @@ func _build_fields() -> void:
 			_level = LineEdit.new()
 			_weight = LineEdit.new()
 			_weight.placeholder_text = "Ex.: 2,5"
-			_add_field(_form, "Nível", _level)
+			_add_field(_form, "NÃ­vel", _level)
 			_add_field(_form, "Peso", _weight)
 		Catalog.MONSTERS:
 			_sprite = LineEdit.new()
@@ -157,7 +161,7 @@ func _build_fields() -> void:
 			_encounter_name = LineEdit.new()
 			_add_field(_form, "Nome", _encounter_name)
 			var heading := Label.new()
-			heading.text = "Composição"
+			heading.text = "ComposiÃ§Ã£o"
 			_form.add_child(heading)
 			_composition = VBoxContainer.new()
 			_form.add_child(_composition)
@@ -269,10 +273,12 @@ func _fill_composition(monsters: Variant) -> void:
 
 func _add_member_row(original: Dictionary, count: int) -> void:
 	var panel := PanelContainer.new()
+	var rows := VBoxContainer.new()
+	panel.add_child(rows)
 	var fields := HFlowContainer.new()
 	fields.add_theme_constant_override("h_separation", 8)
 	fields.add_theme_constant_override("v_separation", 6)
-	panel.add_child(fields)
+	rows.add_child(fields)
 	_composition.add_child(panel)
 	var creature := OptionButton.new()
 	creature.custom_minimum_size.x = 160
@@ -287,8 +293,42 @@ func _add_member_row(original: Dictionary, count: int) -> void:
 	quantity.custom_minimum_size.x = 65
 	quantity.text = str(count)
 	_add_member_field(fields, "Quantidade", quantity)
-	_member_rows.append({"panel": panel, "source": original, "creature": creature, "sprite": sprite, "quantity": quantity})
+	var split := _button(fields, "Separar 1", func() -> void: _split_member_row(panel))
+	split.disabled = count <= 1
+	quantity.text_changed.connect(func(value: String) -> void: split.disabled = _positive_int(value) <= 1)
 	_button(fields, "Remover", func() -> void: _remove_member_row(panel)).size_flags_vertical = Control.SIZE_SHRINK_END
+	var strategy := StrategyFields.new()
+	strategy.edited.connect(_mark_dirty)
+	rows.add_child(strategy)
+	strategy.load_rules(_get_field(original, "strategy", []))
+	_member_rows.append({"panel": panel, "source": original, "creature": creature, "sprite": sprite,
+		"quantity": quantity, "strategy": strategy})
+
+
+func _split_member_row(panel: PanelContainer) -> void:
+	for index in _member_rows.size():
+		var row := _member_rows[index]
+		if row.panel != panel:
+			continue
+		var quantity := _positive_int(row.quantity.text)
+		if quantity <= 1:
+			return
+		var result: Dictionary = row.strategy.serialize()
+		if not result.error.is_empty():
+			_status.text = result.error
+			return
+		var copy: Dictionary = row.source.duplicate(true)
+		_set_field(copy, "creatureName", _option_value(row.creature))
+		_set_sprite(copy, row.sprite.text.strip_edges())
+		_set_field(copy, "strategy", result.rules)
+		row.quantity.text = str(quantity - 1)
+		row.quantity.text_changed.emit(row.quantity.text)
+		_add_member_row(copy, 1)
+		var separated: Dictionary = _member_rows.pop_back()
+		_member_rows.insert(index + 1, separated)
+		_composition.move_child(separated.panel, index + 1)
+		_mark_dirty()
+		return
 
 
 func _remove_member_row(panel: PanelContainer) -> void:
@@ -323,7 +363,7 @@ func _mark_dirty() -> void:
 		return
 	_dirty = true
 	_save.disabled = false
-	_status.text = "Alterações ainda não salvas."
+	_status.text = "AlteraÃ§Ãµes ainda nÃ£o salvas."
 
 
 func _confirm_discard(action: Callable) -> void:
@@ -351,7 +391,7 @@ func _save_record() -> void:
 		return
 	for i in range(_records.size()):
 		if i != _selected and _selected_key(i).nocasecmp_to(key) == 0:
-			_status.text = "Já existe um registro com a chave %s." % key
+			_status.text = "JÃ¡ existe um registro com a chave %s." % key
 			return
 	_refresh_references()
 	if not _reference_error.is_empty():
@@ -382,21 +422,21 @@ func _apply_fields(record: Dictionary) -> String:
 	if _level != null:
 		var level := _positive_int(_level.text)
 		if level == 0:
-			return "Informe um nível inteiro positivo."
+			return "Informe um nÃ­vel inteiro positivo."
 		_set_field(record, "level", level)
 	match _catalog:
 		Catalog.MATERIALS:
 			var number := _weight.text.strip_edges().replace(",", ".")
 			if not number.is_valid_float():
-				return "Informe um peso numérico maior ou igual a zero."
+				return "Informe um peso numÃ©rico maior ou igual a zero."
 			var weight := number.to_float()
 			if not is_finite(weight) or weight < 0.0 or weight > FLOAT_MAX:
-				return "Informe um peso numérico maior ou igual a zero."
+				return "Informe um peso numÃ©rico maior ou igual a zero."
 			_set_field(record, "weight", weight)
 		Catalog.MONSTERS:
 			var monster_class := _option_value(_monster_class)
 			if not _classes.has(monster_class):
-				return "Selecione uma classe válida."
+				return "Selecione uma classe vÃ¡lida."
 			_set_field(record, "class", monster_class)
 			var template := _monster_fields.serialize()
 			if not template.error.is_empty():
@@ -427,18 +467,25 @@ func _apply_encounter(record: Dictionary) -> String:
 		var row := _member_rows[i]
 		var creature := _option_value(row.creature)
 		if not _has_reference(creature):
-			return "Selecione um monstro com arma válida na linha %d." % (i + 1)
+			return "Selecione um monstro com arma vÃ¡lida na linha %d." % (i + 1)
 		var quantity := _positive_int(row.quantity.text)
 		if quantity == 0:
 			return "Informe uma quantidade inteira positiva na linha %d." % (i + 1)
 		if monsters.size() + quantity > INT_MAX:
-			return "A composição excede o tamanho de lista suportado."
+			return "A composiÃ§Ã£o excede o tamanho de lista suportado."
 		var monster: Dictionary = row.source.duplicate(true)
+		var strategy: Dictionary = row.strategy.serialize()
+		if not strategy.error.is_empty():
+			return "Linha %d: %s" % [i + 1, strategy.error]
 		_set_field(monster, "creatureName", creature)
 		monster.erase(_field_key(monster, "class"))
 		_set_sprite(monster, row.sprite.text.strip_edges())
+		if strategy.rules.is_empty():
+			monster.erase(_field_key(monster, "strategy"))
+		else:
+			_set_field(monster, "strategy", strategy.rules)
 		for copy in range(quantity):
-			monsters.append(monster)
+			monsters.append(monster.duplicate(true))
 	if monsters.is_empty():
 		return "Adicione pelo menos 1 monstro."
 	_set_field(record, "name", encounter_name)
@@ -449,7 +496,7 @@ func _apply_encounter(record: Dictionary) -> String:
 func _fill_class_option(selected: String) -> void:
 	_fill_enum(_monster_class, _classes, selected)
 	if not selected.is_empty() and not _classes.has(selected):
-		_add_option(_monster_class, "%s (referência ausente)" % selected, selected)
+		_add_option(_monster_class, "%s (referÃªncia ausente)" % selected, selected)
 		_select_option(_monster_class, selected)
 
 
@@ -459,7 +506,7 @@ func _fill_reference(option: OptionButton, selected: String, empty_label: String
 	for reference in _reference_names:
 		_add_option(option, reference, reference)
 	if not selected.is_empty() and not _has_reference(selected):
-		_add_option(option, "%s (referência ausente)" % selected, selected)
+		_add_option(option, "%s (referÃªncia ausente)" % selected, selected)
 	_select_option(option, selected)
 
 

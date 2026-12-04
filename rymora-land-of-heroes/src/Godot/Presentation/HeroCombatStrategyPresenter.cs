@@ -20,6 +20,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
 
     private GameApplication _application = null!;
     private Creature[] _heroes = [];
+    private PowerDefinition[] _powers = [];
     private Creature? _selectedHero;
     private int _editingIndex = -1;
     private OptionButton _heroPicker = null!;
@@ -57,9 +58,10 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _life = GetNode<SpinBox>("%StrategyLife");
         _apply = GetNode<Button>("%StrategyApply");
 
-        foreach (var power in Enum.GetValues<CombatPower>())
+        _powers = application.Powers.All.ToArray();
+        foreach (var power in _powers)
         {
-            _power.AddItem(HeroCombatPresenter.PowerName(power), (int)power);
+            _power.AddItem(power.Name);
         }
         foreach (var condition in Enum.GetValues<CombatRuleCondition>())
         {
@@ -158,7 +160,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _up.Disabled = _editingIndex <= 0;
         _down.Disabled = !editing || _editingIndex >= rules.Count - 1;
         _delete.Disabled = !editing;
-        _power.Select(_power.GetItemIndex((int)rule.Power));
+        _power.Select(Array.FindIndex(_powers, power => string.Equals(power.Id, rule.PowerId ?? rule.Power.ToString(), StringComparison.OrdinalIgnoreCase)));
         PopulateTargets(rule.Target);
         _condition.Select(_condition.GetItemIndex((int)rule.Condition));
         _life.Value = rule.LifePercent;
@@ -167,7 +169,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
 
     private void PopulateTargets(CombatRuleTarget? selectedTarget = null)
     {
-        var targets = (CombatPower)_power.GetSelectedId() == CombatPower.Heal ? HealTargets : PunchTargets;
+        var targets = _power.Selected >= 0 && _powers[_power.Selected].Behavior == CombatPower.Heal ? HealTargets : PunchTargets;
         selectedTarget ??= (CombatRuleTarget)_target.GetSelectedId();
         _target.Clear();
         foreach (var target in targets)
@@ -193,10 +195,11 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
             _life.Apply();
         }
         var rule = new CombatStrategyRule(
-            (CombatPower)_power.GetSelectedId(),
+            _powers[_power.Selected].Behavior,
             (CombatRuleTarget)_target.GetSelectedId(),
             (CombatRuleCondition)_condition.GetSelectedId(),
-            (int)_life.Value);
+            (int)_life.Value,
+            _powers[_power.Selected].Id == _powers[_power.Selected].Behavior.ToString() ? null : _powers[_power.Selected].Id);
         var rules = hero.CombatStrategy.ToList();
         var index = _editingIndex;
         if (index < 0)
@@ -244,11 +247,11 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         RefreshRules(Math.Min(_editingIndex, rules.Count - 1));
     }
 
-    private static string FormatRule(CombatStrategyRule rule, int index)
+    private string FormatRule(CombatStrategyRule rule, int index)
     {
         var condition = ConditionName(rule.Condition);
         var limit = rule.Condition == CombatRuleCondition.Always ? string.Empty : $" {rule.LifePercent}%";
-        return $"{index + 1}. {HeroCombatPresenter.PowerName(rule.Power)} · {TargetName(rule.Target)} · {condition}{limit}";
+        return $"{index + 1}. {_application.Powers.Get(rule.Power, rule.PowerId).Name} · {TargetName(rule.Target)} · {condition}{limit}";
     }
 
     private static string TargetName(CombatRuleTarget target) => target switch

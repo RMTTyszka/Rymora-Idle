@@ -1,0 +1,59 @@
+[
+  {
+    "id": "Heal",
+    "name": "Cura",
+    "behavior": "Heal",
+    "castingTime": 6,
+    "minimum": 5,
+    "maximum": 15,
+    "terms": [
+      {
+        "kind": "Attribute",
+        "stat": "Wisdom",
+        "multiplier": 2
+      },
+      {
+        "kind": "Skill",
+        "stat": "Healing",
+        "multiplier": 2
+      },
+      {
+        "kind": "Skill",
+        "stat": "Magery",
+        "multiplier": 2
+      }
+    ],
+    "divideByTargetLife": false
+  },
+  {
+    "id": "GoblinPunch",
+    "name": "Soco Goblin",
+    "behavior": "GoblinPunch",
+    "castingTime": 6,
+    "minimum": 7,
+    "maximum": 22,
+    "terms": [
+      {
+        "kind": "Attribute",
+        "stat": "Strength",
+        "multiplier": 1
+      },
+      {
+        "kind": "Skill",
+        "stat": "Wrestling",
+        "multiplier": 1
+      },
+      {
+        "kind": "Attribute",
+        "stat": "Vitality",
+        "multiplier": 1
+      },
+      {
+        "kind": "Property",
+        "stat": "PowerDamage",
+        "multiplier": 1
+      }
+    ],
+    "divideByTargetLife": true
+  }
+]

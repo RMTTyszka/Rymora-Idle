@@ -56,9 +56,12 @@ public sealed class Combatant
 	}
 }
 
-public sealed class CombatPowerCast(CombatPower power, Combatant target, float remainingSeconds)
+public sealed class CombatPowerCast(CombatPower power, Combatant target, float remainingSeconds,
+    string? powerId = null, PowerDefinition? definition = null)
 {
 	public CombatPower Power { get; } = power;
 	public Combatant Target { get; } = target;
 	public float RemainingSeconds { get; internal set; } = remainingSeconds;
+	public string? PowerId { get; } = powerId;
+	public PowerDefinition? Definition { get; } = definition;
 }

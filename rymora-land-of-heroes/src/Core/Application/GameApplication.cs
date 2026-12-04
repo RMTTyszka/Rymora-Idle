@@ -31,7 +31,8 @@ public sealed class GameApplication
         IRandomSource? randomSource = null,
         float playTimeSeconds = 0,
         IRandomSource? progressionRandomSource = null,
-        IRandomSource? initiativeRandomSource = null)
+        IRandomSource? initiativeRandomSource = null,
+        PowerCatalog? powers = null)
     {
         if (!float.IsFinite(playTimeSeconds) || playTimeSeconds < 0)
         {
@@ -43,6 +44,7 @@ public sealed class GameApplication
         World = world;
         Parties = new PartyRegistry(parties);
         Config = config;
+        Powers = powers ?? PowerCatalog.Default;
         UI = new UIState();
         _monsterFactory = monsterFactory;
         _randomSource = randomSource ?? new SystemRandomSource();
@@ -55,6 +57,7 @@ public sealed class GameApplication
     public PartyRegistry Parties { get; }
     public UIState UI { get; }
     public GameConfig Config { get; }
+    public PowerCatalog Powers { get; }
     public ActivityHistory ActivityHistory { get; } = new();
     public IReadOnlyDictionary<string, CombatInstance> ActiveCombats => _combats;
     public float PlayTimeSeconds { get; private set; }
@@ -694,14 +697,27 @@ public sealed class GameApplication
     {
         var party = Parties.Get(partyId);
         var level = World.GetLocationLevel(party.Position);
-        var monsters = encounter.Monsters.Select(monster => _monsterFactory(monster, level)).ToArray();
+        var monsters = encounter.Monsters.Select(monster =>
+        {
+            var creature = _monsterFactory(monster, level);
+            if (monster.Strategy is { } strategy)
+            {
+                foreach (var rule in strategy)
+                {
+                    Powers.Get(rule.Power, rule.PowerId);
+                }
+                creature.SetCombatStrategy(strategy);
+            }
+            return creature;
+        }).ToArray();
         var combat = new CombatInstance(
             party.Members.Where(member => member.IsAlive),
             monsters,
             Config.Combat,
             _randomSource,
             _progressionRandomSource,
-            _initiativeRandomSource);
+            _initiativeRandomSource,
+            Powers);
 
         party.EncounterState.Reset();
         SetActiveCombat(party, combat);

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
@@ -21,10 +22,17 @@ internal static class JsonGameContentLoader
     public static GameContent LoadDefault()
     {
         var (config, monsterPoints) = LoadConfig("res://assets/data/game_config.json");
+        var powers = new PowerCatalog(ReadJson<List<PowerDefinition>>("res://assets/data/content/powers.json"));
+        powers.Get(CombatPower.Heal);
+        powers.Get(CombatPower.GoblinPunch);
         var weaponTemplates = LoadWeapons("res://assets/data/content/weapons.json");
         var otherEquipment = LoadEquipment("res://assets/data/content/equipment.json");
         var materialItems = LoadMaterials("res://assets/data/content/materials.json");
         var (encounterTemplates, legacyEncounterKinds) = LoadEncounters("res://assets/data/content/encounters.json");
+        foreach (var encounter in encounterTemplates)
+        foreach (var monster in encounter.Monsters)
+        foreach (var rule in monster.Strategy ?? [])
+            powers.Get(rule.Power, rule.PowerId);
         var regionDefinitions = LoadRegions("res://assets/data/world/regions.json", legacyEncounterKinds);
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
         var creatureDefinitions = LoadCreatures("res://assets/data/content/creatures.json");
@@ -69,7 +77,7 @@ internal static class JsonGameContentLoader
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
         var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds);
 
-        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places);
+        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers);
     }
 
     private static ContentValidationData CreateValidationData(
@@ -230,11 +238,19 @@ internal static class JsonGameContentLoader
         var templates = encounters.ConvertAll(encounter => new EncounterTemplate(
             encounter.Id,
             encounter.Name,
-            encounter.Monsters.ConvertAll(monster => new CreatureTemplate(
-                monster.CreatureName,
-                new SpriteReference(monster.Sprite?.Id ?? string.Empty)))));
+            encounter.Monsters.ConvertAll(CreateEncounterMonster)));
         return (templates, encounters.ToDictionary(encounter => encounter.Id, encounter => encounter.Kind,
             StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static CreatureTemplate CreateEncounterMonster(EncounterMonsterDto monster)
+    {
+        if (monster.Strategy?.Any(rule => rule is null || !rule.IsValid()) == true)
+        {
+            throw new InvalidOperationException($"Monster {monster.CreatureName} has an invalid encounter strategy.");
+        }
+        return new CreatureTemplate(monster.CreatureName, new SpriteReference(monster.Sprite?.Id ?? string.Empty),
+            monster.Strategy?.ToArray());
     }
 
     private static IReadOnlyList<RegionDefinition> LoadRegions(string path, IReadOnlyDictionary<string, string?> legacyEncounterKinds)
@@ -639,6 +655,7 @@ internal static class JsonGameContentLoader
     {
         public string CreatureName { get; set; } = string.Empty;
         public SpriteDto? Sprite { get; set; }
+        public List<CombatStrategyRule>? Strategy { get; set; }
     }
 
     private sealed class SpriteDto

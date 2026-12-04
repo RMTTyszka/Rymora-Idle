@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.Core.Content;
@@ -30,7 +31,8 @@ public record SlottedEquipmentTemplate(string Name, EquipmentSlot Slot) : IEquip
 
 public sealed record CreatureTemplate(
     string CreatureName,
-    SpriteReference Sprite);
+    SpriteReference Sprite,
+    IReadOnlyList<CombatStrategyRule>? Strategy = null);
 
 public sealed record EncounterTemplate(
     string Id,

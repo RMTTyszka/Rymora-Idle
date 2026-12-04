@@ -22,4 +22,5 @@ public sealed record CombatEvent(
     bool IsCritical,
     bool IsCounter,
     CombatPower? Power = null,
-    float HealedAmount = 0);
+    float HealedAmount = 0,
+    string? PowerId = null);

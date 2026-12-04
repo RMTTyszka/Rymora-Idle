@@ -27,9 +27,11 @@ public enum CombatRuleCondition
     LifeAtLeast
 }
 
-public sealed record CombatStrategyRule(CombatPower Power, CombatRuleTarget Target, CombatRuleCondition Condition, int LifePercent)
+public sealed record CombatStrategyRule(CombatPower Power, CombatRuleTarget Target, CombatRuleCondition Condition, int LifePercent,
+    string? PowerId = null)
 {
-    public bool IsValid() => LifePercent is >= 0 and <= 100 && Enum.IsDefined(Condition) && Power switch
+    public bool IsValid() => (PowerId is null || !string.IsNullOrWhiteSpace(PowerId))
+        && LifePercent is >= 0 and <= 100 && Enum.IsDefined(Condition) && Power switch
     {
         CombatPower.Heal => Target is CombatRuleTarget.Self or CombatRuleTarget.Allies,
         CombatPower.GoblinPunch => Target == CombatRuleTarget.Enemies,

@@ -226,12 +226,14 @@ public static class SaveSnapshotBuilder
         return new HeroCombatantSaveData(
             memberIndex,
             CreateCooldowns(combatant).ToArray(),
-            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds));
+            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId, cast.Definition));
     }
 
     private static MonsterCombatantSaveData CreateMonsterCombatant(Combatant combatant)
     {
-        return new MonsterCombatantSaveData(CreateCreature(combatant.Creature), CreateCooldowns(combatant).ToArray());
+        var cast = combatant.ActiveCast;
+        return new MonsterCombatantSaveData(CreateCreature(combatant.Creature), CreateCooldowns(combatant).ToArray(),
+            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId, cast.Definition));
     }
 
     private static IEnumerable<WeaponCooldownSaveData> CreateCooldowns(Combatant combatant)

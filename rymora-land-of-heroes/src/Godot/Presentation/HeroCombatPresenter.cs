@@ -24,8 +24,8 @@ public partial class HeroCombatPresenter : PanelContainer
     private Label _location = null!;
     private Label _state = null!;
     private Control _lineup = null!;
-    private VBoxContainer _heroes = null!;
-    private VBoxContainer _enemies = null!;
+    private HBoxContainer _heroes = null!;
+    private HBoxContainer _enemies = null!;
     private Button _retreat = null!;
     private RichTextLabel _log = null!;
     private Button _logLatest = null!;
@@ -42,8 +42,8 @@ public partial class HeroCombatPresenter : PanelContainer
         _location = GetNode<Label>("%CombatLocation");
         _state = GetNode<Label>("%CombatState");
         _lineup = GetNode<Control>("%CombatLineup");
-        _heroes = GetNode<VBoxContainer>("%CombatHeroes");
-        _enemies = GetNode<VBoxContainer>("%CombatEnemies");
+        _heroes = GetNode<HBoxContainer>("%CombatHeroes");
+        _enemies = GetNode<HBoxContainer>("%CombatEnemies");
         _retreat = GetNode<Button>("%CombatRetreat");
         _log = GetNode<RichTextLabel>("%CombatLog");
         _logLatest = GetNode<Button>("%CombatLogLatest");
@@ -215,7 +215,7 @@ public partial class HeroCombatPresenter : PanelContainer
             : "Aguardando a primeira ação.";
     }
 
-    private static string DescribeCombatEvent(CombatEvent combatEvent)
+    private string DescribeCombatEvent(CombatEvent combatEvent)
     {
         var source = combatEvent.Source.Creature.Name;
         var target = combatEvent.Target.Creature.Name;
@@ -226,13 +226,16 @@ public partial class HeroCombatPresenter : PanelContainer
             CombatEventType.Crit => $"{source} causou {combatEvent.Damage:0.##} de dano crítico em {target}.",
             CombatEventType.Counter => $"{source} contra-atacou {target}.",
             CombatEventType.Kill => $"{source} derrotou {target}.",
-            CombatEventType.PowerCastStarted => $"{source} começou a preparar {PowerName(combatEvent.Power)} em {target}.",
-            CombatEventType.PowerCastCancelled => $"{source} perdeu o alvo de {PowerName(combatEvent.Power)}.",
-            CombatEventType.PowerHit => $"{source} usou {PowerName(combatEvent.Power)} em {target} e causou {combatEvent.Damage:0.##} de dano.",
-            CombatEventType.Healed => $"{source} usou {PowerName(combatEvent.Power)} em {target} e recuperou {combatEvent.HealedAmount:0.##} de vida.",
+            CombatEventType.PowerCastStarted => $"{source} começou a preparar {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} em {target}.",
+            CombatEventType.PowerCastCancelled => $"{source} perdeu o alvo de {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)}.",
+            CombatEventType.PowerHit => $"{source} usou {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} em {target} e causou {combatEvent.Damage:0.##} de dano.",
+            CombatEventType.Healed => $"{source} usou {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} em {target} e recuperou {combatEvent.HealedAmount:0.##} de vida.",
             _ => throw new ArgumentOutOfRangeException(nameof(combatEvent), combatEvent.Type, "Unknown combat log event.")
         };
     }
+
+    private string PowerDisplayName(CombatPower? power, string? id) =>
+        power is { } value ? _application.Powers.Get(value, id).Name : PowerName(power);
 
     internal static string PowerName(CombatPower? power) => power switch
     {
@@ -262,7 +265,7 @@ public partial class HeroCombatPresenter : PanelContainer
             var creature = combatant.Creature;
             var life = $"{creature.Name}   {creature.Life:0.#} / {creature.MaxLife:0.#}";
             label.Text = combatant.ActiveCast is { } cast
-                ? $"{life}\nPreparando {PowerName(cast.Power)} em {cast.Target.Creature.Name}"
+                ? $"{life}\nPreparando {PowerDisplayName(cast.Power, cast.PowerId)} em {cast.Target.Creature.Name}"
                 : life;
             lifeBar.MaxValue = creature.MaxLife;
             lifeBar.Value = creature.Life;
@@ -274,11 +277,16 @@ public partial class HeroCombatPresenter : PanelContainer
         }
     }
 
-    private void AddCombatantRows(VBoxContainer container, IReadOnlyList<Combatant> combatants)
+    private void AddCombatantRows(HBoxContainer container, IReadOnlyList<Combatant> combatants)
     {
         foreach (var combatant in combatants)
         {
-            var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
+            var panel = new PanelContainer
+            {
+                ThemeTypeVariation = "ActivityRow",
+                CustomMinimumSize = new Vector2(140, 0),
+                SizeFlagsHorizontal = SizeFlags.ExpandFill
+            };
             var row = new VBoxContainer();
             row.AddThemeConstantOverride("separation", 6);
             var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -308,7 +316,7 @@ public partial class HeroCombatPresenter : PanelContainer
         return bar;
     }
 
-    private static void ClearRows(VBoxContainer container)
+    private static void ClearRows(HBoxContainer container)
     {
         foreach (var child in container.GetChildren())
         {

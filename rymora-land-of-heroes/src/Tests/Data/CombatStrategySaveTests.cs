@@ -11,6 +11,76 @@ namespace RymoraLandOfHeroes.Core.Tests.Data;
 
 public sealed class CombatStrategySaveTests
 {
+    [Theory]
+    [InlineData(CombatPower.Heal, "self")]
+    [InlineData(CombatPower.GoblinPunch, "hero")]
+    public void Monster_active_cast_and_strategy_survive_save_and_rebind_targets(CombatPower power, string target)
+    {
+        var application = CreateApplication(weaponAttackTime: 30);
+        var original = application.ActiveCombats["party-1"];
+        var monster = original.Monsters[0];
+        var rule = power == CombatPower.Heal
+            ? new CombatStrategyRule(power, CombatRuleTarget.Self, CombatRuleCondition.Always, 0)
+            : new CombatStrategyRule(power, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0);
+        monster.Creature.SetCombatStrategy([rule]);
+        application.Update(2);
+        var originalCast = Assert.IsType<CombatPowerCast>(monster.ActiveCast);
+
+        var restored = Restore(application, RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch)));
+        var combat = restored.ActiveCombats["party-1"];
+        var restoredMonster = combat.Monsters[0];
+        var restoredCast = Assert.IsType<CombatPowerCast>(restoredMonster.ActiveCast);
+        Assert.Equal(rule, Assert.Single(restoredMonster.Creature.CombatStrategy));
+        Assert.Equal(originalCast.RemainingSeconds, restoredCast.RemainingSeconds);
+        Assert.Same(target == "self" ? restoredMonster : combat.Heroes[0], restoredCast.Target);
+        restored.Update(restoredCast.RemainingSeconds);
+        Assert.Contains(combat.RecentEvents, entry => entry.Type == (power == CombatPower.Heal ? CombatEventType.Healed : CombatEventType.PowerHit));
+    }
+
+    [Theory]
+    [InlineData(CombatPower.Heal, "hero")]
+    [InlineData(CombatPower.GoblinPunch, "self")]
+    public void Validation_rejects_a_monster_cast_target_on_the_wrong_side(CombatPower power, string target)
+    {
+        var application = CreateApplication();
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var originalCombat = application.ActiveCombats["party-1"];
+        var targetId = target == "hero" ? originalCombat.Heroes[0].Creature.Id : originalCombat.Monsters[0].Creature.Id;
+        var combat = Assert.Single(save.ActiveCombats);
+        var monster = combat.Monsters[0] with { ActiveCast = new CombatPowerCastSaveData(power, targetId, 1) };
+
+        Assert.Throws<InvalidOperationException>(() => SaveValidation.Validate(save with { ActiveCombats = [combat with { Monsters = [monster] }] }));
+    }
+
+    [Fact]
+    public void Monster_heal_keeps_its_other_monster_target_after_restore()
+    {
+        var party = new GameParty("party-1", new TilePosition(0, 0));
+        party.AddMember(TestObjectMother.CreateCreature("Hero"));
+        party.Leader!.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 30);
+        var application = new GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource()), [party],
+            TestObjectMother.CreateGameConfig(), (template, level) =>
+            {
+                var creature = TestObjectMother.CreateCreature(template.CreatureName, new(100, 0), level);
+                creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 30);
+                return creature;
+            });
+        var rule = new CombatStrategyRule(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 50);
+        var combat = application.StartCombat(party.Id, new EncounterTemplate("pair", "Pair",
+            [new CreatureTemplate("Healer", default, [rule]), new CreatureTemplate("Wounded", default)]));
+        combat.Monsters[1].Creature.TakeDamage(60);
+        application.Update(2);
+        Assert.Same(combat.Monsters[1], combat.Monsters[0].ActiveCast!.Target);
+
+        var restored = Restore(application, RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch)));
+        var restoredCombat = restored.ActiveCombats[party.Id];
+        var cast = restoredCombat.Monsters[0].ActiveCast!;
+        Assert.Same(restoredCombat.Monsters[1], cast.Target);
+        var life = cast.Target.Creature.Life;
+        restored.Update(cast.RemainingSeconds);
+        Assert.True(restoredCombat.Monsters[1].Creature.Life > life);
+    }
+
     [Fact]
     public void Heroes_keep_their_own_ordered_rules_through_a_json_round_trip()
     {
@@ -162,7 +232,34 @@ public sealed class CombatStrategySaveTests
         Assert.Throws<InvalidOperationException>(() => SaveValidation.Validate(WithCast(save, new(power, id, 0.75f))));
     }
 
-    private static GameApplication CreateApplication(float weaponAttackTime = 1)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Configured_power_cast_keeps_its_definition_across_a_save(bool monsterCaster)
+    {
+        var definition = new PowerDefinition("flame", "Chama", CombatPower.GoblinPunch, 6, 8, 8, []);
+        var powers = new PowerCatalog(PowerCatalog.Default.All.Append(definition));
+        var application = CreateApplication(weaponAttackTime: 30, powers: powers);
+        var combat = application.ActiveCombats["party-1"];
+        var caster = monsterCaster ? combat.Monsters[0] : combat.Heroes[0];
+        caster.Creature.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0, "flame")]);
+        application.Update(2);
+        Assert.NotNull(caster.ActiveCast);
+        var save = RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch));
+        var changed = new PowerCatalog(PowerCatalog.Default.All.Append(definition with { Minimum = 40, Maximum = 40 }));
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster, powers: changed);
+        var restoredCombat = restored.ActiveCombats["party-1"];
+        var restoredCaster = monsterCaster ? restoredCombat.Monsters[0] : restoredCombat.Heroes[0];
+        Assert.Equal("flame", restoredCaster.ActiveCast!.PowerId);
+        Assert.Equal(8, restoredCaster.ActiveCast.Definition!.Minimum);
+        restored.Update(restoredCaster.ActiveCast.RemainingSeconds);
+        var hit = Assert.Single(restoredCombat.RecentEvents, entry => entry.Type == CombatEventType.PowerHit);
+        Assert.Equal(8, hit.Damage);
+        Assert.Equal("flame", hit.PowerId);
+    }
+
+    private static GameApplication CreateApplication(float weaponAttackTime = 1, PowerCatalog? powers = null)
     {
         var party = new GameParty("party-1", new TilePosition(0, 0));
         party.AddMember(TestObjectMother.CreateCreature("Ayla"));
@@ -178,7 +275,7 @@ public sealed class CombatStrategySaveTests
                 var monster = TestObjectMother.CreateMonster(template);
                 monster.Equipment.MainHand = monster.Equipment.MainHand! with { AttackSpeed = weaponAttackTime };
                 return monster;
-            });
+            }, powers: powers);
         application.StartCombat(party.Id, new EncounterTemplate("goblin", "Goblin",
             [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]));
         return application;

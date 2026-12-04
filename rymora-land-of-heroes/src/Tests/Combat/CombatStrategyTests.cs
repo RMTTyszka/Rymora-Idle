@@ -7,6 +7,83 @@ namespace RymoraLandOfHeroes.Core.Tests.Combat;
 public sealed class CombatStrategyTests
 {
     [Fact]
+    public void Configured_power_uses_its_own_cast_time_and_formula()
+    {
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
+        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0));
+        hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
+        monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
+        var power = new PowerDefinition("fire", "Chama", CombatPower.GoblinPunch, 2, 8, 8,
+            [new PowerStatTerm(PowerStatKind.Attribute, "Wisdom", 3)]);
+        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0, "fire")]);
+        var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat,
+            new SequenceRandomSource(8), progressionRandomSource: new SequenceRandomSource(1),
+            initiativeRandomSource: new SequenceRandomSource(100, 1), powers: new PowerCatalog([power]));
+
+        combat.RunTurn(1);
+        Assert.Equal(1000, monster.Life);
+        combat.RunTurn(1);
+
+        Assert.Equal(989, monster.Life);
+        Assert.Equal("fire", Assert.Single(combat.RecentEvents, e => e.Type == CombatEventType.PowerHit).PowerId);
+    }
+
+    [Fact]
+    public void Configured_heal_uses_its_own_values_and_can_target_an_ally()
+    {
+        var healer = TestObjectMother.CreateCreature("Healer", new(1000, 0));
+        var ally = TestObjectMother.CreateCreature("Ally", new(1000, 0));
+        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0));
+        foreach (var creature in new[] { healer, ally, monster })
+            creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", 100);
+        ally.TakeDamage(100);
+        var power = new PowerDefinition("mend", "Recuperar", CombatPower.Heal, 2, 12, 12, []);
+        healer.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 90, "mend")]);
+        var combat = new CombatInstance([healer, ally], [monster], TestObjectMother.CreateGameConfig().Combat,
+            new SequenceRandomSource(12), initiativeRandomSource: new SequenceRandomSource(100, 50, 1), powers: new PowerCatalog([power]));
+
+        combat.RunTurn(2);
+
+        Assert.Equal(912, ally.Life);
+        Assert.Equal("mend", Assert.Single(combat.RecentEvents, entry => entry.Type == CombatEventType.Healed).PowerId);
+    }
+
+    [Fact]
+    public void Catalog_rejects_unknown_stats_duplicate_ids_and_incompatible_effects()
+    {
+        var power = new PowerDefinition("test", "Teste", CombatPower.Heal, 2, 1, 5, []);
+        Assert.Throws<ArgumentException>(() => new PowerCatalog([power, power with { Id = "TEST" }]));
+        Assert.Throws<ArgumentException>(() => new PowerCatalog([power with { Terms = [new(PowerStatKind.Skill, "Missing", 1)] }]));
+        var catalog = new PowerCatalog([power]);
+        Assert.Throws<InvalidOperationException>(() => catalog.Get(CombatPower.GoblinPunch, "test"));
+    }
+
+    [Fact]
+    public void Each_monster_uses_its_own_rules_against_the_correct_side()
+    {
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
+        var healer = TestObjectMother.CreateCreature("Healer", new(1000, 0));
+        var attacker = TestObjectMother.CreateCreature("Attacker", new(1000, 0));
+        foreach (var creature in new[] { hero, healer, attacker })
+        {
+            creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", 30);
+        }
+        attacker.TakeDamage(600);
+        healer.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 50)]);
+        attacker.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0)]);
+        var combat = new CombatInstance([hero], [healer, attacker], TestObjectMother.CreateGameConfig().Combat,
+            new SequenceRandomSource(5, 7), initiativeRandomSource: new SequenceRandomSource(100, 50, 1));
+
+        combat.RunTurn(1);
+
+        Assert.Same(attacker, combat.Monsters[0].ActiveCast!.Target.Creature);
+        Assert.Same(hero, combat.Monsters[1].ActiveCast!.Target.Creature);
+        combat.RunTurn(5);
+        Assert.Contains(combat.RecentEvents, entry => entry.Type == CombatEventType.Healed && entry.Target.Creature == attacker);
+        Assert.Contains(combat.RecentEvents, entry => entry.Type == CombatEventType.PowerHit && entry.Target.Creature == hero);
+    }
+
+    [Fact]
     public void Basic_attacks_use_aggro_and_the_same_hero_casts_on_the_rule_target()
     {
         var hero = TestObjectMother.CreateCreature("Hero");

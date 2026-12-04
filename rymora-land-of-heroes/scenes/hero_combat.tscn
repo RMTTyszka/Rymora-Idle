@@ -90,74 +90,105 @@ layout_mode = 2
 size_flags_vertical = 4
 text = "Recuar"
 
-[node name="CombatLineup" type="ScrollContainer" parent="Content"]
+[node name="CombatBody" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Battlefield" type="VBoxContainer" parent="Content/CombatBody"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 2.0
+
+[node name="CombatLineup" type="ScrollContainer" parent="Content/CombatBody/Battlefield"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Groups" type="HBoxContainer" parent="Content/CombatLineup"]
+[node name="Groups" type="VBoxContainer" parent="Content/CombatBody/Battlefield/CombatLineup"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 14
 
-[node name="Heroes" type="VBoxContainer" parent="Content/CombatLineup/Groups"]
+[node name="Enemies" type="VBoxContainer" parent="Content/CombatBody/Battlefield/CombatLineup/Groups"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Content/CombatLineup/Groups/Heroes"]
-layout_mode = 2
-theme_type_variation = &"SectionTitle"
-text = "Heróis"
-
-[node name="CombatHeroes" type="VBoxContainer" parent="Content/CombatLineup/Groups/Heroes"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Enemies" type="VBoxContainer" parent="Content/CombatLineup/Groups"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="Content/CombatLineup/Groups/Enemies"]
+[node name="Title" type="Label" parent="Content/CombatBody/Battlefield/CombatLineup/Groups/Enemies"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
 text = "Inimigos"
 
-[node name="CombatEnemies" type="VBoxContainer" parent="Content/CombatLineup/Groups/Enemies"]
+[node name="EnemyScroll" type="ScrollContainer" parent="Content/CombatBody/Battlefield/CombatLineup/Groups/Enemies"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_scroll_mode = 0
+
+[node name="CombatEnemies" type="HBoxContainer" parent="Content/CombatBody/Battlefield/CombatLineup/Groups/Enemies/EnemyScroll"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="CombatLogPanel" type="PanelContainer" parent="Content"]
+[node name="Space" type="Control" parent="Content/CombatBody/Battlefield/CombatLineup/Groups"]
 layout_mode = 2
 size_flags_vertical = 3
-size_flags_stretch_ratio = 1.4
 
-[node name="Rows" type="VBoxContainer" parent="Content/CombatLogPanel"]
+[node name="Heroes" type="VBoxContainer" parent="Content/CombatBody/Battlefield/CombatLineup/Groups"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Content/CombatBody/Battlefield/CombatLineup/Groups/Heroes"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Heróis"
+
+[node name="HeroScroll" type="ScrollContainer" parent="Content/CombatBody/Battlefield/CombatLineup/Groups/Heroes"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_scroll_mode = 0
+
+[node name="CombatHeroes" type="HBoxContainer" parent="Content/CombatBody/Battlefield/CombatLineup/Groups/Heroes/HeroScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="CombatLogPanel" type="PanelContainer" parent="Content/CombatBody"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Rows" type="VBoxContainer" parent="Content/CombatBody/CombatLogPanel"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Header" type="HBoxContainer" parent="Content/CombatLogPanel/Rows"]
+[node name="Header" type="VBoxContainer" parent="Content/CombatBody/CombatLogPanel/Rows"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
-[node name="Title" type="Label" parent="Content/CombatLogPanel/Rows/Header"]
+[node name="Title" type="Label" parent="Content/CombatBody/CombatLogPanel/Rows/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SectionTitle"
 text = "Registro de combate"
 
-[node name="CombatLogLatest" type="Button" parent="Content/CombatLogPanel/Rows/Header"]
+[node name="CombatLogLatest" type="Button" parent="Content/CombatBody/CombatLogPanel/Rows/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 8
 disabled = true
 text = "Último evento"
 
-[node name="CombatLog" type="RichTextLabel" parent="Content/CombatLogPanel/Rows"]
+[node name="CombatLog" type="RichTextLabel" parent="Content/CombatBody/CombatLogPanel/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2

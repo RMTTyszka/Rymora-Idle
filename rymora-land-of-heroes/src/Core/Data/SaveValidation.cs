@@ -7,7 +7,7 @@ namespace RymoraLandOfHeroes.Core.Data;
 
 public static class SaveValidation
 {
-    public static void Validate(SaveData save)
+    public static void Validate(SaveData save, PowerCatalog? powers = null)
     {
         if (save.SaveVersion != SaveData.CurrentVersion)
         {
@@ -45,7 +45,7 @@ public static class SaveValidation
             ValidateEncounterState(party);
             foreach (var member in party.Members)
             {
-                ValidateCreature(member);
+                ValidateCreature(member, powers);
             }
 
             if (party.Coins < 0)
@@ -94,11 +94,11 @@ public static class SaveValidation
                 throw new InvalidOperationException($"Active combat party is not marked in combat: {combat.PartyId}.");
             }
 
-            ValidateCombatCasts(party, combat);
+            ValidateCombatCasts(party, combat, powers);
         }
     }
 
-    private static void ValidateCreature(CreatureSaveData creature)
+    private static void ValidateCreature(CreatureSaveData creature, PowerCatalog? powers)
     {
         if (creature.Level <= 0)
         {
@@ -108,6 +108,14 @@ public static class SaveValidation
         if (creature.CombatStrategy?.Any(rule => rule is null || !rule.IsValid()) == true)
         {
             throw new InvalidOperationException($"Creature {creature.Name} has an invalid combat strategy.");
+        }
+
+        if (powers is not null)
+        {
+            foreach (var rule in creature.CombatStrategy ?? [])
+            {
+                powers.Get(rule.Power, rule.PowerId);
+            }
         }
 
         var equipment = creature.Equipment;
@@ -139,14 +147,15 @@ public static class SaveValidation
         }
     }
 
-    private static void ValidateCombatCasts(PartySaveData party, CombatSaveData combat)
+    private static void ValidateCombatCasts(PartySaveData party, CombatSaveData combat, PowerCatalog? powers)
     {
         foreach (var monster in combat.Monsters)
         {
-            ValidateCreature(monster.Creature);
+            ValidateCreature(monster.Creature, powers);
         }
 
-        if (!combat.Heroes.Any(hero => hero.ActiveCast is not null))
+        if (!combat.Heroes.Any(hero => hero.ActiveCast is not null)
+            && !combat.Monsters.Any(monster => monster.ActiveCast is not null))
         {
             return;
         }
@@ -156,22 +165,41 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {party.PartyId} has an invalid hero member index in combat.");
         }
 
-        foreach (var hero in combat.Heroes)
+        var casts = combat.Heroes.Where(hero => hero.ActiveCast is not null).Select(hero => (Cast: hero.ActiveCast!, HeroCaster: true))
+            .Concat(combat.Monsters.Where(monster => monster.ActiveCast is not null).Select(monster => (Cast: monster.ActiveCast!, HeroCaster: false)));
+        foreach (var (cast, heroCaster) in casts)
         {
-            if (hero.ActiveCast is not { } cast)
-            {
-                continue;
-            }
-
             if (!Enum.IsDefined(cast.Power) || string.IsNullOrWhiteSpace(cast.TargetCreatureId)
+                || (cast.PowerId is not null && string.IsNullOrWhiteSpace(cast.PowerId))
                 || !float.IsFinite(cast.RemainingSeconds) || cast.RemainingSeconds <= 0)
             {
                 throw new InvalidOperationException($"Party {party.PartyId} has an invalid active combat cast.");
             }
 
-            var allyMatches = combat.Heroes.Count(candidate => party.Members[candidate.MemberIndex].Id == cast.TargetCreatureId);
-            var enemyMatches = combat.Monsters.Count(candidate => candidate.Creature.Id == cast.TargetCreatureId);
-            if (allyMatches + enemyMatches != 1 || (cast.Power == CombatPower.Heal ? allyMatches != 1 : enemyMatches != 1))
+            if (cast.Definition is { } definition)
+            {
+                try
+                {
+                    PowerCatalog.Validate(definition);
+                }
+                catch (ArgumentException exception)
+                {
+                    throw new InvalidOperationException($"Party {party.PartyId} has an invalid saved power.", exception);
+                }
+                if (definition.Behavior != cast.Power || !string.Equals(definition.Id, cast.PowerId ?? cast.Power.ToString(), StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException($"Party {party.PartyId} has an incompatible saved power.");
+                }
+            }
+            else if (powers is not null)
+            {
+                powers.Get(cast.Power, cast.PowerId);
+            }
+
+            var heroMatches = combat.Heroes.Count(candidate => party.Members[candidate.MemberIndex].Id == cast.TargetCreatureId);
+            var monsterMatches = combat.Monsters.Count(candidate => candidate.Creature.Id == cast.TargetCreatureId);
+            var targetMustBeHero = cast.Power == CombatPower.Heal ? heroCaster : !heroCaster;
+            if (heroMatches + monsterMatches != 1 || (targetMustBeHero ? heroMatches != 1 : monsterMatches != 1))
             {
                 throw new InvalidOperationException($"Party {party.PartyId} has an invalid active combat cast target.");
             }

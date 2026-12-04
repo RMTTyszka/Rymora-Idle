@@ -190,11 +190,14 @@ public sealed record HeroCombatantSaveData(
 public sealed record CombatPowerCastSaveData(
     CombatPower Power,
     string TargetCreatureId,
-    float RemainingSeconds);
+    float RemainingSeconds,
+    string? PowerId = null,
+    PowerDefinition? Definition = null);
 
 public sealed record MonsterCombatantSaveData(
     CreatureSaveData Creature,
-    IReadOnlyList<WeaponCooldownSaveData> Cooldowns);
+    IReadOnlyList<WeaponCooldownSaveData> Cooldowns,
+    CombatPowerCastSaveData? ActiveCast = null);
 
 public sealed record WeaponCooldownSaveData(
     string Slot,

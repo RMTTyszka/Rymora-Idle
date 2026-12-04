@@ -4,6 +4,7 @@ extends MarginContainer
 const RecordEditor = preload("res://addons/rymora_content_editor/record_editor.gd")
 const PlaceEditor = preload("res://addons/rymora_content_editor/place_editor.gd")
 const EquipmentEditor = preload("res://addons/rymora_content_editor/equipment_editor.gd")
+const PowerEditor = preload("res://addons/rymora_content_editor/power_editor.gd")
 const ZoneEditor = preload("res://addons/rymora_content_editor/zone_editor.gd")
 
 var _tabs := TabContainer.new()
@@ -23,6 +24,9 @@ func _ready() -> void:
 	equipment.name = "Equipamentos"
 	_tabs.add_child(equipment)
 	_add_catalog("Classes", RecordEditor.Catalog.CLASSES)
+	var powers = PowerEditor.new()
+	powers.name = "Poderes"
+	_tabs.add_child(powers)
 	var zones = ZoneEditor.new()
 	zones.name = "Zonas"
 	_tabs.add_child(zones)

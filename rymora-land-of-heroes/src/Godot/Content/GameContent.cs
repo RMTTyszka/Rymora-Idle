@@ -5,6 +5,7 @@ using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
@@ -22,7 +23,7 @@ internal sealed class GameContent
         RuntimeZoneCatalog zones,
         CreatureCatalog creatures,
         TerrainTileCatalog terrainTiles,
-        IReadOnlyList<PlaceDefinition> places)
+        IReadOnlyList<PlaceDefinition> places, PowerCatalog powers)
     {
         Config = config;
         Weapons = weapons;
@@ -33,8 +34,10 @@ internal sealed class GameContent
         Creatures = creatures;
         TerrainTiles = terrainTiles;
         Places = places;
+        Powers = powers;
     }
 
+    public PowerCatalog Powers { get; }
     public GameConfig Config { get; }
     public RuntimeWeaponCatalog Weapons { get; }
     public RuntimeMaterialCatalog Materials { get; }

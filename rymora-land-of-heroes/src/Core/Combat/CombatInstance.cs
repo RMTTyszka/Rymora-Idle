@@ -8,11 +8,11 @@ namespace RymoraLandOfHeroes.Core.Combat;
 public sealed class CombatInstance
 {
     private const int RecentEventCapacity = 100;
-    private const float PowerCastSeconds = 6;
 
     private readonly CombatConfig _config;
     private readonly IRandomSource _randomSource;
     private readonly IRandomSource _progressionRandomSource;
+    private readonly PowerCatalog _powers;
     private readonly Queue<CombatEvent> _recentEvents = new();
 
     public CombatInstance(
@@ -21,13 +21,15 @@ public sealed class CombatInstance
         CombatConfig config,
         IRandomSource? randomSource = null,
         IRandomSource? progressionRandomSource = null,
-        IRandomSource? initiativeRandomSource = null)
+        IRandomSource? initiativeRandomSource = null,
+        PowerCatalog? powers = null)
         : this(
             heroes.Select(hero => new Combatant(hero)).ToArray(),
             monsters.Select(monster => new Combatant(monster)).ToArray(),
             config,
             randomSource,
-            progressionRandomSource)
+            progressionRandomSource,
+            powers)
     {
         if (State == CombatState.Ongoing)
         {
@@ -40,13 +42,15 @@ public sealed class CombatInstance
         IReadOnlyList<Combatant> monsters,
         CombatConfig config,
         IRandomSource? randomSource,
-        IRandomSource? progressionRandomSource)
+        IRandomSource? progressionRandomSource,
+        PowerCatalog? powers)
     {
         _config = config;
         _config.HitRollRange.Validate();
         _config.EvadeRollRange.Validate();
         _randomSource = randomSource ?? new SystemRandomSource();
         _progressionRandomSource = progressionRandomSource ?? new SystemRandomSource();
+        _powers = powers ?? PowerCatalog.Default;
         Heroes = heroes;
         Monsters = monsters;
         UpdateState();
@@ -57,9 +61,10 @@ public sealed class CombatInstance
         IEnumerable<Combatant> monsters,
         CombatConfig config,
         IRandomSource? randomSource = null,
-        IRandomSource? progressionRandomSource = null)
+        IRandomSource? progressionRandomSource = null,
+        PowerCatalog? powers = null)
     {
-        return new CombatInstance(heroes.ToArray(), monsters.ToArray(), config, randomSource, progressionRandomSource);
+        return new CombatInstance(heroes.ToArray(), monsters.ToArray(), config, randomSource, progressionRandomSource, powers);
     }
 
     public IReadOnlyList<Combatant> Heroes { get; }
@@ -116,8 +121,8 @@ public sealed class CombatInstance
         }
 
         List<TimedAction>? actions = null;
-        TickSide(Heroes, Monsters, deltaTime, usePowerStrategy: true, ref actions);
-        TickSide(Monsters, Heroes, deltaTime, usePowerStrategy: false, ref actions);
+        TickSide(Heroes, Monsters, deltaTime, ref actions);
+        TickSide(Monsters, Heroes, deltaTime, ref actions);
         if (actions is null)
         {
             return;
@@ -140,7 +145,7 @@ public sealed class CombatInstance
                 }
                 else
                 {
-                    Publish(new(action.Source, cast.Target, CombatEventType.PowerCastCancelled, 0, false, false, cast.Power));
+                    Publish(new(action.Source, cast.Target, CombatEventType.PowerCastCancelled, 0, false, false, cast.Power, PowerId: cast.PowerId));
                 }
             }
             else if (action.Weapon is { } cooldown && ChooseTarget(action.Opponents) is { } target)
@@ -160,11 +165,11 @@ public sealed class CombatInstance
     }
 
     private void TickSide(IReadOnlyList<Combatant> attackers, IReadOnlyList<Combatant> defenders, float deltaTime,
-        bool usePowerStrategy, ref List<TimedAction>? actions)
+        ref List<TimedAction>? actions)
     {
         foreach (var attacker in attackers.Where(combatant => combatant.Creature.IsAlive))
         {
-            if (usePowerStrategy && TickPowerStrategy(attacker, attackers, defenders, deltaTime) is { } cast)
+            if (TickPowerStrategy(attacker, attackers, defenders, deltaTime) is { } cast)
             {
                 (actions ??= []).Add(cast);
             }
@@ -189,7 +194,7 @@ public sealed class CombatInstance
         if (caster.ActiveCast is { Target.Creature.IsAlive: false } cancelled)
         {
             caster.ActiveCast = null;
-            Publish(new(caster, cancelled.Target, CombatEventType.PowerCastCancelled, 0, false, false, cancelled.Power));
+            Publish(new(caster, cancelled.Target, CombatEventType.PowerCastCancelled, 0, false, false, cancelled.Power, PowerId: cancelled.PowerId));
         }
 
         if (caster.ActiveCast is null)
@@ -202,8 +207,9 @@ public sealed class CombatInstance
                     continue;
                 }
 
-                caster.ActiveCast = new(rule.Power, target, PowerCastSeconds);
-                Publish(new(caster, target, CombatEventType.PowerCastStarted, 0, false, false, rule.Power));
+                var definition = _powers.Get(rule.Power, rule.PowerId);
+                caster.ActiveCast = new(rule.Power, target, definition.CastingTime, rule.PowerId, definition);
+                Publish(new(caster, target, CombatEventType.PowerCastStarted, 0, false, false, rule.Power, PowerId: rule.PowerId));
                 break;
             }
         }
@@ -252,27 +258,42 @@ public sealed class CombatInstance
     {
         var target = cast.Target;
         var recordRoll = RollObserver;
+        var definition = cast.Definition ?? _powers.Get(cast.Power, cast.PowerId);
+        var challengeLevel = cast.Power == CombatPower.Heal
+            ? Monsters.Count == 0 ? 0 : Monsters.Average(monster => (float)monster.Creature.Level)
+            : target.Creature.Level;
+        var bonus = 0f;
+        foreach (var term in definition.Terms)
+        {
+            if (term.Multiplier == 0)
+            {
+                continue;
+            }
+            var value = term.Kind switch
+            {
+                PowerStatKind.Attribute => UseAttribute(caster, Enum.Parse<AttributeType>(term.Stat, true), challengeLevel, recordRoll),
+                PowerStatKind.Skill => UseSkill(caster, Enum.Parse<SkillType>(term.Stat, true), challengeLevel, recordRoll),
+                PowerStatKind.Property => caster.Creature.Properties[Enum.Parse<PropertyType>(term.Stat, true)].GetValue(),
+                _ => throw new InvalidOperationException("Invalid power contribution.")
+            };
+            bonus += value * term.Multiplier;
+        }
+        if (definition.DivideByTargetLife)
+        {
+            bonus /= (float)(LifePercent(target.Creature) / 100);
+        }
+        var amount = RollPowerAmount(caster, cast, definition.Minimum, definition.Maximum, bonus);
         if (cast.Power == CombatPower.Heal)
         {
-            var averageLevel = Monsters.Count == 0 ? 0 : Monsters.Average(monster => (float)monster.Creature.Level);
-            var bonus = 2 * (UseAttribute(caster, AttributeType.Wisdom, averageLevel, recordRoll)
-                + UseSkill(caster, SkillType.Healing, averageLevel, recordRoll)
-                + UseSkill(caster, SkillType.Magery, averageLevel, recordRoll));
-            var amount = RollPowerAmount(caster, cast, min: 5, max: 15, bonus);
             var lifeBefore = target.Creature.Life;
             target.Creature.Heal(amount);
             var healed = target.Creature.Life - lifeBefore;
-            Publish(new(caster, target, CombatEventType.Healed, 0, false, false, cast.Power, HealedAmount: healed));
+            Publish(new(caster, target, CombatEventType.Healed, 0, false, false, cast.Power, HealedAmount: healed, PowerId: cast.PowerId));
             return;
         }
 
-        var impact = UseAttribute(caster, AttributeType.Strength, target.Creature.Level, recordRoll)
-            + UseSkill(caster, SkillType.Wrestling, target.Creature.Level, recordRoll)
-            + UseAttribute(caster, AttributeType.Vitality, target.Creature.Level, recordRoll)
-            + caster.Creature.Properties[PropertyType.PowerDamage].GetValue();
-        var damage = RollPowerAmount(caster, cast, min: 7, max: 22, impact / (float)(LifePercent(target.Creature) / 100));
-        target.Creature.TakeDamage(damage);
-        Publish(new(caster, target, CombatEventType.PowerHit, damage, false, false, cast.Power));
+        target.Creature.TakeDamage(amount);
+        Publish(new(caster, target, CombatEventType.PowerHit, amount, false, false, cast.Power, PowerId: cast.PowerId));
         PublishDeathIfNeeded(caster, target, isCounter: false);
     }
 
@@ -281,7 +302,7 @@ public sealed class CombatInstance
         var roll = _randomSource.NextInclusive(min, max);
         var total = Math.Max(0, roll + bonus);
         RollObserver?.Invoke(new(RollKind.PowerAmount, roll, min, max, total,
-            Actor: caster.Creature.Name, Target: cast.Target.Creature.Name, Subject: cast.Power.ToString()));
+            Actor: caster.Creature.Name, Target: cast.Target.Creature.Name, Subject: cast.PowerId ?? cast.Power.ToString()));
         return total;
     }
 

@@ -171,7 +171,7 @@ public partial class HeroHistoryPresenter : PanelContainer
         };
     }
 
-    private static string DescribeRoll(RollResult roll)
+    private string DescribeRoll(RollResult roll)
     {
         var (label, comparison) = roll.Kind switch
         {
@@ -197,7 +197,7 @@ public partial class HeroHistoryPresenter : PanelContainer
                 RollKind.Collection => HeroDashboardPresenter.MaterialName(roll.Subject),
                 RollKind.SkillProgression when Enum.TryParse<SkillType>(roll.Subject, out var skill) => HeroStatusLabels.Skill(skill),
                 RollKind.AttributeProgression when Enum.TryParse<AttributeType>(roll.Subject, out var attribute) => HeroStatusLabels.Attribute(attribute),
-                RollKind.PowerAmount when Enum.TryParse<CombatPower>(roll.Subject, out var power) => HeroCombatPresenter.PowerName(power),
+                RollKind.PowerAmount => _application.Powers.All.FirstOrDefault(power => string.Equals(power.Id, roll.Subject, StringComparison.OrdinalIgnoreCase))?.Name ?? roll.Subject,
                 _ => roll.Subject
             };
             parts.Add(subject);
