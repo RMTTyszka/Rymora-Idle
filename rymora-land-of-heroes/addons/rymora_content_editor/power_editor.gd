@@ -5,6 +5,7 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const PATH := "res://assets/data/content/powers.json"
 const BEHAVIORS := {"Heal": "Cura", "GoblinPunch": "Dano"}
+const LIFE_DIRECTIONS := {"Lower": "Mais forte com menos vida", "Higher": "Mais forte com mais vida"}
 const KINDS := {"Attribute": "Atributo", "Skill": "Perícia", "Property": "Propriedade"}
 const PROPERTIES := {
 	"Critical": "Crítico", "Resiliense": "Resiliência", "Hit": "Acerto", "PowerAttack": "Ataque de poder",
@@ -31,7 +32,11 @@ var _behavior := OptionButton.new()
 var _casting := LineEdit.new()
 var _minimum := LineEdit.new()
 var _maximum := LineEdit.new()
-var _divide := CheckBox.new()
+var _life_enabled := CheckBox.new()
+var _life_fields := VBoxContainer.new()
+var _life_neutral := LineEdit.new()
+var _life_coefficient := LineEdit.new()
+var _life_direction := OptionButton.new()
 var _terms := VBoxContainer.new()
 var _save := Button.new()
 var _status := Label.new()
@@ -75,10 +80,19 @@ func _ready() -> void:
 	_field("Tempo de conjuração (segundos)", _casting)
 	_field("Valor aleatório mínimo", _minimum)
 	_field("Valor aleatório máximo", _maximum)
-	_divide.text = "Dividir as contribuições pela vida percentual do alvo"
-	_divide.tooltip_text = "Opção usada pela fórmula existente do Soco Goblin."
-	_divide.toggled.connect(func(_v: bool) -> void: _mark_dirty())
-	_form.add_child(_divide)
+	_life_enabled.text = "Ajustar contribuições pela vida do alvo"
+	_life_enabled.toggled.connect(func(enabled: bool) -> void:
+		_life_fields.visible = enabled
+		_mark_dirty()
+	)
+	_form.add_child(_life_enabled)
+	_form.add_child(_life_fields)
+	_field("Vida neutra do alvo (%)", _life_neutral, _life_fields)
+	_field("Coeficiente da vida", _life_coefficient, _life_fields)
+	_fill(_life_direction, LIFE_DIRECTIONS, "Lower")
+	_field("Direção do ajuste", _life_direction, _life_fields)
+	_life_neutral.tooltip_text = "Neste percentual, as contribuições permanecem inalteradas."
+	_life_coefficient.tooltip_text = "Controla a intensidade da variação em relação à vida neutra."
 	var explanation := Label.new()
 	explanation.text = "Contribuições: valor do atributo, perícia ou propriedade multiplicado pelo coeficiente."
 	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -147,9 +161,21 @@ func _display(index: int) -> void:
 	_name.text = str(_read_field(record, "name", ""))
 	_select(_behavior, str(_read_field(record, "behavior", "Heal")))
 	_casting.text = str(_read_field(record, "castingTime", 6))
-	_minimum.text = str(_read_field(record, "minimum", 0))
-	_maximum.text = str(_read_field(record, "maximum", 0))
-	_divide.button_pressed = bool(_read_field(record, "divideByTargetLife", false))
+	_minimum.text = _integer_text(_read_field(record, "minimum", 0))
+	_maximum.text = _integer_text(_read_field(record, "maximum", 0))
+	var raw_scaling: Variant = _read_field(record, "lifeScaling", null)
+	var legacy := bool(_read_field(record, "divideByTargetLife", false))
+	var scaling: Dictionary = raw_scaling if raw_scaling is Dictionary else {}
+	_life_enabled.button_pressed = raw_scaling != null or legacy
+	_life_fields.visible = _life_enabled.button_pressed
+	_life_neutral.text = str(_read_field(scaling, "neutralPercent", 50)) if raw_scaling == null or raw_scaling is Dictionary else ""
+	var coefficient: Variant = _read_field(scaling, "coefficient", 1)
+	if coefficient is int or coefficient is float:
+		_life_coefficient.text = str(absf(float(coefficient)))
+		_select(_life_direction, "Higher" if coefficient < 0 else "Lower")
+	else:
+		_life_coefficient.text = ""
+		_select(_life_direction, "Lower")
 	for row in _rows:
 		_terms.remove_child(row.panel)
 		row.panel.queue_free()
@@ -219,6 +245,20 @@ func _save_power() -> void:
 	if _value(_behavior).is_empty():
 		_status.text = "Selecione o efeito."
 		return
+	var life_scaling: Variant = null
+	if _life_enabled.button_pressed:
+		var neutral := _number(_life_neutral.text)
+		var coefficient := _number(_life_coefficient.text)
+		if not is_finite(neutral) or neutral < 0 or neutral > 100:
+			_status.text = "Informe uma vida neutra entre 0 e 100%."
+			return
+		if not is_finite(coefficient) or coefficient < 0 or coefficient > MAX_FLOAT or _value(_life_direction).is_empty():
+			_status.text = "Informe um coeficiente não negativo e selecione a direção do ajuste."
+			return
+		var previous: Variant = _read_field(_records[_selected], "lifeScaling", null) if _selected >= 0 else null
+		life_scaling = previous.duplicate(true) if previous is Dictionary else {}
+		_write_field(life_scaling, "neutralPercent", neutral)
+		_write_field(life_scaling, "coefficient", -coefficient if _value(_life_direction) == "Higher" else coefficient)
 	var terms: Array = []
 	for row in _rows:
 		var multiplier := _number(row.multiplier.text)
@@ -238,7 +278,8 @@ func _save_power() -> void:
 	_write_field(record, "minimum", minimum.to_int())
 	_write_field(record, "maximum", maximum.to_int())
 	_write_field(record, "terms", terms)
-	_write_field(record, "divideByTargetLife", _divide.button_pressed)
+	record.erase(_key(record, "divideByTargetLife"))
+	_write_field(record, "lifeScaling", life_scaling)
 	var entries := _records.duplicate(true)
 	if _selected < 0: entries.append(record)
 	else: entries[_selected] = record
@@ -249,11 +290,11 @@ func _save_power() -> void:
 	_load(Files.read_array(PATH), id)
 	_status.text = "Poder salvo. Reinicie o jogo para carregar as alterações."
 
-func _field(title: String, control: Control) -> void:
+func _field(title: String, control: Control, parent: Control = _form) -> void:
 	var label := Label.new()
 	label.text = title
-	_form.add_child(label)
-	_form.add_child(control)
+	parent.add_child(label)
+	parent.add_child(control)
 	if control is LineEdit: control.text_changed.connect(func(_v: String) -> void: _mark_dirty())
 	elif control is OptionButton: control.item_selected.connect(func(_i: int) -> void: _mark_dirty())
 
@@ -275,6 +316,11 @@ func _restore_selection() -> void:
 
 func _selected_id() -> String:
 	return str(_read_field(_records[_selected], "id", "")) if _selected >= 0 and _selected < _records.size() and _records[_selected] is Dictionary else ""
+
+static func _integer_text(value: Variant) -> String:
+	if value is float and is_finite(value) and value == floorf(value) and absf(value) <= 2147483647:
+		return str(int(value))
+	return str(value)
 
 static func _number(value: String) -> float:
 	var input := value.strip_edges().replace(",", ".")

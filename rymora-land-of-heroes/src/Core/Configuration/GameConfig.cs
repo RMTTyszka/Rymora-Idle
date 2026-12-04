@@ -16,8 +16,14 @@ public sealed record GameConfig(
     CombatConfig Combat,
     SaveConfig Save)
 {
+    public CautiousConfig Cautious { get; init; } = new(50, 5, 50);
+
     public void Validate()
     {
+        if (!float.IsFinite(Cautious.BaseDifficulty) || !float.IsFinite(Cautious.PointsPerLevel) || Cautious.PointsPerLevel <= 0
+            || !float.IsFinite(Cautious.MarginForMaximum) || Cautious.MarginForMaximum <= 0)
+            throw new ArgumentOutOfRangeException(nameof(Cautious), "Cautious settings are invalid.");
+
         if (!float.IsFinite(EncounterInterval) || EncounterInterval <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(EncounterInterval), "Encounter interval must be finite and positive.");
@@ -39,6 +45,8 @@ public sealed record GameConfig(
         }
     }
 }
+
+public sealed record CautiousConfig(float BaseDifficulty, float PointsPerLevel, float MarginForMaximum);
 
 public sealed record ProgressionConfig(
     float InitialAttributePoints,
@@ -92,6 +100,8 @@ public sealed record CombatConfig(
 
 public sealed record RollRange(int Min, int Max)
 {
+    public CautiousConfig Cautious { get; init; } = new(50, 5, 50);
+
     public void Validate()
     {
         if (Min > Max)

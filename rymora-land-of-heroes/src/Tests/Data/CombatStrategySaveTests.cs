@@ -237,7 +237,7 @@ public sealed class CombatStrategySaveTests
     [InlineData(true)]
     public void Configured_power_cast_keeps_its_definition_across_a_save(bool monsterCaster)
     {
-        var definition = new PowerDefinition("flame", "Chama", CombatPower.GoblinPunch, 6, 8, 8, []);
+        var definition = new PowerDefinition("flame", "Chama", CombatPower.GoblinPunch, 6, 8, 8, [], LifeScaling: new(50, 1));
         var powers = new PowerCatalog(PowerCatalog.Default.All.Append(definition));
         var application = CreateApplication(weaponAttackTime: 30, powers: powers);
         var combat = application.ActiveCombats["party-1"];
@@ -246,13 +246,14 @@ public sealed class CombatStrategySaveTests
         application.Update(2);
         Assert.NotNull(caster.ActiveCast);
         var save = RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch));
-        var changed = new PowerCatalog(PowerCatalog.Default.All.Append(definition with { Minimum = 40, Maximum = 40 }));
+        var changed = new PowerCatalog(PowerCatalog.Default.All.Append(definition with { Minimum = 40, Maximum = 40, LifeScaling = new(70, -2) }));
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster, powers: changed);
         var restoredCombat = restored.ActiveCombats["party-1"];
         var restoredCaster = monsterCaster ? restoredCombat.Monsters[0] : restoredCombat.Heroes[0];
         Assert.Equal("flame", restoredCaster.ActiveCast!.PowerId);
         Assert.Equal(8, restoredCaster.ActiveCast.Definition!.Minimum);
+        Assert.Equal(new PowerLifeScaling(50, 1), restoredCaster.ActiveCast.Definition.LifeScaling);
         restored.Update(restoredCaster.ActiveCast.RemainingSeconds);
         var hit = Assert.Single(restoredCombat.RecentEvents, entry => entry.Type == CombatEventType.PowerHit);
         Assert.Equal(8, hit.Damage);

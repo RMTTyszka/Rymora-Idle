@@ -21,7 +21,10 @@ public static class SaveSnapshotBuilder
             application.Parties.All.Select(CreateParty).ToArray(),
             application.ActiveCombats.Select(pair => CreateCombat(pair.Key, pair.Value, application.Parties.Get(pair.Key))).ToArray(),
             application.ActivityHistory.EntriesWithRolls.ToArray(),
-            application.ActivityHistory.AdvancedEnabled);
+            application.ActivityHistory.AdvancedEnabled,
+            new CombatStatisticsSaveData(
+                application.CombatStatistics.EncountersFaced.ToArray(),
+                application.CombatStatistics.MonstersKilled.ToArray()));
 
         SaveValidation.Validate(save);
         return save;
@@ -92,7 +95,8 @@ public static class SaveSnapshotBuilder
             state.CurrentTime,
             state.PassedTime,
             state.ExecutedCount,
-            state.Started);
+            state.Started,
+            state.CautiousSpeed);
     }
 
     private static PartyActionRequestSaveData CreateRequest(PartyActionRequest request)
@@ -116,7 +120,8 @@ public static class SaveSnapshotBuilder
             request.RecordingId,
             request.TravelOrigin is { } origin ? CreatePosition(origin) : null,
             request.TravelPurpose == TravelPurpose.Outbound ? null : request.TravelPurpose.ToString(),
-            request.OutboundProgress);
+            request.OutboundProgress,
+            request.Cautious);
     }
 
     private static AutomationSaveData CreateAutomation(PartyAutomation automation)
@@ -156,7 +161,7 @@ public static class SaveSnapshotBuilder
                 ItemLevel: null,
                 ItemWeight: null,
                 Repeat: null,
-                UseTerrainTiming: move.UseTerrainTiming),
+                UseTerrainTiming: move.UseTerrainTiming, Cautious: move.Cautious),
             GatherMacroAction gather => new MacroActionSaveData(
                 action.Id,
                 action.Kind.ToString(),
@@ -164,7 +169,7 @@ public static class SaveSnapshotBuilder
                 gather.ItemName,
                 gather.ItemLevel,
                 gather.ItemWeight,
-                CreateRepeat(gather.Repeat)),
+                CreateRepeat(gather.Repeat), Cautious: gather.Cautious),
             SellMacroAction sell => new MacroActionSaveData(
                 action.Id, action.Kind.ToString(), Destination: null, sell.ItemName, sell.ItemLevel,
                 ItemWeight: null, Repeat: null),
@@ -216,7 +221,8 @@ public static class SaveSnapshotBuilder
             partyId,
             combat.State.ToString(),
             combat.Heroes.Select(combatant => CreateHeroCombatant(combatant, party)).ToArray(),
-            combat.Monsters.Select(CreateMonsterCombatant).ToArray());
+            combat.Monsters.Select(CreateMonsterCombatant).ToArray(),
+            combat.EncounterId);
     }
 
     private static HeroCombatantSaveData CreateHeroCombatant(Combatant combatant, GameParty party)
@@ -233,7 +239,8 @@ public static class SaveSnapshotBuilder
     {
         var cast = combatant.ActiveCast;
         return new MonsterCombatantSaveData(CreateCreature(combatant.Creature), CreateCooldowns(combatant).ToArray(),
-            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId, cast.Definition));
+            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId, cast.Definition),
+            combatant.MonsterTemplateName);
     }
 
     private static IEnumerable<WeaponCooldownSaveData> CreateCooldowns(Combatant combatant)

@@ -22,8 +22,7 @@
         "stat": "Magery",
         "multiplier": 2
       }
-    ],
-    "divideByTargetLife": false
+    ]
   },
   {
     "id": "GoblinPunch",
@@ -54,6 +53,9 @@
         "multiplier": 1
       }
     ],
-    "divideByTargetLife": true
+    "lifeScaling": {
+      "neutralPercent": 50,
+      "coefficient": 1
+    }
   }
 ]

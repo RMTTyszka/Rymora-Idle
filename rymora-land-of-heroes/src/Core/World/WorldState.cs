@@ -46,15 +46,15 @@ public sealed class WorldState
     public TerrainData GetTerrain(TilePosition position) => GetTile(position).Terrain;
     public bool IsCity(TilePosition position) => _tiles.TryGetValue(position, out var tile) && tile.Terrain.IsCity;
 
-    public RegionData GetRegion(TilePosition position) => GetTile(position).Region;
+    public RegionData? GetRegion(TilePosition position) => GetTile(position).Region;
 
-    public ZoneData GetZone(TilePosition position) => GetTile(position).Zone;
+    public ZoneData? GetZone(TilePosition position) => GetTile(position).Zone;
 
     public int GetLocationLevel(TilePosition position)
     {
         var tile = GetTile(position);
-        var level = tile.Place?.Level ?? tile.Zone.Level;
-        return level > 0 ? level : throw new InvalidOperationException($"Location {position} has an invalid level.");
+        var level = tile.Place?.Level ?? tile.Zone?.Level;
+        return level is > 0 ? level.Value : throw new InvalidOperationException($"Location {position} has no valid level.");
     }
 
     public IReadOnlyList<MaterialItem>? GetGatheringMaterials(TilePosition position, PartyActionType action)
@@ -135,7 +135,7 @@ public sealed class WorldState
 
     public RegionData FindNearestSafeSpot(TilePosition position)
     {
-        return GetNearestSafeSpotTile(position).Region;
+        return GetNearestSafeSpotTile(position).Region!;
     }
 
     public TilePosition FindNearestSafeSpotPosition(TilePosition position)
@@ -146,7 +146,7 @@ public sealed class WorldState
     private WorldTile GetNearestSafeSpotTile(TilePosition position)
     {
         return _tiles.Values
-            .Where(tile => tile.Region.IsSafeSpot)
+            .Where(tile => tile.Region?.IsSafeSpot == true)
             .OrderBy(tile => HexDistance(position, tile.Position))
             .ThenBy(tile => tile.Position.X)
             .ThenBy(tile => tile.Position.Y)
@@ -178,8 +178,8 @@ public sealed class WorldState
         }
 
         var effectiveProbability = ApplyEncounterModifier(baseProbability, tile.Terrain.EncounterRateModifier, policy)
-            + tile.Region.EncounterProbabilityModifier
-            + tile.Zone.EncounterProbabilityModifier;
+            + tile.Region!.EncounterProbabilityModifier
+            + tile.Zone!.EncounterProbabilityModifier;
         return Math.Clamp(effectiveProbability, 0, 100);
     }
 
@@ -231,7 +231,7 @@ public sealed class WorldState
 
     private static IReadOnlyList<EncounterTemplate> GetEncountersForTile(WorldTile tile, EncounterContext context)
     {
-        if (tile.Terrain.IsCity || tile.Region.IsSafeSpot)
+        if (tile.Region is null || tile.Zone is null || tile.Terrain.IsCity || tile.Region.IsSafeSpot)
         {
             return Array.Empty<EncounterTemplate>();
         }

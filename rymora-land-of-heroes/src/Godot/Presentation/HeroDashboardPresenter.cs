@@ -21,6 +21,7 @@ public partial class HeroDashboardPresenter : Control
     private readonly HashSet<TilePosition> _reachableDestinations = new();
     private readonly List<(Button Button, PartyActionType Action, MaterialItem Material)> _gatherButtons = new();
     private Button? _exploreButton;
+    private CheckBox _cautious = null!;
     private readonly List<Button> _saleButtons = new();
 
     private GameApplication _application = null!;
@@ -94,6 +95,10 @@ public partial class HeroDashboardPresenter : Control
         }
 
         var destinationList = GetNode<VBoxContainer>("%DestinationList");
+        _cautious = new CheckBox { Text = "Modo cauteloso (viagem e coleta)", TooltipText = "Reduz a velocidade e a chance de encontros em viagens e coleta." };
+        var destinationParent = destinationList.GetParent();
+        destinationParent.AddChild(_cautious);
+        destinationParent.MoveChild(_cautious, destinationList.GetIndex());
         foreach (var place in content.Places)
         {
             AddDestination(destinationList, place.Position, place.Name);
@@ -326,7 +331,9 @@ public partial class HeroDashboardPresenter : Control
         }
 
         var travelTime = request?.TravelDuration ?? 0;
-        var travelElapsed = action?.PassedTime ?? 0;
+        var travelElapsed = request?.TravelStepTimes is { } travelSteps && action is not null
+            ? travelSteps.Take(action.ExecutedCount).Sum() + action.CurrentTime
+            : action?.PassedTime ?? 0;
         var travelRemaining = Math.Max(0, travelTime - travelElapsed);
         _cycleBar.Visible = !isInCombat && request is not null;
         if (request is null)
@@ -350,7 +357,9 @@ public partial class HeroDashboardPresenter : Control
 
         if (isTraveling && !isInCombat && request?.Destination is { } destination)
         {
-            _activityDetails.Text = $"{FormatTime(travelRemaining)} até {LocationName(destination)}";
+            _activityDetails.Text = request.Cautious
+                ? $"Viagem cautelosa até {LocationName(destination)}"
+                : $"{FormatTime(travelRemaining)} até {LocationName(destination)}";
         }
         else if (isExploring && !isInCombat)
         {
@@ -403,7 +412,7 @@ public partial class HeroDashboardPresenter : Control
     private void AddDestination(VBoxContainer list, TilePosition position, string name)
     {
         var (button, summary) = AddRow(list, name, "", "Viajar");
-        button.Pressed += () => StartActivity(id => _application.StartTravelActivity(id, position));
+        button.Pressed += () => StartActivity(id => _application.StartTravelActivity(id, position, _cautious.ButtonPressed));
         _destinations.Add(position, (name, summary, button));
     }
 
@@ -494,7 +503,7 @@ public partial class HeroDashboardPresenter : Control
         foreach (var material in _application.World.GetGatheringMaterials(position, action) ?? [])
         {
             var (button, _) = AddRow(_activityList, $"{MaterialName(material.Name)}  ·  Nível {material.Level}", category, verb);
-            button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, material));
+            button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, material, _cautious.ButtonPressed));
             _gatherButtons.Add((button, action, material));
         }
     }
@@ -608,6 +617,10 @@ public partial class HeroDashboardPresenter : Control
             TerrainType.Forest => "Floresta",
             TerrainType.Mine => "Mina",
             TerrainType.Mountain => "Montanha",
+            TerrainType.Peak => "Pico",
+            TerrainType.DenseForest => "Floresta Densa",
+            TerrainType.Marsh => "Charco",
+            TerrainType.Trail => "Trilha",
             TerrainType.Volcano => "Vulcão",
             TerrainType.Road => "Estrada",
             TerrainType.Desert => "Deserto",

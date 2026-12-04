@@ -1,0 +1,92 @@
+[
+  {
+    "x": 1,
+    "y": 0,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": 0,
+    "y": 1,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": -1,
+    "y": 1,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": -1,
+    "y": 0,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": -1,
+    "y": -1,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": 0,
+    "y": -1,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": 0,
+    "y": 0,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": 1,
+    "y": -1,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": 1,
+    "y": 1,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": 1,
+    "y": 2,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": 0,
+    "y": 2,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": -1,
+    "y": 2,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": -2,
+    "y": 1,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": -2,
+    "y": 0,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": -2,
+    "y": -1,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": -1,
+    "y": -2,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": 0,
+    "y": -2,
+    "region": "gray-troll-mountain"
+  },
+  {
+    "x": 1,
+    "y": -2,
+    "region": "gray-troll-mountain"
+  }
+]

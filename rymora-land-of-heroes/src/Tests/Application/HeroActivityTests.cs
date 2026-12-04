@@ -644,6 +644,24 @@ public sealed class HeroActivityTests
         Assert.Equal(new[] { 0.5f, 0.75f }, route.TravelStepTimes);
     }
 
+    [Theory]
+    [InlineData(10, 10f)]
+    [InlineData(100, 1f)]
+    [InlineData(110, 100f / 110f)]
+    public void Travel_applies_terrain_speed_including_percentages_above_one_hundred(float speed, float expectedSeconds)
+    {
+        var original = TestObjectMother.CreateWorld(new SequenceRandomSource());
+        var world = new WorldState(original.Tiles.Select(tile => tile with { Terrain = tile.Terrain with { MoveSpeed = speed } }));
+        var party = new GameParty("traveler", Mine);
+        party.AddMember(TestObjectMother.CreateCreature("Traveler"));
+        var app = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster);
+
+        var route = app.PlanTravelActivity(party.Id, Forest);
+
+        Assert.NotNull(route);
+        Assert.Equal(expectedSeconds, Assert.Single(route.TravelStepTimes!), 4);
+    }
+
     [Fact]
     public void Reusing_a_route_recalculates_its_steps_from_the_heros_new_position()
     {

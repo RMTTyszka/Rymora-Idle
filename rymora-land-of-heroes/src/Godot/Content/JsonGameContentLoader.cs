@@ -35,6 +35,8 @@ internal static class JsonGameContentLoader
             powers.Get(rule.Power, rule.PowerId);
         var regionDefinitions = LoadRegions("res://assets/data/world/regions.json", legacyEncounterKinds);
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
+        if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
+            throw new InvalidOperationException("The map requires exactly one danger level from 1 to 20.");
         var creatureDefinitions = LoadCreatures("res://assets/data/content/creatures.json");
         var classes = ReadJson<List<MonsterClassDto>>("res://assets/data/content/monster_classes.json");
         var classIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -141,7 +143,10 @@ internal static class JsonGameContentLoader
                 new RollRange(config.Combat.EvadeRollRange.Min, config.Combat.EvadeRollRange.Max),
                 config.Combat.BaseCriticalMultiplier,
                 new TargetingConfig(config.Combat.Targeting.LowLifeWeight, config.Combat.Targeting.ThreatWeight)),
-            new SaveConfig(config.Save.AutoSaveIntervalSeconds));
+            new SaveConfig(config.Save.AutoSaveIntervalSeconds))
+        {
+            Cautious = config.Cautious
+        };
 
         gameConfig.Validate();
         var monsterPoints = new MonsterStatProgression(config.MonsterProgression.PointsPerLevel,
@@ -439,7 +444,8 @@ internal static class JsonGameContentLoader
                 tile.IsPlace),
             tile.MiningMaterial,
             tile.WoodcuttingMaterial,
-            GodotColorParser.ParseHex(tile.Color)));
+            GodotColorParser.ParseHex(tile.Color),
+            tile.SourceId));
     }
 
     private static T ReadJson<T>(string path)
@@ -492,6 +498,7 @@ internal static class JsonGameContentLoader
         public CombatConfigDto Combat { get; set; } = new();
         public SaveConfigDto Save { get; set; } = new();
         public MonsterProgressionDto MonsterProgression { get; set; } = new();
+        public CautiousConfig Cautious { get; set; } = new(50, 5, 50);
     }
 
     private sealed class MonsterProgressionDto
@@ -665,6 +672,7 @@ internal static class JsonGameContentLoader
 
     private sealed class TerrainTileDto
     {
+        public int SourceId { get; set; }
         public int AtlasX { get; set; }
         public int AtlasY { get; set; }
         public string Type { get; set; } = string.Empty;

@@ -30,16 +30,16 @@ public sealed class MacroRecordingSession
     public int NextActionNumber => _nextActionNumber;
     public IReadOnlyList<MacroAction> Actions => _actions;
 
-    public void RecordMove(TilePosition target, bool useTerrainTiming = false)
+    public void RecordMove(TilePosition target, bool useTerrainTiming = false, bool cautious = false)
     {
-        _actions.Add(new MoveToMacroAction(NextActionId("move"), target, useTerrainTiming));
+        _actions.Add(new MoveToMacroAction(NextActionId("move"), target, useTerrainTiming, cautious));
     }
 
-    public void RecordLocalGather(MacroActionKind kind, MaterialItem material, RepeatPolicy repeat)
+    public void RecordLocalGather(MacroActionKind kind, MaterialItem material, RepeatPolicy repeat, bool cautious = false)
     {
         var prefix = kind == MacroActionKind.Mine ? "mine" : "cutwood";
         var action = new GatherMacroAction(
-            $"{Id}-{prefix}-{_nextActionNumber + 1}", kind, material.Name, material.Level, material.Weight, repeat);
+            $"{Id}-{prefix}-{_nextActionNumber + 1}", kind, material.Name, material.Level, material.Weight, repeat, cautious);
         _nextActionNumber++;
         _actions.Add(action);
     }
@@ -51,18 +51,18 @@ public sealed class MacroRecordingSession
         _actions.Add(action);
     }
 
-    internal void RecordCollectionCycles(TilePosition position, MacroActionKind kind, MaterialItem material, int cycles)
+    internal void RecordCollectionCycles(TilePosition position, MacroActionKind kind, MaterialItem material, int cycles, bool cautious = false)
     {
         EnsureLocation(position);
         if (_actions[^1] is GatherMacroAction last && last.Kind == kind
-            && last.ItemName == material.Name && last.ItemLevel == material.Level
+            && last.ItemName == material.Name && last.ItemLevel == material.Level && last.Cautious == cautious
             && last.Repeat.RepeatCount is { } previousCycles)
         {
             last.SetRepeat(RepeatPolicy.Count(previousCycles + cycles));
             return;
         }
 
-        RecordLocalGather(kind, material, cycles == 1 ? RepeatPolicy.Once : RepeatPolicy.Count(cycles));
+        RecordLocalGather(kind, material, cycles == 1 ? RepeatPolicy.Once : RepeatPolicy.Count(cycles), cautious);
     }
 
     internal void RecordCompletedSale(TilePosition position, string itemName, int itemLevel)

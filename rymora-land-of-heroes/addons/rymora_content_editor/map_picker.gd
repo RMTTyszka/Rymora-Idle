@@ -6,20 +6,28 @@ signal cell_selected(cell: Vector2i)
 const MAP_SCENE := "res://scenes/bootstrap.tscn"
 const BACKGROUND := Color(0.10, 0.11, 0.12)
 const SELECTED := Color(0.99, 0.81, 0.42)
+const WORLD_NEIGHBORS := [Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1),
+	Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)]
 const TERRAIN_LABELS := {
 	"Plain": "Planície", "Forest": "Floresta", "Mountain": "Montanha", "Mine": "Mina",
 	"City": "Cidade", "Wall": "Muralha", "Desert": "Deserto", "Jungle": "Selva",
 	"Swamp": "Pântano", "Snow": "Neve", "Water": "Água", "Ice": "Gelo",
 	"Hills": "Colinas", "Road": "Estrada", "Place": "Lugar", "Volcano": "Vulcão",
+	"Peak": "Pico", "DenseForest": "Floresta Densa", "Marsh": "Charco", "Trail": "Trilha",
 }
 
 var _cells: Dictionary = {}
-var _markers: Dictionary = {}
+var _candidates: Dictionary = {}
+var _expanded_bounds := Rect2()
+var _adding_tiles := false
+var _places: Dictionary = {}
 var _outline := PackedVector2Array()
 var _bounds := Rect2()
 var _selected_cell: Variant = null
 var _hovered_cell: Variant = null
-var _show_zones := false
+var _zone_opacity := 1.0
+var _overlay := "zone"
+var _highlighted_region := ""
 var drag_paint_enabled := false
 
 
@@ -31,7 +39,7 @@ func _ready() -> void:
 	mouse_exited.connect(_clear_hover)
 
 
-func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array = [], places: Array = []) -> String:
+func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array) -> String:
 	var scene := ResourceLoader.load(MAP_SCENE, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 	if scene == null:
 		return "Não foi possível carregar o mapa salvo."
@@ -48,11 +56,51 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 	var terrain_atlas := _index_atlas(terrain_entries)
 	var region_atlas := _index_atlas(region_entries)
 	var zone_atlas := _index_atlas(zone_entries)
+	var additional := preload("res://addons/rymora_content_editor/content_files.gd").read_array("res://assets/data/world/additional_tiles.json")
+	var extra_zones: Dictionary = {}
+	var additional_cells: Dictionary = {}
+	if not additional.ok or zone_layer == null:
+		world.free()
+		return additional.error if not additional.ok else "O mapa precisa da camada ZoneLayer."
+	for tile in additional.data:
+		if tile is not Dictionary or not tile.has("x") or not tile.has("y"):
+			world.free()
+			return "Há um hexágono adicional inválido."
+		var cell := Vector2i(int(tile.x), int(tile.y))
+		var terrain := _find_entry(terrain_entries, "type", str(tile.get("terrain", "")))
+		var region_id := str(tile.get("region", "")) if tile.get("region") != null else ""
+		var zone_id := str(tile.get("zone", "")) if tile.get("zone") != null else ""
+		var region := _find_entry(region_entries, "id", region_id)
+		var zone := _find_entry(zone_entries, "id", zone_id)
+		if terrain_layer.get_cell_source_id(cell) != -1 or terrain.is_empty() or (not region_id.is_empty() and region.is_empty()) or (not zone_id.is_empty() and zone.is_empty()):
+			world.free()
+			return "Hexágono adicional inválido ou duplicado em (%d, %d)." % [cell.x, cell.y]
+		terrain_layer.set_cell(cell, int(terrain.get("sourceId", 0)), Vector2i(int(terrain.atlasX), int(terrain.atlasY)))
+		additional_cells[cell] = true
+		if not region.is_empty():
+			region_layer.set_cell(cell, 0, Vector2i(int(region.atlasX), int(region.atlasY)))
+		if not zone.is_empty():
+			extra_zones[cell] = zone
+	for spec in [
+		{"path": "res://assets/data/world/terrain_overrides.json", "layer": terrain_layer, "entries": terrain_entries, "key": "type", "field": "terrain"},
+		{"path": "res://assets/data/world/region_overrides.json", "layer": region_layer, "entries": region_entries, "key": "id", "field": "region"}]:
+		var snapshot: Dictionary = preload("res://addons/rymora_content_editor/content_files.gd").read_array(spec.path)
+		if not snapshot.ok:
+			world.free()
+			return snapshot.error
+		var seen: Dictionary = {}
+		for override in snapshot.data:
+			if override is not Dictionary or not override.has("x") or not override.has("y"):
+				world.free()
+				return "Há um hexágono inválido em %s." % spec.path.get_file()
+			var position := Vector2i(int(override.x), int(override.y))
+			var definition := _find_entry(spec.entries, spec.key, str(override.get(spec.field, "")))
+			if terrain_layer.get_cell_source_id(position) == -1 or seen.has(position) or definition.is_empty():
+				world.free()
+				return "Hexágono inválido ou duplicado em %s." % spec.path.get_file()
+			seen[position] = true
+			spec.layer.set_cell(position, int(definition.get("sourceId", 0)), Vector2i(int(definition.atlasX), int(definition.atlasY)))
 	var painted: Dictionary = {}
-	var place_by_cell: Dictionary = {}
-	for place in places:
-		if place is Dictionary and place.has("x") and place.has("y"):
-			place_by_cell[Vector2i(int(place.x), int(place.y))] = place
 	for zone in zone_entries:
 		if zone is not Dictionary or zone.get("cells", []) is not Array:
 			world.free()
@@ -72,7 +120,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 	for cell in terrain_layer.get_used_cells():
 		var terrain: Dictionary = terrain_atlas.get(terrain_layer.get_cell_atlas_coords(cell), {})
 		var region: Dictionary = region_atlas.get(region_layer.get_cell_atlas_coords(cell), {})
-		if terrain.is_empty() or region.is_empty():
+		if terrain.is_empty() or (region.is_empty() and not additional_cells.has(cell)):
 			world.free()
 			return "Terreno ou região sem definição no hexágono (%d, %d)." % [cell.x, cell.y]
 		var center := terrain_layer.map_to_local(cell)
@@ -83,27 +131,37 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 			if zone_layer == null:
 				world.free()
 				return "O mapa salvo precisa da camada ZoneLayer."
-			zone = painted.get(cell, zone_atlas.get(zone_layer.get_cell_atlas_coords(cell), {}))
-			if zone.is_empty():
+			zone = painted.get(cell, extra_zones.get(cell, zone_atlas.get(zone_layer.get_cell_atlas_coords(cell), {})))
+			if zone.is_empty() and not additional_cells.has(cell):
 				world.free()
 				return "Zona sem definição no hexágono (%d, %d)." % [cell.x, cell.y]
-		cells[cell] = {"center": center, "terrain": terrain, "region": region, "zone": zone, "place": place_by_cell.get(cell, {})}
+		cells[cell] = {"center": center, "terrain": terrain, "region": region, "zone": zone}
 	for cell in painted:
 		if not cells.has(cell):
 			world.free()
 			return "Uma zona contém hexágono fora do mapa (%d, %d)." % [cell.x, cell.y]
+	var candidates: Dictionary = {}
+	var expanded := bounds
+	for cell in cells:
+		for neighbor in terrain_layer.get_surrounding_cells(cell):
+			if not cells.has(neighbor) and not candidates.has(neighbor) and _has_world_neighbor(neighbor, cells):
+				var center := terrain_layer.map_to_local(neighbor)
+				candidates[neighbor] = center
+				expanded = expanded.merge(Rect2(center - half_tile, half_tile * 2.0))
 	world.free()
 	if cells.is_empty():
 		return "TerrainLayer não contém hexágonos no mapa salvo."
 
 	_cells = cells
+	_candidates = candidates
+	_expanded_bounds = expanded
 	_bounds = bounds
 	_outline = PackedVector2Array([
 		Vector2(0, -half_tile.y), Vector2(half_tile.x, -half_tile.y / 2),
 		Vector2(half_tile.x, half_tile.y / 2), Vector2(0, half_tile.y),
 		Vector2(-half_tile.x, half_tile.y / 2), Vector2(-half_tile.x, -half_tile.y / 2),
 	])
-	queue_redraw()
+	_update_place_cells()
 	return ""
 
 
@@ -115,9 +173,32 @@ func used_cells() -> Array:
 	return _cells.keys()
 
 
-func show_zones(enabled: bool) -> void:
-	_show_zones = enabled
+func set_adding_tiles(enabled: bool) -> void:
+	_adding_tiles = enabled
 	queue_redraw()
+
+
+func is_candidate(cell: Vector2i) -> bool:
+	return _candidates.has(cell)
+
+
+func set_zone_opacity(amount: float) -> void:
+	_zone_opacity = clampf(amount, 0.0, 1.0)
+	queue_redraw()
+
+
+func set_overlay(overlay: String) -> void:
+	_overlay = overlay
+	queue_redraw()
+
+
+func set_highlighted_region(region_id: String) -> void:
+	_highlighted_region = region_id
+	queue_redraw()
+
+
+func _is_highlighted_region(info: Dictionary) -> bool:
+	return _overlay == "region" and not _highlighted_region.is_empty() and str(info.region.get("id", "")).nocasecmp_to(_highlighted_region) == 0
 
 
 func set_cell_zone(cell: Vector2i, zone: Dictionary) -> void:
@@ -126,12 +207,45 @@ func set_cell_zone(cell: Vector2i, zone: Dictionary) -> void:
 		queue_redraw()
 
 
+func set_cell_region(cell: Vector2i, region: Dictionary) -> void:
+	if _cells.has(cell):
+		_cells[cell].region = region
+		queue_redraw()
+
+
+func set_cell_terrain(cell: Vector2i, terrain: Dictionary) -> void:
+	if _cells.has(cell):
+		_cells[cell].terrain = terrain
+		queue_redraw()
+
+
 static func terrain_label(terrain_type: String) -> String:
 	return TERRAIN_LABELS.get(terrain_type, terrain_type)
 
 
-func set_markers(markers: Dictionary) -> void:
-	_markers = markers
+static func has_custom_entries(place: Dictionary, keys: Array[String]) -> bool:
+	for field in place:
+		for key in keys:
+			if str(field).nocasecmp_to(key) == 0 and place[field] is Array and not place[field].is_empty():
+				return true
+	return false
+
+
+func set_places(places: Array) -> void:
+	_places.clear()
+	for place in places:
+		if place is not Dictionary or place.get("id") is not String or place.get("name") is not String:
+			continue
+		var x: Variant = place.get("x")
+		var y: Variant = place.get("y")
+		if (x is int or x is float) and (y is int or y is float):
+			_places[Vector2i(int(x), int(y))] = place
+	_update_place_cells()
+
+
+func _update_place_cells() -> void:
+	for cell in _cells:
+		_cells[cell].place = _places.get(cell, {})
 	queue_redraw()
 
 
@@ -145,26 +259,61 @@ func _draw() -> void:
 	if _cells.is_empty():
 		return
 	var map_transform := _map_transform()
+	if _adding_tiles:
+		for cell in _candidates:
+			var border := _tile_polygon(_candidates[cell], map_transform)
+			draw_colored_polygon(border, Color(0.28, 0.3, 0.32, 0.7))
+			border.append(border[0])
+			draw_polyline(border, Color(0.6, 0.62, 0.64), 1.0, true)
 	for cell in _cells:
 		var info: Dictionary = _cells[cell]
 		var terrain: Dictionary = info.terrain
 		var center: Vector2 = info.center
-		var visual: Dictionary = info.zone if _show_zones and not info.zone.is_empty() else terrain
-		var fill := Color.from_string(str(visual.get("color", "")), Color.DIM_GRAY)
+		var fill := Color.from_string(str(terrain.get("color", "")), Color.DIM_GRAY)
+		var overlay: Dictionary = info.get(_overlay, {})
+		if not overlay.is_empty():
+			var zone_color := Color.from_string(str(overlay.get("color", "")), Color.DIM_GRAY)
+			fill = fill.lerp(zone_color, _zone_opacity)
+		var highlighted := _is_highlighted_region(info)
+		if _overlay == "region" and not _highlighted_region.is_empty() and not highlighted:
+			fill = fill.darkened(0.35)
 		if cell == _hovered_cell:
 			fill = fill.lightened(0.17)
 		var polygon := _tile_polygon(center, map_transform)
 		draw_colored_polygon(polygon, fill)
 		polygon.append(polygon[0])
-		draw_polyline(polygon, BACKGROUND, 1.0, true)
-		if _markers.has(cell):
-			draw_circle(map_transform * center, 4.0, BACKGROUND, true, -1.0, true)
-			draw_circle(map_transform * center, 2.5, SELECTED, true, -1.0, true)
+		draw_polyline(polygon, Color.WHITE if highlighted else BACKGROUND, 2.0 if highlighted else 1.0, true)
 
 	if _cells.has(_selected_cell):
 		var polygon := _tile_polygon(_cells[_selected_cell].center, map_transform)
 		polygon.append(polygon[0])
 		draw_polyline(polygon, SELECTED, 2.0, true)
+
+	var font := get_theme_default_font()
+	var font_size := get_theme_default_font_size()
+	var label_rects: Array[Rect2] = []
+	var markers := PackedVector2Array()
+	for cell in _places:
+		if not _cells.has(cell):
+			continue
+		var center: Vector2 = map_transform * _cells[cell].center
+		markers.append(center)
+		var title: String = _places[cell].name
+		var label_width := minf(font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 12, size.x)
+		var label_size := Vector2(label_width, font.get_height(font_size) + 4)
+		var x := clampf(center.x - label_size.x / 2, 0, size.x - label_size.x)
+		for y in [center.y + 7, center.y - 7 - label_size.y]:
+			var rect := Rect2(Vector2(x, y), label_size)
+			if not Rect2(Vector2.ZERO, size).encloses(rect) or label_rects.any(func(other: Rect2) -> bool: return other.intersects(rect)):
+				continue
+			draw_rect(rect, BACKGROUND)
+			var baseline := rect.position + Vector2(6, 2 + font.get_ascent(font_size))
+			draw_string(font, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, label_width - 12, font_size, SELECTED)
+			label_rects.append(rect)
+			break
+	for center in markers:
+		draw_circle(center, 5.0, BACKGROUND, true, -1.0, true)
+		draw_circle(center, 3.0, SELECTED, true, -1.0, true)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -174,7 +323,7 @@ func _gui_input(event: InputEvent) -> void:
 			_hovered_cell = cell
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if cell != null else Control.CURSOR_ARROW
 			queue_redraw()
-			if drag_paint_enabled and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 and cell is Vector2i:
+			if drag_paint_enabled and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 and cell is Vector2i and _cells.has(cell):
 				cell_selected.emit(cell)
 				accept_event()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -186,18 +335,28 @@ func _gui_input(event: InputEvent) -> void:
 
 func _get_tooltip(at_position: Vector2) -> String:
 	var cell: Variant = _cell_at(at_position)
-	if not cell is Vector2i:
+	return describe_cell(cell) if cell is Vector2i else ""
+
+
+func describe_cell(cell: Vector2i) -> String:
+	var info := cell_info(cell)
+	if info.is_empty():
 		return ""
-	var terrain: Dictionary = _cells[cell].terrain
-	if _show_zones:
-		var info: Dictionary = _cells[cell]
-		var place: Dictionary = info.place
-		var level: Variant = place.get("level", info.zone.get("level", "?"))
-		if level is float and level == floorf(level):
-			level = int(level)
-		return "%s · %s · Nível %s · (%d, %d)" % [info.region.get("name", ""), info.zone.get("name", ""), level, cell.x, cell.y]
-	var marker := str(_markers.get(cell, terrain_label(str(terrain.get("type", "")))))
-	return "%s · (%d, %d)" % [marker, cell.x, cell.y]
+	var parts := PackedStringArray()
+	var place: Dictionary = info.place
+	if not place.is_empty():
+		var level: Variant = place.get("level")
+		var suffix := " (nível próprio %d)" % int(level) if level is int or level is float else ""
+		parts.append(str(place.name) + suffix)
+	var zone: Dictionary = info.zone
+	if not zone.is_empty():
+		parts.append("Periculosidade %d" % int(zone.get("level", 1)))
+	else:
+		parts.append("Periculosidade não definida")
+	parts.append("Região %s" % info.region.name if not info.region.is_empty() else "Região não definida")
+	parts.append(terrain_label(str(info.terrain.get("type", ""))))
+	parts.append("(%d, %d)" % [cell.x, cell.y])
+	return " · ".join(parts)
 
 
 func _clear_hover() -> void:
@@ -214,13 +373,18 @@ func _cell_at(at_position: Vector2) -> Variant:
 		var center: Vector2 = _cells[cell].center
 		if Geometry2D.is_point_in_polygon(point - center, _outline):
 			return cell
+	if _adding_tiles:
+		for cell in _candidates:
+			if Geometry2D.is_point_in_polygon(point - _candidates[cell], _outline):
+				return cell
 	return null
 
 
 func _map_transform() -> Transform2D:
 	var room := (size - Vector2(18, 18)).max(Vector2.ONE)
-	var fit := minf(room.x / _bounds.size.x, room.y / _bounds.size.y)
-	var origin := size / 2 - _bounds.get_center() * fit
+	var bounds := _expanded_bounds if _adding_tiles else _bounds
+	var fit := minf(room.x / bounds.size.x, room.y / bounds.size.y)
+	var origin := size / 2 - bounds.get_center() * fit
 	return Transform2D(Vector2(fit, 0), Vector2(0, fit), origin)
 
 
@@ -237,3 +401,17 @@ func _index_atlas(entries: Array) -> Dictionary:
 		if entry is Dictionary and entry.has("atlasX") and entry.has("atlasY"):
 			atlas[Vector2i(int(entry.atlasX), int(entry.atlasY))] = entry
 	return atlas
+
+
+static func _find_entry(entries: Array, key: String, value: String) -> Dictionary:
+	for entry in entries:
+		if entry is Dictionary and str(entry.get(key, "")).nocasecmp_to(value) == 0:
+			return entry
+	return {}
+
+
+static func _has_world_neighbor(cell: Vector2i, cells: Dictionary) -> bool:
+	for offset in WORLD_NEIGHBORS:
+		if cells.has(cell + offset):
+			return true
+	return false

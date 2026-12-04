@@ -261,7 +261,7 @@ public sealed class HeroProgressionTests
             minePositions: action == PartyActionType.Mine ? [Site] : [],
             forestPositions: action == PartyActionType.CutWood ? [Site] : []);
         var world = new WorldState(sourceWorld.Tiles.Select(tile => tile.Position == Site
-            ? tile with { Zone = tile.Zone with { Level = locationLevel } }
+            ? tile with { Zone = tile.Zone! with { Level = locationLevel } }
             : tile));
         return new GameApplication(
             world,

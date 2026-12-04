@@ -1,5 +1,7 @@
 # Proximos Passos - Rymora Land of Heroes
 
+Ideias para o futuro: [Banco de ideias](banco-de-ideias.md). Este documento de próximos passos contém informações históricas que podem estar desatualizadas.
+
 Data: 2026-05-26
 Ultimo commit publicado: `45b377e feat: add macro automation panel`
 

@@ -59,6 +59,7 @@ public sealed class GameApplication
     public GameConfig Config { get; }
     public PowerCatalog Powers { get; }
     public ActivityHistory ActivityHistory { get; } = new();
+    public CombatStatistics CombatStatistics { get; } = new();
     public IReadOnlyDictionary<string, CombatInstance> ActiveCombats => _combats;
     public float PlayTimeSeconds { get; private set; }
 
@@ -285,7 +286,7 @@ public sealed class GameApplication
         party.ActionQueue.Clear();
     }
 
-    public bool StartGatheringActivity(string partyId, PartyActionType action, MaterialItem material)
+    public bool StartGatheringActivity(string partyId, PartyActionType action, MaterialItem material, bool cautious = false)
     {
         var duration = Config.Collection.GetGatheringActionTime(action);
         var party = Parties.Get(partyId);
@@ -298,7 +299,7 @@ public sealed class GameApplication
         party.ActionQueue.Enqueue(new PartyActionRequest(
             action, PartyActionEndType.UntilStopped, duration,
             ItemName: material.Name, ItemLevel: material.Level, ItemWeight: material.Weight,
-            IsDirectGathering: true, RecordingId: party.Automation.Recording?.Id));
+            IsDirectGathering: true, RecordingId: party.Automation.Recording?.Id, Cautious: cautious));
         return true;
     }
 
@@ -382,7 +383,7 @@ public sealed class GameApplication
         return PrepareAction(Parties.Get(partyId), request, useTerrainTiming: true);
     }
 
-    public bool StartTravelActivity(string partyId, TilePosition destination)
+    public bool StartTravelActivity(string partyId, TilePosition destination, bool cautious = false)
     {
         var party = Parties.Get(partyId);
         if (party.IsDefeated)
@@ -406,7 +407,7 @@ public sealed class GameApplication
         }
 
         ClearActionQueueForManualAction(partyId);
-        party.ActionQueue.Enqueue(travel with { RecordingId = party.Automation.Recording?.Id });
+        party.ActionQueue.Enqueue(travel with { RecordingId = party.Automation.Recording?.Id, Cautious = cautious });
         return true;
     }
 
@@ -427,6 +428,7 @@ public sealed class GameApplication
         if (_combats.Remove(partyId, out var combat))
         {
             combat.RollObserver = null;
+            combat.OnEvent -= CountMonsterKill;
             RecordActivity(party, ActivityEventKind.CombatRetreated);
         }
 
@@ -463,7 +465,7 @@ public sealed class GameApplication
 
         var returnPath = new List<TilePosition>();
         var stepTimes = new List<float>();
-        var partialStepTime = Math.Min(travel.CurrentTime, travel.CurrentDuration);
+        var partialStepTime = Math.Min(travel.CurrentTime, travel.CurrentDuration) / (travel.CautiousSpeed ?? 1);
         if (partialStepTime > 0 && travel.ExecutedCount < path.Count)
         {
             // Position still points to the last tile reached before turning around mid-step.
@@ -493,7 +495,7 @@ public sealed class GameApplication
 
         var outboundDuration = travel.Request.TravelDuration;
         var outboundProgress = float.IsFinite(outboundDuration) && outboundDuration > 0 && travel.PassedTime > 0
-            ? new OutboundTravelProgress(outboundDuration, Math.Min(travel.PassedTime, outboundDuration))
+            ? new OutboundTravelProgress(outboundDuration, Math.Min((travel.Request.TravelStepTimes?.Take(travel.ExecutedCount).Sum() ?? travel.ExecutedCount * travel.Request.TimeToExecute) + travel.CurrentTime, outboundDuration))
             : null;
         return new PartyActionRequest(
             PartyActionType.Travel,
@@ -504,7 +506,8 @@ public sealed class GameApplication
             Path: returnPath,
             TravelStepTimes: stepTimes,
             TravelPurpose: TravelPurpose.ReturnToOrigin,
-            OutboundProgress: outboundProgress);
+            OutboundProgress: outboundProgress,
+            Cautious: travel.Request.Cautious);
     }
 
     public bool CanReviveHero(string partyId) => CanReviveHero(Parties.Get(partyId));
@@ -717,10 +720,15 @@ public sealed class GameApplication
             _randomSource,
             _progressionRandomSource,
             _initiativeRandomSource,
-            Powers);
+            Powers) { EncounterId = encounter.Id };
+        for (var index = 0; index < combat.Monsters.Count; index++)
+        {
+            combat.Monsters[index].MonsterTemplateName = encounter.Monsters[index].CreatureName;
+        }
 
         party.EncounterState.Reset();
         SetActiveCombat(party, combat);
+        CombatStatistics.RecordEncounter(encounter.Id, encounter.Name);
         RecordActivity(party, ActivityEventKind.CombatStarted,
             subject: context == EncounterContext.Exploration
                 ? encounter.Name
@@ -748,11 +756,21 @@ public sealed class GameApplication
         if (_combats.TryGetValue(party.Id, out var previous))
         {
             previous.RollObserver = null;
+            previous.OnEvent -= CountMonsterKill;
         }
 
         _combats[party.Id] = combat;
         party.IsInCombat = true;
         combat.RollObserver = CreateRollRecorder(party);
+        combat.OnEvent += CountMonsterKill;
+    }
+
+    private void CountMonsterKill(CombatEvent combatEvent)
+    {
+        if (combatEvent is { Type: CombatEventType.Kill, Target.MonsterTemplateName: { } templateName })
+        {
+            CombatStatistics.RecordMonsterKilled(templateName);
+        }
     }
 
     private PartyActionRequest? PrepareAction(GameParty party, PartyActionRequest request, bool useTerrainTiming = false)
@@ -977,7 +995,7 @@ public sealed class GameApplication
                     PartyActionEndType.ByCount,
                     Config.Travel.ActionTime,
                     Destination: move.Destination,
-                    AutomationActionId: execution.ExecutionId);
+                    AutomationActionId: execution.ExecutionId, Cautious: move.Cautious);
                 var prepared = PrepareAction(party, travel, useTerrainTiming: move.UseTerrainTiming);
                 if (prepared is null)
                 {
@@ -1013,7 +1031,7 @@ public sealed class GameApplication
             ItemName: gather.ItemName,
             ItemLevel: gather.ItemLevel,
             ItemWeight: gather.ItemWeight,
-            AutomationActionId: executionId);
+            AutomationActionId: executionId, Cautious: gather.Cautious);
     }
 
     private static bool CanExecuteCurrentAction(GameParty party, PartyActionRequest request)
@@ -1039,7 +1057,7 @@ public sealed class GameApplication
         NotifyAutomationActionCompleted(party, travelCompleted);
         if (travelCompleted is not null)
         {
-            GetRecordingForAction(party, state.Request)?.RecordMove(party.Position, useTerrainTiming: true);
+            GetRecordingForAction(party, state.Request)?.RecordMove(party.Position, useTerrainTiming: true, cautious: state.Request.Cautious);
             var kind = state.Request.TravelPurpose switch
             {
                 TravelPurpose.ReturnToOrigin => ActivityEventKind.TravelReturned,
@@ -1060,19 +1078,21 @@ public sealed class GameApplication
             return;
         }
 
-        TryStartEncounter(party, GetEncounterBaseChance(party.EncounterState.TravelSecondsSinceReset), EncounterContext.Travel);
+        TryStartEncounter(party, GetEncounterBaseChance(party.EncounterState.TravelSecondsSinceReset), EncounterContext.Travel, state.Request.Cautious ? 0.5f : 1);
     }
 
     private void AdvanceTravelActivity(GameParty party, PartyActionState travel, float deltaTime)
     {
         while (deltaTime > 0 && !party.IsInCombat && ReferenceEquals(party.ActionQueue.Current, travel))
         {
-            var elapsed = Math.Min(deltaTime, Math.Max(0, travel.CurrentDuration - travel.CurrentTime));
+            var destination = travel.Request.Path![travel.ExecutedCount];
+            var speed = GetCautiousSpeed(party, travel, destination);
+            var elapsed = Math.Min(deltaTime, Math.Max(0, travel.CurrentDuration - travel.CurrentTime) / speed);
             if (travel.Request.TravelPurpose != TravelPurpose.ManualSpiritToCity)
             {
-                party.EncounterState.AddTravelTime(elapsed);
+                party.EncounterState.AddTravelTime(elapsed * speed);
             }
-            travel.AddProgress(elapsed);
+            travel.AddProgress(elapsed, speed);
             if (!travel.IsReadyToExecute)
             {
                 return;
@@ -1083,9 +1103,41 @@ public sealed class GameApplication
         }
     }
 
+    private float GetCautiousSpeed(GameParty party, PartyActionState state, TilePosition position)
+    {
+        if (!state.Request.Cautious || state.Request.TravelPurpose == TravelPurpose.ManualSpiritToCity
+            || (state.Request.TravelPurpose == TravelPurpose.ReturnToOrigin && position == party.Position))
+            return 1;
+        if (state.CautiousSpeed is { } existing)
+            return existing;
+
+        var zone = World.GetZone(position);
+        if (zone is null)
+        {
+            state.SetCautiousSpeed(0.6f);
+            return 0.6f;
+        }
+        var leader = party.Leader!;
+        var skill = leader.Skills[SkillType.Stealth];
+        var level = zone.Level;
+        var roll = _randomSource.NextInclusive(1, 100);
+        var settings = Config.Cautious;
+        var total = roll + skill.GetValue() * settings.PointsPerLevel;
+        var difficulty = settings.BaseDifficulty + level * settings.PointsPerLevel;
+        var margin = Math.Clamp((total - difficulty) / settings.MarginForMaximum, 0, 1);
+        var speed = 0.6f + 0.2f * margin;
+        var record = CreateRollRecorder(party);
+        record?.Invoke(new RollResult(RollKind.Cautious, roll, 1, 100, total, difficulty, total >= difficulty,
+            Actor: leader.Name, Subject: SkillType.Stealth.ToString()));
+        if (StatProgression.TrainSkill(skill, level, _progressionRandomSource) is { } training)
+            record?.Invoke(training with { Actor = leader.Name, Subject = SkillType.Stealth.ToString() });
+        state.SetCautiousSpeed(speed);
+        return speed;
+    }
+
     private bool IsSafeEncounterTile(TilePosition position)
     {
-        return World.GetTerrain(position).IsCity || World.GetRegion(position).IsSafeSpot;
+        return World.GetTerrain(position).IsCity || World.GetRegion(position)?.IsSafeSpot == true;
     }
 
     private void AdvanceExploration(GameParty party, PartyActionState exploration, float deltaTime)
@@ -1111,9 +1163,9 @@ public sealed class GameApplication
         }
     }
 
-    private bool TryStartEncounter(GameParty party, float baseChance, EncounterContext context)
+    private bool TryStartEncounter(GameParty party, float baseChance, EncounterContext context, float chanceMultiplier = 1)
     {
-        if (RollEncounter(party, baseChance, context) is not { } encounter)
+        if (RollEncounter(party, baseChance, context, chanceMultiplier) is not { } encounter)
         {
             return false;
         }
@@ -1166,10 +1218,11 @@ public sealed class GameApplication
         EncounterTemplate? ambush = null;
         do
         {
+            var speed = GetCautiousSpeed(party, state, party.Position);
             var elapsed = request.IsDirectGathering
-                ? Math.Min(deltaTime, Math.Max(0, state.CurrentDuration - state.CurrentTime))
+                ? Math.Min(deltaTime, Math.Max(0, state.CurrentDuration - state.CurrentTime) / speed)
                 : deltaTime;
-            state.AddProgress(elapsed);
+            state.AddProgress(elapsed, speed);
             if (!state.IsReadyToExecute)
             {
                 break;
@@ -1194,7 +1247,7 @@ public sealed class GameApplication
             {
                 party.EncounterState.AddGatheringTime(state.CurrentDuration);
                 var baseChance = GetEncounterBaseChance(party.EncounterState.GatheringSecondsSinceReset);
-                ambush = RollEncounter(party, baseChance, EncounterContext.Travel, GatheringEncounterChanceMultiplier);
+                ambush = RollEncounter(party, baseChance, EncounterContext.Travel, GatheringEncounterChanceMultiplier * (request.Cautious ? 0.5f : 1));
             }
 
             deltaTime -= elapsed;
@@ -1221,7 +1274,7 @@ public sealed class GameApplication
         {
             var kind = requiresMining ? MacroActionKind.Mine : MacroActionKind.CutWood;
             var material = new MaterialItem(request.ItemName, request.ItemLevel.Value, request.ItemWeight.Value);
-            recording.RecordCollectionCycles(party.Position, kind, material, cycles);
+            recording.RecordCollectionCycles(party.Position, kind, material, cycles, request.Cautious);
         }
 
         var completed = party.ActionQueue.CompleteCurrentIfFinished(GetCurrentItemQuantity(party, request));
@@ -1315,6 +1368,7 @@ public sealed class GameApplication
 
         _combats.Remove(party.Id);
         combat.RollObserver = null;
+        combat.OnEvent -= CountMonsterKill;
         party.IsInCombat = false;
 
         if (combat.State == CombatState.MonstersVictory)

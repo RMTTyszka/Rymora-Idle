@@ -121,6 +121,6 @@ public sealed class WorldStateTests
 
         var zone = scenario.InputWorld.GetZone(scenario.InputPosition);
 
-        Assert.Equal(scenario.ExpectedLevel, zone.Level);
+        Assert.Equal(scenario.ExpectedLevel, zone!.Level);
     }
 }

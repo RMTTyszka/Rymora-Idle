@@ -280,7 +280,8 @@ internal sealed record TerrainTileDefinition(
     TerrainData Terrain,
     string? MiningMaterial,
     string? WoodcuttingMaterial,
-    Color Color)
+    Color Color,
+    int SourceId)
 {
     public MaterialItem? GetMaterialForAction(PartyActionType actionType, IMaterialCatalog materials)
     {

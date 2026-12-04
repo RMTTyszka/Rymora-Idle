@@ -69,6 +69,7 @@ public sealed class CombatInstance
 
     public IReadOnlyList<Combatant> Heroes { get; }
     public IReadOnlyList<Combatant> Monsters { get; }
+    public string? EncounterId { get; internal set; }
     public CombatState State { get; private set; }
     public IReadOnlyCollection<CombatEvent> RecentEvents => _recentEvents;
     public long EventRevision { get; private set; }
@@ -278,9 +279,13 @@ public sealed class CombatInstance
             };
             bonus += value * term.Multiplier;
         }
-        if (definition.DivideByTargetLife)
+        // Old saves may contain the previous flag; migrate those casts to the bounded linear formula.
+        var scaling = definition.LifeScaling ?? (definition.DivideByTargetLife ? new PowerLifeScaling(50, 1) : null);
+        if (scaling is not null)
         {
-            bonus /= (float)(LifePercent(target.Creature) / 100);
+            var difference = (scaling.NeutralPercent - LifePercent(target.Creature)) / 100;
+            var multiplier = Math.Max(0, 1 + scaling.Coefficient * difference);
+            bonus = (float)(bonus * multiplier);
         }
         var amount = RollPowerAmount(caster, cast, definition.Minimum, definition.Maximum, bonus);
         if (cast.Power == CombatPower.Heal)

@@ -17,5 +17,9 @@ public enum TerrainType
     Snow,
     Water,
     Ice,
-    Hills
+    Hills,
+    Peak,
+    DenseForest,
+    Marsh,
+    Trail
 }

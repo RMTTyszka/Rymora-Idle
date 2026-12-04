@@ -9,16 +9,20 @@
 	"encountersByTerrain": {
 	  "Plain": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
 	  "Forest": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "DenseForest": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
 	  "Mountain": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
+	  "Peak": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
 	  "Mine": { "travel": ["demo-goblin"], "exploration": [] },
 	  "Desert": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
 	  "Jungle": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
 	  "Swamp": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Marsh": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
 	  "Snow": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
 	  "Water": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
 	  "Ice": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
 	  "Hills": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
 	  "Road": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
+	  "Trail": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
 	  "Place": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
 	  "Volcano": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] }
 	},
@@ -44,6 +48,7 @@
 	"encountersByTerrain": {
 	  "Hills": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
 	  "Mountain": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
+	  "Peak": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
 	  "Volcano": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] }
 	},
 	"color": "#6B5F5A"

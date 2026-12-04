@@ -29,6 +29,13 @@ size_flags_horizontal = 3
 theme_type_variation = &"HeroName"
 text = "Histórico de atividades"
 
+[node name="HistoryStatistics" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+toggle_mode = true
+text = "Estatísticas"
+
 [node name="HistoryBack" type="Button" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -81,3 +88,16 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
+
+[node name="StatisticsScroll" type="ScrollContainer" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="StatisticsRows" type="VBoxContainer" parent="Content/StatisticsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8

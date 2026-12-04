@@ -1,3 +1,4 @@
+using System.Text.Json;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
@@ -26,6 +27,64 @@ public sealed class CombatStrategyTests
 
         Assert.Equal(989, monster.Life);
         Assert.Equal("fire", Assert.Single(combat.RecentEvents, e => e.Type == CombatEventType.PowerHit).PowerId);
+    }
+
+    [Theory]
+    [InlineData(100, 1, 20)]
+    [InlineData(75, 1, 25)]
+    [InlineData(50, 1, 30)]
+    [InlineData(25, 1, 35)]
+    [InlineData(10, 1, 38)]
+    [InlineData(100, 5, 10)]
+    [InlineData(100, -1, 40)]
+    [InlineData(10, -1, 22)]
+    public void Target_life_scaling_adjusts_only_stat_contributions(int targetLife, int coefficient, float damage)
+    {
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
+        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0));
+        hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
+        monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
+        monster.TakeDamage(1000 - targetLife * 10);
+        var power = new PowerDefinition("test", "Teste", CombatPower.GoblinPunch, 2, 10, 10,
+            [new PowerStatTerm(PowerStatKind.Attribute, "Wisdom", 20)]);
+        var json = JsonSerializer.SerializeToNode(power)!;
+        json["LifeScaling"] = JsonSerializer.SerializeToNode(new { NeutralPercent = 50, Coefficient = coefficient });
+        power = JsonSerializer.Deserialize<PowerDefinition>(json.ToJsonString())!;
+        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0, "test")]);
+        var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat,
+            new SequenceRandomSource(10), initiativeRandomSource: new SequenceRandomSource(100, 1), powers: new PowerCatalog([power]));
+
+        combat.RunTurn(2);
+
+        Assert.Equal(damage, Assert.Single(combat.RecentEvents, entry => entry.Type == CombatEventType.PowerHit).Damage, 4);
+    }
+
+    [Fact]
+    public void Legacy_divide_flag_uses_the_new_linear_scaling()
+    {
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
+        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0));
+        hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
+        monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
+        monster.TakeDamage(750);
+        var power = new PowerDefinition("legacy", "Antigo", CombatPower.GoblinPunch, 2, 10, 10,
+            [new PowerStatTerm(PowerStatKind.Attribute, "Wisdom", 20)], DivideByTargetLife: true);
+        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0, "legacy")]);
+        var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat,
+            new SequenceRandomSource(10), initiativeRandomSource: new SequenceRandomSource(100, 1), powers: new PowerCatalog([power]));
+
+        combat.RunTurn(2);
+
+        Assert.Equal(35, Assert.Single(combat.RecentEvents, entry => entry.Type == CombatEventType.PowerHit).Damage, 4);
+    }
+
+    [Fact]
+    public void Catalog_rejects_invalid_life_scaling()
+    {
+        var power = new PowerDefinition("test", "Teste", CombatPower.Heal, 2, 1, 5, []);
+        Assert.Throws<ArgumentException>(() => new PowerCatalog([power with { LifeScaling = new(-1, 1) }]));
+        Assert.Throws<ArgumentException>(() => new PowerCatalog([power with { LifeScaling = new(101, 1) }]));
+        Assert.Throws<ArgumentException>(() => new PowerCatalog([power with { LifeScaling = new(50, float.NaN) }]));
     }
 
     [Fact]

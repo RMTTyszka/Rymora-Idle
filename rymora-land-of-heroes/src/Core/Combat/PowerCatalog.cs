@@ -13,6 +13,8 @@ public enum PowerStatKind
 
 public sealed record PowerStatTerm(PowerStatKind Kind, string Stat, float Multiplier);
 
+public sealed record PowerLifeScaling(float NeutralPercent, float Coefficient);
+
 public sealed record PowerDefinition(
     string Id,
     string Name,
@@ -21,7 +23,8 @@ public sealed record PowerDefinition(
     int Minimum,
     int Maximum,
     IReadOnlyList<PowerStatTerm> Terms,
-    bool DivideByTargetLife = false);
+    bool DivideByTargetLife = false,
+    PowerLifeScaling? LifeScaling = null);
 
 public sealed class PowerCatalog
 {
@@ -62,6 +65,12 @@ public sealed class PowerCatalog
         {
             throw new ArgumentException($"Power {definition.Id} has invalid data.", nameof(definition));
         }
+        if (definition.LifeScaling is { } scaling
+            && (!float.IsFinite(scaling.NeutralPercent) || scaling.NeutralPercent is < 0 or > 100
+                || !float.IsFinite(scaling.Coefficient)))
+        {
+            throw new ArgumentException($"Power {definition.Id} has invalid target life scaling.", nameof(definition));
+        }
         foreach (var term in definition.Terms)
         {
             var validStat = term is not null && float.IsFinite(term.Multiplier) && term.Kind switch
@@ -91,6 +100,6 @@ public sealed class PowerCatalog
             new(PowerStatKind.Skill, "Wrestling", 1),
             new(PowerStatKind.Attribute, "Vitality", 1),
             new(PowerStatKind.Property, "PowerDamage", 1)
-        ], DivideByTargetLife: true)
+        ], LifeScaling: new(50, 1))
     ]);
 }

@@ -15,10 +15,15 @@ public sealed record SaveData(
     IReadOnlyList<PartySaveData> Parties,
     IReadOnlyList<CombatSaveData> ActiveCombats,
     IReadOnlyList<ActivityHistoryEntry>? ActivityHistory = null,
-    bool AdvancedHistoryEnabled = false)
+    bool AdvancedHistoryEnabled = false,
+    CombatStatisticsSaveData? CombatStatistics = null)
 {
     public const string CurrentVersion = "2";
 }
+
+public sealed record CombatStatisticsSaveData(
+    IReadOnlyList<CombatCount> EncountersFaced,
+    IReadOnlyList<CombatCount> MonstersKilled);
 
 public sealed record TilePositionSaveData(int X, int Y);
 
@@ -72,7 +77,8 @@ public sealed record PartyActionStateSaveData(
     float CurrentTime,
     float PassedTime,
     int ExecutedCount,
-    bool Started);
+    bool Started,
+    float? CautiousSpeed = null);
 
 public sealed record PartyActionRequestSaveData(
     string ActionType,
@@ -93,7 +99,8 @@ public sealed record PartyActionRequestSaveData(
     string? RecordingId = null,
     TilePositionSaveData? TravelOrigin = null,
     string? TravelPurpose = null,
-    OutboundTravelProgress? OutboundProgress = null)
+    OutboundTravelProgress? OutboundProgress = null,
+    bool Cautious = false)
 {
     internal const string AutomaticSpiritTravel = "SpiritToCity";
 }
@@ -129,7 +136,8 @@ public sealed record MacroActionSaveData(
     int? ItemLevel,
     float? ItemWeight,
     RepeatPolicySaveData? Repeat,
-    bool UseTerrainTiming = false);
+    bool UseTerrainTiming = false,
+    bool Cautious = false);
 
 public sealed record RepeatPolicySaveData(string Mode, int? RepeatCount, float? Seconds);
 
@@ -180,7 +188,8 @@ public sealed record CombatSaveData(
     string PartyId,
     string State,
     IReadOnlyList<HeroCombatantSaveData> Heroes,
-    IReadOnlyList<MonsterCombatantSaveData> Monsters);
+    IReadOnlyList<MonsterCombatantSaveData> Monsters,
+    string? EncounterId = null);
 
 public sealed record HeroCombatantSaveData(
     int MemberIndex,
@@ -197,7 +206,8 @@ public sealed record CombatPowerCastSaveData(
 public sealed record MonsterCombatantSaveData(
     CreatureSaveData Creature,
     IReadOnlyList<WeaponCooldownSaveData> Cooldowns,
-    CombatPowerCastSaveData? ActiveCast = null);
+    CombatPowerCastSaveData? ActiveCast = null,
+    string? TemplateName = null);
 
 public sealed record WeaponCooldownSaveData(
     string Slot,

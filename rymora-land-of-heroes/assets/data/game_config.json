@@ -50,5 +50,10 @@
   },
   "save": {
 	"autoSaveIntervalSeconds": 30
+  },
+  "cautious": {
+	"baseDifficulty": 50,
+	"pointsPerLevel": 5,
+	"marginForMaximum": 50
   }
 }

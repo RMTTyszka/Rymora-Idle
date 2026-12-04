@@ -3,7 +3,7 @@ using RymoraLandOfHeroes.Core.Content;
 
 namespace RymoraLandOfHeroes.Core.World;
 
-public sealed record WorldTile(TilePosition Position, TerrainData Terrain, RegionData Region, ZoneData Zone)
+public sealed record WorldTile(TilePosition Position, TerrainData Terrain, RegionData? Region, ZoneData? Zone)
 {
     public PlaceDefinition? Place { get; init; }
     public IReadOnlyList<MaterialItem>? TerrainMiningMaterials { get; init; }

@@ -15,7 +15,8 @@ public enum RollKind
     EncounterCheck,
     EncounterSelection,
     PowerAmount,
-    Initiative
+    Initiative,
+    Cautious
 }
 
 public readonly record struct RollResult(

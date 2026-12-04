@@ -251,9 +251,9 @@ public sealed class ProgramRunner
 
             _currentMacroActions = macro.Actions.Select(action => action switch
             {
-                MoveToMacroAction move => new MoveToMacroAction(move.Id, move.Destination, move.UseTerrainTiming),
+                MoveToMacroAction move => new MoveToMacroAction(move.Id, move.Destination, move.UseTerrainTiming, move.Cautious),
                 GatherMacroAction gather => new GatherMacroAction(
-                    gather.Id, gather.Kind, gather.ItemName, gather.ItemLevel, gather.ItemWeight, gather.Repeat),
+                    gather.Id, gather.Kind, gather.ItemName, gather.ItemLevel, gather.ItemWeight, gather.Repeat, gather.Cautious),
                 _ => action
             }).ToArray();
             _macroActionIndex = 0;

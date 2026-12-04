@@ -24,6 +24,7 @@ public sealed class Combatant
 	}
 
 	public Creature Creature { get; }
+	public string? MonsterTemplateName { get; internal set; }
 	public CombatPowerCast? ActiveCast { get; internal set; }
 	public WeaponCooldown MainHandCooldown { get; }
 	public WeaponCooldown? OffhandCooldown { get; }

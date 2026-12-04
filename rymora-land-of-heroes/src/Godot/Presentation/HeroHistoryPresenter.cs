@@ -22,6 +22,9 @@ public partial class HeroHistoryPresenter : PanelContainer
     private Label _empty = null!;
     private ScrollContainer _scroll = null!;
     private VBoxContainer _list = null!;
+    private Button _statistics = null!;
+    private VBoxContainer _statisticsRows = null!;
+    private long _statisticsRevision = -1;
     private long _renderedRevision = -1;
 
     internal void Bind(GameApplication application, Func<TilePosition, string> locationName)
@@ -33,6 +36,9 @@ public partial class HeroHistoryPresenter : PanelContainer
         _empty = GetNode<Label>("%HistoryEmpty");
         _scroll = GetNode<ScrollContainer>("%HistoryScroll");
         _list = GetNode<VBoxContainer>("%HistoryRows");
+        _statistics = GetNode<Button>("%HistoryStatistics");
+        _statisticsRows = GetNode<VBoxContainer>("%StatisticsRows");
+        _statistics.Toggled += ShowStatistics;
         _filter.AddItem("Todos os heróis");
         foreach (var hero in application.Parties.All.SelectMany(party => party.Members))
         {
@@ -76,6 +82,12 @@ public partial class HeroHistoryPresenter : PanelContainer
             return;
         }
 
+        if (_statistics.ButtonPressed)
+        {
+            SyncStatistics();
+            return;
+        }
+
         var history = _application.ActivityHistory;
         if (_renderedRevision == history.Revision)
         {
@@ -112,6 +124,62 @@ public partial class HeroHistoryPresenter : PanelContainer
 
         _empty.Visible = index == 0;
         _scroll.Visible = index > 0;
+    }
+
+    private void ShowStatistics(bool enabled)
+    {
+        GetNode<Label>("Content/Header/Title").Text = enabled ? "Estatísticas de combate" : "Histórico de atividades";
+        _statistics.Text = enabled ? "Atividades" : "Estatísticas";
+        GetNode<Control>("Content/Filters").Visible = !enabled;
+        GetNode<ScrollContainer>("%StatisticsScroll").Visible = enabled;
+        _empty.Hide();
+        _scroll.Hide();
+        _renderedRevision = -1;
+        Sync();
+    }
+
+    private void SyncStatistics()
+    {
+        var statistics = _application.CombatStatistics;
+        if (_statisticsRevision == statistics.Revision)
+        {
+            return;
+        }
+
+        _statisticsRevision = statistics.Revision;
+        foreach (var child in _statisticsRows.GetChildren())
+        {
+            _statisticsRows.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        AddStatisticsGroup("Monstros abatidos", statistics.MonstersKilled);
+        AddStatisticsGroup("Encontros enfrentados", statistics.EncountersFaced);
+    }
+
+    private void AddStatisticsGroup(string title, IReadOnlyCollection<CombatCount> counts)
+    {
+        _statisticsRows.AddChild(new Label { Text = title, ThemeTypeVariation = "StatusLabel" });
+        if (counts.Count == 0)
+        {
+            _statisticsRows.AddChild(new Label { Text = "Nenhum registro ainda.", ThemeTypeVariation = "SecondaryLabel" });
+            return;
+        }
+
+        foreach (var entry in counts.OrderByDescending(entry => entry.Count).ThenBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
+            var row = new HBoxContainer();
+            row.AddChild(new Label
+            {
+                Text = entry.Name,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
+            });
+            row.AddChild(new Label { Text = $"{entry.Count:N0}" });
+            panel.AddChild(row);
+            _statisticsRows.AddChild(panel);
+        }
     }
 
     private (PanelContainer Panel, Label Time, Label Hero, Label Details) AddRow()
@@ -186,6 +254,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             RollKind.EncounterSelection => ("Seleção de encontro", ""),
             RollKind.PowerAmount => ("Poder", ""),
             RollKind.Initiative => ("Iniciativa", ""),
+            RollKind.Cautious => ("Furtividade cautelosa", "≥"),
             _ => throw new ArgumentOutOfRangeException(nameof(roll), roll.Kind, "Unknown roll kind.")
         };
 

@@ -29,6 +29,7 @@ public partial class MacroEditorPresenter : PanelContainer
     private Action? _changed;
     private string? _macroId;
     private OptionButton? _namedDestination;
+    private CheckBox? _cautious;
     private TilePosition[] _destinationPositions = Array.Empty<TilePosition>();
     private Func<MacroAction?, string>? _formatAction;
     private readonly List<string> _actionIds = new();
@@ -49,6 +50,17 @@ public partial class MacroEditorPresenter : PanelContainer
         _repeatValue = GetNodeOrNull<LineEdit>("Margin/Rows/RepeatFields/RepeatCount");
         _setRepeatButton = GetNodeOrNull<Button>("Margin/Rows/RepeatFields/SetRepeatButton");
 
+        _cautious = new CheckBox { Text = "Modo cauteloso" };
+        var rows = GetNode<VBoxContainer>("Margin/Rows");
+        rows.AddChild(_cautious);
+        rows.MoveChild(_cautious, GetNode<Control>("Margin/Rows/RepeatFields").GetIndex() + 1);
+        _cautious.Toggled += enabled =>
+        {
+            var action = GetMacro()?.Actions.FirstOrDefault(item => item.Id == GetSelectedActionId());
+            if (action is MoveToMacroAction move) move.SetCautious(enabled);
+            else if (action is GatherMacroAction gather) gather.SetCautious(enabled);
+            _changed?.Invoke();
+        };
         RepeatPolicyUi.Configure(_repeatMode);
 
         if (_renameButton is not null) _renameButton.Pressed += OnRenamePressed;
@@ -262,6 +274,16 @@ public partial class MacroEditorPresenter : PanelContainer
         var macro = GetMacro();
         var actionId = GetSelectedActionId();
         var action = macro?.Actions.FirstOrDefault(action => action.Id == actionId);
+        if (_cautious is not null)
+        {
+            _cautious.Visible = action is MoveToMacroAction or GatherMacroAction;
+            _cautious.SetPressedNoSignal(action switch
+            {
+                MoveToMacroAction moveAction => moveAction.Cautious,
+                GatherMacroAction gatherAction => gatherAction.Cautious,
+                _ => false
+            });
+        }
         if (_namedDestination is not null)
         {
             GetNode<Control>("Margin/Rows/MoveFields").Visible = action is MoveToMacroAction;

@@ -30,15 +30,18 @@ public abstract class MacroAction
 
 public sealed class MoveToMacroAction : MacroAction
 {
-    public MoveToMacroAction(string id, TilePosition destination, bool useTerrainTiming = false)
+    public MoveToMacroAction(string id, TilePosition destination, bool useTerrainTiming = false, bool cautious = false)
         : base(id, MacroActionKind.MoveTo)
     {
         Destination = destination;
         UseTerrainTiming = useTerrainTiming;
+        Cautious = cautious;
     }
 
     public TilePosition Destination { get; private set; }
     public bool UseTerrainTiming { get; }
+    public bool Cautious { get; private set; }
+    public void SetCautious(bool cautious) => Cautious = cautious;
 
     public void SetDestination(TilePosition destination)
     {
@@ -62,7 +65,7 @@ public sealed class SellMacroAction : MacroAction
 
 public sealed class GatherMacroAction : MacroAction
 {
-    public GatherMacroAction(string id, MacroActionKind kind, string itemName, int itemLevel, float itemWeight, RepeatPolicy repeat)
+    public GatherMacroAction(string id, MacroActionKind kind, string itemName, int itemLevel, float itemWeight, RepeatPolicy repeat, bool cautious = false)
         : base(RequireId(id), ValidateKind(kind))
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
@@ -80,8 +83,11 @@ public sealed class GatherMacroAction : MacroAction
         ItemLevel = itemLevel;
         ItemWeight = itemWeight;
         Repeat = repeat ?? throw new ArgumentNullException(nameof(repeat));
+        Cautious = cautious;
     }
 
+    public bool Cautious { get; private set; }
+    public void SetCautious(bool cautious) => Cautious = cautious;
     public string ItemName { get; }
     public int ItemLevel { get; }
     public float ItemWeight { get; }

@@ -1,14 +1,15 @@
 @tool
 extends VBoxContainer
 
+signal place_position_selected(cell: Variant)
+signal places_changed
+
 const ContentFiles = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 
 const PLACES := "res://assets/data/world/places.json"
 const MATERIALS := "res://assets/data/content/materials.json"
 const ENCOUNTERS := "res://assets/data/content/encounters.json"
-const TERRAIN := "res://assets/data/world/terrain_tiles.json"
-const REGIONS := "res://assets/data/world/regions.json"
 const MINING := "miningMaterials"
 const WOODCUTTING := "woodcuttingMaterials"
 const LEGACY_ENCOUNTER_IDS := "encounterIds"
@@ -44,6 +45,11 @@ var _name_input: LineEdit
 var _level_input: LineEdit
 var _x_input: LineEdit
 var _y_input: LineEdit
+var _choose_position := CheckButton.new()
+
+
+func _init(map: MapPicker) -> void:
+	_map = map
 
 
 func _ready() -> void:
@@ -55,35 +61,26 @@ func _ready() -> void:
 	_place_list.fit_to_longest_item = false
 	_place_list.item_selected.connect(_on_place_selected)
 	toolbar.add_child(_place_list)
-	_add_button(toolbar, "Novo lugar", func(): _after_unsaved(_open_place.bind("")))
+	_add_button(toolbar, "Novo lugar", func(): _after_unsaved(_new_place))
 	_add_button(toolbar, "Recarregar", func(): _after_unsaved(_reload.bind(true)))
 	_save_button = _add_button(toolbar, "Salvar lugar", _save_place)
 	_save_button.disabled = true
 	_status = _add_label(self, "")
 
-	var split := HSplitContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(split)
-	var map_column := VBoxContainer.new()
-	map_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	split.add_child(map_column)
-	_add_label(map_column, "Clique em um hexágono. Os pontos amarelos indicam lugares salvos.")
-	_map = MapPicker.new()
-	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_map.cell_selected.connect(_on_map_cell_selected)
-	map_column.add_child(_map)
-
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.x = 280
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	split.add_child(scroll)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	add_child(scroll)
 	var form := VBoxContainer.new()
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(form)
 	_id_input = _add_input(form, "ID estável")
 	_name_input = _add_input(form, "Nome do lugar")
-	_level_input = _add_input(form, "Nível do lugar (vazio usa a zona)")
+	_level_input = _add_input(form, "Nível do lugar (vazio usa a periculosidade)")
+	_choose_position.text = "Escolher posição no mapa"
+	form.add_child(_choose_position)
 	var coordinates := HBoxContainer.new()
 	form.add_child(coordinates)
 	_x_input = _add_input(coordinates, "X")
@@ -131,7 +128,6 @@ func _read_places() -> bool:
 		return false
 	_places = result.data
 	_expected_source = result.source
-	var markers: Dictionary = {}
 	_place_list.clear()
 	_place_list.add_item("Selecionar lugar")
 	_place_list.set_item_disabled(0, true)
@@ -144,24 +140,21 @@ func _read_places() -> bool:
 		if (x is int or x is float) and (y is int or y is float):
 			var cell := Vector2i(int(x), int(y))
 			label = "%s · (%d, %d)" % [label, cell.x, cell.y]
-			markers[cell] = place.name
 		_place_list.add_item(label)
 		_place_list.set_item_metadata(_place_list.item_count - 1, place.id)
 	_place_list.disabled = _place_list.item_count == 1
-	_map.set_markers(markers)
+	_map.set_places(_places)
+	places_changed.emit()
 	return true
 
 
 func _load_catalogs() -> String:
 	var data: Dictionary = {}
-	for path in [MATERIALS, ENCOUNTERS, TERRAIN, REGIONS]:
+	for path in [MATERIALS, ENCOUNTERS]:
 		var result := ContentFiles.read_array(path)
 		if not result.ok:
 			return result.error
 		data[path] = result.data
-	var error := _map.load_map(data[TERRAIN], data[REGIONS])
-	if not error.is_empty():
-		return error
 	_catalog_materials = _index_catalog(data[MATERIALS], "name")
 	_catalog_encounters = _index_catalog(data[ENCOUNTERS], "id")
 	return ""
@@ -266,6 +259,7 @@ func _open_place(id: String) -> void:
 	_level_input.text = _coordinate_text(place.get("level"))
 	_x_input.text = _coordinate_text(place.get("x"))
 	_y_input.text = _coordinate_text(place.get("y"))
+	_choose_position.button_pressed = false
 	var legacy_encounters: Variant = place.get(_field_key(place, LEGACY_ENCOUNTER_IDS))
 	for field in FIELDS:
 		var key := _field_key(place, field)
@@ -277,6 +271,11 @@ func _open_place(id: String) -> void:
 	_status.text = ""
 	_sync_place_selection()
 	_refresh_cell()
+
+
+func _new_place() -> void:
+	_open_place("")
+	_choose_position.button_pressed = true
 
 
 func _coordinate_text(value: Variant) -> String:
@@ -297,11 +296,22 @@ func _current_cell() -> Variant:
 	return Vector2i(x, y)
 
 
-func _on_map_cell_selected(cell: Vector2i) -> void:
+func select_map_cell(cell: Vector2i) -> void:
 	var info := _map.cell_info(cell)
+	if info.is_empty():
+		return
+	var place: Dictionary = info.place
+	if not _choose_position.button_pressed:
+		if not place.is_empty() and place.id != _editing_id:
+			_after_unsaved(_open_place.bind(place.id))
+		return
+	if not place.is_empty() and place.id != _editing_id:
+		_status.text = "Já existe um lugar nesse hexágono."
+		return
 	if not _is_walkable(info):
 		_status.text = "Escolha um hexágono caminhável."
 		return
+	_choose_position.button_pressed = false
 	if _current_cell() == cell:
 		return
 	_x_input.text = str(cell.x)
@@ -310,17 +320,28 @@ func _on_map_cell_selected(cell: Vector2i) -> void:
 	_refresh_cell()
 
 
-func _refresh_cell() -> void:
+func stop_choosing_position() -> void:
+	_choose_position.button_pressed = false
+
+
+func refresh_map_details() -> void:
+	_refresh_cell(false)
+
+
+func _refresh_cell(focus_map := true) -> void:
 	var cell: Variant = _current_cell()
 	var info := _map.cell_info(cell) if cell is Vector2i else {}
-	_map.select_cell(cell)
+	if focus_map and cell is Vector2i:
+		place_position_selected.emit(cell)
 	if info.is_empty():
-		_cell_status.text = "Selecione um hexágono do mapa."
+		_cell_status.text = ""
 	elif not _is_walkable(info):
 		_cell_status.text = "Este hexágono não é caminhável."
 	else:
-		var terrain := MapPicker.terrain_label(str(info.terrain.get("type", "")))
-		_cell_status.text = "%s · %s" % [terrain, info.region.get("name", "")]
+		var zone: Dictionary = info.zone
+		var danger_text := "Periculosidade %s" % _coordinate_text(zone.get("level")) if not zone.is_empty() else "Periculosidade não definida"
+		var region_text := "Região %s" % info.region.get("name", "") if not info.region.is_empty() else "Região não definida"
+		_cell_status.text = "%s · %s" % [danger_text, region_text]
 	for field in FIELDS:
 		_refresh_override(field, info)
 
@@ -476,7 +497,7 @@ func _save_place() -> void:
 	var place_name := _name_input.text.strip_edges()
 	var level_text := _level_input.text.strip_edges()
 	if not level_text.is_empty() and (not level_text.is_valid_int() or level_text.to_int() < 1 or level_text.to_int() > 2147483647):
-		_status.text = "Informe um nível inteiro positivo ou deixe vazio para usar a zona."
+		_status.text = "Informe um nível inteiro positivo ou deixe vazio para usar a periculosidade."
 		return
 	var cell: Variant = _current_cell()
 	var info := _map.cell_info(cell) if cell is Vector2i else {}

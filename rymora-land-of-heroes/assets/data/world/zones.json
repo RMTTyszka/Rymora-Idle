@@ -3,27 +3,306 @@
     "atlasX": 0,
     "atlasY": 0,
     "id": "edge",
-    "name": "Borda",
+    "name": "Periculosidade 1",
     "level": 1,
     "encounterProbabilityModifier": 0,
-    "color": "#4A8F4A"
+    "color": "#fff2a6",
+    "cells": [
+      {
+        "x": 4,
+        "y": -2
+      },
+      {
+        "x": 4,
+        "y": -3
+      },
+      {
+        "x": 3,
+        "y": -3
+      },
+      {
+        "x": 2,
+        "y": -3
+      },
+      {
+        "x": 3,
+        "y": -2
+      },
+      {
+        "x": 3,
+        "y": -1
+      },
+      {
+        "x": 1,
+        "y": -3
+      },
+      {
+        "x": 0,
+        "y": -3
+      },
+      {
+        "x": -1,
+        "y": -3
+      },
+      {
+        "x": -2,
+        "y": -3
+      },
+      {
+        "x": -3,
+        "y": -3
+      },
+      {
+        "x": -3,
+        "y": -2
+      },
+      {
+        "x": -3,
+        "y": 0
+      },
+      {
+        "x": -3,
+        "y": 2
+      },
+      {
+        "x": -3,
+        "y": 3
+      },
+      {
+        "x": -2,
+        "y": 3
+      },
+      {
+        "x": 0,
+        "y": 3
+      },
+      {
+        "x": -1,
+        "y": 3
+      },
+      {
+        "x": 1,
+        "y": 3
+      },
+      {
+        "x": 2,
+        "y": 3
+      },
+      {
+        "x": 3,
+        "y": 3
+      }
+    ]
   },
   {
     "atlasX": 1,
     "atlasY": 0,
     "id": "interior",
-    "name": "Interior",
+    "name": "Periculosidade 2",
     "level": 2,
     "encounterProbabilityModifier": 5,
-    "color": "#9B7A2E"
+    "color": "#ffea80",
+    "cells": [
+      {
+        "x": 0,
+        "y": -1
+      },
+      {
+        "x": 1,
+        "y": 0
+      },
+      {
+        "x": 1,
+        "y": 1
+      },
+      {
+        "x": 0,
+        "y": 1
+      },
+      {
+        "x": -1,
+        "y": 1
+      },
+      {
+        "x": -1,
+        "y": 0
+      },
+      {
+        "x": -1,
+        "y": -1
+      },
+      {
+        "x": 1,
+        "y": -1
+      }
+    ]
   },
   {
     "atlasX": 2,
     "atlasY": 0,
     "id": "deep",
-    "name": "Profundo",
+    "name": "Periculosidade 3",
     "level": 3,
     "encounterProbabilityModifier": 10,
-    "color": "#7B2E2E"
+    "color": "#ffe45c",
+    "cells": [
+      {
+        "x": 0,
+        "y": 0
+      }
+    ]
+  },
+  {
+    "atlasX": 3,
+    "atlasY": 0,
+    "id": "danger-4",
+    "name": "Periculosidade 4",
+    "level": 4,
+    "encounterProbabilityModifier": 0,
+    "color": "#FFDC3A"
+  },
+  {
+    "atlasX": 4,
+    "atlasY": 0,
+    "id": "danger-5",
+    "name": "Periculosidade 5",
+    "level": 5,
+    "encounterProbabilityModifier": 0,
+    "color": "#F7CF25"
+  },
+  {
+    "atlasX": 5,
+    "atlasY": 0,
+    "id": "danger-6",
+    "name": "Periculosidade 6",
+    "level": 6,
+    "encounterProbabilityModifier": 0,
+    "color": "#EDBF19"
+  },
+  {
+    "atlasX": 6,
+    "atlasY": 0,
+    "id": "danger-7",
+    "name": "Periculosidade 7",
+    "level": 7,
+    "encounterProbabilityModifier": 0,
+    "color": "#FBBE4B"
+  },
+  {
+    "atlasX": 7,
+    "atlasY": 0,
+    "id": "danger-8",
+    "name": "Periculosidade 8",
+    "level": 8,
+    "encounterProbabilityModifier": 0,
+    "color": "#F9AB32"
+  },
+  {
+    "atlasX": 8,
+    "atlasY": 0,
+    "id": "danger-9",
+    "name": "Periculosidade 9",
+    "level": 9,
+    "encounterProbabilityModifier": 0,
+    "color": "#F89722"
+  },
+  {
+    "atlasX": 9,
+    "atlasY": 0,
+    "id": "danger-10",
+    "name": "Periculosidade 10",
+    "level": 10,
+    "encounterProbabilityModifier": 0,
+    "color": "#F48316"
+  },
+  {
+    "atlasX": 10,
+    "atlasY": 0,
+    "id": "danger-11",
+    "name": "Periculosidade 11",
+    "level": 11,
+    "encounterProbabilityModifier": 0,
+    "color": "#ED6D10"
+  },
+  {
+    "atlasX": 11,
+    "atlasY": 0,
+    "id": "danger-12",
+    "name": "Periculosidade 12",
+    "level": 12,
+    "encounterProbabilityModifier": 0,
+    "color": "#E45916"
+  },
+  {
+    "atlasX": 12,
+    "atlasY": 0,
+    "id": "danger-13",
+    "name": "Periculosidade 13",
+    "level": 13,
+    "encounterProbabilityModifier": 0,
+    "color": "#DE451C"
+  },
+  {
+    "atlasX": 13,
+    "atlasY": 0,
+    "id": "danger-14",
+    "name": "Periculosidade 14",
+    "level": 14,
+    "encounterProbabilityModifier": 0,
+    "color": "#D53524"
+  },
+  {
+    "atlasX": 14,
+    "atlasY": 0,
+    "id": "danger-15",
+    "name": "Periculosidade 15",
+    "level": 15,
+    "encounterProbabilityModifier": 0,
+    "color": "#C82A2D"
+  },
+  {
+    "atlasX": 15,
+    "atlasY": 0,
+    "id": "danger-16",
+    "name": "Periculosidade 16",
+    "level": 16,
+    "encounterProbabilityModifier": 0,
+    "color": "#B92136"
+  },
+  {
+    "atlasX": 16,
+    "atlasY": 0,
+    "id": "danger-17",
+    "name": "Periculosidade 17",
+    "level": 17,
+    "encounterProbabilityModifier": 0,
+    "color": "#A51C3B"
+  },
+  {
+    "atlasX": 17,
+    "atlasY": 0,
+    "id": "danger-18",
+    "name": "Periculosidade 18",
+    "level": 18,
+    "encounterProbabilityModifier": 0,
+    "color": "#A568CF"
+  },
+  {
+    "atlasX": 18,
+    "atlasY": 0,
+    "id": "danger-19",
+    "name": "Periculosidade 19",
+    "level": 19,
+    "encounterProbabilityModifier": 0,
+    "color": "#843DAD"
+  },
+  {
+    "atlasX": 19,
+    "atlasY": 0,
+    "id": "danger-20",
+    "name": "Periculosidade 20",
+    "level": 20,
+    "encounterProbabilityModifier": 0,
+    "color": "#5B2183"
   }
 ]

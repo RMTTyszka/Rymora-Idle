@@ -19,6 +19,12 @@ public static class SaveValidation
             throw new InvalidOperationException($"CurrentScreen is invalid in save: {save.CurrentScreen}.");
         }
 
+        if (save.CombatStatistics is { } statistics)
+        {
+            ValidateCombatCounts(statistics.EncountersFaced);
+            ValidateCombatCounts(statistics.MonstersKilled);
+        }
+
         var activeCombatPartyIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var combat in save.ActiveCombats)
         {
@@ -95,6 +101,16 @@ public static class SaveValidation
             }
 
             ValidateCombatCasts(party, combat, powers);
+        }
+    }
+
+    private static void ValidateCombatCounts(IReadOnlyList<CombatCount>? counts)
+    {
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (counts is null || counts.Any(entry => entry is null || entry.Count <= 0
+            || string.IsNullOrWhiteSpace(entry.Id) || string.IsNullOrWhiteSpace(entry.Name) || !ids.Add(entry.Id)))
+        {
+            throw new InvalidOperationException("Invalid combat statistics in save.");
         }
     }
 
@@ -296,6 +312,11 @@ public static class SaveValidation
         if (!float.IsFinite(state.CurrentTime) || !float.IsFinite(state.PassedTime) || state.CurrentTime < 0 || state.PassedTime < 0 || state.ExecutedCount < 0)
         {
             throw new InvalidOperationException($"Party {partyId} action state has invalid progress values.");
+        }
+
+        if (state.CautiousSpeed is { } speed && (!state.Request.Cautious || !float.IsFinite(speed) || speed < 0.6f || speed > 0.8f))
+        {
+            throw new InvalidOperationException($"Party {partyId} has invalid cautious speed.");
         }
 
         ValidateRequest(partyId, state.Request);

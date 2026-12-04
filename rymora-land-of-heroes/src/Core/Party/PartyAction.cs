@@ -47,7 +47,8 @@ public sealed record PartyActionRequest(
     string? RecordingId = null,
     TilePosition? TravelOrigin = null,
     TravelPurpose TravelPurpose = TravelPurpose.Outbound,
-    OutboundTravelProgress? OutboundProgress = null)
+    OutboundTravelProgress? OutboundProgress = null,
+    bool Cautious = false)
 {
     public float TravelDuration => TravelStepTimes?.Sum() ?? (Path?.Count ?? 0) * TimeToExecute;
 }
@@ -66,7 +67,7 @@ public sealed class PartyActionState
         float currentTime,
         float passedTime,
         int executedCount,
-        bool started)
+        bool started, float? cautiousSpeed = null)
     {
         if (!float.IsFinite(currentTime) || !float.IsFinite(passedTime) || currentTime < 0 || passedTime < 0 || executedCount < 0)
         {
@@ -78,7 +79,8 @@ public sealed class PartyActionState
             CurrentTime = currentTime,
             PassedTime = passedTime,
             ExecutedCount = executedCount,
-            Started = started
+            Started = started,
+            CautiousSpeed = cautiousSpeed
         };
     }
 
@@ -87,6 +89,8 @@ public sealed class PartyActionState
     public float PassedTime { get; private set; }
     public int ExecutedCount { get; private set; }
     public bool Started { get; private set; }
+    public float? CautiousSpeed { get; private set; }
+    public void SetCautiousSpeed(float speed) => CautiousSpeed = speed;
     public float CurrentDuration => Request.TravelStepTimes is { } steps && ExecutedCount < steps.Count
         ? steps[ExecutedCount]
         : Request.TimeToExecute;
@@ -119,6 +123,7 @@ public sealed class PartyActionState
     {
         CurrentTime = Request.IsDirectGathering ? Math.Max(0, CurrentTime - Request.TimeToExecute) : 0;
         ExecutedCount++;
+        CautiousSpeed = null;
     }
 
     internal void ResetExecutedCount() => ExecutedCount = 0;

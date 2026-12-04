@@ -1,61 +1,57 @@
 @tool
 extends VBoxContainer
 
+signal map_changed
+signal painting_changed(enabled: bool)
+
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const ZONES := "res://assets/data/world/zones.json"
 const TERRAIN := "res://assets/data/world/terrain_tiles.json"
 const REGIONS := "res://assets/data/world/regions.json"
-const PLACES := "res://assets/data/world/places.json"
 
 var _zones: Array = []
 var _painted: Dictionary = {}
 var _source := ""
 var _selected := -1
-var _new_zone := false
 var _dirty := false
 var _loading := false
 var _available := false
 var _pending_action := Callable()
 
 var _list := ItemList.new()
-var _name := LineEdit.new()
-var _level := LineEdit.new()
 var _modifier := LineEdit.new()
 var _color := ColorPickerButton.new()
 var _paint_mode := CheckButton.new()
 var _map: MapPicker
-var _cell_status := Label.new()
 var _status := Label.new()
 var _save: Button
 var _form := VBoxContainer.new()
 var _confirm := ConfirmationDialog.new()
 
 
+func _init(map: MapPicker) -> void:
+	_map = map
+
+
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	var toolbar := HBoxContainer.new()
 	add_child(toolbar)
-	_button(toolbar, "Nova zona", func() -> void: _confirm_discard(_create_zone))
 	_button(toolbar, "Recarregar", func() -> void: _confirm_discard(_reload))
-	_save = _button(toolbar, "Salvar zona", _save_zone)
+	_save = _button(toolbar, "Salvar", _save_zone)
 	_save.disabled = true
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_status)
-	var split := HSplitContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(split)
-	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 250
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	split.add_child(left)
-	_list.custom_minimum_size.y = 120
+	_list.icon_mode = ItemList.ICON_MODE_TOP
+	_list.max_columns = 5
+	_list.fixed_icon_size = Vector2i(48, 48)
+	_list.fixed_column_width = 70
+	_list.custom_minimum_size.y = 340
 	_list.item_selected.connect(_select_zone)
-	left.add_child(_list)
+	add_child(_list)
 	_form.add_theme_constant_override("separation", 6)
-	left.add_child(_form)
-	_add_input("Nome", _name)
-	_add_input("Nível", _level)
+	add_child(_form)
 	_add_input("Modificador da chance de encontro", _modifier)
 	var color_label := Label.new()
 	color_label.text = "Cor no mapa"
@@ -63,26 +59,11 @@ func _ready() -> void:
 	_color.custom_minimum_size.y = 32
 	_color.color_changed.connect(func(_value: Color) -> void: _form_changed())
 	_form.add_child(_color)
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_child(right)
-	var hint := Label.new()
-	hint.text = "Clique no mapa para consultar um hexágono. Ative a pintura para atribuir a zona selecionada."
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	right.add_child(hint)
-	_paint_mode.text = "Pintar zona selecionada"
-	_paint_mode.toggled.connect(func(enabled: bool) -> void: _map.drag_paint_enabled = enabled)
-	right.add_child(_paint_mode)
-	_map = MapPicker.new()
-	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_map.show_zones(true)
-	_map.cell_selected.connect(_select_cell)
-	right.add_child(_map)
-	_cell_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	right.add_child(_cell_status)
+	_paint_mode.text = "Pintar periculosidade selecionada"
+	_paint_mode.toggled.connect(func(enabled: bool) -> void: painting_changed.emit(enabled))
+	_form.add_child(_paint_mode)
 	_confirm.title = "Alterações pendentes"
-	_confirm.dialog_text = "Descartar as alterações desta zona?"
+	_confirm.dialog_text = "Descartar as alterações da periculosidade?"
 	_confirm.ok_button_text = "Descartar"
 	_confirm.confirmed.connect(_discard_changes)
 	add_child(_confirm)
@@ -95,7 +76,7 @@ func reload_data() -> void:
 	var snapshot := Files.read_array(ZONES)
 	if _dirty:
 		if not snapshot.ok or snapshot.source != _source:
-			_status.text = "As zonas mudaram no disco. O formulário foi mantido."
+			_status.text = "As periculosidades mudaram no disco. O formulário foi mantido."
 		return
 	_reload()
 
@@ -104,26 +85,31 @@ func _reload() -> void:
 	var snapshot := Files.read_array(ZONES)
 	var terrain := Files.read_array(TERRAIN)
 	var regions := Files.read_array(REGIONS)
-	var places := Files.read_array(PLACES)
-	for result in [snapshot, terrain, regions, places]:
+	for result in [snapshot, terrain, regions]:
 		if not result.ok:
 			_set_error(result.error)
 			return
 	var zones: Array = snapshot.data
+	if zones.size() != 20:
+		_set_error("O mapa precisa ter os 20 níveis de periculosidade.")
+		return
 	var ids: Dictionary = {}
 	var coords: Dictionary = {}
+	var levels: Dictionary = {}
 	for zone in zones:
 		if zone is not Dictionary or not zone.get("id") is String or not zone.get("name") is String:
 			_set_error("Há uma zona inválida no catálogo.")
 			return
 		var id: String = zone.id.strip_edges().to_lower()
 		var atlas := Vector2i(int(zone.get("atlasX", -1)), int(zone.get("atlasY", -1)))
-		if id.is_empty() or ids.has(id) or coords.has(atlas):
-			_set_error("Há zonas com identificador ou tile repetido.")
+		var level: int = int(zone.get("level", 0))
+		if id.is_empty() or ids.has(id) or coords.has(atlas) or level < 1 or level > 20 or levels.has(level):
+			_set_error("Há periculosidade inválida ou repetida no catálogo.")
 			return
 		ids[id] = true
 		coords[atlas] = true
-	var error := _map.load_map(terrain.data, regions.data, zones, places.data)
+		levels[level] = true
+	var error := _map.load_map(terrain.data, regions.data, zones)
 	if not error.is_empty():
 		_set_error(error)
 		return
@@ -133,7 +119,9 @@ func _reload() -> void:
 	_list.clear()
 	for index in _zones.size():
 		var zone: Dictionary = _zones[index]
-		_list.add_item(zone.name)
+		var color := Color.from_string(str(zone.get("color", "")), Color.GRAY)
+		_list.add_item(str(int(zone.level)), _tile_icon(color))
+		_list.set_item_tooltip(index, str(zone.name))
 		for cell in zone.get("cells", []):
 			_painted[Vector2i(int(cell.x), int(cell.y))] = index
 	_available = true
@@ -145,7 +133,8 @@ func _reload() -> void:
 		_status.text = "Cadastre uma zona."
 	else:
 		_display_zone(clampi(_selected, 0, _zones.size() - 1))
-		_status.text = "Zonas carregadas."
+		_status.text = "Periculosidades carregadas."
+	map_changed.emit()
 
 
 func _set_error(message: String) -> void:
@@ -170,11 +159,8 @@ func _restore_selection() -> void:
 
 func _display_zone(index: int) -> void:
 	_selected = index
-	_new_zone = false
 	_loading = true
 	var zone: Dictionary = _zones[index]
-	_name.text = str(zone.get("name", ""))
-	_level.text = str(int(zone.get("level", 1)))
 	_modifier.text = str(zone.get("encounterProbabilityModifier", 0))
 	_color.color = Color.from_string(str(zone.get("color", "#808080")), Color.GRAY)
 	_form.visible = true
@@ -182,82 +168,52 @@ func _display_zone(index: int) -> void:
 	_loading = false
 	_dirty = false
 	_save.disabled = true
-	_cell_status.text = ""
-
-
-func _create_zone() -> void:
-	if not _available:
-		return
-	var used: Dictionary = {}
-	for zone in _zones:
-		used[Vector2i(int(zone.atlasX), int(zone.atlasY))] = true
-	var atlas_x := 0
-	while used.has(Vector2i(atlas_x, 0)):
-		atlas_x += 1
-	_zones.append({"id": "", "name": "", "level": 1, "encounterProbabilityModifier": 0,
-		"atlasX": atlas_x, "atlasY": 0, "color": "#808080"})
-	_list.add_item("Nova zona")
-	_display_zone(_zones.size() - 1)
-	_new_zone = true
-	_mark_dirty()
-	_name.grab_focus()
 
 
 func _form_changed() -> void:
 	if _loading or _selected < 0:
 		return
 	var zone: Dictionary = _zones[_selected]
-	zone["name"] = _name.text.strip_edges()
 	zone["color"] = "#" + _color.color.to_html(false)
-	if _level.text.strip_edges().is_valid_int():
-		zone["level"] = _level.text.strip_edges().to_int()
+	_list.set_item_icon(_selected, _tile_icon(_color.color))
 	var modifier := _modifier.text.strip_edges().replace(",", ".")
 	if modifier.is_valid_float():
 		zone["encounterProbabilityModifier"] = modifier.to_float()
 	_map.queue_redraw()
 	_mark_dirty()
+	map_changed.emit()
 
 
-func _select_cell(cell: Vector2i) -> void:
-	if not _available or _selected < 0:
+func paint_cell(cell: Vector2i) -> void:
+	if not _available or _selected < 0 or not _paint_mode.button_pressed:
 		return
-	if _paint_mode.button_pressed:
-		_painted[cell] = _selected
-		_map.set_cell_zone(cell, _zones[_selected])
-		_mark_dirty()
-	_map.select_cell(cell)
-	var info: Dictionary = _map.cell_info(cell)
-	var place: Dictionary = info.place
-	var level: Variant = place.get("level", info.zone.get("level", "?"))
-	if level is float and level == floorf(level):
-		level = int(level)
-	_cell_status.text = "%s · %s · Nível %s · (%d, %d)" % [info.region.get("name", ""), info.zone.get("name", ""), level, cell.x, cell.y]
-	if not place.is_empty():
-		_cell_status.text += " · " + str(place.get("name", ""))
+	_painted[cell] = _selected
+	_map.set_cell_zone(cell, _zones[_selected])
+	_mark_dirty()
+
+
+func stop_painting() -> void:
+	_paint_mode.button_pressed = false
+
+
+func zones() -> Array:
+	return _zones
+
+
+func has_pending_changes() -> bool:
+	return _dirty
 
 
 func _save_zone() -> void:
 	if not _available or _selected < 0:
 		return
-	var name := _name.text.strip_edges()
-	var level_text := _level.text.strip_edges()
 	var modifier_text := _modifier.text.strip_edges().replace(",", ".")
-	if name.is_empty():
-		_status.text = "Informe o nome da zona."
-		return
-	if not level_text.is_valid_int() or level_text.to_int() < 1 or level_text.to_int() > 2147483647:
-		_status.text = "Informe um nível inteiro positivo."
-		return
 	if not modifier_text.is_valid_float() or not is_finite(modifier_text.to_float()) or absf(modifier_text.to_float()) > 3.4028234663852886e38:
 		_status.text = "Informe um modificador numérico válido."
 		return
 	var zone: Dictionary = _zones[_selected]
-	zone["name"] = name
-	zone["level"] = level_text.to_int()
 	zone["encounterProbabilityModifier"] = modifier_text.to_float()
 	zone["color"] = "#" + _color.color.to_html(false)
-	if _new_zone:
-		zone["id"] = _unique_id(name)
 	var updated := _zones.duplicate(true)
 	for entry in updated:
 		entry.erase("cells")
@@ -273,27 +229,7 @@ func _save_zone() -> void:
 	_dirty = false
 	_reload()
 	if _available:
-		_status.text = "Zona salva."
-
-
-func _unique_id(display_name: String) -> String:
-	var pattern := RegEx.create_from_string("[^a-z0-9]+")
-	var base := pattern.sub(display_name.to_lower(), "-", true).trim_prefix("-").trim_suffix("-")
-	if base.is_empty():
-		base = "zona"
-	var candidate := base
-	var number := 2
-	while _id_exists(candidate):
-		candidate = "%s-%d" % [base, number]
-		number += 1
-	return candidate
-
-
-func _id_exists(candidate: String) -> bool:
-	for index in _zones.size():
-		if index != _selected and str(_zones[index].get("id", "")).nocasecmp_to(candidate) == 0:
-			return true
-	return false
+		_status.text = "Periculosidade salva."
 
 
 func _mark_dirty() -> void:
@@ -325,6 +261,22 @@ func _add_input(title: String, field: LineEdit) -> void:
 	_form.add_child(label)
 	_form.add_child(field)
 	field.text_changed.connect(func(_value: String) -> void: _form_changed())
+
+
+static func _tile_icon(color: Color) -> ImageTexture:
+	var icon := Image.create(48, 48, false, Image.FORMAT_RGBA8)
+	var outline := PackedVector2Array([Vector2(24, 2), Vector2(44, 12), Vector2(44, 36),
+		Vector2(24, 46), Vector2(4, 36), Vector2(4, 12)])
+	var inside := PackedVector2Array([Vector2(24, 4), Vector2(42, 13), Vector2(42, 35),
+		Vector2(24, 44), Vector2(6, 35), Vector2(6, 13)])
+	for y in range(48):
+		for x in range(48):
+			var point := Vector2(x + 0.5, y + 0.5)
+			if Geometry2D.is_point_in_polygon(point, inside):
+				icon.set_pixel(x, y, color)
+			elif Geometry2D.is_point_in_polygon(point, outline):
+				icon.set_pixel(x, y, Color(0.08, 0.08, 0.08))
+	return ImageTexture.create_from_image(icon)
 
 
 func _button(parent: Control, title: String, callback: Callable) -> Button:

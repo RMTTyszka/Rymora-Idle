@@ -15,6 +15,30 @@ public sealed class WorldPlaceTests
     private static readonly EncounterPolicy EncounterPolicy = new(EncounterModifierMode.None);
     private static readonly EncounterTemplate LocalEncounter = new("local", "Local encounter", []);
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void Incomplete_map_cells_remain_walkable_without_encounters(bool missingRegion, bool missingZone)
+    {
+        var destination = new TilePosition(1, 0);
+        var tile = BaseTile with
+        {
+            Position = destination,
+            Region = missingRegion ? null : BaseTile.Region,
+            Zone = missingZone ? null : BaseTile.Zone,
+            Place = new PlaceDefinition("clearing", "Clearing", destination,
+                TravelEncounters: [LocalEncounter], ExplorationEncounters: [LocalEncounter])
+        };
+        var world = new WorldState([BaseTile, tile], new SequenceRandomSource());
+
+        Assert.True(world.IsWalkable(destination));
+        Assert.Equal(destination, Assert.Single(world.FindPath(Origin, destination)));
+        Assert.Empty(world.GetEncounters(destination));
+        Assert.Equal(0, world.GetEncounterProbability(destination, 100, EncounterPolicy));
+        Assert.False(world.ShouldTriggerEncounter(destination, 100, EncounterPolicy));
+    }
+
     [Fact]
     public void Painted_zone_overrides_the_zone_layer_for_its_cell()
     {
@@ -48,7 +72,7 @@ public sealed class WorldPlaceTests
     [Fact]
     public void Place_level_overrides_zone_level_and_older_places_inherit_the_zone()
     {
-        var tile = BaseTile with { Zone = BaseTile.Zone with { Level = 3 } };
+        var tile = BaseTile with { Zone = BaseTile.Zone! with { Level = 3 } };
         var inherited = new WorldState([tile with { Place = new PlaceDefinition("mine", "Mine", Origin) }]);
         var custom = new WorldState([tile with { Place = new PlaceDefinition("mine", "Mine", Origin, Level: 5) }]);
 
@@ -106,7 +130,7 @@ public sealed class WorldPlaceTests
     {
         var tile = BaseTile with
         {
-            Region = BaseTile.Region with
+            Region = BaseTile.Region! with
             {
                 EncountersByTerrain = new Dictionary<TerrainType, EncounterTable>
                 {
@@ -133,7 +157,7 @@ public sealed class WorldPlaceTests
         var tile = BaseTile with
         {
             Terrain = BaseTile.Terrain with { IsCity = city },
-            Region = BaseTile.Region with { IsSafeSpot = safe },
+            Region = BaseTile.Region! with { IsSafeSpot = safe },
             Place = new PlaceDefinition("haven", "Haven", Origin,
                 TravelEncounters: [LocalEncounter], ExplorationEncounters: [LocalEncounter])
         };

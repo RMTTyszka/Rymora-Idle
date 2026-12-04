@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using Godot;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
@@ -27,6 +28,8 @@ public partial class WorldTileMapAdapter : Node
     private IMaterialCatalog? _materials;
     private IReadOnlyDictionary<TilePosition, PlaceDefinition> _places = new Dictionary<TilePosition, PlaceDefinition>();
     private WorldState? _world;
+    private bool _additionalTilesApplied;
+    private readonly Dictionary<TilePosition, ZoneData> _additionalZones = new();
 
     internal void Configure(TerrainTileCatalog terrainTiles, RuntimeRegionCatalog regions, RuntimeZoneCatalog zones,
         IReadOnlyList<PlaceDefinition> places, IMaterialCatalog materials)
@@ -41,9 +44,96 @@ public partial class WorldTileMapAdapter : Node
 
     public WorldState CreateWorld(IRandomSource? randomSource = null)
     {
+        ApplyAdditionalTiles();
         var tiles = ReadTiles();
-        _world = new WorldState(tiles, randomSource, GetZoneCatalog().PaintedZones);
+        var zones = new Dictionary<TilePosition, ZoneData>(_additionalZones);
+        foreach (var (position, zone) in GetZoneCatalog().PaintedZones)
+            zones[position] = zone;
+        _world = new WorldState(tiles, randomSource, zones);
         return _world;
+    }
+
+    private sealed record AdditionalTile(int X, int Y, string Terrain, string? Region, string? Zone);
+    private sealed record TerrainOverride(int X, int Y, string Terrain);
+    private sealed record RegionOverride(int X, int Y, string Region);
+
+    private void ApplyAdditionalTiles()
+    {
+        if (_additionalTilesApplied)
+            return;
+        const string path = "res://assets/data/world/additional_tiles.json";
+        if (!Godot.FileAccess.FileExists(path))
+            return;
+        var entries = JsonSerializer.Deserialize<List<AdditionalTile>>(Godot.FileAccess.GetFileAsString(path),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            ?? throw new InvalidOperationException("The additional tile list is invalid.");
+        var resolved = new List<(Vector2I Cell, TerrainTileDefinition Terrain, Vector2I? Region)>();
+        var occupied = new HashSet<Vector2I>(GetTerrainLayer().GetUsedCells());
+        foreach (var entry in entries)
+        {
+            var cell = new Vector2I(entry.X, entry.Y);
+            if (!occupied.Add(cell)
+                || !Enum.TryParse<TerrainType>(entry.Terrain, true, out var terrain)
+                || !Enum.IsDefined(terrain))
+                throw new InvalidOperationException($"Invalid or duplicate additional tile at {cell}.");
+            var terrainTile = GetTerrainTiles().GetByTerrainType(terrain);
+            var region = string.IsNullOrWhiteSpace(entry.Region) ? null : GetRegionCatalog().GetDefinition(entry.Region);
+            var zone = string.IsNullOrWhiteSpace(entry.Zone) ? null : GetZoneCatalog().GetDefinition(entry.Zone);
+            resolved.Add((cell, terrainTile, region?.AtlasCoords));
+            if (zone is not null)
+                _additionalZones.Add(ToTilePosition(cell), GetZoneCatalog().GetZone(zone.AtlasCoords));
+        }
+        var terrains = ReadOverrides<TerrainOverride>("res://assets/data/world/terrain_overrides.json");
+        var regions = ReadOverrides<RegionOverride>("res://assets/data/world/region_overrides.json");
+        var terrainChanges = new Dictionary<Vector2I, TerrainTileDefinition>();
+        foreach (var entry in terrains)
+        {
+            var cell = new Vector2I(entry.X, entry.Y);
+            if (!occupied.Contains(cell) || !Enum.TryParse<TerrainType>(entry.Terrain, true, out var terrain)
+                || !Enum.IsDefined(terrain) || !terrainChanges.TryAdd(cell, GetTerrainTiles().GetByTerrainType(terrain)))
+                throw new InvalidOperationException($"Invalid terrain override at {cell}.");
+        }
+        var regionChanges = new Dictionary<Vector2I, Vector2I>();
+        foreach (var entry in regions)
+        {
+            var cell = new Vector2I(entry.X, entry.Y);
+            if (!occupied.Contains(cell) || !regionChanges.TryAdd(cell, GetRegionCatalog().GetDefinition(entry.Region).AtlasCoords))
+                throw new InvalidOperationException($"Invalid region override at {cell}.");
+        }
+        foreach (var tile in resolved)
+        {
+            SetTerrainCell(tile.Cell, tile.Terrain);
+            if (tile.Region is { } region)
+                GetRegionLayer().SetCell(tile.Cell, TerrainTileCodes.SourceId, region);
+        }
+        foreach (var (cell, terrain) in terrainChanges)
+            SetTerrainCell(cell, terrain);
+        foreach (var (cell, atlas) in regionChanges)
+            GetRegionLayer().SetCell(cell, TerrainTileCodes.SourceId, atlas);
+        _additionalTilesApplied = true;
+    }
+
+    private static List<T> ReadOverrides<T>(string path) => Godot.FileAccess.FileExists(path)
+        ? JsonSerializer.Deserialize<List<T>>(Godot.FileAccess.GetFileAsString(path),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            ?? throw new InvalidOperationException($"Invalid tile overrides in {path}.")
+        : [];
+
+    private void SetTerrainCell(Vector2I cell, TerrainTileDefinition terrain)
+    {
+        var layer = GetTerrainLayer();
+        var sourceId = terrain.SourceId;
+        if (!layer.TileSet.HasSource(sourceId))
+        {
+            // A map generated at runtime keeps all terrain tiles in its single generated atlas.
+            if (layer.TileSet.HasSource(TerrainTileCodes.SourceId)
+                && layer.TileSet.GetSource(TerrainTileCodes.SourceId) is TileSetAtlasSource generated
+                && generated.HasTile(terrain.AtlasCoords))
+                sourceId = TerrainTileCodes.SourceId;
+            else
+                throw new InvalidOperationException($"Terrain atlas source {sourceId} is missing for {terrain.Terrain.Type}.");
+        }
+        layer.SetCell(cell, sourceId, terrain.AtlasCoords);
     }
 
     public TilePosition FindFirstPosition(TerrainType terrainType)
@@ -146,7 +236,7 @@ public partial class WorldTileMapAdapter : Node
         TerrainTileDefinition definition, PartyActionType action, IMaterialCatalog materials, bool allowsAction) =>
         allowsAction && definition.GetMaterialForAction(action, materials) is { } material ? [material] : [];
 
-    private static void ValidatePlace(PlaceDefinition place, TerrainData terrain, RegionData region)
+    private static void ValidatePlace(PlaceDefinition place, TerrainData terrain, RegionData? region)
     {
         if (!terrain.IsWalkable)
         {
@@ -160,7 +250,7 @@ public partial class WorldTileMapAdapter : Node
         {
             throw new InvalidOperationException($"Place {place.Id} assigns woodcutting materials to terrain that does not allow woodcutting.");
         }
-        if ((terrain.IsCity || region.IsSafeSpot)
+        if ((terrain.IsCity || region?.IsSafeSpot == true)
             && (place.TravelEncounters is { Count: > 0 } || place.ExplorationEncounters is { Count: > 0 }))
         {
             throw new InvalidOperationException($"Place {place.Id} assigns encounters to a city or safe region.");
@@ -202,21 +292,21 @@ public partial class WorldTileMapAdapter : Node
         return GetTerrainTiles().GetByAtlasCoords(GetTerrainLayer().GetCellAtlasCoords(cell));
     }
 
-    private RegionData GetRegionTile(Vector2I cell)
+    private RegionData? GetRegionTile(Vector2I cell)
     {
         if (GetRegionLayer().GetCellSourceId(cell) == -1)
         {
-            throw new InvalidOperationException($"RegionLayer has no cell at {cell}.");
+            return null;
         }
 
         return GetRegionCatalog().GetRegion(GetRegionLayer().GetCellAtlasCoords(cell));
     }
 
-    private ZoneData GetZoneTile(Vector2I cell)
+    private ZoneData? GetZoneTile(Vector2I cell)
     {
         if (GetZoneLayer().GetCellSourceId(cell) == -1)
         {
-            throw new InvalidOperationException($"ZoneLayer has no cell at {cell}.");
+            return null;
         }
 
         return GetZoneCatalog().GetZone(GetZoneLayer().GetCellAtlasCoords(cell));

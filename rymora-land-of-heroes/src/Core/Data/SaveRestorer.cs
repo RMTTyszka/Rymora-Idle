@@ -39,6 +39,10 @@ public static class SaveRestorer
             progressionRandomSource,
             powers: powers);
         application.ActivityHistory.Restore(save.ActivityHistory ?? []);
+        if (save.CombatStatistics is { } statistics)
+        {
+            application.CombatStatistics.Restore(statistics.EncountersFaced, statistics.MonstersKilled);
+        }
         application.SetAdvancedHistoryEnabled(save.AdvancedHistoryEnabled);
 
         if (save.SelectedPartyId is not null)
@@ -154,7 +158,8 @@ public static class SaveRestorer
             currentTime,
             save.PassedTime,
             save.ExecutedCount,
-            save.Started);
+            save.Started,
+            save.CautiousSpeed);
     }
 
     private static PartyActionRequest RestoreRequest(PartyActionRequestSaveData save, CollectionConfig collection)
@@ -179,7 +184,8 @@ public static class SaveRestorer
             save.RecordingId,
             save.TravelOrigin is null ? null : RestorePosition(save.TravelOrigin),
             save.TravelPurpose is null ? TravelPurpose.Outbound : ParseEnum<TravelPurpose>(save.TravelPurpose),
-            save.OutboundProgress);
+            save.OutboundProgress,
+            save.Cautious);
     }
 
     private static MacroRecordingSession RestoreRecording(MacroRecordingSaveData save)
@@ -197,14 +203,14 @@ public static class SaveRestorer
         var kind = ParseEnum<MacroActionKind>(save.Kind);
         return kind switch
         {
-            MacroActionKind.MoveTo => new MoveToMacroAction(save.Id, RestorePosition(save.Destination!), save.UseTerrainTiming),
+            MacroActionKind.MoveTo => new MoveToMacroAction(save.Id, RestorePosition(save.Destination!), save.UseTerrainTiming, save.Cautious),
             MacroActionKind.Mine or MacroActionKind.CutWood => new GatherMacroAction(
                 save.Id,
                 kind,
                 save.ItemName!,
                 save.ItemLevel!.Value,
                 save.ItemWeight!.Value,
-                RestoreRepeat(save.Repeat!)),
+                RestoreRepeat(save.Repeat!), save.Cautious),
             MacroActionKind.Sell => new SellMacroAction(save.Id, save.ItemName!, save.ItemLevel!.Value),
             _ => throw new ArgumentOutOfRangeException(nameof(save), "Unknown Macro action kind.")
         };
@@ -262,7 +268,9 @@ public static class SaveRestorer
             }
         }
 
-        return CombatInstance.Restore(heroes, monsters, config, randomSource, progressionRandomSource, powers);
+        var combat = CombatInstance.Restore(heroes, monsters, config, randomSource, progressionRandomSource, powers);
+        combat.EncounterId = save.EncounterId;
+        return combat;
     }
 
     private static Combatant RestoreHeroCombatant(
@@ -279,7 +287,9 @@ public static class SaveRestorer
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
     {
         var cooldowns = RestoreCooldowns(save.Cooldowns, weaponsByName);
-        return Combatant.Restore(RestoreCreature(save.Creature, weaponsByName), cooldowns.MainHand, cooldowns.Offhand);
+        var monster = Combatant.Restore(RestoreCreature(save.Creature, weaponsByName), cooldowns.MainHand, cooldowns.Offhand);
+        monster.MonsterTemplateName = save.TemplateName ?? save.Creature.Name;
+        return monster;
     }
 
     private static (WeaponCooldown MainHand, WeaponCooldown? Offhand) RestoreCooldowns(
