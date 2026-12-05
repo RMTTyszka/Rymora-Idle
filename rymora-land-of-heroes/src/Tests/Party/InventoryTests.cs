@@ -1,9 +1,23 @@
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
+using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Tests.Party;
 
 public sealed class InventoryTests
 {
+    [Fact]
+    public void A_renamed_material_remains_the_same_inventory_item_by_guid()
+    {
+        var id = Guid.NewGuid().ToString();
+        var inventory = new Inventory();
+        inventory.AddItem(new Item("Old name", 1, 2, 1, id));
+        inventory.AddItem(new Item("New name", 1, 2, 2, id));
+
+        var item = Assert.Single(inventory.Items);
+        Assert.Equal(id, item.Id);
+        Assert.Equal("New name", item.Name);
+        Assert.Equal(3, inventory.GetQuantity(id, 1));
+    }
     [Fact]
     public void AddItem_groups_items_by_name_and_level()
     {

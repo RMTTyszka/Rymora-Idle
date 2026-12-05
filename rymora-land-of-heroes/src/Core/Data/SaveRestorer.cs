@@ -21,14 +21,37 @@ public static class SaveRestorer
         IRandomSource? randomSource = null,
         IReadOnlyList<WeaponTemplate>? currentWeapons = null,
         IRandomSource? progressionRandomSource = null,
-        PowerCatalog? powers = null)
+        PowerCatalog? powers = null,
+        IReadOnlyList<MaterialItem>? currentMaterials = null,
+        IReadOnlyList<IEquipmentTemplate>? currentEquipment = null)
     {
         powers ??= PowerCatalog.Default;
         SaveValidation.Validate(save, powers);
         progressionRandomSource ??= new SystemRandomSource();
 
-        var weaponsByName = (currentWeapons ?? []).ToDictionary(weapon => weapon.Name, StringComparer.OrdinalIgnoreCase);
-        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName)).ToArray();
+        var equipmentById = (currentEquipment ?? []).Where(item => !string.IsNullOrWhiteSpace(item.Id))
+            .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
+        if (equipmentById.Count > 0)
+            save = save with
+            {
+                Parties = save.Parties.Select(party => party with
+                {
+                    Members = party.Members.Select(creature => RefreshEquipmentNames(creature, equipmentById)).ToArray()
+                }).ToArray(),
+                ActiveCombats = save.ActiveCombats.Select(combat => combat with
+                {
+                    Monsters = combat.Monsters.Select(monster => monster with
+                    {
+                        Creature = RefreshEquipmentNames(monster.Creature, equipmentById)
+                    }).ToArray()
+                }).ToArray()
+            };
+
+        var weaponsByName = (currentWeapons ?? []).ToDictionary(
+            weapon => string.IsNullOrWhiteSpace(weapon.Id) ? weapon.Name : weapon.Id, StringComparer.OrdinalIgnoreCase);
+        var materialsById = (currentMaterials ?? []).Where(item => !string.IsNullOrWhiteSpace(item.Id))
+            .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
+        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById)).ToArray();
         var application = new GameApplication(
             world,
             parties,
@@ -62,15 +85,30 @@ public static class SaveRestorer
         return application;
     }
 
+    private static CreatureSaveData RefreshEquipmentNames(CreatureSaveData creature, IReadOnlyDictionary<string, IEquipmentTemplate> equipment)
+    {
+        var current = creature.Equipment;
+        var chest = current.Chest;
+        if (chest is not null && !string.IsNullOrEmpty(chest.Id) && equipment.TryGetValue(chest.Id, out var armor))
+            chest = chest with { Name = armor.Name };
+        var additional = current.AdditionalItems?.Select(item =>
+            !string.IsNullOrEmpty(item.Id) && equipment.TryGetValue(item.Id, out var template)
+                ? item with { Name = template.Name } : item).ToArray();
+        return creature with { Equipment = current with { Chest = chest, AdditionalItems = additional } };
+    }
+
     private static GameParty RestoreParty(
         PartySaveData save,
         GameConfig config,
-        IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
+        IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
+        IReadOnlyDictionary<string, MaterialItem> materialsById)
     {
         var inventory = new Inventory();
         foreach (var item in save.InventoryItems)
         {
-            inventory.AddItem(new Item(item.Name, item.Level, item.Weight, item.Quantity));
+            var name = !string.IsNullOrWhiteSpace(item.Id) && materialsById.TryGetValue(item.Id, out var material)
+                ? material.Name : item.Name;
+            inventory.AddItem(new Item(name, item.Level, item.Weight, item.Quantity, item.Id));
         }
 
         var party = new GameParty(save.PartyId, RestorePosition(save.Position), inventory, save.Coins,
@@ -87,19 +125,19 @@ public static class SaveRestorer
         var current = save.ActionQueue.Current;
         party.ActionQueue.Restore(
             current is not null && current.Request.TravelPurpose != PartyActionRequestSaveData.AutomaticSpiritTravel
-                ? RestoreActionState(current, config.Collection)
+                ? RestoreActionState(current, config.Collection, materialsById)
                 : null,
             save.ActionQueue.Pending
                 .Where(request => request.TravelPurpose != PartyActionRequestSaveData.AutomaticSpiritTravel)
-                .Select(request => RestoreRequest(request, config.Collection)));
+                .Select(request => RestoreRequest(request, config.Collection, materialsById)));
 
         party.Automation.Restore(
-            save.Automation.Macros.Select(RestoreMacro),
-            save.Automation.Recording is null ? null : RestoreRecording(save.Automation.Recording),
+            save.Automation.Macros.Select(macro => RestoreMacro(macro, materialsById)),
+            save.Automation.Recording is null ? null : RestoreRecording(save.Automation.Recording, materialsById),
             RestoreRepeat(save.Automation.Program.RepeatMode, save.Automation.Program.RepeatCount, save.Automation.Program.RepeatSeconds),
             save.Automation.Program.Steps.Select(RestoreProgramStep),
             save.Automation.Program.NextStepNumber,
-            RestoreRunner(save.Automation.Runner));
+            RestoreRunner(save.Automation.Runner, materialsById));
 
         party.EncounterState.Restore(save.TravelSecondsSinceEncounterReset, save.GatheringSecondsSinceEncounterReset);
 
@@ -147,9 +185,9 @@ public static class SaveRestorer
         return StatBlock<TStat>.FromInstances(stats);
     }
 
-    private static PartyActionState RestoreActionState(PartyActionStateSaveData save, CollectionConfig collection)
+    private static PartyActionState RestoreActionState(PartyActionStateSaveData save, CollectionConfig collection, IReadOnlyDictionary<string, MaterialItem> materials)
     {
-        var request = RestoreRequest(save.Request, collection);
+        var request = RestoreRequest(save.Request, collection, materials);
         var currentTime = request.TimeToExecute == save.Request.TimeToExecute
             ? save.CurrentTime
             : save.CurrentTime / save.Request.TimeToExecute * request.TimeToExecute;
@@ -162,7 +200,7 @@ public static class SaveRestorer
             save.CautiousSpeed);
     }
 
-    private static PartyActionRequest RestoreRequest(PartyActionRequestSaveData save, CollectionConfig collection)
+    private static PartyActionRequest RestoreRequest(PartyActionRequestSaveData save, CollectionConfig collection, IReadOnlyDictionary<string, MaterialItem> materials)
     {
         var action = ParseEnum<PartyActionType>(save.ActionType);
         return new PartyActionRequest(
@@ -171,7 +209,7 @@ public static class SaveRestorer
             save.IsDirectGathering ? collection.GetGatheringActionTime(action) : save.TimeToExecute,
             save.LimitCount,
             save.EndTime,
-            save.ItemName,
+            ResolveMaterialName(save.ItemId, save.ItemName, materials),
             save.ItemLevel,
             save.ItemWeight,
             save.Quantity,
@@ -185,20 +223,21 @@ public static class SaveRestorer
             save.TravelOrigin is null ? null : RestorePosition(save.TravelOrigin),
             save.TravelPurpose is null ? TravelPurpose.Outbound : ParseEnum<TravelPurpose>(save.TravelPurpose),
             save.OutboundProgress,
-            save.Cautious);
+            save.Cautious,
+            save.ItemId);
     }
 
-    private static MacroRecordingSession RestoreRecording(MacroRecordingSaveData save)
+    private static MacroRecordingSession RestoreRecording(MacroRecordingSaveData save, IReadOnlyDictionary<string, MaterialItem> materials)
     {
-        return new MacroRecordingSession(save.Id, save.Actions.Select(RestoreMacroAction), save.NextActionNumber);
+        return new MacroRecordingSession(save.Id, save.Actions.Select(action => RestoreMacroAction(action, materials)), save.NextActionNumber);
     }
 
-    private static PartyMacro RestoreMacro(PartyMacroSaveData save)
+    private static PartyMacro RestoreMacro(PartyMacroSaveData save, IReadOnlyDictionary<string, MaterialItem> materials)
     {
-        return new PartyMacro(save.Id, save.Name, save.Actions.Select(RestoreMacroAction));
+        return new PartyMacro(save.Id, save.Name, save.Actions.Select(action => RestoreMacroAction(action, materials)));
     }
 
-    private static MacroAction RestoreMacroAction(MacroActionSaveData save)
+    private static MacroAction RestoreMacroAction(MacroActionSaveData save, IReadOnlyDictionary<string, MaterialItem> materials)
     {
         var kind = ParseEnum<MacroActionKind>(save.Kind);
         return kind switch
@@ -207,11 +246,11 @@ public static class SaveRestorer
             MacroActionKind.Mine or MacroActionKind.CutWood => new GatherMacroAction(
                 save.Id,
                 kind,
-                save.ItemName,
+                ResolveMaterialName(save.ItemId, save.ItemName, materials),
                 save.ItemLevel,
                 save.ItemWeight,
-                RestoreRepeat(save.Repeat!), save.Cautious),
-            MacroActionKind.Sell => new SellMacroAction(save.Id, save.ItemName!, save.ItemLevel!.Value),
+                RestoreRepeat(save.Repeat!), save.Cautious, save.ItemId),
+            MacroActionKind.Sell => new SellMacroAction(save.Id, ResolveMaterialName(save.ItemId, save.ItemName, materials)!, save.ItemLevel!.Value, save.ItemId),
             _ => throw new ArgumentOutOfRangeException(nameof(save), "Unknown Macro action kind.")
         };
     }
@@ -221,13 +260,13 @@ public static class SaveRestorer
         return new ProgramStep(save.Id, save.MacroId, RestoreRepeat(save.Repeat));
     }
 
-    private static ProgramRunnerRuntimeState RestoreRunner(ProgramRunnerSaveData save)
+    private static ProgramRunnerRuntimeState RestoreRunner(ProgramRunnerSaveData save, IReadOnlyDictionary<string, MaterialItem> materials)
     {
         return new ProgramRunnerRuntimeState(
             ParseEnum<ProgramRunnerState>(save.State),
             save.ErrorMessage,
-            save.CurrentMacroActions.Select(RestoreMacroAction).ToArray(),
-            save.CurrentAction is null ? null : RestoreMacroAction(save.CurrentAction),
+            save.CurrentMacroActions.Select(action => RestoreMacroAction(action, materials)).ToArray(),
+            save.CurrentAction is null ? null : RestoreMacroAction(save.CurrentAction, materials),
             save.ProgramStepIndex,
             save.MacroActionIndex,
             save.StepIteration,
@@ -238,6 +277,9 @@ public static class SaveRestorer
             save.ActionElapsedSeconds,
             save.CurrentExecutionId);
     }
+
+    private static string? ResolveMaterialName(string? id, string? oldName, IReadOnlyDictionary<string, MaterialItem> materials) =>
+        !string.IsNullOrEmpty(id) && materials.TryGetValue(id, out var material) ? material.Name : oldName;
 
     private static CombatInstance RestoreCombat(
         CombatSaveData save,
@@ -289,6 +331,7 @@ public static class SaveRestorer
         var cooldowns = RestoreCooldowns(save.Cooldowns, weaponsByName);
         var monster = Combatant.Restore(RestoreCreature(save.Creature, weaponsByName), cooldowns.MainHand, cooldowns.Offhand);
         monster.MonsterTemplateName = save.TemplateName ?? save.Creature.Name;
+        monster.MonsterTemplateId = save.TemplateId ?? monster.MonsterTemplateName;
         return monster;
     }
 
@@ -318,9 +361,9 @@ public static class SaveRestorer
 
     private static WeaponInstance? RestoreWeapon(WeaponInstance? saved, IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
     {
-        return saved is not null && weaponsByName.TryGetValue(saved.Name, out var current)
-            && saved.AttackSpeed != current.AttackSpeed
-            ? saved with { AttackSpeed = current.AttackSpeed }
+        return saved is not null && weaponsByName.TryGetValue(string.IsNullOrWhiteSpace(saved.Id) ? saved.Name : saved.Id, out var current)
+            && (saved.AttackSpeed != current.AttackSpeed || saved.Traits != current.Traits || saved.Name != current.Name)
+            ? saved with { AttackSpeed = current.AttackSpeed, Traits = current.Traits, Name = current.Name }
             : saved;
     }
 

@@ -10,12 +10,12 @@ namespace RymoraLandOfHeroes.GodotAdapter.Bootstrap;
 internal static class BootstrapCoreFactory
 {
     public const string PartyId = "party-1";
-    private const string StartingHeroName = "Hero";
+    private const string StartingHeroId = "3f34b693-8bf8-4dbc-8857-632bbba991d5";
 
     public static GameApplication CreateApplication(WorldState world, TilePosition startPosition, GameContent content)
     {
         var party = new GameParty(PartyId, startPosition);
-        party.AddMember(content.Creatures.CreateCreature(StartingHeroName));
+        party.AddMember(content.Creatures.CreateCreature(StartingHeroId));
 
         return new GameApplication(
             world,
@@ -30,7 +30,7 @@ internal static class BootstrapCoreFactory
         var parties = names.Select((name, index) =>
         {
             var party = new GameParty($"party-{index + 1}", startPosition);
-            party.AddMember(content.Creatures.CreateCreature(StartingHeroName, name));
+            party.AddMember(content.Creatures.CreateCreature(StartingHeroId, name));
             return party;
         });
 

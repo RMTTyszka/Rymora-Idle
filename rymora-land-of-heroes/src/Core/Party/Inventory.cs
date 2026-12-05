@@ -12,7 +12,7 @@ public sealed class Inventory
     {
         ValidateItem(item);
 
-        var key = new ItemKey(item.Name, item.Level);
+        var key = new ItemKey(string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id, item.Level);
         if (!_items.TryGetValue(key, out var existing))
         {
             _items[key] = item;
@@ -24,7 +24,7 @@ public sealed class Inventory
             throw new InvalidOperationException("Grouped items with same name and level must have same weight.");
         }
 
-        _items[key] = existing.WithQuantity(existing.Quantity + item.Quantity);
+        _items[key] = existing with { Name = item.Name, Quantity = existing.Quantity + item.Quantity };
     }
 
     public bool RemoveItem(string name, int level, int quantity)
@@ -35,7 +35,7 @@ public sealed class Inventory
             throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be positive.");
         }
 
-        var key = new ItemKey(name, level);
+        var key = FindKey(name, level);
         if (!_items.TryGetValue(key, out var existing) || existing.Quantity < quantity)
         {
             return false;
@@ -55,13 +55,22 @@ public sealed class Inventory
     public int GetQuantity(string name, int level)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return _items.TryGetValue(new ItemKey(name, level), out var item) ? item.Quantity : 0;
+        return _items.TryGetValue(FindKey(name, level), out var item) ? item.Quantity : 0;
     }
 
     public Item? GetItem(string name, int level)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return _items.TryGetValue(new ItemKey(name, level), out var item) ? item : null;
+        return _items.TryGetValue(FindKey(name, level), out var item) ? item : null;
+    }
+
+    private ItemKey FindKey(string idOrName, int level)
+    {
+        var direct = new ItemKey(idOrName, level);
+        if (_items.ContainsKey(direct)) return direct;
+        foreach (var (key, item) in _items)
+            if (item.Level == level && item.Name == idOrName) return key;
+        return direct;
     }
 
     private static void ValidateItem(Item item)

@@ -24,11 +24,13 @@ public sealed record PowerDefinition(
     int Maximum,
     IReadOnlyList<PowerStatTerm> Terms,
     bool DivideByTargetLife = false,
-    PowerLifeScaling? LifeScaling = null);
+    PowerLifeScaling? LifeScaling = null,
+    bool IsDefault = false);
 
 public sealed class PowerCatalog
 {
     private readonly Dictionary<string, PowerDefinition> _powers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<CombatPower, string> _defaults = new();
 
     public PowerCatalog(IEnumerable<PowerDefinition> definitions)
     {
@@ -41,6 +43,8 @@ public sealed class PowerCatalog
             {
                 throw new ArgumentException($"Duplicate power id: {snapshot.Id}.", nameof(definitions));
             }
+            if (snapshot.IsDefault && !_defaults.TryAdd(snapshot.Behavior, snapshot.Id))
+                throw new ArgumentException($"Multiple default powers for {snapshot.Behavior}.", nameof(definitions));
         }
     }
 
@@ -48,7 +52,7 @@ public sealed class PowerCatalog
 
     public PowerDefinition Get(CombatPower behavior, string? id = null)
     {
-        var key = id ?? behavior.ToString();
+        var key = id ?? _defaults.GetValueOrDefault(behavior, behavior.ToString());
         if (!_powers.TryGetValue(key, out var definition) || definition.Behavior != behavior)
         {
             throw new InvalidOperationException($"Power {key} is missing or has an incompatible effect.");

@@ -232,6 +232,22 @@ public sealed class CombatStrategySaveTests
         Assert.Throws<InvalidOperationException>(() => SaveValidation.Validate(WithCast(save, new(power, id, 0.75f))));
     }
 
+    [Fact]
+    public void Default_power_with_guid_survives_an_active_cast_save()
+    {
+        var id = Guid.NewGuid().ToString();
+        var definition = new PowerDefinition(id, "Cura", CombatPower.Heal, 6, 5, 5, [], IsDefault: true);
+        var powers = new PowerCatalog([definition]);
+        var application = CreateApplication(weaponAttackTime: 30, powers: powers);
+        var caster = application.ActiveCombats["party-1"].Heroes[0];
+        caster.Creature.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always, 0)]);
+        application.Update(1);
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+
+        SaveValidation.Validate(save, powers);
+        Assert.Equal(id, save.ActiveCombats[0].Heroes[0].ActiveCast!.PowerId);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

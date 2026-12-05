@@ -173,7 +173,7 @@ public partial class DemoTileMapBuilder : Node
 
     private static string PickRegionId(int x, int y)
     {
-        return x == 5 && y == 0 ? "town" : "wild";
+        return x == 5 && y == 0 ? "8fb0ee6f-27f2-4860-a391-a390f22ce403" : "9a420ac8-f42f-4706-bf0f-8fbf2bfb858a";
     }
 
     private static string PickZoneId(int x, int y)
@@ -181,10 +181,10 @@ public partial class DemoTileMapBuilder : Node
         var distance = Math.Max(Math.Abs(x), Math.Abs(y));
         if (distance <= 1)
         {
-            return "deep";
+            return "9ee96ef1-a72e-4694-a273-d65febb87031";
         }
 
-        return distance <= 3 ? "interior" : "edge";
+        return distance <= 3 ? "b63b421d-0e09-4128-8d2b-0e1df84fb02b" : "6bf976ac-8906-4441-8d3a-e153615e2908";
     }
 
     private static TileSet CreateTileSet(IEnumerable<(Vector2I AtlasCoords, Color Color)> tiles)

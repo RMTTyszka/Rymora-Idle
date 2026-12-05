@@ -1,6 +1,9 @@
 using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Data;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 
 namespace RymoraLandOfHeroes.Core.Tests.Data;
@@ -87,6 +90,76 @@ public sealed class SaveRestorerTests
         Assert.Equal(previousCooldown.TotalCooldown * 5 / original.AttackSpeed, cooldown.TotalCooldown);
         Assert.Equal(previousCooldown.CurrentCooldown * 5 / original.AttackSpeed, cooldown.CurrentCooldown);
         Assert.Equal(previousCooldown.Progress, cooldown.Progress);
+    }
+
+    [Fact]
+    public void Restore_updates_weapon_traits_from_the_current_catalog_during_combat()
+    {
+        var scenario = ApplicationObjectMother.ApplicationWithTravelActionQueued(encounterProbability: 100);
+        var application = scenario.InputApplication;
+        application.Update(1);
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var original = scenario.AssertParty.Leader!.Equipment.MainHand!;
+        var current = original with { Traits = WeaponTrait.Ranged | WeaponTrait.Exotic };
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config,
+            TestObjectMother.CreateMonster, currentWeapons: [current]);
+
+        Assert.Equal(current.Traits, restored.Parties.Get("party-1").Leader!.Equipment.MainHand!.Traits);
+        Assert.Equal(current.Traits, restored.ActiveCombats["party-1"].Heroes[0].MainHandCooldown.Weapon.Traits);
+    }
+
+    [Fact]
+    public void Restore_identifies_a_renamed_weapon_by_its_guid()
+    {
+        var scenario = ApplicationObjectMother.ApplicationWithTravelActionQueued(encounterProbability: 100);
+        var application = scenario.InputApplication;
+        var id = Guid.NewGuid().ToString();
+        var hero = scenario.AssertParty.Leader!;
+        hero.Equipment.MainHand = hero.Equipment.MainHand! with { Id = id };
+        application.Update(1);
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var renamed = hero.Equipment.MainHand! with { Name = "Renamed weapon" };
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config,
+            TestObjectMother.CreateMonster, currentWeapons: [renamed]);
+
+        Assert.Equal(id, restored.Parties.Get("party-1").Leader!.Equipment.MainHand!.Id);
+        Assert.Equal("Renamed weapon", restored.Parties.Get("party-1").Leader!.Equipment.MainHand!.Name);
+        Assert.Equal("Renamed weapon", restored.ActiveCombats["party-1"].Heroes[0].MainHandCooldown.Weapon.Name);
+    }
+
+    [Fact]
+    public void Restore_resolves_renamed_materials_and_equipment_by_guid()
+    {
+        var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();
+        var application = scenario.InputApplication;
+        var party = application.Parties.Get("party-1");
+        var materialId = Guid.NewGuid().ToString();
+        var armorId = Guid.NewGuid().ToString();
+        party.Inventory.AddItem(new Item("Old ore", 1, 2, 3, materialId));
+        party.Leader!.Equipment.Chest = new ArmorInstance("Old armor", 1, ArmorCategory.Light, 3, 10, armorId);
+        application.StartRecordingMacro("party-1");
+        application.RecordLocalGatherAction("party-1", MacroActionKind.CutWood,
+            new MaterialItem("Old ore", 1, 2, materialId), RepeatPolicy.Once);
+        application.RecordSellAction("party-1", new MaterialItem("Old ore", 1, 2, materialId));
+        application.SaveRecordingMacro("party-1", "Sell ore");
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
+            currentMaterials: [new MaterialItem("New ore", 1, 2, materialId)],
+            currentEquipment: [new ArmorTemplate("New armor", ArmorCategory.Light, 3, 10, armorId)]);
+
+        var result = restored.Parties.Get("party-1");
+        Assert.Equal("New ore", result.Inventory.GetItem(materialId, 1)!.Name);
+        Assert.Equal("New armor", result.Leader!.Equipment.Chest!.Name);
+        var actions = Assert.Single(result.Automation.Macros).Actions;
+        var gather = Assert.IsType<GatherMacroAction>(actions[0]);
+        Assert.Equal(materialId, gather.ItemId);
+        Assert.Equal("New ore", gather.ItemName);
+        var macro = Assert.IsType<SellMacroAction>(actions[1]);
+        Assert.Equal(materialId, macro.ItemId);
+        Assert.Equal("New ore", macro.ItemName);
     }
 
     [Fact]

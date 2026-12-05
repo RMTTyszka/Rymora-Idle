@@ -1,4 +1,23 @@
+using System.Text.Json.Serialization;
+
 namespace RymoraLandOfHeroes.Core.Content;
+
+[JsonConverter(typeof(JsonStringEnumConverter<EquipmentKind>))]
+public enum EquipmentKind
+{
+    Other,
+    Shield,
+    Catalyst
+}
+
+[Flags]
+[JsonConverter(typeof(JsonStringEnumConverter<WeaponTrait>))]
+public enum WeaponTrait
+{
+    None = 0,
+    Ranged = 1,
+    Exotic = 2
+}
 
 public enum WeaponSize
 {

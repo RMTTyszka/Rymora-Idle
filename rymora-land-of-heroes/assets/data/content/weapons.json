@@ -8,7 +8,8 @@
     "sizeMultiplier": 1,
     "hitModifier": 0,
     "penetration": 0,
-    "counterPotential": 0
+    "counterPotential": 0,
+    "id": "e6836358-13f4-42d0-9a81-2007bc2d0f75"
   },
   {
     "name": "Goblin Claws",
@@ -19,6 +20,124 @@
     "sizeMultiplier": 1,
     "hitModifier": 0,
     "penetration": 0,
-    "counterPotential": 0
+    "counterPotential": 0,
+    "id": "8b9762f0-7627-4a05-a5f7-a43a9850236c"
+  },
+  {
+    "name": "Machadinha",
+    "slot": "MainHand",
+    "size": "Light",
+    "damageCategory": "Cutting",
+    "attackSpeed": 5,
+    "baseDamage": 13,
+    "sizeMultiplier": 1,
+    "hitModifier": 0,
+    "penetration": 0,
+    "counterPotential": 15,
+    "id": "d0a42fed-5f8c-4b0c-a8d3-98e05e199b04"
+  },
+  {
+    "name": "Adaga",
+    "slot": "MainHand",
+    "size": "Light",
+    "damageCategory": "Piercing",
+    "attackSpeed": 5,
+    "baseDamage": 13,
+    "sizeMultiplier": 1,
+    "hitModifier": 0,
+    "penetration": 0,
+    "counterPotential": 15,
+    "id": "56aa84f3-f688-4dab-ac13-c10c0eb70215"
+  },
+  {
+    "name": "Porrete",
+    "slot": "MainHand",
+    "size": "Light",
+    "damageCategory": "Smashing",
+    "attackSpeed": 5,
+    "baseDamage": 13,
+    "sizeMultiplier": 1,
+    "hitModifier": 0,
+    "penetration": 0,
+    "counterPotential": 15,
+    "id": "c8111af3-0901-45c9-a728-48619a91f588"
+  },
+  {
+    "name": "Espada longa",
+    "slot": "MainHand",
+    "size": "Medium",
+    "damageCategory": "Cutting",
+    "attackSpeed": 10,
+    "baseDamage": 13,
+    "sizeMultiplier": 2,
+    "hitModifier": 0,
+    "penetration": 1,
+    "counterPotential": 10,
+    "id": "faf43464-155f-4f7e-86d1-69c06af6f647"
+  },
+  {
+    "name": "Lança",
+    "slot": "MainHand",
+    "size": "Medium",
+    "damageCategory": "Piercing",
+    "attackSpeed": 10,
+    "baseDamage": 13,
+    "sizeMultiplier": 2,
+    "hitModifier": 0,
+    "penetration": 1,
+    "counterPotential": 10,
+    "id": "c456cf1f-6505-4d8d-8bf6-25ef43199fbf"
+  },
+  {
+    "name": "Maça",
+    "slot": "MainHand",
+    "size": "Medium",
+    "damageCategory": "Smashing",
+    "attackSpeed": 10,
+    "baseDamage": 13,
+    "sizeMultiplier": 2,
+    "hitModifier": 0,
+    "penetration": 1,
+    "counterPotential": 10,
+    "id": "4e326a3f-c9ac-4f88-801f-4e27c2053577"
+  },
+  {
+    "name": "Montante",
+    "slot": "MainHand",
+    "size": "Heavy",
+    "damageCategory": "Cutting",
+    "attackSpeed": 13,
+    "baseDamage": 13,
+    "sizeMultiplier": 3,
+    "hitModifier": 10,
+    "penetration": 8,
+    "counterPotential": 5,
+    "id": "caca5d7f-7e6d-4923-a733-89e7d99ceca2"
+  },
+  {
+    "name": "Pique",
+    "slot": "MainHand",
+    "size": "Heavy",
+    "damageCategory": "Piercing",
+    "attackSpeed": 13,
+    "baseDamage": 13,
+    "sizeMultiplier": 3,
+    "hitModifier": 10,
+    "penetration": 8,
+    "counterPotential": 5,
+    "id": "e0e0fb9f-d480-493e-93a4-eccb7638daf3"
+  },
+  {
+    "name": "Malho",
+    "slot": "MainHand",
+    "size": "Heavy",
+    "damageCategory": "Smashing",
+    "attackSpeed": 13,
+    "baseDamage": 13,
+    "sizeMultiplier": 3,
+    "hitModifier": 10,
+    "penetration": 8,
+    "counterPotential": 5,
+    "id": "2e07aeff-0755-4ea8-a8df-f234d5e938e9"
   }
 ]

@@ -76,6 +76,7 @@ func _ready() -> void:
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(form)
 	_id_input = _add_input(form, "ID estável")
+	_id_input.get_parent().visible = false
 	_name_input = _add_input(form, "Nome do lugar")
 	_is_city.text = "Cidade"
 	_is_city.toggled.connect(func(_value: bool) -> void:
@@ -136,7 +137,9 @@ func _read_places() -> bool:
 	_place_list.clear()
 	_place_list.add_item("Selecionar lugar")
 	_place_list.set_item_disabled(0, true)
-	for place in _places:
+	var sorted_places := _places.duplicate()
+	sorted_places.sort_custom(func(a: Variant, b: Variant) -> bool: return ContentFiles.name_before(str(a.get("name", "")) if a is Dictionary else "", str(b.get("name", "")) if b is Dictionary else ""))
+	for place in sorted_places:
 		if not place is Dictionary or not place.get("id") is String or not place.get("name") is String:
 			continue
 		var x: Variant = place.get("x")
@@ -160,7 +163,7 @@ func _load_catalogs() -> String:
 		if not result.ok:
 			return result.error
 		data[path] = result.data
-	_catalog_materials = _index_catalog(data[MATERIALS], "name")
+	_catalog_materials = _index_catalog(data[MATERIALS], "id")
 	_catalog_encounters = _index_catalog(data[ENCOUNTERS], "id")
 	return ""
 
@@ -258,8 +261,8 @@ func _open_place(id: String) -> void:
 	var index := _find_place_index(id)
 	var place: Dictionary = _places[index] if index >= 0 else {}
 	_editing_id = str(place.get("id", ""))
-	_id_input.text = _editing_id
-	_id_input.editable = _editing_id.is_empty()
+	_id_input.text = _editing_id if not _editing_id.is_empty() else ContentFiles.new_guid()
+	_id_input.editable = false
 	_name_input.text = str(place.get("name", ""))
 	_is_city.set_pressed_no_signal(bool(place.get("isCity", false)))
 	_level_input.text = _coordinate_text(place.get("level"))
@@ -393,9 +396,17 @@ func _refresh_override(field: String, info: Dictionary) -> void:
 
 	hint.text = "Sem itens marcados, não haverá opções neste lugar."
 	var catalog := _catalog_for(field)
-	for key in catalog:
+	var keys := catalog.keys()
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool:
+		var first: Dictionary = catalog[a]
+		var second: Dictionary = catalog[b]
+		if not ENCOUNTER_FIELDS.has(field) and int(first.get("level", 0)) != int(second.get("level", 0)):
+			return int(first.get("level", 0)) < int(second.get("level", 0))
+		return ContentFiles.name_before(str(first.get("name", "")), str(second.get("name", "")))
+	)
+	for key in keys:
 		var entry: Dictionary = catalog[key]
-		var id: String = entry.id if ENCOUNTER_FIELDS.has(field) else entry.name
+		var id: String = entry.id
 		var label := _option_label(field, entry)
 		_add_option(options, field, id, label, _includes(values, id))
 	for value in values:
@@ -409,7 +420,7 @@ func _catalog_for(field: String) -> Dictionary:
 
 func _option_label(field: String, entry: Dictionary) -> String:
 	if ENCOUNTER_FIELDS.has(field):
-		return "%s (%s)" % [entry.get("name", entry.id), entry.id]
+		return str(entry.get("name", entry.id))
 	return "%s · Nível %s" % [entry.name, entry.get("level", 1)]
 
 
@@ -417,7 +428,8 @@ func _inherited_description(field: String, info: Dictionary) -> String:
 	if field == EXPLORATION_ENCOUNTER_IDS:
 		return "Nenhum encontro de exploração cadastrado."
 	if not ENCOUNTER_FIELDS.has(field):
-		return "Herda do terreno · %s" % info.terrain.get("woodcuttingMaterial", "Nenhum material")
+		var material_id := str(info.terrain.get("woodcuttingMaterial", ""))
+		return "Herda do terreno · %s" % _catalog_materials.get(material_id.to_lower(), {}).get("name", "Nenhum material")
 	return "Encontros do terreno e da região."
 
 
@@ -554,7 +566,7 @@ func _validate_options(field: String, values: Array) -> Array:
 	for value in values:
 		if value is String and catalog.has(value.to_lower()):
 			var entry: Dictionary = catalog[value.to_lower()]
-			var canonical: String = entry.id if ENCOUNTER_FIELDS.has(field) else entry.name
+			var canonical: String = entry.id
 			if not result.has(canonical):
 				result.append(canonical)
 	return result

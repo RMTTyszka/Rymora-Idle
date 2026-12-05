@@ -253,7 +253,7 @@ public sealed class ProgramRunner
             {
                 MoveToMacroAction move => new MoveToMacroAction(move.Id, move.Destination, move.UseTerrainTiming, move.Cautious),
                 GatherMacroAction gather => new GatherMacroAction(
-                    gather.Id, gather.Kind, gather.ItemName, gather.ItemLevel, gather.ItemWeight, gather.Repeat, gather.Cautious),
+                    gather.Id, gather.Kind, gather.ItemName, gather.ItemLevel, gather.ItemWeight, gather.Repeat, gather.Cautious, gather.ItemId),
                 _ => action
             }).ToArray();
             _macroActionIndex = 0;

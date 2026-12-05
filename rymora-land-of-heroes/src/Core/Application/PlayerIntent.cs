@@ -18,7 +18,7 @@ public sealed record SaveRecordingMacroIntent(string PartyId, string Name) : Pla
 
 public sealed record CancelRecordingMacroIntent(string PartyId) : PlayerIntent;
 public sealed record RecordMoveActionIntent(string PartyId, TilePosition Target) : PlayerIntent;
-public sealed record RecordGatherActionIntent(string PartyId, TilePosition Target, MacroActionKind Kind, string ItemName, int ItemLevel, float ItemWeight) : PlayerIntent;
+public sealed record RecordGatherActionIntent(string PartyId, TilePosition Target, MacroActionKind Kind, string ItemName, int ItemLevel, float ItemWeight, string? ItemId = null) : PlayerIntent;
 public sealed record PlayProgramIntent(string PartyId) : PlayerIntent;
 public sealed record PauseProgramIntent(string PartyId) : PlayerIntent;
 public sealed record StopProgramIntent(string PartyId) : PlayerIntent;

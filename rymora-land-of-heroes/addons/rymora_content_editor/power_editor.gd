@@ -55,8 +55,9 @@ func _ready() -> void:
 	_button(actions, "Recarregar", func() -> void: _discard_or(func() -> void: _load(Files.read_array(PATH), _selected_id())))
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.item_selected.connect(func(index: int) -> void:
+		var record_index: int = _list.get_item_metadata(index)
 		_restore_selection()
-		_discard_or(func() -> void: _display(index))
+		_discard_or(func() -> void: _display(record_index))
 	)
 	browser.add_child(_list)
 	var detail := VBoxContainer.new()
@@ -73,7 +74,10 @@ func _ready() -> void:
 	_title.add_theme_font_size_override("font_size", 19)
 	_form.add_child(_title)
 	_id.tooltip_text = "Identificador fixo usado nas estratégias e nos saves."
-	_field("Identificador", _id)
+	var id_row := VBoxContainer.new()
+	id_row.visible = false
+	_form.add_child(id_row)
+	_field("Identificador", _id, id_row)
 	_field("Nome", _name)
 	_fill(_behavior, BEHAVIORS, "Heal")
 	_field("Efeito", _behavior)
@@ -136,16 +140,21 @@ func _load(snapshot: Dictionary, selected_id: String) -> void:
 		_status.text = snapshot.error
 		return
 	var selection := -1
+	var rows: Array[Dictionary] = []
 	for i in _records.size():
 		if _records[i] is not Dictionary:
 			_form.visible = false
 			_save.disabled = true
 			_status.text = "Há um poder inválido no catálogo."
 			return
-		_list.add_item(str(_read_field(_records[i], "name", "")))
+		rows.append({"index": i, "name": str(_read_field(_records[i], "name", ""))})
 		if str(_read_field(_records[i], "id", "")).nocasecmp_to(selected_id) == 0:
 			selection = i
-	if selection < 0 and not _records.is_empty(): selection = 0
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Files.name_before(a.name, b.name))
+	for row in rows:
+		_list.add_item(row.name)
+		_list.set_item_metadata(_list.item_count - 1, row.index)
+	if selection < 0 and not rows.is_empty(): selection = rows[0].index
 	_display(selection)
 
 func _display(index: int) -> void:
@@ -158,6 +167,8 @@ func _display(index: int) -> void:
 	_id.editable = index < 0
 	_behavior.disabled = index >= 0
 	_id.text = str(_read_field(record, "id", ""))
+	if index < 0:
+		_id.text = Files.new_guid()
 	_name.text = str(_read_field(record, "name", ""))
 	_select(_behavior, str(_read_field(record, "behavior", "Heal")))
 	_casting.text = str(_read_field(record, "castingTime", 6))
@@ -312,7 +323,10 @@ func _discard_or(action: Callable) -> void:
 
 func _restore_selection() -> void:
 	_list.deselect_all()
-	if _selected >= 0 and _selected < _list.item_count: _list.select(_selected)
+	for index in _list.item_count:
+		if _list.get_item_metadata(index) == _selected:
+			_list.select(index)
+			return
 
 func _selected_id() -> String:
 	return str(_read_field(_records[_selected], "id", "")) if _selected >= 0 and _selected < _records.size() and _records[_selected] is Dictionary else ""
@@ -335,7 +349,7 @@ static func _stats(kind: String) -> Dictionary:
 
 static func _fill(option: OptionButton, options: Dictionary, selected: String) -> void:
 	option.clear()
-	for key in options:
+	for key in Files.keys_by_label(options):
 		option.add_item(options[key])
 		option.set_item_metadata(option.item_count - 1, key)
 	_select(option, selected)

@@ -76,7 +76,7 @@ public partial class HeroDashboardPresenter : Control
 
         var heroList = GetNode<VBoxContainer>("%HeroList");
         var heroSelection = new ButtonGroup();
-        foreach (var party in application.Parties.All)
+        foreach (var party in DisplayOrder.ByName(application.Parties.All, party => party.Leader?.Name ?? $"Grupo {party.Name}"))
         {
             var button = new Button
             {
@@ -99,7 +99,7 @@ public partial class HeroDashboardPresenter : Control
         var destinationParent = destinationList.GetParent();
         destinationParent.AddChild(_cautious);
         destinationParent.MoveChild(_cautious, destinationList.GetIndex());
-        foreach (var place in content.Places)
+        foreach (var place in DisplayOrder.ByName(content.Places, place => place.Name))
         {
             AddDestination(destinationList, place.Position, place.Name);
         }
@@ -244,6 +244,9 @@ public partial class HeroDashboardPresenter : Control
         _party.Sync();
 
         var selected = _application.Parties.Selected;
+        var orderedParties = DisplayOrder.ByName(_application.Parties.All.Where(party => _heroButtons.ContainsKey(party.Id)), party => party.Leader?.Name ?? $"Grupo {party.Name}").ToArray();
+        for (var index = 0; index < orderedParties.Length; index++)
+            _heroButtons[orderedParties[index].Id].GetParent().MoveChild(_heroButtons[orderedParties[index].Id], index);
         foreach (var (partyId, button) in _heroButtons)
         {
             var party = _application.Parties.Get(partyId);
@@ -272,7 +275,7 @@ public partial class HeroDashboardPresenter : Control
         _partyCompanions.Visible = selected.Members.Count > 1;
         if (_partyCompanions.Visible)
         {
-            _partyCompanions.Text = $"Acompanhantes · {string.Join(", ", selected.Members.Skip(1).Select(member => member.Name))}";
+            _partyCompanions.Text = $"Acompanhantes · {string.Join(", ", DisplayOrder.ByName(selected.Members.Skip(1), member => member.Name).Select(member => member.Name))}";
         }
         _heroLife.Visible = hero is not null;
         _lifeBar.Visible = hero is not null;
@@ -296,7 +299,7 @@ public partial class HeroDashboardPresenter : Control
         var leaderIsAlive = hero?.IsAlive == true;
         var canChoose = leaderIsAlive && canGiveOrder;
         SyncDestinations(selected, canGiveOrder && (leaderIsAlive || selected.IsDefeated));
-        var items = selected.Inventory.Items;
+        var items = DisplayOrder.ByLevel(selected.Inventory.Items, item => item.Level, item => MaterialName(item.Name)).ToArray();
         var terrain = _application.World.GetTerrain(selected.Position);
         var isCity = _application.World.IsCity(selected.Position);
         if (!isTraveling && (_activityPosition != selected.Position || (isCity && !_displayedSaleItems.SequenceEqual(items))))
@@ -379,7 +382,7 @@ public partial class HeroDashboardPresenter : Control
         }
 
         _coins.Text = FormatCoins(selected.Coins);
-        _inventory.Text = items.Count > 0
+        _inventory.Text = items.Length > 0
             ? string.Join("\n", items.Select(item => $"{MaterialName(item.Name)}   ×{item.Quantity:N0}"))
             : "Inventário vazio";
         _status.Sync();
@@ -464,7 +467,7 @@ public partial class HeroDashboardPresenter : Control
 
         if (_application.World.GetMiningTable(position) is { } mining)
         {
-            var chances = string.Join("\n", mining.Chances.Select(ore =>
+            var chances = string.Join("\n", DisplayOrder.ByLevel(mining.Chances, ore => ore.Material.Level, ore => MaterialName(ore.Material.Name)).Select(ore =>
                 $"{MaterialName(ore.Material.Name)} · {ore.Percentage}%{(ore.IsRare ? " · raro" : "")}"));
             var (button, _) = AddRow(_activityList, "Mineração", chances, "Minerar");
             button.Pressed += () => StartActivity(id =>
@@ -487,6 +490,12 @@ public partial class HeroDashboardPresenter : Control
             button.Pressed += () => StartActivity(_application.StartExplorationActivity);
             _exploreButton = button;
         }
+
+        var rows = _activityList.GetChildren().OfType<Control>()
+            .OrderBy(row => row.GetMeta("sort_category").AsString(), DisplayOrder.NameComparer)
+            .ThenBy(row => row.GetMeta("sort_level").AsInt32())
+            .ThenBy(row => row.GetMeta("sort_name").AsString(), DisplayOrder.NameComparer).ToArray();
+        for (var index = 0; index < rows.Length; index++) _activityList.MoveChild(rows[index], index);
     }
 
     private void AddSaleActivities()
@@ -502,7 +511,7 @@ public partial class HeroDashboardPresenter : Control
         {
             var price = (long)item.Quantity * GameApplication.CityItemPrice;
             var title = $"{MaterialName(item.Name)}  ×{item.Quantity:N0}";
-            var (button, _) = AddRow(_activityList, title, $"{FormatCoins(price)} pelo lote", "Vender");
+            var (button, _) = AddRow(_activityList, title, $"{FormatCoins(price)} pelo lote", "Vender", "Venda de itens", item.Level);
             button.Pressed += () => StartActivity(id => _application.SellItem(id, item.Name, item.Level, item.Quantity));
             _saleButtons.Add(button);
         }
@@ -510,17 +519,20 @@ public partial class HeroDashboardPresenter : Control
 
     private void AddGatherActivities(TilePosition position, PartyActionType action, string category, string verb)
     {
-        foreach (var material in _application.World.GetGatheringMaterials(position, action) ?? [])
+        foreach (var material in DisplayOrder.ByLevel(_application.World.GetGatheringMaterials(position, action) ?? [], material => material.Level, material => MaterialName(material.Name)))
         {
-            var (button, _) = AddRow(_activityList, $"{MaterialName(material.Name)}  ·  Nível {material.Level}", category, verb);
+            var (button, _) = AddRow(_activityList, $"{MaterialName(material.Name)}  ·  Nível {material.Level}", category, verb, category, material.Level);
             button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, material, _cautious.ButtonPressed));
             _gatherButtons.Add((button, action, material));
         }
     }
 
-    private static (Button Button, Label Description) AddRow(VBoxContainer list, string title, string description, string verb)
+    private static (Button Button, Label Description) AddRow(VBoxContainer list, string title, string description, string verb, string? category = null, int level = 0)
     {
         var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
+        panel.SetMeta("sort_category", category ?? title);
+        panel.SetMeta("sort_level", level);
+        panel.SetMeta("sort_name", title);
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 12);
         var labels = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -599,7 +611,7 @@ public partial class HeroDashboardPresenter : Control
 
         if (request is { ItemName: not null, ItemLevel: not null })
         {
-            var quantity = party.Inventory.GetQuantity(request.ItemName, request.ItemLevel.Value);
+            var quantity = party.Inventory.GetQuantity(string.IsNullOrEmpty(request.ItemId) ? request.ItemName : request.ItemId, request.ItemLevel.Value);
             var cycles = request.AutomationActionId is null
                 ? action?.ExecutedCount ?? 0
                 : Math.Max(0, party.Automation.Runner.CurrentActionIteration - 1);

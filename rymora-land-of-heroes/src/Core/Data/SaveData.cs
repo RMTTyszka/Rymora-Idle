@@ -66,7 +66,7 @@ public sealed record EquipmentSaveData(
     public static EquipmentSaveData Empty { get; } = new(null, null, null);
 }
 
-public sealed record ItemSaveData(string Name, int Level, float Weight, int Quantity);
+public sealed record ItemSaveData(string Name, int Level, float Weight, int Quantity, string Id = "");
 
 public sealed record ActionQueueSaveData(
     PartyActionStateSaveData? Current,
@@ -100,7 +100,8 @@ public sealed record PartyActionRequestSaveData(
     TilePositionSaveData? TravelOrigin = null,
     string? TravelPurpose = null,
     OutboundTravelProgress? OutboundProgress = null,
-    bool Cautious = false)
+    bool Cautious = false,
+    string? ItemId = null)
 {
     internal const string AutomaticSpiritTravel = "SpiritToCity";
 }
@@ -137,7 +138,8 @@ public sealed record MacroActionSaveData(
     float? ItemWeight,
     RepeatPolicySaveData? Repeat,
     bool UseTerrainTiming = false,
-    bool Cautious = false);
+    bool Cautious = false,
+    string? ItemId = null);
 
 public sealed record RepeatPolicySaveData(string Mode, int? RepeatCount, float? Seconds);
 
@@ -207,7 +209,8 @@ public sealed record MonsterCombatantSaveData(
     CreatureSaveData Creature,
     IReadOnlyList<WeaponCooldownSaveData> Cooldowns,
     CombatPowerCastSaveData? ActiveCast = null,
-    string? TemplateName = null);
+    string? TemplateName = null,
+    string? TemplateId = null);
 
 public sealed record WeaponCooldownSaveData(
     string Slot,

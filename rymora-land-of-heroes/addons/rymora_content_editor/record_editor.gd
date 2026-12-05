@@ -23,7 +23,7 @@ var _selected := -1
 var _dirty := false
 var _loading := false
 var _available := false
-var _reference_names: Array[String] = []
+var _reference_names: Dictionary = {}
 var _reference_error := ""
 var _classes: Dictionary = {}
 var _pending_action := Callable()
@@ -31,6 +31,7 @@ var _member_rows: Array[Dictionary] = []
 
 var _list := ItemList.new()
 var _key := LineEdit.new()
+var _key_row := VBoxContainer.new()
 var _level: LineEdit
 var _weight: LineEdit
 var _monster_fields: MonsterFields
@@ -78,8 +79,10 @@ func _ready() -> void:
 	scroll.add_child(_form)
 	_form_title.add_theme_font_size_override("font_size", 19)
 	_form.add_child(_form_title)
-	_key.tooltip_text = "A chave de um registro existente Ã© usada pelas referÃªncias do jogo."
-	_add_field(_form, "Identificador" if _catalog in [Catalog.ENCOUNTERS, Catalog.CLASSES] else "Nome", _key)
+	_key.tooltip_text = "O nome é exibido no jogo; o identificador interno permanece o mesmo." if _catalog in [Catalog.MATERIALS, Catalog.MONSTERS] else "Identificador do registro."
+	_form.add_child(_key_row)
+	_key_row.visible = _catalog in [Catalog.MATERIALS, Catalog.MONSTERS]
+	_add_field(_key_row, "Nome", _key)
 	_build_fields()
 	_save.text = "Salvar registro"
 	_save.disabled = true
@@ -127,17 +130,26 @@ func _load_snapshot(snapshot: Dictionary, key: String) -> void:
 		_save.disabled = true
 		return
 	var selection := -1
+	var rows: Array[Dictionary] = []
 	for index in range(_records.size()):
 		var record := _record_at(index)
-		var record_key := _get_string(record, _key_property())
-		var label := record_key
+		var record_key := _record_identity(record)
+		var label := _get_string(record, _key_property())
 		if _catalog in [Catalog.ENCOUNTERS, Catalog.CLASSES]:
-			label = "%s Â· %s" % [_get_string(record, "name"), record_key]
-		_list.add_item(label if not label.is_empty() else "Registro sem chave")
+			label = _get_string(record, "name")
+		rows.append({"index": index, "label": label if not label.is_empty() else "Registro sem chave", "level": int(_get_field(record, "level", 0))})
 		if not key.is_empty() and record_key == key:
 			selection = index
-	if selection < 0 and not _records.is_empty():
-		selection = 0
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if _catalog == Catalog.MATERIALS and a.level != b.level:
+			return a.level < b.level
+		return Files.name_before(a.label, b.label)
+	)
+	for row in rows:
+		_list.add_item(row.label)
+		_list.set_item_metadata(_list.item_count - 1, row.index)
+	if selection < 0 and not rows.is_empty():
+		selection = rows[0].index
 	_display_record(selection)
 
 
@@ -175,12 +187,19 @@ func _build_fields() -> void:
 
 
 func _on_record_selected(index: int) -> void:
-	if index == _selected:
+	var record_index: int = _list.get_item_metadata(index)
+	if record_index == _selected:
 		return
+	_restore_selection()
+	_confirm_discard(func() -> void: _display_record(record_index))
+
+
+func _restore_selection() -> void:
 	_list.deselect_all()
-	if _selected >= 0:
-		_list.select(_selected)
-	_confirm_discard(func() -> void: _display_record(index))
+	for index in _list.item_count:
+		if _list.get_item_metadata(index) == _selected:
+			_list.select(index)
+			return
 
 
 func _display_record(index: int) -> void:
@@ -188,13 +207,13 @@ func _display_record(index: int) -> void:
 		return
 	_loading = true
 	_selected = index
-	_list.deselect_all()
-	if index >= 0:
-		_list.select(index)
+	_restore_selection()
 	var record := _record_at(index)
 	_form_title.text = "Novo registro" if index < 0 else "Editar registro"
-	_key.editable = index < 0
+	_key.editable = index < 0 or _catalog in [Catalog.MATERIALS, Catalog.MONSTERS]
 	_key.text = _get_string(record, _key_property())
+	if index < 0 and _catalog in [Catalog.ENCOUNTERS, Catalog.CLASSES]:
+		_key.text = Files.new_guid()
 	if _level != null:
 		var previous_level: Variant = _get_field(record, "level", 1)
 		_level.text = str(int(previous_level)) if previous_level is int or previous_level is float else ""
@@ -203,7 +222,7 @@ func _display_record(index: int) -> void:
 			_weight.text = str(_get_field(record, "weight", ""))
 		Catalog.MONSTERS:
 			_sprite.text = _get_sprite_id(record)
-			_fill_class_option(_get_field(record, "class", "Combatant"))
+			_fill_class_option(_get_field(record, "class", ""))
 			_monster_fields.display(record)
 		Catalog.ENCOUNTERS:
 			_encounter_name.text = _get_string(record, "name")
@@ -245,7 +264,7 @@ func _refresh_references() -> void:
 			continue
 		var display_name := _get_string(entry, "name")
 		if not display_name.strip_edges().is_empty() and MonsterFields.has_main_hand(entry, main_weapons):
-			_reference_names.append(display_name)
+			_reference_names[str(_get_field(entry, "id", display_name))] = display_name
 	for row in _member_rows:
 		_fill_reference(row.creature, _option_value(row.creature), "Selecione um monstro")
 
@@ -283,7 +302,7 @@ func _add_member_row(original: Dictionary, count: int) -> void:
 	var creature := OptionButton.new()
 	creature.custom_minimum_size.x = 160
 	creature.fit_to_longest_item = false
-	_fill_reference(creature, _get_string(original, "creatureName"), "Selecione um monstro")
+	_fill_reference(creature, str(_get_field(original, "creatureId", _get_string(original, "creatureName"))), "Selecione um monstro")
 	_add_member_field(fields, "Monstro", creature)
 	var sprite := LineEdit.new()
 	sprite.custom_minimum_size.x = 114
@@ -318,7 +337,8 @@ func _split_member_row(panel: PanelContainer) -> void:
 			_status.text = result.error
 			return
 		var copy: Dictionary = row.source.duplicate(true)
-		_set_field(copy, "creatureName", _option_value(row.creature))
+		_set_field(copy, "creatureId", _option_value(row.creature))
+		copy.erase(_field_key(copy, "creatureName"))
 		_set_sprite(copy, row.sprite.text.strip_edges())
 		_set_field(copy, "strategy", result.rules)
 		row.quantity.text = str(quantity - 1)
@@ -385,12 +405,12 @@ func _on_discard_confirmed() -> void:
 func _save_record() -> void:
 	if not _available:
 		return
-	var key := _key.text.strip_edges() if _selected < 0 else _selected_key()
+	var key := _key.text.strip_edges() if _selected < 0 or _catalog in [Catalog.MATERIALS, Catalog.MONSTERS] else _selected_key()
 	if key.is_empty():
 		_status.text = "Informe a chave do registro."
 		return
 	for i in range(_records.size()):
-		if i != _selected and _selected_key(i).nocasecmp_to(key) == 0:
+		if i != _selected and _get_string(_record_at(i), _key_property()).nocasecmp_to(key) == 0:
 			_status.text = "JÃ¡ existe um registro com a chave %s." % key
 			return
 	_refresh_references()
@@ -398,6 +418,8 @@ func _save_record() -> void:
 		_status.text = _reference_error
 		return
 	var record := _record_at(_selected).duplicate(true)
+	if _catalog in [Catalog.MATERIALS, Catalog.MONSTERS] and _get_string(record, "id").is_empty():
+		_set_field(record, "id", Files.new_guid())
 	_set_field(record, _key_property(), key)
 	var message := _apply_fields(record)
 	if not message.is_empty():
@@ -413,7 +435,7 @@ func _save_record() -> void:
 	if not message.is_empty():
 		_status.text = message
 		return
-	_load_snapshot(Files.read_array(path), key)
+	_load_snapshot(Files.read_array(path), _record_identity(record))
 	if _available:
 		_status.text = "Registro salvo em %s." % path.get_file()
 
@@ -477,7 +499,8 @@ func _apply_encounter(record: Dictionary) -> String:
 		var strategy: Dictionary = row.strategy.serialize()
 		if not strategy.error.is_empty():
 			return "Linha %d: %s" % [i + 1, strategy.error]
-		_set_field(monster, "creatureName", creature)
+		_set_field(monster, "creatureId", creature)
+		monster.erase(_field_key(monster, "creatureName"))
 		monster.erase(_field_key(monster, "class"))
 		_set_sprite(monster, row.sprite.text.strip_edges())
 		if strategy.rules.is_empty():
@@ -495,6 +518,8 @@ func _apply_encounter(record: Dictionary) -> String:
 
 func _fill_class_option(selected: String) -> void:
 	_fill_enum(_monster_class, _classes, selected)
+	if selected.is_empty() and _monster_class.item_count > 0:
+		_monster_class.select(0)
 	if not selected.is_empty() and not _classes.has(selected):
 		_add_option(_monster_class, "%s (referÃªncia ausente)" % selected, selected)
 		_select_option(_monster_class, selected)
@@ -503,8 +528,8 @@ func _fill_class_option(selected: String) -> void:
 func _fill_reference(option: OptionButton, selected: String, empty_label: String) -> void:
 	option.clear()
 	_add_option(option, empty_label, "")
-	for reference in _reference_names:
-		_add_option(option, reference, reference)
+	for reference in Files.keys_by_label(_reference_names):
+		_add_option(option, _reference_names[reference], reference)
 	if not selected.is_empty() and not _has_reference(selected):
 		_add_option(option, "%s (referÃªncia ausente)" % selected, selected)
 	_select_option(option, selected)
@@ -522,7 +547,13 @@ func _record_at(index: int) -> Dictionary:
 
 
 func _selected_key(index: int = -2) -> String:
-	return _get_string(_record_at(_selected if index == -2 else index), _key_property())
+	return _record_identity(_record_at(_selected if index == -2 else index))
+
+
+func _record_identity(record: Dictionary) -> String:
+	if _catalog in [Catalog.MATERIALS, Catalog.MONSTERS]:
+		return str(_get_field(record, "id", _get_string(record, "name")))
+	return _get_string(record, _key_property())
 
 
 func _key_property() -> String:
@@ -574,7 +605,7 @@ static func _field_key(record: Dictionary, key: String) -> String:
 
 static func _fill_enum(option: OptionButton, choices: Dictionary, selected: String) -> void:
 	option.clear()
-	for key in choices:
+	for key in Files.keys_by_label(choices):
 		_add_option(option, choices[key], key)
 	_select_option(option, selected)
 

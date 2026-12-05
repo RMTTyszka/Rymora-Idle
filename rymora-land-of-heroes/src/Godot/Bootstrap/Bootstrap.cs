@@ -94,7 +94,8 @@ public partial class Bootstrap : Node2D
         var save = _saveStore.TryLoad();
         _application = save is not null
             ? SaveRestorer.Restore(
-                save, world, _content.Config, _content.Creatures.CreateCreature, currentWeapons: _content.Weapons.GetAllWeapons(), powers: _content.Powers)
+                save, world, _content.Config, _content.Creatures.CreateCreature, currentWeapons: _content.Weapons.GetAllWeapons(), powers: _content.Powers,
+                currentMaterials: _content.Materials.GetAllMaterials(), currentEquipment: _content.OtherEquipment)
             : _heroDashboard is not null
                 ? BootstrapCoreFactory.CreateHeroDashboardGame(world, dashboardHome, _content)
                 : BootstrapCoreFactory.CreateApplication(world, startPosition, _content);
@@ -343,7 +344,8 @@ public partial class Bootstrap : Node2D
             macroKind,
             material?.Name,
             material?.Level,
-            material?.Weight);
+            material?.Weight,
+            material?.Id);
         GD.Print($"Recorded {macroKind} at ({_contextMenuTarget.X}, {_contextMenuTarget.Y}).");
     }
 

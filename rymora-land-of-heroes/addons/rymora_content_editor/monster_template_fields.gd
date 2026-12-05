@@ -20,7 +20,6 @@ const SLOTS := {
 	"FingerRight": "Dedo direito",
 	"Waist": "Cintura",
 	"Feet": "Pés",
-	"Extra": "Extra",
 }
 const ATTRIBUTES := {
 	"Strength": "Força", "Agility": "Agilidade", "Vitality": "Vitalidade",
@@ -43,6 +42,7 @@ const SKILLS := {
 var _pool_slot := OptionButton.new()
 var _pool_choices := VBoxContainer.new()
 var _slot_candidates: Dictionary = {}
+var _candidate_labels: Dictionary = {}
 var _pool_names: Dictionary = {}
 var _attribute_inputs: Dictionary = {}
 var _skill_inputs: Dictionary = {}
@@ -57,7 +57,7 @@ func _ready() -> void:
 	help.text = "Marque os itens possíveis de cada slot. O jogo sorteia um por slot preenchido."
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(help)
-	for slot in SLOTS:
+	for slot in Files.keys_by_label(SLOTS):
 		_pool_slot.add_item(SLOTS[slot])
 		_pool_slot.set_item_metadata(_pool_slot.item_count - 1, slot)
 	_pool_slot.item_selected.connect(func(_index: int) -> void: _render_pool())
@@ -75,6 +75,7 @@ func reload_equipment() -> String:
 	var weapons := Files.read_array(WEAPONS_PATH)
 	var equipment := Files.read_array(EQUIPMENT_PATH)
 	_slot_candidates.clear()
+	_candidate_labels.clear()
 	for slot in SLOTS:
 		_slot_candidates[slot] = {}
 	for entry in weapons.data:
@@ -83,17 +84,29 @@ func reload_equipment() -> String:
 		var slot: String = _slot_name(str(_field(entry, "slot", "MainHand")))
 		if slot == "MainHand" or slot == "Offhand":
 			var name: Variant = _field(entry, "name")
-			_add_candidate("Offhand", name)
+			var id := str(_field(entry, "id", name))
+			_add_candidate("Offhand", name, id)
 			if slot == "MainHand":
-				_add_candidate(slot, name)
-	for entry in equipment.data:
-		if not entry is Dictionary:
-			continue
-		var slot: String = _slot_name(str(_field(entry, "slot", "")))
-		if not slot.is_empty() and slot != "MainHand":
-			_add_candidate(slot, _field(entry, "name"))
+				_add_candidate(slot, name, id)
+	_add_equipment_candidates(equipment.data)
 	_render_pool()
 	return weapons.error if not weapons.ok else equipment.error
+
+
+func _add_equipment_candidates(entries: Array) -> void:
+	for entry in entries:
+		if not entry is Dictionary:
+			continue
+		var raw_slot := str(_field(entry, "slot", ""))
+		var name: Variant = _field(entry, "name")
+		var id := str(_field(entry, "id", name))
+		if raw_slot.to_lower() in ["finger", "fingerleft", "fingerright"]:
+			_add_candidate("FingerLeft", name, id)
+			_add_candidate("FingerRight", name, id)
+			continue
+		var slot: String = _slot_name(raw_slot)
+		if not slot.is_empty() and slot != "MainHand":
+			_add_candidate(slot, name, id)
 
 
 func display(record: Dictionary) -> void:
@@ -106,6 +119,8 @@ func display(record: Dictionary) -> void:
 
 func serialize() -> Dictionary:
 	var pools: Dictionary = {}
+	if _pool_names.has("Extra"):
+		pools["Extra"] = _pool_names["Extra"].duplicate()
 	for slot in SLOTS:
 		var selected: Array = _pool_names.get(slot, [])
 		if selected.is_empty():
@@ -133,9 +148,9 @@ static func main_hand_weapons(weapons: Array) -> Dictionary:
 	for weapon in weapons:
 		if not weapon is Dictionary or _slot_name(str(_field(weapon, "slot", "MainHand"))) != "MainHand":
 			continue
-		var name: Variant = _field(weapon, "name")
-		if name is String and not name.strip_edges().is_empty():
-			names[name.to_lower()] = true
+		var id: Variant = _field(weapon, "id", _field(weapon, "name"))
+		if id is String and not id.strip_edges().is_empty():
+			names[id.to_lower()] = true
 	return names
 
 
@@ -162,7 +177,7 @@ func _add_stat_section(title: String, labels: Dictionary, expanded: bool) -> Dic
 	button.toggled.connect(func(open: bool) -> void: grid.visible = open)
 	add_child(grid)
 	var inputs: Dictionary = {}
-	for key in labels:
+	for key in Files.keys_by_label(labels):
 		var label := Label.new()
 		label.text = labels[key]
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -176,9 +191,10 @@ func _add_stat_section(title: String, labels: Dictionary, expanded: bool) -> Dic
 	return inputs
 
 
-func _add_candidate(slot: String, name: Variant) -> void:
-	if name is String and not name.strip_edges().is_empty():
-		_slot_candidates[slot][name.to_lower()] = name
+func _add_candidate(slot: String, name: Variant, id: String) -> void:
+	if name is String and not name.strip_edges().is_empty() and not id.strip_edges().is_empty():
+		_slot_candidates[slot][id.to_lower()] = id
+		_candidate_labels[id.to_lower()] = name
 
 
 func _render_pool() -> void:
@@ -201,7 +217,7 @@ func _render_pool() -> void:
 		if not visible_names.has(key):
 			visible_names[key] = str(name)
 	var names := visible_names.values()
-	names.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	names.sort_custom(func(a: String, b: String) -> bool: return Files.name_before(str(_candidate_labels.get(a.to_lower(), a)), str(_candidate_labels.get(b.to_lower(), b))))
 	if names.is_empty():
 		var empty_label := Label.new()
 		empty_label.text = "Nenhum equipamento cadastrado para este slot."
@@ -209,7 +225,7 @@ func _render_pool() -> void:
 	for name: String in names:
 		var check := CheckBox.new()
 		var key := name.to_lower()
-		check.text = name if compatible.has(key) else "%s (ausente ou incompatível)" % name
+		check.text = str(_candidate_labels.get(key, name)) if compatible.has(key) else "%s (ausente ou incompatível)" % name
 		check.set_meta("item", name)
 		check.set_pressed_no_signal(selected_keys.has(key))
 		check.toggled.connect(_toggle_pool_item.bind(slot, name))
@@ -232,7 +248,7 @@ static func _read_pools(record: Dictionary) -> Dictionary:
 	var stored: Variant = _field(record, "equipmentPools", {})
 	if stored is Dictionary:
 		for key in stored:
-			var slot: String = _slot_name(str(key))
+			var slot: String = "Extra" if str(key).nocasecmp_to("Extra") == 0 else _slot_name(str(key))
 			if not slot.is_empty():
 				pools[slot] = stored[key].duplicate() if stored[key] is Array else []
 	if not pools.has("MainHand"):

@@ -36,7 +36,8 @@ func reload_data() -> void:
 		_map.set_highlighted_region("")
 		return
 	var previous := selected_region_id()
-	_regions = catalog.data
+	_regions = catalog.data.duplicate()
+	_regions.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Files.name_before(str(a.get("name", "")), str(b.get("name", ""))))
 	_list.clear()
 	for region in _regions:
 		_list.add_item(str(region.get("name", "")))

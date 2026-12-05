@@ -51,21 +51,23 @@ public sealed class MoveToMacroAction : MacroAction
 
 public sealed class SellMacroAction : MacroAction
 {
-    public SellMacroAction(string id, string itemName, int itemLevel) : base(id, MacroActionKind.Sell)
+    public SellMacroAction(string id, string itemName, int itemLevel, string? itemId = null) : base(id, MacroActionKind.Sell)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(itemLevel);
         ItemName = itemName;
         ItemLevel = itemLevel;
+        ItemId = itemId;
     }
 
     public string ItemName { get; }
     public int ItemLevel { get; }
+    public string? ItemId { get; }
 }
 
 public sealed class GatherMacroAction : MacroAction
 {
-    public GatherMacroAction(string id, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, RepeatPolicy repeat, bool cautious = false)
+    public GatherMacroAction(string id, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, RepeatPolicy repeat, bool cautious = false, string? itemId = null)
         : base(RequireId(id), ValidateKind(kind))
     {
         if (kind != MacroActionKind.Mine || itemName is not null || itemLevel is not null || itemWeight is not null)
@@ -85,6 +87,7 @@ public sealed class GatherMacroAction : MacroAction
         ItemName = itemName;
         ItemLevel = itemLevel;
         ItemWeight = itemWeight;
+        ItemId = itemId;
         Repeat = repeat ?? throw new ArgumentNullException(nameof(repeat));
         Cautious = cautious;
     }
@@ -94,6 +97,7 @@ public sealed class GatherMacroAction : MacroAction
     public string? ItemName { get; }
     public int? ItemLevel { get; }
     public float? ItemWeight { get; }
+    public string? ItemId { get; }
     public RepeatPolicy Repeat { get; private set; }
 
     public void SetRepeat(RepeatPolicy repeat)

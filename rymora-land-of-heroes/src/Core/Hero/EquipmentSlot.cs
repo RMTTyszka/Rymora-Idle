@@ -17,5 +17,6 @@ public enum EquipmentSlot
     FingerRight,
     Waist,
     Feet,
-    Extra
+    Extra,
+    Finger
 }

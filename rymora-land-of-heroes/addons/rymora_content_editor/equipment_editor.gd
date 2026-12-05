@@ -5,18 +5,17 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 
 const WEAPONS_PATH := "res://assets/data/content/weapons.json"
 const EQUIPMENT_PATH := "res://assets/data/content/equipment.json"
-const KINDS := {"Weapon": "Arma", "Armor": "Armadura de peito", "Other": "Outro equipamento"}
-const WEAPON_SLOTS := {"MainHand": "Mão principal", "Offhand": "Mão secundária"}
-const ARMOR_SLOTS := {"Chest": "Peito"}
-const OTHER_SLOTS := {
-	"Offhand": "Mão secundária", "Head": "Cabeça", "Neck": "Pescoço", "Wrist": "Pulso", "Hand": "Mãos",
-	"FingerLeft": "Dedo esquerdo", "FingerRight": "Dedo direito", "Waist": "Cintura", "Feet": "Pés", "Extra": "Extra",
+const KINDS := {"Weapon": "Arma", "Shield": "Escudo", "Catalyst": "Catalisador", "Armor": "Armadura de peito", "Other": "Outro equipamento"}
+const ALL_SLOTS := {
+	"MainHand": "Mão principal", "Offhand": "Mão secundária", "Head": "Cabeça", "Neck": "Pescoço",
+	"Chest": "Peito", "Wrist": "Pulso", "Hand": "Mãos", "Finger": "Dedo",
+	"Waist": "Cintura", "Feet": "Pés",
 }
 const SIZES := {"Light": "Leve", "Medium": "Médio", "Heavy": "Pesado"}
 const DAMAGE_CATEGORIES := {
-	"Smashing": "Esmagamento", "Piercing": "Perfuração", "Cutting": "Corte", "Catalyst": "Catalisador",
-	"None": "Nenhuma", "Ranged": "À distância", "Thrown": "Arremesso",
+	"Smashing": "Concussão", "Piercing": "Perfuração", "Cutting": "Corte",
 }
+const WEAPON_TRAITS := {"Ranged": "À distância", "Exotic": "Exótica"}
 const WEAPON_LABELS := {
 	"attackSpeed": "Tempo entre ataques (s)", "baseDamage": "Dano base", "sizeMultiplier": "Multiplicador de porte",
 	"hitModifier": "Modificador de acerto", "penetration": "Penetração", "counterPotential": "Potencial de contra-ataque",
@@ -29,18 +28,22 @@ var _items: Array[Dictionary] = []
 var _selected := -1
 var _dirty := false
 var _pending_action := Callable()
+var _active_slot := "MainHand"
 
 var _list := ItemList.new()
+var _empty := Label.new()
+var _slot_buttons: Dictionary = {}
 var _form := VBoxContainer.new()
 var _title := Label.new()
 var _status := Label.new()
 var _name := LineEdit.new()
 var _kind := OptionButton.new()
-var _slot := OptionButton.new()
+var _kind_row := VBoxContainer.new()
 var _weapon_form := VBoxContainer.new()
 var _armor_form := VBoxContainer.new()
 var _size := OptionButton.new()
 var _damage_category := OptionButton.new()
+var _trait_checks: Dictionary = {}
 var _armor_category := OptionButton.new()
 var _weapon_values: Dictionary = {}
 var _armor_values: Dictionary = {}
@@ -53,8 +56,23 @@ func _ready() -> void:
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(split)
 	var browser := VBoxContainer.new()
-	browser.custom_minimum_size.x = 260
+	browser.custom_minimum_size.x = 300
 	split.add_child(browser)
+	var slot_label := Label.new()
+	slot_label.text = "Slot de equipamento"
+	browser.add_child(slot_label)
+	var slot_grid := GridContainer.new()
+	slot_grid.columns = 2
+	browser.add_child(slot_grid)
+	for slot in Files.keys_by_label(ALL_SLOTS):
+		var button := Button.new()
+		button.text = ALL_SLOTS[slot]
+		button.toggle_mode = true
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_on_slot_button_pressed.bind(slot))
+		slot_grid.add_child(button)
+		_slot_buttons[slot] = button
+	_update_slot_buttons()
 	var actions := HBoxContainer.new()
 	browser.add_child(actions)
 	_add_button(actions, "Novo", func() -> void: _confirm_discard(func() -> void: _display_item(-1)))
@@ -63,6 +81,10 @@ func _ready() -> void:
 	_list.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_list.item_selected.connect(_on_item_selected)
 	browser.add_child(_list)
+	_empty.text = "Nenhum equipamento cadastrado. Preencha o formulário para criar um."
+	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_empty.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	browser.add_child(_empty)
 
 	var detail := VBoxContainer.new()
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -78,18 +100,26 @@ func _ready() -> void:
 	_title.add_theme_font_size_override("font_size", 19)
 	_form.add_child(_title)
 	_name.tooltip_text = "O nome identifica o equipamento nos modelos de monstro."
-	_slot.tooltip_text = "A posição faz parte da referência do equipamento e é fixada após o cadastro."
 	_add_field(_form, "Nome", _name)
-	_add_field(_form, "Tipo", _kind)
-	_add_field(_form, "Slot", _slot)
-	_fill_options(_kind, KINDS, "Weapon")
-	_kind.item_selected.connect(func(_index: int) -> void: _show_kind(_option_value(_slot)))
+	_form.add_child(_kind_row)
+	_add_field(_kind_row, "Tipo", _kind)
+	_kind.item_selected.connect(func(_index: int) -> void: _show_kind())
 
 	_form.add_child(_weapon_form)
 	_add_field(_weapon_form, "Porte", _size)
 	_add_field(_weapon_form, "Categoria de dano", _damage_category)
 	_fill_options(_size, SIZES, "")
 	_fill_options(_damage_category, DAMAGE_CATEGORIES, "")
+	var traits_label := Label.new()
+	traits_label.text = "Características"
+	_weapon_form.add_child(traits_label)
+	for trait_id in WEAPON_TRAITS:
+		var check := CheckBox.new()
+		check.text = WEAPON_TRAITS[trait_id]
+		check.tooltip_text = "Reduz o aggro de quem equipa." if trait_id == "Ranged" else "Aumenta o aggro de quem equipa."
+		check.toggled.connect(func(_pressed: bool) -> void: _mark_dirty())
+		_weapon_form.add_child(check)
+		_trait_checks[trait_id] = check
 	_build_number_fields(_weapon_form, _weapon_values, WEAPON_LABELS)
 	_form.add_child(_armor_form)
 	_add_field(_armor_form, "Categoria da armadura", _armor_category)
@@ -127,6 +157,8 @@ func _load_catalogs(catalogs: Dictionary, selected_name: String) -> void:
 	_list.clear()
 	var message := _catalog_error(catalogs)
 	_form.visible = message.is_empty()
+	_empty.visible = false
+	_list.visible = true
 	if not message.is_empty():
 		_selected = -1
 		_save.disabled = true
@@ -138,13 +170,18 @@ func _load_catalogs(catalogs: Dictionary, selected_name: String) -> void:
 		for index in range(records.size()):
 			var record: Dictionary = records[index]
 			var item_name := str(_get_field(record, "name", ""))
-			var slots := _slots_for(_kind_for(path, record))
 			var slot := str(_get_field(record, "slot", "MainHand" if path == WEAPONS_PATH else ""))
-			var slot_label: String = slots.get(_canonical_value(slots, slot), slot)
-			_list.add_item("%s · %s" % [item_name, slot_label])
-			if not selected_name.is_empty() and item_name.nocasecmp_to(selected_name) == 0:
-				selection = _items.size()
-			_items.append({"path": path, "index": index})
+			if _slot_group(slot).nocasecmp_to(_active_slot) != 0:
+				continue
+			_items.append({"path": path, "index": index, "name": item_name})
+	_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Files.name_before(a.name, b.name))
+	for index in _items.size():
+		var item_name: String = _items[index].name
+		_list.add_item(item_name)
+		if not selected_name.is_empty() and item_name.nocasecmp_to(selected_name) == 0:
+			selection = index
+	_empty.visible = _items.is_empty()
+	_list.visible = not _items.is_empty()
 	if selection < 0 and not _items.is_empty():
 		selection = 0
 	_display_item(selection)
@@ -158,13 +195,29 @@ func _display_item(index: int) -> void:
 	var record := _item_at(index)
 	var path: String = _items[index].path if index >= 0 else WEAPONS_PATH
 	_title.text = "Novo equipamento" if index < 0 else "Editar equipamento"
-	_name.editable = index < 0
-	_kind.disabled = index >= 0
+	_name.editable = true
 	_name.text = str(_get_field(record, "name", ""))
-	_select_option(_kind, _kind_for(path, record))
-	_show_kind(str(_get_field(record, "slot", "MainHand" if path == WEAPONS_PATH else "")))
+	var allowed_kinds := _kinds_for_slot(_active_slot)
+	var kind: String = _kind_for(path, record) if index >= 0 else allowed_kinds.keys()[0]
+	if index >= 0 and _active_slot == "Offhand":
+		if kind == "Weapon":
+			allowed_kinds = {"Weapon": KINDS.Weapon}
+		else:
+			allowed_kinds.erase("Weapon")
+	_fill_options(_kind, allowed_kinds, kind)
+	_kind_row.visible = allowed_kinds.size() > 1
+	_kind.disabled = allowed_kinds.size() == 1
+	_show_kind()
 	_select_option(_size, str(_get_field(record, "size", "")))
 	_select_option(_damage_category, str(_get_field(record, "damageCategory", "")))
+	var stored_traits: Variant = _get_field(record, "traits", [])
+	for trait_id in _trait_checks:
+		var selected := false
+		if stored_traits is Array:
+			for stored in stored_traits:
+				if str(stored).nocasecmp_to(trait_id) == 0:
+					selected = true
+		_trait_checks[trait_id].set_pressed_no_signal(selected)
 	_select_option(_armor_category, str(_get_field(record, "category", "")))
 	for key in _weapon_values:
 		var default := "0"
@@ -180,15 +233,27 @@ func _display_item(index: int) -> void:
 	_status.text = ""
 
 
-func _show_kind(preferred_slot: String) -> void:
+func _show_kind() -> void:
 	var kind := _option_value(_kind)
-	var slots := _slots_for(kind)
-	_fill_options(_slot, slots, preferred_slot)
-	if _slot.selected < 0 and _selected < 0:
-		_slot.select(0)
-	_slot.disabled = _selected >= 0 or slots.size() == 1
 	_weapon_form.visible = kind == "Weapon"
 	_armor_form.visible = kind == "Armor"
+
+
+func _on_slot_button_pressed(slot: String) -> void:
+	_update_slot_buttons()
+	if slot != _active_slot:
+		_confirm_discard(func() -> void: _set_active_slot(slot))
+
+
+func _update_slot_buttons() -> void:
+	for slot in _slot_buttons:
+		_slot_buttons[slot].set_pressed_no_signal(slot == _active_slot)
+
+
+func _set_active_slot(slot: String) -> void:
+	_active_slot = slot
+	_update_slot_buttons()
+	_load_catalogs(_catalogs, "")
 
 
 func _on_item_selected(index: int) -> void:
@@ -227,14 +292,18 @@ func _mark_dirty() -> void:
 
 
 func _save_item() -> void:
-	var item_name := _selected_name() if _selected >= 0 else _name.text.strip_edges()
+	var item_name := _name.text.strip_edges()
 	if item_name.is_empty():
 		_status.text = "Informe o nome do equipamento."
 		return
-	for index in range(_items.size()):
-		if index != _selected and item_name.nocasecmp_to(str(_get_field(_item_at(index), "name", ""))) == 0:
-			_status.text = "Já existe um equipamento com esse nome."
-			return
+	for path in _catalogs:
+		var records: Array = _catalogs[path].data
+		for index in range(records.size()):
+			if _selected >= 0 and _items[_selected].path == path and _items[_selected].index == index:
+				continue
+			if item_name.nocasecmp_to(str(_get_field(records[index], "name", ""))) == 0:
+				_status.text = "Já existe um equipamento com esse nome."
+				return
 	var fresh := _read_catalogs()
 	var message := _catalog_error(fresh)
 	if not message.is_empty():
@@ -244,6 +313,8 @@ func _save_item() -> void:
 		_status.text = "Os catálogos mudaram no disco. Recarregue antes de salvar."
 		return
 	var record := _item_at(_selected).duplicate(true)
+	if str(_get_field(record, "id", "")).is_empty():
+		_set_field(record, "id", Files.new_guid())
 	_set_field(record, "name", item_name)
 	message = _apply_fields(record)
 	if not message.is_empty():
@@ -261,11 +332,11 @@ func _save_item() -> void:
 		return
 	_load_catalogs(_read_catalogs(), item_name)
 	if _form.visible:
-		_status.text = "Equipamento salvo em %s." % path.get_file()
+		_status.text = "Equipamento salvo."
 
 
 func _apply_fields(record: Dictionary) -> String:
-	var slot := _option_value(_slot)
+	var slot := _active_slot
 	if slot.is_empty():
 		return "Selecione a posição do equipamento."
 	record.erase(_field_key(record, "level"))
@@ -278,6 +349,14 @@ func _apply_fields(record: Dictionary) -> String:
 				return "Selecione o porte e a categoria de dano da arma."
 			_set_field(record, "size", size)
 			_set_field(record, "damageCategory", category)
+			var traits: Array[String] = []
+			for trait_id in _trait_checks:
+				if _trait_checks[trait_id].button_pressed:
+					traits.append(trait_id)
+			if traits.is_empty():
+				record.erase(_field_key(record, "traits"))
+			else:
+				_set_field(record, "traits", traits)
 			return _apply_numbers(record, _weapon_values, WEAPON_LABELS)
 		"Armor":
 			var category := _option_value(_armor_category)
@@ -285,6 +364,10 @@ func _apply_fields(record: Dictionary) -> String:
 				return "Selecione a categoria da armadura."
 			_set_field(record, "category", category)
 			return _apply_numbers(record, _armor_values, ARMOR_LABELS)
+		"Shield", "Catalyst":
+			_set_field(record, "kind", _option_value(_kind))
+		"Other":
+			record.erase(_field_key(record, "kind"))
 	return ""
 
 
@@ -353,19 +436,35 @@ static func _catalog_error(catalogs: Dictionary) -> String:
 static func _kind_for(path: String, record: Dictionary) -> String:
 	if path == WEAPONS_PATH:
 		return "Weapon"
-	return "Armor" if str(_get_field(record, "slot", "")).nocasecmp_to("Chest") == 0 else "Other"
+	var slot := str(_get_field(record, "slot", ""))
+	if slot.nocasecmp_to("Chest") == 0:
+		return "Armor"
+	if slot.nocasecmp_to("Offhand") == 0:
+		var kind := str(_get_field(record, "kind", "Other"))
+		for candidate in ["Shield", "Catalyst"]:
+			if kind.nocasecmp_to(candidate) == 0:
+				return candidate
+	return "Other"
 
 
-static func _slots_for(kind: String) -> Dictionary:
-	match kind:
-		"Weapon": return WEAPON_SLOTS
-		"Armor": return ARMOR_SLOTS
-	return OTHER_SLOTS
+static func _kinds_for_slot(slot: String) -> Dictionary:
+	match slot:
+		"MainHand": return {"Weapon": KINDS.Weapon}
+		"Offhand": return {"Weapon": KINDS.Weapon, "Shield": KINDS.Shield, "Catalyst": KINDS.Catalyst, "Other": KINDS.Other}
+		"Chest": return {"Armor": KINDS.Armor}
+	return {"Other": KINDS.Other}
+
+
+static func _slot_group(slot: String) -> String:
+	if slot.to_lower() in ["finger", "fingerleft", "fingerright"]:
+		return "Finger"
+	return slot
 
 
 static func _fill_options(option: OptionButton, entries: Dictionary, selected: String) -> void:
 	option.clear()
-	for key in entries:
+	var keys := entries.keys() if entries == SIZES else Files.keys_by_label(entries)
+	for key in keys:
 		option.add_item(entries[key])
 		option.set_item_metadata(option.item_count - 1, key)
 	_select_option(option, selected)
@@ -381,13 +480,6 @@ static func _select_option(option: OptionButton, selected: String) -> void:
 
 static func _option_value(option: OptionButton) -> String:
 	return str(option.get_item_metadata(option.selected)) if option.selected >= 0 else ""
-
-
-static func _canonical_value(options: Dictionary, value: String) -> String:
-	for key in options:
-		if str(key).nocasecmp_to(value) == 0:
-			return key
-	return value
 
 
 static func _get_field(record: Dictionary, key: String, fallback: Variant) -> Variant:

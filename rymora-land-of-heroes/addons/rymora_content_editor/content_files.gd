@@ -2,6 +2,36 @@
 extends RefCounted
 
 
+static func new_guid() -> String:
+	var bytes := Crypto.new().generate_random_bytes(16)
+	bytes[6] = (bytes[6] & 0x0f) | 0x40
+	bytes[8] = (bytes[8] & 0x3f) | 0x80
+	var value := bytes.hex_encode()
+	return "%s-%s-%s-%s-%s" % [value.substr(0, 8), value.substr(8, 4), value.substr(12, 4), value.substr(16, 4), value.substr(20, 12)]
+
+
+static func name_before(first: String, second: String) -> bool:
+	var left := _sort_key(first)
+	var right := _sort_key(second)
+	var comparison := left.naturalnocasecmp_to(right)
+	return first.naturalnocasecmp_to(second) < 0 if comparison == 0 else comparison < 0
+
+
+static func keys_by_label(entries: Dictionary) -> Array:
+	var keys := entries.keys()
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return name_before(str(entries[a]), str(entries[b])))
+	return keys
+
+
+static func _sort_key(value: String) -> String:
+	var result := value.to_lower()
+	for variants in ["áàâãäå", "éèêë", "íìîï", "óòôõö", "úùûü", "ç", "ñ"]:
+		var replacement: String = {"á": "a", "é": "e", "í": "i", "ó": "o", "ú": "u", "ç": "c", "ñ": "n"}[variants.substr(0, 1)]
+		for character in variants:
+			result = result.replace(character, replacement)
+	return result
+
+
 static func read_array(path: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:

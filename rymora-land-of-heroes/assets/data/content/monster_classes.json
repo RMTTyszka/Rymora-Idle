@@ -1,5 +1,14 @@
 [
-  { "id": "Combatant", "name": "Combatente" },
-  { "id": "Caster", "name": "Conjurador" },
-  { "id": "Agile", "name": "Ágil" }
+  {
+    "id": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
+    "name": "Combatente"
+  },
+  {
+    "id": "5a30fdb8-0104-45a0-86cb-d727d2800a6b",
+    "name": "Conjurador"
+  },
+  {
+    "id": "1674857d-7ab3-4db2-affc-c496bb4ec629",
+    "name": "Ágil"
+  }
 ]

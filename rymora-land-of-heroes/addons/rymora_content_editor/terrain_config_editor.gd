@@ -18,6 +18,8 @@ var _materials: Array = []
 var _encounters: Array = []
 var _terrain_index := -1
 var _region_index := -1
+var _terrain_order: Array[int] = []
+var _region_order: Array[int] = []
 var _loading := false
 var _terrain_dirty := false
 var _region_dirty := false
@@ -116,15 +118,25 @@ func reload_data() -> void:
 	_encounters = catalogs[ENCOUNTERS].data
 	_loading = true
 	_terrain_select.clear()
-	for entry in _terrain_snapshot.data:
+	_terrain_order.clear()
+	for index in _terrain_snapshot.data.size():
+		_terrain_order.append(index)
+	_terrain_order.sort_custom(func(a: int, b: int) -> bool: return Files.name_before(MapPicker.terrain_label(str(_terrain_snapshot.data[a].type)), MapPicker.terrain_label(str(_terrain_snapshot.data[b].type))))
+	for index in _terrain_order:
+		var entry: Dictionary = _terrain_snapshot.data[index]
 		_add_choice(_terrain_select, MapPicker.terrain_label(str(entry.type)), str(entry.type), previous_terrain)
 	_region_select.clear()
 	_add_choice(_region_select, "Padrão do terreno", "", previous_region)
-	for entry in _region_snapshot.data:
+	_region_order.clear()
+	for index in _region_snapshot.data.size():
+		_region_order.append(index)
+	_region_order.sort_custom(func(a: int, b: int) -> bool: return Files.name_before(str(_region_snapshot.data[a].name), str(_region_snapshot.data[b].name)))
+	for index in _region_order:
+		var entry: Dictionary = _region_snapshot.data[index]
 		_add_choice(_region_select, str(entry.name), str(entry.id), previous_region)
 	_fill_material(_woodcutting_material, "")
-	_terrain_index = _terrain_select.selected
-	_region_index = _region_select.selected - 1
+	_terrain_index = _terrain_order[_terrain_select.selected] if _terrain_select.selected >= 0 else -1
+	_region_index = _region_order[_region_select.selected - 1] if _region_select.selected > 0 else -1
 	_loading = false
 	_show_terrain()
 	_show_region()
@@ -144,19 +156,25 @@ func _selected_id(option: OptionButton) -> String:
 func _fill_material(option: OptionButton, value: String) -> void:
 	option.clear()
 	_add_choice(option, "Nenhum", "", value)
-	for material in _materials:
+	var materials := _materials.filter(func(item: Variant) -> bool: return item is Dictionary)
+	materials.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a.get("level", 0)) != int(b.get("level", 0)):
+			return int(a.get("level", 0)) < int(b.get("level", 0))
+		return Files.name_before(str(a.get("name", "")), str(b.get("name", "")))
+	)
+	for material in materials:
 		if material is Dictionary and material.get("name") is String:
-			_add_choice(option, "%s · nível %s" % [material.name, material.get("level", 1)], material.name, value)
+			_add_choice(option, "%s · nível %s" % [material.name, material.get("level", 1)], str(material.get("id", material.name)), value)
 	if not value.is_empty() and _selected_id(option) != value:
 		_add_choice(option, "%s · fora do catálogo" % value, value, value)
 
 
 func _on_terrain_selected(index: int) -> void:
 	if _terrain_dirty or _region_dirty:
-		_terrain_select.select(_terrain_index)
+		_terrain_select.select(_terrain_order.find(_terrain_index))
 		_status.text = "Salve as alterações pendentes antes de trocar o terreno."
 		return
-	_terrain_index = index
+	_terrain_index = _terrain_order[index]
 	_show_terrain()
 	_show_region()
 
@@ -180,10 +198,10 @@ func selected_terrain_id() -> String:
 
 func _on_region_selected(index: int) -> void:
 	if _region_dirty:
-		_region_select.select(_region_index + 1)
+		_region_select.select(_region_order.find(_region_index) + 1)
 		_status.text = "Salve os encontros antes de trocar a região."
 		return
-	_region_index = index - 1
+	_region_index = _region_order[index - 1] if index > 0 else -1
 	_show_region()
 
 
@@ -236,11 +254,13 @@ func _show_region() -> void:
 func _fill_encounters(list: ItemList, selected: Array) -> void:
 	list.clear()
 	var known: Array[String] = []
-	for encounter in _encounters:
+	var ordered := _encounters.duplicate()
+	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Files.name_before(str(a.get("name", "")), str(b.get("name", ""))))
+	for encounter in ordered:
 		var id := str(encounter.get("id", ""))
 		if id.is_empty(): continue
 		known.append(id.to_lower())
-		list.add_item("%s (%s)" % [encounter.get("name", id), id])
+		list.add_item(str(encounter.get("name", id)))
 		list.set_item_metadata(list.item_count - 1, id)
 		if _contains_id(selected, id): list.select(list.item_count - 1, false)
 	for id in selected:
@@ -293,7 +313,7 @@ func _save_terrain() -> void:
 		_status.text = material_catalog.error
 		return
 	var wood := _selected_id(_woodcutting_material)
-	if not wood.is_empty() and not material_catalog.data.any(func(material: Variant) -> bool: return material is Dictionary and str(material.get("name", "")).nocasecmp_to(wood) == 0):
+	if not wood.is_empty() and not material_catalog.data.any(func(material: Variant) -> bool: return material is Dictionary and str(material.get("id", material.get("name", ""))).nocasecmp_to(wood) == 0):
 		_status.text = "O material %s não está mais no catálogo. Recarregue e escolha outro." % wood
 		return
 	var terrain: Dictionary = _terrain_snapshot.data[_terrain_index]

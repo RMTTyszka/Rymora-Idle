@@ -24,7 +24,7 @@ internal sealed class GameContent
         CreatureCatalog creatures,
         TerrainTileCatalog terrainTiles,
         IReadOnlyList<PlaceDefinition> places, PowerCatalog powers,
-        IReadOnlyDictionary<int, MiningTable> oreTables)
+        IReadOnlyDictionary<int, MiningTable> oreTables, IReadOnlyList<IEquipmentTemplate> otherEquipment)
     {
         Config = config;
         Weapons = weapons;
@@ -37,10 +37,12 @@ internal sealed class GameContent
         Places = places;
         Powers = powers;
         OreTables = oreTables;
+        OtherEquipment = otherEquipment;
     }
 
     public PowerCatalog Powers { get; }
     public IReadOnlyDictionary<int, MiningTable> OreTables { get; }
+    public IReadOnlyList<IEquipmentTemplate> OtherEquipment { get; }
     public GameConfig Config { get; }
     public RuntimeWeaponCatalog Weapons { get; }
     public RuntimeMaterialCatalog Materials { get; }
@@ -58,7 +60,7 @@ internal sealed class RuntimeWeaponCatalog : IWeaponCatalog
 
     public RuntimeWeaponCatalog(IEnumerable<WeaponTemplate> weapons)
     {
-        _weapons = weapons.ToDictionary(weapon => weapon.Name, StringComparer.OrdinalIgnoreCase);
+        _weapons = weapons.ToDictionary(weapon => string.IsNullOrWhiteSpace(weapon.Id) ? weapon.Name : weapon.Id, StringComparer.OrdinalIgnoreCase);
     }
 
     public WeaponTemplate GetWeapon(string name)
@@ -83,7 +85,7 @@ internal sealed class RuntimeMaterialCatalog : IMaterialCatalog
 
     public RuntimeMaterialCatalog(IEnumerable<MaterialItem> materials)
     {
-        _materials = materials.ToDictionary(material => material.Name, StringComparer.OrdinalIgnoreCase);
+        _materials = materials.ToDictionary(material => string.IsNullOrWhiteSpace(material.Id) ? material.Name : material.Id, StringComparer.OrdinalIgnoreCase);
     }
 
     public MaterialItem GetMaterial(string name)
@@ -116,7 +118,7 @@ internal sealed class RuntimeEncounterCatalog : IEncounterCatalog
                 regionEncounters.Add(GetEncounter(encounterId));
             }
 
-            _encountersByRegion.Add(region.Name, regionEncounters);
+            _encountersByRegion.Add(region.Id, regionEncounters);
         }
     }
 
@@ -127,9 +129,9 @@ internal sealed class RuntimeEncounterCatalog : IEncounterCatalog
             : throw new KeyNotFoundException($"Encounter not found: {id}.");
     }
 
-    public IReadOnlyList<EncounterTemplate> GetEncountersByRegion(string regionName)
+    public IReadOnlyList<EncounterTemplate> GetEncountersByRegion(string regionId)
     {
-        return _encountersByRegion.TryGetValue(regionName, out var encounters)
+        return _encountersByRegion.TryGetValue(regionId, out var encounters)
             ? encounters
             : Array.Empty<EncounterTemplate>();
     }

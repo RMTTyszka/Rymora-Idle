@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
@@ -58,12 +59,12 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _life = GetNode<SpinBox>("%StrategyLife");
         _apply = GetNode<Button>("%StrategyApply");
 
-        _powers = application.Powers.All.ToArray();
+        _powers = DisplayOrder.ByName(application.Powers.All, power => power.Name).ToArray();
         foreach (var power in _powers)
         {
             _power.AddItem(power.Name);
         }
-        foreach (var condition in Enum.GetValues<CombatRuleCondition>())
+        foreach (var condition in DisplayOrder.ByName(Enum.GetValues<CombatRuleCondition>(), ConditionName))
         {
             _condition.AddItem(ConditionName(condition), (int)condition);
         }
@@ -95,6 +96,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
     {
         var roster = _application.Parties.All
             .SelectMany(party => party.Members.Select(member => (Hero: member, PartyName: party.Name)))
+            .OrderBy(entry => entry.Hero.Name, DisplayOrder.NameComparer)
+            .ThenBy(entry => entry.PartyName, DisplayOrder.NameComparer)
             .ToArray();
         _heroes = roster.Select(entry => entry.Hero).ToArray();
         _heroPicker.Clear();
@@ -160,7 +163,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _up.Disabled = _editingIndex <= 0;
         _down.Disabled = !editing || _editingIndex >= rules.Count - 1;
         _delete.Disabled = !editing;
-        _power.Select(Array.FindIndex(_powers, power => string.Equals(power.Id, rule.PowerId ?? rule.Power.ToString(), StringComparison.OrdinalIgnoreCase)));
+        var selectedPowerId = _application.Powers.Get(rule.Power, rule.PowerId).Id;
+        _power.Select(Array.FindIndex(_powers, power => string.Equals(power.Id, selectedPowerId, StringComparison.OrdinalIgnoreCase)));
         PopulateTargets(rule.Target);
         _condition.Select(_condition.GetItemIndex((int)rule.Condition));
         _life.Value = rule.LifePercent;
@@ -169,7 +173,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
 
     private void PopulateTargets(CombatRuleTarget? selectedTarget = null)
     {
-        var targets = _power.Selected >= 0 && _powers[_power.Selected].Behavior == CombatPower.Heal ? HealTargets : PunchTargets;
+        var targets = DisplayOrder.ByName(_power.Selected >= 0 && _powers[_power.Selected].Behavior == CombatPower.Heal ? HealTargets : PunchTargets, TargetName).ToArray();
         selectedTarget ??= (CombatRuleTarget)_target.GetSelectedId();
         _target.Clear();
         foreach (var target in targets)

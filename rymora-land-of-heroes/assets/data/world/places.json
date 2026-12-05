@@ -1,22 +1,24 @@
 [
   {
-    "id": "cidade",
+    "id": "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
     "name": "Cidade",
     "isCity": true,
     "x": 5,
     "y": 0
   },
   {
-    "id": "mina",
+    "id": "6629f2b8-895b-4af7-8042-e899652dbe5f",
     "name": "Mina",
     "x": 0,
     "y": 0
   },
   {
-    "id": "floresta",
+    "id": "141cc205-92fb-48f7-a891-0524667f6504",
     "name": "Floresta",
     "x": 4,
     "y": 2,
-    "explorationEncounterIds": ["goblin-patrol"]
+    "explorationEncounterIds": [
+      "dd148175-af4d-46dc-ab08-9a32701930e6"
+    ]
   }
 ]

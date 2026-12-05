@@ -90,10 +90,11 @@ func _ready() -> void:
 		if not _editing_zones():
 			_inspect_cell(cell)
 	)
+	_editors.add_child(_tiles)
 	_editors.add_child(_places)
 	_editors.add_child(_zones)
 	_editors.add_child(_regions)
-	_editors.add_child(_tiles)
+	_editors.current_tab = 1
 	_editors.tab_changed.connect(_on_editor_changed)
 	_refresh_details()
 

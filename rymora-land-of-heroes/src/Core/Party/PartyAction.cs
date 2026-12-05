@@ -48,7 +48,8 @@ public sealed record PartyActionRequest(
     TilePosition? TravelOrigin = null,
     TravelPurpose TravelPurpose = TravelPurpose.Outbound,
     OutboundTravelProgress? OutboundProgress = null,
-    bool Cautious = false)
+    bool Cautious = false,
+    string? ItemId = null)
 {
     public float TravelDuration => TravelStepTimes?.Sum() ?? (Path?.Count ?? 0) * TimeToExecute;
 }

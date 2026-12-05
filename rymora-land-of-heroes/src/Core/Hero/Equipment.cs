@@ -51,8 +51,11 @@ public sealed class Equipment
         WeaponTemplate weapon => slot == EquipmentSlot.MainHand && weapon.Slot == EquipmentSlot.MainHand
             || slot == EquipmentSlot.Offhand && weapon.Slot is EquipmentSlot.MainHand or EquipmentSlot.Offhand,
         ArmorTemplate => slot == EquipmentSlot.Chest,
-        SlottedEquipmentTemplate item => slot == item.Slot
-            && Enum.IsDefined(slot) && slot is not (EquipmentSlot.None or EquipmentSlot.MainHand or EquipmentSlot.Chest),
+        SlottedEquipmentTemplate item => Enum.IsDefined(slot)
+            && slot is not (EquipmentSlot.None or EquipmentSlot.MainHand or EquipmentSlot.Chest or EquipmentSlot.Finger)
+            && Enum.IsDefined(item.Kind)
+            && (item.Kind == EquipmentKind.Other || slot == EquipmentSlot.Offhand && item.Slot == EquipmentSlot.Offhand)
+            && (slot == item.Slot || IsFingerPosition(slot) && IsFingerItem(item.Slot)),
         _ => false
     };
 
@@ -79,10 +82,16 @@ public sealed class Equipment
                     _offhand = null;
                 }
 
-                _additionalItems[slot] = item;
+                _additionalItems[slot] = item.Slot == slot ? item : item with { Slot = slot };
                 break;
         }
     }
+
+    private static bool IsFingerPosition(EquipmentSlot slot) =>
+        slot is EquipmentSlot.FingerLeft or EquipmentSlot.FingerRight;
+
+    private static bool IsFingerItem(EquipmentSlot slot) =>
+        slot is EquipmentSlot.Finger or EquipmentSlot.FingerLeft or EquipmentSlot.FingerRight;
 
     private static void RequireCompatibleSlot(EquipmentSlot slot, IEquipmentTemplate template)
     {

@@ -7,6 +7,7 @@ namespace RymoraLandOfHeroes.Core.Content;
 public interface IEquipmentTemplate
 {
     string Name { get; }
+    string Id { get; }
 }
 
 public record WeaponTemplate(
@@ -19,24 +20,28 @@ public record WeaponTemplate(
     float HitModifier,
     float Penetration,
     float CounterPotential,
-    EquipmentSlot Slot = EquipmentSlot.MainHand) : IEquipmentTemplate;
+    EquipmentSlot Slot = EquipmentSlot.MainHand,
+    WeaponTrait Traits = WeaponTrait.None,
+    string Id = "") : IEquipmentTemplate;
 
 public record ArmorTemplate(
     string Name,
     ArmorCategory Category,
     float Protection,
-    float Evasion) : IEquipmentTemplate;
+    float Evasion,
+    string Id = "") : IEquipmentTemplate;
 
-public record SlottedEquipmentTemplate(string Name, EquipmentSlot Slot) : IEquipmentTemplate;
+public record SlottedEquipmentTemplate(string Name, EquipmentSlot Slot, EquipmentKind Kind = EquipmentKind.Other, string Id = "") : IEquipmentTemplate;
 
 public sealed record CreatureTemplate(
     string CreatureName,
     SpriteReference Sprite,
-    IReadOnlyList<CombatStrategyRule>? Strategy = null);
+    IReadOnlyList<CombatStrategyRule>? Strategy = null,
+    string? CreatureId = null);
 
 public sealed record EncounterTemplate(
     string Id,
     string Name,
     IReadOnlyList<CreatureTemplate> Monsters);
 
-public sealed record MaterialItem(string Name, int Level, float Weight);
+public sealed record MaterialItem(string Name, int Level, float Weight, string Id = "");

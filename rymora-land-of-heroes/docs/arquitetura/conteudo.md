@@ -190,6 +190,10 @@ Arquivos de conteudo usados no prototipo Godot:
 
 `regions.json` define tiles de regiao, safe spot, modificador de chance de encontro e encontros por bioma. `zones.json` define tiles de zona, nivel e modificador de chance. `terrain_tiles.json` define tiles/biomas, regras de terreno e materiais coletaveis.
 
+Os cadastros de equipamentos, materiais, criaturas, encontros, classes, poderes, regioes, zonas e lugares usam um GUID em `id`. O nome e apenas exibicao e pode ser alterado sem mudar esse identificador. O editor gera GUIDs para novos registros; referencias entre catalogos armazenam o GUID, nao o nome. Em encontros, `creatureId` aponta para a criatura; pools de equipamentos e referencias de materiais tambem guardam GUIDs. Poderes padrao possuem `isDefault`, que liga um comportamento ao respectivo GUID.
+
+Os arquivos atuais foram migrados para GUIDs. Saves anteriores a migracao podem conter referencias antigas e devem ser reiniciados.
+
 ### 5.1 Validacao de conteudo
 
 `JsonGameContentLoader` valida as referencias cruzadas antes de montar os catalogos runtime. O bootstrap deve falhar cedo com erro claro quando JSON estiver inconsistente.

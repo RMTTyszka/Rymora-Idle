@@ -44,9 +44,10 @@ func _ready() -> void:
 	_terrain.custom_minimum_size.y = 210
 	_terrain.item_selected.connect(_on_terrain_selected)
 	add_child(_terrain)
-	_operation.add_item("Pintar terreno")
-	_operation.add_item("Bloquear hexágonos")
-	_operation.add_item("Liberar hexágonos")
+	_operation.add_item("Bloquear hexágonos", 1)
+	_operation.add_item("Liberar hexágonos", 2)
+	_operation.add_item("Pintar terreno", 0)
+	_operation.select(_operation.get_item_index(0))
 	add_child(_operation)
 	_add_mode.text = "Adicionar hexágonos"
 	_add_mode.toggled.connect(func(enabled: bool) -> void:
@@ -102,8 +103,8 @@ func stop_adding() -> void:
 
 func paint_cell(cell: Vector2i) -> void:
 	var info: Dictionary = _map.cell_info(cell)
-	if _operation.selected != 0:
-		_paint_blocked(cell, info, _operation.selected == 1)
+	if _operation.get_selected_id() != 0:
+		_paint_blocked(cell, info, _operation.get_selected_id() == 1)
 		return
 	var terrain := _selected_terrain()
 	if info.is_empty() or terrain.is_empty(): return
@@ -157,7 +158,9 @@ func _paint_blocked(cell: Vector2i, info: Dictionary, blocked: bool) -> void:
 func _fill_terrain() -> void:
 	var selected := str(_selected_terrain().get("type", ""))
 	_terrain.clear()
-	for entry in _terrain_entries:
+	var sorted_entries := _terrain_entries.duplicate()
+	sorted_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Files.name_before(MapPicker.terrain_label(str(a.type)), MapPicker.terrain_label(str(b.type))))
+	for entry in sorted_entries:
 		var texture := ZoneEditor._tile_icon(Color.from_string(str(entry.get("color", "")), Color.DIM_GRAY))
 		_terrain.add_item(MapPicker.terrain_label(str(entry.type)), texture)
 		_terrain.set_item_metadata(_terrain.item_count - 1, entry)
@@ -191,6 +194,8 @@ func _on_terrain_saved(entry: Dictionary) -> void:
 	for index in _terrain_entries.size():
 		if str(_terrain_entries[index].type) == str(entry.type):
 			_terrain_entries[index] = entry
+	for index in _terrain.item_count:
+		if str(_terrain.get_item_metadata(index).get("type", "")) == str(entry.type):
 			_terrain.set_item_metadata(index, entry)
 			_terrain.set_item_icon(index, ZoneEditor._tile_icon(Color.from_string(str(entry.get("color", "")), Color.DIM_GRAY)))
 	for cell in _map.used_cells():

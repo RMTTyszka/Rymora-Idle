@@ -76,7 +76,7 @@ public partial class HeroPartyPresenter : PanelContainer
         {
             _displayedParty = source;
             _partyName.Text = source is null ? "Selecione um grupo" : $"Grupo {source.Name}";
-            _destinations = source is null ? [] : _application.Parties.All.Where(party => party != source).ToArray();
+            _destinations = source is null ? [] : DisplayOrder.ByName(_application.Parties.All.Where(party => party != source), party => party.Name).ToArray();
             _destinationFilter.Clear();
             foreach (var destination in _destinations)
             {
@@ -116,7 +116,7 @@ public partial class HeroPartyPresenter : PanelContainer
 
     private void SyncMembers(GameParty? source, bool partyChanged)
     {
-        var members = source?.Members ?? Array.Empty<Creature>();
+        var members = DisplayOrder.ByName(source?.Members ?? Array.Empty<Creature>(), hero => hero.Name).ToArray();
         if (!partyChanged && _displayedMembers.SequenceEqual(members))
         {
             return;

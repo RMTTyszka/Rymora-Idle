@@ -28,7 +28,8 @@ internal static class JsonGameContentLoader
         var weaponTemplates = LoadWeapons("res://assets/data/content/weapons.json");
         var otherEquipment = LoadEquipment("res://assets/data/content/equipment.json");
         var materialItems = LoadMaterials("res://assets/data/content/materials.json");
-        var (encounterTemplates, legacyEncounterKinds) = LoadEncounters("res://assets/data/content/encounters.json");
+        var creatureDefinitions = LoadCreatures("res://assets/data/content/creatures.json");
+        var (encounterTemplates, legacyEncounterKinds) = LoadEncounters("res://assets/data/content/encounters.json", creatureDefinitions);
         foreach (var encounter in encounterTemplates)
         foreach (var monster in encounter.Monsters)
         foreach (var rule in monster.Strategy ?? [])
@@ -37,7 +38,6 @@ internal static class JsonGameContentLoader
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
         if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
             throw new InvalidOperationException("The map requires exactly one danger level from 1 to 20.");
-        var creatureDefinitions = LoadCreatures("res://assets/data/content/creatures.json");
         var classes = ReadJson<List<MonsterClassDto>>("res://assets/data/content/monster_classes.json");
         var classIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var monsterClass in classes)
@@ -79,8 +79,27 @@ internal static class JsonGameContentLoader
         creatures.ValidateEncounters(encounterTemplates);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
         var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds);
+        ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
+            .Concat(materialItems.Select(item => (item.Id, item.Name)))
+            .Concat(creatureDefinitions.Select(item => (item.Id, item.Name)))
+            .Concat(encounterTemplates.Select(item => (item.Id, item.Name)))
+            .Concat(classes.Select(item => (item.Id, item.Name)))
+            .Concat(powers.All.Select(item => (item.Id, item.Name)))
+            .Concat(regionDefinitions.Select(item => (item.Id, item.Name)))
+            .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
+            .Concat(places.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables);
+        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables, otherEquipment);
+    }
+
+    private static void ValidateContentIds(IEnumerable<(string Id, string Name)> records)
+    {
+        var ids = new HashSet<Guid>();
+        foreach (var (id, name) in records)
+        {
+            if (!Guid.TryParse(id, out var parsed) || parsed == Guid.Empty || !ids.Add(parsed))
+                throw new InvalidOperationException($"Content record {name} has an invalid or duplicate GUID: {id}.");
+        }
     }
 
     private static IReadOnlyDictionary<int, MiningTable> LoadMiningTables(IMaterialCatalog materials)
@@ -132,13 +151,13 @@ internal static class JsonGameContentLoader
         IReadOnlyList<TerrainTileDefinition> terrainTiles)
     {
         return new ContentValidationData(
-            Weapons: weapons.Select(weapon => new ContentWeaponData(weapon.Name)).ToArray(),
-            Materials: materials.Select(material => new ContentMaterialData(material.Name)).ToArray(),
-            Creatures: creatures.Select(creature => new ContentCreatureData(creature.Name,
+            Weapons: weapons.Select(weapon => new ContentWeaponData(string.IsNullOrEmpty(weapon.Id) ? weapon.Name : weapon.Id)).ToArray(),
+            Materials: materials.Select(material => new ContentMaterialData(string.IsNullOrEmpty(material.Id) ? material.Name : material.Id)).ToArray(),
+            Creatures: creatures.Select(creature => new ContentCreatureData(string.IsNullOrEmpty(creature.Id) ? creature.Name : creature.Id,
                 creature.EquipmentPools.ContainsKey(EquipmentSlot.MainHand) ? null : creature.MainHandWeapon)).ToArray(),
             Encounters: encounters.Select(encounter => new ContentEncounterData(
                 encounter.Id,
-                encounter.Monsters.Select(monster => monster.CreatureName).ToArray())).ToArray(),
+                encounter.Monsters.Select(monster => monster.CreatureId ?? monster.CreatureName).ToArray())).ToArray(),
             Regions: regions.Select(region => new ContentRegionData(
                 region.Id,
                 region.AtlasCoords.X,
@@ -182,7 +201,8 @@ internal static class JsonGameContentLoader
                 new RollRange(config.Combat.HitRollRange.Min, config.Combat.HitRollRange.Max),
                 new RollRange(config.Combat.EvadeRollRange.Min, config.Combat.EvadeRollRange.Max),
                 config.Combat.BaseCriticalMultiplier,
-                new TargetingConfig(config.Combat.Targeting.LowLifeWeight, config.Combat.Targeting.ThreatWeight)),
+                new TargetingConfig(config.Combat.Targeting.LowLifeWeight, config.Combat.Targeting.ThreatWeight,
+                    config.Combat.Targeting.RangedThreatModifier, config.Combat.Targeting.ExoticThreatModifier)),
             new SaveConfig(config.Save.AutoSaveIntervalSeconds))
         {
             Cautious = config.Cautious
@@ -218,8 +238,22 @@ internal static class JsonGameContentLoader
                 weapon.HitModifier,
                 weapon.Penetration,
                 weapon.CounterPotential,
-                slot);
+                slot,
+                ParseWeaponTraits(weapon.Traits, weapon.Name), weapon.Id);
         });
+    }
+
+    private static WeaponTrait ParseWeaponTraits(List<string>? traits, string name)
+    {
+        var result = WeaponTrait.None;
+        foreach (var value in traits ?? [])
+        {
+            if (!Enum.TryParse<WeaponTrait>(value, true, out var trait)
+                || trait is not (WeaponTrait.Ranged or WeaponTrait.Exotic) || (result & trait) != 0)
+                throw new InvalidOperationException($"Weapon {name} has an invalid or duplicate trait: {value}.");
+            result |= trait;
+        }
+        return result;
     }
 
     private static IReadOnlyList<IEquipmentTemplate> LoadEquipment(string path)
@@ -232,14 +266,20 @@ internal static class JsonGameContentLoader
         return ReadJson<List<EquipmentDto>>(path).ConvertAll<IEquipmentTemplate>(item =>
         {
             var slot = ParseEnum<EquipmentSlot>(item.Slot);
+            var kind = ParseEnum<EquipmentKind>(item.Kind);
             if (slot is EquipmentSlot.None or EquipmentSlot.MainHand)
             {
                 throw new InvalidOperationException($"Equipment {item.Name} is not a weapon and cannot use slot {slot}.");
             }
 
+            if (kind != EquipmentKind.Other && slot != EquipmentSlot.Offhand)
+            {
+                throw new InvalidOperationException($"Equipment {item.Name} of type {kind} requires the offhand slot.");
+            }
+
             if (slot != EquipmentSlot.Chest)
             {
-                return new SlottedEquipmentTemplate(item.Name, slot);
+                return new SlottedEquipmentTemplate(item.Name, slot, kind, item.Id);
             }
 
             if (item.Protection is not { } protection || !float.IsFinite(protection)
@@ -248,14 +288,14 @@ internal static class JsonGameContentLoader
                 throw new InvalidOperationException($"Armor {item.Name} requires finite protection and evasion.");
             }
 
-            return new ArmorTemplate(item.Name, ParseEnum<ArmorCategory>(item.Category), protection, evasion);
+            return new ArmorTemplate(item.Name, ParseEnum<ArmorCategory>(item.Category), protection, evasion, item.Id);
         });
     }
 
     private static IReadOnlyList<MaterialItem> LoadMaterials(string path)
     {
         var materials = ReadJson<List<MaterialDto>>(path);
-        return materials.ConvertAll(material => new MaterialItem(material.Name, material.Level, material.Weight));
+        return materials.ConvertAll(material => new MaterialItem(material.Name, material.Level, material.Weight, material.Id));
     }
 
     private static IReadOnlyList<CreatureDefinition> LoadCreatures(string path)
@@ -273,29 +313,32 @@ internal static class JsonGameContentLoader
             (creature.EquipmentPools ?? new Dictionary<string, List<string>>()).ToDictionary(
                 item => ParseEnum<EquipmentSlot>(item.Key),
                 item => (IReadOnlyList<string>)(item.Value ?? throw new InvalidOperationException(
-                    $"Creature {creature.Name} has a missing item list for {item.Key}.")))));
+                    $"Creature {creature.Name} has a missing item list for {item.Key}."))), creature.Id));
     }
 
     private static (IReadOnlyList<EncounterTemplate> Templates, IReadOnlyDictionary<string, string?> LegacyKinds)
-        LoadEncounters(string path)
+        LoadEncounters(string path, IReadOnlyList<CreatureDefinition> creatures)
     {
         var encounters = ReadJson<List<EncounterDto>>(path);
+        var namesById = creatures.Where(creature => !string.IsNullOrWhiteSpace(creature.Id))
+            .ToDictionary(creature => creature.Id, creature => creature.Name, StringComparer.OrdinalIgnoreCase);
         var templates = encounters.ConvertAll(encounter => new EncounterTemplate(
             encounter.Id,
             encounter.Name,
-            encounter.Monsters.ConvertAll(CreateEncounterMonster)));
+            encounter.Monsters.ConvertAll(monster => CreateEncounterMonster(monster, namesById))));
         return (templates, encounters.ToDictionary(encounter => encounter.Id, encounter => encounter.Kind,
             StringComparer.OrdinalIgnoreCase));
     }
 
-    private static CreatureTemplate CreateEncounterMonster(EncounterMonsterDto monster)
+    private static CreatureTemplate CreateEncounterMonster(EncounterMonsterDto monster, IReadOnlyDictionary<string, string> namesById)
     {
         if (monster.Strategy?.Any(rule => rule is null || !rule.IsValid()) == true)
         {
             throw new InvalidOperationException($"Monster {monster.CreatureName} has an invalid encounter strategy.");
         }
-        return new CreatureTemplate(monster.CreatureName, new SpriteReference(monster.Sprite?.Id ?? string.Empty),
-            monster.Strategy?.ToArray());
+        var name = monster.CreatureId is not null && namesById.TryGetValue(monster.CreatureId, out var resolved) ? resolved : monster.CreatureName;
+        return new CreatureTemplate(name, new SpriteReference(monster.Sprite?.Id ?? string.Empty),
+            monster.Strategy?.ToArray(), monster.CreatureId);
     }
 
     private static IReadOnlyList<RegionDefinition> LoadRegions(string path, IReadOnlyDictionary<string, string?> legacyEncounterKinds)
@@ -605,10 +648,13 @@ internal static class JsonGameContentLoader
     {
         public float LowLifeWeight { get; set; }
         public float ThreatWeight { get; set; }
+        public float RangedThreatModifier { get; set; } = -5;
+        public float ExoticThreatModifier { get; set; } = 5;
     }
 
     private sealed class WeaponDto
     {
+        public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string Size { get; set; } = string.Empty;
         public string DamageCategory { get; set; } = string.Empty;
@@ -619,12 +665,15 @@ internal static class JsonGameContentLoader
         public float Penetration { get; set; }
         public float CounterPotential { get; set; }
         public string Slot { get; set; } = nameof(EquipmentSlot.MainHand);
+        public List<string>? Traits { get; set; }
     }
 
     private sealed class EquipmentDto
     {
+        public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string Slot { get; set; } = string.Empty;
+        public string Kind { get; set; } = nameof(EquipmentKind.Other);
         public string Category { get; set; } = string.Empty;
         public float? Protection { get; set; }
         public float? Evasion { get; set; }
@@ -632,6 +681,7 @@ internal static class JsonGameContentLoader
 
     private sealed class MaterialDto
     {
+        public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public int Level { get; set; }
         public float Weight { get; set; }
@@ -639,6 +689,7 @@ internal static class JsonGameContentLoader
 
     private sealed class CreatureDto
     {
+        public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string Class { get; set; } = "Combatant";
         public float? BaseLife { get; set; }
@@ -702,6 +753,7 @@ internal static class JsonGameContentLoader
 
     private sealed class EncounterMonsterDto
     {
+        public string? CreatureId { get; set; }
         public string CreatureName { get; set; } = string.Empty;
         public SpriteDto? Sprite { get; set; }
         public List<CombatStrategyRule>? Strategy { get; set; }

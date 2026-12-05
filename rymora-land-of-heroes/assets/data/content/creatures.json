@@ -1,11 +1,14 @@
 [
   {
     "name": "Hero",
-    "mainHandWeapon": "Training Sword"
+    "mainHandWeapon": "e6836358-13f4-42d0-9a81-2007bc2d0f75",
+    "id": "3f34b693-8bf8-4dbc-8857-632bbba991d5",
+    "class": "450bb7be-ffc4-4b2a-897a-51c9fb405491"
   },
   {
     "name": "Goblin",
-    "class": "Combatant",
-    "mainHandWeapon": "Goblin Claws"
+    "class": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
+    "mainHandWeapon": "8b9762f0-7627-4a05-a5f7-a43a9850236c",
+    "id": "f1884317-713e-4c29-87f9-3562de4d716a"
   }
 ]

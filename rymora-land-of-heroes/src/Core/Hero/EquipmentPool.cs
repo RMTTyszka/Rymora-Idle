@@ -13,10 +13,11 @@ public sealed class EquipmentPool
         {
             ArgumentNullException.ThrowIfNull(entry.Value);
             var items = entry.Value.ToArray();
-            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var identities = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (!Enum.IsDefined(entry.Key) || entry.Key == EquipmentSlot.None
                 || items.Any(item => item is null || string.IsNullOrWhiteSpace(item.Name)
-                    || !Equipment.CanEquip(entry.Key, item) || !names.Add(item.Name)))
+                    || !Equipment.CanEquip(entry.Key, item)
+                    || !identities.Add(string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id)))
             {
                 throw new ArgumentException($"Equipment pool contains an invalid or repeated item, or an invalid slot: {entry.Key}.", nameof(candidates));
             }

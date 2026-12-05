@@ -9,10 +9,14 @@ const ZONES := "res://assets/data/world/zones.json"
 const TERRAIN := "res://assets/data/world/terrain_tiles.json"
 const REGIONS := "res://assets/data/world/regions.json"
 const ORE_TABLES := "res://assets/data/world/mining_tables.json"
+const MATERIALS := "res://assets/data/content/materials.json"
 
 var _zones: Array = []
 var _painted: Dictionary = {}
 var _ore_tables: Dictionary = {}
+var _material_names: Dictionary = {}
+var _material_levels: Dictionary = {}
+var _zone_source_order: Dictionary = {}
 var _source := ""
 var _selected := -1
 var _dirty := false
@@ -114,8 +118,21 @@ func _reload() -> void:
 		_set_error(error)
 		return
 	_source = snapshot.source
-	_zones = zones
+	_zone_source_order.clear()
+	for index in zones.size():
+		_zone_source_order[str(zones[index].id)] = index
+	_zones = zones.duplicate()
+	_zones.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.level) < int(b.level))
 	_ore_tables.clear()
+	_material_names.clear()
+	_material_levels.clear()
+	var material_catalog := Files.read_array(MATERIALS)
+	if material_catalog.ok:
+		for material in material_catalog.data:
+			if material is Dictionary:
+				var key := str(material.get("id", material.get("name", ""))).to_lower()
+				_material_names[key] = str(material.get("name", ""))
+				_material_levels[key] = int(material.get("level", 0))
 	var ore_catalog := Files.read_array(ORE_TABLES)
 	if ore_catalog.ok:
 		for row in ore_catalog.data:
@@ -175,10 +192,19 @@ func _display_zone(index: int) -> void:
 	_modifier.text = str(zone.get("encounterProbabilityModifier", 0))
 	_color.color = Color.from_string(str(zone.get("color", "#808080")), Color.GRAY)
 	var ore_labels := PackedStringArray()
-	for ore in _ore_tables.get(int(zone.level), []):
+	var ores: Array = _ore_tables.get(int(zone.level), []).filter(func(ore: Variant) -> bool: return ore is Dictionary)
+	ores.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_key := str(a.get("material", "")).to_lower()
+		var b_key := str(b.get("material", "")).to_lower()
+		var a_level: int = _material_levels.get(a_key, 0)
+		var b_level: int = _material_levels.get(b_key, 0)
+		if a_level != b_level: return a_level < b_level
+		return Files.name_before(str(_material_names.get(a_key, a_key)), str(_material_names.get(b_key, b_key)))
+	)
+	for ore in ores:
 		if ore is Dictionary and ore.get("material") is String and ore.get("percentage") is float:
 			var rarity := " (raro)" if ore.get("rare", false) else ""
-			ore_labels.append("%s %d%%%s" % [ore.material, int(ore.percentage), rarity])
+			ore_labels.append("%s %d%%%s" % [_material_names.get(ore.material.to_lower(), ore.material), int(ore.percentage), rarity])
 	_ores.text = "Minérios · %s" % "  |  ".join(ore_labels)
 	_ores.visible = not ore_labels.is_empty()
 	_form.visible = true
@@ -229,10 +255,12 @@ func _save_zone() -> void:
 	zone["encounterProbabilityModifier"] = modifier_text.to_float()
 	zone["color"] = "#" + _color.color.to_html(false)
 	var updated := _zones.duplicate(true)
+	updated.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _zone_source_order[str(a.id)] < _zone_source_order[str(b.id)])
 	for entry in updated:
 		entry.erase("cells")
 	for cell in _painted:
-		var target: Dictionary = updated[_painted[cell]]
+		var target_id: String = _zones[_painted[cell]].id
+		var target: Dictionary = updated[_zone_source_order[target_id]]
 		if not target.has("cells"):
 			target["cells"] = []
 		target.cells.append({"x": cell.x, "y": cell.y})

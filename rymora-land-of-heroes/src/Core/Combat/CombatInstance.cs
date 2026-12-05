@@ -209,8 +209,8 @@ public sealed class CombatInstance
                 }
 
                 var definition = _powers.Get(rule.Power, rule.PowerId);
-                caster.ActiveCast = new(rule.Power, target, definition.CastingTime, rule.PowerId, definition);
-                Publish(new(caster, target, CombatEventType.PowerCastStarted, 0, false, false, rule.Power, PowerId: rule.PowerId));
+                caster.ActiveCast = new(rule.Power, target, definition.CastingTime, definition.Id, definition);
+                Publish(new(caster, target, CombatEventType.PowerCastStarted, 0, false, false, rule.Power, PowerId: definition.Id));
                 break;
             }
         }
@@ -324,8 +324,18 @@ public sealed class CombatInstance
     {
         var creature = combatant.Creature;
         var missingLifeRatio = creature.MaxLife <= 0 ? 0 : 1 - creature.Life / creature.MaxLife;
+        var traitThreat = GetWeaponTraitThreat(creature.Equipment.MainHand) + GetWeaponTraitThreat(creature.Equipment.Offhand);
         return _config.Targeting.LowLifeWeight * missingLifeRatio
-            + _config.Targeting.ThreatWeight * creature.Properties[PropertyType.Threat].GetValue();
+            + _config.Targeting.ThreatWeight * (creature.Properties[PropertyType.Threat].GetValue() + traitThreat);
+    }
+
+    private float GetWeaponTraitThreat(WeaponTemplate? weapon)
+    {
+        if (weapon is null) return 0;
+        var result = 0f;
+        if ((weapon.Traits & WeaponTrait.Ranged) != 0) result += _config.Targeting.RangedThreatModifier;
+        if ((weapon.Traits & WeaponTrait.Exotic) != 0) result += _config.Targeting.ExoticThreatModifier;
+        return result;
     }
 
     private void ResolveAttack(Combatant source, Combatant target, WeaponTemplate weapon, bool isCounter)

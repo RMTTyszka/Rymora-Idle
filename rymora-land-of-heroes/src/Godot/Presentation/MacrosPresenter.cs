@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Automation;
@@ -251,7 +252,7 @@ public partial class MacrosPresenter : Control
 
         _macroIds.Clear();
         _macroList.Clear();
-        foreach (var macro in _party.Automation.Macros)
+        foreach (var macro in DisplayOrder.ByName(_party.Automation.Macros, macro => macro.Name))
         {
             _macroIds.Add(macro.Id);
             var unit = _dashboardRecorder is null ? "actions" : macro.Actions.Count == 1 ? "etapa" : "etapas";

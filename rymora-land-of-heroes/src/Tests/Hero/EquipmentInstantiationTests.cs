@@ -13,6 +13,74 @@ namespace RymoraLandOfHeroes.Core.Tests.Hero;
 public sealed class EquipmentInstantiationTests
 {
     [Fact]
+    public void Equipment_factory_preserves_the_stable_catalog_id()
+    {
+        var id = Guid.NewGuid().ToString();
+        var template = new SlottedEquipmentTemplate("Ring", EquipmentSlot.Finger, Id: id);
+        var instance = Assert.IsType<SlottedEquipmentInstance>(new EquipmentFactory().Create(template, 1));
+        Assert.Equal(id, instance.Id);
+    }
+
+    [Theory]
+    [InlineData(EquipmentKind.Shield)]
+    [InlineData(EquipmentKind.Catalyst)]
+    public void Offhand_types_survive_instantiation_and_save_serialization(EquipmentKind kind)
+    {
+        var template = new SlottedEquipmentTemplate("Offhand", EquipmentSlot.Offhand, kind);
+        var instance = Assert.IsType<SlottedEquipmentInstance>(new EquipmentFactory().Create(template, 2));
+        var equipment = new Equipment();
+        equipment.Equip(EquipmentSlot.Offhand, instance);
+        var saved = JsonSerializer.Serialize(equipment.AdditionalItems[EquipmentSlot.Offhand]);
+        var restored = JsonSerializer.Deserialize<SlottedEquipmentInstance>(saved)!;
+
+        Assert.Equal(kind, restored.Kind);
+        Assert.True(Equipment.CanEquip(EquipmentSlot.Offhand, restored));
+        Assert.False(Equipment.CanEquip(EquipmentSlot.Head, restored));
+        Assert.False(Equipment.CanEquip(EquipmentSlot.Head, new SlottedEquipmentTemplate("Invalid", EquipmentSlot.Head, kind)));
+    }
+
+    [Fact]
+    public void Old_equipment_saves_without_a_kind_remain_usable()
+    {
+        var item = JsonSerializer.Deserialize<SlottedEquipmentInstance>("{\"Name\":\"Old shield\",\"Level\":1,\"Slot\":\"Offhand\"}")!;
+        Assert.Equal(EquipmentKind.Other, item.Kind);
+        Assert.True(Equipment.CanEquip(EquipmentSlot.Offhand, item));
+    }
+
+    [Fact]
+    public void Rings_are_compatible_with_both_fingers_and_keep_their_equipped_positions()
+    {
+        var template = new SlottedEquipmentTemplate("Ring", EquipmentSlot.Finger);
+        var factory = new EquipmentFactory();
+        var equipment = new Equipment();
+        var left = Assert.IsType<SlottedEquipmentInstance>(factory.Create(template, 2));
+        var right = Assert.IsType<SlottedEquipmentInstance>(factory.Create(template, 3));
+
+        Assert.True(Equipment.CanEquip(EquipmentSlot.FingerLeft, template));
+        Assert.True(Equipment.CanEquip(EquipmentSlot.FingerRight, template));
+        Assert.False(Equipment.CanEquip(EquipmentSlot.Finger, template));
+        Assert.False(Equipment.CanEquip(EquipmentSlot.Neck, template));
+        equipment.Equip(EquipmentSlot.FingerLeft, left);
+        equipment.Equip(EquipmentSlot.FingerRight, right);
+
+        Assert.Equal(EquipmentSlot.FingerLeft, equipment.AdditionalItems[EquipmentSlot.FingerLeft].Slot);
+        Assert.Equal(EquipmentSlot.FingerRight, equipment.AdditionalItems[EquipmentSlot.FingerRight].Slot);
+        Assert.Equal(2, equipment.AdditionalItems[EquipmentSlot.FingerLeft].Level);
+        Assert.Equal(3, equipment.AdditionalItems[EquipmentSlot.FingerRight].Level);
+        Assert.Equal(EquipmentSlot.Finger, left.Slot);
+    }
+
+    [Theory]
+    [InlineData(EquipmentSlot.FingerLeft, EquipmentSlot.FingerRight)]
+    [InlineData(EquipmentSlot.FingerRight, EquipmentSlot.FingerLeft)]
+    public void Legacy_rings_can_be_equipped_on_either_finger(EquipmentSlot oldSlot, EquipmentSlot targetSlot)
+    {
+        var equipment = new Equipment();
+        equipment.Equip(targetSlot, new SlottedEquipmentInstance("Old ring", 1, oldSlot));
+        Assert.Equal(targetSlot, equipment.AdditionalItems[targetSlot].Slot);
+    }
+
+    [Fact]
     public void Equipment_instances_receive_the_requested_level_independently_of_the_template()
     {
         var template = new SlottedEquipmentTemplate("Shield", EquipmentSlot.Offhand);
@@ -77,9 +145,11 @@ public sealed class EquipmentInstantiationTests
         equipped.Equip(EquipmentSlot.MainHand, weapon);
         equipped.Equip(EquipmentSlot.Chest, armor);
         foreach (var slot in Enum.GetValues<EquipmentSlot>().Where(slot =>
-                     slot is not (EquipmentSlot.None or EquipmentSlot.MainHand or EquipmentSlot.Chest)))
+                     slot is not (EquipmentSlot.None or EquipmentSlot.MainHand or EquipmentSlot.Chest or EquipmentSlot.Finger)))
         {
-            equipped.Equip(slot, new SlottedEquipmentInstance(slot.ToString(), 3, slot));
+            var itemSlot = slot is EquipmentSlot.FingerLeft or EquipmentSlot.FingerRight ? EquipmentSlot.Finger : slot;
+            var kind = slot == EquipmentSlot.Offhand ? EquipmentKind.Shield : EquipmentKind.Other;
+            equipped.Equip(slot, new SlottedEquipmentInstance(slot.ToString(), 3, itemSlot, kind));
         }
 
         var monster = new Creature(

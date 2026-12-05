@@ -112,7 +112,7 @@ public partial class HeroCombatPresenter : PanelContainer
     private void SyncPartyOptions()
     {
         var index = 0;
-        foreach (var party in _application.Parties.All)
+        foreach (var party in DisplayOrder.ByName(_application.Parties.All, party => party.Name))
         {
             if (!party.HasHero)
             {
@@ -279,7 +279,7 @@ public partial class HeroCombatPresenter : PanelContainer
 
     private void AddCombatantRows(HBoxContainer container, IReadOnlyList<Combatant> combatants)
     {
-        foreach (var combatant in combatants)
+        foreach (var combatant in DisplayOrder.ByName(combatants, combatant => combatant.Creature.Name))
         {
             var panel = new PanelContainer
             {

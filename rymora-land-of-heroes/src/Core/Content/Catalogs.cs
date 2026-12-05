@@ -23,7 +23,7 @@ public interface IMonsterCatalog
 public interface IEncounterCatalog
 {
     EncounterTemplate GetEncounter(string id);
-    IReadOnlyList<EncounterTemplate> GetEncountersByRegion(string regionName);
+    IReadOnlyList<EncounterTemplate> GetEncountersByRegion(string regionId);
 }
 
 public interface IMaterialCatalog

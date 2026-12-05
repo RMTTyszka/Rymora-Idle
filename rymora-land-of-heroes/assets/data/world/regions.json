@@ -1,56 +1,208 @@
 [
   {
-	"atlasX": 0,
-	"atlasY": 0,
-	"id": "wild",
-	"name": "Wild",
-	"isSafeSpot": false,
-	"encounterProbabilityModifier": 0,
-	"encountersByTerrain": {
-	  "Plain": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Forest": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "DenseForest": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Mountain": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
-	  "Peak": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
-	  "Mine": { "travel": ["demo-goblin"], "exploration": [] },
-	  "Desert": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Jungle": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Swamp": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Marsh": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Snow": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Water": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Ice": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Hills": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
-	  "Road": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Trail": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Place": { "travel": ["demo-goblin"], "exploration": ["goblin-patrol"] },
-	  "Volcano": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] }
-	},
-	"color": "#B0472D"
+    "atlasX": 0,
+    "atlasY": 0,
+    "id": "9a420ac8-f42f-4706-bf0f-8fbf2bfb858a",
+    "name": "Wild",
+    "isSafeSpot": false,
+    "encounterProbabilityModifier": 0,
+    "encountersByTerrain": {
+      "Plain": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Forest": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "DenseForest": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Mountain": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "5571aca2-db29-4435-a888-b8e4819e5260"
+        ]
+      },
+      "Peak": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "5571aca2-db29-4435-a888-b8e4819e5260"
+        ]
+      },
+      "Mine": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": []
+      },
+      "Desert": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Jungle": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Swamp": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Marsh": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Snow": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Water": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Ice": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Hills": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "5571aca2-db29-4435-a888-b8e4819e5260"
+        ]
+      },
+      "Road": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Trail": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Place": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "dd148175-af4d-46dc-ab08-9a32701930e6"
+        ]
+      },
+      "Volcano": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "5571aca2-db29-4435-a888-b8e4819e5260"
+        ]
+      }
+    },
+    "color": "#B0472D"
   },
   {
-	"atlasX": 1,
-	"atlasY": 0,
-	"id": "town",
-	"name": "Town",
-	"isSafeSpot": true,
-	"encounterProbabilityModifier": 0,
-	"encountersByTerrain": {},
-	"color": "#D8B45B"
+    "atlasX": 1,
+    "atlasY": 0,
+    "id": "8fb0ee6f-27f2-4860-a391-a390f22ce403",
+    "name": "Town",
+    "isSafeSpot": true,
+    "encounterProbabilityModifier": 0,
+    "encountersByTerrain": {},
+    "color": "#D8B45B"
   },
   {
-	"atlasX": 2,
-	"atlasY": 0,
-	"id": "gray-troll-mountain",
-	"name": "Montanha do Troll Cinzento",
-	"isSafeSpot": false,
-	"encounterProbabilityModifier": 5,
-	"encountersByTerrain": {
-	  "Hills": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
-	  "Mountain": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
-	  "Peak": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] },
-	  "Volcano": { "travel": ["demo-goblin"], "exploration": ["goblin-band"] }
-	},
-	"color": "#6B5F5A"
+    "atlasX": 2,
+    "atlasY": 0,
+    "id": "8f27daa7-59c5-4f57-a8b9-350d100ede38",
+    "name": "Montanha do Troll Cinzento",
+    "isSafeSpot": false,
+    "encounterProbabilityModifier": 5,
+    "encountersByTerrain": {
+      "Hills": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "5571aca2-db29-4435-a888-b8e4819e5260"
+        ]
+      },
+      "Mountain": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "5571aca2-db29-4435-a888-b8e4819e5260"
+        ]
+      },
+      "Peak": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "5571aca2-db29-4435-a888-b8e4819e5260"
+        ]
+      },
+      "Volcano": {
+        "travel": [
+          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+        ],
+        "exploration": [
+          "5571aca2-db29-4435-a888-b8e4819e5260"
+        ]
+      }
+    },
+    "color": "#6B5F5A"
   }
 ]

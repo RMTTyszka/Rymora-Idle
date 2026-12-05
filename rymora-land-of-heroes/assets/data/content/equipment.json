@@ -1,6 +1,144 @@
 [
   {
     "name": "Bota de couro",
-    "slot": "Feet"
+    "slot": "Feet",
+    "id": "5622057c-5bcd-4ca7-9198-bc1de52fd3db"
+  },
+  {
+    "name": "Elmo",
+    "slot": "Head",
+    "id": "91433933-f86d-4657-9094-76a63dc0a667"
+  },
+  {
+    "name": "Capacete",
+    "slot": "Head",
+    "id": "827c0888-7075-4ba4-9203-770e4717d889"
+  },
+  {
+    "name": "Capuz",
+    "slot": "Head",
+    "id": "b2545c8a-0604-4d8c-b5cd-78dd0473202d"
+  },
+  {
+    "name": "Colar",
+    "slot": "Neck",
+    "id": "0e178daa-34aa-4bdf-9d34-04dfdf326c55"
+  },
+  {
+    "name": "Bracelete",
+    "slot": "Wrist",
+    "id": "f46f4570-9dd5-44e9-a3f8-e5660c9ac7fe"
+  },
+  {
+    "name": "Braçadeira",
+    "slot": "Wrist",
+    "id": "69fd5c82-c3b1-465c-9cb1-a959a30503e7"
+  },
+  {
+    "name": "Grevas",
+    "slot": "Feet",
+    "id": "dc2b07ca-4966-44f1-8ea2-6236a54d5e34"
+  },
+  {
+    "name": "Sapato",
+    "slot": "Feet",
+    "id": "ee7b88e2-8a6a-4cd3-9585-438a5cd41474"
+  },
+  {
+    "name": "Cinto",
+    "slot": "Waist",
+    "id": "de969999-38f5-4d48-ad28-3c459c5161a6"
+  },
+  {
+    "name": "Faixa",
+    "slot": "Waist",
+    "id": "d9de9801-83bd-44eb-a325-c8aa702a6b80"
+  },
+  {
+    "name": "Cnturão",
+    "slot": "Waist",
+    "id": "d9e1e315-b4cd-4d27-bf58-07551945a039"
+  },
+  {
+    "name": "Luva",
+    "slot": "Hand",
+    "id": "86191245-6008-41a0-93fe-2dfbc06b3f42"
+  },
+  {
+    "name": "Manopla",
+    "slot": "Hand",
+    "id": "98eb175a-c707-4ebb-a8cb-60bcc92addbd"
+  },
+  {
+    "name": "Gibão acolchoado",
+    "slot": "Chest",
+    "category": "Light",
+    "protection": 3,
+    "evasion": 10,
+    "id": "3e6f3936-a514-4ef2-8af4-181bd9381384"
+  },
+  {
+    "name": "Armadura de couro",
+    "slot": "Chest",
+    "category": "Light",
+    "protection": 3,
+    "evasion": 10,
+    "id": "9864354c-8913-404d-83d4-c1aae1ef9e38"
+  },
+  {
+    "name": "Armadura de couro batido",
+    "slot": "Chest",
+    "category": "Light",
+    "protection": 3,
+    "evasion": 10,
+    "id": "dfc354dd-0aba-4db1-81bb-1ccfec6d192e"
+  },
+  {
+    "name": "Cota de malha",
+    "slot": "Chest",
+    "category": "Medium",
+    "protection": 5,
+    "evasion": 5,
+    "id": "3f4f210b-1628-4444-828a-7c55e200a205"
+  },
+  {
+    "name": "Brigantina",
+    "slot": "Chest",
+    "category": "Medium",
+    "protection": 5,
+    "evasion": 5,
+    "id": "5ec17d08-ab68-4750-b67c-2023f96d36fd"
+  },
+  {
+    "name": "Peitoral de escamas",
+    "slot": "Chest",
+    "category": "Medium",
+    "protection": 5,
+    "evasion": 5,
+    "id": "a06588df-41f1-4aad-8b6e-4f9b731db28b"
+  },
+  {
+    "name": "Armadura de placas",
+    "slot": "Chest",
+    "category": "Heavy",
+    "protection": 14,
+    "evasion": 0,
+    "id": "c9bc568d-ec58-4e2d-9c35-a5a408ebfe64"
+  },
+  {
+    "name": "Armadura de lâminas",
+    "slot": "Chest",
+    "category": "Heavy",
+    "protection": 14,
+    "evasion": 0,
+    "id": "8a61e222-1b04-4ff0-b6ba-e09c8044f719"
+  },
+  {
+    "name": "Armadura de placas completa",
+    "slot": "Chest",
+    "category": "Heavy",
+    "protection": 14,
+    "evasion": 0,
+    "id": "4e098247-c489-43e3-aab9-abec44a6f9b9"
   }
 ]

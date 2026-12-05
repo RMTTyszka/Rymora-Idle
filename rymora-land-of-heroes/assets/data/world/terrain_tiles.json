@@ -25,7 +25,7 @@
     "allowsWoodcutting": true,
     "isCity": false,
     "isPlace": false,
-    "woodcuttingMaterial": "Oak",
+    "woodcuttingMaterial": "1286d897-68a3-487a-9857-08603f08df1f",
     "color": "#0D571C"
   },
   {
@@ -168,7 +168,7 @@
     "allowsWoodcutting": true,
     "isCity": false,
     "isPlace": false,
-    "woodcuttingMaterial": "Oak",
+    "woodcuttingMaterial": "1286d897-68a3-487a-9857-08603f08df1f",
     "color": "#073C19"
   },
   {

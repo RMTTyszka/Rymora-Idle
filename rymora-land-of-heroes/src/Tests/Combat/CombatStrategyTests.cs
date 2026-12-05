@@ -8,6 +8,16 @@ namespace RymoraLandOfHeroes.Core.Tests.Combat;
 public sealed class CombatStrategyTests
 {
     [Fact]
+    public void Default_power_can_use_a_guid_independent_of_its_behavior()
+    {
+        var id = Guid.NewGuid().ToString();
+        var power = new PowerDefinition(id, "Healing", CombatPower.Heal, 2, 1, 5, [], IsDefault: true);
+        var catalog = new PowerCatalog([power]);
+        Assert.Equal(id, catalog.Get(CombatPower.Heal).Id);
+        Assert.Throws<ArgumentException>(() => new PowerCatalog([power, power with { Id = Guid.NewGuid().ToString() }]));
+    }
+
+    [Fact]
     public void Configured_power_uses_its_own_cast_time_and_formula()
     {
         var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));

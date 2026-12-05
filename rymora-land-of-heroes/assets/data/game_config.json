@@ -45,7 +45,9 @@
 	"baseCriticalMultiplier": 1.5,
 	"targeting": {
 	  "lowLifeWeight": 100,
-	  "threatWeight": 1
+	  "threatWeight": 1,
+	  "rangedThreatModifier": -5,
+	  "exoticThreatModifier": 5
 	}
   },
   "save": {

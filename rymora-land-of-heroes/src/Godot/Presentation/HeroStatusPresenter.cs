@@ -60,7 +60,7 @@ public partial class HeroStatusPresenter : PanelContainer
 
         var roster = GetNode<VBoxContainer>("%StatusHeroList");
         var selection = new ButtonGroup();
-        foreach (var hero in application.Parties.All.SelectMany(party => party.Members))
+        foreach (var hero in DisplayOrder.ByName(application.Parties.All.SelectMany(party => party.Members), hero => hero.Name))
         {
             var button = new Button
             {
@@ -139,7 +139,8 @@ public partial class HeroStatusPresenter : PanelContainer
         _lifeBar.MaxValue = hero.MaxLife;
         _lifeBar.Value = hero.Life;
         _mainHand.Text = FormatEquipment(hero.Equipment.MainHand?.Name, hero.Equipment.MainHand?.Level);
-        _offHand.Text = FormatEquipment(hero.Equipment.Offhand?.Name, hero.Equipment.Offhand?.Level);
+        var offhand = hero.Equipment.AdditionalItems.GetValueOrDefault(EquipmentSlot.Offhand);
+        _offHand.Text = FormatEquipment(hero.Equipment.Offhand?.Name ?? offhand?.Name, hero.Equipment.Offhand?.Level ?? offhand?.Level);
         _chest.Text = FormatEquipment(hero.Equipment.Chest?.Name, hero.Equipment.Chest?.Level);
 
         switch (_tabs.CurrentTab)
@@ -179,7 +180,7 @@ public partial class HeroStatusPresenter : PanelContainer
     {
         AddStatRow(table, category, "Pontos", heading: true);
         var rows = new Dictionary<TStat, Label>();
-        foreach (var stat in Enum.GetValues<TStat>())
+        foreach (var stat in DisplayOrder.ByName(Enum.GetValues<TStat>(), displayName))
         {
             rows.Add(stat, AddStatRow(table, displayName(stat), "", heading: false));
         }

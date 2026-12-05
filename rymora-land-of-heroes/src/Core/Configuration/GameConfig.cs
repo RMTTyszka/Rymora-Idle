@@ -43,6 +43,10 @@ public sealed record GameConfig(
         {
             throw new ArgumentOutOfRangeException(nameof(Travel), "Base movement speed must be finite and positive.");
         }
+        if (!float.IsFinite(Combat.Targeting.RangedThreatModifier) || !float.IsFinite(Combat.Targeting.ExoticThreatModifier))
+        {
+            throw new ArgumentOutOfRangeException(nameof(Combat), "Weapon trait threat modifiers must be finite.");
+        }
     }
 }
 
@@ -111,4 +115,5 @@ public sealed record RollRange(int Min, int Max)
     }
 }
 
-public sealed record TargetingConfig(float LowLifeWeight, float ThreatWeight);
+public sealed record TargetingConfig(float LowLifeWeight, float ThreatWeight,
+    float RangedThreatModifier = -5, float ExoticThreatModifier = 5);

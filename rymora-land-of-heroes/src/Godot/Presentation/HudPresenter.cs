@@ -2,6 +2,7 @@ using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Automation;
+using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
@@ -118,6 +119,6 @@ public partial class HudPresenter : PanelContainer
             return "empty";
         }
 
-        return string.Join(", ", inventory.Items.Select(item => $"{item.Name} Lv{item.Level} x{item.Quantity}"));
+        return string.Join(", ", DisplayOrder.ByLevel(inventory.Items, item => item.Level, item => item.Name).Select(item => $"{item.Name} Lv{item.Level} x{item.Quantity}"));
     }
 }

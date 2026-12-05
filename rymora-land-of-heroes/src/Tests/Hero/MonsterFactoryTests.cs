@@ -112,6 +112,25 @@ public sealed class MonsterFactoryTests
     }
 
     [Fact]
+    public void A_ring_template_can_be_selected_for_both_monster_equipment_positions()
+    {
+        var ring = new SlottedEquipmentTemplate("Ring", EquipmentSlot.Finger);
+        var pool = new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
+        {
+            [EquipmentSlot.FingerLeft] = [ring],
+            [EquipmentSlot.FingerRight] = [ring]
+        });
+
+        var equipment = pool.CreateEquipment(new SequenceRandomSource(), 4);
+
+        Assert.Equal("Ring", equipment.AdditionalItems[EquipmentSlot.FingerLeft].Name);
+        Assert.Equal("Ring", equipment.AdditionalItems[EquipmentSlot.FingerRight].Name);
+        Assert.Equal(EquipmentSlot.FingerLeft, equipment.AdditionalItems[EquipmentSlot.FingerLeft].Slot);
+        Assert.Equal(EquipmentSlot.FingerRight, equipment.AdditionalItems[EquipmentSlot.FingerRight].Slot);
+        Assert.NotSame(equipment.AdditionalItems[EquipmentSlot.FingerLeft], equipment.AdditionalItems[EquipmentSlot.FingerRight]);
+    }
+
+    [Fact]
     public void Rejects_a_candidate_that_does_not_fit_its_slot()
     {
         var helmet = new SlottedEquipmentTemplate("Helmet", EquipmentSlot.Head);

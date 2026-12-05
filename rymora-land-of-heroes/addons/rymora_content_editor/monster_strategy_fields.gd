@@ -11,6 +11,7 @@ const ATTACK_TARGETS := {"Enemies": "Inimigos"}
 
 var _powers: Dictionary = {}
 var _power_behaviors: Dictionary = {}
+var _default_powers: Dictionary = {}
 var _power_error := ""
 var _rules: Array[Dictionary] = []
 var _rule_list := VBoxContainer.new()
@@ -91,6 +92,8 @@ func _add_rule(original: Dictionary) -> void:
 	life.suffix = "%"
 	life.custom_minimum_size.x = 90
 	var saved_power := str(_field(original, "powerId", _field(original, "power", "Heal")))
+	if not _powers.has(saved_power):
+		saved_power = str(_default_powers.get(saved_power, saved_power))
 	var saved_target := str(_field(original, "target", "Self"))
 	var saved_condition := str(_field(original, "condition", "LifeAtMost"))
 	var saved_life: Variant = _field(original, "lifePercent", 50)
@@ -168,6 +171,7 @@ func reload_powers() -> void:
 	var snapshot := Files.read_array(POWERS_PATH)
 	_powers.clear()
 	_power_behaviors.clear()
+	_default_powers.clear()
 	_power_error = snapshot.error
 	if snapshot.ok:
 		for entry in snapshot.data:
@@ -181,6 +185,8 @@ func reload_powers() -> void:
 				break
 			_powers[id] = str(_field(entry, "name", id))
 			_power_behaviors[id] = behavior
+			if bool(_field(entry, "isDefault", false)) or not _default_powers.has(behavior):
+				_default_powers[behavior] = id
 	for row in _rules:
 		var selected := _option_value(row.power)
 		var selected_target := _option_value(row.target)
@@ -197,7 +203,7 @@ static func _canonical_target(target: String) -> String:
 
 static func _fill(option: OptionButton, choices: Dictionary, selected: String) -> void:
 	option.clear()
-	for value in choices:
+	for value in Files.keys_by_label(choices):
 		option.add_item(choices[value])
 		var index := option.item_count - 1
 		option.set_item_metadata(index, value)

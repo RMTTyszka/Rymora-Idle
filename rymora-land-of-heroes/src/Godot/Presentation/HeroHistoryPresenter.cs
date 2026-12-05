@@ -40,7 +40,7 @@ public partial class HeroHistoryPresenter : PanelContainer
         _statisticsRows = GetNode<VBoxContainer>("%StatisticsRows");
         _statistics.Toggled += ShowStatistics;
         _filter.AddItem("Todos os heróis");
-        foreach (var hero in application.Parties.All.SelectMany(party => party.Members))
+        foreach (var hero in DisplayOrder.ByName(application.Parties.All.SelectMany(party => party.Members), hero => hero.Name))
         {
             _filter.AddItem(hero.Name);
             _heroIds.Add(hero.Id);
@@ -166,7 +166,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             return;
         }
 
-        foreach (var entry in counts.OrderByDescending(entry => entry.Count).ThenBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase))
+        foreach (var entry in DisplayOrder.ByName(counts, entry => entry.Name))
         {
             var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
             var row = new HBoxContainer();

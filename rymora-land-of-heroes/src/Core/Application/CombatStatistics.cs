@@ -13,7 +13,7 @@ public sealed class CombatStatistics
 
     internal void RecordEncounter(string id, string name) => Increment(_encountersFaced, id, name);
 
-    internal void RecordMonsterKilled(string templateName) => Increment(_monstersKilled, templateName, templateName);
+    internal void RecordMonsterKilled(string templateId, string templateName) => Increment(_monstersKilled, templateId, templateName);
 
     internal void Restore(IEnumerable<CombatCount> encountersFaced, IEnumerable<CombatCount> monstersKilled)
     {

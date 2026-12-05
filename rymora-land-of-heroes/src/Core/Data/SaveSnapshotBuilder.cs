@@ -78,7 +78,7 @@ public static class SaveSnapshotBuilder
 
     private static ItemSaveData CreateItem(Item item)
     {
-        return new ItemSaveData(item.Name, item.Level, item.Weight, item.Quantity);
+        return new ItemSaveData(item.Name, item.Level, item.Weight, item.Quantity, item.Id);
     }
 
     private static ActionQueueSaveData CreateQueue(PartyActionQueue queue)
@@ -121,7 +121,8 @@ public static class SaveSnapshotBuilder
             request.TravelOrigin is { } origin ? CreatePosition(origin) : null,
             request.TravelPurpose == TravelPurpose.Outbound ? null : request.TravelPurpose.ToString(),
             request.OutboundProgress,
-            request.Cautious);
+            request.Cautious,
+            request.ItemId);
     }
 
     private static AutomationSaveData CreateAutomation(PartyAutomation automation)
@@ -169,10 +170,10 @@ public static class SaveSnapshotBuilder
                 gather.ItemName,
                 gather.ItemLevel,
                 gather.ItemWeight,
-                CreateRepeat(gather.Repeat), Cautious: gather.Cautious),
+                CreateRepeat(gather.Repeat), Cautious: gather.Cautious, ItemId: gather.ItemId),
             SellMacroAction sell => new MacroActionSaveData(
                 action.Id, action.Kind.ToString(), Destination: null, sell.ItemName, sell.ItemLevel,
-                ItemWeight: null, Repeat: null),
+                ItemWeight: null, Repeat: null, ItemId: sell.ItemId),
             _ => throw new ArgumentOutOfRangeException(nameof(action), "Unknown Macro action type.")
         };
     }
@@ -240,7 +241,7 @@ public static class SaveSnapshotBuilder
         var cast = combatant.ActiveCast;
         return new MonsterCombatantSaveData(CreateCreature(combatant.Creature), CreateCooldowns(combatant).ToArray(),
             cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId, cast.Definition),
-            combatant.MonsterTemplateName);
+            combatant.MonsterTemplateName, combatant.MonsterTemplateId);
     }
 
     private static IEnumerable<WeaponCooldownSaveData> CreateCooldowns(Combatant combatant)

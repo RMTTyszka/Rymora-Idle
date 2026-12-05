@@ -82,10 +82,11 @@ public partial class MacroEditorPresenter : PanelContainer
     internal void ConfigureDashboard(IReadOnlyDictionary<TilePosition, string> destinations, Func<MacroAction?, string> formatAction)
     {
         _formatAction = formatAction;
-        _destinationPositions = destinations.Keys.ToArray();
+        var orderedDestinations = DisplayOrder.ByName(destinations, destination => destination.Value).ToArray();
+        _destinationPositions = orderedDestinations.Select(destination => destination.Key).ToArray();
         _namedDestination = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _namedDestination.Name = "EditDestination";
-        foreach (var name in destinations.Values)
+        foreach (var name in orderedDestinations.Select(destination => destination.Value))
         {
             _namedDestination.AddItem(name);
         }

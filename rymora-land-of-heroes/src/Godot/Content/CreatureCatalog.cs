@@ -26,13 +26,14 @@ internal sealed class CreatureCatalog
         var gear = new Dictionary<string, IEquipmentTemplate>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in equipment)
         {
-            if (string.IsNullOrWhiteSpace(item.Name) || !gear.TryAdd(item.Name, item))
+            var key = string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id;
+            if (string.IsNullOrWhiteSpace(item.Name) || !gear.TryAdd(key, item))
             {
                 throw new InvalidOperationException($"Equipment has an invalid name or duplicate entry: {item.Name}.");
             }
         }
 
-        _creatures = creatures.ToDictionary(creature => creature.Name, creature => new MonsterTemplate(
+        _creatures = creatures.ToDictionary(creature => string.IsNullOrWhiteSpace(creature.Id) ? creature.Name : creature.Id, creature => new MonsterTemplate(
             creature.Name,
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
             creature.Sprite, ResolveEquipment(creature, gear), creature.AttributeBonuses, creature.SkillBonuses, creature.Class),
@@ -41,7 +42,7 @@ internal sealed class CreatureCatalog
 
     public void ValidateEncounters(IEnumerable<EncounterTemplate> encounters)
     {
-        var names = encounters.SelectMany(encounter => encounter.Monsters).Select(reference => reference.CreatureName)
+        var names = encounters.SelectMany(encounter => encounter.Monsters).Select(reference => reference.CreatureId ?? reference.CreatureName)
             .Distinct(StringComparer.OrdinalIgnoreCase);
         foreach (var name in names)
         {
@@ -58,7 +59,7 @@ internal sealed class CreatureCatalog
         var combinations = world.Tiles
             .SelectMany(tile => world.GetEncounters(tile.Position)
                 .SelectMany(encounter => encounter.Monsters)
-                .Select(monster => (monster.CreatureName, Level: world.GetLocationLevel(tile.Position))))
+                .Select(monster => (CreatureName: monster.CreatureId ?? monster.CreatureName, Level: world.GetLocationLevel(tile.Position))))
             .Distinct();
         foreach (var (name, level) in combinations)
         {
@@ -77,7 +78,7 @@ internal sealed class CreatureCatalog
 
     public Creature CreateCreature(CreatureTemplate reference, int level)
     {
-        var template = GetCreature(reference.CreatureName);
+        var template = GetCreature(reference.CreatureId ?? reference.CreatureName);
         return _monsterFactory.Create(template, level, _monsterPoints(level), reference.Sprite);
     }
 
@@ -127,4 +128,5 @@ internal sealed record CreatureDefinition(
     SpriteReference Sprite,
     IReadOnlyDictionary<AttributeType, float>? AttributeBonuses,
     IReadOnlyDictionary<SkillType, float>? SkillBonuses,
-    IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<string>> EquipmentPools);
+    IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<string>> EquipmentPools,
+    string Id = "");

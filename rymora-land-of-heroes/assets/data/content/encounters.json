@@ -1,32 +1,62 @@
 [
   {
-    "id": "demo-goblin",
+    "id": "59d4a831-cac5-4fe5-9174-ea8b6486a046",
     "name": "Goblin solitário",
     "monsters": [
       {
-        "creatureName": "Goblin",
         "sprite": {
           "id": "goblin"
-        }
+        },
+        "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
       }
     ]
   },
   {
-    "id": "goblin-patrol",
+    "id": "dd148175-af4d-46dc-ab08-9a32701930e6",
     "name": "Patrulha de goblins",
     "monsters": [
-      { "creatureName": "Goblin", "sprite": { "id": "goblin" } },
-      { "creatureName": "Goblin", "sprite": { "id": "goblin" } },
-      { "creatureName": "Goblin", "sprite": { "id": "goblin" } }
+      {
+        "sprite": {
+          "id": "goblin"
+        },
+        "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
+      },
+      {
+        "sprite": {
+          "id": "goblin"
+        },
+        "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
+      },
+      {
+        "sprite": {
+          "id": "goblin"
+        },
+        "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
+      }
     ]
   },
   {
-    "id": "goblin-band",
+    "id": "5571aca2-db29-4435-a888-b8e4819e5260",
     "name": "Bando de goblins",
     "monsters": [
-      { "creatureName": "Goblin", "sprite": { "id": "goblin" } },
-      { "creatureName": "Goblin", "sprite": { "id": "goblin" } },
-      { "creatureName": "Goblin", "sprite": { "id": "goblin" } }
+      {
+        "sprite": {
+          "id": "goblin"
+        },
+        "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
+      },
+      {
+        "sprite": {
+          "id": "goblin"
+        },
+        "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
+      },
+      {
+        "sprite": {
+          "id": "goblin"
+        },
+        "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
+      }
     ]
   }
 ]

@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Automation;
+using RymoraLandOfHeroes.Core.Common;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
@@ -13,11 +15,11 @@ internal static class RepeatPolicyUi
             return;
         }
 
-        mode.AddItem("Once", (int)RepeatMode.Once);
-        mode.AddItem("Forever", (int)RepeatMode.Forever);
         mode.AddItem("Count", (int)RepeatMode.Count);
         mode.AddItem("Duration", (int)RepeatMode.Duration);
-        mode.Select(0);
+        mode.AddItem("Forever", (int)RepeatMode.Forever);
+        mode.AddItem("Once", (int)RepeatMode.Once);
+        mode.Select(mode.GetItemIndex((int)RepeatMode.Once));
     }
 
     public static bool TryRead(OptionButton? mode, LineEdit? value, out RepeatPolicy repeat)
@@ -50,9 +52,11 @@ internal static class RepeatPolicyUi
             return;
         }
 
-        for (var index = 0; index < mode.ItemCount; index++)
+        var selectedId = mode.GetSelectedId();
+        var labels = Enumerable.Range(0, mode.ItemCount).Select(index =>
         {
-            var label = (RepeatMode)mode.GetItemId(index) switch
+            var id = mode.GetItemId(index);
+            var label = (RepeatMode)id switch
             {
                 RepeatMode.Once => "Uma vez",
                 RepeatMode.Forever => "Indefinidamente",
@@ -60,8 +64,11 @@ internal static class RepeatPolicyUi
                 RepeatMode.Duration => "Por tempo",
                 _ => mode.GetItemText(index)
             };
-            mode.SetItemText(index, label);
-        }
+            return (Id: id, Label: label);
+        }).OrderBy(entry => entry.Label, DisplayOrder.NameComparer).ToArray();
+        mode.Clear();
+        foreach (var entry in labels) mode.AddItem(entry.Label, entry.Id);
+        mode.Select(mode.GetItemIndex(selectedId));
     }
 
     public static string FormatPortuguese(RepeatPolicy repeat) => repeat.Mode switch

@@ -1,6 +1,6 @@
 [
   {
-    "id": "Heal",
+    "id": "1c480990-449a-4967-a5ff-484c86495817",
     "name": "Cura",
     "behavior": "Heal",
     "castingTime": 6,
@@ -22,10 +22,11 @@
         "stat": "Magery",
         "multiplier": 2
       }
-    ]
+    ],
+    "isDefault": true
   },
   {
-    "id": "GoblinPunch",
+    "id": "870aec95-f153-4922-83de-33bedd56f7af",
     "name": "Soco Goblin",
     "behavior": "GoblinPunch",
     "castingTime": 6,
@@ -56,6 +57,7 @@
     "lifeScaling": {
       "neutralPercent": 50,
       "coefficient": 1
-    }
+    },
+    "isDefault": true
   }
 ]
