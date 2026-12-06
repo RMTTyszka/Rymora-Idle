@@ -3,6 +3,7 @@
     "id": "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
     "name": "Cidade",
     "isSafe": true,
+    "isStart": true,
     "merchants": [
       {
         "id": "57583596-555f-4b77-9b5b-f23278ec6f69",
