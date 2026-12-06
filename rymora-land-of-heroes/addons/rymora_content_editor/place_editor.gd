@@ -66,7 +66,6 @@ func _ready() -> void:
 	_place_list.fit_to_longest_item = false
 	_place_list.item_selected.connect(_on_place_selected)
 	toolbar.add_child(_place_list)
-	_add_button(toolbar, "Novo lugar", func(): _after_unsaved(_new_place))
 	_add_button(toolbar, "Recarregar", func(): _after_unsaved(_reload.bind(true)))
 	_save_button = _add_button(toolbar, "Salvar lugar", _save_place)
 	_save_button.disabled = true
@@ -305,11 +304,6 @@ func _load_form(place: Dictionary) -> void:
 	_status.text = ""
 	_sync_place_selection()
 	_refresh_cell()
-
-
-func _new_place() -> void:
-	_load_form({})
-	_choose_position.button_pressed = true
 
 
 func _coordinate_text(value: Variant) -> String:
