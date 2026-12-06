@@ -658,7 +658,7 @@ public partial class HeroDashboardPresenter : Control
         };
     }
 
-    private static string FormatTime(float seconds) => $"{seconds:0.#} s";
+    private static string FormatTime(double seconds) => $"{seconds:0.#} s";
 
     internal static string FormatCoins(long coins) => coins == 1 ? "1 moeda" : $"{coins:N0} moedas";
 

@@ -301,7 +301,7 @@ public partial class HeroHistoryPresenter : PanelContainer
         return string.Join(" · ", parts);
     }
 
-    private static string FormatTime(float playTimeSeconds)
+    private static string FormatTime(double playTimeSeconds)
     {
         var seconds = (long)playTimeSeconds;
         return $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}";

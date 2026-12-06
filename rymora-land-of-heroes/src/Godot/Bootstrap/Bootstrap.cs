@@ -91,14 +91,20 @@ public partial class Bootstrap : Node2D
         var startPosition = _content.Places.FirstOrDefault(place => place.IsCity)?.Position
             ?? _worldAdapter.FindFirstPosition(TerrainType.Plain);
         var dashboardHome = _heroDashboard is null ? startPosition : world.FindNearestSafeSpotPosition(startPosition);
-        var save = _saveStore.TryLoad();
-        _application = save is not null
-            ? SaveRestorer.Restore(
-                save, world, _content.Config, _content.Creatures.CreateCreature, currentWeapons: _content.Weapons.GetAllWeapons(), powers: _content.Powers,
-                currentMaterials: _content.Materials.GetAllMaterials(), currentEquipment: _content.OtherEquipment)
-            : _heroDashboard is not null
+        var content = _content;
+        var restored = _saveStore.TryLoad(save => SaveRestorer.Restore(
+            save, world, content.Config, content.Creatures.CreateCreature, currentWeapons: content.Weapons.GetAllWeapons(), powers: content.Powers,
+            currentMaterials: content.Materials.GetAllMaterials(), currentEquipment: content.OtherEquipment));
+        foreach (var warning in _saveStore.LoadWarnings)
+        {
+            GD.PushWarning(warning);
+        }
+
+        var saveLoaded = restored is not null;
+        _application = restored
+            ?? (_heroDashboard is not null
                 ? BootstrapCoreFactory.CreateHeroDashboardGame(world, dashboardHome, _content)
-                : BootstrapCoreFactory.CreateApplication(world, startPosition, _content);
+                : BootstrapCoreFactory.CreateApplication(world, startPosition, _content));
         if (_application.UI.SelectedPartyId is null)
         {
             _application.SelectParty(BootstrapCoreFactory.PartyId);
@@ -113,7 +119,7 @@ public partial class Bootstrap : Node2D
         }
 
         var queued = false;
-        if (save is null && _worldAdapter.GetMaterialForAction(
+        if (!saveLoaded && _worldAdapter.GetMaterialForAction(
             startPosition, PartyActionType.Mine, _content.Materials) is { } material)
         {
             _startupMineMaterial = material;
@@ -132,7 +138,7 @@ public partial class Bootstrap : Node2D
         _partyPresenter.Sync(_application.Parties.Get(BootstrapCoreFactory.PartyId), _worldAdapter);
         _macrosPresenter?.Bind(_application, _application.Parties.Get(BootstrapCoreFactory.PartyId));
 
-        GD.Print($"Rymora Godot bootstrap ready. World from TileMapLayer. Save loaded: {save is not null}. Mine queued: {queued}.");
+        GD.Print($"Rymora Godot bootstrap ready. World from TileMapLayer. Save loaded: {saveLoaded}. Mine queued: {queued}.");
     }
 
     public override void _Process(double delta)

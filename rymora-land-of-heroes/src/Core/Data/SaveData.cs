@@ -9,7 +9,7 @@ namespace RymoraLandOfHeroes.Core.Data;
 public sealed record SaveData(
     string SaveVersion,
     DateTimeOffset SavedAtUtc,
-    float PlayTimeSeconds,
+    double PlayTimeSeconds,
     string? SelectedPartyId,
     string CurrentScreen,
     IReadOnlyList<PartySaveData> Parties,
@@ -75,7 +75,7 @@ public sealed record ActionQueueSaveData(
 public sealed record PartyActionStateSaveData(
     PartyActionRequestSaveData Request,
     float CurrentTime,
-    float PassedTime,
+    double PassedTime,
     int ExecutedCount,
     bool Started,
     float? CautiousSpeed = null);
@@ -165,9 +165,9 @@ public sealed record ProgramRunnerSaveData(
     int StepIteration,
     int ProgramIteration,
     int ActionIteration,
-    float ProgramElapsedSeconds,
-    float StepElapsedSeconds,
-    float ActionElapsedSeconds,
+    double ProgramElapsedSeconds,
+    double StepElapsedSeconds,
+    double ActionElapsedSeconds,
     string? CurrentExecutionId)
 {
     public static ProgramRunnerSaveData Idle { get; } = new(

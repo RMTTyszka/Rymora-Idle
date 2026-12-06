@@ -80,6 +80,8 @@ Fora deste slice / TODO:
 Limitacoes atuais de save/load:
 
 - 1 slot fixo em `user://saves/save-1.json`.
+- O save anterior fica em `*.bak`. Um save que falha ao carregar e renomeado para `*.corrupt-<data>` e o jogo tenta o backup; se nenhum servir, comeca um jogo novo.
+- Exportacao: `export_presets.cfg` (Windows) inclui `assets/data/*.json`. Ao criar presets para outras plataformas, manter esse filtro em "Include non-resource files".
 - Sem cloud save, criptografia ou compressao.
 - Estado interno do RNG nao e serializado.
 - Save manual por UI ainda nao existe.
