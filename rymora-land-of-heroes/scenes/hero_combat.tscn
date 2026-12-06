@@ -29,12 +29,6 @@ size_flags_horizontal = 3
 theme_type_variation = &"HeroName"
 text = "Combate"
 
-[node name="CombatStrategyButton" type="Button" parent="Content/Header"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-text = "Estratégia"
-
 [node name="CombatBack" type="Button" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2

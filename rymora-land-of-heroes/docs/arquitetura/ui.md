@@ -50,7 +50,6 @@ Implementacao atual:
 - Barras de vida de cada participante.
 - Barras de progresso de ataque (cooldown).
 - Texto flutuante de dano/cura/critico.
-- Botao de estrategia (placeholder na v1).
 
 Implementacao atual provisoria:
 - `CombatPresenter` desenha overlay com herois, monstros e barras de vida.
@@ -59,7 +58,13 @@ Implementacao atual provisoria:
 - Eventos de combate sao logados no console Godot.
 - Ao terminar combate, overlay some e party volta ao mapa.
 
-### 3.3 Menu contextual (Map)
+### 3.3 Status dos herois
+
+- Lista os herois de todos os grupos e mostra a ficha do heroi selecionado.
+- Botao `Estrategia` na ficha abre a estrategia de combate daquele heroi; `Voltar` retorna ao status.
+- Estrategia de combate pertence a cada heroi (`Creature.CombatStrategy`). Macros e Program pertencem ao grupo (`Party.Automation`).
+
+### 3.4 Menu contextual (Map)
 
 Ao clicar com botao direito no mapa, mostra acoes disponiveis:
 - Move (sempre disponivel em tile caminhavel).

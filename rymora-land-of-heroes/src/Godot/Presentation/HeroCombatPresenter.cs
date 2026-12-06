@@ -11,7 +11,6 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 public partial class HeroCombatPresenter : PanelContainer
 {
     internal event Action? Closed;
-    internal event Action? StrategyRequested;
 
     private readonly List<(string Id, int HeroCount)> _partyOptions = new();
     private readonly Dictionary<string, ActivityHistoryEntry> _lastResults = new();
@@ -55,7 +54,6 @@ public partial class HeroCombatPresenter : PanelContainer
             Sync();
         };
         _retreat.Pressed += Retreat;
-        GetNode<Button>("%CombatStrategyButton").Pressed += () => StrategyRequested?.Invoke();
         GetNode<Button>("%CombatBack").Pressed += () =>
         {
             Hide();

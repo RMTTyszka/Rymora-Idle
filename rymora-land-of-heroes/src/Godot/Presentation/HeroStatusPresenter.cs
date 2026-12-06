@@ -13,6 +13,7 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 public partial class HeroStatusPresenter : PanelContainer
 {
     internal event Action? Closed;
+    internal event Action<Creature>? StrategyRequested;
 
     private readonly List<(Creature Hero, Button Button)> _heroes = new();
     private GameApplication _application = null!;
@@ -21,6 +22,7 @@ public partial class HeroStatusPresenter : PanelContainer
     private Creature? _selectedHero;
     private Label _heroName = null!;
     private Label _activity = null!;
+    private Button _strategy = null!;
     private Label _partyRole = null!;
     private Label _location = null!;
     private Label _program = null!;
@@ -42,6 +44,14 @@ public partial class HeroStatusPresenter : PanelContainer
         _locationName = locationName;
         _heroName = GetNode<Label>("%StatusName");
         _activity = GetNode<Label>("%StatusActivity");
+        _strategy = GetNode<Button>("%StatusStrategy");
+        _strategy.Pressed += () =>
+        {
+            if (_selectedHero is { } hero)
+            {
+                StrategyRequested?.Invoke(hero);
+            }
+        };
         _partyRole = GetNode<Label>("%StatusPartyRole");
         _location = GetNode<Label>("%StatusLocation");
         _program = GetNode<Label>("%StatusProgram");
@@ -123,8 +133,11 @@ public partial class HeroStatusPresenter : PanelContainer
 
         if (_selectedHero is not { } hero || FindParty(hero) is not { } selected)
         {
+            _strategy.Disabled = true;
             return;
         }
+
+        _strategy.Disabled = false;
 
         _heroName.Text = hero.Name;
         _activity.Text = DescribeActivity(selected, hero);

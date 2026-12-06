@@ -147,14 +147,6 @@ public partial class HeroDashboardPresenter : Control
         var scroll = GetNode<ScrollContainer>("Scroll");
         _combat = GetNode<HeroCombatPresenter>("HeroCombat");
         _combat.Bind(_application, LocationName);
-        var strategy = GetNode<HeroCombatStrategyPresenter>("HeroCombatStrategy");
-        strategy.Bind(_application);
-        _combat.StrategyRequested += () =>
-        {
-            _combat.Hide();
-            strategy.Open();
-        };
-        strategy.Closed += _combat.Open;
         _combatButton = GetNode<Button>("%CombatButton");
         _combatButton.Pressed += () =>
         {
@@ -173,6 +165,14 @@ public partial class HeroDashboardPresenter : Control
         var scroll = GetNode<ScrollContainer>("Scroll");
         _status = GetNode<HeroStatusPresenter>("HeroStatus");
         _status.Bind(_application, DescribeActivity, LocationName);
+        var strategy = GetNode<HeroCombatStrategyPresenter>("HeroCombatStrategy");
+        strategy.Bind(_application);
+        _status.StrategyRequested += hero =>
+        {
+            _status.Hide();
+            strategy.Open(hero);
+        };
+        strategy.Closed += _status.Open;
         GetNode<Button>("%StatusButton").Pressed += () =>
         {
             scroll.Hide();

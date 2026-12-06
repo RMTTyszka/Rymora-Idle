@@ -90,9 +90,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         };
     }
 
-    internal void Open() => Open(_application.Parties.Selected?.Leader);
-
-    internal void Open(Creature? hero)
+    internal void Open(Creature hero)
     {
         var roster = _application.Parties.All
             .SelectMany(party => party.Members.Select(member => (Hero: member, PartyName: party.Name)))
@@ -108,10 +106,6 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
 
         _heroPicker.Disabled = _heroes.Length == 0;
         var selectedIndex = Array.IndexOf(_heroes, hero);
-        if (selectedIndex < 0)
-        {
-            selectedIndex = Array.IndexOf(_heroes, _application.Parties.Selected?.Leader);
-        }
         if (selectedIndex < 0 && _heroes.Length > 0)
         {
             selectedIndex = 0;

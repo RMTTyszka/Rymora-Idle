@@ -94,6 +94,12 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"StatusLabel"
 
+[node name="StatusStrategy" type="Button" parent="Content/Body/Sheet/Profile/Rows/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Estratégia"
+
 [node name="StatusPartyRole" type="Label" parent="Content/Body/Sheet/Profile/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
