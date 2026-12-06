@@ -975,10 +975,16 @@ Confirmado:
 - O heroi novo comeca sabendo apenas as condicoes "Vida de ate" e "Vida a partir de" e o valor 50%. A lista inicial fica em `assets/data/game_config.json` (`startingKnowledge`).
 - O editor de estrategia mostra somente o que o heroi conhece. Regras de saves antigos que usam algo que o heroi nao conhece sao removidas ao carregar.
 
-Decisao pendente:
+- O heroi novo comeca sem nenhum poder.
 
-- Definir com quais poderes o heroi comeca e como aprende poderes.
-- Definir o funcionamento dos mestres de Kansatsudo (condicoes) e Handando (valores), descritos no banco de ideias.
+Mestres e treino (confirmado):
+
+- Mestres sao cadastrados direto no lugar, no editor de lugares. Nao existe cadastro separado de mestres.
+- Cada mestre tem nome e uma lista de tecnicas. Cada tecnica ensina um poder, uma condicao ou um valor e tem preco e tempo de treino proprios.
+- Treinar e uma atividade do grupo. Somente o dono do grupo (o heroi que da nome ao grupo) treina, uma tecnica por vez. Para treinar outro heroi, o jogador separa os grupos.
+- O treino e pago com as moedas do grupo ao comecar e leva o tempo da tecnica.
+- O treino nao pode ser interrompido. Durante o treino o grupo fica seguro, sem encontros.
+- O botao "Mestres" aparece nas atividades do local quando o lugar tem mestres.
 
 ## Efeitos e Condicoes
 

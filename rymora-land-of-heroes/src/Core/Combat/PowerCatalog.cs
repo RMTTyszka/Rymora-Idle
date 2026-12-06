@@ -52,6 +52,8 @@ public sealed class PowerCatalog
 
     public bool Contains(string id) => _powers.ContainsKey(id);
 
+    public PowerDefinition? Find(string id) => _powers.GetValueOrDefault(id);
+
     public PowerDefinition Get(CombatPower behavior, string? id = null)
     {
         var key = id ?? _defaults.GetValueOrDefault(behavior, behavior.ToString());

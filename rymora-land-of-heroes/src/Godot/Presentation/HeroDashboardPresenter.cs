@@ -50,6 +50,7 @@ public partial class HeroDashboardPresenter : Control
     private HeroHistoryPresenter _history = null!;
     private HeroCombatPresenter _combat = null!;
     private HeroPartyPresenter _party = null!;
+    private HeroMastersPresenter _masters = null!;
     private TilePosition? _previewPosition;
     private TilePosition? _activityPosition;
     private IReadOnlyList<Item> _displayedSaleItems = Array.Empty<Item>();
@@ -109,7 +110,26 @@ public partial class HeroDashboardPresenter : Control
         ConfigureHistory();
         ConfigureCombat();
         ConfigureParty();
+        ConfigureMasters();
         Sync();
+    }
+
+    private void ConfigureMasters()
+    {
+        var scroll = GetNode<ScrollContainer>("Scroll");
+        _masters = GetNode<HeroMastersPresenter>("HeroMasters");
+        _masters.Bind(_application, LocationName);
+        _masters.Closed += () =>
+        {
+            scroll.Show();
+            Sync();
+        };
+    }
+
+    private void OpenMasters()
+    {
+        GetNode<ScrollContainer>("Scroll").Hide();
+        _masters.Open();
     }
 
     private void ConfigureParty()
@@ -285,7 +305,7 @@ public partial class HeroDashboardPresenter : Control
             _lifeBar.MaxValue = hero.MaxLife;
             _lifeBar.Value = hero.Life;
         }
-        _stopButton.Visible = !isInCombat && request is not null && !selected.IsReturning
+        _stopButton.Visible = !isInCombat && request is not null && !selected.IsReturning && !selected.IsTraining
             && request.AutomationActionId is null && !automationActive;
         _stopButton.Text = isTraveling ? "Cancelar viagem" : isExploring ? "Parar exploração" : "Parar atividade";
         _reviveButton.Visible = canRevive;
@@ -295,7 +315,7 @@ public partial class HeroDashboardPresenter : Control
             _reviveButton.Text = selected.Members.Count > 1 ? $"Ressuscitar {fallen.Name} na igreja" : "Ressuscitar na igreja";
         }
 
-        var canGiveOrder = !isInCombat && !isTraveling && !automationActive;
+        var canGiveOrder = !isInCombat && !isTraveling && !automationActive && !selected.IsTraining;
         var leaderIsAlive = hero?.IsAlive == true;
         var canChoose = leaderIsAlive && canGiveOrder;
         SyncDestinations(selected, canGiveOrder && (leaderIsAlive || selected.IsDefeated));
@@ -359,7 +379,13 @@ public partial class HeroDashboardPresenter : Control
             }
         }
 
-        if (isTraveling && !isInCombat && request?.Destination is { } destination)
+        if (request?.Lesson is { } lesson && action is not null)
+        {
+            var remaining = request.TimeToExecute - action.CurrentTime;
+            var technique = $"{TrainingLabels.Kind(lesson.Technique.Kind)} {TrainingLabels.Subject(lesson.Technique, _application.Powers)}";
+            _activityDetails.Text = $"{technique} com {lesson.MasterName}  ·  faltam {TrainingLabels.Duration(remaining)}";
+        }
+        else if (isTraveling && !isInCombat && request?.Destination is { } destination)
         {
             _activityDetails.Text = request.Cautious
                 ? $"Viagem cautelosa até {LocationName(destination)}"
@@ -387,6 +413,7 @@ public partial class HeroDashboardPresenter : Control
             : "Inventário vazio";
         _status.Sync();
         _history.Sync();
+        _masters.Sync();
     }
 
     private bool SyncProgramControls(GameParty party)
@@ -481,6 +508,13 @@ public partial class HeroDashboardPresenter : Control
         if (terrain.AllowsWoodcutting)
         {
             AddGatherActivities(position, PartyActionType.CutWood, "Corte de madeira", "Cortar");
+        }
+
+        if (_application.World.GetMasters(position) is { Count: > 0 } masters)
+        {
+            var names = string.Join(", ", DisplayOrder.ByName(masters, master => master.Name).Select(master => master.Name));
+            var (button, _) = AddRow(_activityList, "Treinamento", names, "Mestres");
+            button.Pressed += OpenMasters;
         }
 
         if (_application.World.GetEncounters(position, EncounterContext.Exploration).Count > 0)
@@ -589,6 +623,7 @@ public partial class HeroDashboardPresenter : Control
             PartyActionType.Mine => "Minerando",
             PartyActionType.CutWood => $"Cortando {MaterialName(request.ItemName!).ToLowerInvariant()}",
             PartyActionType.Explore => "Explorando",
+            PartyActionType.Train => "Treinando",
             PartyActionType.Travel when request is { TravelPurpose: TravelPurpose.ReturnToOrigin, Destination: { } origin } =>
                 $"Voltando · {LocationName(origin)}",
             PartyActionType.Travel when request.Destination is { } destination => $"Viajando · {LocationName(destination)}",

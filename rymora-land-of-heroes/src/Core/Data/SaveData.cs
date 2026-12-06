@@ -3,6 +3,7 @@ using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
+using RymoraLandOfHeroes.Core.Training;
 
 namespace RymoraLandOfHeroes.Core.Data;
 
@@ -102,7 +103,8 @@ public sealed record PartyActionRequestSaveData(
     string? TravelPurpose = null,
     OutboundTravelProgress? OutboundProgress = null,
     bool Cautious = false,
-    string? ItemId = null)
+    string? ItemId = null,
+    TrainingLesson? Lesson = null)
 {
     internal const string AutomaticSpiritTravel = "SpiritToCity";
 }

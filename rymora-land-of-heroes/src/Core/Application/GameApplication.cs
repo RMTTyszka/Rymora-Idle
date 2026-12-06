@@ -6,6 +6,7 @@ using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
+using RymoraLandOfHeroes.Core.Training;
 using RymoraLandOfHeroes.Core.World;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
@@ -161,7 +162,7 @@ public sealed class GameApplication
         return true;
     }
 
-    private static bool CanChangePartyMembers(GameParty party) => !party.IsInCombat && !party.IsTraveling;
+    private static bool CanChangePartyMembers(GameParty party) => !party.IsInCombat && !party.IsTraveling && !party.IsTraining;
 
     private void SetPartyLeader(GameParty party, Creature hero)
     {
@@ -251,7 +252,8 @@ public sealed class GameApplication
     public bool EnqueueAction(string partyId, PartyActionRequest request)
     {
         var party = Parties.Get(partyId);
-        if (party.IsReturning || request.TravelPurpose != TravelPurpose.Outbound)
+        if (party.IsReturning || party.IsTraining || request.TravelPurpose != TravelPurpose.Outbound
+            || request.ActionType == PartyActionType.Train)
         {
             return false;
         }
@@ -439,7 +441,60 @@ public sealed class GameApplication
     }
 
     private static bool CanStartLocalActivity(GameParty party) =>
-        party.CanRunMapActions && !party.IsTraveling;
+        party.CanRunMapActions && !party.IsTraveling && !party.IsTraining;
+
+    public IReadOnlyList<MasterDefinition> GetMasters(string partyId) => World.GetMasters(Parties.Get(partyId).Position);
+
+    /// <summary>Only the group's owner trains, one technique at a time, paying up front with the group's coins.</summary>
+    public TrainingAvailability GetTrainingAvailability(string partyId, string masterId, string techniqueId)
+    {
+        var party = Parties.Get(partyId);
+        if (FindTechnique(party, masterId, techniqueId) is not { Technique: var technique })
+        {
+            return TrainingAvailability.Unavailable;
+        }
+        if (party.Owner is not { IsAlive: true } owner)
+        {
+            return TrainingAvailability.OwnerAbsent;
+        }
+        if (technique.IsKnownBy(owner.Knowledge))
+        {
+            return TrainingAvailability.AlreadyKnown;
+        }
+        if (!CanStartLocalActivity(party))
+        {
+            return TrainingAvailability.PartyBusy;
+        }
+
+        return party.Coins < technique.Price ? TrainingAvailability.NotEnoughCoins : TrainingAvailability.Available;
+    }
+
+    /// <summary>Starts a lesson that cannot be stopped. The group stays safe from encounters until it ends.</summary>
+    public bool StartTraining(string partyId, string masterId, string techniqueId)
+    {
+        var party = Parties.Get(partyId);
+        if (GetTrainingAvailability(partyId, masterId, techniqueId) != TrainingAvailability.Available
+            || FindTechnique(party, masterId, techniqueId) is not { Master: var master, Technique: var technique }
+            || !party.TrySpendCoins(technique.Price))
+        {
+            return false;
+        }
+
+        var owner = party.Owner!;
+        ClearActionQueueForManualAction(partyId);
+        party.ActionQueue.Enqueue(new PartyActionRequest(
+            PartyActionType.Train, PartyActionEndType.ByCount, technique.TrainingSeconds, LimitCount: 1,
+            Lesson: new TrainingLesson(master.Id, master.Name, technique, owner.Id)));
+        RecordActivity(party, ActivityEventKind.TrainingStarted, subject: master.Name, coins: technique.Price, actor: owner);
+        return true;
+    }
+
+    private (MasterDefinition Master, TechniqueDefinition Technique)? FindTechnique(GameParty party, string masterId, string techniqueId)
+    {
+        var master = World.GetMasters(party.Position)
+            .FirstOrDefault(candidate => string.Equals(candidate.Id, masterId, StringComparison.OrdinalIgnoreCase));
+        return master?.FindTechnique(techniqueId) is { } technique ? (master, technique) : null;
+    }
 
     private bool CanGatherAt(TilePosition position, PartyActionType action, string? itemName, int? itemLevel, bool requireItem = false)
     {
@@ -459,6 +514,11 @@ public sealed class GameApplication
     public void StopActivity(string partyId)
     {
         var party = Parties.Get(partyId);
+        if (party.IsTraining)
+        {
+            return;
+        }
+
         if (_combats.Remove(partyId, out var combat))
         {
             combat.RollObserver = null;
@@ -956,6 +1016,9 @@ public sealed class GameApplication
             case PartyActionType.TransferItem:
                 ExecuteTransfer(party, current);
                 break;
+            case PartyActionType.Train:
+                ExecuteTraining(party, current);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(current.Request.ActionType), "Unknown party action type.");
         }
@@ -1378,6 +1441,25 @@ public sealed class GameApplication
         state.MarkExecuted();
         var completed = party.ActionQueue.CompleteCurrentIfFinished();
         NotifyAutomationActionCompleted(party, completed);
+    }
+
+    private void ExecuteTraining(GameParty party, PartyActionState state)
+    {
+        state.MarkExecuted();
+        party.ActionQueue.CompleteCurrentIfFinished();
+        if (state.Request.Lesson is not { } lesson)
+        {
+            return;
+        }
+
+        var hero = party.Members.FirstOrDefault(member => member.Id == lesson.HeroId);
+        if (hero is null)
+        {
+            return;
+        }
+
+        lesson.Technique.TeachTo(hero.Knowledge);
+        RecordActivity(party, ActivityEventKind.TrainingCompleted, subject: lesson.MasterName, actor: hero);
     }
 
     private static void NotifyAutomationActionCompleted(GameParty party, PartyActionState? completed)
