@@ -205,7 +205,8 @@ internal static class JsonGameContentLoader
                     config.Combat.Targeting.RangedThreatModifier, config.Combat.Targeting.ExoticThreatModifier)),
             new SaveConfig(config.Save.AutoSaveIntervalSeconds))
         {
-            Cautious = config.Cautious
+            Cautious = config.Cautious,
+            StartingKnowledge = config.StartingKnowledge
         };
 
         gameConfig.Validate();
@@ -584,6 +585,7 @@ internal static class JsonGameContentLoader
         public SaveConfigDto Save { get; set; } = new();
         public MonsterProgressionDto MonsterProgression { get; set; } = new();
         public CautiousConfig Cautious { get; set; } = new(50, 5, 50);
+        public CombatKnowledgeData StartingKnowledge { get; set; } = CombatKnowledgeData.Empty;
     }
 
     private sealed class MonsterProgressionDto

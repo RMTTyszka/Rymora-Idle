@@ -963,6 +963,23 @@ Decisao pendente:
 - Definir se ValiantPoints e recurso heroico, moral, coragem ou outro.
 - Definir se todo heroi pode usar magia.
 
+## Estrategia de Combate e Conhecimentos
+
+Confirmado:
+
+- A estrategia de combate e de cada heroi. Macros e Program continuam sendo do grupo.
+- A estrategia e editada pela ficha do heroi, na tela Status dos herois.
+- Cada regra tem os campos Poder, Alvo, Condicao e Valor.
+- Poder, Condicao e Valor precisam ser aprendidos pelo heroi. A lista do que cada heroi ja aprendeu se chama Conhecimentos. Alvo nao precisa ser aprendido.
+- Valores sao especificos (por exemplo, 50% de vida), e cada um e aprendido separadamente.
+- O heroi novo comeca sabendo apenas as condicoes "Vida de ate" e "Vida a partir de" e o valor 50%. A lista inicial fica em `assets/data/game_config.json` (`startingKnowledge`).
+- O editor de estrategia mostra somente o que o heroi conhece. Regras de saves antigos que usam algo que o heroi nao conhece sao removidas ao carregar.
+
+Decisao pendente:
+
+- Definir com quais poderes o heroi comeca e como aprende poderes.
+- Definir o funcionamento dos mestres de Kansatsudo (condicoes) e Handando (valores), descritos no banco de ideias.
+
 ## Efeitos e Condicoes
 
 Confirmado:

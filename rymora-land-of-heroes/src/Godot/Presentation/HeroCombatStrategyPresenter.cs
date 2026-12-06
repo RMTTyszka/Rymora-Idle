@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
@@ -8,6 +9,9 @@ using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
+/// <summary>
+/// Edits one hero's combat strategy. The power, condition and value pickers only offer what that hero knows.
+/// </summary>
 public partial class HeroCombatStrategyPresenter : PanelContainer
 {
     internal event Action? Closed;
@@ -16,12 +20,12 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         [CombatRuleTarget.Self, CombatRuleTarget.Allies];
     private static readonly CombatRuleTarget[] PunchTargets =
         [CombatRuleTarget.Enemies];
-    private static readonly CombatStrategyRule DefaultRule =
-        new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, 50);
 
     private GameApplication _application = null!;
     private Creature[] _heroes = [];
-    private PowerDefinition[] _powers = [];
+    private PowerDefinition[] _knownPowers = [];
+    private CombatRuleCondition[] _knownConditions = [];
+    private int[] _knownLifePercents = [];
     private Creature? _selectedHero;
     private int _editingIndex = -1;
     private OptionButton _heroPicker = null!;
@@ -32,13 +36,17 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
     private Button _down = null!;
     private Button _delete = null!;
     private PanelContainer _editor = null!;
+    private PanelContainer _lockedPanel = null!;
+    private Label _locked = null!;
     private Label _title = null!;
     private OptionButton _power = null!;
     private OptionButton _target = null!;
     private OptionButton _condition = null!;
-    private VBoxContainer _lifeField = null!;
-    private SpinBox _life = null!;
+    private VBoxContainer _valueField = null!;
+    private OptionButton _value = null!;
     private Button _apply = null!;
+
+    private bool CanBuildRules => _knownPowers.Length > 0 && _knownConditions.Length > 0;
 
     internal void Bind(GameApplication application)
     {
@@ -51,28 +59,20 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _down = GetNode<Button>("%StrategyDown");
         _delete = GetNode<Button>("%StrategyDelete");
         _editor = GetNode<PanelContainer>("%StrategyEditor");
+        _lockedPanel = GetNode<PanelContainer>("%StrategyLockedPanel");
+        _locked = GetNode<Label>("%StrategyLocked");
         _title = GetNode<Label>("%StrategyEditorTitle");
         _power = GetNode<OptionButton>("%StrategyPower");
         _target = GetNode<OptionButton>("%StrategyTarget");
         _condition = GetNode<OptionButton>("%StrategyCondition");
-        _lifeField = GetNode<VBoxContainer>("%StrategyLifeField");
-        _life = GetNode<SpinBox>("%StrategyLife");
+        _valueField = GetNode<VBoxContainer>("%StrategyValueField");
+        _value = GetNode<OptionButton>("%StrategyValue");
         _apply = GetNode<Button>("%StrategyApply");
-
-        _powers = DisplayOrder.ByName(application.Powers.All, power => power.Name).ToArray();
-        foreach (var power in _powers)
-        {
-            _power.AddItem(power.Name);
-        }
-        foreach (var condition in DisplayOrder.ByName(Enum.GetValues<CombatRuleCondition>(), ConditionName))
-        {
-            _condition.AddItem(ConditionName(condition), (int)condition);
-        }
 
         _heroPicker.ItemSelected += index => SelectHero((int)index);
         _rules.ItemSelected += index => ShowRule((int)index);
         _power.ItemSelected += _ => PopulateTargets();
-        _condition.ItemSelected += _ => SyncLifeField();
+        _condition.ItemSelected += _ => SyncValueField();
         _new.Pressed += () =>
         {
             _rules.DeselectAll();
@@ -119,8 +119,40 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
     private void SelectHero(int index)
     {
         _selectedHero = index >= 0 && index < _heroes.Length ? _heroes[index] : null;
+        LoadKnowledge();
         RefreshRules(_selectedHero?.CombatStrategy.Count > 0 ? 0 : -1);
     }
+
+    private void LoadKnowledge()
+    {
+        var knowledge = _selectedHero?.Knowledge;
+        _knownLifePercents = knowledge?.LifePercents.Order().ToArray() ?? [];
+        _knownPowers = knowledge is null
+            ? []
+            : DisplayOrder.ByName(_application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)), power => power.Name).ToArray();
+        _knownConditions = knowledge is null
+            ? []
+            : DisplayOrder.ByName(knowledge.Conditions.Where(IsUsable), CombatStrategyLabels.Condition).ToArray();
+
+        _power.Clear();
+        foreach (var power in _knownPowers)
+        {
+            _power.AddItem(power.Name);
+        }
+        _condition.Clear();
+        foreach (var condition in _knownConditions)
+        {
+            _condition.AddItem(CombatStrategyLabels.Condition(condition), (int)condition);
+        }
+        _value.Clear();
+        foreach (var lifePercent in _knownLifePercents)
+        {
+            _value.AddItem(CombatStrategyLabels.LifePercent(lifePercent), lifePercent);
+        }
+    }
+
+    /// <summary>A condition that compares life is only usable once the hero knows at least one value.</summary>
+    private bool IsUsable(CombatRuleCondition condition) => !condition.UsesLifePercent() || _knownLifePercents.Length > 0;
 
     private void RefreshRules(int selectedIndex)
     {
@@ -128,7 +160,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _rules.Clear();
         for (var index = 0; index < rules.Count; index++)
         {
-            var description = FormatRule(rules[index], index);
+            var description = CombatStrategyLabels.Rule(rules[index], _application.Powers, index);
             var row = _rules.AddItem(description);
             _rules.SetItemTooltip(row, description);
         }
@@ -136,8 +168,10 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _empty.Text = _selectedHero is null ? "Nenhum herói disponível." : "Nenhuma regra cadastrada.";
         _empty.Visible = rules.Count == 0;
         _rules.Visible = rules.Count > 0;
-        _new.Disabled = _selectedHero is null;
-        _editor.Visible = _selectedHero is not null;
+        _new.Disabled = _selectedHero is null || !CanBuildRules;
+        _editor.Visible = _selectedHero is not null && CanBuildRules;
+        _lockedPanel.Visible = _selectedHero is not null && !CanBuildRules;
+        _locked.Text = DescribeMissingKnowledge();
         if (selectedIndex >= 0 && selectedIndex < rules.Count)
         {
             _rules.Select(selectedIndex);
@@ -146,58 +180,81 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         ShowRule(selectedIndex);
     }
 
+    private string DescribeMissingKnowledge()
+    {
+        if (_selectedHero is not { } hero)
+        {
+            return string.Empty;
+        }
+
+        return _knownPowers.Length == 0
+            ? $"{hero.Name} ainda não conhece nenhum poder para usar em regras. Veja os Conhecimentos na ficha do herói."
+            : $"{hero.Name} ainda não conhece nenhuma condição para usar em regras. Veja os Conhecimentos na ficha do herói.";
+    }
+
     private void ShowRule(int index)
     {
         var rules = _selectedHero?.CombatStrategy ?? [];
         _editingIndex = index >= 0 && index < rules.Count ? index : -1;
         var editing = _editingIndex >= 0;
-        var rule = editing ? rules[_editingIndex] : DefaultRule;
         _title.Text = editing ? $"Editar regra {_editingIndex + 1}" : "Nova regra";
         _apply.Text = editing ? "Aplicar alterações" : "Adicionar regra";
         _up.Disabled = _editingIndex <= 0;
         _down.Disabled = !editing || _editingIndex >= rules.Count - 1;
         _delete.Disabled = !editing;
-        var selectedPowerId = _application.Powers.Get(rule.Power, rule.PowerId).Id;
-        _power.Select(Array.FindIndex(_powers, power => string.Equals(power.Id, selectedPowerId, StringComparison.OrdinalIgnoreCase)));
-        PopulateTargets(rule.Target);
-        _condition.Select(_condition.GetItemIndex((int)rule.Condition));
-        _life.Value = rule.LifePercent;
-        SyncLifeField();
-    }
-
-    private void PopulateTargets(CombatRuleTarget? selectedTarget = null)
-    {
-        var targets = DisplayOrder.ByName(_power.Selected >= 0 && _powers[_power.Selected].Behavior == CombatPower.Heal ? HealTargets : PunchTargets, TargetName).ToArray();
-        selectedTarget ??= (CombatRuleTarget)_target.GetSelectedId();
-        _target.Clear();
-        foreach (var target in targets)
-        {
-            _target.AddItem(TargetName(target), (int)target);
-        }
-        var index = Array.IndexOf(targets, selectedTarget.Value);
-        _target.Select(index >= 0 ? index : 0);
-    }
-
-    private void SyncLifeField() =>
-        _lifeField.Visible = (CombatRuleCondition)_condition.GetSelectedId() != CombatRuleCondition.Always;
-
-    private void ApplyRule()
-    {
-        if (_selectedHero is not { } hero || _power.Selected < 0 || _target.Selected < 0 || _condition.Selected < 0)
+        if (!CanBuildRules)
         {
             return;
         }
 
-        if (_lifeField.Visible)
+        var rule = editing ? rules[_editingIndex] : null;
+        var powerId = rule is null ? null : _application.Powers.Get(rule.Power, rule.PowerId).Id;
+        _power.Select(Math.Max(0, Array.FindIndex(_knownPowers, power => string.Equals(power.Id, powerId, StringComparison.OrdinalIgnoreCase))));
+        PopulateTargets(rule?.Target);
+        SelectById(_condition, rule is null ? null : (int)rule.Condition);
+        SelectById(_value, rule?.Condition.UsesLifePercent() == true ? rule.LifePercent : null);
+        SyncValueField();
+    }
+
+    private static void SelectById(OptionButton picker, int? id)
+    {
+        var index = id is { } value ? picker.GetItemIndex(value) : -1;
+        picker.Select(index >= 0 ? index : Math.Min(0, picker.ItemCount - 1));
+    }
+
+    private void PopulateTargets(CombatRuleTarget? selectedTarget = null)
+    {
+        var heal = _power.Selected >= 0 && _knownPowers[_power.Selected].Behavior == CombatPower.Heal;
+        var targets = DisplayOrder.ByName(heal ? HealTargets : PunchTargets, CombatStrategyLabels.Target).ToArray();
+        selectedTarget ??= _target.Selected >= 0 ? (CombatRuleTarget)_target.GetSelectedId() : null;
+        _target.Clear();
+        foreach (var target in targets)
         {
-            _life.Apply();
+            _target.AddItem(CombatStrategyLabels.Target(target), (int)target);
         }
+        var index = selectedTarget is { } previous ? Array.IndexOf(targets, previous) : -1;
+        _target.Select(index >= 0 ? index : 0);
+    }
+
+    private void SyncValueField() =>
+        _valueField.Visible = _condition.Selected >= 0 && ((CombatRuleCondition)_condition.GetSelectedId()).UsesLifePercent();
+
+    private void ApplyRule()
+    {
+        if (_selectedHero is not { } hero || !CanBuildRules || _power.Selected < 0 || _target.Selected < 0 || _condition.Selected < 0)
+        {
+            return;
+        }
+
+        var power = _knownPowers[_power.Selected];
+        var condition = (CombatRuleCondition)_condition.GetSelectedId();
+        var lifePercent = condition.UsesLifePercent() ? _value.GetSelectedId() : 0;
         var rule = new CombatStrategyRule(
-            _powers[_power.Selected].Behavior,
+            power.Behavior,
             (CombatRuleTarget)_target.GetSelectedId(),
-            (CombatRuleCondition)_condition.GetSelectedId(),
-            (int)_life.Value,
-            _powers[_power.Selected].Id == _powers[_power.Selected].Behavior.ToString() ? null : _powers[_power.Selected].Id);
+            condition,
+            lifePercent,
+            power.Id == power.Behavior.ToString() ? null : power.Id);
         var rules = hero.CombatStrategy.ToList();
         var index = _editingIndex;
         if (index < 0)
@@ -209,8 +266,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         {
             rules[index] = rule;
         }
-        hero.SetCombatStrategy(rules);
-        RefreshRules(index);
+        SaveRules(hero, rules, index);
     }
 
     private void MoveRule(int offset)
@@ -228,8 +284,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         }
 
         (rules[_editingIndex], rules[index]) = (rules[index], rules[_editingIndex]);
-        hero.SetCombatStrategy(rules);
-        RefreshRules(index);
+        SaveRules(hero, rules, index);
     }
 
     private void DeleteRule()
@@ -241,30 +296,12 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
 
         var rules = hero.CombatStrategy.ToList();
         rules.RemoveAt(_editingIndex);
-        hero.SetCombatStrategy(rules);
-        RefreshRules(Math.Min(_editingIndex, rules.Count - 1));
+        SaveRules(hero, rules, Math.Min(_editingIndex, rules.Count - 1));
     }
 
-    private string FormatRule(CombatStrategyRule rule, int index)
+    private void SaveRules(Creature hero, IReadOnlyList<CombatStrategyRule> rules, int selectedIndex)
     {
-        var condition = ConditionName(rule.Condition);
-        var limit = rule.Condition == CombatRuleCondition.Always ? string.Empty : $" {rule.LifePercent}%";
-        return $"{index + 1}. {_application.Powers.Get(rule.Power, rule.PowerId).Name} · {TargetName(rule.Target)} · {condition}{limit}";
+        _application.SetCombatStrategy(hero, rules);
+        RefreshRules(selectedIndex);
     }
-
-    private static string TargetName(CombatRuleTarget target) => target switch
-    {
-        CombatRuleTarget.Self => "Próprio herói",
-        CombatRuleTarget.Allies => "Aliados",
-        CombatRuleTarget.Enemies => "Inimigos",
-        _ => throw new ArgumentOutOfRangeException(nameof(target))
-    };
-
-    private static string ConditionName(CombatRuleCondition condition) => condition switch
-    {
-        CombatRuleCondition.Always => "Sempre",
-        CombatRuleCondition.LifeAtMost => "Vida de até",
-        CombatRuleCondition.LifeAtLeast => "Vida a partir de",
-        _ => throw new ArgumentOutOfRangeException(nameof(condition))
-    };
 }

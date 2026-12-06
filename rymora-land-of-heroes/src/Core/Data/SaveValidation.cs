@@ -126,11 +126,21 @@ public static class SaveValidation
             throw new InvalidOperationException($"Creature {creature.Name} has an invalid combat strategy.");
         }
 
+        if (creature.Knowledge?.IsValid() == false)
+        {
+            throw new InvalidOperationException($"Creature {creature.Name} has invalid combat knowledge.");
+        }
+
         if (powers is not null)
         {
             foreach (var rule in creature.CombatStrategy ?? [])
             {
                 powers.Get(rule.Power, rule.PowerId);
+            }
+
+            if (creature.Knowledge?.PowerIds?.FirstOrDefault(id => !powers.Contains(id)) is { } unknownPower)
+            {
+                throw new InvalidOperationException($"Creature {creature.Name} knows an unknown power: {unknownPower}.");
             }
         }
 

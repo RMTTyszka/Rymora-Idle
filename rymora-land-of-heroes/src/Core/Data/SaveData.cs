@@ -53,7 +53,8 @@ public sealed record CreatureSaveData(
     float? VitalityLifeMultiplier = null,
     string? Id = null,
     IReadOnlyList<CombatStrategyRule>? CombatStrategy = null,
-    int Level = 1);
+    int Level = 1,
+    CombatKnowledgeData? Knowledge = null);
 
 public sealed record StatSaveData(float Points, float ValueDivisor);
 

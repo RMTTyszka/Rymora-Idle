@@ -50,6 +50,8 @@ public sealed class PowerCatalog
 
     public IReadOnlyCollection<PowerDefinition> All => _powers.Values;
 
+    public bool Contains(string id) => _powers.ContainsKey(id);
+
     public PowerDefinition Get(CombatPower behavior, string? id = null)
     {
         var key = id ?? _defaults.GetValueOrDefault(behavior, behavior.ToString());

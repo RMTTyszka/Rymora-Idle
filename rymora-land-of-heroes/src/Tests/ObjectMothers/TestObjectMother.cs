@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
@@ -20,6 +21,15 @@ internal static class TestObjectMother
         };
 
         return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10), level: level);
+    }
+
+    /// <summary>Teaches every power of the catalog, every condition and every life value.</summary>
+    public static void TeachAllCombatKnowledge(Creature creature, PowerCatalog? powers = null)
+    {
+        creature.Knowledge.LearnAll(new CombatKnowledgeData(
+            (powers ?? PowerCatalog.Default).All.Select(power => power.Id).ToArray(),
+            Enum.GetValues<CombatRuleCondition>(),
+            Enumerable.Range(0, 101).ToArray()));
     }
 
     public static WeaponInstance CreateWeapon(string name, float attackSpeed, float baseDamage = 1)

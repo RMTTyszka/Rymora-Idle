@@ -51,7 +51,7 @@ public static class SaveRestorer
             weapon => string.IsNullOrWhiteSpace(weapon.Id) ? weapon.Name : weapon.Id, StringComparer.OrdinalIgnoreCase);
         var materialsById = (currentMaterials ?? []).Where(item => !string.IsNullOrWhiteSpace(item.Id))
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
-        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById)).ToArray();
+        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById, powers)).ToArray();
         var application = new GameApplication(
             world,
             parties,
@@ -101,7 +101,8 @@ public static class SaveRestorer
         PartySaveData save,
         GameConfig config,
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
-        IReadOnlyDictionary<string, MaterialItem> materialsById)
+        IReadOnlyDictionary<string, MaterialItem> materialsById,
+        PowerCatalog powers)
     {
         var inventory = new Inventory();
         foreach (var item in save.InventoryItems)
@@ -119,7 +120,9 @@ public static class SaveRestorer
 
         foreach (var member in save.Members)
         {
-            party.AddMember(RestoreCreature(member, weaponsByName, config.Life.VitalityLifeMultiplier));
+            var hero = RestoreCreature(member, weaponsByName, config.Life.VitalityLifeMultiplier);
+            RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers);
+            party.AddMember(hero);
         }
 
         var current = save.ActionQueue.Current;
@@ -174,6 +177,17 @@ public static class SaveRestorer
             save.Level);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
+    }
+
+    /// <summary>
+    /// Saves made before heroes learned knowledge get the starting knowledge. Rules that use something the hero
+    /// does not know are dropped, because a hero can only follow a strategy built from what it has learned.
+    /// </summary>
+    private static void RestoreHeroKnowledge(
+        Creature hero, CombatKnowledgeData? savedKnowledge, CombatKnowledgeData startingKnowledge, PowerCatalog powers)
+    {
+        hero.Knowledge.LearnAll(savedKnowledge ?? startingKnowledge);
+        hero.SetCombatStrategy(hero.CombatStrategy.Where(rule => hero.Knowledge.Allows(rule, powers)));
     }
 
     private static StatBlock<TStat> RestoreStats<TStat>(IReadOnlyDictionary<string, StatSaveData> save)

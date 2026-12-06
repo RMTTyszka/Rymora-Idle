@@ -65,7 +65,8 @@ public static class SaveSnapshotBuilder
             creature.VitalityLifeMultiplier,
             creature.Id,
             creature.CombatStrategy.ToArray(),
-            creature.Level);
+            creature.Level,
+            creature.Knowledge.ToData());
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)

@@ -40,11 +40,16 @@ public sealed class GameApplication
         }
 
         config.Validate();
+        powers ??= PowerCatalog.Default;
+        if (config.StartingKnowledge.PowerIds?.FirstOrDefault(id => !powers.Contains(id)) is { } unknownPower)
+        {
+            throw new ArgumentException($"Starting knowledge uses an unknown power: {unknownPower}.", nameof(config));
+        }
 
         World = world;
         Parties = new PartyRegistry(parties);
         Config = config;
-        Powers = powers ?? PowerCatalog.Default;
+        Powers = powers;
         UI = new UIState();
         _monsterFactory = monsterFactory;
         _randomSource = randomSource ?? new SystemRandomSource();
@@ -74,6 +79,25 @@ public sealed class GameApplication
         {
             combat.RollObserver = CreateRollRecorder(Parties.Get(partyId));
         }
+    }
+
+    /// <summary>Replaces a hero's strategy. Every rule must use only powers, conditions and values the hero knows.</summary>
+    public void SetCombatStrategy(Creature hero, IEnumerable<CombatStrategyRule> rules)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        ArgumentNullException.ThrowIfNull(rules);
+        if (!Parties.All.Any(party => party.Members.Contains(hero)))
+        {
+            throw new ArgumentException($"Creature {hero.Name} is not a hero of any party.", nameof(hero));
+        }
+
+        var strategy = rules.ToArray();
+        if (strategy.Any(rule => rule is null || !rule.IsValid() || !hero.Knowledge.Allows(rule, Powers)))
+        {
+            throw new InvalidOperationException($"Hero {hero.Name} does not know everything this strategy uses.");
+        }
+
+        hero.SetCombatStrategy(strategy);
     }
 
     public SaveData CreateSaveData(DateTimeOffset savedAtUtc)

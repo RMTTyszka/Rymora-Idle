@@ -35,6 +35,8 @@ public partial class HeroStatusPresenter : PanelContainer
     private Dictionary<AttributeType, Label> _attributes = null!;
     private Dictionary<SkillType, Label> _skills = null!;
     private Dictionary<PropertyType, Label> _properties = null!;
+    private VBoxContainer _knowledge = null!;
+    private Creature? _knowledgeShownFor;
 
     internal void Bind(
         GameApplication application, Func<GameParty, string> describeActivity, Func<TilePosition, string> locationName)
@@ -95,6 +97,7 @@ public partial class HeroStatusPresenter : PanelContainer
         _attributes = BuildStatTable<AttributeType>(GetNode<VBoxContainer>("%StatusAttributes"), "Atributo", HeroStatusLabels.Attribute);
         _skills = BuildStatTable<SkillType>(GetNode<VBoxContainer>("%StatusSkills"), "Perícia", HeroStatusLabels.Skill);
         _properties = BuildStatTable<PropertyType>(GetNode<VBoxContainer>("%StatusProperties"), "Propriedade", HeroStatusLabels.Property);
+        _knowledge = GetNode<VBoxContainer>("%StatusKnowledge");
     }
 
     internal void Open()
@@ -108,6 +111,7 @@ public partial class HeroStatusPresenter : PanelContainer
                 ?? _heroes.FirstOrDefault().Hero;
         }
 
+        _knowledgeShownFor = null;
         Show();
         Sync();
     }
@@ -167,7 +171,49 @@ public partial class HeroStatusPresenter : PanelContainer
             case 2:
                 SyncStats(_properties, hero.Properties);
                 break;
+            case 3:
+                SyncKnowledge(hero);
+                break;
         }
+    }
+
+    /// <summary>Knowledge only changes outside this screen, so the list is rebuilt when another hero is shown.</summary>
+    private void SyncKnowledge(Creature hero)
+    {
+        if (_knowledgeShownFor == hero)
+        {
+            return;
+        }
+
+        _knowledgeShownFor = hero;
+        foreach (var child in _knowledge.GetChildren())
+        {
+            child.QueueFree();
+        }
+
+        var knowledge = hero.Knowledge;
+        AddKnowledgeGroup("Poderes", "Nenhum poder aprendido", DisplayOrder.ByName(
+            _application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)).Select(power => power.Name), name => name));
+        AddKnowledgeGroup("Condições", "Nenhuma condição aprendida", DisplayOrder.ByName(knowledge.Conditions.Select(CombatStrategyLabels.Condition), name => name));
+        AddKnowledgeGroup("Valores", "Nenhum valor aprendido", knowledge.LifePercents.Order().Select(CombatStrategyLabels.LifePercent));
+    }
+
+    private void AddKnowledgeGroup(string title, string emptyText, IEnumerable<string> entries)
+    {
+        AddStatRow(_knowledge, title, "", heading: true);
+        var names = entries.ToArray();
+        if (names.Length == 0)
+        {
+            _knowledge.AddChild(new Label
+            {
+                Text = emptyText, ThemeTypeVariation = "SecondaryLabel", CustomMinimumSize = new Vector2(0, 27)
+            });
+        }
+        foreach (var name in names)
+        {
+            _knowledge.AddChild(new Label { Text = name, CustomMinimumSize = new Vector2(0, 27) });
+        }
+        _knowledge.AddChild(new Control { CustomMinimumSize = new Vector2(0, 8) });
     }
 
     private GameParty? FindParty(Creature hero) =>

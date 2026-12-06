@@ -173,33 +173,40 @@ layout_mode = 2
 [node name="ConditionLabel" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/ConditionField"]
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Condição de vida"
+text = "Condição"
 
 [node name="StrategyCondition" type="OptionButton" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/ConditionField"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
 layout_mode = 2
 
-[node name="StrategyLifeField" type="VBoxContainer" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields"]
+[node name="StrategyValueField" type="VBoxContainer" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="LifeLabel" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/StrategyLifeField"]
+[node name="ValueLabel" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/StrategyValueField"]
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Limite de vida"
+text = "Valor"
 
-[node name="StrategyLife" type="SpinBox" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/StrategyLifeField"]
+[node name="StrategyValue" type="OptionButton" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/StrategyValueField"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 36)
 layout_mode = 2
-max_value = 100.0
-step = 1.0
-value = 50.0
-suffix = "%"
 
 [node name="StrategyApply" type="Button" parent="Content/Scroll/Rows/StrategyEditor/EditorRows"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 text = "Adicionar regra"
+
+[node name="StrategyLockedPanel" type="PanelContainer" parent="Content/Scroll/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="StrategyLocked" type="Label" parent="Content/Scroll/Rows/StrategyLockedPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+autowrap_mode = 3

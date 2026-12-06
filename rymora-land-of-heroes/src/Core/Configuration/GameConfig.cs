@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Configuration;
@@ -17,12 +18,18 @@ public sealed record GameConfig(
     SaveConfig Save)
 {
     public CautiousConfig Cautious { get; init; } = new(50, 5, 50);
+    public CombatKnowledgeData StartingKnowledge { get; init; } = CombatKnowledgeData.Empty;
 
     public void Validate()
     {
         if (!float.IsFinite(Cautious.BaseDifficulty) || !float.IsFinite(Cautious.PointsPerLevel) || Cautious.PointsPerLevel <= 0
             || !float.IsFinite(Cautious.MarginForMaximum) || Cautious.MarginForMaximum <= 0)
             throw new ArgumentOutOfRangeException(nameof(Cautious), "Cautious settings are invalid.");
+
+        if (StartingKnowledge is null || !StartingKnowledge.IsValid())
+        {
+            throw new ArgumentException("Starting knowledge contains an invalid entry.", nameof(StartingKnowledge));
+        }
 
         if (!float.IsFinite(EncounterInterval) || EncounterInterval <= 0)
         {

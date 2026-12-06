@@ -284,6 +284,7 @@ public sealed class CombatStrategySaveTests
         foreach (var hero in party.Members)
         {
             hero.Equipment.MainHand = hero.Equipment.MainHand! with { AttackSpeed = weaponAttackTime };
+            TestObjectMother.TeachAllCombatKnowledge(hero, powers);
         }
 
         var application = new GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource()), [party],

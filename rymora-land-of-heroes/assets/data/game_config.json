@@ -53,6 +53,11 @@
   "save": {
 	"autoSaveIntervalSeconds": 30
   },
+  "startingKnowledge": {
+    "powerIds": [],
+    "conditions": ["LifeAtMost", "LifeAtLeast"],
+    "lifePercents": [50]
+  },
   "cautious": {
 	"baseDifficulty": 50,
 	"pointsPerLevel": 5,

@@ -27,6 +27,11 @@ public enum CombatRuleCondition
     LifeAtLeast
 }
 
+public static class CombatRuleConditionExtensions
+{
+    public static bool UsesLifePercent(this CombatRuleCondition condition) => condition != CombatRuleCondition.Always;
+}
+
 public sealed record CombatStrategyRule(CombatPower Power, CombatRuleTarget Target, CombatRuleCondition Condition, int LifePercent,
     string? PowerId = null)
 {

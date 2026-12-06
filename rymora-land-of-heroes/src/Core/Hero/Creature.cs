@@ -82,6 +82,7 @@ public sealed class Creature
     public Equipment Equipment { get; }
     public SpriteReference Sprite { get; }
     public bool IsAlive => Life > 0;
+    public CombatKnowledge Knowledge { get; } = new();
     public IReadOnlyList<CombatStrategyRule> CombatStrategy { get; private set; } = [];
 
     public void SetCombatStrategy(IEnumerable<CombatStrategyRule> rules)
