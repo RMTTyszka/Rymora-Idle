@@ -320,12 +320,13 @@ public partial class HeroDashboardPresenter : Control
         var canChoose = leaderIsAlive && canGiveOrder;
         SyncDestinations(selected, canGiveOrder && (leaderIsAlive || selected.IsDefeated));
         var items = DisplayOrder.ByLevel(selected.Inventory.Items, item => item.Level, item => MaterialName(item.Name)).ToArray();
+        var saleItems = items.Where(item => _application.World.FindBuyer(selected.Position, item.Kind) is not null).ToArray();
         var terrain = _application.World.GetTerrain(selected.Position);
-        var isCity = _application.World.IsCity(selected.Position);
-        if (!isTraveling && (_activityPosition != selected.Position || (isCity && !_displayedSaleItems.SequenceEqual(items))))
+        var hasMerchant = _application.World.HasMerchant(selected.Position);
+        if (!isTraveling && (_activityPosition != selected.Position || (hasMerchant && !_displayedSaleItems.SequenceEqual(saleItems))))
         {
             _activityPosition = selected.Position;
-            _displayedSaleItems = isCity ? items : Array.Empty<Item>();
+            _displayedSaleItems = saleItems;
             PopulateLocalActivities(selected.Position, terrain);
         }
 
@@ -333,7 +334,7 @@ public partial class HeroDashboardPresenter : Control
         _activityAvailability.Visible = isTraveling || (_activityList.Visible && _activityList.GetChildCount() == 0);
         _activityAvailability.Text = request?.TravelPurpose switch
         {
-            TravelPurpose.ManualSpiritToCity => "A igreja fica disponível quando o espírito chega à cidade.",
+            TravelPurpose.ManualSpiritToChurch => "A igreja fica disponível quando o espírito chega ao destino.",
             _ when isTraveling => "Chegue ao destino para ver as atividades do local.",
             _ => "Nenhuma atividade disponível aqui."
         };
@@ -398,9 +399,9 @@ public partial class HeroDashboardPresenter : Control
         }
         else if (selected.IsDefeated && !canRevive)
         {
-            _activityDetails.Text = _reachableDestinations.Any(_application.World.IsCity)
-                ? "Escolha Viajar na Cidade para enviar o espírito."
-                : "Sem rota até uma cidade.";
+            _activityDetails.Text = _reachableDestinations.Any(_application.World.HasChurch)
+                ? "Escolha Viajar em um lugar com igreja para enviar o espírito."
+                : "Sem rota até uma igreja.";
         }
         else
         {
@@ -472,7 +473,7 @@ public partial class HeroDashboardPresenter : Control
         foreach (var (position, (_, _, button)) in _destinations)
         {
             button.Disabled = !canTravel || !_reachableDestinations.Contains(position)
-                || (party.IsDefeated && !_application.World.IsCity(position));
+                || (party.IsDefeated && !_application.World.HasChurch(position));
         }
     }
 
@@ -487,9 +488,9 @@ public partial class HeroDashboardPresenter : Control
         _exploreButton = null;
         _saleButtons.Clear();
 
-        if (_application.World.IsCity(position))
+        if (_application.World.HasMerchant(position))
         {
-            AddSaleActivities();
+            AddSaleActivities(position);
         }
 
         if (_application.World.GetMiningTable(position) is { } mining)
@@ -532,7 +533,7 @@ public partial class HeroDashboardPresenter : Control
         for (var index = 0; index < rows.Length; index++) _activityList.MoveChild(rows[index], index);
     }
 
-    private void AddSaleActivities()
+    private void AddSaleActivities(TilePosition position)
     {
         if (_displayedSaleItems.Count == 0)
         {
@@ -543,9 +544,10 @@ public partial class HeroDashboardPresenter : Control
 
         foreach (var item in _displayedSaleItems)
         {
-            var price = (long)item.Quantity * GameApplication.CityItemPrice;
+            var price = (long)item.Quantity * GameApplication.MerchantItemPrice;
             var title = $"{MaterialName(item.Name)}  ×{item.Quantity:N0}";
-            var (button, _) = AddRow(_activityList, title, $"{FormatCoins(price)} pelo lote", "Vender", "Venda de itens", item.Level);
+            var buyer = _application.World.FindBuyer(position, item.Kind)!.Name;
+            var (button, _) = AddRow(_activityList, title, $"{FormatCoins(price)} pelo lote · {buyer}", "Vender", "Venda de itens", item.Level);
             button.Pressed += () => StartActivity(id => _application.SellItem(id, item.Name, item.Level, item.Quantity));
             _saleButtons.Add(button);
         }
@@ -609,8 +611,8 @@ public partial class HeroDashboardPresenter : Control
         var request = party.ActionQueue.CurrentOrNextRequest;
         if (party.IsDefeated)
         {
-            return request is { TravelPurpose: TravelPurpose.ManualSpiritToCity, Destination: { } city }
-                ? $"Espírito a caminho · {LocationName(city)}"
+            return request is { TravelPurpose: TravelPurpose.ManualSpiritToChurch, Destination: { } church }
+                ? $"Espírito a caminho · {LocationName(church)}"
                 : "Fantasma";
         }
         if (party.IsInCombat)

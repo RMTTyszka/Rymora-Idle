@@ -254,7 +254,7 @@ Formula exata: adiada.
    - nao pode agir no mapa.
    - nao pode coletar.
    - nao pode entrar em combate.
-   - precisa ir ate uma igreja (City) para reviver.
+   - precisa ir ate um lugar com igreja para reviver.
 4. Corpo ou container de loot da party morta fica no local da morte por tempo limitado:
    - outra party pode ir ate o local para recuperar itens do inventario da party morta.
    - itens nao recuperados a tempo: definicao adiada.

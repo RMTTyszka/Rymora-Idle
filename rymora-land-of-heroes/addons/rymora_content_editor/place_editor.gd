@@ -8,12 +8,19 @@ const ContentFiles = preload("res://addons/rymora_content_editor/content_files.g
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const EncounterChances = preload("res://addons/rymora_content_editor/encounter_chances.gd")
 const MasterFields = preload("res://addons/rymora_content_editor/master_fields.gd")
+const MerchantFields = preload("res://addons/rymora_content_editor/merchant_fields.gd")
+const ChurchFields = preload("res://addons/rymora_content_editor/church_fields.gd")
 
 const PLACES := "res://assets/data/world/places.json"
 const MATERIALS := "res://assets/data/content/materials.json"
 const ENCOUNTERS := "res://assets/data/content/encounters.json"
 const WOODCUTTING := "woodcuttingMaterials"
 const MASTERS := "masters"
+const MERCHANTS := "merchants"
+const CHURCHES := "churches"
+const IS_SAFE := "isSafe"
+const IS_START := "isStart"
+const LEGACY_IS_CITY := "isCity"
 const LEGACY_ENCOUNTER_IDS := "encounterIds"
 const EXPLORATION_ENCOUNTER_IDS := "explorationEncounterIds"
 const TRAVEL_ENCOUNTER_IDS := "travelEncounterIds"
@@ -45,12 +52,15 @@ var _save_button: Button
 var _discard: ConfirmationDialog
 var _id_input: LineEdit
 var _name_input: LineEdit
-var _is_city := CheckBox.new()
+var _is_safe := CheckBox.new()
+var _is_start := CheckBox.new()
 var _level_input: LineEdit
 var _x_input: LineEdit
 var _y_input: LineEdit
 var _choose_position := CheckButton.new()
 var _master_fields := MasterFields.new()
+var _merchant_fields := MerchantFields.new()
+var _church_fields := ChurchFields.new()
 
 
 func _init(map: MapPicker) -> void:
@@ -83,12 +93,18 @@ func _ready() -> void:
 	_id_input = _add_input(form, "ID estável")
 	_id_input.get_parent().visible = false
 	_name_input = _add_input(form, "Nome do lugar")
-	_is_city.text = "Cidade"
-	_is_city.toggled.connect(func(_value: bool) -> void:
+	var flags := HBoxContainer.new()
+	flags.add_theme_constant_override("separation", 16)
+	form.add_child(flags)
+	_is_safe.text = "Seguro"
+	_is_safe.toggled.connect(func(_value: bool) -> void:
 		_mark_dirty()
 		_refresh_cell(false)
 	)
-	form.add_child(_is_city)
+	flags.add_child(_is_safe)
+	_is_start.text = "Lugar inicial"
+	_is_start.toggled.connect(func(_value: bool) -> void: _mark_dirty())
+	flags.add_child(_is_start)
 	_level_input = _add_input(form, "Nível do lugar")
 	_choose_position.text = "Escolher posição no mapa"
 	form.add_child(_choose_position)
@@ -101,9 +117,10 @@ func _ready() -> void:
 	_cell_status = _add_label(form, "")
 	for field in FIELDS:
 		_add_override_section(form, field)
-	form.add_child(HSeparator.new())
-	_master_fields.edited.connect(_mark_dirty)
-	form.add_child(_master_fields)
+	for fields in [_merchant_fields, _church_fields, _master_fields]:
+		form.add_child(HSeparator.new())
+		fields.edited.connect(_mark_dirty)
+		form.add_child(fields)
 
 	_discard = ConfirmationDialog.new()
 	_discard.title = "Alterações pendentes"
@@ -280,7 +297,8 @@ func _load_form(place: Dictionary) -> void:
 	_id_input.text = _editing_id if not _editing_id.is_empty() else ContentFiles.new_guid()
 	_id_input.editable = false
 	_name_input.text = str(place.get("name", ""))
-	_is_city.set_pressed_no_signal(bool(place.get("isCity", false)))
+	_is_safe.set_pressed_no_signal(place.get(_field_key(place, IS_SAFE), place.get(_field_key(place, LEGACY_IS_CITY), false)) == true)
+	_is_start.set_pressed_no_signal(place.get(_field_key(place, IS_START), false) == true)
 	_level_input.text = _coordinate_text(place.get("level"))
 	_x_input.text = _coordinate_text(place.get("x"))
 	_y_input.text = _coordinate_text(place.get("y"))
@@ -300,6 +318,8 @@ func _load_form(place: Dictionary) -> void:
 				for encounter_id in chances:
 					_chance_values[field][encounter_id] = str(chances[encounter_id])
 	_master_fields.load_masters(place.get(_field_key(place, MASTERS)))
+	_merchant_fields.load_entries(place.get(_field_key(place, MERCHANTS)))
+	_church_fields.load_entries(place.get(_field_key(place, CHURCHES)))
 	_dirty = false
 	_status.text = ""
 	_sync_place_selection()
@@ -401,7 +421,7 @@ func _allows_override(info: Dictionary, field: String) -> bool:
 		WOODCUTTING:
 			return info.terrain.get("allowsWoodcutting", false) == true
 		EXPLORATION_ENCOUNTER_IDS, TRAVEL_ENCOUNTER_IDS:
-			return not _is_city.button_pressed and not info.terrain.get("isCity", false) and not info.region.get("isSafeSpot", false)
+			return not _is_safe.button_pressed and not info.region.get("isSafeSpot", false)
 	return false
 
 
@@ -582,17 +602,21 @@ func _save_place() -> void:
 			return
 
 	var masters := _master_fields.serialize()
-	if not str(masters.error).is_empty():
-		_status.text = masters.error
-		return
+	var merchants := _merchant_fields.serialize()
+	var churches := _church_fields.serialize()
+	for result in [masters, merchants, churches]:
+		if not str(result.error).is_empty():
+			_status.text = result.error
+			return
 
 	var place: Dictionary = _places[current_index].duplicate(true) if current_index >= 0 else {}
-	if masters.masters.is_empty():
-		place.erase(_field_key(place, MASTERS))
-	else:
-		place[_field_key(place, MASTERS)] = masters.masters
+	_set_list(place, MASTERS, masters.masters)
+	_set_list(place, MERCHANTS, merchants.entries)
+	_set_list(place, CHURCHES, churches.entries)
 	place.merge({"id": id, "name": place_name, "x": cell.x, "y": cell.y}, true)
-	place["isCity"] = _is_city.button_pressed
+	place.erase(_field_key(place, LEGACY_IS_CITY))
+	_set_flag(place, IS_SAFE, _is_safe.button_pressed)
+	_set_flag(place, IS_START, _is_start.button_pressed)
 	if level_text.is_empty():
 		place.erase(_field_key(place, "level"))
 	else:
@@ -629,6 +653,8 @@ func _save_place() -> void:
 		updated[current_index] = place
 	else:
 		updated.append(place)
+	if _is_start.button_pressed:
+		_clear_other_starts(updated, id)
 	var save_error := ContentFiles.save_array(PLACES, updated, _expected_source)
 	if not save_error.is_empty():
 		_status.text = save_error
@@ -636,6 +662,29 @@ func _save_place() -> void:
 	if _read_places():
 		_open_place(id)
 		_status.text = "Lugar salvo."
+
+
+static func _set_list(place: Dictionary, key: String, values: Array) -> void:
+	if values.is_empty():
+		place.erase(_field_key(place, key))
+	else:
+		place[_field_key(place, key)] = values
+
+
+static func _set_flag(place: Dictionary, key: String, enabled: bool) -> void:
+	if enabled:
+		place[_field_key(place, key)] = true
+	else:
+		place.erase(_field_key(place, key))
+
+
+static func _clear_other_starts(places: Array, start_id: String) -> void:
+	for index in places.size():
+		var entry: Variant = places[index]
+		if entry is Dictionary and str(entry.get("id", "")) != start_id and entry.get(_field_key(entry, IS_START), false) == true:
+			var cleared: Dictionary = entry.duplicate(true)
+			cleared.erase(_field_key(cleared, IS_START))
+			places[index] = cleared
 
 
 func _validate_options(field: String, values: Array) -> Array:

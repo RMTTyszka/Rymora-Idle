@@ -88,7 +88,7 @@ public partial class Bootstrap : Node2D
         _worldAdapter.ZoneLayer = zoneLayer;
         var world = _worldAdapter.CreateWorld();
         _content.Creatures.ValidateEncounterLevels(world);
-        var startPosition = _content.Places.FirstOrDefault(place => place.IsCity)?.Position
+        var startPosition = _content.Places.FirstOrDefault(place => place.IsStart)?.Position
             ?? _worldAdapter.FindFirstPosition(TerrainType.Plain);
         var dashboardHome = _heroDashboard is null ? startPosition : world.FindNearestSafeSpotPosition(startPosition);
         var content = _content;

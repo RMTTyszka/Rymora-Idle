@@ -14,7 +14,7 @@ namespace RymoraLandOfHeroes.Core.Application;
 
 public sealed class GameApplication
 {
-    public const int CityItemPrice = 1;
+    public const int MerchantItemPrice = 1;
     private const float GatheringEncounterChanceMultiplier = 0.5f;
 
     private readonly Dictionary<string, CombatInstance> _combats = new();
@@ -273,7 +273,7 @@ public sealed class GameApplication
         if (request.ActionType == PartyActionType.Travel && request.Path is { Count: > 0 }
             && request.TravelPurpose != TravelPurpose.ReturnToOrigin)
         {
-            var kind = request.TravelPurpose == TravelPurpose.ManualSpiritToCity
+            var kind = request.TravelPurpose == TravelPurpose.ManualSpiritToChurch
                 ? ActivityEventKind.SpiritTravelStarted
                 : ActivityEventKind.TravelStarted;
             RecordActivity(party, kind, position: request.Destination);
@@ -388,14 +388,14 @@ public sealed class GameApplication
 
     private bool TrySellItem(GameParty party, string itemName, int itemLevel, int quantity)
     {
-        if (quantity <= 0 || string.IsNullOrWhiteSpace(itemName)
-            || !CanStartLocalActivity(party) || !World.IsCity(party.Position))
+        var item = party.Inventory.GetItem(itemName, itemLevel);
+        if (quantity <= 0 || item is null || !CanStartLocalActivity(party) || World.FindBuyer(party.Position, item.Kind) is null)
         {
             return false;
         }
 
-        var coins = (long)quantity * CityItemPrice;
-        var displayName = party.Inventory.GetItem(itemName, itemLevel)?.Name ?? itemName;
+        var coins = (long)quantity * MerchantItemPrice;
+        var displayName = item.Name;
         if (!party.ExchangeItemsForCoins(itemName, itemLevel, quantity, coins))
         {
             return false;
@@ -417,8 +417,8 @@ public sealed class GameApplication
         var party = Parties.Get(partyId);
         if (party.IsDefeated)
         {
-            if (party.IsInCombat || party.ActionQueue.CurrentOrNextRequest?.TravelPurpose == TravelPurpose.ManualSpiritToCity
-                || !World.IsCity(destination) || PlanTravelActivity(partyId, destination) is not { } spiritTravel)
+            if (party.IsInCombat || party.ActionQueue.CurrentOrNextRequest?.TravelPurpose == TravelPurpose.ManualSpiritToChurch
+                || !World.HasChurch(destination) || PlanTravelActivity(partyId, destination) is not { } spiritTravel)
             {
                 return false;
             }
@@ -426,7 +426,7 @@ public sealed class GameApplication
             var previous = party.Automation.Runner.State;
             HandlePartyDeath(party);
             RecordProgramTransition(party, previous);
-            party.ActionQueue.Enqueue(spiritTravel with { TravelPurpose = TravelPurpose.ManualSpiritToCity });
+            party.ActionQueue.Enqueue(spiritTravel with { TravelPurpose = TravelPurpose.ManualSpiritToChurch });
             return true;
         }
 
@@ -607,7 +607,7 @@ public sealed class GameApplication
     public bool CanReviveHero(string partyId) => CanReviveHero(Parties.Get(partyId));
 
     private bool CanReviveHero(GameParty party) =>
-        !party.IsInCombat && !party.IsTraveling && World.IsCity(party.Position)
+        !party.IsInCombat && !party.IsTraveling && World.HasChurch(party.Position)
         && party.Members.Any(hero => !hero.IsAlive && hero.MaxLife > 0);
 
     public bool ReviveHero(string partyId)
@@ -774,7 +774,7 @@ public sealed class GameApplication
             {
                 RunCombatTurn(party, deltaTime);
             }
-            else if (party.IsDefeated && party.ActionQueue.CurrentOrNextRequest?.TravelPurpose != TravelPurpose.ManualSpiritToCity)
+            else if (party.IsDefeated && party.ActionQueue.CurrentOrNextRequest?.TravelPurpose != TravelPurpose.ManualSpiritToChurch)
             {
                 HandlePartyDeath(party);
             }
@@ -1060,9 +1060,9 @@ public sealed class GameApplication
         if (execution.Action is SellMacroAction sell)
         {
             var runner = party.Automation.Runner;
-            if (!World.IsCity(party.Position))
+            if (!World.HasMerchant(party.Position))
             {
-                runner.Fail("Para vender, o herói precisa estar na Cidade.");
+                runner.Fail("Para vender, o herói precisa estar em um lugar com mercador.");
                 return;
             }
 
@@ -1139,7 +1139,7 @@ public sealed class GameApplication
     private static bool CanExecuteCurrentAction(GameParty party, PartyActionRequest request)
     {
         return request.ActionType == PartyActionType.TransferItem || party.CanRunMapActions
-            || (party.IsDefeated && request.TravelPurpose == TravelPurpose.ManualSpiritToCity);
+            || (party.IsDefeated && request.TravelPurpose == TravelPurpose.ManualSpiritToChurch);
     }
 
     private void ExecuteTravel(GameParty party, PartyActionState state)
@@ -1163,18 +1163,18 @@ public sealed class GameApplication
             var kind = state.Request.TravelPurpose switch
             {
                 TravelPurpose.ReturnToOrigin => ActivityEventKind.TravelReturned,
-                TravelPurpose.ManualSpiritToCity => ActivityEventKind.SpiritArrived,
+                TravelPurpose.ManualSpiritToChurch => ActivityEventKind.SpiritArrived,
                 _ => ActivityEventKind.TravelArrived
             };
             RecordActivity(party, kind);
         }
 
-        if (state.Request.TravelPurpose == TravelPurpose.ManualSpiritToCity || previousPosition == party.Position)
+        if (state.Request.TravelPurpose == TravelPurpose.ManualSpiritToChurch || previousPosition == party.Position)
         {
             return;
         }
 
-        if (IsSafeEncounterTile(party.Position))
+        if (World.IsSafe(party.Position))
         {
             party.EncounterState.Reset();
             return;
@@ -1190,7 +1190,7 @@ public sealed class GameApplication
             var destination = travel.Request.Path![travel.ExecutedCount];
             var speed = GetCautiousSpeed(party, travel, destination);
             var elapsed = Math.Min(deltaTime, Math.Max(0, travel.CurrentDuration - travel.CurrentTime) / speed);
-            if (travel.Request.TravelPurpose != TravelPurpose.ManualSpiritToCity)
+            if (travel.Request.TravelPurpose != TravelPurpose.ManualSpiritToChurch)
             {
                 party.EncounterState.AddTravelTime(elapsed * speed);
             }
@@ -1207,7 +1207,7 @@ public sealed class GameApplication
 
     private float GetCautiousSpeed(GameParty party, PartyActionState state, TilePosition position)
     {
-        if (!state.Request.Cautious || state.Request.TravelPurpose == TravelPurpose.ManualSpiritToCity
+        if (!state.Request.Cautious || state.Request.TravelPurpose == TravelPurpose.ManualSpiritToChurch
             || (state.Request.TravelPurpose == TravelPurpose.ReturnToOrigin && position == party.Position))
             return 1;
         if (state.CautiousSpeed is { } existing)
@@ -1235,11 +1235,6 @@ public sealed class GameApplication
             record?.Invoke(training with { Actor = leader.Name, Subject = SkillType.Stealth.ToString() });
         state.SetCautiousSpeed(speed);
         return speed;
-    }
-
-    private bool IsSafeEncounterTile(TilePosition position)
-    {
-        return World.IsCity(position) || World.GetRegion(position)?.IsSafeSpot == true;
     }
 
     private void AdvanceExploration(GameParty party, PartyActionState exploration, float deltaTime)
@@ -1304,7 +1299,7 @@ public sealed class GameApplication
         var requiresMining = request.ActionType == PartyActionType.Mine;
         var miningTable = requiresMining ? World.GetMiningTable(party.Position) : null;
         var fixedMaterial = request.ItemName is { } name && request.ItemLevel is { } level && request.ItemWeight is { } weight
-            ? new MaterialItem(name, level, weight, request.ItemId ?? "")
+            ? new MaterialItem(name, level, weight, request.ItemId ?? "", requiresMining ? MaterialKind.Ore : MaterialKind.Wood)
             : null;
         if (!string.IsNullOrEmpty(request.ItemId))
             fixedMaterial = World.GetGatheringMaterials(party.Position, request.ActionType)?
@@ -1344,7 +1339,7 @@ public sealed class GameApplication
             recordRoll?.Invoke(new RollResult(RollKind.Collection, roll, 1, 100, total, difficulty, collected, Subject: material.Name));
             if (collected)
             {
-                party.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, 1, material.Id));
+                party.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, 1, material.Id, material.Kind));
                 gathered++;
             }
 
@@ -1437,7 +1432,7 @@ public sealed class GameApplication
             return;
         }
 
-        targetParty.Inventory.AddItem(new Item(item.Name, item.Level, item.Weight, request.Quantity.Value, item.Id));
+        targetParty.Inventory.AddItem(item.WithQuantity(request.Quantity.Value));
         state.MarkExecuted();
         var completed = party.ActionQueue.CompleteCurrentIfFinished();
         NotifyAutomationActionCompleted(party, completed);

@@ -2,7 +2,21 @@
   {
     "id": "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
     "name": "Cidade",
-    "isCity": true,
+    "isSafe": true,
+    "merchants": [
+      {
+        "id": "57583596-555f-4b77-9b5b-f23278ec6f69",
+        "name": "Mercador",
+        "buysOre": true,
+        "buysWood": true
+      }
+    ],
+    "churches": [
+      {
+        "id": "e81c5f72-0aa1-4ecd-be80-bd55261c89d8",
+        "name": "Igreja"
+      }
+    ],
     "x": 5,
     "y": 0
   },

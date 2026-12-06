@@ -125,7 +125,7 @@ Notas:
 - O codigo suporta modificador de terreno condicionalmente via `EncounterPolicy`, mas a configuracao atual enviada usa `encounterPolicy.terrainModifierMode = "None"`.
 - `GameApplication` acumula tempo de viagem e adiciona bonus temporal linear via `EncounterRampPerSecond`, limitado por `EncounterRampMaxBonus`.
 - O acumulador temporal e resetado quando um encontro comeca.
-- O acumulador temporal tambem e resetado ao entrar em `safe spot` ou em tile `City`.
+- O acumulador temporal tambem e resetado ao entrar em `safe spot` ou em lugar Seguro.
 - Tiles sem entradas de encounters para o terreno atual nao disparam encontros.
 - `EncounterInterval` permanece no schema, mas atualmente nao participa da logica runtime de encontros.
 

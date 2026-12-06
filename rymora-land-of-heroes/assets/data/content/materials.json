@@ -1,150 +1,175 @@
 [
   {
     "name": "Iron",
+    "kind": "Ore",
     "level": 1,
     "weight": 3,
     "id": "27c6282b-19b4-414b-b929-6aaf81f44ab1"
   },
   {
     "name": "Bronze",
+    "kind": "Ore",
     "level": 2,
     "weight": 4,
     "id": "8bedc3f9-0f1f-41b4-bf4c-fe33f8440853"
   },
   {
     "name": "Copper",
+    "kind": "Ore",
     "level": 3,
     "weight": 2,
     "id": "6d42b1a7-d4ef-4a2c-a5f2-1fe790356a7b"
   },
   {
     "name": "Silver",
+    "kind": "Ore",
     "level": 4,
     "weight": 2,
     "id": "e997eb3b-e2a4-476d-9b7c-124f67a93ebd"
   },
   {
     "name": "Gold",
+    "kind": "Ore",
     "level": 5,
     "weight": 2,
     "id": "45707a61-0389-46e9-8548-56cdbc5f0b4d"
   },
   {
     "name": "Mythril",
+    "kind": "Ore",
     "level": 6,
     "weight": 3,
     "id": "f73e26bb-b3d2-4bf0-a376-7c1f4897c1f3"
   },
   {
     "name": "Tin",
+    "kind": "Ore",
     "level": 7,
     "weight": 3,
     "id": "2d673659-950d-4035-8acd-9e053043b334"
   },
   {
     "name": "Zinc",
+    "kind": "Ore",
     "level": 8,
     "weight": 3,
     "id": "c8484a1a-56b5-45de-8089-f69c9731008a"
   },
   {
     "name": "Lead",
+    "kind": "Ore",
     "level": 9,
     "weight": 3,
     "id": "b89e43d9-6d3e-4c9e-aa14-10c5f6c3a691"
   },
   {
     "name": "Nickel",
+    "kind": "Ore",
     "level": 10,
     "weight": 3,
     "id": "24ae6598-891a-4ab8-afe4-b06152c2191b"
   },
   {
     "name": "Cobalt",
+    "kind": "Ore",
     "level": 11,
     "weight": 3,
     "id": "51193755-22ce-42ad-9937-f01ed5b64d09"
   },
   {
     "name": "Tungsten",
+    "kind": "Ore",
     "level": 12,
     "weight": 3,
     "id": "85a651fb-ab04-442d-a0fb-e488e0f523fa"
   },
   {
     "name": "Platinum",
+    "kind": "Ore",
     "level": 13,
     "weight": 3,
     "id": "40f52ba1-141c-4186-a138-d6ec2f69607d"
   },
   {
     "name": "Titanium",
+    "kind": "Ore",
     "level": 14,
     "weight": 3,
     "id": "866dd1b5-5b0f-4e36-8720-a158358f515d"
   },
   {
     "name": "Palladium",
+    "kind": "Ore",
     "level": 15,
     "weight": 3,
     "id": "25b262b7-88a7-47f3-acaa-af443f074a4d"
   },
   {
     "name": "Iridium",
+    "kind": "Ore",
     "level": 16,
     "weight": 3,
     "id": "8df71151-7092-4ead-a803-6e08d87beacc"
   },
   {
     "name": "Rhodium",
+    "kind": "Ore",
     "level": 17,
     "weight": 3,
     "id": "5a308782-4a6f-4ad4-8009-69d638aed1e1"
   },
   {
     "name": "Orichalcum",
+    "kind": "Ore",
     "level": 18,
     "weight": 3,
     "id": "e1fc9594-f047-4d01-bdba-5176da1a3053"
   },
   {
     "name": "Adamantite",
+    "kind": "Ore",
     "level": 19,
     "weight": 3,
     "id": "3a7b962b-1351-4de9-bc11-b2cada1803c2"
   },
   {
     "name": "Aetherium",
+    "kind": "Ore",
     "level": 20,
     "weight": 3,
     "id": "43c653cf-24bb-49be-829b-62eed7535c78"
   },
   {
     "name": "Rare Ore I",
+    "kind": "Ore",
     "level": 5,
     "weight": 3,
     "id": "e1556264-e767-407c-baaf-3f20aa9e235a"
   },
   {
     "name": "Rare Ore II",
+    "kind": "Ore",
     "level": 10,
     "weight": 3,
     "id": "d1834b45-cfaf-417a-aa0a-51c3f6ae80cf"
   },
   {
     "name": "Rare Ore III",
+    "kind": "Ore",
     "level": 15,
     "weight": 3,
     "id": "2adda6e1-852d-42a0-b1ca-fe074bf94e34"
   },
   {
     "name": "Rare Ore IV",
+    "kind": "Ore",
     "level": 20,
     "weight": 3,
     "id": "b28bcc2d-6423-4df2-bf28-f3ab952cda70"
   },
   {
     "name": "Oak",
+    "kind": "Wood",
     "level": 1,
     "weight": 4,
     "id": "1286d897-68a3-487a-9857-08603f08df1f"

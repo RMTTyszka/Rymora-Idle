@@ -10,6 +10,13 @@ public enum EquipmentKind
     Catalyst
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<MaterialKind>))]
+public enum MaterialKind
+{
+    Ore,
+    Wood
+}
+
 [Flags]
 [JsonConverter(typeof(JsonStringEnumConverter<WeaponTrait>))]
 public enum WeaponTrait

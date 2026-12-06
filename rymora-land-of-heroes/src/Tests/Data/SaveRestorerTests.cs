@@ -147,11 +147,12 @@ public sealed class SaveRestorerTests
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
-            currentMaterials: [new MaterialItem("New ore", 1, 2, materialId)],
+            currentMaterials: [new MaterialItem("New ore", 1, 2, materialId, MaterialKind.Ore)],
             currentEquipment: [new ArmorTemplate("New armor", ArmorCategory.Light, 3, 10, armorId)]);
 
         var result = restored.Parties.Get("party-1");
         Assert.Equal("New ore", result.Inventory.GetItem(materialId, 1)!.Name);
+        Assert.Equal(MaterialKind.Ore, result.Inventory.GetItem(materialId, 1)!.Kind);
         Assert.Equal("New armor", result.Leader!.Equipment.Chest!.Name);
         var actions = Assert.Single(result.Automation.Macros).Actions;
         var gather = Assert.IsType<GatherMacroAction>(actions[0]);

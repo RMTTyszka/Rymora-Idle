@@ -107,9 +107,8 @@ public static class SaveRestorer
         var inventory = new Inventory();
         foreach (var item in save.InventoryItems)
         {
-            var name = !string.IsNullOrWhiteSpace(item.Id) && materialsById.TryGetValue(item.Id, out var material)
-                ? material.Name : item.Name;
-            inventory.AddItem(new Item(name, item.Level, item.Weight, item.Quantity, item.Id));
+            var material = string.IsNullOrWhiteSpace(item.Id) ? null : materialsById.GetValueOrDefault(item.Id);
+            inventory.AddItem(new Item(material?.Name ?? item.Name, item.Level, item.Weight, item.Quantity, item.Id, material?.Kind));
         }
 
         var party = new GameParty(save.PartyId, RestorePosition(save.Position), inventory, save.Coins,
@@ -235,7 +234,7 @@ public static class SaveRestorer
             save.TravelStepTimes?.ToArray(),
             save.RecordingId,
             save.TravelOrigin is null ? null : RestorePosition(save.TravelOrigin),
-            save.TravelPurpose is null ? TravelPurpose.Outbound : ParseEnum<TravelPurpose>(save.TravelPurpose),
+            RestoreTravelPurpose(save.TravelPurpose),
             save.OutboundProgress,
             save.Cautious,
             save.ItemId,
@@ -403,6 +402,13 @@ public static class SaveRestorer
     {
         return new TilePosition(save.X, save.Y);
     }
+
+    private static TravelPurpose RestoreTravelPurpose(string? value) => value switch
+    {
+        null => TravelPurpose.Outbound,
+        PartyActionRequestSaveData.LegacyManualSpiritTravel => TravelPurpose.ManualSpiritToChurch,
+        _ => ParseEnum<TravelPurpose>(value)
+    };
 
     private static TEnum ParseEnum<TEnum>(string value)
         where TEnum : struct, Enum

@@ -14,6 +14,7 @@ func _ready() -> void:
 		add_theme_constant_override("margin_" + side, 12)
 	add_child(_tabs)
 	_add_catalog("Classes", RecordEditor.Catalog.CLASSES)
+	_add_catalog("Deuses", RecordEditor.Catalog.GODS)
 	_add_catalog("Encontros", RecordEditor.Catalog.ENCOUNTERS)
 	var equipment = EquipmentEditor.new()
 	equipment.name = "Equipamentos"
@@ -26,7 +27,7 @@ func _ready() -> void:
 	var powers = PowerEditor.new()
 	powers.name = "Poderes"
 	_tabs.add_child(powers)
-	_tabs.current_tab = 4
+	_tabs.current_tab = 5
 	_tabs.tab_changed.connect(func(_index: int) -> void: reload_current_tab())
 
 

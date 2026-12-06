@@ -58,7 +58,6 @@ public sealed record TerrainData(
     int EncounterRateModifier,
     bool AllowsMining,
     bool AllowsWoodcutting,
-    bool IsCity,
     bool IsPlace
 )
 ```
@@ -222,7 +221,7 @@ Durante viagem, a cada tile percorrido:
 1. Verifica se ja esta em combate -> pula.
 2. Verifica se esta morto -> pula.
 3. Avaliacao continua por tile; ao concluir um passo de viagem, o Application decide naquele tile se ha reset seguro ou check de encontro.
-4. Se o tile atual for `City` ou pertencer a regiao `IsSafeSpot`, nao ha encontro e o acumulado temporal de viagem e resetado.
+4. Se o tile atual tiver um lugar `IsSafe` ou pertencer a regiao `IsSafeSpot`, nao ha encontro e o acumulado temporal de viagem e resetado.
 5. Se a regiao nao tiver encounters para o `TerrainType` atual, nao ha encontro nesse tile.
 6. Caso contrario, calcula chance efetiva usando `GameConfig.EncounterProbability` somada ao bonus temporal acumulado de viagem, mais `region.EncounterProbabilityModifier` e `zone.EncounterProbabilityModifier`.
 7. O codigo tambem suporta aplicar `terrain.EncounterRateModifier` via `EncounterPolicy`, mas a configuracao atual enviada usa `EncounterModifierMode.None` e deixa esse modificador desativado em runtime.
@@ -299,7 +298,7 @@ public sealed class WorldState
 1. Party tem fila de waypoints.
 2. Core avanca Party para proximo tile no caminho.
 3. A cada tile: cruza terreno + regiao + zona.
-4. Se o tile for `City` ou `safe spot`, reseta o acumulado temporal de encontros e nao faz roll.
+4. Se o tile tiver um lugar `IsSafe` ou for `safe spot`, reseta o acumulado temporal de encontros e nao faz roll.
 5. Se nao houver encounter mapeado para o terreno atual naquela regiao, nao ha encontro nesse tile.
 6. Caso contrario, verifica encontro usando chance combinada por tile e tabela da regiao por terreno, incluindo bonus temporal acumulado de viagem e modificadores ativos de regiao/zona.
 7. O codigo tambem suporta modificador de terreno via `EncounterPolicy`, mas o config enviado o deixa desativado.

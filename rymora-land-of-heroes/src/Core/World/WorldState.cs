@@ -48,10 +48,20 @@ public sealed class WorldState
     public IReadOnlyCollection<WorldTile> Tiles => _tiles.Values;
 
     public TerrainData GetTerrain(TilePosition position) => GetTile(position).Terrain;
-    public IReadOnlyList<MasterDefinition> GetMasters(TilePosition position) =>
-        _tiles.TryGetValue(position, out var tile) ? tile.Place?.Masters ?? [] : [];
+    public IReadOnlyList<MasterDefinition> GetMasters(TilePosition position) => FindPlace(position)?.Masters ?? [];
+    public IReadOnlyList<MerchantDefinition> GetMerchants(TilePosition position) => FindPlace(position)?.Merchants ?? [];
+    public IReadOnlyList<ChurchDefinition> GetChurches(TilePosition position) => FindPlace(position)?.Churches ?? [];
+    public bool HasMerchant(TilePosition position) => GetMerchants(position).Count > 0;
+    public MerchantDefinition? FindBuyer(TilePosition position, MaterialKind? kind) =>
+        GetMerchants(position).FirstOrDefault(merchant => merchant.Buys(kind));
+    public bool HasChurch(TilePosition position) => GetChurches(position).Count > 0;
 
-    public bool IsCity(TilePosition position) => _tiles.TryGetValue(position, out var tile) && (tile.Place?.IsCity == true || tile.Terrain.IsCity);
+    /// <summary>Safe tiles never roll encounters: a place marked as safe or a safe-spot region.</summary>
+    public bool IsSafe(TilePosition position) => _tiles.TryGetValue(position, out var tile) && IsSafe(tile);
+
+    private static bool IsSafe(WorldTile tile) => tile.Place?.IsSafe == true || tile.Region?.IsSafeSpot == true;
+
+    private PlaceDefinition? FindPlace(TilePosition position) => _tiles.TryGetValue(position, out var tile) ? tile.Place : null;
 
     public RegionData? GetRegion(TilePosition position) => GetTile(position).Region;
 
@@ -273,7 +283,7 @@ public sealed class WorldState
 
     private static IReadOnlyList<EncounterTemplate> GetEncountersForTile(WorldTile tile, EncounterContext context)
     {
-        if (tile.Zone is null || tile.Place?.IsCity == true || tile.Terrain.IsCity || tile.Region?.IsSafeSpot == true)
+        if (tile.Zone is null || IsSafe(tile))
         {
             return Array.Empty<EncounterTemplate>();
         }

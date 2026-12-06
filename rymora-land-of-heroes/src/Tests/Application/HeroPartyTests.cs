@@ -12,7 +12,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 public sealed class HeroPartyTests
 {
     private static readonly TilePosition Mine = new(0, 0);
-    private static readonly TilePosition City = new(3, 0);
+    private static readonly TilePosition Town = new(3, 0);
     private static readonly MaterialItem Iron = new("Iron", 1, 3);
     private static readonly EncounterTemplate Goblin = new("plain-encounter", "Goblin",
         [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]);
@@ -25,7 +25,7 @@ public sealed class HeroPartyTests
         var weapon = follower.Equipment.MainHand;
         bram.Inventory.AddItem(new Item("Iron", 1, 3, 2));
         application.StartRecordingMacro(bram.Id);
-        application.RecordMoveAction(bram.Id, City, useTerrainTiming: true);
+        application.RecordMoveAction(bram.Id, Town, useTerrainTiming: true);
         var macro = application.SaveRecordingMacro(bram.Id, "Voltar");
         Assert.True(application.StartGatheringActivity(bram.Id, PartyActionType.Mine, Iron));
         application.SelectParty(bram.Id);
@@ -65,11 +65,11 @@ public sealed class HeroPartyTests
         var (application, ayla, bram, _) = CreateApplication();
         var follower = bram.Leader!;
         Assert.True(application.MoveHero(bram.Id, follower, ayla.Id));
-        Assert.True(application.StartTravelActivity(ayla.Id, City));
+        Assert.True(application.StartTravelActivity(ayla.Id, Town));
         Assert.False(application.MoveHero(ayla.Id, follower, bram.Id));
         Assert.False(application.SetPartyLeader(ayla.Id, follower));
         application.Update(3);
-        Assert.Equal(City, ayla.Position);
+        Assert.Equal(Town, ayla.Position);
         Assert.Equal(Mine, bram.Position);
         Assert.True(application.StartTravelActivity(ayla.Id, Mine));
         application.Update(3);
@@ -112,7 +112,7 @@ public sealed class HeroPartyTests
 
         Assert.Same(survivor, ayla.Leader);
         Assert.False(application.ReviveHero(ayla.Id));
-        Assert.True(application.StartTravelActivity(ayla.Id, City));
+        Assert.True(application.StartTravelActivity(ayla.Id, Town));
         Assert.False(application.ReviveHero(ayla.Id));
         application.Update(3);
         Assert.True(application.ReviveHero(ayla.Id));
@@ -121,7 +121,7 @@ public sealed class HeroPartyTests
     }
 
     [Fact]
-    public void A_defeated_group_waits_for_the_city_order_and_revives_one_member_at_a_time()
+    public void A_defeated_group_waits_for_the_church_order_and_revives_one_member_at_a_time()
     {
         var (application, ayla, bram, _) = CreateApplication();
         Assert.True(application.MoveHero(bram.Id, bram.Leader!, ayla.Id));
@@ -133,7 +133,7 @@ public sealed class HeroPartyTests
         application.Update(10);
         Assert.Equal(Mine, ayla.Position);
         Assert.True(ayla.ActionQueue.IsIdle);
-        Assert.True(application.StartTravelActivity(ayla.Id, City));
+        Assert.True(application.StartTravelActivity(ayla.Id, Town));
         application.Update(3);
 
         Assert.True(application.ReviveHero(ayla.Id));
@@ -173,7 +173,7 @@ public sealed class HeroPartyTests
     {
         var ayla = new GameParty("ayla", Mine);
         var bram = new GameParty("bram", Mine, coins: 7);
-        var nara = new GameParty("nara", City);
+        var nara = new GameParty("nara", Town);
         ayla.AddMember(TestObjectMother.CreateCreature("Ayla"));
         bram.AddMember(TestObjectMother.CreateCreature("Bram"));
         nara.AddMember(TestObjectMother.CreateCreature("Nara"));

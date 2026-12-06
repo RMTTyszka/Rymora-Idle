@@ -33,6 +33,13 @@ As ideias abaixo não estão em ordem de prioridade. Quando uma delas entrar em 
 - **Decisões pendentes:** funcionamento e momento de implementação.
 - **Origem:** [Próximos passos](proximos-passos.md), seção “TODO tardio: Dungeon/EnterDungeon”.
 
+### Deuses influenciarem o jogo
+
+- **Situação:** possibilidade para o futuro.
+- **Ideia:** hoje o deus de uma igreja é só descritivo. No futuro, os deuses podem influenciar mais o jogo.
+- **Decisões pendentes:** o que cada deus muda e como.
+- **Origem:** conversa sobre trocar a cidade por mercadores e igrejas.
+
 ## Estratégias
 
 ### Descobrir estratégias para encontros específicos

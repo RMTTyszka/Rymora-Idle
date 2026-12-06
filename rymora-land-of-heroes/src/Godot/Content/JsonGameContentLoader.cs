@@ -79,7 +79,8 @@ internal static class JsonGameContentLoader
             monsterPoints.GetRange);
         creatures.ValidateEncounters(encounterTemplates);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
-        var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds, powers);
+        var gods = ReadJson<List<GodDefinition>>("res://assets/data/content/gods.json");
+        var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds, powers, gods);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
             .Concat(creatureDefinitions.Select(item => (item.Id, item.Name)))
@@ -88,6 +89,7 @@ internal static class JsonGameContentLoader
             .Concat(powers.All.Select(item => (item.Id, item.Name)))
             .Concat(regionDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
+            .Concat(gods.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
         return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables, otherEquipment);
@@ -297,7 +299,8 @@ internal static class JsonGameContentLoader
     private static IReadOnlyList<MaterialItem> LoadMaterials(string path)
     {
         var materials = ReadJson<List<MaterialDto>>(path);
-        return materials.ConvertAll(material => new MaterialItem(material.Name, material.Level, material.Weight, material.Id));
+        return materials.ConvertAll(material => new MaterialItem(material.Name, material.Level, material.Weight, material.Id,
+            material.Kind ?? throw new InvalidOperationException($"Material {material.Name} has no kind.")));
     }
 
     private static IReadOnlyList<CreatureDefinition> LoadCreatures(string path)
@@ -430,8 +433,9 @@ internal static class JsonGameContentLoader
 
     private static IReadOnlyList<PlaceDefinition> LoadPlaces(
         string path, RuntimeMaterialCatalog materials, RuntimeEncounterCatalog encounters,
-        IReadOnlyDictionary<string, string?> legacyEncounterKinds, PowerCatalog powers)
+        IReadOnlyDictionary<string, string?> legacyEncounterKinds, PowerCatalog powers, IReadOnlyList<GodDefinition> gods)
     {
+        var godIds = gods.Select(god => god.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!FileAccess.FileExists(path))
         {
             return Array.Empty<PlaceDefinition>();
@@ -441,6 +445,8 @@ internal static class JsonGameContentLoader
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var positions = new HashSet<TilePosition>();
         var masterIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var merchantIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var churchIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var places = new List<PlaceDefinition>(entries.Count);
         foreach (var entry in entries)
         {
@@ -476,6 +482,13 @@ internal static class JsonGameContentLoader
                 }
             }
 
+            var merchants = ReadPlaceServices(entry.Merchants, entry.Id, "merchant", merchantIds);
+            var churches = ReadPlaceServices(entry.Churches, entry.Id, "church", churchIds);
+            if (churches?.FirstOrDefault(church => church.GodId is { } godId && !godIds.Contains(godId)) is { } unknownGod)
+            {
+                throw new InvalidOperationException($"Church {unknownGod.Name} references an unknown god: {unknownGod.GodId}.");
+            }
+
             var legacy = entry.EncounterIds is not null
                 && (entry.TravelEncounterIds.ValueKind == JsonValueKind.Undefined || entry.ExplorationEncounterIds.ValueKind == JsonValueKind.Undefined)
                 ? SplitLegacyEncounterIds(entry.EncounterIds, legacyEncounterKinds, $"Place {entry.Id}")
@@ -491,8 +504,9 @@ internal static class JsonGameContentLoader
                 WoodcuttingMaterials: ResolvePlaceReferences(entry.WoodcuttingMaterials, materials.GetMaterial, entry.Id, "woodcutting material"),
                 TravelEncounters: ResolvePlaceReferences(travel, encounters.GetEncounter, entry.Id, "travel encounter"),
                 ExplorationEncounters: ResolvePlaceReferences(exploration, encounters.GetEncounter, entry.Id, "exploration encounter"),
-                Level: entry.Level, IsCity: entry.IsCity,
-                Masters: entry.Masters?.Cast<MasterDefinition>().ToArray())
+                Level: entry.Level, IsSafe: entry.IsSafe, IsStart: entry.IsStart,
+                Masters: entry.Masters?.Cast<MasterDefinition>().ToArray(),
+                Merchants: merchants, Churches: churches)
             {
                 TravelEncounterChances = entry.TravelEncounterChances,
                 ExplorationEncounterChances = entry.ExplorationEncounterChances
@@ -502,7 +516,38 @@ internal static class JsonGameContentLoader
             places.Add(place);
         }
 
+        if (places.Count(place => place.IsStart) > 1)
+        {
+            throw new InvalidOperationException("Only one place can be the starting place.");
+        }
+
         return places.AsReadOnly();
+    }
+
+    private static IReadOnlyList<T>? ReadPlaceServices<T>(
+        List<T?>? entries, string placeId, string serviceType, HashSet<string> knownIds)
+        where T : class, IPlaceService
+    {
+        if (entries is null)
+        {
+            return null;
+        }
+
+        var services = new List<T>(entries.Count);
+        foreach (var entry in entries)
+        {
+            if (entry is null || string.IsNullOrWhiteSpace(entry.Id) || string.IsNullOrWhiteSpace(entry.Name))
+            {
+                throw new InvalidOperationException($"Place {placeId} has an invalid {serviceType}.");
+            }
+            if (!knownIds.Add(entry.Id))
+            {
+                throw new InvalidOperationException($"Duplicate {serviceType} id: {entry.Id}.");
+            }
+            services.Add(entry);
+        }
+
+        return services.AsReadOnly();
     }
 
     private static IReadOnlyList<T>? ResolvePlaceReferences<T>(
@@ -552,7 +597,6 @@ internal static class JsonGameContentLoader
                 tile.EncounterRateModifier,
                 tile.AllowsMining,
                 tile.AllowsWoodcutting,
-                tile.IsCity,
                 tile.IsPlace),
             tile.MiningMaterial,
             tile.WoodcuttingMaterial,
@@ -586,7 +630,8 @@ internal static class JsonGameContentLoader
     {
         public Dictionary<string, double>? TravelEncounterChances { get; set; }
         public Dictionary<string, double>? ExplorationEncounterChances { get; set; }
-        public bool IsCity { get; set; }
+        public bool IsSafe { get; set; }
+        public bool IsStart { get; set; }
         public string? Id { get; set; }
         public string? Name { get; set; }
         public required int X { get; set; }
@@ -598,6 +643,8 @@ internal static class JsonGameContentLoader
         // Older places used a single list that depended on each encounter's global kind.
         public List<string?>? EncounterIds { get; set; }
         public List<MasterDefinition?>? Masters { get; set; }
+        public List<MerchantDefinition?>? Merchants { get; set; }
+        public List<ChurchDefinition?>? Churches { get; set; }
     }
 
     private sealed class GameConfigDto
@@ -718,6 +765,7 @@ internal static class JsonGameContentLoader
         public string Name { get; set; } = string.Empty;
         public int Level { get; set; }
         public float Weight { get; set; }
+        public MaterialKind? Kind { get; set; }
     }
 
     private sealed class CreatureDto
@@ -813,7 +861,6 @@ internal static class JsonGameContentLoader
         public int EncounterRateModifier { get; set; }
         public bool AllowsMining { get; set; }
         public bool AllowsWoodcutting { get; set; }
-        public bool IsCity { get; set; }
         public bool IsPlace { get; set; }
         public string? MiningMaterial { get; set; }
         public string? WoodcuttingMaterial { get; set; }

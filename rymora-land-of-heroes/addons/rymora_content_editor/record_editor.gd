@@ -5,14 +5,18 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
 
-enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, CLASSES }
+enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, CLASSES, GODS }
 
 const PATHS := [
 	"res://assets/data/content/materials.json",
 	"res://assets/data/content/creatures.json",
 	"res://assets/data/content/encounters.json",
 	"res://assets/data/content/monster_classes.json",
+	"res://assets/data/content/gods.json",
 ]
+const ID_KEYED := [Catalog.ENCOUNTERS, Catalog.CLASSES, Catalog.GODS]
+const MATERIAL_KINDS := {"Ore": "Minério", "Wood": "Madeira"}
+const NAME_REQUIRED := {Catalog.CLASSES: "Informe o nome da classe.", Catalog.GODS: "Informe o nome do deus."}
 const INT_MAX := 2147483647
 const FLOAT_MAX := 3.4028234663852886e38
 
@@ -34,6 +38,7 @@ var _key := LineEdit.new()
 var _key_row := VBoxContainer.new()
 var _level: LineEdit
 var _weight: LineEdit
+var _material_kind: OptionButton
 var _monster_fields: MonsterFields
 var _sprite: LineEdit
 var _monster_class: OptionButton
@@ -134,7 +139,7 @@ func _load_snapshot(snapshot: Dictionary, key: String) -> void:
 		var record := _record_at(index)
 		var record_key := _record_identity(record)
 		var label := _get_string(record, _key_property())
-		if _catalog in [Catalog.ENCOUNTERS, Catalog.CLASSES]:
+		if _catalog in ID_KEYED:
 			label = _get_string(record, "name")
 		rows.append({"index": index, "label": label if not label.is_empty() else "Registro sem chave", "level": int(_get_field(record, "level", 0))})
 		if not key.is_empty() and record_key == key:
@@ -158,6 +163,9 @@ func _build_fields() -> void:
 			_level = LineEdit.new()
 			_weight = LineEdit.new()
 			_weight.placeholder_text = "Ex.: 2,5"
+			_material_kind = OptionButton.new()
+			_material_kind.item_selected.connect(func(_index: int) -> void: _mark_dirty())
+			_add_field(_form, "Tipo", _material_kind)
 			_add_field(_form, "Nível", _level)
 			_add_field(_form, "Peso", _weight)
 		Catalog.MONSTERS:
@@ -180,7 +188,7 @@ func _build_fields() -> void:
 				_add_member_row({}, 1)
 				_mark_dirty()
 			).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		Catalog.CLASSES:
+		Catalog.CLASSES, Catalog.GODS:
 			_encounter_name = LineEdit.new()
 			_add_field(_form, "Nome", _encounter_name)
 
@@ -211,7 +219,7 @@ func _display_record(index: int) -> void:
 	_form_title.text = "Novo registro" if index < 0 else "Editar registro"
 	_key.editable = index < 0 or _catalog in [Catalog.MATERIALS, Catalog.MONSTERS]
 	_key.text = _get_string(record, _key_property())
-	if index < 0 and _catalog in [Catalog.ENCOUNTERS, Catalog.CLASSES]:
+	if index < 0 and _catalog in ID_KEYED:
 		_key.text = Files.new_guid()
 	if _level != null:
 		var previous_level: Variant = _get_field(record, "level", 1)
@@ -219,6 +227,9 @@ func _display_record(index: int) -> void:
 	match _catalog:
 		Catalog.MATERIALS:
 			_weight.text = str(_get_field(record, "weight", ""))
+			_fill_enum(_material_kind, MATERIAL_KINDS, _get_string(record, "kind"))
+			if _material_kind.selected < 0:
+				_material_kind.select(0)
 		Catalog.MONSTERS:
 			_sprite.text = _get_sprite_id(record)
 			_fill_class_option(_get_field(record, "class", ""))
@@ -226,7 +237,7 @@ func _display_record(index: int) -> void:
 		Catalog.ENCOUNTERS:
 			_encounter_name.text = _get_string(record, "name")
 			_fill_composition(_get_field(record, "monsters", []))
-		Catalog.CLASSES:
+		Catalog.CLASSES, Catalog.GODS:
 			_encounter_name.text = _get_string(record, "name")
 	_loading = false
 	_dirty = false
@@ -454,6 +465,7 @@ func _apply_fields(record: Dictionary) -> String:
 			if not is_finite(weight) or weight < 0.0 or weight > FLOAT_MAX:
 				return "Informe um peso numérico maior ou igual a zero."
 			_set_field(record, "weight", weight)
+			_set_field(record, "kind", _option_value(_material_kind))
 		Catalog.MONSTERS:
 			var monster_class := _option_value(_monster_class)
 			if not _classes.has(monster_class):
@@ -470,10 +482,10 @@ func _apply_fields(record: Dictionary) -> String:
 			_set_sprite(record, _sprite.text.strip_edges())
 		Catalog.ENCOUNTERS:
 			return _apply_encounter(record)
-		Catalog.CLASSES:
+		Catalog.CLASSES, Catalog.GODS:
 			var display_name := _encounter_name.text.strip_edges()
 			if display_name.is_empty():
-				return "Informe o nome da classe."
+				return NAME_REQUIRED[_catalog]
 			_set_field(record, "name", display_name)
 	return ""
 
@@ -556,7 +568,7 @@ func _record_identity(record: Dictionary) -> String:
 
 
 func _key_property() -> String:
-	return "id" if _catalog in [Catalog.ENCOUNTERS, Catalog.CLASSES] else "name"
+	return "id" if _catalog in ID_KEYED else "name"
 
 
 

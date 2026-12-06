@@ -16,9 +16,9 @@ public sealed class HeroActivityTests
     private static readonly TilePosition Mine = new(0, 0);
     private static readonly TilePosition Forest = new(1, 0);
     private static readonly TilePosition Plain = new(2, 0);
-    private static readonly TilePosition City = new(3, 0);
-    private static readonly MaterialItem Iron = new("Iron", 1, 3);
-    private static readonly MaterialItem Oak = new("Oak", 1, 4);
+    private static readonly TilePosition Town = new(3, 0);
+    private static readonly MaterialItem Iron = new("Iron", 1, 3, Kind: MaterialKind.Ore);
+    private static readonly MaterialItem Oak = new("Oak", 1, 4, Kind: MaterialKind.Wood);
     private static readonly EncounterTemplate Goblin = new(
         "plain-encounter", "Goblin",
         [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]);
@@ -156,7 +156,7 @@ public sealed class HeroActivityTests
         var hero = application.Parties.Get("fighter").Leader!;
         Assert.False(application.ReviveHero("fighter"));
         hero.TakeDamage(hero.MaxLife);
-        Assert.True(application.StartTravelActivity("fighter", City));
+        Assert.True(application.StartTravelActivity("fighter", Town));
         application.Update(0.75f);
         Assert.False(application.ReviveHero("fighter"));
         Assert.False(application.StartGatheringActivity("fighter", PartyActionType.Mine, Iron));
@@ -176,14 +176,14 @@ public sealed class HeroActivityTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Revival_requires_a_city_even_when_a_nearer_location_is_safe(bool cityRegionIsSafe)
+    public void Revival_requires_a_church_even_when_a_nearer_location_is_safe(bool townRegionIsSafe)
     {
         var original = CreateApplication();
-        var townRegion = original.World.GetRegion(City);
+        var townRegion = original.World.GetRegion(Town);
         var wildRegion = original.World.GetRegion(Mine);
         var world = new WorldState(original.World.Tiles.Select(tile =>
             tile.Position == Plain ? tile with { Region = townRegion }
-            : tile.Position == City && !cityRegionIsSafe ? tile with { Region = wildRegion }
+            : tile.Position == Town && !townRegionIsSafe ? tile with { Region = wildRegion }
             : tile));
         var heroParty = original.Parties.Get("fighter");
         var application = new GameApplication(world, [heroParty], original.Config, TestObjectMother.CreateMonster);
@@ -200,10 +200,10 @@ public sealed class HeroActivityTests
         Assert.Equal(Plain, heroParty.Position);
         Assert.False(application.CanReviveHero(heroParty.Id));
         Assert.False(application.StartTravelActivity(heroParty.Id, Mine));
-        Assert.True(application.StartTravelActivity(heroParty.Id, City));
+        Assert.True(application.StartTravelActivity(heroParty.Id, Town));
         application.Update(1);
 
-        Assert.Equal(City, heroParty.Position);
+        Assert.Equal(Town, heroParty.Position);
         Assert.True(application.CanReviveHero(heroParty.Id));
         Assert.True(application.ReviveHero(heroParty.Id));
         Assert.Equal(hero.MaxLife, hero.Life);
@@ -225,7 +225,7 @@ public sealed class HeroActivityTests
         Assert.Equal(Mine, miner.Position);
         Assert.True(miner.ActionQueue.IsIdle);
         Assert.False(application.StartTravelActivity(miner.Id, Forest));
-        Assert.True(application.StartTravelActivity(miner.Id, City));
+        Assert.True(application.StartTravelActivity(miner.Id, Town));
 
         application.Update(2);
         Assert.Equal(Forest, miner.Position);
@@ -242,9 +242,34 @@ public sealed class HeroActivityTests
         Assert.False(restored.ReviveHero(miner.Id));
 
         restored.Update(0.25f);
-        Assert.Equal(City, spirit.Position);
+        Assert.Equal(Town, spirit.Position);
         Assert.True(spirit.ActionQueue.IsIdle);
         Assert.True(restored.ReviveHero(miner.Id));
+    }
+
+    [Fact]
+    public void A_spirit_journey_saved_before_churches_keeps_heading_to_the_church()
+    {
+        var application = CreateApplication();
+        var miner = application.Parties.Get("miner");
+        Assert.True(application.StartTravelActivity(miner.Id, Town));
+        application.Update(2);
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var savedMiner = save.Parties.Single(party => party.PartyId == miner.Id);
+        var current = savedMiner.ActionQueue.Current!;
+        var oldSpirit = savedMiner with
+        {
+            Members = [savedMiner.Members[0] with { Life = 0 }],
+            ActionQueue = savedMiner.ActionQueue with
+            {
+                Current = current with { Request = current.Request with { TravelPurpose = "ManualSpiritToCity" } }
+            }
+        };
+        save = save with { Parties = [oldSpirit], SelectedPartyId = miner.Id };
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster);
+
+        Assert.Equal(TravelPurpose.ManualSpiritToChurch, restored.Parties.Get(miner.Id).ActionQueue.CurrentOrNextRequest?.TravelPurpose);
     }
 
     [Fact]
@@ -252,7 +277,7 @@ public sealed class HeroActivityTests
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        Assert.True(application.StartTravelActivity(miner.Id, City));
+        Assert.True(application.StartTravelActivity(miner.Id, Town));
         application.Update(2);
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
         var savedMiner = save.Parties.Single(party => party.PartyId == miner.Id);
@@ -274,34 +299,34 @@ public sealed class HeroActivityTests
         Assert.Equal(Forest, spirit.Position);
         Assert.False(restored.CanReviveHero(miner.Id));
 
-        Assert.True(restored.StartTravelActivity(miner.Id, City));
+        Assert.True(restored.StartTravelActivity(miner.Id, Town));
         restored.Update(2.5f);
         Assert.True(restored.CanReviveHero(miner.Id));
     }
 
     [Fact]
-    public void City_has_no_gathering_or_combat_and_mine_has_no_woodcutting()
+    public void Safe_town_has_no_gathering_or_combat_and_mine_has_no_woodcutting()
     {
         var application = CreateApplication();
         Assert.False(application.StartGatheringActivity("miner", PartyActionType.CutWood, Oak));
-        application.Parties.Get("miner").Position = City;
+        application.Parties.Get("miner").Position = Town;
 
         Assert.False(application.StartGatheringActivity("miner", PartyActionType.Mine, Iron));
         Assert.False(application.StartGatheringActivity("miner", PartyActionType.CutWood, Oak));
         Assert.False(application.StartCombatActivity("miner", Goblin));
-        Assert.False(application.StartTravelActivity("miner", City));
+        Assert.False(application.StartTravelActivity("miner", Town));
         Assert.False(application.StartTravelActivity("miner", new TilePosition(99, 99)));
         Assert.True(application.Parties.Get("miner").ActionQueue.IsIdle);
     }
 
     [Fact]
-    public void Selling_in_the_city_exchanges_only_the_requested_stock_and_saves_the_coins()
+    public void Selling_to_a_merchant_exchanges_only_the_requested_stock_and_saves_the_coins()
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        miner.Position = City;
-        miner.Inventory.AddItem(new Item("Iron", 1, 3, 5));
-        miner.Inventory.AddItem(new Item("Oak", 1, 4, 2));
+        miner.Position = Town;
+        miner.Inventory.AddItem(new Item("Iron", 1, 3, 5, Kind: MaterialKind.Ore));
+        miner.Inventory.AddItem(new Item("Oak", 1, 4, 2, Kind: MaterialKind.Wood));
 
         Assert.True(application.SellItem("miner", "Iron", 1, 3));
         Assert.False(application.SellItem("miner", "Iron", 1, 3));
@@ -317,14 +342,42 @@ public sealed class HeroActivityTests
     }
 
     [Fact]
-    public void Selling_requires_a_living_hero_in_the_city_who_is_not_traveling()
+    public void Merchants_buy_only_their_marked_kinds_and_churches_serve_any_place_while_a_safe_place_alone_offers_neither()
+    {
+        var original = CreateApplication();
+        var world = new WorldState(original.World.Tiles.Select(tile =>
+            tile.Position == Mine ? tile with
+            {
+                Place = new PlaceDefinition("cave", "Cave", Mine,
+                    Merchants: [new MerchantDefinition("hermit", "Hermit", BuysOre: true)], Churches: [new ChurchDefinition("shrine", "Shrine")])
+            }
+            : tile.Position == Town ? tile with { Place = new PlaceDefinition("camp", "Camp", Town, IsSafe: true) }
+            : tile));
+        var miner = original.Parties.Get("miner");
+        var application = new GameApplication(world, [miner], original.Config, TestObjectMother.CreateMonster);
+        miner.Inventory.AddItem(new Item("Iron", 1, 3, 2, Kind: MaterialKind.Ore));
+        miner.Inventory.AddItem(new Item("Oak", 1, 4, 1, Kind: MaterialKind.Wood));
+
+        Assert.False(application.SellItem("miner", "Oak", 1, 1));
+        Assert.True(application.SellItem("miner", "Iron", 1, 1));
+        miner.Position = Town;
+        Assert.False(application.SellItem("miner", "Iron", 1, 1));
+        miner.Position = Mine;
+        miner.Leader!.TakeDamage(miner.Leader.MaxLife);
+        Assert.True(application.CanReviveHero("miner"));
+        Assert.True(application.ReviveHero("miner"));
+        Assert.Equal(1, miner.Coins);
+    }
+
+    [Fact]
+    public void Selling_requires_a_living_hero_at_a_merchant_who_is_not_traveling()
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        miner.Inventory.AddItem(new Item("Iron", 1, 3, 5));
+        miner.Inventory.AddItem(new Item("Iron", 1, 3, 5, Kind: MaterialKind.Ore));
         Assert.False(application.SellItem("miner", "Iron", 1, 1));
 
-        miner.Position = City;
+        miner.Position = Town;
         Assert.True(application.StartTravelActivity("miner", Forest));
         Assert.False(application.SellItem("miner", "Iron", 1, 1));
         application.StopActivity("miner");
@@ -335,16 +388,16 @@ public sealed class HeroActivityTests
     }
 
     [Fact]
-    public void Recorded_city_mine_sale_program_resumes_terrain_travel_and_sells_only_the_chosen_item()
+    public void Recorded_town_mine_sale_program_resumes_terrain_travel_and_sells_only_the_chosen_item()
     {
         var application = CreateApplication();
         var party = application.Parties.Get("miner");
-        party.Position = City;
-        party.Inventory.AddItem(new Item("Oak", 1, 4, 1));
+        party.Position = Town;
+        party.Inventory.AddItem(new Item("Oak", 1, 4, 1, Kind: MaterialKind.Wood));
         application.StartRecordingMacro("miner");
         application.RecordMoveAction("miner", Mine, useTerrainTiming: true);
         application.RecordLocalGatherAction("miner", MacroActionKind.Mine, Iron, RepeatPolicy.Count(10));
-        application.RecordMoveAction("miner", City, useTerrainTiming: true);
+        application.RecordMoveAction("miner", Town, useTerrainTiming: true);
         application.RecordSellAction("miner", Iron);
         var macro = application.SaveRecordingMacro("miner", "Vender ferro");
         application.AddMacroToProgram("miner", macro.Id, RepeatPolicy.Once);
@@ -362,7 +415,7 @@ public sealed class HeroActivityTests
 
         var miner = restored.Parties.Get("miner");
         Assert.Equal(ProgramRunnerState.Idle, miner.Automation.Runner.State);
-        Assert.Equal(City, miner.Position);
+        Assert.Equal(Town, miner.Position);
         Assert.Equal(10, miner.Coins);
         Assert.Equal(0, miner.Inventory.GetQuantity("Iron", 1));
         Assert.Equal(1, miner.Inventory.GetQuantity("Oak", 1));
@@ -375,11 +428,11 @@ public sealed class HeroActivityTests
     }
 
     [Fact]
-    public void Automated_sale_reports_an_error_outside_the_city()
+    public void Automated_sale_reports_an_error_away_from_a_merchant()
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        miner.Inventory.AddItem(new Item("Iron", 1, 3, 2));
+        miner.Inventory.AddItem(new Item("Iron", 1, 3, 2, Kind: MaterialKind.Ore));
         application.StartRecordingMacro("miner");
         application.RecordSellAction("miner", Iron);
         var macro = application.SaveRecordingMacro("miner", "Venda");
@@ -398,7 +451,7 @@ public sealed class HeroActivityTests
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        miner.Position = City;
+        miner.Position = Town;
         application.StartRecordingMacro("miner");
 
         Assert.True(application.StartTravelActivity("miner", Mine));
@@ -415,7 +468,7 @@ public sealed class HeroActivityTests
         var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
             new SequenceRandomSource(1, 1));
         restored.Update(1.75f);
-        Assert.True(restored.StartTravelActivity("miner", City));
+        Assert.True(restored.StartTravelActivity("miner", Town));
         restored.Update(4);
         Assert.False(restored.SellItem("miner", Oak.Name, Oak.Level, 1));
         Assert.True(restored.SellItem("miner", Iron.Name, Iron.Level, 4));
@@ -427,7 +480,7 @@ public sealed class HeroActivityTests
         Assert.Collection(macro.Actions,
             action => Assert.Equal(Mine, Assert.IsType<MoveToMacroAction>(action).Destination),
             action => Assert.Equal(RepeatPolicy.Count(4), Assert.IsType<GatherMacroAction>(action).Repeat),
-            action => Assert.Equal(City, Assert.IsType<MoveToMacroAction>(action).Destination),
+            action => Assert.Equal(Town, Assert.IsType<MoveToMacroAction>(action).Destination),
             action => Assert.Equal(Iron.Name, Assert.IsType<SellMacroAction>(action).ItemName));
     }
 
@@ -436,14 +489,14 @@ public sealed class HeroActivityTests
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        miner.Position = City;
+        miner.Position = Town;
         application.StartRecordingMacro("miner");
         Assert.True(application.StartTravelActivity("miner", Mine));
         application.Update(1.25f);
         application.StopActivity("miner");
         application.Update(4);
 
-        Assert.Equal(City, miner.Position);
+        Assert.Equal(Town, miner.Position);
         Assert.Empty(miner.Automation.Recording!.Actions);
         Assert.Collection(application.ActivityHistory.Entries,
             entry => Assert.Equal(ActivityEventKind.TravelStarted, entry.Kind),
@@ -474,7 +527,7 @@ public sealed class HeroActivityTests
     public void Activity_history_does_not_report_a_departure_for_a_trip_canceled_before_it_begins()
     {
         var application = CreateApplication();
-        Assert.True(application.StartTravelActivity("miner", City));
+        Assert.True(application.StartTravelActivity("miner", Town));
         application.StopActivity("miner");
         application.Update(1);
 
@@ -507,9 +560,9 @@ public sealed class HeroActivityTests
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        miner.Position = City;
+        miner.Position = Town;
         var sales = ActivityHistory.Capacity + 5;
-        miner.Inventory.AddItem(new Item(Iron.Name, Iron.Level, Iron.Weight, sales));
+        miner.Inventory.AddItem(new Item(Iron.Name, Iron.Level, Iron.Weight, sales, Kind: Iron.Kind));
         for (var sale = 0; sale < sales; sale++)
         {
             application.Update(1);
@@ -536,7 +589,7 @@ public sealed class HeroActivityTests
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        miner.Position = City;
+        miner.Position = Town;
         Assert.True(application.StartTravelActivity(miner.Id, Mine));
         application.Update(elapsed);
         Assert.Equal(tilesReached, miner.ActionQueue.Current!.ExecutedCount);
@@ -557,7 +610,7 @@ public sealed class HeroActivityTests
         restored.StopActivity(miner.Id);
         restored.Update(0.125f);
         returning = restored.Parties.Get(miner.Id);
-        Assert.Equal(City, returning.Position);
+        Assert.Equal(Town, returning.Position);
         Assert.True(returning.ActionQueue.IsIdle);
     }
 
@@ -566,7 +619,7 @@ public sealed class HeroActivityTests
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        miner.Position = City;
+        miner.Position = Town;
         application.StartRecordingMacro(miner.Id);
         application.RecordMoveAction(miner.Id, Forest, useTerrainTiming: true);
         var macro = application.SaveRecordingMacro(miner.Id, "Floresta");
@@ -581,7 +634,7 @@ public sealed class HeroActivityTests
         application.PlayProgram(miner.Id, replaceManualAction: true);
         Assert.Equal(ProgramRunnerState.Idle, miner.Automation.Runner.State);
         application.Update(1.25f);
-        Assert.Equal(City, miner.Position);
+        Assert.Equal(Town, miner.Position);
 
         application.PlayProgram(miner.Id, replaceManualAction: true);
         Assert.Equal(ProgramRunnerState.Running, miner.Automation.Runner.State);
@@ -611,7 +664,7 @@ public sealed class HeroActivityTests
     public void Journey_uses_distance_and_terrain_speed_and_resumes_after_loading()
     {
         var application = CreateApplication();
-        application.Parties.Get("miner").Position = City;
+        application.Parties.Get("miner").Position = Town;
         var route = application.PlanTravelActivity("miner", Forest);
         Assert.NotNull(route);
         Assert.Equal(new[] { Plain, Forest }, route.Path);
@@ -636,7 +689,7 @@ public sealed class HeroActivityTests
     public void Faster_base_movement_halves_the_same_route_duration()
     {
         var application = CreateApplication(movementSpeed: 2);
-        application.Parties.Get("miner").Position = City;
+        application.Parties.Get("miner").Position = Town;
 
         var route = application.PlanTravelActivity("miner", Forest);
 
@@ -667,7 +720,7 @@ public sealed class HeroActivityTests
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        miner.Position = City;
+        miner.Position = Town;
         var route = application.PlanTravelActivity("miner", Mine);
         Assert.NotNull(route);
         Assert.Equal(3, route.TravelStepTimes!.Count);

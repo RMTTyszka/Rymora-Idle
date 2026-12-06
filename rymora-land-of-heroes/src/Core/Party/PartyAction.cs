@@ -25,7 +25,7 @@ public enum TravelPurpose
 {
     Outbound,
     ReturnToOrigin,
-    ManualSpiritToCity
+    ManualSpiritToChurch
 }
 
 public sealed record OutboundTravelProgress(float Duration, float Elapsed);

@@ -291,8 +291,8 @@ public static class SaveValidation
         }
 
         if (request.TravelPurpose is not null && (request.TravelStepTimes is null
-            || request.TravelPurpose is not (nameof(TravelPurpose.ReturnToOrigin) or nameof(TravelPurpose.ManualSpiritToCity)
-                or PartyActionRequestSaveData.AutomaticSpiritTravel)))
+            || request.TravelPurpose is not (nameof(TravelPurpose.ReturnToOrigin) or nameof(TravelPurpose.ManualSpiritToChurch)
+                or PartyActionRequestSaveData.LegacyManualSpiritTravel or PartyActionRequestSaveData.AutomaticSpiritTravel)))
         {
             throw new InvalidOperationException($"Party {partyId} travel action has an invalid return purpose.");
         }

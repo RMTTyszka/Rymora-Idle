@@ -256,10 +256,10 @@ public partial class WorldTileMapAdapter : Node
         {
             throw new InvalidOperationException($"Place {place.Id} assigns woodcutting materials to terrain that does not allow woodcutting.");
         }
-        if ((terrain.IsCity || place.IsCity || region?.IsSafeSpot == true)
+        if ((place.IsSafe || region?.IsSafeSpot == true)
             && (place.TravelEncounters is { Count: > 0 } || place.ExplorationEncounters is { Count: > 0 }))
         {
-            throw new InvalidOperationException($"Place {place.Id} assigns encounters to a city or safe region.");
+            throw new InvalidOperationException($"Place {place.Id} assigns encounters to a safe place or region.");
         }
     }
 

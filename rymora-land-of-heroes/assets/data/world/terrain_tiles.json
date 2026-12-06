@@ -9,7 +9,6 @@
     "encounterRateModifier": 0,
     "allowsMining": false,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#52944A"
   },
@@ -23,7 +22,6 @@
     "encounterRateModifier": 5,
     "allowsMining": false,
     "allowsWoodcutting": true,
-    "isCity": false,
     "isPlace": false,
     "woodcuttingMaterial": "1286d897-68a3-487a-9857-08603f08df1f",
     "color": "#0D571C"
@@ -38,7 +36,6 @@
     "encounterRateModifier": 10,
     "allowsMining": true,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#736E61"
   },
@@ -52,7 +49,6 @@
     "encounterRateModifier": 5,
     "allowsMining": false,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#C9A24D"
   },
@@ -66,7 +62,6 @@
     "encounterRateModifier": 10,
     "allowsMining": false,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#335543"
   },
@@ -80,7 +75,6 @@
     "encounterRateModifier": 5,
     "allowsMining": false,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#DDE8E8"
   },
@@ -94,7 +88,6 @@
     "encounterRateModifier": 0,
     "allowsMining": false,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#2B72B8"
   },
@@ -108,7 +101,6 @@
     "encounterRateModifier": 0,
     "allowsMining": false,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#92D6E7"
   },
@@ -122,7 +114,6 @@
     "encounterRateModifier": 5,
     "allowsMining": true,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#8B7C46"
   },
@@ -136,7 +127,6 @@
     "encounterRateModifier": -5,
     "allowsMining": false,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#8A6F45"
   },
@@ -151,7 +141,6 @@
     "encounterRateModifier": 10,
     "allowsMining": true,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#B6B1A6"
   },
@@ -166,7 +155,6 @@
     "encounterRateModifier": 5,
     "allowsMining": false,
     "allowsWoodcutting": true,
-    "isCity": false,
     "isPlace": false,
     "woodcuttingMaterial": "1286d897-68a3-487a-9857-08603f08df1f",
     "color": "#073C19"
@@ -182,7 +170,6 @@
     "encounterRateModifier": 10,
     "allowsMining": false,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#617E59"
   },
@@ -197,7 +184,6 @@
     "encounterRateModifier": -5,
     "allowsMining": false,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#AD925E"
   },
@@ -211,7 +197,6 @@
     "encounterRateModifier": 5,
     "allowsMining": false,
     "allowsWoodcutting": false,
-    "isCity": false,
     "isPlace": false,
     "color": "#BD905C",
     "sourceId": 1

@@ -117,9 +117,6 @@ func paint_cell(cell: Vector2i) -> void:
 		if not terrain.get("allowsWoodcutting", false) and MapPicker.has_custom_entries(place, ["woodcuttingMaterials"]):
 			_status.text = "O lugar tem materiais incompatíveis com este terreno."
 			return
-		if terrain.get("isCity", false) and MapPicker.has_custom_entries(place, ["travelEncounterIds", "explorationEncounterIds", "encounterIds"]):
-			_status.text = "O lugar tem encontros próprios incompatíveis com uma cidade."
-			return
 	var updated: Array = _terrain_snapshot.data.duplicate(true)
 	for index in range(updated.size() - 1, -1, -1):
 		if int(updated[index].x) == cell.x and int(updated[index].y) == cell.y: updated.remove_at(index)

@@ -14,8 +14,11 @@ public sealed record PlaceDefinition(
     IReadOnlyList<EncounterTemplate>? TravelEncounters = null,
     IReadOnlyList<EncounterTemplate>? ExplorationEncounters = null,
     int? Level = null,
-    bool IsCity = false,
-    IReadOnlyList<MasterDefinition>? Masters = null)
+    bool IsSafe = false,
+    bool IsStart = false,
+    IReadOnlyList<MasterDefinition>? Masters = null,
+    IReadOnlyList<MerchantDefinition>? Merchants = null,
+    IReadOnlyList<ChurchDefinition>? Churches = null)
 {
     public IReadOnlyDictionary<string, double>? TravelEncounterChances { get; init; }
     public IReadOnlyDictionary<string, double>? ExplorationEncounterChances { get; init; }

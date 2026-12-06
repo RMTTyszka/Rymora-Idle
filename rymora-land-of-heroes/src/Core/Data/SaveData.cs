@@ -107,6 +107,8 @@ public sealed record PartyActionRequestSaveData(
     TrainingLesson? Lesson = null)
 {
     internal const string AutomaticSpiritTravel = "SpiritToCity";
+    // Saves written before churches replaced cities name the manual spirit trip this way.
+    internal const string LegacyManualSpiritTravel = "ManualSpiritToCity";
 }
 
 public sealed record AutomationSaveData(

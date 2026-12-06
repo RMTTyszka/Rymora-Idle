@@ -594,7 +594,6 @@ Decisao pendente:
 - Definir se Desert, Jungle, Swamp, Snow, Water, Ice e Hills existirao no mapa inicial.
 - Definir se Wall representa parede, borda do mapa, montanha intransponivel ou outro bloqueio.
 - Definir se Mine sera diferente de Mountain.
-- Definir se cidades sempre sao seguras.
 
 ## Regioes
 
@@ -636,7 +635,7 @@ Confirmado:
 - Encontros nao acontecem quando a party ja esta em combate.
 - Encontros nao acontecem quando a party esta morta.
 - Encontros acontecem durante acao de viagem.
-- Encontros nao acontecem em City.
+- Encontros nao acontecem em lugar Seguro nem em regiao safe spot.
 - A chance de encontro usa probabilidade base e modificador do terreno.
 - A chance de encontro tambem pode ser modificada pela regiao.
 - A chance de encontro tambem pode ser modificada pela zona.
@@ -1039,27 +1038,23 @@ Decisao pendente:
 - Definir se dungeons possuem andares, chefe, recompensas, tempo ou risco de morte.
 - Definir se entrar em dungeon interrompe viagem no mapa.
 
-## Cidades e Pontos Seguros
+## Lugares Seguros, Mercadores e Igrejas
 
 Confirmado:
 
-- City e um tipo de Place.
-- City pode possuir lojas.
-- Encontros de viagem nao acontecem em City.
-- Regioes podem ser safe spot.
-- Party morta tenta voltar para o ponto seguro mais proximo.
-
-Confirmado:
-
-- City e safe spot: sem encontros, cura party ao entrar, potencial para lojas (regras de loja adiadas).
+- Nao existe mais o conceito de cidade. O que um lugar oferece e adicionado diretamente nele, em qualquer lugar (por exemplo, um mercador ou uma igreja dentro de uma caverna).
+- Um lugar pode ser marcado como Seguro: nele nao acontecem encontros.
 - Regioes podem ser safe spot (sem encontros).
+- Um lugar pode ter varios mercadores. Cada mercador tem nome e marca se compra minerio e se compra madeira. So da para vender um item onde houver um mercador que compre o tipo dele.
+- Um lugar pode ter varias igrejas, inclusive de deuses diferentes. Cada igreja tem nome e, opcionalmente, um deus do cadastro de deuses. Por enquanto o deus e apenas descritivo.
+- Herois so ressuscitam num lugar com igreja. O espirito nao viaja sozinho: o jogador precisa fazer o espirito viajar ate um lugar com igreja.
+- Um unico lugar e marcado como Lugar inicial; o jogo comeca nele.
 - Dungeon/EnterDungeon esta fora do foco imediato e fica como TODO tardio.
 - Quando dungeon voltar ao escopo, deve ter design proprio antes de implementacao.
 
 Decisao pendente:
 
-- Definir regras detalhadas de lojas.
-- Definir como pontos seguros sao encontrados (safe spot fixo ou mais proximo).
+- Definir se mercadores vendem itens ao jogador e se cada um tem precos proprios.
 
 ## Fabricacao e Economia
 
@@ -1132,7 +1127,7 @@ Estas informacoes existem no prototipo antigo, mas nao devem virar regra final s
 5. [Confirmado] Morte: sistema completo (fantasma, igreja, recuperacao de corpo).
 6. [Confirmado] Inventario: por party; heroi nao possui inventario proprio e leva somente equipamento ao mudar de party.
 7. [Confirmado] Materiais: lista atual mantida provisionalmente.
-8. [Confirmado] Cidades: safe spot + lojas (regras adiadas). [Adiado] Dungeon/EnterDungeon: TODO tardio, nao implementar agora.
+8. [Confirmado] Cidades substituidas por lugares Seguros, mercadores e igrejas configurados em cada lugar. [Adiado] Dungeon/EnterDungeon: TODO tardio, nao implementar agora.
 9. [Confirmado] Crafting: so planejamento, sem implementar na primeira versao.
 10. [Confirmado] Idle puro na v1. ValiantPoints como recurso do jogador (detalhamento adiado).
 

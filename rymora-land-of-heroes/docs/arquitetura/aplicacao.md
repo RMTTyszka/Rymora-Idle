@@ -129,7 +129,7 @@ No fluxo atual de `RunPartyActions`, quando a acao corrente e `Travel`, `GameApp
 Quando `ExecuteTravel` conclui um passo:
 
 - move a Party para o proximo tile logico;
-- se entrar em tile `City` ou em regiao `IsSafeSpot`, reseta `EncounterState` e encerra a avaliacao de encontro daquele passo;
+- se entrar em lugar `IsSafe` ou em regiao `IsSafeSpot`, reseta `EncounterState` e encerra a avaliacao de encontro daquele passo;
 - se a regiao nao tiver encounter para o `TerrainType` atual, nao ha encontro naquele tile;
 - caso contrario, calcula a chance base enriquecida como `EncounterProbability + min(TravelSecondsSinceReset * EncounterRampPerSecond, EncounterRampMaxBonus)`;
 - passa essa chance base enriquecida para `World.ShouldTriggerEncounter`, que aplica modificadores ativos de regiao/zona e pode aplicar modificador de terreno conforme `EncounterPolicy`;

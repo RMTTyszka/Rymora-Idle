@@ -135,18 +135,19 @@ internal static class TestObjectMother
                 var isForest = forestSet.Contains(position);
                 var isSafe = position == new TilePosition(3, 0);
                 var terrain = isWall
-                    ? CreateTerrain(TerrainType.Wall, isWalkable: false, encounterModifier: 0, isCity: false)
+                    ? CreateTerrain(TerrainType.Wall, isWalkable: false, encounterModifier: 0, isPlace: false)
                     : CreateTerrain(
                         isSafe ? TerrainType.City : isMine ? TerrainType.Mine : isForest ? TerrainType.Forest : TerrainType.Plain,
                         isWalkable: true,
                         encounterModifier: 15,
-                        isCity: isSafe,
+                        isPlace: isSafe,
                         allowsMining: isMine,
                         allowsWoodcutting: isForest);
 
                 tiles.Add(new WorldTile(position, isForest ? terrain with { MoveSpeed = forestMoveSpeed } : terrain, isSafe ? safe : wild, zone)
                 {
-                    TerrainTravelEncounters = encounters
+                    TerrainTravelEncounters = encounters,
+                    Place = isSafe ? CreateTown(position) : null
                 });
             }
         }
@@ -154,11 +155,16 @@ internal static class TestObjectMother
         return new WorldState(tiles, random);
     }
 
+    private static PlaceDefinition CreateTown(TilePosition position) => new(
+        "town", "Town", position, IsSafe: true,
+        Merchants: [new MerchantDefinition("merchant", "Merchant", BuysOre: true, BuysWood: true)],
+        Churches: [new ChurchDefinition("church", "Church")]);
+
     private static TerrainData CreateTerrain(
         TerrainType type,
         bool isWalkable,
         int encounterModifier,
-        bool isCity,
+        bool isPlace,
         bool allowsMining = false,
         bool allowsWoodcutting = false)
     {
@@ -170,7 +176,6 @@ internal static class TestObjectMother
             EncounterRateModifier: encounterModifier,
             AllowsMining: allowsMining,
             AllowsWoodcutting: allowsWoodcutting,
-            IsCity: isCity,
-            IsPlace: isCity);
+            IsPlace: isPlace);
     }
 }

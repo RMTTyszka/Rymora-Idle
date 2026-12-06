@@ -16,13 +16,13 @@ public sealed class WorldPlaceTests
     private static readonly EncounterTemplate LocalEncounter = new("local", "Local encounter", []);
 
     [Fact]
-    public void City_and_blocked_status_are_independent_from_the_terrain()
+    public void Safe_and_blocked_status_are_independent_from_the_terrain()
     {
-        var city = BaseTile with { Place = new PlaceDefinition("city", "City", Origin, IsCity: true) };
+        var haven = BaseTile with { Place = new PlaceDefinition("haven", "Haven", Origin, IsSafe: true) };
         var adjacent = BaseTile with { Position = new TilePosition(1, 0), IsBlocked = true };
-        var world = new WorldState([city, adjacent]);
+        var world = new WorldState([haven, adjacent]);
 
-        Assert.True(world.IsCity(Origin));
+        Assert.True(world.IsSafe(Origin));
         Assert.True(world.IsWalkable(Origin));
         Assert.False(world.IsWalkable(adjacent.Position));
         Assert.Empty(world.FindPath(Origin, adjacent.Position));
@@ -240,13 +240,12 @@ public sealed class WorldPlaceTests
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public void City_and_safe_region_rules_take_precedence_over_local_encounters(bool city, bool safe)
+    public void Safe_place_and_safe_region_rules_take_precedence_over_local_encounters(bool safePlace, bool safeRegion)
     {
         var tile = BaseTile with
         {
-            Terrain = BaseTile.Terrain with { IsCity = city },
-            Region = BaseTile.Region! with { IsSafeSpot = safe },
-            Place = new PlaceDefinition("haven", "Haven", Origin,
+            Region = BaseTile.Region! with { IsSafeSpot = safeRegion },
+            Place = new PlaceDefinition("haven", "Haven", Origin, IsSafe: safePlace,
                 TravelEncounters: [LocalEncounter], ExplorationEncounters: [LocalEncounter])
         };
         var world = new WorldState([tile], new SequenceRandomSource());

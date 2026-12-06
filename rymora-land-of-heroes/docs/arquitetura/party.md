@@ -251,7 +251,7 @@ Mesmo fluxo da mineracao, trocando:
 2. Party avanca tile a tile a cada tick.
 3. Velocidade depende do terreno atual: `1 * (moveSpeed / 100)`.
 4. Ao chegar em cada tile:
-   - verifica encontro (se nao for City).
+   - verifica encontro (se o lugar nao for Seguro).
    - se houver encontro, Application inicia combate.
 5. Se terreno nao for caminhavel, limpa fila.
 
