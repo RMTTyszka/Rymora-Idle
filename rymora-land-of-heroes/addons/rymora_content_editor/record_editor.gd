@@ -79,7 +79,6 @@ func _ready() -> void:
 	scroll.add_child(_form)
 	_form_title.add_theme_font_size_override("font_size", 19)
 	_form.add_child(_form_title)
-	_key.tooltip_text = "O nome é exibido no jogo; o identificador interno permanece o mesmo." if _catalog in [Catalog.MATERIALS, Catalog.MONSTERS] else "Identificador do registro."
 	_form.add_child(_key_row)
 	_key_row.visible = _catalog in [Catalog.MATERIALS, Catalog.MONSTERS]
 	_add_field(_key_row, "Nome", _key)
@@ -91,8 +90,8 @@ func _ready() -> void:
 	detail.add_child(_save)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(_status)
-	_confirm.title = "AlteraÃ§Ãµes pendentes"
-	_confirm.dialog_text = "Descartar as alteraÃ§Ãµes deste formulÃ¡rio?"
+	_confirm.title = "Alterações pendentes"
+	_confirm.dialog_text = "Descartar as alterações deste formulário?"
 	_confirm.get_ok_button().text = "Descartar"
 	_confirm.get_cancel_button().text = "Continuar editando"
 	_confirm.confirmed.connect(_on_discard_confirmed)
@@ -107,7 +106,7 @@ func reload_data() -> void:
 	var snapshot := Files.read_array(PATHS[_catalog])
 	if _dirty:
 		if not snapshot.ok or snapshot.source != _source:
-			_status.text = "O catÃ¡logo mudou no disco. O formulÃ¡rio foi mantido."
+			_status.text = "O catálogo mudou no disco. O formulário foi mantido."
 		return
 	if _available and snapshot.ok and snapshot.source == _source:
 		return
@@ -159,7 +158,7 @@ func _build_fields() -> void:
 			_level = LineEdit.new()
 			_weight = LineEdit.new()
 			_weight.placeholder_text = "Ex.: 2,5"
-			_add_field(_form, "NÃ­vel", _level)
+			_add_field(_form, "Nível", _level)
 			_add_field(_form, "Peso", _weight)
 		Catalog.MONSTERS:
 			_sprite = LineEdit.new()
@@ -173,7 +172,7 @@ func _build_fields() -> void:
 			_encounter_name = LineEdit.new()
 			_add_field(_form, "Nome", _encounter_name)
 			var heading := Label.new()
-			heading.text = "ComposiÃ§Ã£o"
+			heading.text = "Composição"
 			_form.add_child(heading)
 			_composition = VBoxContainer.new()
 			_form.add_child(_composition)
@@ -383,7 +382,7 @@ func _mark_dirty() -> void:
 		return
 	_dirty = true
 	_save.disabled = false
-	_status.text = "AlteraÃ§Ãµes ainda nÃ£o salvas."
+	_status.text = "Alterações ainda não salvas."
 
 
 func _confirm_discard(action: Callable) -> void:
@@ -411,7 +410,7 @@ func _save_record() -> void:
 		return
 	for i in range(_records.size()):
 		if i != _selected and _get_string(_record_at(i), _key_property()).nocasecmp_to(key) == 0:
-			_status.text = "JÃ¡ existe um registro com a chave %s." % key
+			_status.text = "Já existe um registro com a chave %s." % key
 			return
 	_refresh_references()
 	if not _reference_error.is_empty():
@@ -444,21 +443,21 @@ func _apply_fields(record: Dictionary) -> String:
 	if _level != null:
 		var level := _positive_int(_level.text)
 		if level == 0:
-			return "Informe um nÃ­vel inteiro positivo."
+			return "Informe um nível inteiro positivo."
 		_set_field(record, "level", level)
 	match _catalog:
 		Catalog.MATERIALS:
 			var number := _weight.text.strip_edges().replace(",", ".")
 			if not number.is_valid_float():
-				return "Informe um peso numÃ©rico maior ou igual a zero."
+				return "Informe um peso numérico maior ou igual a zero."
 			var weight := number.to_float()
 			if not is_finite(weight) or weight < 0.0 or weight > FLOAT_MAX:
-				return "Informe um peso numÃ©rico maior ou igual a zero."
+				return "Informe um peso numérico maior ou igual a zero."
 			_set_field(record, "weight", weight)
 		Catalog.MONSTERS:
 			var monster_class := _option_value(_monster_class)
 			if not _classes.has(monster_class):
-				return "Selecione uma classe vÃ¡lida."
+				return "Selecione uma classe válida."
 			_set_field(record, "class", monster_class)
 			var template := _monster_fields.serialize()
 			if not template.error.is_empty():
@@ -489,12 +488,12 @@ func _apply_encounter(record: Dictionary) -> String:
 		var row := _member_rows[i]
 		var creature := _option_value(row.creature)
 		if not _has_reference(creature):
-			return "Selecione um monstro com arma vÃ¡lida na linha %d." % (i + 1)
+			return "Selecione um monstro com arma válida na linha %d." % (i + 1)
 		var quantity := _positive_int(row.quantity.text)
 		if quantity == 0:
 			return "Informe uma quantidade inteira positiva na linha %d." % (i + 1)
 		if monsters.size() + quantity > INT_MAX:
-			return "A composiÃ§Ã£o excede o tamanho de lista suportado."
+			return "A composição excede o tamanho de lista suportado."
 		var monster: Dictionary = row.source.duplicate(true)
 		var strategy: Dictionary = row.strategy.serialize()
 		if not strategy.error.is_empty():
@@ -521,7 +520,7 @@ func _fill_class_option(selected: String) -> void:
 	if selected.is_empty() and _monster_class.item_count > 0:
 		_monster_class.select(0)
 	if not selected.is_empty() and not _classes.has(selected):
-		_add_option(_monster_class, "%s (referÃªncia ausente)" % selected, selected)
+		_add_option(_monster_class, "%s (referência ausente)" % selected, selected)
 		_select_option(_monster_class, selected)
 
 
@@ -531,7 +530,7 @@ func _fill_reference(option: OptionButton, selected: String, empty_label: String
 	for reference in Files.keys_by_label(_reference_names):
 		_add_option(option, _reference_names[reference], reference)
 	if not selected.is_empty() and not _has_reference(selected):
-		_add_option(option, "%s (referÃªncia ausente)" % selected, selected)
+		_add_option(option, "%s (referência ausente)" % selected, selected)
 	_select_option(option, selected)
 
 

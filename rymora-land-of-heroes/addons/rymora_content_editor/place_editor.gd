@@ -89,7 +89,7 @@ func _ready() -> void:
 		_refresh_cell(false)
 	)
 	form.add_child(_is_city)
-	_level_input = _add_input(form, "Nível do lugar (vazio usa a periculosidade)")
+	_level_input = _add_input(form, "Nível do lugar")
 	_choose_position.text = "Escolher posição no mapa"
 	form.add_child(_choose_position)
 	var coordinates := HBoxContainer.new()
@@ -272,7 +272,7 @@ func _open_place(id: String) -> void:
 
 func _open_draft(cell: Vector2i) -> void:
 	_load_form({"x": cell.x, "y": cell.y})
-	_status.text = "Novo lugar em (%d, %d). Preencha o nome e salve." % [cell.x, cell.y]
+	_status.text = "Novo lugar em (%d, %d)." % [cell.x, cell.y]
 
 
 func _load_form(place: Dictionary) -> void:
@@ -418,18 +418,16 @@ func _refresh_override(field: String, info: Dictionary) -> void:
 		options.remove_child(child)
 		child.queue_free()
 	if not allowed:
-		hint.text = "Indisponível neste hexágono."
-		if values != null and (not values is Array or not values.is_empty()):
-			hint.text = "Indisponível neste hexágono. Desative a personalização para limpar a lista anterior."
+		_set_hint(hint, "Indisponível neste hexágono.")
 		return
 	if values == null:
-		hint.text = _inherited_description(field, info)
+		_set_hint(hint, _inherited_description(field, info))
 		return
 	if not values is Array:
-		hint.text = "Lista inválida. Desative a personalização para limpá-la."
+		_set_hint(hint, "Lista inválida.")
 		return
 
-	hint.text = "Sem itens marcados, não haverá opções neste lugar."
+	_set_hint(hint, "")
 	var catalog := _catalog_for(field)
 	var keys := catalog.keys()
 	keys.sort_custom(func(a: Variant, b: Variant) -> bool:
@@ -459,13 +457,16 @@ func _option_label(field: String, entry: Dictionary) -> String:
 	return "%s · Nível %s" % [entry.name, entry.get("level", 1)]
 
 
+func _set_hint(hint: Label, text: String) -> void:
+	hint.text = text
+	hint.visible = not text.is_empty()
+
+
 func _inherited_description(field: String, info: Dictionary) -> String:
-	if field == EXPLORATION_ENCOUNTER_IDS:
-		return "Nenhum encontro de exploração cadastrado."
-	if not ENCOUNTER_FIELDS.has(field):
-		var material_id := str(info.terrain.get("woodcuttingMaterial", ""))
-		return "Herda do terreno · %s" % _catalog_materials.get(material_id.to_lower(), {}).get("name", "Nenhum material")
-	return "Encontros do terreno e da região."
+	if ENCOUNTER_FIELDS.has(field):
+		return ""
+	var material_id := str(info.terrain.get("woodcuttingMaterial", ""))
+	return "Herda do terreno · %s" % _catalog_materials.get(material_id.to_lower(), {}).get("name", "Nenhum material")
 
 
 func _legacy_encounters(ids: Array, field: String) -> Array:
@@ -559,7 +560,7 @@ func _save_place() -> void:
 	var place_name := _name_input.text.strip_edges()
 	var level_text := _level_input.text.strip_edges()
 	if not level_text.is_empty() and (not level_text.is_valid_int() or level_text.to_int() < 1 or level_text.to_int() > 2147483647):
-		_status.text = "Informe um nível inteiro positivo ou deixe vazio para usar a periculosidade."
+		_status.text = "Informe um nível inteiro positivo."
 		return
 	var cell: Variant = _current_cell()
 	var info := _map.cell_info(cell) if cell is Vector2i else {}

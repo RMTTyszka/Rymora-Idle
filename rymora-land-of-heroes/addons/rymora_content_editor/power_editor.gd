@@ -73,7 +73,6 @@ func _ready() -> void:
 	scroll.add_child(_form)
 	_title.add_theme_font_size_override("font_size", 19)
 	_form.add_child(_title)
-	_id.tooltip_text = "Identificador fixo usado nas estratégias e nos saves."
 	var id_row := VBoxContainer.new()
 	id_row.visible = false
 	_form.add_child(id_row)
@@ -95,12 +94,9 @@ func _ready() -> void:
 	_field("Coeficiente da vida", _life_coefficient, _life_fields)
 	_fill(_life_direction, LIFE_DIRECTIONS, "Lower")
 	_field("Direção do ajuste", _life_direction, _life_fields)
-	_life_neutral.tooltip_text = "Neste percentual, as contribuições permanecem inalteradas."
-	_life_coefficient.tooltip_text = "Controla a intensidade da variação em relação à vida neutra."
-	var explanation := Label.new()
-	explanation.text = "Contribuições: valor do atributo, perícia ou propriedade multiplicado pelo coeficiente."
-	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_form.add_child(explanation)
+	var terms_title := Label.new()
+	terms_title.text = "Contribuições"
+	_form.add_child(terms_title)
 	_form.add_child(_terms)
 	_button(_form, "Adicionar contribuição", func() -> void: _add_term({}); _mark_dirty())
 	_save.text = "Salvar poder"

@@ -81,7 +81,7 @@ func _ready() -> void:
 	_list.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_list.item_selected.connect(_on_item_selected)
 	browser.add_child(_list)
-	_empty.text = "Nenhum equipamento cadastrado. Preencha o formulário para criar um."
+	_empty.text = "Nenhum equipamento cadastrado."
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_empty.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	browser.add_child(_empty)
@@ -99,7 +99,6 @@ func _ready() -> void:
 	scroll.add_child(_form)
 	_title.add_theme_font_size_override("font_size", 19)
 	_form.add_child(_title)
-	_name.tooltip_text = "O nome identifica o equipamento nos modelos de monstro."
 	_add_field(_form, "Nome", _name)
 	_form.add_child(_kind_row)
 	_add_field(_kind_row, "Tipo", _kind)
@@ -116,7 +115,6 @@ func _ready() -> void:
 	for trait_id in WEAPON_TRAITS:
 		var check := CheckBox.new()
 		check.text = WEAPON_TRAITS[trait_id]
-		check.tooltip_text = "Reduz o aggro de quem equipa." if trait_id == "Ranged" else "Aumenta o aggro de quem equipa."
 		check.toggled.connect(func(_pressed: bool) -> void: _mark_dirty())
 		_weapon_form.add_child(check)
 		_trait_checks[trait_id] = check

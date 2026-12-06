@@ -53,20 +53,12 @@ func _ready() -> void:
 	var equipment_title := Label.new()
 	equipment_title.text = "Equipamento por slot"
 	add_child(equipment_title)
-	var help := Label.new()
-	help.text = "Marque os itens possíveis de cada slot. O jogo sorteia um por slot preenchido."
-	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(help)
 	for slot in Files.keys_by_label(SLOTS):
 		_pool_slot.add_item(SLOTS[slot])
 		_pool_slot.set_item_metadata(_pool_slot.item_count - 1, slot)
 	_pool_slot.item_selected.connect(func(_index: int) -> void: _render_pool())
 	add_child(_pool_slot)
 	add_child(_pool_choices)
-	var bonus_help := Label.new()
-	bonus_help.text = "Os pontos do template são somados aos pontos gerados. Campo vazio vale zero."
-	bonus_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(bonus_help)
 	_attribute_inputs = _add_stat_section("Atributos", ATTRIBUTES, true)
 	_skill_inputs = _add_stat_section("Perícias", SKILLS, false)
 
