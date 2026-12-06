@@ -8,6 +8,7 @@ using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Training;
 using RymoraLandOfHeroes.Core.World;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Content;
@@ -78,7 +79,7 @@ internal static class JsonGameContentLoader
             monsterPoints.GetRange);
         creatures.ValidateEncounters(encounterTemplates);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
-        var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds);
+        var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds, powers);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
             .Concat(creatureDefinitions.Select(item => (item.Id, item.Name)))
@@ -429,7 +430,7 @@ internal static class JsonGameContentLoader
 
     private static IReadOnlyList<PlaceDefinition> LoadPlaces(
         string path, RuntimeMaterialCatalog materials, RuntimeEncounterCatalog encounters,
-        IReadOnlyDictionary<string, string?> legacyEncounterKinds)
+        IReadOnlyDictionary<string, string?> legacyEncounterKinds, PowerCatalog powers)
     {
         if (!FileAccess.FileExists(path))
         {
@@ -439,6 +440,7 @@ internal static class JsonGameContentLoader
         var entries = ReadJson<List<PlaceDto?>>(path);
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var positions = new HashSet<TilePosition>();
+        var masterIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var places = new List<PlaceDefinition>(entries.Count);
         foreach (var entry in entries)
         {
@@ -461,6 +463,19 @@ internal static class JsonGameContentLoader
                 throw new InvalidOperationException($"Duplicate place coordinates: {position}.");
             }
 
+            foreach (var master in entry.Masters ?? [])
+            {
+                if (master is null)
+                {
+                    throw new InvalidOperationException($"Place {entry.Id} has an empty master entry.");
+                }
+                master.Validate(powers);
+                if (!masterIds.Add(master.Id))
+                {
+                    throw new InvalidOperationException($"Duplicate master id: {master.Id}.");
+                }
+            }
+
             var legacy = entry.EncounterIds is not null
                 && (entry.TravelEncounterIds.ValueKind == JsonValueKind.Undefined || entry.ExplorationEncounterIds.ValueKind == JsonValueKind.Undefined)
                 ? SplitLegacyEncounterIds(entry.EncounterIds, legacyEncounterKinds, $"Place {entry.Id}")
@@ -476,7 +491,8 @@ internal static class JsonGameContentLoader
                 WoodcuttingMaterials: ResolvePlaceReferences(entry.WoodcuttingMaterials, materials.GetMaterial, entry.Id, "woodcutting material"),
                 TravelEncounters: ResolvePlaceReferences(travel, encounters.GetEncounter, entry.Id, "travel encounter"),
                 ExplorationEncounters: ResolvePlaceReferences(exploration, encounters.GetEncounter, entry.Id, "exploration encounter"),
-                Level: entry.Level, IsCity: entry.IsCity)
+                Level: entry.Level, IsCity: entry.IsCity,
+                Masters: entry.Masters?.Cast<MasterDefinition>().ToArray())
             {
                 TravelEncounterChances = entry.TravelEncounterChances,
                 ExplorationEncounterChances = entry.ExplorationEncounterChances
@@ -581,6 +597,7 @@ internal static class JsonGameContentLoader
         public JsonElement ExplorationEncounterIds { get; set; }
         // Older places used a single list that depended on each encounter's global kind.
         public List<string?>? EncounterIds { get; set; }
+        public List<MasterDefinition?>? Masters { get; set; }
     }
 
     private sealed class GameConfigDto

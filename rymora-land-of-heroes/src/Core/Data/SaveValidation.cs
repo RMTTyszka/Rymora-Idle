@@ -273,6 +273,15 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {partyId} Explore action requires a positive cycle duration and UntilStopped.");
         }
 
+        var isTraining = request.ActionType == nameof(PartyActionType.Train);
+        if (isTraining != request.Lesson is not null
+            || request.Lesson is { } lesson && (string.IsNullOrWhiteSpace(lesson.MasterId) || string.IsNullOrWhiteSpace(lesson.MasterName)
+                || string.IsNullOrWhiteSpace(lesson.HeroId) || lesson.Technique?.IsValid() != true
+                || request.EndType != nameof(PartyActionEndType.ByCount) || request.LimitCount != 1 || request.TimeToExecute <= 0))
+        {
+            throw new InvalidOperationException($"Party {partyId} has an invalid training action.");
+        }
+
         if (request.TravelStepTimes is { } steps && (request.ActionType != nameof(PartyActionType.Travel)
             || request.EndType != nameof(PartyActionEndType.ByCount) || steps.Count == 0
             || steps.Count != request.Path.Count || steps.Count != request.LimitCount

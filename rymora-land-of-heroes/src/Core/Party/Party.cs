@@ -40,6 +40,10 @@ public sealed class Party
     public bool IsDefeated => HasHero && _members.All(member => !member.IsAlive);
     public bool IsTraveling => ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Travel;
     public bool IsReturning => ActionQueue.CurrentOrNextRequest is { TravelPurpose: not TravelPurpose.Outbound };
+    public bool IsTraining => ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Train;
+
+    /// <summary>The hero the group was formed around and is named after, while they are still in it.</summary>
+    public Creature? Owner => _members.FirstOrDefault(member => member.Id == OriginalHeroId);
     public bool CanRunMapActions => Leader?.IsAlive == true && !IsInCombat;
 
     public void AddMember(Creature hero)
@@ -60,6 +64,18 @@ public sealed class Party
     {
         _members.Remove(hero);
         _members.Insert(0, hero);
+    }
+
+    internal bool TrySpendCoins(long coins)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(coins);
+        if (coins > Coins)
+        {
+            return false;
+        }
+
+        Coins -= coins;
+        return true;
     }
 
     internal bool ExchangeItemsForCoins(string name, int level, int quantity, long coins)

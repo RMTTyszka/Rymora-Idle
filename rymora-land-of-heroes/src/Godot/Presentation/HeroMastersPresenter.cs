@@ -1,0 +1,176 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Training;
+using GameParty = RymoraLandOfHeroes.Core.Party.Party;
+
+namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
+
+/// <summary>
+/// Lists the masters of the selected group's location and lets the group's owner pay to learn their techniques.
+/// </summary>
+public partial class HeroMastersPresenter : PanelContainer
+{
+    internal event Action? Closed;
+
+    private readonly List<(string MasterId, TechniqueDefinition Technique, Button Button)> _techniqueButtons = new();
+    private GameApplication _application = null!;
+    private Func<TilePosition, string> _locationName = null!;
+    private GameParty? _party;
+    private Label _title = null!;
+    private Label _trainee = null!;
+    private Label _coins = null!;
+    private PanelContainer _training = null!;
+    private Label _trainingTitle = null!;
+    private Label _trainingDetail = null!;
+    private ProgressBar _trainingBar = null!;
+    private VBoxContainer _list = null!;
+
+    internal void Bind(GameApplication application, Func<TilePosition, string> locationName)
+    {
+        _application = application;
+        _locationName = locationName;
+        _title = GetNode<Label>("%MastersTitle");
+        _trainee = GetNode<Label>("%MastersTrainee");
+        _coins = GetNode<Label>("%MastersCoins");
+        _training = GetNode<PanelContainer>("%MastersTraining");
+        _trainingTitle = GetNode<Label>("%MastersTrainingTitle");
+        _trainingDetail = GetNode<Label>("%MastersTrainingDetail");
+        _trainingBar = GetNode<ProgressBar>("%MastersTrainingBar");
+        _list = GetNode<VBoxContainer>("%MastersList");
+        GetNode<Button>("%MastersBack").Pressed += () =>
+        {
+            Hide();
+            Closed?.Invoke();
+        };
+    }
+
+    internal void Open()
+    {
+        _party = _application.Parties.Selected;
+        BuildMasters();
+        Show();
+        Sync();
+    }
+
+    internal void Sync()
+    {
+        if (!Visible || _party is not { } party)
+        {
+            return;
+        }
+
+        _trainee.Text = party.Owner is { } owner
+            ? $"Quem treina   {owner.Name}"
+            : "O dono do grupo precisa estar no grupo para treinar.";
+        _coins.Text = HeroDashboardPresenter.FormatCoins(party.Coins);
+        SyncTraining(party);
+        foreach (var (masterId, technique, button) in _techniqueButtons)
+        {
+            var availability = _application.GetTrainingAvailability(party.Id, masterId, technique.Id);
+            button.Disabled = availability != TrainingAvailability.Available;
+            button.Text = availability switch
+            {
+                TrainingAvailability.AlreadyKnown => "Aprendido",
+                TrainingAvailability.NotEnoughCoins => "Sem moedas",
+                TrainingAvailability.PartyBusy => "Grupo ocupado",
+                _ => "Treinar"
+            };
+        }
+    }
+
+    private void SyncTraining(GameParty party)
+    {
+        var lesson = party.ActionQueue.Current?.Request.Lesson;
+        _training.Visible = lesson is not null;
+        if (lesson is null || party.ActionQueue.Current is not { } action)
+        {
+            return;
+        }
+
+        var subject = TrainingLabels.Subject(lesson.Technique, _application.Powers);
+        _trainingTitle.Text = $"Em treino · {TrainingLabels.Kind(lesson.Technique.Kind)} {subject}";
+        var remaining = action.Request.TimeToExecute - action.CurrentTime;
+        _trainingDetail.Text = $"Com {lesson.MasterName}  ·  faltam {TrainingLabels.Duration(remaining)}  ·  o treino não pode ser interrompido";
+        _trainingBar.MaxValue = action.Request.TimeToExecute;
+        _trainingBar.Value = action.CurrentTime;
+    }
+
+    private void BuildMasters()
+    {
+        foreach (var child in _list.GetChildren())
+        {
+            _list.RemoveChild(child);
+            child.QueueFree();
+        }
+        _techniqueButtons.Clear();
+        if (_party is not { } party)
+        {
+            return;
+        }
+
+        _title.Text = $"Mestres · {_locationName(party.Position)}";
+        foreach (var master in DisplayOrder.ByName(_application.GetMasters(party.Id), master => master.Name))
+        {
+            _list.AddChild(BuildMaster(master));
+        }
+    }
+
+    private PanelContainer BuildMaster(MasterDefinition master)
+    {
+        var panel = new PanelContainer();
+        var rows = new VBoxContainer();
+        rows.AddThemeConstantOverride("separation", 8);
+        panel.AddChild(rows);
+        rows.AddChild(new Label { Text = master.Name, ThemeTypeVariation = "SectionTitle" });
+        if (master.Techniques.Count == 0)
+        {
+            rows.AddChild(new Label { Text = "Este mestre ainda não ensina nenhuma técnica.", ThemeTypeVariation = "SecondaryLabel" });
+            return panel;
+        }
+
+        var techniques = master.Techniques
+            .OrderBy(technique => technique.Kind)
+            .ThenBy(technique => TrainingLabels.Subject(technique, _application.Powers), DisplayOrder.NameComparer);
+        foreach (var technique in techniques)
+        {
+            rows.AddChild(BuildTechnique(master, technique));
+        }
+        return panel;
+    }
+
+    private PanelContainer BuildTechnique(MasterDefinition master, TechniqueDefinition technique)
+    {
+        var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 12);
+        var labels = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        labels.AddChild(new Label
+        {
+            Text = $"{TrainingLabels.Kind(technique.Kind)}  ·  {TrainingLabels.Subject(technique, _application.Powers)}"
+        });
+        labels.AddChild(new Label
+        {
+            Text = $"{HeroDashboardPresenter.FormatCoins(technique.Price)}  ·  {TrainingLabels.Duration(technique.TrainingSeconds)} de treino",
+            ThemeTypeVariation = "SecondaryLabel"
+        });
+        var button = new Button { Text = "Treinar", CustomMinimumSize = new Vector2(120, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        button.Pressed += () => StartTraining(master.Id, technique.Id);
+        row.AddChild(labels);
+        row.AddChild(button);
+        panel.AddChild(row);
+        _techniqueButtons.Add((master.Id, technique, button));
+        return panel;
+    }
+
+    private void StartTraining(string masterId, string techniqueId)
+    {
+        if (_party is { } party && _application.StartTraining(party.Id, masterId, techniqueId))
+        {
+            Sync();
+        }
+    }
+}

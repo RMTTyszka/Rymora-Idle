@@ -238,7 +238,8 @@ public static class SaveRestorer
             save.TravelPurpose is null ? TravelPurpose.Outbound : ParseEnum<TravelPurpose>(save.TravelPurpose),
             save.OutboundProgress,
             save.Cautious,
-            save.ItemId);
+            save.ItemId,
+            save.Lesson);
     }
 
     private static MacroRecordingSession RestoreRecording(MacroRecordingSaveData save, IReadOnlyDictionary<string, MaterialItem> materials)

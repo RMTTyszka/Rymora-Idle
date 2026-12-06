@@ -236,6 +236,8 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.HeroJoinedParty => $"Entrou no grupo {entry.Subject}",
             ActivityEventKind.HeroLeftParty => $"Saiu do grupo {entry.Subject}",
             ActivityEventKind.PartyLeaderChanged => $"Assumiu a liderança do grupo {entry.Subject}",
+            ActivityEventKind.TrainingStarted => $"Começou a treinar com {entry.Subject} por {HeroDashboardPresenter.FormatCoins(entry.Coins)} · {location}",
+            ActivityEventKind.TrainingCompleted => $"Concluiu o treino com {entry.Subject} · {location}",
             _ => throw new ArgumentOutOfRangeException(nameof(entry), entry.Kind, "Unknown activity event.")
         };
     }

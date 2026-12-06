@@ -41,7 +41,7 @@ Após cada combate, uma perícia ainda a definir poderá liberar uma estratégia
 
 ### Aprender condições e valores com mestres
 
-- **Situação:** ideia registrada para o futuro. A lista de Conhecimentos de cada herói já existe (ver [Bíblia de regras](regras/biblia-rpg.md), seção "Estrategia de Combate e Conhecimentos"); os mestres ainda não.
+- **Situação:** implementado. Ver [Bíblia de regras](regras/biblia-rpg.md), seção "Estrategia de Combate e Conhecimentos".
 - **Condições:** devem ser aprendidas em lugares diferentes do mundo, com mestres de **Kansatsudō**.
 - **Valores:** devem ser aprendidos com mestres de **Handandō**. O percentual de vida é um exemplo de valor usado atualmente; outros poderão incluir tipo de armadura e tipo de arma.
 - **Localização:** os mestres podem ser encontrados em qualquer local; deve ser possível configurar quais mestres estão disponíveis em cada local.

@@ -1,6 +1,7 @@
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Party;
+using RymoraLandOfHeroes.Core.Training;
 
 namespace RymoraLandOfHeroes.Core.World;
 
@@ -13,7 +14,8 @@ public sealed record PlaceDefinition(
     IReadOnlyList<EncounterTemplate>? TravelEncounters = null,
     IReadOnlyList<EncounterTemplate>? ExplorationEncounters = null,
     int? Level = null,
-    bool IsCity = false)
+    bool IsCity = false,
+    IReadOnlyList<MasterDefinition>? Masters = null)
 {
     public IReadOnlyDictionary<string, double>? TravelEncounterChances { get; init; }
     public IReadOnlyDictionary<string, double>? ExplorationEncounterChances { get; init; }

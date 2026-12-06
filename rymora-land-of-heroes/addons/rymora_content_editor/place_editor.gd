@@ -7,11 +7,13 @@ signal places_changed
 const ContentFiles = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const EncounterChances = preload("res://addons/rymora_content_editor/encounter_chances.gd")
+const MasterFields = preload("res://addons/rymora_content_editor/master_fields.gd")
 
 const PLACES := "res://assets/data/world/places.json"
 const MATERIALS := "res://assets/data/content/materials.json"
 const ENCOUNTERS := "res://assets/data/content/encounters.json"
 const WOODCUTTING := "woodcuttingMaterials"
+const MASTERS := "masters"
 const LEGACY_ENCOUNTER_IDS := "encounterIds"
 const EXPLORATION_ENCOUNTER_IDS := "explorationEncounterIds"
 const TRAVEL_ENCOUNTER_IDS := "travelEncounterIds"
@@ -48,6 +50,7 @@ var _level_input: LineEdit
 var _x_input: LineEdit
 var _y_input: LineEdit
 var _choose_position := CheckButton.new()
+var _master_fields := MasterFields.new()
 
 
 func _init(map: MapPicker) -> void:
@@ -99,6 +102,9 @@ func _ready() -> void:
 	_cell_status = _add_label(form, "")
 	for field in FIELDS:
 		_add_override_section(form, field)
+	form.add_child(HSeparator.new())
+	_master_fields.edited.connect(_mark_dirty)
+	form.add_child(_master_fields)
 
 	_discard = ConfirmationDialog.new()
 	_discard.title = "Alterações pendentes"
@@ -286,6 +292,7 @@ func _open_place(id: String) -> void:
 			if chances is Dictionary:
 				for encounter_id in chances:
 					_chance_values[field][encounter_id] = str(chances[encounter_id])
+	_master_fields.load_masters(place.get(_field_key(place, MASTERS)))
 	_dirty = false
 	_status.text = ""
 	_sync_place_selection()
@@ -555,7 +562,16 @@ func _save_place() -> void:
 			_status.text = "Já existe um lugar nessas coordenadas."
 			return
 
+	var masters := _master_fields.serialize()
+	if not str(masters.error).is_empty():
+		_status.text = masters.error
+		return
+
 	var place: Dictionary = _places[current_index].duplicate(true) if current_index >= 0 else {}
+	if masters.masters.is_empty():
+		place.erase(_field_key(place, MASTERS))
+	else:
+		place[_field_key(place, MASTERS)] = masters.masters
 	place.merge({"id": id, "name": place_name, "x": cell.x, "y": cell.y}, true)
 	place["isCity"] = _is_city.button_pressed
 	if level_text.is_empty():

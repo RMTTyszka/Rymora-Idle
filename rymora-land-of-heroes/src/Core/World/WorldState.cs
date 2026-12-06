@@ -2,6 +2,7 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Party;
+using RymoraLandOfHeroes.Core.Training;
 
 namespace RymoraLandOfHeroes.Core.World;
 
@@ -47,6 +48,9 @@ public sealed class WorldState
     public IReadOnlyCollection<WorldTile> Tiles => _tiles.Values;
 
     public TerrainData GetTerrain(TilePosition position) => GetTile(position).Terrain;
+    public IReadOnlyList<MasterDefinition> GetMasters(TilePosition position) =>
+        _tiles.TryGetValue(position, out var tile) ? tile.Place?.Masters ?? [] : [];
+
     public bool IsCity(TilePosition position) => _tiles.TryGetValue(position, out var tile) && (tile.Place?.IsCity == true || tile.Terrain.IsCity);
 
     public RegionData? GetRegion(TilePosition position) => GetTile(position).Region;

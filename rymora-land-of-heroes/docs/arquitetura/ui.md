@@ -66,7 +66,14 @@ Implementacao atual provisoria:
 - O editor de estrategia oferece somente os Conhecimentos do heroi. Sem poder ou condicao conhecida, o editor da lugar a um aviso.
 - Estrategia de combate pertence a cada heroi (`Creature.CombatStrategy`). Macros e Program pertencem ao grupo (`Party.Automation`).
 
-### 3.4 Menu contextual (Map)
+### 3.4 Mestres
+
+- Nas atividades do local, a linha `Treinamento` lista os mestres do lugar e o botao `Mestres` abre a tela de mestres.
+- A tela mostra quem treina (dono do grupo), as moedas do grupo e, para cada mestre, as tecnicas com preco, tempo e o botao `Treinar`.
+- O botao indica `Aprendido`, `Sem moedas` ou `Grupo ocupado` quando a tecnica nao pode ser treinada.
+- Durante o treino, a tela e a atividade atual mostram a tecnica, o mestre e o tempo restante. O botao de parar atividade fica oculto.
+
+### 3.5 Menu contextual (Map)
 
 Ao clicar com botao direito no mapa, mostra acoes disponiveis:
 - Move (sempre disponivel em tile caminhavel).

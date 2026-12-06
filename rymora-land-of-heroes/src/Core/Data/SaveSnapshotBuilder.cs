@@ -123,7 +123,8 @@ public static class SaveSnapshotBuilder
             request.TravelPurpose == TravelPurpose.Outbound ? null : request.TravelPurpose.ToString(),
             request.OutboundProgress,
             request.Cautious,
-            request.ItemId);
+            request.ItemId,
+            request.Lesson);
     }
 
     private static AutomationSaveData CreateAutomation(PartyAutomation automation)

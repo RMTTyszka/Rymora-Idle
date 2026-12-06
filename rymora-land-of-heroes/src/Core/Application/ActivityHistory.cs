@@ -33,7 +33,9 @@ public enum ActivityEventKind
     HeroJoinedParty,
     HeroLeftParty,
     PartyLeaderChanged,
-    ExplorationStarted
+    ExplorationStarted,
+    TrainingStarted,
+    TrainingCompleted
 }
 
 public sealed record ActivityHistoryEntry(
