@@ -66,11 +66,11 @@ public sealed class PartyActionState
     public static PartyActionState Restore(
         PartyActionRequest request,
         float currentTime,
-        float passedTime,
+        double passedTime,
         int executedCount,
         bool started, float? cautiousSpeed = null)
     {
-        if (!float.IsFinite(currentTime) || !float.IsFinite(passedTime) || currentTime < 0 || passedTime < 0 || executedCount < 0)
+        if (!float.IsFinite(currentTime) || !double.IsFinite(passedTime) || currentTime < 0 || passedTime < 0 || executedCount < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(currentTime), "Action state values cannot be negative.");
         }
@@ -87,7 +87,7 @@ public sealed class PartyActionState
 
     public PartyActionRequest Request { get; }
     public float CurrentTime { get; private set; }
-    public float PassedTime { get; private set; }
+    public double PassedTime { get; private set; }
     public int ExecutedCount { get; private set; }
     public bool Started { get; private set; }
     public float? CautiousSpeed { get; private set; }

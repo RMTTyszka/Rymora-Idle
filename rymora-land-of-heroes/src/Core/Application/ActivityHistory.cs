@@ -37,7 +37,7 @@ public enum ActivityEventKind
 }
 
 public sealed record ActivityHistoryEntry(
-    float PlayTimeSeconds,
+    double PlayTimeSeconds,
     string PartyId,
     ActivityEventKind Kind,
     TilePosition Position,
@@ -89,8 +89,8 @@ public sealed class ActivityHistory
             {
                 var previous = _entries[previousIndex];
                 if (previous.Kind == entry.Kind && previous.Position == entry.Position && previous.Subject == entry.Subject
-                    && MathF.Floor(previous.PlayTimeSeconds / CollectionWindowSeconds)
-                        == MathF.Floor(entry.PlayTimeSeconds / CollectionWindowSeconds))
+                    && Math.Floor(previous.PlayTimeSeconds / CollectionWindowSeconds)
+                        == Math.Floor(entry.PlayTimeSeconds / CollectionWindowSeconds))
                 {
                     entry = entry with { Quantity = previous.Quantity + entry.Quantity };
                     _entries.RemoveAt(previousIndex);

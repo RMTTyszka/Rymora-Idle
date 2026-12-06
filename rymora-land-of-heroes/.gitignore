@@ -13,3 +13,6 @@ obj/
 !src/**/*.csproj
 !*.csproj
 !*.sln
+
+# Export output
+/build/

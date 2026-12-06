@@ -29,12 +29,12 @@ public sealed class GameApplication
         GameConfig config,
         Func<CreatureTemplate, int, Creature> monsterFactory,
         IRandomSource? randomSource = null,
-        float playTimeSeconds = 0,
+        double playTimeSeconds = 0,
         IRandomSource? progressionRandomSource = null,
         IRandomSource? initiativeRandomSource = null,
         PowerCatalog? powers = null)
     {
-        if (!float.IsFinite(playTimeSeconds) || playTimeSeconds < 0)
+        if (!double.IsFinite(playTimeSeconds) || playTimeSeconds < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(playTimeSeconds), "Play time must be finite and non-negative.");
         }
@@ -61,7 +61,7 @@ public sealed class GameApplication
     public ActivityHistory ActivityHistory { get; } = new();
     public CombatStatistics CombatStatistics { get; } = new();
     public IReadOnlyDictionary<string, CombatInstance> ActiveCombats => _combats;
-    public float PlayTimeSeconds { get; private set; }
+    public double PlayTimeSeconds { get; private set; }
 
     public void SetAdvancedHistoryEnabled(bool enabled)
     {

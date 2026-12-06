@@ -463,7 +463,7 @@ public sealed class HeroActivityTests
 
         var history = application.ActivityHistory.Entries.ToArray();
         Assert.Equal(new[] { "miner", "woodcutter", "miner", "woodcutter" }, history.Select(entry => entry.PartyId));
-        Assert.Equal(new[] { 0f, 0f, 2f, 2f }, history.Select(entry => entry.PlayTimeSeconds));
+        Assert.Equal(new double[] { 0, 0, 2, 2 }, history.Select(entry => entry.PlayTimeSeconds));
         Assert.Equal(ActivityEventKind.ItemGathered, history[2].Kind);
         Assert.Equal(2, history[2].Quantity);
         Assert.Equal(Iron.Name, history[2].Subject);

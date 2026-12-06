@@ -20,9 +20,9 @@ public sealed record ProgramRunnerRuntimeState(
     int StepIteration,
     int ProgramIteration,
     int ActionIteration,
-    float ProgramElapsedSeconds,
-    float StepElapsedSeconds,
-    float ActionElapsedSeconds,
+    double ProgramElapsedSeconds,
+    double StepElapsedSeconds,
+    double ActionElapsedSeconds,
     string? CurrentExecutionId);
 
 public sealed class ProgramRunner
@@ -33,9 +33,9 @@ public sealed class ProgramRunner
     private int _stepIteration;
     private int _programIteration;
     private int _actionIteration;
-    private float _programElapsedSeconds;
-    private float _stepElapsedSeconds;
-    private float _actionElapsedSeconds;
+    private double _programElapsedSeconds;
+    private double _stepElapsedSeconds;
+    private double _actionElapsedSeconds;
     private string? _currentExecutionId;
 
     public ProgramRunnerState State { get; private set; } = ProgramRunnerState.Idle;
@@ -169,14 +169,14 @@ public sealed class ProgramRunner
         return new MacroActionExecution(_currentExecutionId, action);
     }
 
-    public void CompleteAction(string executionId, float elapsedSeconds)
+    public void CompleteAction(string executionId, double elapsedSeconds)
     {
         if (_currentExecutionId != executionId)
         {
             throw new InvalidOperationException($"Unknown automation execution id: {executionId}.");
         }
 
-        if (!float.IsFinite(elapsedSeconds) || elapsedSeconds < 0)
+        if (!double.IsFinite(elapsedSeconds) || elapsedSeconds < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(elapsedSeconds), "Elapsed seconds must be finite and non-negative.");
         }
@@ -287,7 +287,7 @@ public sealed class ProgramRunner
         return ShouldRepeat(gather.Repeat, _actionIteration, _actionElapsedSeconds);
     }
 
-    private static bool ShouldRepeat(RepeatPolicy repeat, int completedIterations, float elapsedSeconds)
+    private static bool ShouldRepeat(RepeatPolicy repeat, int completedIterations, double elapsedSeconds)
     {
         return repeat.Mode switch
         {

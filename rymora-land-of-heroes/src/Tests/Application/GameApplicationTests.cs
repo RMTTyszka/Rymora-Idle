@@ -9,6 +9,22 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 public sealed class GameApplicationTests
 {
     [Fact]
+    public void Update_keeps_counting_play_time_after_many_days()
+    {
+        const double twelveDays = 12 * 24 * 60 * 60;
+        var application = new GameApplication(
+            TestObjectMother.CreateWorld(random: new SequenceRandomSource(1)),
+            Array.Empty<GameParty>(),
+            TestObjectMother.CreateGameConfig(),
+            TestObjectMother.CreateMonster,
+            playTimeSeconds: twelveDays);
+
+        application.Update(1f / 60f);
+
+        Assert.True(application.PlayTimeSeconds > twelveDays);
+    }
+
+    [Fact]
     public void Update_mine_adds_item_to_party_inventory()
     {
         var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();

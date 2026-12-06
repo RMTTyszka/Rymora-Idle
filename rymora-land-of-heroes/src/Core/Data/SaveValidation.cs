@@ -73,7 +73,7 @@ public static class SaveValidation
         foreach (var entry in save.ActivityHistory ?? [])
         {
             if (entry is null || !partyIds.Contains(entry.PartyId) || !Enum.IsDefined(entry.Kind)
-                || !float.IsFinite(entry.PlayTimeSeconds) || entry.PlayTimeSeconds < 0
+                || !double.IsFinite(entry.PlayTimeSeconds) || entry.PlayTimeSeconds < 0
                 || entry.PlayTimeSeconds > save.PlayTimeSeconds || entry.Quantity < 0 || entry.Coins < 0
                 || entry.Sequence < 0 || (entry.Kind == ActivityEventKind.Roll) != entry.Roll.HasValue)
             {
@@ -311,7 +311,7 @@ public static class SaveValidation
 
     private static void ValidateState(string partyId, PartyActionStateSaveData state)
     {
-        if (!float.IsFinite(state.CurrentTime) || !float.IsFinite(state.PassedTime) || state.CurrentTime < 0 || state.PassedTime < 0 || state.ExecutedCount < 0)
+        if (!float.IsFinite(state.CurrentTime) || !double.IsFinite(state.PassedTime) || state.CurrentTime < 0 || state.PassedTime < 0 || state.ExecutedCount < 0)
         {
             throw new InvalidOperationException($"Party {partyId} action state has invalid progress values.");
         }

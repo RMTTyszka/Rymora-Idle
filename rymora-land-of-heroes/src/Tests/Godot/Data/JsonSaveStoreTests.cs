@@ -75,6 +75,84 @@ public sealed class JsonSaveStoreTests
         Assert.Equal(legacySave, File.ReadAllText(file.Path));
     }
 
+    [Fact]
+    public void Save_keeps_previous_save_as_backup()
+    {
+        using var directory = new TempDirectory();
+        var store = new JsonSaveStore(directory.SavePath);
+
+        store.Save(CreateSave(playTimeSeconds: 10));
+        store.Save(CreateSave(playTimeSeconds: 20));
+
+        Assert.True(File.Exists(store.BackupPath));
+        Assert.Contains("\"PlayTimeSeconds\": 10", File.ReadAllText(store.BackupPath));
+    }
+
+    [Fact]
+    public void TryLoad_falls_back_to_backup_when_main_save_is_corrupt()
+    {
+        using var directory = new TempDirectory();
+        var store = new JsonSaveStore(directory.SavePath);
+        store.Save(CreateSave(playTimeSeconds: 10));
+        store.Save(CreateSave(playTimeSeconds: 20));
+        File.WriteAllText(directory.SavePath, "{ not json");
+
+        var loaded = store.TryLoad();
+
+        Assert.NotNull(loaded);
+        Assert.Equal(10, loaded.PlayTimeSeconds);
+    }
+
+    [Fact]
+    public void TryLoad_moves_corrupt_save_aside_instead_of_throwing()
+    {
+        using var directory = new TempDirectory();
+        File.WriteAllText(directory.SavePath, "{ not json");
+        var store = new JsonSaveStore(directory.SavePath);
+
+        var loaded = store.TryLoad();
+
+        Assert.Null(loaded);
+        Assert.False(File.Exists(directory.SavePath));
+        Assert.Single(Directory.GetFiles(directory.Path, "save-1.json.corrupt-*"));
+        Assert.Single(store.LoadWarnings);
+    }
+
+    [Fact]
+    public void TryLoad_falls_back_to_backup_when_restore_fails()
+    {
+        using var directory = new TempDirectory();
+        var store = new JsonSaveStore(directory.SavePath);
+        store.Save(CreateSave(playTimeSeconds: 10));
+        store.Save(CreateSave(playTimeSeconds: 20));
+
+        var loaded = store.TryLoad(save => save.PlayTimeSeconds > 15
+            ? throw new InvalidOperationException("Unknown content.")
+            : save);
+
+        Assert.NotNull(loaded);
+        Assert.Equal(10, loaded.PlayTimeSeconds);
+    }
+
+    private static SaveData CreateSave(double playTimeSeconds) => new(
+        SaveData.CurrentVersion,
+        DateTimeOffset.UnixEpoch,
+        playTimeSeconds,
+        null,
+        nameof(Screen.Map),
+        Array.Empty<PartySaveData>(),
+        Array.Empty<CombatSaveData>());
+
+    private sealed class TempDirectory : IDisposable
+    {
+        public TempDirectory() => Directory.CreateDirectory(Path);
+
+        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"rymora-save-test-{Guid.NewGuid():N}");
+        public string SavePath => System.IO.Path.Combine(Path, "save-1.json");
+
+        public void Dispose() => Directory.Delete(Path, recursive: true);
+    }
+
     private sealed class TempFile : IDisposable
     {
         public string Path { get; } = System.IO.Path.GetTempFileName();

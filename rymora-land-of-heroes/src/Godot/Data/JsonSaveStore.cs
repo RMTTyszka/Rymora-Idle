@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using RymoraLandOfHeroes.Core.Data;
@@ -14,6 +15,7 @@ public sealed class JsonSaveStore
     };
 
     private readonly string _path;
+    private readonly List<string> _loadWarnings = new();
 
     public JsonSaveStore(string path)
     {
@@ -21,24 +23,52 @@ public sealed class JsonSaveStore
         _path = path;
     }
 
-    public SaveData? TryLoad()
+    public string BackupPath => $"{_path}.bak";
+
+    /// <summary>
+    /// Problems found by the last <see cref="TryLoad{T}"/> call, such as a corrupt save that was moved aside.
+    /// Empty when the main save loaded cleanly.
+    /// </summary>
+    public IReadOnlyList<string> LoadWarnings => _loadWarnings;
+
+    public SaveData? TryLoad() => TryLoad(save => save);
+
+    /// <summary>
+    /// Loads the main save, falling back to the backup. A file that fails to parse, validate or
+    /// <paramref name="restore"/> is renamed to "*.corrupt-{timestamp}" so it is kept for inspection
+    /// and is never overwritten by the next autosave. Returns null when no usable save exists.
+    /// </summary>
+    public T? TryLoad<T>(Func<SaveData, T> restore) where T : class
     {
-        if (!File.Exists(_path))
+        ArgumentNullException.ThrowIfNull(restore);
+        _loadWarnings.Clear();
+
+        foreach (var candidate in new[] { _path, BackupPath })
         {
-            return null;
+            if (!File.Exists(candidate))
+            {
+                continue;
+            }
+
+            var json = File.ReadAllText(candidate);
+            try
+            {
+                var result = restore(Parse(json, candidate));
+                if (candidate != _path)
+                {
+                    _loadWarnings.Add($"Loaded backup save: {candidate}.");
+                }
+
+                return result;
+            }
+            catch (Exception exception)
+            {
+                var quarantinePath = Quarantine(candidate);
+                _loadWarnings.Add($"Save {candidate} could not be loaded and was moved to {quarantinePath}: {exception.Message}");
+            }
         }
 
-        var json = File.ReadAllText(_path);
-        var save = JsonSerializer.Deserialize<SaveData>(json, Options)
-            ?? throw new InvalidOperationException($"Save file is empty or invalid: {_path}.");
-        if (save.SaveVersion == "1")
-        {
-            // Version 2 added travel encounter progress, which defaults to zero in older saves.
-            save = save with { SaveVersion = "2" };
-        }
-
-        SaveValidation.Validate(save);
-        return save;
+        return null;
     }
 
     public void Save(SaveData save)
@@ -54,10 +84,32 @@ public sealed class JsonSaveStore
         File.WriteAllText(tempPath, JsonSerializer.Serialize(save, Options));
         if (File.Exists(_path))
         {
-            File.Replace(tempPath, _path, destinationBackupFileName: null);
+            // The previous save becomes the backup, so one bad write never loses all progress.
+            File.Replace(tempPath, _path, BackupPath);
             return;
         }
 
         File.Move(tempPath, _path);
+    }
+
+    private static SaveData Parse(string json, string path)
+    {
+        var save = JsonSerializer.Deserialize<SaveData>(json, Options)
+            ?? throw new InvalidOperationException($"Save file is empty or invalid: {path}.");
+        if (save.SaveVersion == "1")
+        {
+            // Version 2 added travel encounter progress, which defaults to zero in older saves.
+            save = save with { SaveVersion = "2" };
+        }
+
+        SaveValidation.Validate(save);
+        return save;
+    }
+
+    private static string Quarantine(string path)
+    {
+        var quarantinePath = $"{path}.corrupt-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+        File.Move(path, quarantinePath);
+        return quarantinePath;
     }
 }
