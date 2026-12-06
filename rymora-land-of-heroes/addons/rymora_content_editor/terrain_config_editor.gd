@@ -6,6 +6,7 @@ signal region_saved(region: Dictionary)
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
+const EncounterChances = preload("res://addons/rymora_content_editor/encounter_chances.gd")
 const TERRAIN := "res://assets/data/world/terrain_tiles.json"
 const REGIONS := "res://assets/data/world/regions.json"
 const MATERIALS := "res://assets/data/content/materials.json"
@@ -34,6 +35,8 @@ var _mining := CheckBox.new()
 var _woodcutting := CheckBox.new()
 var _woodcutting_material := OptionButton.new()
 var _travel := ItemList.new()
+var _chance_rows := VBoxContainer.new()
+var _chance_values: Dictionary = {}
 var _status := Label.new()
 
 
@@ -83,6 +86,7 @@ func _ready() -> void:
 	_region_select.item_selected.connect(_on_region_selected)
 	_configure_encounter_list(_travel)
 	form.add_child(_travel)
+	form.add_child(_chance_rows)
 	_add_button(form, "Salvar encontros", _save_region)
 	_add_button(form, "Descartar alterações dos encontros", _discard_region)
 	_add_button(form, "Recarregar catálogos", reload_data)
@@ -95,7 +99,10 @@ func _configure_encounter_list(list: ItemList) -> void:
 	list.select_mode = ItemList.SELECT_MULTI
 	list.allow_reselect = true
 	list.custom_minimum_size = Vector2(260, 140)
-	list.multi_selected.connect(func(_index: int, _selected: bool) -> void: _mark_region_dirty())
+	list.multi_selected.connect(func(_index: int, _selected: bool) -> void:
+		_mark_region_dirty()
+		_refresh_chance_rows()
+	)
 
 
 func reload_data() -> void:
@@ -224,7 +231,9 @@ func _show_region() -> void:
 	if _terrain_index < 0: return
 	if _region_index < 0:
 		_loading = true
+		_set_chances(_terrain_snapshot.data[_terrain_index].get("travelEncounterChances", {}))
 		_fill_encounters(_travel, _terrain_snapshot.data[_terrain_index].get("travelEncounterIds", []))
+		_refresh_chance_rows()
 		_loading = false
 		return
 	var region: Dictionary = _region_snapshot.data[_region_index]
@@ -232,7 +241,9 @@ func _show_region() -> void:
 	var terrain := _selected_id(_terrain_select)
 	if not by_terrain.has(terrain):
 		_loading = true
+		_set_chances(_terrain_snapshot.data[_terrain_index].get("travelEncounterChances", {}))
 		_fill_encounters(_travel, _terrain_snapshot.data[_terrain_index].get("travelEncounterIds", []))
+		_refresh_chance_rows()
 		_loading = false
 		return
 	var table: Variant = by_terrain.get(terrain, {})
@@ -247,8 +258,41 @@ func _show_region() -> void:
 					kind = str(encounter.get("kind", "")).to_lower()
 			if kind != "exploration" and kind != "1": travel.append(id)
 	_loading = true
+	_set_chances(table.get("travelChances", {}) if table is Dictionary else {})
 	_fill_encounters(_travel, travel)
+	_refresh_chance_rows()
 	_loading = false
+
+
+func _set_chances(chances: Variant) -> void:
+	_chance_values.clear()
+	if chances is Dictionary:
+		for id in chances:
+			_chance_values[id] = str(chances[id])
+
+
+func _refresh_chance_rows() -> void:
+	for child in _chance_rows.get_children():
+		_chance_rows.remove_child(child)
+		child.queue_free()
+	for index in _travel.get_selected_items():
+		var id := str(_travel.get_item_metadata(index))
+		var row := HBoxContainer.new()
+		var label := Label.new()
+		label.text = _travel.get_item_text(index)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var input := LineEdit.new()
+		input.custom_minimum_size.x = 105
+		input.placeholder_text = "Automático"
+		input.text = str(_chance_values.get(id, ""))
+		input.text_changed.connect(func(value: String) -> void:
+			_chance_values[id] = value
+			_mark_region_dirty()
+		)
+		row.add_child(input)
+		_add_label(row, "%")
+		_chance_rows.add_child(row)
 
 
 func _fill_encounters(list: ItemList, selected: Array) -> void:
@@ -349,6 +393,11 @@ func _set_optional(entry: Dictionary, field: String, value: String) -> void:
 
 func _save_region() -> void:
 	if _terrain_index < 0: return
+	var selected := _selected_encounters(_travel)
+	var validation := EncounterChances.validate(selected, _chance_values)
+	if not validation.ok:
+		_status.text = validation.error
+		return
 	var catalog := Files.read_array(ENCOUNTERS)
 	if not catalog.ok:
 		_status.text = catalog.error
@@ -359,7 +408,9 @@ func _save_region() -> void:
 			return
 	if _region_index < 0:
 		var updated_terrain: Array = _terrain_snapshot.data.duplicate(true)
-		updated_terrain[_terrain_index]["travelEncounterIds"] = _selected_encounters(_travel)
+		updated_terrain[_terrain_index]["travelEncounterIds"] = selected
+		if validation.chances.is_empty(): updated_terrain[_terrain_index].erase("travelEncounterChances")
+		else: updated_terrain[_terrain_index]["travelEncounterChances"] = validation.chances
 		var terrain_error := Files.save_array(TERRAIN, updated_terrain, _terrain_snapshot.source)
 		if not terrain_error.is_empty():
 			_status.text = terrain_error
@@ -375,7 +426,9 @@ func _save_region() -> void:
 	var key := _selected_id(_terrain_select)
 	var existing: Variant = by_terrain.get(key, {})
 	var table: Dictionary = existing.duplicate(true) if existing is Dictionary else {}
-	table["travel"] = _selected_encounters(_travel)
+	table["travel"] = selected
+	if validation.chances.is_empty(): table.erase("travelChances")
+	else: table["travelChances"] = validation.chances
 	by_terrain[key] = table
 	region.encountersByTerrain = by_terrain
 	var error := Files.save_array(REGIONS, updated, _region_snapshot.source)

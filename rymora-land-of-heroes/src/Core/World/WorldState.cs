@@ -175,15 +175,20 @@ public sealed class WorldState
     {
         var tile = GetTile(position);
         var encounters = GetEncounters(position, context);
+        IReadOnlyDictionary<string, double>? chances = context == EncounterContext.Exploration
+            ? tile.Place?.ExplorationEncounterChances
+            : tile.Place?.TravelEncounters is not null ? tile.Place.TravelEncounterChances : tile.TerrainTravelChances;
         if (context == EncounterContext.Travel && tile.Region is not null && tile.Place?.TravelEncounters is null
             && tile.Region.EncountersByTerrain.TryGetValue(tile.Terrain.Type, out var regionTable)
-            && !tile.TerrainTravelEncounters.SequenceEqual(regionTable.Travel))
+            && !(tile.TerrainTravelEncounters.SequenceEqual(regionTable.Travel)
+                && ChancesEqual(tile.TerrainTravelChances, regionTable.TravelChances)))
         {
             var sourceRoll = _randomSource.NextInclusive(1, 100);
             var useTerrain = sourceRoll <= 10;
             recordRoll?.Invoke(new RollResult(RollKind.EncounterSource, sourceRoll, 1, 100,
                 Threshold: 10, Success: useTerrain, Subject: useTerrain ? "Terreno" : "Região"));
             encounters = useTerrain ? tile.TerrainTravelEncounters : regionTable.Travel;
+            chances = useTerrain ? tile.TerrainTravelChances : regionTable.TravelChances;
         }
 
         if (encounters.Count == 0)
@@ -191,10 +196,14 @@ public sealed class WorldState
             return null;
         }
 
-        var value = _randomSource.NextInclusive(0, encounters.Count - 1);
-        var encounter = encounters[value];
-        recordRoll?.Invoke(new RollResult(RollKind.EncounterSelection, value, 0, encounters.Count - 1, Subject: encounter.Name));
-        return encounter;
+        return EncounterWeights.Select(encounters, chances, _randomSource, recordRoll);
+    }
+
+    private static bool ChancesEqual(IReadOnlyDictionary<string, double>? first, IReadOnlyDictionary<string, double>? second)
+    {
+        if (first is null || first.Count == 0) return second is null || second.Count == 0;
+        if (second is null || first.Count != second.Count) return false;
+        return first.All(entry => second.TryGetValue(entry.Key, out var value) && value == entry.Value);
     }
 
     public float GetEncounterProbability(TilePosition position, float baseProbability, EncounterPolicy policy,

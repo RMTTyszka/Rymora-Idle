@@ -169,7 +169,16 @@ internal sealed class RuntimeRegionCatalog
             pair => pair.Key,
             pair => new EncounterTable(
                 pair.Value.Travel.Select(_encounters.GetEncounter).ToArray(),
-                pair.Value.Exploration.Select(_encounters.GetEncounter).ToArray()));
+                pair.Value.Exploration.Select(_encounters.GetEncounter).ToArray())
+            {
+                TravelChances = pair.Value.TravelChances,
+                ExplorationChances = pair.Value.ExplorationChances
+            });
+        foreach (var table in encountersByTerrain.Values)
+        {
+            EncounterWeights.Resolve(table.Travel, table.TravelChances);
+            EncounterWeights.Resolve(table.Exploration, table.ExplorationChances);
+        }
 
         return new RegionData(
             definition.Id,
@@ -287,7 +296,8 @@ internal sealed record TerrainTileDefinition(
     string? WoodcuttingMaterial,
     Color Color,
     int SourceId,
-    IReadOnlyList<EncounterTemplate> TravelEncounters)
+    IReadOnlyList<EncounterTemplate> TravelEncounters,
+    IReadOnlyDictionary<string, double>? TravelEncounterChances)
 {
     public MaterialItem? GetMaterialForAction(PartyActionType actionType, IMaterialCatalog materials)
     {

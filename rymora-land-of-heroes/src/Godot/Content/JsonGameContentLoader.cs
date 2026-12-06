@@ -371,7 +371,7 @@ internal static class JsonGameContentLoader
         }
 
         var table = value.Deserialize<RegionEncounterTableDto>(JsonOptions)!;
-        return new ContentEncounterTable(table.Travel ?? [], table.Exploration ?? []);
+        return new ContentEncounterTable(table.Travel ?? [], table.Exploration ?? [], table.TravelChances, table.ExplorationChances);
     }
 
     private static ContentEncounterTable SplitLegacyEncounterIds(IReadOnlyList<string?> ids,
@@ -471,12 +471,19 @@ internal static class JsonGameContentLoader
             var exploration = entry.ExplorationEncounterIds.ValueKind == JsonValueKind.Undefined
                 ? legacy?.Exploration
                 : ReadEncounterIds(entry.ExplorationEncounterIds, $"Place {entry.Id} exploration table");
-            places.Add(new PlaceDefinition(
+            var place = new PlaceDefinition(
                 entry.Id, entry.Name, position,
                 WoodcuttingMaterials: ResolvePlaceReferences(entry.WoodcuttingMaterials, materials.GetMaterial, entry.Id, "woodcutting material"),
                 TravelEncounters: ResolvePlaceReferences(travel, encounters.GetEncounter, entry.Id, "travel encounter"),
                 ExplorationEncounters: ResolvePlaceReferences(exploration, encounters.GetEncounter, entry.Id, "exploration encounter"),
-                Level: entry.Level, IsCity: entry.IsCity));
+                Level: entry.Level, IsCity: entry.IsCity)
+            {
+                TravelEncounterChances = entry.TravelEncounterChances,
+                ExplorationEncounterChances = entry.ExplorationEncounterChances
+            };
+            EncounterWeights.Resolve(place.TravelEncounters ?? [], place.TravelEncounterChances);
+            EncounterWeights.Resolve(place.ExplorationEncounters ?? [], place.ExplorationEncounterChances);
+            places.Add(place);
         }
 
         return places.AsReadOnly();
@@ -515,7 +522,11 @@ internal static class JsonGameContentLoader
     {
         var terrainTiles = ReadJson<List<TerrainTileDto>>(path);
         var byId = encounters.ToDictionary(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase);
-        return terrainTiles.ConvertAll(tile => new TerrainTileDefinition(
+        return terrainTiles.ConvertAll(tile =>
+        {
+            var travelEncounters = ResolvePlaceReferences(tile.TravelEncounterIds, id => byId[id], tile.Type, "terrain travel encounter") ?? [];
+            EncounterWeights.Resolve(travelEncounters, tile.TravelEncounterChances);
+            return new TerrainTileDefinition(
             new Vector2I(tile.AtlasX, tile.AtlasY),
             new TerrainData(
                 ParseEnum<TerrainType>(tile.Type),
@@ -531,7 +542,8 @@ internal static class JsonGameContentLoader
             tile.WoodcuttingMaterial,
             GodotColorParser.ParseHex(tile.Color),
             tile.SourceId,
-            ResolvePlaceReferences(tile.TravelEncounterIds, id => byId[id], tile.Type, "terrain travel encounter") ?? []));
+            travelEncounters, tile.TravelEncounterChances);
+        });
     }
 
     private static T ReadJson<T>(string path)
@@ -556,6 +568,8 @@ internal static class JsonGameContentLoader
 
     private sealed class PlaceDto
     {
+        public Dictionary<string, double>? TravelEncounterChances { get; set; }
+        public Dictionary<string, double>? ExplorationEncounterChances { get; set; }
         public bool IsCity { get; set; }
         public string? Id { get; set; }
         public string? Name { get; set; }
@@ -731,6 +745,8 @@ internal static class JsonGameContentLoader
 
     private sealed class RegionEncounterTableDto
     {
+        public Dictionary<string, double>? TravelChances { get; set; }
+        public Dictionary<string, double>? ExplorationChances { get; set; }
         public List<string>? Travel { get; set; }
         public List<string>? Exploration { get; set; }
     }
@@ -768,6 +784,7 @@ internal static class JsonGameContentLoader
 
     private sealed class TerrainTileDto
     {
+        public Dictionary<string, double>? TravelEncounterChances { get; set; }
         public List<string?>? TravelEncounterIds { get; set; }
         public int SourceId { get; set; }
         public int AtlasX { get; set; }

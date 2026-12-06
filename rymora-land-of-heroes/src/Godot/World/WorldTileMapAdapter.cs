@@ -234,6 +234,7 @@ public partial class WorldTileMapAdapter : Node
                 Place = place,
                 IsBlocked = blocked.Contains(position),
                 TerrainTravelEncounters = definition.TravelEncounters,
+                TerrainTravelChances = definition.TravelEncounterChances,
                 TerrainWoodcuttingMaterials = defaults
             });
         }

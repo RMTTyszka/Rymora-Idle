@@ -15,6 +15,8 @@ public sealed record PlaceDefinition(
     int? Level = null,
     bool IsCity = false)
 {
+    public IReadOnlyDictionary<string, double>? TravelEncounterChances { get; init; }
+    public IReadOnlyDictionary<string, double>? ExplorationEncounterChances { get; init; }
     public IReadOnlyList<MaterialItem>? GetGatheringMaterials(PartyActionType action) => action switch
     {
         PartyActionType.Mine => MiningMaterials,

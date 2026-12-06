@@ -23,7 +23,9 @@ public sealed record ContentEncounterData(string Id, IReadOnlyList<string> Creat
 
 public sealed record ContentEncounterTable(
     IReadOnlyList<string> Travel,
-    IReadOnlyList<string> Exploration);
+    IReadOnlyList<string> Exploration,
+    IReadOnlyDictionary<string, double>? TravelChances = null,
+    IReadOnlyDictionary<string, double>? ExplorationChances = null);
 
 public sealed record ContentRegionData(
     string Id,

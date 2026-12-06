@@ -6,6 +6,7 @@ signal places_changed
 
 const ContentFiles = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
+const EncounterChances = preload("res://addons/rymora_content_editor/encounter_chances.gd")
 
 const PLACES := "res://assets/data/world/places.json"
 const MATERIALS := "res://assets/data/content/materials.json"
@@ -15,6 +16,7 @@ const LEGACY_ENCOUNTER_IDS := "encounterIds"
 const EXPLORATION_ENCOUNTER_IDS := "explorationEncounterIds"
 const TRAVEL_ENCOUNTER_IDS := "travelEncounterIds"
 const ENCOUNTER_FIELDS := {EXPLORATION_ENCOUNTER_IDS: "exploration", TRAVEL_ENCOUNTER_IDS: "travel"}
+const CHANCE_FIELDS := {EXPLORATION_ENCOUNTER_IDS: "explorationEncounterChances", TRAVEL_ENCOUNTER_IDS: "travelEncounterChances"}
 const FIELDS := {
 	WOODCUTTING: "Corte de madeira",
 	EXPLORATION_ENCOUNTER_IDS: "Encontros de exploração",
@@ -26,6 +28,7 @@ var _expected_source := ""
 var _catalog_materials: Dictionary = {}
 var _catalog_encounters: Dictionary = {}
 var _overrides: Dictionary = {}
+var _chance_values: Dictionary = {}
 var _sections: Dictionary = {}
 var _editing_id := ""
 var _dirty := false
@@ -270,12 +273,19 @@ func _open_place(id: String) -> void:
 	_y_input.text = _coordinate_text(place.get("y"))
 	_choose_position.button_pressed = false
 	var legacy_encounters: Variant = place.get(_field_key(place, LEGACY_ENCOUNTER_IDS))
+	_chance_values.clear()
 	for field in FIELDS:
 		var key := _field_key(place, field)
 		var value: Variant = place.get(key)
 		if ENCOUNTER_FIELDS.has(field) and not place.has(key) and legacy_encounters != null:
 			value = _legacy_encounters(legacy_encounters, field) if legacy_encounters is Array else legacy_encounters
 		_overrides[field] = value.duplicate() if value is Array else value
+		if CHANCE_FIELDS.has(field):
+			var chances: Variant = place.get(_field_key(place, CHANCE_FIELDS[field]), {})
+			_chance_values[field] = {}
+			if chances is Dictionary:
+				for encounter_id in chances:
+					_chance_values[field][encounter_id] = str(chances[encounter_id])
 	_dirty = false
 	_status.text = ""
 	_sync_place_selection()
@@ -459,6 +469,30 @@ func _includes(values: Array, id: String) -> bool:
 
 
 func _add_option(options: VBoxContainer, field: String, id: String, label: String, selected: bool) -> void:
+	if CHANCE_FIELDS.has(field):
+		var row := HBoxContainer.new()
+		var option := CheckBox.new()
+		option.text = label
+		option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		option.set_pressed_no_signal(selected)
+		row.add_child(option)
+		var input := LineEdit.new()
+		input.custom_minimum_size.x = 105
+		input.placeholder_text = "Automático"
+		input.text = str(_chance_values[field].get(id, ""))
+		input.editable = selected
+		input.text_changed.connect(func(value: String) -> void:
+			_chance_values[field][id] = value
+			_mark_dirty()
+		)
+		option.toggled.connect(func(enabled: bool) -> void:
+			input.editable = enabled
+			_on_option_toggled(enabled, field, id)
+		)
+		row.add_child(input)
+		_add_label(row, "%")
+		options.add_child(row)
+		return
 	var option := CheckBox.new()
 	option.text = label
 	option.set_pressed_no_signal(selected)
@@ -534,6 +568,7 @@ func _save_place() -> void:
 		var values: Variant = _overrides[field]
 		if values == null:
 			place.erase(key)
+			if CHANCE_FIELDS.has(field): place.erase(_field_key(place, CHANCE_FIELDS[field]))
 			continue
 		if not values is Array or (not values.is_empty() and not _allows_override(info, field)):
 			_status.text = "%s tem uma lista incompatível com o hexágono." % FIELDS[field]
@@ -545,6 +580,14 @@ func _save_place() -> void:
 			_refresh_cell()
 			return
 		place[key] = canonical
+		if CHANCE_FIELDS.has(field):
+			var validation := EncounterChances.validate(canonical, _chance_values[field])
+			if not validation.ok:
+				_status.text = validation.error
+				return
+			var chance_key := _field_key(place, CHANCE_FIELDS[field])
+			if validation.chances.is_empty(): place.erase(chance_key)
+			else: place[chance_key] = validation.chances
 
 	var updated := _places.duplicate()
 	if current_index >= 0:
