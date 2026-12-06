@@ -268,7 +268,15 @@ func _find_place_index(id: String) -> int:
 
 func _open_place(id: String) -> void:
 	var index := _find_place_index(id)
-	var place: Dictionary = _places[index] if index >= 0 else {}
+	_load_form(_places[index] if index >= 0 else {})
+
+
+func _open_draft(cell: Vector2i) -> void:
+	_load_form({"x": cell.x, "y": cell.y})
+	_status.text = "Novo lugar em (%d, %d). Preencha o nome e salve." % [cell.x, cell.y]
+
+
+func _load_form(place: Dictionary) -> void:
 	_editing_id = str(place.get("id", ""))
 	_id_input.text = _editing_id if not _editing_id.is_empty() else ContentFiles.new_guid()
 	_id_input.editable = false
@@ -300,7 +308,7 @@ func _open_place(id: String) -> void:
 
 
 func _new_place() -> void:
-	_open_place("")
+	_load_form({})
 	_choose_position.button_pressed = true
 
 
@@ -326,11 +334,27 @@ func select_map_cell(cell: Vector2i) -> void:
 	var info := _map.cell_info(cell)
 	if info.is_empty():
 		return
-	var place: Dictionary = info.place
-	if not _choose_position.button_pressed:
-		if not place.is_empty() and place.id != _editing_id:
-			_after_unsaved(_open_place.bind(place.id))
+	if _choose_position.button_pressed:
+		_move_to_cell(cell, info)
 		return
+	var place: Dictionary = info.place
+	if place.is_empty():
+		_open_draft_at(cell, info)
+	elif place.id != _editing_id:
+		_after_unsaved(_open_place.bind(place.id))
+
+
+func _open_draft_at(cell: Vector2i, info: Dictionary) -> void:
+	if _editing_id.is_empty() and _current_cell() == cell:
+		return
+	if not _is_walkable(info):
+		_status.text = "Este hexágono não é caminhável e não pode ter lugar."
+		return
+	_after_unsaved(_open_draft.bind(cell))
+
+
+func _move_to_cell(cell: Vector2i, info: Dictionary) -> void:
+	var place: Dictionary = info.place
 	if not place.is_empty() and place.id != _editing_id:
 		_status.text = "Já existe um lugar nesse hexágono."
 		return
