@@ -5,18 +5,16 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
 
-enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, CLASSES, GODS }
+enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, CLASSES }
 
 const PATHS := [
 	"res://assets/data/content/materials.json",
 	"res://assets/data/content/creatures.json",
 	"res://assets/data/content/encounters.json",
 	"res://assets/data/content/monster_classes.json",
-	"res://assets/data/content/gods.json",
 ]
-const ID_KEYED := [Catalog.ENCOUNTERS, Catalog.CLASSES, Catalog.GODS]
+const ID_KEYED := [Catalog.ENCOUNTERS, Catalog.CLASSES]
 const MATERIAL_KINDS := {"Ore": "Minério", "Wood": "Madeira"}
-const NAME_REQUIRED := {Catalog.CLASSES: "Informe o nome da classe.", Catalog.GODS: "Informe o nome do deus."}
 const INT_MAX := 2147483647
 const FLOAT_MAX := 3.4028234663852886e38
 
@@ -188,7 +186,7 @@ func _build_fields() -> void:
 				_add_member_row({}, 1)
 				_mark_dirty()
 			).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		Catalog.CLASSES, Catalog.GODS:
+		Catalog.CLASSES:
 			_encounter_name = LineEdit.new()
 			_add_field(_form, "Nome", _encounter_name)
 
@@ -237,7 +235,7 @@ func _display_record(index: int) -> void:
 		Catalog.ENCOUNTERS:
 			_encounter_name.text = _get_string(record, "name")
 			_fill_composition(_get_field(record, "monsters", []))
-		Catalog.CLASSES, Catalog.GODS:
+		Catalog.CLASSES:
 			_encounter_name.text = _get_string(record, "name")
 	_loading = false
 	_dirty = false
@@ -482,10 +480,10 @@ func _apply_fields(record: Dictionary) -> String:
 			_set_sprite(record, _sprite.text.strip_edges())
 		Catalog.ENCOUNTERS:
 			return _apply_encounter(record)
-		Catalog.CLASSES, Catalog.GODS:
+		Catalog.CLASSES:
 			var display_name := _encounter_name.text.strip_edges()
 			if display_name.is_empty():
-				return NAME_REQUIRED[_catalog]
+				return "Informe o nome da classe."
 			_set_field(record, "name", display_name)
 	return ""
 

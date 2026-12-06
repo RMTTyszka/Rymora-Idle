@@ -1046,7 +1046,7 @@ Confirmado:
 - Um lugar pode ser marcado como Seguro: nele nao acontecem encontros.
 - Regioes podem ser safe spot (sem encontros).
 - Um lugar pode ter varios mercadores. Cada mercador tem nome e marca se compra minerio e se compra madeira. So da para vender um item onde houver um mercador que compre o tipo dele.
-- Um lugar pode ter varias igrejas, inclusive de deuses diferentes. Cada igreja tem nome e, opcionalmente, um deus do cadastro de deuses. Por enquanto o deus e apenas descritivo.
+- Um lugar pode ter varias igrejas, inclusive de deuses diferentes. Cada igreja tem nome e, opcionalmente, o nome do seu deus. Por enquanto o deus e apenas descritivo.
 - Herois so ressuscitam num lugar com igreja. O espirito nao viaja sozinho: o jogador precisa fazer o espirito viajar ate um lugar com igreja.
 - Um unico lugar e marcado como Lugar inicial; o jogo comeca nele.
 - Dungeon/EnterDungeon esta fora do foco imediato e fica como TODO tardio.

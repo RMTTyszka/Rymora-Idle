@@ -79,8 +79,7 @@ internal static class JsonGameContentLoader
             monsterPoints.GetRange);
         creatures.ValidateEncounters(encounterTemplates);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
-        var gods = ReadJson<List<GodDefinition>>("res://assets/data/content/gods.json");
-        var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds, powers, gods);
+        var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds, powers);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
             .Concat(creatureDefinitions.Select(item => (item.Id, item.Name)))
@@ -89,7 +88,6 @@ internal static class JsonGameContentLoader
             .Concat(powers.All.Select(item => (item.Id, item.Name)))
             .Concat(regionDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
-            .Concat(gods.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
         return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables, otherEquipment);
@@ -433,9 +431,8 @@ internal static class JsonGameContentLoader
 
     private static IReadOnlyList<PlaceDefinition> LoadPlaces(
         string path, RuntimeMaterialCatalog materials, RuntimeEncounterCatalog encounters,
-        IReadOnlyDictionary<string, string?> legacyEncounterKinds, PowerCatalog powers, IReadOnlyList<GodDefinition> gods)
+        IReadOnlyDictionary<string, string?> legacyEncounterKinds, PowerCatalog powers)
     {
-        var godIds = gods.Select(god => god.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!FileAccess.FileExists(path))
         {
             return Array.Empty<PlaceDefinition>();
@@ -484,10 +481,6 @@ internal static class JsonGameContentLoader
 
             var merchants = ReadPlaceServices(entry.Merchants, entry.Id, "merchant", merchantIds);
             var churches = ReadPlaceServices(entry.Churches, entry.Id, "church", churchIds);
-            if (churches?.FirstOrDefault(church => church.GodId is { } godId && !godIds.Contains(godId)) is { } unknownGod)
-            {
-                throw new InvalidOperationException($"Church {unknownGod.Name} references an unknown god: {unknownGod.GodId}.");
-            }
 
             var legacy = entry.EncounterIds is not null
                 && (entry.TravelEncounterIds.ValueKind == JsonValueKind.Undefined || entry.ExplorationEncounterIds.ValueKind == JsonValueKind.Undefined)
