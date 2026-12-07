@@ -221,7 +221,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.CollectionFailed => entry.Quantity == 1
                 ? $"Não conseguiu coletar {material} · {location}"
                 : $"Teve {entry.Quantity:N0} tentativas sem coletar {material} · {location}",
-            ActivityEventKind.ItemSold => $"Vendeu {entry.Quantity:N0} × {material} por {HeroDashboardPresenter.FormatCoins(entry.Coins)} · {location}",
+            ActivityEventKind.ItemSold => $"Vendeu {entry.Quantity:N0} × {(entry.Material is null ? material : crafted)} por {HeroDashboardPresenter.FormatCoins(entry.Coins)} · {location}",
             ActivityEventKind.ActivityStopped => $"Parou a atividade · {location}",
             ActivityEventKind.ExplorationStarted => $"Começou a explorar · {location}",
             ActivityEventKind.CombatStarted => $"Entrou em combate contra {entry.Subject} · {location}",

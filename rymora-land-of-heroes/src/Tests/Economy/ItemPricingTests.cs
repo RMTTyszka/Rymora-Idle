@@ -1,0 +1,95 @@
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Economy;
+using RymoraLandOfHeroes.Core.Party;
+using RymoraLandOfHeroes.Core.World;
+
+namespace RymoraLandOfHeroes.Core.Tests.Economy;
+
+public sealed class ItemPricingTests
+{
+    private static readonly MaterialItem RareOre = new("Rare Ore I", 5, 3, "rare-ore", MaterialKind.Ore);
+    private static readonly CraftingRecipe Dagger = new("dagger", "Adaga", MaterialKind.Ore, MaterialQuantity: 2, Weight: 1);
+
+    private static readonly SellingConfig Selling = new(
+        new Dictionary<MaterialKind, long> { [MaterialKind.Ore] = 100, [MaterialKind.Wood] = 50 },
+        LevelGrowth: 2, RareMultiplier: 5, EquipmentMultiplier: 1.5);
+
+    private readonly ItemPricing _pricing = new(Selling, [RareOre], [Dagger]);
+
+    [Theory]
+    [InlineData(1, 100)]
+    [InlineData(2, 200)]
+    [InlineData(5, 1600)]
+    public void A_material_is_worth_its_kind_base_price_grown_once_per_level_above_the_first(int level, long expected)
+    {
+        Assert.Equal(expected, _pricing.GetUnitPrice(new Item("Iron", level, 3, 1, "iron", MaterialKind.Ore)));
+    }
+
+    [Fact]
+    public void Each_kind_of_material_has_its_own_base_price()
+    {
+        Assert.Equal(50, _pricing.GetUnitPrice(new Item("Oak", 1, 4, 1, "oak", MaterialKind.Wood)));
+    }
+
+    [Fact]
+    public void A_rare_material_is_worth_the_rare_multiplier_times_a_common_one_of_its_level()
+    {
+        Assert.Equal(8000, _pricing.GetUnitPrice(new Item(RareOre.Name, RareOre.Level, 3, 1, RareOre.Id, MaterialKind.Ore)));
+    }
+
+    [Fact]
+    public void Crafted_equipment_is_worth_the_materials_its_recipe_takes_times_the_equipment_multiplier()
+    {
+        var common = new CraftingOrder(Dagger, new MaterialItem("Iron", 2, 3, "iron", MaterialKind.Ore)).CreateItem();
+        var rare = new CraftingOrder(Dagger, RareOre).CreateItem();
+
+        Assert.Equal(600, _pricing.GetUnitPrice(common));
+        Assert.Equal(24000, _pricing.GetUnitPrice(rare));
+    }
+
+    [Fact]
+    public void Items_without_a_kind_or_a_known_recipe_have_no_price()
+    {
+        Assert.Equal(0, _pricing.GetUnitPrice(new Item("Relic", 1, 1, 1, "relic")));
+        Assert.Equal(0, _pricing.GetUnitPrice(new Item("Espada", 1, 1, 1, "sword:iron", Material: "Iron")));
+    }
+
+    [Fact]
+    public void A_lot_is_worth_the_unit_price_times_its_quantity_and_never_overflows()
+    {
+        var iron = new Item("Iron", 1, 3, 1, "iron", MaterialKind.Ore);
+
+        Assert.Equal(300, _pricing.GetPrice(iron, 3));
+        Assert.Equal(0, _pricing.GetPrice(iron, 0));
+        Assert.Equal(long.MaxValue, _pricing.GetPrice(new Item("Iron", 60, 3, 1, "iron", MaterialKind.Ore), int.MaxValue));
+    }
+
+    [Fact]
+    public void Rare_materials_are_the_ores_mining_tables_list_in_their_rare_slot()
+    {
+        var iron = new MaterialItem("Iron", 1, 3, "iron", MaterialKind.Ore);
+        var table = new MiningTable([new OreChance(iron, 99), new OreChance(RareOre, 1, IsRare: true)]);
+        var world = new WorldState([], oreTables: new Dictionary<int, MiningTable> { [1] = table, [2] = table });
+
+        Assert.Equal([RareOre], world.RareMaterials);
+    }
+
+    [Theory]
+    [InlineData(0, 5, 1.5)]
+    [InlineData(1.2, 0, 1.5)]
+    [InlineData(1.2, 5, double.NaN)]
+    public void Selling_settings_need_positive_finite_multipliers(double growth, double rare, double equipment)
+    {
+        Assert.False((Selling with { LevelGrowth = growth, RareMultiplier = rare, EquipmentMultiplier = equipment }).IsValid());
+    }
+
+    [Fact]
+    public void Merchants_buy_crafted_equipment_only_when_marked_to()
+    {
+        var dagger = new CraftingOrder(Dagger, RareOre).CreateItem();
+
+        Assert.True(new MerchantDefinition("smith", "Smith", BuysEquipment: true).Buys(dagger));
+        Assert.False(new MerchantDefinition("miner", "Miner", BuysOre: true, BuysWood: true).Buys(dagger));
+    }
+}

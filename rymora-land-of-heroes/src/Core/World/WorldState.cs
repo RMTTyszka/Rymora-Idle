@@ -47,13 +47,17 @@ public sealed class WorldState
 
     public IReadOnlyCollection<WorldTile> Tiles => _tiles.Values;
 
+    /// <summary>The ores that mining tables list in their rare slot.</summary>
+    public IReadOnlyList<MaterialItem> RareMaterials => (_oreTables?.Values ?? [])
+        .SelectMany(table => table.Chances).Where(chance => chance.IsRare).Select(chance => chance.Material).Distinct().ToArray();
+
     public TerrainData GetTerrain(TilePosition position) => GetTile(position).Terrain;
     public IReadOnlyList<MasterDefinition> GetMasters(TilePosition position) => FindPlace(position)?.Masters ?? [];
     public IReadOnlyList<MerchantDefinition> GetMerchants(TilePosition position) => FindPlace(position)?.Merchants ?? [];
     public IReadOnlyList<ChurchDefinition> GetChurches(TilePosition position) => FindPlace(position)?.Churches ?? [];
     public bool HasMerchant(TilePosition position) => GetMerchants(position).Count > 0;
-    public MerchantDefinition? FindBuyer(TilePosition position, MaterialKind? kind) =>
-        GetMerchants(position).FirstOrDefault(merchant => merchant.Buys(kind));
+    public MerchantDefinition? FindBuyer(TilePosition position, Item item) =>
+        GetMerchants(position).FirstOrDefault(merchant => merchant.Buys(item));
     public bool HasChurch(TilePosition position) => GetChurches(position).Count > 0;
     public IReadOnlyList<ForgeDefinition> GetForges(TilePosition position) => FindPlace(position)?.Forges ?? [];
     public bool HasForge(TilePosition position) => GetForges(position).Count > 0;

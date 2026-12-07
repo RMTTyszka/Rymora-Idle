@@ -1,5 +1,6 @@
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Economy;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 
@@ -25,9 +26,13 @@ public sealed record GameConfig(
     public TrainingConfig Training { get; init; } = TrainingConfig.Default;
     public CraftingConfig Crafting { get; init; } = CraftingConfig.Default;
     public CarryingConfig Carrying { get; init; } = CarryingConfig.Default;
+    public SellingConfig Selling { get; init; } = SellingConfig.Default;
 
     public void Validate()
     {
+        if (Selling is null || !Selling.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Selling), "Selling settings are invalid.");
+
         if (SkillTests is null || !SkillTests.IsValid())
             throw new ArgumentOutOfRangeException(nameof(SkillTests), "Skill test settings are invalid.");
 

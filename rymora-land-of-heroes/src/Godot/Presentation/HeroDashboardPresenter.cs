@@ -364,7 +364,7 @@ public partial class HeroDashboardPresenter : Control
         SyncTravelBlocked(selected, overloaded);
         var saleItems = selected.Members
             .SelectMany(member => DisplayOrder.ByLevel(member.Inventory.Items, item => item.Level, ItemName).Select(item => new SaleItem(member, item)))
-            .Where(sale => _application.World.FindBuyer(selected.Position, sale.Item.Kind) is not null)
+            .Where(sale => _application.FindBuyer(selected.Position, sale.Item) is not null)
             .ToArray();
         var terrain = _application.World.GetTerrain(selected.Position);
         var hasMerchant = _application.World.HasMerchant(selected.Position);
@@ -611,9 +611,9 @@ public partial class HeroDashboardPresenter : Control
         var showSeller = _displayedSaleItems.Select(sale => sale.Seller).Distinct().Count() > 1;
         foreach (var (seller, item) in _displayedSaleItems)
         {
-            var price = (long)item.Quantity * GameApplication.MerchantItemPrice;
-            var title = $"{MaterialName(item.Name)}  ×{item.Quantity:N0}";
-            var buyer = _application.World.FindBuyer(position, item.Kind)!.Name;
+            var price = _application.Pricing.GetPrice(item, item.Quantity);
+            var title = $"{ItemName(item)}  ×{item.Quantity:N0}";
+            var buyer = _application.FindBuyer(position, item)!.Name;
             var description = $"{FormatCoins(price)} pelo lote · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
             var (button, _) = AddRow(_activityList, title, description, "Vender", "Venda de itens", item.Level);
             button.Pressed += () => StartActivity(id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity));

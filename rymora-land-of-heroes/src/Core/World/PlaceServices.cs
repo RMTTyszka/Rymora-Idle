@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.World;
 
@@ -9,13 +10,15 @@ public interface IPlaceService
     string Name { get; }
 }
 
-/// <summary>A merchant buys, in the place where they live, the kinds of material they are marked to buy.</summary>
-public sealed record MerchantDefinition(string Id, string Name, bool BuysOre = false, bool BuysWood = false) : IPlaceService
+/// <summary>A merchant buys, in the place where they live, the kinds of material and the crafted equipment they are marked to buy.</summary>
+public sealed record MerchantDefinition(string Id, string Name, bool BuysOre = false, bool BuysWood = false, bool BuysEquipment = false)
+    : IPlaceService
 {
-    public bool Buys(MaterialKind? kind) => kind switch
+    public bool Buys(Item item) => item switch
     {
-        MaterialKind.Ore => BuysOre,
-        MaterialKind.Wood => BuysWood,
+        { Material: not null } => BuysEquipment,
+        { Kind: MaterialKind.Ore } => BuysOre,
+        { Kind: MaterialKind.Wood } => BuysWood,
         _ => false
     };
 }

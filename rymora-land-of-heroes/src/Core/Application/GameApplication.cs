@@ -5,6 +5,7 @@ using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Data;
+using RymoraLandOfHeroes.Core.Economy;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
@@ -15,7 +16,6 @@ namespace RymoraLandOfHeroes.Core.Application;
 
 public sealed class GameApplication
 {
-    public const int MerchantItemPrice = 1;
     private const float GatheringEncounterChanceMultiplier = 0.5f;
 
     private readonly Dictionary<string, CombatInstance> _combats = new();
@@ -68,6 +68,7 @@ public sealed class GameApplication
         _progressionRandomSource = progressionRandomSource ?? new SystemRandomSource();
         _initiativeRandomSource = initiativeRandomSource ?? new SystemRandomSource();
         _skillTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource);
+        Pricing = new ItemPricing(config.Selling, world.RareMaterials, recipes);
         PlayTimeSeconds = playTimeSeconds;
     }
 
@@ -77,6 +78,7 @@ public sealed class GameApplication
     public GameConfig Config { get; }
     public PowerCatalog Powers { get; }
     public IReadOnlyList<CraftingRecipe> Recipes { get; }
+    public ItemPricing Pricing { get; }
     public ActivityHistory ActivityHistory { get; } = new();
     public CombatStatistics CombatStatistics { get; } = new();
     public IReadOnlyDictionary<string, CombatInstance> ActiveCombats => _combats;
@@ -404,21 +406,26 @@ public sealed class GameApplication
     private bool TrySellItem(GameParty party, Creature seller, string itemName, int itemLevel, int quantity)
     {
         var item = seller.Inventory.GetItem(itemName, itemLevel);
-        if (quantity <= 0 || item is null || !CanStartLocalActivity(party) || World.FindBuyer(party.Position, item.Kind) is null)
+        if (quantity <= 0 || item is null || !CanStartLocalActivity(party) || FindBuyer(party.Position, item) is null)
         {
             return false;
         }
 
-        var coins = (long)quantity * MerchantItemPrice;
+        var coins = Pricing.GetPrice(item, quantity);
         var displayName = item.Name;
         if (!party.ExchangeItemsForCoins(seller, itemName, itemLevel, quantity, coins))
         {
             return false;
         }
 
-        RecordActivity(party, ActivityEventKind.ItemSold, subject: displayName, quantity: quantity, coins: coins, actor: seller);
+        RecordActivity(party, ActivityEventKind.ItemSold, subject: displayName, quantity: quantity, coins: coins, actor: seller,
+            material: item.Material);
         return true;
     }
+
+    /// <summary>The merchant at <paramref name="position"/> who buys <paramref name="item"/>, when it is worth anything.</summary>
+    public MerchantDefinition? FindBuyer(TilePosition position, Item item) =>
+        Pricing.GetUnitPrice(item) > 0 ? World.FindBuyer(position, item) : null;
 
     /// <summary>Heroes in the same place can hand items to each other while neither group is fighting or traveling.</summary>
     public bool CanTransferItems(Creature giver, Creature receiver) =>

@@ -8,6 +8,7 @@ using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Economy;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Training;
 using RymoraLandOfHeroes.Core.World;
@@ -231,7 +232,8 @@ internal static class JsonGameContentLoader
             StartingKnowledge = config.StartingKnowledge,
             Training = config.Training,
             Crafting = config.Crafting,
-            Carrying = config.Carrying
+            Carrying = config.Carrying,
+            Selling = config.Selling.ToConfig()
         };
 
         gameConfig.Validate();
@@ -696,6 +698,20 @@ internal static class JsonGameContentLoader
         public TrainingConfig Training { get; set; } = TrainingConfig.Default;
         public CraftingConfig Crafting { get; set; } = CraftingConfig.Default;
         public CarryingConfig Carrying { get; set; } = CarryingConfig.Default;
+        public SellingConfigDto Selling { get; set; } = new();
+    }
+
+    private sealed class SellingConfigDto
+    {
+        public Dictionary<string, long>? BasePrices { get; set; }
+        public double LevelGrowth { get; set; } = SellingConfig.Default.LevelGrowth;
+        public double RareMultiplier { get; set; } = SellingConfig.Default.RareMultiplier;
+        public double EquipmentMultiplier { get; set; } = SellingConfig.Default.EquipmentMultiplier;
+
+        public SellingConfig ToConfig() => new(BasePrices is null
+                ? SellingConfig.Default.BasePrices
+                : BasePrices.ToDictionary(entry => ParseEnum<MaterialKind>(entry.Key), entry => entry.Value),
+            LevelGrowth, RareMultiplier, EquipmentMultiplier);
     }
 
     private sealed class CraftingDto

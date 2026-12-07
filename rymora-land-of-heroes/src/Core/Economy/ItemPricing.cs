@@ -1,0 +1,47 @@
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Party;
+
+namespace RymoraLandOfHeroes.Core.Economy;
+
+/// <summary>Prices the items heroes carry: materials by kind, level and rarity, crafted equipment by its recipe.</summary>
+public sealed class ItemPricing
+{
+    private readonly SellingConfig _config;
+    private readonly IReadOnlyList<MaterialItem> _rareMaterials;
+    private readonly IReadOnlyList<CraftingRecipe> _recipes;
+
+    public ItemPricing(SellingConfig config, IReadOnlyList<MaterialItem> rareMaterials, IReadOnlyList<CraftingRecipe> recipes)
+    {
+        _config = config;
+        _rareMaterials = rareMaterials;
+        _recipes = recipes;
+    }
+
+    /// <summary>Coins a merchant pays for one unit of <paramref name="item"/>; zero when it has no price.</summary>
+    public long GetUnitPrice(Item item)
+    {
+        var price = item.Material is { } material ? PriceEquipment(item, material) : PriceMaterial(item);
+        return (long)Math.Round(price, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>Coins a merchant pays for <paramref name="quantity"/> units, capped at the most coins a group can hold.</summary>
+    public long GetPrice(Item item, int quantity)
+    {
+        var unitPrice = GetUnitPrice(item);
+        return quantity <= 0 ? 0 : unitPrice > long.MaxValue / quantity ? long.MaxValue : unitPrice * quantity;
+    }
+
+    private double PriceMaterial(Item item) => item.Kind is { } kind
+        ? _config.GetMaterialPrice(kind, item.Level, IsRare(item.Id, item.Name))
+        : 0;
+
+    private double PriceEquipment(Item item, string material) => _recipes.FirstOrDefault(recipe => recipe.Crafted(item)) is { } recipe
+        ? _config.GetEquipmentPrice(recipe.MaterialKind, item.Level, IsRare(null, material), recipe.MaterialQuantity)
+        : 0;
+
+    private bool IsRare(string? id, string name) => _rareMaterials.Any(material =>
+        string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(material.Id)
+            ? string.Equals(material.Name, name, StringComparison.OrdinalIgnoreCase)
+            : string.Equals(material.Id, id, StringComparison.OrdinalIgnoreCase));
+}

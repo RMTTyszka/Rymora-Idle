@@ -13,7 +13,7 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material)
     public string MaterialKey => string.IsNullOrWhiteSpace(Material.Id) ? Material.Name : Material.Id;
 
     /// <summary>The key the crafted item is stored under in an inventory.</summary>
-    public string ItemId => $"{Recipe.EquipmentId}:{MaterialKey}";
+    public string ItemId => Recipe.ItemIdPrefix + MaterialKey;
 
     public bool IsValid() => Recipe is not null && Recipe.IsValid() && Material is { Level: > 0 }
         && !string.IsNullOrWhiteSpace(Material.Name) && float.IsFinite(Material.Weight) && Material.Weight >= 0

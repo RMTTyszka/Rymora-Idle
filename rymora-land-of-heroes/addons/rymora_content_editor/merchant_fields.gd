@@ -1,9 +1,9 @@
 @tool
 extends "res://addons/rymora_content_editor/place_service_fields.gd"
 
-## Edits the merchants of a place and which kinds of material each of them buys.
+## Edits the merchants of a place and what each of them buys.
 
-const FLAGS := {"buysOre": "Compra minério", "buysWood": "Compra madeira"}
+const FLAGS := {"buysOre": "Compra minério", "buysWood": "Compra madeira", "buysEquipment": "Compra equipamentos"}
 
 
 func _init() -> void:
