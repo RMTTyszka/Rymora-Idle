@@ -23,13 +23,30 @@ public sealed class MonsterFactoryTests
     [Fact]
     public void Race_is_optional_and_belongs_to_its_template()
     {
-        var goblin = new MonsterRace("goblin-id", "Goblin");
+        var goblin = new Race("goblin-id", "Goblin");
 
         var raceless = new MonsterTemplate("Bandit", Combatant, new LifeConfig(100, 10), default, ArmedPool());
         var goblinWarrior = new MonsterTemplate("Goblin Warrior", Combatant, new LifeConfig(100, 10), default, ArmedPool(), race: goblin);
 
         Assert.Null(raceless.Race);
         Assert.Same(goblin, goblinWarrior.Race);
+    }
+
+    [Fact]
+    public void Race_attribute_points_are_added_to_the_monster_attribute_points_including_penalties()
+    {
+        var goblin = new Race("goblin-id", "Goblin",
+            new Dictionary<AttributeType, float> { [AttributeType.Agility] = 3, [AttributeType.Strength] = -2, [AttributeType.Wisdom] = -9 });
+        var template = new MonsterTemplate("Goblin Hunter", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
+            new Dictionary<AttributeType, float> { [AttributeType.Agility] = 1 }, race: goblin);
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+
+        var monster = factory.Create(template, 1, new RollRange(5, 5));
+
+        Assert.Equal(9, monster.Attributes[AttributeType.Agility].Points);
+        Assert.Equal(3, monster.Attributes[AttributeType.Strength].Points);
+        Assert.Equal(1, monster.Attributes[AttributeType.Wisdom].Points);
+        Assert.Equal(5, monster.Attributes[AttributeType.Vitality].Points);
     }
 
     [Fact]

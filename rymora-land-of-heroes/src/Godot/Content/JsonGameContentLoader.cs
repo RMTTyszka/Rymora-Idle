@@ -45,7 +45,7 @@ internal static class JsonGameContentLoader
         if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
             throw new InvalidOperationException("The map requires exactly one hazard level from 1 to 20.");
         var archetypes = LoadMonsterArchetypes("res://assets/data/content/monster_archetypes.json");
-        var races = LoadMonsterRaces("res://assets/data/content/races.json");
+        var races = LoadRaces("res://assets/data/content/races.json");
         var terrainTileDefinitions = LoadTerrainTiles("res://assets/data/world/terrain_tiles.json", encounterTemplates);
 
         ContentValidator.Validate(CreateValidationData(
@@ -351,8 +351,9 @@ internal static class JsonGameContentLoader
         ReadJson<List<MonsterArchetypeDto>>(path).ConvertAll(archetype => new MonsterArchetype(archetype.Id, archetype.Name,
             archetype.SkillBonuses?.ToDictionary(item => ParseEnum<SkillType>(item.Key), item => item.Value)));
 
-    private static IReadOnlyList<MonsterRace> LoadMonsterRaces(string path) =>
-        ReadJson<List<MonsterRaceDto>>(path).ConvertAll(race => new MonsterRace(race.Id, race.Name));
+    private static IReadOnlyList<Race> LoadRaces(string path) =>
+        ReadJson<List<RaceDto>>(path).ConvertAll(race => new Race(race.Id, race.Name,
+            race.AttributeBonuses?.ToDictionary(item => ParseEnum<AttributeType>(item.Key), item => item.Value)));
 
     private static IReadOnlyList<CreatureDefinition> LoadCreatures(string path)
     {
@@ -893,10 +894,11 @@ internal static class JsonGameContentLoader
         public Dictionary<string, float>? SkillBonuses { get; set; }
     }
 
-    private sealed class MonsterRaceDto
+    private sealed class RaceDto
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
+        public Dictionary<string, float>? AttributeBonuses { get; set; }
     }
 
     private sealed class EncounterDto

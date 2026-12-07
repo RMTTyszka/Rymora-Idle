@@ -823,13 +823,13 @@ Confirmed:
 - A monster has an archetype (Ramiro, 2026-12-07; "class" was renamed to "archetype"). Archetypes are registered in the content editor; the current names (Fighter, Caster, Agile) are provisional.
 - A monster may have a race; it is optional (Ramiro, 2026-12-07). Races are registered in the content editor.
 - The race's bonuses and penalties apply to every monster of that race, whatever its archetype (e.g. Goblin Warrior, Goblin Hunter and Goblin Caster share the Goblin bonuses).
-- An archetype has skill points; a monster has its own attribute and skill points on top of its archetype. Negative amounts are allowed.
+- A race carries attribute points only (Ramiro, 2026-12-07). A penalty is a negative amount.
+- An archetype has skill points; a monster has its own attribute and skill points on top of its race and archetype. Negative amounts are allowed.
 - Everything is summed when the monster is created. A monster's final attribute points never drop below 1; skill points can go below 0.
 
 Pending decision:
 
-- Define which bonuses and penalties a race carries (attributes, skills, or other things).
-- Define whether heroes have a race.
+- Heroes also have a race (Ramiro, 2026-12-07). Define how a hero gets its race, how the race attribute points combine with the hero's points, and whether the 1-point attribute minimum applies to heroes.
 - Define whether monsters use the same attributes, skills and properties as heroes.
 - Define whether monsters use real equipment or abstract values.
 - Define whether monsters can drop loot by type, by region or by material.

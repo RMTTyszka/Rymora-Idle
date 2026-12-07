@@ -12,13 +12,18 @@ func _run() -> void:
 	var races = Records.new()
 	races.configure(Records.Catalog.RACES)
 	root.add_child(races)
-	races._load_snapshot({"ok": true, "source": "r", "data": [{"id": "goblin-id", "name": "Goblin"}]}, "goblin-id")
+	races._load_snapshot({"ok": true, "source": "r", "data": [
+		{"id": "goblin-id", "name": "Goblin", "attributeBonuses": {"Agility": 3, "Strength": -2}}]}, "goblin-id")
 	_check(races._record_name.text == "Goblin", "The race name is shown")
+	_check(races._race_attributes._inputs["Strength"].text == "-2", "Race attribute penalties are shown")
 	races._record_name.text = " "
 	_check(not races._apply_fields({"id": "goblin-id"}).is_empty(), "A race without a name is rejected")
 	races._record_name.text = "Hobgoblin"
 	var race_record := {"id": "goblin-id"}
 	_check(races._apply_fields(race_record).is_empty() and race_record.name == "Hobgoblin", "The race name is saved")
+	_check(race_record.attributeBonuses == {"Agility": 3.0, "Strength": -2.0}, "Race attribute points are saved")
+	races._race_attributes._inputs["Vitality"].text = "abc"
+	_check(not races._apply_fields({"id": "goblin-id"}).is_empty(), "Invalid race attribute points are rejected")
 
 	var monsters = Records.new()
 	monsters.configure(Records.Catalog.MONSTERS)

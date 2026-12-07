@@ -19,7 +19,7 @@ internal sealed class CreatureCatalog
 
     /// <param name="materialOf">The material the equipment of a new creature is made of.</param>
     public CreatureCatalog(GameConfig config, IEnumerable<IEquipmentTemplate> equipment, IEnumerable<MonsterArchetype> archetypes,
-        IEnumerable<MonsterRace> races, IEnumerable<CreatureDefinition> creatures, Func<int, RollRange> monsterPoints,
+        IEnumerable<Race> races, IEnumerable<CreatureDefinition> creatures, Func<int, RollRange> monsterPoints,
         Func<IEquipmentTemplate, MaterialItem?> materialOf)
     {
         _progression = config.Progression;
@@ -65,7 +65,7 @@ internal sealed class CreatureCatalog
             ? archetype
             : throw new InvalidOperationException($"Creature {creature.Name} references unknown archetype {creature.Archetype}.");
 
-    private static MonsterRace? ResolveRace(CreatureDefinition creature, IReadOnlyDictionary<string, MonsterRace> races)
+    private static Race? ResolveRace(CreatureDefinition creature, IReadOnlyDictionary<string, Race> races)
     {
         if (string.IsNullOrWhiteSpace(creature.Race))
         {

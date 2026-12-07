@@ -96,18 +96,19 @@ public sealed class MonsterArchetype
     public IReadOnlyDictionary<SkillType, float> SkillBonuses;
 }
 
-public sealed class MonsterRace
+public sealed class Race
 {
     public string Id;
     public string Name;
+    public IReadOnlyDictionary<AttributeType, float> AttributeBonuses;
 }
 
 public sealed class MonsterTemplate
 {
     public string Name;
-    public MonsterRace? Race;          // optional
+    public Race? Race;                 // optional
     public MonsterArchetype Archetype; // required
-    public IReadOnlyDictionary<AttributeType, float> AttributeBonuses;
+    public IReadOnlyDictionary<AttributeType, float> AttributeBonuses; // race + monster's own
     public IReadOnlyDictionary<SkillType, float> SkillBonuses; // archetype + monster's own
 }
 ```
