@@ -96,7 +96,7 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Nenhum equipamento pode ser fabricado."
+text = "Sem materiais para fabricar."
 
 [node name="Scroll" type="ScrollContainer" parent="Content"]
 layout_mode = 2

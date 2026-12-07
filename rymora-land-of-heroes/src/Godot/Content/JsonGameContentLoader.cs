@@ -73,7 +73,7 @@ internal static class JsonGameContentLoader
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
         var oreTables = LoadMiningTables(materials);
-        var recipes = LoadRecipes(materials);
+        var recipes = LoadRecipes();
         var encounters = new RuntimeEncounterCatalog(encounterTemplates, regionDefinitions);
         var regions = new RuntimeRegionCatalog(regionDefinitions, encounters);
         var zones = new RuntimeZoneCatalog(zoneDefinitions);
@@ -98,8 +98,8 @@ internal static class JsonGameContentLoader
         return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables, otherEquipment, recipes);
     }
 
-    /// <summary>Equipment with a crafting material can be crafted from it; the rest cannot be crafted.</summary>
-    private static IReadOnlyList<CraftingRecipe> LoadRecipes(IMaterialCatalog materials)
+    /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>
+    private static IReadOnlyList<CraftingRecipe> LoadRecipes()
     {
         var equipment = ReadJson<List<CraftingDto>>(WeaponsPath);
         if (FileAccess.FileExists(EquipmentPath))
@@ -107,9 +107,9 @@ internal static class JsonGameContentLoader
             equipment.AddRange(ReadJson<List<CraftingDto>>(EquipmentPath));
         }
 
-        return equipment.Where(item => !string.IsNullOrWhiteSpace(item.CraftingMaterial)).Select(item =>
+        return equipment.Where(item => item.CraftingMaterialKind is not null).Select(item =>
         {
-            var recipe = new CraftingRecipe(item.Id, item.Name, materials.GetMaterial(item.CraftingMaterial!), item.CraftingMaterialQuantity);
+            var recipe = new CraftingRecipe(item.Id, item.Name, item.CraftingMaterialKind!.Value, item.CraftingMaterialQuantity);
             return recipe.IsValid() ? recipe : throw new InvalidOperationException($"Equipment {item.Name} has an invalid crafting material.");
         }).ToArray();
     }
@@ -691,7 +691,7 @@ internal static class JsonGameContentLoader
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
-        public string? CraftingMaterial { get; set; }
+        public MaterialKind? CraftingMaterialKind { get; set; }
         public int CraftingMaterialQuantity { get; set; } = 1;
     }
 

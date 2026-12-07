@@ -111,7 +111,7 @@ public static class SaveRestorer
         foreach (var item in save.InventoryItems)
         {
             var material = string.IsNullOrWhiteSpace(item.Id) ? null : materialsById.GetValueOrDefault(item.Id);
-            inventory.AddItem(new Item(material?.Name ?? item.Name, item.Level, item.Weight, item.Quantity, item.Id, material?.Kind ?? item.Kind));
+            inventory.AddItem(new Item(material?.Name ?? item.Name, item.Level, item.Weight, item.Quantity, item.Id, material?.Kind ?? item.Kind, item.Material));
         }
 
         var party = new GameParty(save.PartyId, RestorePosition(save.Position), inventory, save.Coins,
@@ -257,7 +257,7 @@ public static class SaveRestorer
             save.Cautious,
             save.ItemId,
             save.Lesson,
-            save.Recipe);
+            save.Crafting);
     }
 
     private static MacroRecordingSession RestoreRecording(MacroRecordingSaveData save, IReadOnlyDictionary<string, MaterialItem> materials)

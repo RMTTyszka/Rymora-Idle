@@ -69,7 +69,7 @@ public sealed record EquipmentSaveData(
     public static EquipmentSaveData Empty { get; } = new(null, null, null);
 }
 
-public sealed record ItemSaveData(string Name, int Level, float Weight, int Quantity, string Id = "", MaterialKind? Kind = null);
+public sealed record ItemSaveData(string Name, int Level, float Weight, int Quantity, string Id = "", MaterialKind? Kind = null, string? Material = null);
 
 public sealed record ActionQueueSaveData(
     PartyActionStateSaveData? Current,
@@ -106,7 +106,7 @@ public sealed record PartyActionRequestSaveData(
     bool Cautious = false,
     string? ItemId = null,
     TrainingLesson? Lesson = null,
-    CraftingRecipe? Recipe = null)
+    CraftingOrder? Crafting = null)
 {
     internal const string AutomaticSpiritTravel = "SpiritToCity";
     // Saves written before churches replaced cities name the manual spirit trip this way.

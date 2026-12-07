@@ -19,8 +19,13 @@ public sealed class HeroCraftingTests
     private static readonly TilePosition Field = new(1, 0);
     private static readonly MaterialItem Iron = new("Iron", Level: 1, Weight: 3, "iron", MaterialKind.Ore);
     private static readonly MaterialItem Silver = new("Silver", Level: 4, Weight: 2, "silver", MaterialKind.Ore);
-    private static readonly CraftingRecipe IronDagger = new("iron-dagger", "Adaga de ferro", Iron, MaterialQuantity: 2);
-    private static readonly CraftingRecipe SilverDagger = new("silver-dagger", "Adaga de prata", Silver, MaterialQuantity: 1);
+    private static readonly MaterialItem Oak = new("Oak", Level: 1, Weight: 4, "oak", MaterialKind.Wood);
+    private static readonly CraftingRecipe Dagger = new("dagger", "Adaga", MaterialKind.Ore, MaterialQuantity: 2);
+    private static readonly CraftingRecipe Ring = new("ring", "Anel", MaterialKind.Ore, MaterialQuantity: 1);
+    private static readonly CraftingRecipe Bow = new("bow", "Arco", MaterialKind.Wood, MaterialQuantity: 3);
+    private static readonly CraftingOrder IronDagger = new(Dagger, Iron);
+    private static readonly CraftingOrder SilverDagger = new(Dagger, Silver);
+    private static readonly CraftingOrder SilverRing = new(Ring, Silver);
     private static readonly CraftingConfig Crafting =
         new(AttemptSeconds: 5, DifficultyBase: 20, DifficultyPerMaterialLevel: 10, MaterialLossMargin: 40);
     private const int Pass = 100;
@@ -32,10 +37,10 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication(iron: 4);
 
-        Assert.True(application.StartCrafting(party.Id, IronDagger.EquipmentId, 2));
+        Assert.True(application.StartCrafting(party.Id, IronDagger, 2));
         application.Update(5);
 
-        Assert.Equal(1, party.Inventory.GetQuantity(IronDagger.EquipmentId, Iron.Level));
+        Assert.Equal(1, party.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
         Assert.Equal(2, party.Inventory.GetQuantity(Iron.Id, Iron.Level));
     }
 
@@ -44,10 +49,10 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication(iron: 4);
 
-        application.StartCrafting(party.Id, IronDagger.EquipmentId, 2);
+        application.StartCrafting(party.Id, IronDagger, 2);
         application.Update(10);
 
-        Assert.Equal(2, party.Inventory.GetQuantity(IronDagger.EquipmentId, Iron.Level));
+        Assert.Equal(2, party.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
         Assert.True(party.ActionQueue.IsIdle);
         Assert.Contains(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.ItemCrafted && entry.Quantity == 2);
     }
@@ -58,7 +63,40 @@ public sealed class HeroCraftingTests
         var item = SilverDagger.CreateItem();
 
         Assert.Equal(Silver.Level, item.Level);
+        Assert.Equal(Silver.Name, item.Material);
         Assert.Null(item.Kind);
+    }
+
+    [Fact]
+    public void Same_equipment_made_of_different_materials_is_kept_apart()
+    {
+        var (application, party) = CreateApplication(iron: 2, silver: 2);
+
+        application.StartCrafting(party.Id, IronDagger, 1);
+        application.Update(5);
+        application.StartCrafting(party.Id, SilverDagger, 1);
+        application.Update(5);
+
+        Assert.Equal(1, party.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
+        Assert.Equal(1, party.Inventory.GetQuantity(SilverDagger.ItemId, Silver.Level));
+    }
+
+    [Fact]
+    public void Options_pair_each_carried_material_with_the_equipment_of_its_kind()
+    {
+        var (application, party) = CreateApplication(iron: 1, oak: 1);
+
+        var options = application.GetCraftingOptions(party.Id);
+
+        Assert.Equal([IronDagger, new CraftingOrder(Ring, Iron), new CraftingOrder(Bow, Oak)], options.OrderBy(option => option.Recipe.EquipmentName));
+    }
+
+    [Fact]
+    public void Equipment_cannot_be_crafted_from_a_material_of_another_kind()
+    {
+        var (application, party) = CreateApplication(oak: 4);
+
+        Assert.Equal(CraftingAvailability.Unavailable, application.GetCraftingAvailability(party.Id, new CraftingOrder(Dagger, Oak)));
     }
 
     [Fact]
@@ -66,7 +104,7 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication(iron: 2, rolls: [IronMiss, Pass]);
 
-        application.StartCrafting(party.Id, IronDagger.EquipmentId, 1);
+        application.StartCrafting(party.Id, IronDagger, 1);
         application.Update(5);
 
         Assert.Equal(2, party.Inventory.GetQuantity(Iron.Id, Iron.Level));
@@ -74,7 +112,7 @@ public sealed class HeroCraftingTests
 
         application.Update(5);
 
-        Assert.Equal(1, party.Inventory.GetQuantity(IronDagger.EquipmentId, Iron.Level));
+        Assert.Equal(1, party.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
     }
 
     [Theory]
@@ -84,11 +122,11 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication(silver: 1, rolls: [roll]);
 
-        application.StartCrafting(party.Id, SilverDagger.EquipmentId, 1);
+        application.StartCrafting(party.Id, SilverRing, 1);
         application.Update(5);
 
         Assert.Equal(silverLeft, party.Inventory.GetQuantity(Silver.Id, Silver.Level));
-        Assert.Equal(0, party.Inventory.GetQuantity(SilverDagger.EquipmentId, Silver.Level));
+        Assert.Equal(0, party.Inventory.GetQuantity(SilverRing.ItemId, Silver.Level));
     }
 
     [Fact]
@@ -96,7 +134,7 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication(silver: 1, rolls: [1]);
 
-        application.StartCrafting(party.Id, SilverDagger.EquipmentId, 1);
+        application.StartCrafting(party.Id, SilverRing, 1);
         application.Update(5);
 
         Assert.True(party.ActionQueue.IsIdle);
@@ -108,7 +146,7 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication(iron: 5);
 
-        application.StartCrafting(party.Id, IronDagger.EquipmentId, 10);
+        application.StartCrafting(party.Id, IronDagger, 10);
 
         Assert.Equal(2, party.ActionQueue.CurrentOrNextRequest!.LimitCount);
     }
@@ -118,8 +156,8 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication();
 
-        Assert.Equal(0.72f, application.GetCraftingSuccessChance(party.Id, IronDagger), 3);
-        Assert.Equal(0.42f, application.GetCraftingSuccessChance(party.Id, SilverDagger), 3);
+        Assert.Equal(0.72f, application.GetCraftingSuccessChance(party.Id, Iron), 3);
+        Assert.Equal(0.42f, application.GetCraftingSuccessChance(party.Id, Silver), 3);
     }
 
     [Fact]
@@ -129,7 +167,7 @@ public sealed class HeroCraftingTests
 
         party.Leader!.Skills[SkillType.Blacksmithing].AddPoints(50);
 
-        Assert.Equal(0.52f, application.GetCraftingSuccessChance(party.Id, SilverDagger), 3);
+        Assert.Equal(0.52f, application.GetCraftingSuccessChance(party.Id, Silver), 3);
     }
 
     [Fact]
@@ -137,8 +175,8 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication();
 
-        Assert.Equal(0, application.GetCraftingMaterialLossChance(party.Id, IronDagger));
-        Assert.Equal(0.18f, application.GetCraftingMaterialLossChance(party.Id, SilverDagger), 3);
+        Assert.Equal(0, application.GetCraftingMaterialLossChance(party.Id, Iron));
+        Assert.Equal(0.18f, application.GetCraftingMaterialLossChance(party.Id, Silver), 3);
     }
 
     [Fact]
@@ -146,8 +184,8 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication(iron: 2, position: Field);
 
-        Assert.Equal(CraftingAvailability.NoForge, application.GetCraftingAvailability(party.Id, IronDagger.EquipmentId));
-        Assert.False(application.StartCrafting(party.Id, IronDagger.EquipmentId, 1));
+        Assert.Equal(CraftingAvailability.NoForge, application.GetCraftingAvailability(party.Id, IronDagger));
+        Assert.False(application.StartCrafting(party.Id, IronDagger, 1));
     }
 
     [Fact]
@@ -155,15 +193,15 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication(iron: 1);
 
-        Assert.Equal(CraftingAvailability.NotEnoughMaterial, application.GetCraftingAvailability(party.Id, IronDagger.EquipmentId));
-        Assert.Equal(CraftingAvailability.Unavailable, application.GetCraftingAvailability(party.Id, "missing"));
+        Assert.Equal(CraftingAvailability.NotEnoughMaterial, application.GetCraftingAvailability(party.Id, IronDagger));
+        Assert.Equal(CraftingAvailability.Unavailable, application.GetCraftingAvailability(party.Id, new CraftingOrder(Dagger with { EquipmentId = "missing" }, Iron)));
     }
 
     [Fact]
     public void Crafting_can_be_stopped()
     {
         var (application, party) = CreateApplication(iron: 2);
-        application.StartCrafting(party.Id, IronDagger.EquipmentId, 1);
+        application.StartCrafting(party.Id, IronDagger, 1);
 
         application.StopActivity(party.Id);
 
@@ -174,7 +212,7 @@ public sealed class HeroCraftingTests
     public void Crafting_in_progress_survives_a_save_and_finishes_after_loading()
     {
         var (application, party) = CreateApplication(iron: 2);
-        application.StartCrafting(party.Id, IronDagger.EquipmentId, 1);
+        application.StartCrafting(party.Id, IronDagger, 1);
         application.Update(3);
 
         var json = JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch));
@@ -184,7 +222,7 @@ public sealed class HeroCraftingTests
         var restoredParty = restored.Parties.Get(party.Id);
         restored.Update(2);
 
-        Assert.Equal(1, restoredParty.Inventory.GetQuantity(IronDagger.EquipmentId, Iron.Level));
+        Assert.Equal(1, restoredParty.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
     }
 
     [Fact]
@@ -202,22 +240,23 @@ public sealed class HeroCraftingTests
         var party = new GameParty("party-1", Forge);
 
         Assert.Throws<ArgumentException>(() => new GameApplication(CreateWorld(), [party], TestObjectMother.CreateGameConfig(),
-            (template, _) => TestObjectMother.CreateMonster(template), recipes: [IronDagger, IronDagger with { MaterialQuantity = 3 }]));
+            (template, _) => TestObjectMother.CreateMonster(template), recipes: [Dagger, Dagger with { MaterialQuantity = 3 }]));
     }
 
     private static (GameApplication Application, GameParty Party) CreateApplication(
-        int iron = 0, int silver = 0, int[]? rolls = null, TilePosition? position = null)
+        int iron = 0, int silver = 0, int oak = 0, int[]? rolls = null, TilePosition? position = null)
     {
         var party = new GameParty("party-1", position ?? Forge);
         party.AddMember(TestObjectMother.CreateCreature("Ayla"));
         AddMaterial(party, Iron, iron);
         AddMaterial(party, Silver, silver);
+        AddMaterial(party, Oak, oak);
         var application = new GameApplication(CreateWorld(), [party],
             TestObjectMother.CreateGameConfig() with { Crafting = Crafting },
             (template, _) => TestObjectMother.CreateMonster(template),
             new SequenceRandomSource(rolls ?? Enumerable.Repeat(Pass, 20).ToArray()),
             progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(NoSkillGain, 20).ToArray()),
-            recipes: [IronDagger, SilverDagger]);
+            recipes: [Dagger, Ring, Bow]);
         return (application, party);
     }
 

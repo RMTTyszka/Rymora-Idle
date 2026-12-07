@@ -515,11 +515,19 @@ public sealed class GameApplication
         return master?.FindTechnique(techniqueId) is { } technique ? (master, technique) : null;
     }
 
+    /// <summary>Every recipe the group could make from each material it carries, whether or not it carries enough.</summary>
+    public IReadOnlyList<CraftingOrder> GetCraftingOptions(string partyId) =>
+        Parties.Get(partyId).Inventory.Items
+            .Where(item => item.Kind is not null)
+            .Select(ToMaterial)
+            .SelectMany(material => Recipes.Where(recipe => recipe.Accepts(material)).Select(recipe => new CraftingOrder(recipe, material)))
+            .ToArray();
+
     /// <summary>The group's leader crafts, in a place with a forge, using the materials the group carries.</summary>
-    public CraftingAvailability GetCraftingAvailability(string partyId, string equipmentId)
+    public CraftingAvailability GetCraftingAvailability(string partyId, CraftingOrder order)
     {
         var party = Parties.Get(partyId);
-        if (FindRecipe(equipmentId) is not { } recipe)
+        if (!IsKnownOrder(order))
         {
             return CraftingAvailability.Unavailable;
         }
@@ -536,44 +544,45 @@ public sealed class GameApplication
             return CraftingAvailability.PartyBusy;
         }
 
-        return recipe.CountCraftable(party.Inventory) > 0 ? CraftingAvailability.Available : CraftingAvailability.NotEnoughMaterial;
+        return order.CountCraftable(party.Inventory) > 0 ? CraftingAvailability.Available : CraftingAvailability.NotEnoughMaterial;
     }
 
-    /// <summary>Chance, from 0 to 1, that one attempt of the group's leader crafts the item; 0 without a living leader.</summary>
-    public float GetCraftingSuccessChance(string partyId, CraftingRecipe recipe) =>
-        Parties.Get(partyId).Leader is { IsAlive: true } crafter
-            ? Config.Crafting.GetSuccessChance(crafter.Skills[SkillType.Blacksmithing].GetValue(), recipe.Material.Level)
-            : 0;
+    /// <summary>Chance, from 0 to 1, that one attempt of the group's leader with this material crafts the item.</summary>
+    public float GetCraftingSuccessChance(string partyId, MaterialItem material) =>
+        GetCrafterSkill(partyId) is { } skill ? Config.Crafting.GetSuccessChance(skill, material.Level) : 0;
 
-    /// <summary>Chance, from 0 to 1, that one attempt of the group's leader loses the material.</summary>
-    public float GetCraftingMaterialLossChance(string partyId, CraftingRecipe recipe) =>
-        Parties.Get(partyId).Leader is { IsAlive: true } crafter
-            ? Config.Crafting.GetMaterialLossChance(crafter.Skills[SkillType.Blacksmithing].GetValue(), recipe.Material.Level)
-            : 0;
+    /// <summary>Chance, from 0 to 1, that one attempt of the group's leader with this material loses it.</summary>
+    public float GetCraftingMaterialLossChance(string partyId, MaterialItem material) =>
+        GetCrafterSkill(partyId) is { } skill ? Config.Crafting.GetMaterialLossChance(skill, material.Level) : 0;
 
     /// <summary>
     /// Starts crafting <paramref name="quantity"/> items. Failed attempts are repeated, and the work stops early when
     /// the material runs out.
     /// </summary>
-    public bool StartCrafting(string partyId, string equipmentId, int quantity)
+    public bool StartCrafting(string partyId, CraftingOrder order, int quantity)
     {
         var party = Parties.Get(partyId);
-        if (quantity <= 0 || GetCraftingAvailability(partyId, equipmentId) != CraftingAvailability.Available)
+        if (quantity <= 0 || GetCraftingAvailability(partyId, order) != CraftingAvailability.Available)
         {
             return false;
         }
 
-        var recipe = FindRecipe(equipmentId)!;
         ClearActionQueueForManualAction(partyId);
         party.ActionQueue.Enqueue(new PartyActionRequest(
             PartyActionType.Craft, PartyActionEndType.ByCount, Config.Crafting.AttemptSeconds,
-            LimitCount: Math.Min(quantity, recipe.CountCraftable(party.Inventory)), Recipe: recipe));
-        RecordActivity(party, ActivityEventKind.CraftingStarted, subject: recipe.EquipmentName, actor: party.Leader);
+            LimitCount: Math.Min(quantity, order.CountCraftable(party.Inventory)), Crafting: order));
+        RecordActivity(party, ActivityEventKind.CraftingStarted, subject: order.Recipe.EquipmentName, actor: party.Leader,
+            material: order.Material.Name);
         return true;
     }
 
-    private CraftingRecipe? FindRecipe(string equipmentId) =>
-        Recipes.FirstOrDefault(recipe => string.Equals(recipe.EquipmentId, equipmentId, StringComparison.OrdinalIgnoreCase));
+    private bool IsKnownOrder(CraftingOrder order) => order.IsValid() && Recipes.Contains(order.Recipe);
+
+    private float? GetCrafterSkill(string partyId) => Parties.Get(partyId).Leader is { IsAlive: true } crafter
+        ? crafter.Skills[SkillType.Blacksmithing].GetValue()
+        : null;
+
+    private static MaterialItem ToMaterial(Item item) => new(item.Name, item.Level, item.Weight, item.Id, item.Kind);
 
     private bool CanGatherAt(TilePosition position, PartyActionType action, string? itemName, int? itemLevel, bool requireItem = false)
     {
@@ -1582,7 +1591,7 @@ public sealed class GameApplication
 
     private void AdvanceCrafting(GameParty party, PartyActionState state, float deltaTime)
     {
-        if (state.Request.Recipe is not { } recipe || party.Leader is not { IsAlive: true } crafter)
+        if (state.Request.Crafting is not { } order || party.Leader is not { IsAlive: true } crafter)
         {
             party.ActionQueue.Clear();
             return;
@@ -1591,7 +1600,7 @@ public sealed class GameApplication
         var outcomes = new Dictionary<CraftingOutcome, int>();
         while (true)
         {
-            if (recipe.CountCraftable(party.Inventory) == 0)
+            if (order.CountCraftable(party.Inventory) == 0)
             {
                 party.ActionQueue.Clear();
                 break;
@@ -1606,7 +1615,7 @@ public sealed class GameApplication
 
             state.AddProgress(remaining);
             deltaTime -= remaining;
-            var outcome = AttemptCraft(party, crafter, recipe);
+            var outcome = AttemptCraft(party, crafter, order);
             outcomes[outcome] = outcomes.GetValueOrDefault(outcome) + 1;
             if (outcome != CraftingOutcome.Crafted)
             {
@@ -1629,31 +1638,32 @@ public sealed class GameApplication
                 CraftingOutcome.MaterialLost => ActivityEventKind.CraftingMaterialLost,
                 _ => ActivityEventKind.CraftingFailed
             };
-            RecordActivity(party, kind, subject: recipe.EquipmentName, quantity: count, actor: crafter);
+            RecordActivity(party, kind, subject: order.Recipe.EquipmentName, quantity: count, actor: crafter, material: order.Material.Name);
         }
     }
 
-    private CraftingOutcome AttemptCraft(GameParty party, Creature crafter, CraftingRecipe recipe)
+    private CraftingOutcome AttemptCraft(GameParty party, Creature crafter, CraftingOrder order)
     {
         var settings = Config.Crafting;
+        var level = order.Material.Level;
         var skill = crafter.Skills[SkillType.Blacksmithing];
         var roll = _randomSource.NextInclusive(CraftingConfig.RollMinimum, CraftingConfig.RollMaximum);
         var total = roll + skill.GetValue();
-        var outcome = settings.Resolve(total, recipe.Material.Level);
+        var outcome = settings.Resolve(total, level);
         if (outcome != CraftingOutcome.Failed)
         {
-            recipe.TryConsumeMaterial(party.Inventory);
+            order.TryConsumeMaterial(party.Inventory);
         }
         if (outcome == CraftingOutcome.Crafted)
         {
-            party.Inventory.AddItem(recipe.CreateItem());
+            party.Inventory.AddItem(order.CreateItem());
         }
 
         var record = CreateRollRecorder(party);
         record?.Invoke(new RollResult(RollKind.Crafting, roll, CraftingConfig.RollMinimum, CraftingConfig.RollMaximum,
-            total, settings.GetDifficulty(recipe.Material.Level), outcome == CraftingOutcome.Crafted,
-            Actor: crafter.Name, Subject: recipe.EquipmentName));
-        if (StatProgression.TrainSkill(skill, recipe.Material.Level, _progressionRandomSource) is { } training)
+            total, settings.GetDifficulty(level), outcome == CraftingOutcome.Crafted,
+            Actor: crafter.Name, Subject: order.Recipe.EquipmentName));
+        if (StatProgression.TrainSkill(skill, level, _progressionRandomSource) is { } training)
         {
             record?.Invoke(training with { Actor = crafter.Name, Subject = SkillType.Blacksmithing.ToString() });
         }
@@ -1755,11 +1765,12 @@ public sealed class GameApplication
     }
 
     private void RecordActivity(GameParty party, ActivityEventKind kind, TilePosition? position = null,
-        string? subject = null, int quantity = 0, long coins = 0, Creature? actor = null, RollResult? roll = null)
+        string? subject = null, int quantity = 0, long coins = 0, Creature? actor = null, RollResult? roll = null,
+        string? material = null)
     {
         ActivityHistory.Add(new ActivityHistoryEntry(PlayTimeSeconds, party.Id, kind, position ?? party.Position,
             subject, quantity, coins, roll, ActorName: (actor ?? party.Leader)?.Name,
-            HeroIds: party.Members.Select(member => member.Id).ToArray()));
+            HeroIds: party.Members.Select(member => member.Id).ToArray(), Material: material));
     }
 
     private Action<RollResult>? CreateRollRecorder(GameParty party) => ActivityHistory.AdvancedEnabled

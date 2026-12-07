@@ -283,8 +283,8 @@ public static class SaveValidation
         }
 
         var isCrafting = request.ActionType == nameof(PartyActionType.Craft);
-        if (isCrafting != request.Recipe is not null
-            || request.Recipe is { } recipe && (!recipe.IsValid() || request.EndType != nameof(PartyActionEndType.ByCount)
+        if (isCrafting != request.Crafting is not null
+            || request.Crafting is { } order && (!order.IsValid() || request.EndType != nameof(PartyActionEndType.ByCount)
                 || request.LimitCount is not > 0 || request.TimeToExecute <= 0))
         {
             throw new InvalidOperationException($"Party {partyId} has an invalid crafting action.");

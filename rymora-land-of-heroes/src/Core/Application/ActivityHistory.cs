@@ -53,7 +53,8 @@ public sealed record ActivityHistoryEntry(
     RollResult? Roll = null,
     long Sequence = 0,
     string? ActorName = null,
-    IReadOnlyList<string>? HeroIds = null);
+    IReadOnlyList<string>? HeroIds = null,
+    string? Material = null);
 
 public sealed class ActivityHistory
 {
@@ -96,6 +97,7 @@ public sealed class ActivityHistory
             {
                 var previous = _entries[previousIndex];
                 if (previous.Kind == entry.Kind && previous.Position == entry.Position && previous.Subject == entry.Subject
+                    && previous.Material == entry.Material
                     && Math.Floor(previous.PlayTimeSeconds / CollectionWindowSeconds)
                         == Math.Floor(entry.PlayTimeSeconds / CollectionWindowSeconds))
                 {

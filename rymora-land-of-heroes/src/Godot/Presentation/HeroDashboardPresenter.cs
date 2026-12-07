@@ -6,6 +6,7 @@ using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
@@ -339,7 +340,7 @@ public partial class HeroDashboardPresenter : Control
         var leaderIsAlive = hero?.IsAlive == true;
         var canChoose = leaderIsAlive && canGiveOrder;
         SyncDestinations(selected, canGiveOrder && (leaderIsAlive || selected.IsDefeated));
-        var items = DisplayOrder.ByLevel(selected.Inventory.Items, item => item.Level, item => MaterialName(item.Name)).ToArray();
+        var items = DisplayOrder.ByLevel(selected.Inventory.Items, item => item.Level, ItemName).ToArray();
         var saleItems = items.Where(item => _application.World.FindBuyer(selected.Position, item.Kind) is not null).ToArray();
         var terrain = _application.World.GetTerrain(selected.Position);
         var hasMerchant = _application.World.HasMerchant(selected.Position);
@@ -400,9 +401,9 @@ public partial class HeroDashboardPresenter : Control
             }
         }
 
-        if (request?.Recipe is { } recipe && action is not null)
+        if (request?.Crafting is { } order && action is not null)
         {
-            _activityDetails.Text = $"{recipe.EquipmentName}  ·  {action.ExecutedCount} de {request.LimitCount ?? 1} prontos";
+            _activityDetails.Text = $"{CraftedName(order)}  ·  {action.ExecutedCount} de {request.LimitCount ?? 1} prontos";
         }
         else if (request?.Lesson is { } lesson && action is not null)
         {
@@ -433,7 +434,7 @@ public partial class HeroDashboardPresenter : Control
 
         _coins.Text = FormatCoins(selected.Coins);
         _inventory.Text = items.Length > 0
-            ? string.Join("\n", items.Select(item => $"{MaterialName(item.Name)}   ×{item.Quantity:N0}"))
+            ? string.Join("\n", items.Select(item => $"{ItemName(item)}   ×{item.Quantity:N0}"))
             : "Inventário vazio";
         _status.Sync();
         _history.Sync();
@@ -657,7 +658,7 @@ public partial class HeroDashboardPresenter : Control
             PartyActionType.CutWood => $"Cortando {MaterialName(request.ItemName!).ToLowerInvariant()}",
             PartyActionType.Explore => "Explorando",
             PartyActionType.Train => "Treinando",
-            PartyActionType.Craft => $"Fabricando {request.Recipe!.EquipmentName}",
+            PartyActionType.Craft => $"Fabricando {CraftedName(request.Crafting!)}",
             PartyActionType.Travel when request is { TravelPurpose: TravelPurpose.ReturnToOrigin, Destination: { } origin } =>
                 $"Voltando · {LocationName(origin)}",
             PartyActionType.Travel when request.Destination is { } destination => $"Viajando · {LocationName(destination)}",
@@ -730,6 +731,20 @@ public partial class HeroDashboardPresenter : Control
     private static string FormatTime(double seconds) => $"{seconds:0.#} s";
 
     internal static string FormatCoins(long coins) => coins == 1 ? "1 moeda" : $"{coins:N0} moedas";
+
+    internal static string ItemName(Item item) => item.Material is { } material ? CraftedName(item.Name, material) : MaterialName(item.Name);
+
+    internal static string CraftedName(CraftingOrder order) => CraftedName(order.Recipe.EquipmentName, order.Material.Name);
+
+    /// <summary>Equipment followed by its material, such as "Adaga de prata".</summary>
+    internal static string CraftedName(string equipment, string material) => $"{equipment} de {MaterialNameInSentence(material)}";
+
+    /// <summary>The material's name as written inside a sentence, such as "prata" or "minério raro I".</summary>
+    internal static string MaterialNameInSentence(string name)
+    {
+        var materialName = MaterialName(name);
+        return materialName.Length == 0 ? materialName : $"{char.ToLowerInvariant(materialName[0])}{materialName[1..]}";
+    }
 
     internal static string MaterialName(string name) => name switch
     {

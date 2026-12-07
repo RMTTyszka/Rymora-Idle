@@ -1079,11 +1079,12 @@ Confirmado:
 
 Confirmado (ferraria):
 
-- Cada equipamento cadastrado pode informar o material usado para fabrica-lo e a quantidade desse material por item. Equipamento sem material nao pode ser fabricado.
+- O equipamento nao define qual material usar. O cadastro informa o tipo de material (Minerio ou Madeira) e a quantidade por item. Equipamento sem tipo de material nao pode ser fabricado.
+- O jogador escolhe o material na hora de fabricar, entre os do tipo certo que o grupo carrega. Uma arma de metal pode ser feita de qualquer minerio.
 - A dificuldade vem do material, nao do equipamento: uma adaga de prata e mais dificil de fazer que uma de ferro.
-- O item fabricado tem o nivel do material e vai para o inventario do grupo.
-- So se fabrica em lugares com uma forja cadastrada no lugar, como mercadores e igrejas.
-- Quem fabrica e o lider do grupo, com a pericia Ferraria (Blacksmithing).
+- O item fabricado tem o nivel do material, o nome no formato "Adaga de prata" e vai para o inventario do grupo.
+- [Pendente de confirmacao] So se fabrica em lugares com uma forja cadastrada no lugar.
+- [Pendente de confirmacao] Quem fabrica e o lider do grupo, com a pericia Ferraria (Blacksmithing).
 - Cada tentativa rola 1 a 100 + Ferraria contra dificuldade base + nivel do material x dificuldade por nivel.
 - Falha comum perde so o tempo e a tentativa se repete. Falha muito drastica (errar a dificuldade por mais que a margem configurada) perde tambem o material.
 - Cada tentativa pode aumentar Ferraria.
@@ -1138,7 +1139,7 @@ Estas informacoes existem no prototipo antigo, mas nao devem virar regra final s
 6. [Confirmado] Inventario: por party; heroi nao possui inventario proprio e leva somente equipamento ao mudar de party.
 7. [Confirmado] Materiais: lista atual mantida provisionalmente.
 8. [Confirmado] Cidades substituidas por lugares Seguros, mercadores e igrejas configurados em cada lugar. [Adiado] Dungeon/EnterDungeon: TODO tardio, nao implementar agora.
-9. [Confirmado] Crafting: ferraria implementada (material por equipamento, dificuldade pelo material, forja no lugar). Demais oficios ainda so no plano.
+9. [Confirmado] Crafting: ferraria implementada (tipo e quantidade de material por equipamento, material escolhido na hora, dificuldade pelo material). Demais oficios ainda so no plano.
 10. [Confirmado] Idle puro na v1. ValiantPoints como recurso do jogador (detalhamento adiado).
 
 ## Decisoes Pendentes Ainda Validas

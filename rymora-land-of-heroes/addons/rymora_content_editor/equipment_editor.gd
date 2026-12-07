@@ -5,10 +5,9 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 
 const WEAPONS_PATH := "res://assets/data/content/weapons.json"
 const EQUIPMENT_PATH := "res://assets/data/content/equipment.json"
-const MATERIALS_PATH := "res://assets/data/content/materials.json"
-const CRAFTING_MATERIAL := "craftingMaterial"
+const CRAFTING_KIND := "craftingMaterialKind"
 const CRAFTING_QUANTITY := "craftingMaterialQuantity"
-const MATERIAL_KINDS := {"Ore": "Minério", "Wood": "Madeira"}
+const MATERIAL_KINDS := {"": "Não fabricável", "Ore": "Minério", "Wood": "Madeira"}
 const KINDS := {"Weapon": "Arma", "Shield": "Escudo", "Catalyst": "Catalisador", "Armor": "Armadura de peito", "Other": "Outro equipamento"}
 const ALL_SLOTS := {
 	"MainHand": "Mão principal", "Offhand": "Mão secundária", "Head": "Cabeça", "Neck": "Pescoço",
@@ -28,7 +27,6 @@ const ARMOR_LABELS := {"protection": "Proteção", "evasion": "Evasão"}
 const MAX_FLOAT := 3.4028234663852886e38
 
 var _catalogs: Dictionary = {}
-var _materials: Dictionary = {}
 var _items: Array[Dictionary] = []
 var _selected := -1
 var _dirty := false
@@ -52,7 +50,7 @@ var _trait_checks: Dictionary = {}
 var _armor_category := OptionButton.new()
 var _weapon_values: Dictionary = {}
 var _armor_values: Dictionary = {}
-var _crafting_material := OptionButton.new()
+var _crafting_kind := OptionButton.new()
 var _crafting_quantity_row := VBoxContainer.new()
 var _crafting_quantity := LineEdit.new()
 var _save := Button.new()
@@ -84,7 +82,7 @@ func _ready() -> void:
 	var actions := HBoxContainer.new()
 	browser.add_child(actions)
 	_add_button(actions, "Novo", func() -> void: _confirm_discard(func() -> void: _display_item(-1)))
-	_add_button(actions, "Recarregar", func() -> void: _confirm_discard(func() -> void: _reload(_read_catalogs(), Files.read_array(MATERIALS_PATH))))
+	_add_button(actions, "Recarregar", func() -> void: _confirm_discard(func() -> void: _load_catalogs(_read_catalogs(), _selected_name())))
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_list.item_selected.connect(_on_item_selected)
@@ -150,17 +148,11 @@ func _ready() -> void:
 
 func reload_data() -> void:
 	var catalogs := _read_catalogs()
-	var materials := Files.read_array(MATERIALS_PATH)
-	if _same_catalogs(catalogs) and materials.source == _materials.get("source"):
+	if _same_catalogs(catalogs):
 		return
 	if _dirty:
 		_status.text = "Os catálogos mudaram no disco. O formulário foi mantido."
 		return
-	_reload(catalogs, materials)
-
-
-func _reload(catalogs: Dictionary, materials: Dictionary) -> void:
-	_load_materials(materials)
 	_load_catalogs(catalogs, _selected_name())
 
 
@@ -232,7 +224,7 @@ func _display_item(index: int) -> void:
 					selected = true
 		_trait_checks[trait_id].set_pressed_no_signal(selected)
 	_select_option(_armor_category, str(_get_field(record, "category", "")))
-	_select_option(_crafting_material, str(_get_field(record, CRAFTING_MATERIAL, "")))
+	_select_option(_crafting_kind, str(_get_field(record, CRAFTING_KIND, "")))
 	_crafting_quantity.text = str(_get_field(record, CRAFTING_QUANTITY, 1))
 	_show_crafting_quantity()
 	for key in _weapon_values:
@@ -391,55 +383,32 @@ func _apply_fields(record: Dictionary) -> String:
 
 
 func _apply_crafting(record: Dictionary) -> String:
-	var material := _option_value(_crafting_material)
-	if material.is_empty():
-		record.erase(_field_key(record, CRAFTING_MATERIAL))
+	var kind := _option_value(_crafting_kind)
+	if kind.is_empty():
+		record.erase(_field_key(record, CRAFTING_KIND))
 		record.erase(_field_key(record, CRAFTING_QUANTITY))
 		return ""
 	var quantity := _crafting_quantity.text.strip_edges()
 	if not quantity.is_valid_int() or quantity.to_int() < 1:
 		return "Informe uma quantidade de material inteira e maior que zero."
-	_set_field(record, CRAFTING_MATERIAL, material)
+	_set_field(record, CRAFTING_KIND, kind)
 	_set_field(record, CRAFTING_QUANTITY, quantity.to_int())
 	return ""
 
 
 func _build_crafting_fields() -> void:
 	_form.add_child(HSeparator.new())
-	_add_field(_form, "Material de fabricação", _crafting_material)
-	_crafting_material.item_selected.connect(func(_index: int) -> void: _show_crafting_quantity())
+	_add_field(_form, "Material de fabricação", _crafting_kind)
+	for kind in MATERIAL_KINDS:
+		_crafting_kind.add_item(MATERIAL_KINDS[kind])
+		_crafting_kind.set_item_metadata(_crafting_kind.item_count - 1, kind)
+	_crafting_kind.item_selected.connect(func(_index: int) -> void: _show_crafting_quantity())
 	_form.add_child(_crafting_quantity_row)
 	_add_field(_crafting_quantity_row, "Quantidade de material", _crafting_quantity)
 
 
-func _load_materials(materials: Dictionary) -> void:
-	_materials = materials
-	var ordered: Array = materials.data.filter(func(entry: Variant) -> bool: return entry is Dictionary) if materials.ok else []
-	ordered.sort_custom(_material_before)
-	_crafting_material.clear()
-	_crafting_material.add_item("Não fabricável")
-	_crafting_material.set_item_metadata(0, "")
-	for material in ordered:
-		var kind := str(_get_field(material, "kind", ""))
-		var label := "%s · %s · nível %d" % [_get_field(material, "name", ""), MATERIAL_KINDS.get(kind, kind), int(_get_field(material, "level", 0))]
-		_crafting_material.add_item(label)
-		_crafting_material.set_item_metadata(_crafting_material.item_count - 1, str(_get_field(material, "id", "")))
-
-
 func _show_crafting_quantity() -> void:
-	_crafting_quantity_row.visible = not _option_value(_crafting_material).is_empty()
-
-
-static func _material_before(first: Dictionary, second: Dictionary) -> bool:
-	var first_kind := str(_get_field(first, "kind", ""))
-	var second_kind := str(_get_field(second, "kind", ""))
-	if first_kind != second_kind:
-		return first_kind < second_kind
-	var first_level := int(_get_field(first, "level", 0))
-	var second_level := int(_get_field(second, "level", 0))
-	if first_level != second_level:
-		return first_level < second_level
-	return Files.name_before(str(_get_field(first, "name", "")), str(_get_field(second, "name", "")))
+	_crafting_quantity_row.visible = not _option_value(_crafting_kind).is_empty()
 
 
 func _apply_numbers(record: Dictionary, fields: Dictionary, labels: Dictionary) -> String:
