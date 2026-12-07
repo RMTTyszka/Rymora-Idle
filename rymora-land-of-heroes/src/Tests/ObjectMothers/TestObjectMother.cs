@@ -3,6 +3,7 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
 
 namespace RymoraLandOfHeroes.Core.Tests.ObjectMothers;
@@ -72,6 +73,7 @@ internal static class TestObjectMother
                 MiningActionTime: 1,
                 WoodcuttingActionTime: 1,
                 HuntingActionTime: 1,
+                FishingActionTime: 1,
                 ProgressionReferenceTime: 1),
             Travel: new TravelConfig(ActionTime: 1),
             Combat: new CombatConfig(
@@ -96,9 +98,11 @@ internal static class TestObjectMother
         IReadOnlyList<EncounterTemplate>? encounters = null,
         IReadOnlyList<EncounterTemplate>? explorationEncounters = null,
         IReadOnlyCollection<TilePosition>? huntingPositions = null,
-        IReadOnlyDictionary<int, MaterialItem>? huntingMaterials = null)
+        IReadOnlyDictionary<PartyActionType, HazardMaterials>? hazardMaterials = null,
+        IReadOnlyCollection<TilePosition>? fishingPositions = null)
     {
         var huntingSet = huntingPositions?.ToHashSet() ?? new HashSet<TilePosition>();
+        var fishingSet = fishingPositions?.ToHashSet() ?? new HashSet<TilePosition>();
         var wallSet = wallPositions?.ToHashSet() ?? new HashSet<TilePosition>();
         var mineSet = minePositions?.ToHashSet() ?? new HashSet<TilePosition>();
         var forestSet = forestPositions?.ToHashSet() ?? new HashSet<TilePosition>();
@@ -149,7 +153,8 @@ internal static class TestObjectMother
                         isPlace: isSafe,
                         allowsMining: isMine,
                         allowsWoodcutting: isForest,
-                        allowsHunting: huntingSet.Contains(position));
+                        allowsHunting: huntingSet.Contains(position),
+                        allowsFishing: fishingSet.Contains(position));
 
                 tiles.Add(new WorldTile(position, isForest ? terrain with { MoveSpeed = forestMoveSpeed } : terrain, isSafe ? safe : wild, zone)
                 {
@@ -159,7 +164,7 @@ internal static class TestObjectMother
             }
         }
 
-        return new WorldState(tiles, random, huntingMaterials: huntingMaterials);
+        return new WorldState(tiles, random, hazardMaterials: hazardMaterials);
     }
 
     private static PlaceDefinition CreateTown(TilePosition position) => new(
@@ -174,7 +179,8 @@ internal static class TestObjectMother
         bool isPlace,
         bool allowsMining = false,
         bool allowsWoodcutting = false,
-        bool allowsHunting = false)
+        bool allowsHunting = false,
+        bool allowsFishing = false)
     {
         return new TerrainData(
             type,
@@ -185,6 +191,7 @@ internal static class TestObjectMother
             AllowsMining: allowsMining,
             AllowsWoodcutting: allowsWoodcutting,
             IsPlace: isPlace,
-            AllowsHunting: allowsHunting);
+            AllowsHunting: allowsHunting,
+            AllowsFishing: allowsFishing);
     }
 }

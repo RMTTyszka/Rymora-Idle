@@ -9,7 +9,8 @@ public enum MacroActionKind
     Mine,
     CutWood,
     Hunt,
-    Sell
+    Sell,
+    Fish
 }
 
 public abstract class MacroAction
@@ -72,8 +73,7 @@ public sealed class GatherMacroAction : MacroAction
     public GatherMacroAction(string id, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, RepeatPolicy repeat, bool cautious = false, string? itemId = null)
         : base(RequireId(id), ValidateKind(kind))
     {
-        var tileMayDecideMaterial = kind is MacroActionKind.Mine or MacroActionKind.Hunt;
-        if (!tileMayDecideMaterial || itemName is not null || itemLevel is not null || itemWeight is not null)
+        if (itemName is not null || itemLevel is not null || itemWeight is not null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
             if (itemLevel is null or <= 0)

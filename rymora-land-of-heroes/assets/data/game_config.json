@@ -44,6 +44,7 @@
 	"miningActionTime": 4,
 	"woodcuttingActionTime": 15,
 	"huntingActionTime": 15,
+	"fishingActionTime": 15,
 	"progressionReferenceTime": 3
   },
   "travel": {
@@ -121,7 +122,8 @@
 	  "Ingot": 1000,
 	  "Leather": 750,
 	  "Plank": 188,
-	  "Timber": 188
+	  "Timber": 188,
+	  "Fish": 375
 	},
 	"levelGrowth": 3.16227766,
 	"rareMultiplier": 5,

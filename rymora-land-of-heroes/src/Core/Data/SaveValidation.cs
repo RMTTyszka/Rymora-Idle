@@ -313,7 +313,7 @@ public static class SaveValidation
         }
 
         var isGathering = Enum.TryParse<PartyActionType>(request.ActionType, out var actionType) && GatheringAction.IsGathering(actionType);
-        var tileDecidesMaterial = actionType is PartyActionType.Mine or PartyActionType.Hunt && request.ItemName is null && request.ItemLevel is null
+        var tileDecidesMaterial = isGathering && request.ItemName is null && request.ItemLevel is null
             && request.ItemWeight is null && request.EndType != nameof(PartyActionEndType.ByItemQuantity);
         if (isGathering && !tileDecidesMaterial
             && (string.IsNullOrWhiteSpace(request.ItemName) || request.ItemLevel is null || request.ItemWeight is null))

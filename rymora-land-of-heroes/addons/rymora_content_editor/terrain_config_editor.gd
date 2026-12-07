@@ -9,13 +9,11 @@ const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const EncounterChances = preload("res://addons/rymora_content_editor/encounter_chances.gd")
 const TERRAIN := "res://assets/data/world/terrain_tiles.json"
 const REGIONS := "res://assets/data/world/regions.json"
-const MATERIALS := "res://assets/data/content/materials.json"
 const ENCOUNTERS := "res://assets/data/content/encounters.json"
 
 var _map: MapPicker
 var _terrain_snapshot := {}
 var _region_snapshot := {}
-var _materials: Array = []
 var _encounters: Array = []
 var _terrain_index := -1
 var _region_index := -1
@@ -33,8 +31,9 @@ var _color := ColorPickerButton.new()
 var _walkable := CheckBox.new()
 var _mining := CheckBox.new()
 var _woodcutting := CheckBox.new()
-var _woodcutting_material := OptionButton.new()
 var _hunting := CheckBox.new()
+var _fishing := CheckBox.new()
+var _prospecting := CheckBox.new()
 var _travel := ItemList.new()
 var _chance_rows := VBoxContainer.new()
 var _chance_values: Dictionary = {}
@@ -76,12 +75,15 @@ func _ready() -> void:
 	_woodcutting.text = "Allows woodcutting"
 	form.add_child(_woodcutting)
 	_woodcutting.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
-	_add_label(form, "Default woodcutting material")
-	form.add_child(_woodcutting_material)
-	_woodcutting_material.item_selected.connect(func(_index: int) -> void: _mark_terrain_dirty())
 	_hunting.text = "Allows hunting"
 	form.add_child(_hunting)
 	_hunting.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
+	_fishing.text = "Allows fishing"
+	form.add_child(_fishing)
+	_fishing.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
+	_prospecting.text = "Allows prospecting"
+	form.add_child(_prospecting)
+	_prospecting.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
 	_add_button(form, "Save terrain", _save_terrain)
 	_add_button(form, "Discard terrain changes", _discard_terrain)
 	form.add_child(HSeparator.new())
@@ -115,7 +117,7 @@ func reload_data() -> void:
 		_status.text = "There are unsaved changes. Save before reloading or switching terrain."
 		return
 	var catalogs: Dictionary = {}
-	for path in [TERRAIN, REGIONS, MATERIALS, ENCOUNTERS]:
+	for path in [TERRAIN, REGIONS, ENCOUNTERS]:
 		var result := Files.read_array(path)
 		if not result.ok:
 			_status.text = result.error
@@ -125,7 +127,6 @@ func reload_data() -> void:
 	var previous_region := _selected_id(_region_select)
 	_terrain_snapshot = catalogs[TERRAIN]
 	_region_snapshot = catalogs[REGIONS]
-	_materials = catalogs[MATERIALS].data
 	_encounters = catalogs[ENCOUNTERS].data
 	_loading = true
 	_terrain_select.clear()
@@ -145,7 +146,6 @@ func reload_data() -> void:
 	for index in _region_order:
 		var entry: Dictionary = _region_snapshot.data[index]
 		_add_choice(_region_select, str(entry.name), str(entry.id), previous_region)
-	_fill_material(_woodcutting_material, "")
 	_terrain_index = _terrain_order[_terrain_select.selected] if _terrain_select.selected >= 0 else -1
 	_region_index = _region_order[_region_select.selected - 1] if _region_select.selected > 0 else -1
 	_loading = false
@@ -162,22 +162,6 @@ func _add_choice(option: OptionButton, title: String, id: String, selected: Stri
 
 func _selected_id(option: OptionButton) -> String:
 	return str(option.get_item_metadata(option.selected)) if option.selected >= 0 else ""
-
-
-func _fill_material(option: OptionButton, value: String) -> void:
-	option.clear()
-	_add_choice(option, "None", "", value)
-	var materials := _materials.filter(func(item: Variant) -> bool: return item is Dictionary)
-	materials.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a.get("level", 0)) != int(b.get("level", 0)):
-			return int(a.get("level", 0)) < int(b.get("level", 0))
-		return Files.name_before(str(a.get("name", "")), str(b.get("name", "")))
-	)
-	for material in materials:
-		if material is Dictionary and material.get("name") is String:
-			_add_choice(option, "%s · level %s" % [material.name, material.get("level", 1)], str(material.get("id", material.name)), value)
-	if not value.is_empty() and _selected_id(option) != value:
-		_add_choice(option, "%s · not in catalog" % value, value, value)
 
 
 func _on_terrain_selected(index: int) -> void:
@@ -227,8 +211,9 @@ func _show_terrain() -> void:
 	_walkable.button_pressed = bool(entry.get("isWalkable", false))
 	_mining.button_pressed = bool(entry.get("allowsMining", false))
 	_woodcutting.button_pressed = bool(entry.get("allowsWoodcutting", false))
-	_fill_material(_woodcutting_material, str(entry.get("woodcuttingMaterial", "")))
 	_hunting.button_pressed = bool(entry.get("allowsHunting", false))
+	_fishing.button_pressed = bool(entry.get("allowsFishing", false))
+	_prospecting.button_pressed = bool(entry.get("allowsProspecting", false))
 	_loading = false
 
 
@@ -357,19 +342,11 @@ func _save_terrain() -> void:
 	if not modifier.is_valid_int() or modifier.to_int() < -2147483648 or modifier.to_int() > 2147483647:
 		_status.text = "Enter a valid whole-number modifier."
 		return
-	var material_catalog := Files.read_array(MATERIALS)
-	if not material_catalog.ok:
-		_status.text = material_catalog.error
-		return
-	var wood := _selected_id(_woodcutting_material)
-	if not wood.is_empty() and not material_catalog.data.any(func(material: Variant) -> bool: return material is Dictionary and str(material.get("id", material.get("name", ""))).nocasecmp_to(wood) == 0):
-		_status.text = "Material %s is no longer in the catalog. Reload and choose another." % wood
-		return
 	var terrain: Dictionary = _terrain_snapshot.data[_terrain_index]
 	for cell in _map.used_cells():
 		var info: Dictionary = _map.cell_info(cell)
 		if str(info.terrain.get("type", "")) != str(terrain.type) or info.place.is_empty(): continue
-		if not _walkable.button_pressed or (not _woodcutting.button_pressed and MapPicker.has_custom_entries(info.place, ["woodcuttingMaterials"])):
+		if not _walkable.button_pressed:
 			_status.text = "Place %s at (%d, %d) uses this terrain and would become incompatible." % [info.place.name, cell.x, cell.y]
 			return
 	var updated: Array = _terrain_snapshot.data.duplicate(true)
@@ -381,7 +358,9 @@ func _save_terrain() -> void:
 	entry.allowsMining = _mining.button_pressed
 	entry.allowsWoodcutting = _woodcutting.button_pressed
 	entry.allowsHunting = _hunting.button_pressed
-	_set_optional(entry, "woodcuttingMaterial", wood)
+	entry.allowsFishing = _fishing.button_pressed
+	entry.allowsProspecting = _prospecting.button_pressed
+	entry.erase("woodcuttingMaterial")
 	var error := Files.save_array(TERRAIN, updated, _terrain_snapshot.source)
 	if not error.is_empty():
 		_status.text = error
@@ -390,11 +369,6 @@ func _save_terrain() -> void:
 	_terrain_dirty = false
 	_status.text = "Terrain saved."
 	terrain_saved.emit(_terrain_snapshot.data[_terrain_index])
-
-
-func _set_optional(entry: Dictionary, field: String, value: String) -> void:
-	if value.is_empty(): entry.erase(field)
-	else: entry[field] = value
 
 
 func _save_region() -> void:

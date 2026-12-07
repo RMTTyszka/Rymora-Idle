@@ -13,9 +13,7 @@ const ChurchFields = preload("res://addons/rymora_content_editor/church_fields.g
 const PlaceServiceFields = preload("res://addons/rymora_content_editor/place_service_fields.gd")
 
 const PLACES := "res://assets/data/world/places.json"
-const MATERIALS := "res://assets/data/content/materials.json"
 const ENCOUNTERS := "res://assets/data/content/encounters.json"
-const WOODCUTTING := "woodcuttingMaterials"
 const MASTERS := "masters"
 const MERCHANTS := "merchants"
 const CHURCHES := "churches"
@@ -28,19 +26,18 @@ const IS_SAFE := "isSafe"
 const IS_START := "isStart"
 const LEGACY_IS_CITY := "isCity"
 const LEGACY_ENCOUNTER_IDS := "encounterIds"
+const LEGACY_WOODCUTTING := "woodcuttingMaterials"
 const EXPLORATION_ENCOUNTER_IDS := "explorationEncounterIds"
 const TRAVEL_ENCOUNTER_IDS := "travelEncounterIds"
 const ENCOUNTER_FIELDS := {EXPLORATION_ENCOUNTER_IDS: "exploration", TRAVEL_ENCOUNTER_IDS: "travel"}
 const CHANCE_FIELDS := {EXPLORATION_ENCOUNTER_IDS: "explorationEncounterChances", TRAVEL_ENCOUNTER_IDS: "travelEncounterChances"}
 const FIELDS := {
-	WOODCUTTING: "Woodcutting",
 	EXPLORATION_ENCOUNTER_IDS: "Exploration encounters",
 	TRAVEL_ENCOUNTER_IDS: "Travel encounters",
 }
 
 var _places: Array = []
 var _expected_source := ""
-var _catalog_materials: Dictionary = {}
 var _catalog_encounters: Dictionary = {}
 var _overrides: Dictionary = {}
 var _chance_values: Dictionary = {}
@@ -192,14 +189,10 @@ func _read_places() -> bool:
 
 
 func _load_catalogs() -> String:
-	var data: Dictionary = {}
-	for path in [MATERIALS, ENCOUNTERS]:
-		var result := ContentFiles.read_array(path)
-		if not result.ok:
-			return result.error
-		data[path] = result.data
-	_catalog_materials = _index_catalog(data[MATERIALS], "id")
-	_catalog_encounters = _index_catalog(data[ENCOUNTERS], "id")
+	var result := ContentFiles.read_array(ENCOUNTERS)
+	if not result.ok:
+		return result.error
+	_catalog_encounters = _index_catalog(result.data, "id")
 	return ""
 
 
@@ -430,8 +423,6 @@ func _allows_override(info: Dictionary, field: String) -> bool:
 	if not _is_walkable(info):
 		return false
 	match field:
-		WOODCUTTING:
-			return info.terrain.get("allowsWoodcutting", false) == true
 		EXPLORATION_ENCOUNTER_IDS, TRAVEL_ENCOUNTER_IDS:
 			return not _is_safe.button_pressed and not info.region.get("isSafeSpot", false)
 	return false
@@ -453,52 +444,30 @@ func _refresh_override(field: String, info: Dictionary) -> void:
 		_set_hint(hint, "Unavailable on this hex.")
 		return
 	if values == null:
-		_set_hint(hint, _inherited_description(field, info))
+		_set_hint(hint, "")
 		return
 	if not values is Array:
 		_set_hint(hint, "Invalid list.")
 		return
 
 	_set_hint(hint, "")
-	var catalog := _catalog_for(field)
+	var catalog := _catalog_encounters
 	var keys := catalog.keys()
 	keys.sort_custom(func(a: Variant, b: Variant) -> bool:
-		var first: Dictionary = catalog[a]
-		var second: Dictionary = catalog[b]
-		if not ENCOUNTER_FIELDS.has(field) and int(first.get("level", 0)) != int(second.get("level", 0)):
-			return int(first.get("level", 0)) < int(second.get("level", 0))
-		return ContentFiles.name_before(str(first.get("name", "")), str(second.get("name", "")))
+		return ContentFiles.name_before(str(catalog[a].get("name", "")), str(catalog[b].get("name", "")))
 	)
 	for key in keys:
 		var entry: Dictionary = catalog[key]
 		var id: String = entry.id
-		var label := _option_label(field, entry)
-		_add_option(options, field, id, label, _includes(values, id))
+		_add_option(options, field, id, str(entry.get("name", id)), _includes(values, id))
 	for value in values:
 		if value is String and not catalog.has(value.to_lower()):
 			_add_option(options, field, value, "%s · Not in catalog" % value, true)
 
 
-func _catalog_for(field: String) -> Dictionary:
-	return _catalog_encounters if ENCOUNTER_FIELDS.has(field) else _catalog_materials
-
-
-func _option_label(field: String, entry: Dictionary) -> String:
-	if ENCOUNTER_FIELDS.has(field):
-		return str(entry.get("name", entry.id))
-	return "%s · Level %s" % [entry.name, entry.get("level", 1)]
-
-
 func _set_hint(hint: Label, text: String) -> void:
 	hint.text = text
 	hint.visible = not text.is_empty()
-
-
-func _inherited_description(field: String, info: Dictionary) -> String:
-	if ENCOUNTER_FIELDS.has(field):
-		return ""
-	var material_id := str(info.terrain.get("woodcuttingMaterial", ""))
-	return "Inherited from terrain · %s" % _catalog_materials.get(material_id.to_lower(), {}).get("name", "No material")
 
 
 func _legacy_encounters(ids: Array, field: String) -> Array:
@@ -639,6 +608,7 @@ func _save_place() -> void:
 	else:
 		place[_field_key(place, "level")] = level_text.to_int()
 	place.erase(_field_key(place, LEGACY_ENCOUNTER_IDS))
+	place.erase(_field_key(place, LEGACY_WOODCUTTING))
 	for field in FIELDS:
 		var key := _field_key(place, field)
 		var values: Variant = _overrides[field]
@@ -650,7 +620,7 @@ func _save_place() -> void:
 			_status.text = "%s has a list incompatible with the hex." % FIELDS[field]
 			_refresh_cell()
 			return
-		var canonical := _validate_options(field, values)
+		var canonical := _validate_options(values)
 		if canonical.size() != values.size():
 			_status.text = "%s has invalid or repeated options." % FIELDS[field]
 			_refresh_cell()
@@ -704,8 +674,8 @@ static func _clear_other_starts(places: Array, start_id: String) -> void:
 			places[index] = cleared
 
 
-func _validate_options(field: String, values: Array) -> Array:
-	var catalog := _catalog_for(field)
+func _validate_options(values: Array) -> Array:
+	var catalog := _catalog_encounters
 	var result: Array = []
 	for value in values:
 		if value is String and catalog.has(value.to_lower()):

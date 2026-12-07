@@ -17,7 +17,7 @@ public interface IPlaceService
 /// items buys the catalog items marked as sellable.
 /// </summary>
 public sealed record MerchantDefinition(string Id, string Name, bool BuysOre = false, bool BuysWood = false, bool BuysEquipment = false,
-    bool BuysLeather = false, bool BuysItems = false) : IPlaceService
+    bool BuysLeather = false, bool BuysItems = false, bool BuysFish = false, bool BuysHerbs = false, bool BuysGems = false) : IPlaceService
 {
     public bool Buys(Item item) => item switch
     {
@@ -26,6 +26,9 @@ public sealed record MerchantDefinition(string Id, string Name, bool BuysOre = f
         { Kind: MaterialKind.Ore or MaterialKind.Ingot } => BuysOre,
         { Kind: MaterialKind.Wood or MaterialKind.Plank or MaterialKind.Timber } => BuysWood,
         { Kind: MaterialKind.RawLeather or MaterialKind.Leather } => BuysLeather,
+        { Kind: MaterialKind.Fish } => BuysFish,
+        { Kind: MaterialKind.Herb } => BuysHerbs,
+        { Kind: MaterialKind.Gem } => BuysGems,
         _ => false
     };
 }

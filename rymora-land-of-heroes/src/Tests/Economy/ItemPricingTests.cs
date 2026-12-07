@@ -104,13 +104,18 @@ public sealed class ItemPricingTests
     [InlineData(MaterialKind.Timber, "wood")]
     [InlineData(MaterialKind.RawLeather, "leather")]
     [InlineData(MaterialKind.Leather, "leather")]
+    [InlineData(MaterialKind.Fish, "fish")]
+    [InlineData(MaterialKind.Herb, "herbs")]
+    [InlineData(MaterialKind.Gem, "gems")]
     public void Each_merchant_mark_covers_a_gathered_material_and_what_it_is_processed_into(MaterialKind kind, string mark)
     {
         var material = new Item("Material", 1, 1, 1, "material", kind);
         var merchant = new MerchantDefinition("merchant", "Merchant",
-            BuysOre: mark == "ore", BuysWood: mark == "wood", BuysLeather: mark == "leather");
+            BuysOre: mark == "ore", BuysWood: mark == "wood", BuysLeather: mark == "leather",
+            BuysFish: mark == "fish", BuysHerbs: mark == "herbs", BuysGems: mark == "gems");
         var everythingElse = new MerchantDefinition("other", "Other",
-            BuysOre: mark != "ore", BuysWood: mark != "wood", BuysEquipment: true, BuysLeather: mark != "leather");
+            BuysOre: mark != "ore", BuysWood: mark != "wood", BuysEquipment: true, BuysLeather: mark != "leather",
+            BuysFish: mark != "fish", BuysHerbs: mark != "herbs", BuysGems: mark != "gems");
 
         Assert.True(merchant.Buys(material));
         Assert.False(everythingElse.Buys(material));

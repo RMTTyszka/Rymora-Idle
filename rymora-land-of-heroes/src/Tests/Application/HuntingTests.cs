@@ -19,7 +19,10 @@ public sealed class HuntingTests
     private static readonly MaterialItem RawLeatherI = new("Leather I", 1, 7.5f, "raw-leather-1", MaterialKind.RawLeather);
     private static readonly MaterialItem RawLeatherIII = new("Leather III", 3, 7.5f, "raw-leather-3", MaterialKind.RawLeather);
     private static readonly int[] PassingRolls = Enumerable.Repeat(100, 50).ToArray();
-    private static readonly Dictionary<int, MaterialItem> Leathers = new() { [1] = RawLeatherI, [3] = RawLeatherIII };
+    private static readonly Dictionary<PartyActionType, HazardMaterials> Leathers = new()
+    {
+        [PartyActionType.Hunt] = new HazardMaterials([RawLeatherI, RawLeatherIII])
+    };
 
     [Fact]
     public void Hunting_collects_the_raw_leather_of_the_tile_hazard_with_a_skinning_test()
@@ -27,7 +30,7 @@ public sealed class HuntingTests
         var source = CreateWorld();
         var world = new WorldState(source.Tiles,
             zoneOverrides: new Dictionary<TilePosition, ZoneData> { [HuntingGround] = source.GetZone(HuntingGround)! with { Level = 3 } },
-            huntingMaterials: Leathers);
+            hazardMaterials: Leathers);
         var (app, party) = CreateApplication(world);
         app.SetAdvancedHistoryEnabled(true);
 
@@ -46,7 +49,7 @@ public sealed class HuntingTests
         var source = CreateWorld();
         var withoutLeather = new WorldState(source.Tiles,
             zoneOverrides: new Dictionary<TilePosition, ZoneData> { [HuntingGround] = source.GetZone(HuntingGround)! with { Level = 2 } },
-            huntingMaterials: Leathers);
+            hazardMaterials: Leathers);
         var (app, party) = CreateApplication(withoutLeather);
 
         Assert.False(app.StartGatheringActivity(party.Id, PartyActionType.Hunt, null));
@@ -90,15 +93,17 @@ public sealed class HuntingTests
     [InlineData(PartyActionType.Mine, 1)]
     [InlineData(PartyActionType.CutWood, 5)]
     [InlineData(PartyActionType.Hunt, 5)]
+    [InlineData(PartyActionType.Fish, 5)]
     public void Gathering_progression_chance_grows_with_the_cycle_duration(PartyActionType action, float multiplier)
     {
-        var collection = new CollectionConfig(MiningActionTime: 3, WoodcuttingActionTime: 15, HuntingActionTime: 15, ProgressionReferenceTime: 3);
+        var collection = new CollectionConfig(MiningActionTime: 3, WoodcuttingActionTime: 15, HuntingActionTime: 15, FishingActionTime: 15,
+            ProgressionReferenceTime: 3);
 
         Assert.Equal(multiplier, collection.GetProgressionChanceMultiplier(action));
     }
 
     private static WorldState CreateWorld() =>
-        TestObjectMother.CreateWorld(new SequenceRandomSource(), huntingPositions: [HuntingGround], huntingMaterials: Leathers);
+        TestObjectMother.CreateWorld(new SequenceRandomSource(), huntingPositions: [HuntingGround], hazardMaterials: Leathers);
 
     private static (GameApplication App, GameParty Party) CreateApplication(WorldState world)
     {

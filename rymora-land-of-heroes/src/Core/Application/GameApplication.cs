@@ -309,6 +309,7 @@ public sealed class GameApplication
             {
                 PartyActionType.Mine => ActivityEventKind.MiningStarted,
                 PartyActionType.Hunt => ActivityEventKind.HuntingStarted,
+                PartyActionType.Fish => ActivityEventKind.FishingStarted,
                 _ => ActivityEventKind.WoodcuttingStarted
             };
             RecordActivity(party, kind, subject: World.DecidesGatheredMaterial(request.ActionType) ? null : request.ItemName,

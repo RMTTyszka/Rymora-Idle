@@ -10,6 +10,7 @@ using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Economy;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
 using RymoraLandOfHeroes.Core.World;
 
@@ -61,7 +62,7 @@ internal static class JsonGameContentLoader
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
         var oreTables = LoadMiningTables(materials, materialItems);
-        var huntingMaterials = LoadHuntingMaterials(materialItems);
+        var hazardMaterials = LoadHazardMaterials(materialItems);
         var recipes = LoadRecipes();
         var encounters = new RuntimeEncounterCatalog(encounterTemplates, regionDefinitions);
         var regions = new RuntimeRegionCatalog(regionDefinitions, encounters);
@@ -91,7 +92,7 @@ internal static class JsonGameContentLoader
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables, huntingMaterials, otherEquipment, recipes);
+        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables, hazardMaterials, otherEquipment, recipes);
     }
 
     /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>
@@ -177,14 +178,28 @@ internal static class JsonGameContentLoader
         return tables;
     }
 
-    /// <summary>Hunting collects the raw leather of the tile's hazard level, so each level from 1 to 20 needs exactly one.</summary>
-    private static IReadOnlyDictionary<int, MaterialItem> LoadHuntingMaterials(IEnumerable<MaterialItem> materials)
+    /// <summary>
+    /// Hunting, woodcutting and fishing collect a material of the tile's hazard level, so each level from 1 to 20 needs one:
+    /// exactly one raw leather, and at least one wood and one fish.
+    /// </summary>
+    private static IReadOnlyDictionary<PartyActionType, HazardMaterials> LoadHazardMaterials(IReadOnlyList<MaterialItem> materials)
     {
-        var leathers = materials.Where(material => material.Kind == MaterialKind.RawLeather).ToArray();
-        if (!leathers.Select(leather => leather.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
-            throw new InvalidOperationException("Hunting requires exactly one raw leather for each hazard level from 1 to 20.");
+        HazardMaterials Load(MaterialKind kind, string action, bool onePerLevel)
+        {
+            var ofKind = materials.Where(material => material.Kind == kind).ToArray();
+            var levels = ofKind.Select(material => material.Level).ToArray();
+            var coversEveryLevel = levels.Distinct().Order().SequenceEqual(Enumerable.Range(1, 20));
+            if (!coversEveryLevel || (onePerLevel && levels.Length != 20))
+                throw new InvalidOperationException($"{action} requires {(onePerLevel ? "exactly" : "at least")} one {kind} for each hazard level from 1 to 20.");
+            return new HazardMaterials(ofKind);
+        }
 
-        return leathers.ToDictionary(leather => leather.Level);
+        return new Dictionary<PartyActionType, HazardMaterials>
+        {
+            [PartyActionType.Hunt] = Load(MaterialKind.RawLeather, "Hunting", onePerLevel: true),
+            [PartyActionType.CutWood] = Load(MaterialKind.Wood, "Woodcutting", onePerLevel: false),
+            [PartyActionType.Fish] = Load(MaterialKind.Fish, "Fishing", onePerLevel: false)
+        };
     }
 
     private sealed record MiningTableDto(int Level, List<OreChanceDto> Ores);
@@ -244,6 +259,7 @@ internal static class JsonGameContentLoader
                 config.Collection.MiningActionTime,
                 config.Collection.WoodcuttingActionTime,
                 config.Collection.HuntingActionTime,
+                config.Collection.FishingActionTime,
                 config.Collection.ProgressionReferenceTime),
             new TravelConfig(config.Travel.ActionTime, config.Travel.MovementSpeed),
             new CombatConfig(
@@ -670,7 +686,8 @@ internal static class JsonGameContentLoader
                 tile.AllowsMining,
                 tile.AllowsWoodcutting,
                 tile.IsPlace,
-                tile.AllowsHunting),
+                tile.AllowsHunting,
+                tile.AllowsFishing),
             tile.MiningMaterial,
             tile.WoodcuttingMaterial,
             GodotColorParser.ParseHex(tile.Color),
@@ -818,6 +835,7 @@ internal static class JsonGameContentLoader
         public float MiningActionTime { get; set; }
         public float WoodcuttingActionTime { get; set; }
         public float HuntingActionTime { get; set; }
+        public float FishingActionTime { get; set; }
         public float ProgressionReferenceTime { get; set; }
     }
 
@@ -1007,6 +1025,7 @@ internal static class JsonGameContentLoader
         public bool AllowsMining { get; set; }
         public bool AllowsWoodcutting { get; set; }
         public bool AllowsHunting { get; set; }
+        public bool AllowsFishing { get; set; }
         public bool IsPlace { get; set; }
         public string? MiningMaterial { get; set; }
         public string? WoodcuttingMaterial { get; set; }

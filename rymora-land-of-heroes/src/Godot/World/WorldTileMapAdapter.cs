@@ -27,7 +27,7 @@ public partial class WorldTileMapAdapter : Node
     private RuntimeZoneCatalog? _zones;
     private IMaterialCatalog? _materials;
     private IReadOnlyDictionary<int, MiningTable>? _oreTables;
-    private IReadOnlyDictionary<int, MaterialItem>? _huntingMaterials;
+    private IReadOnlyDictionary<PartyActionType, HazardMaterials>? _hazardMaterials;
     private IReadOnlyDictionary<TilePosition, PlaceDefinition> _places = new Dictionary<TilePosition, PlaceDefinition>();
     private WorldState? _world;
     private bool _additionalTilesApplied;
@@ -35,9 +35,9 @@ public partial class WorldTileMapAdapter : Node
 
     internal void Configure(TerrainTileCatalog terrainTiles, RuntimeRegionCatalog regions, RuntimeZoneCatalog zones,
         IReadOnlyList<PlaceDefinition> places, IMaterialCatalog materials, IReadOnlyDictionary<int, MiningTable> oreTables,
-        IReadOnlyDictionary<int, MaterialItem> huntingMaterials)
+        IReadOnlyDictionary<PartyActionType, HazardMaterials> hazardMaterials)
     {
-        _huntingMaterials = huntingMaterials;
+        _hazardMaterials = hazardMaterials;
         _terrainTiles = terrainTiles;
         _regions = regions;
         _zones = zones;
@@ -54,7 +54,7 @@ public partial class WorldTileMapAdapter : Node
         var zones = new Dictionary<TilePosition, ZoneData>(_additionalZones);
         foreach (var (position, zone) in GetZoneCatalog().PaintedZones)
             zones[position] = zone;
-        _world = new WorldState(tiles, randomSource, zones, _oreTables, _huntingMaterials);
+        _world = new WorldState(tiles, randomSource, zones, _oreTables, _hazardMaterials);
         return _world;
     }
 

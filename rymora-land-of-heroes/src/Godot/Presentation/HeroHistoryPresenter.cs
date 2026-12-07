@@ -218,6 +218,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.MiningStarted => $"Started mining {material} · {location}",
             ActivityEventKind.WoodcuttingStarted => $"Started cutting {material} · {location}",
             ActivityEventKind.HuntingStarted => $"Started hunting · {location}",
+            ActivityEventKind.FishingStarted => $"Started fishing · {location}",
             ActivityEventKind.ItemGathered => $"Gathered {entry.Quantity:N0} × {material} · {location}",
             ActivityEventKind.CollectionFailed => entry.Quantity == 1
                 ? $"Failed to gather {material} · {location}"
@@ -259,6 +260,7 @@ public partial class HeroHistoryPresenter : PanelContainer
         {
             RollKind.Collection => ("Gathering", ">"),
             RollKind.OreSelection => ("Ore draw", ""),
+            RollKind.MaterialSelection => ("Material draw", ""),
             RollKind.Hit => ("Hit", "≥"),
             RollKind.Evade => ("Evasion", ">"),
             RollKind.Critical => ("Critical", "≤"),

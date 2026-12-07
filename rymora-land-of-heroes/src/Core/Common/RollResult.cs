@@ -20,7 +20,8 @@ public enum RollKind
     OreSelection,
     EncounterSource,
     Training,
-    Crafting
+    Crafting,
+    MaterialSelection
 }
 
 public readonly record struct RollResult(

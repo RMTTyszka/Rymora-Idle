@@ -565,18 +565,17 @@ public partial class HeroDashboardPresenter : Control
         {
             AddGatherActivities(position, PartyActionType.Mine, "Mining", "Mine");
         }
-        if (terrain.AllowsWoodcutting)
+        if (_application.World.DecidesGatheredMaterial(PartyActionType.CutWood))
+        {
+            AddHazardGathering(position, PartyActionType.CutWood, "Woodcutting", "Cut");
+        }
+        else if (terrain.AllowsWoodcutting)
         {
             AddGatherActivities(position, PartyActionType.CutWood, "Woodcutting", "Cut");
         }
 
-        if (_application.World.GetHuntingMaterial(position) is { } leather)
-        {
-            var (button, _) = AddRow(_activityList, "Hunting", $"{MaterialName(leather.Name, leather.Kind)}  ·  Level {leather.Level}", "Hunt");
-            button.Pressed += () => StartActivity(id =>
-                _application.StartGatheringActivity(id, PartyActionType.Hunt, null, _cautious.ButtonPressed));
-            _gatherButtons.Add((button, PartyActionType.Hunt, null, "Hunt"));
-        }
+        AddHazardGathering(position, PartyActionType.Hunt, "Hunting", "Hunt");
+        AddHazardGathering(position, PartyActionType.Fish, "Fishing", "Fish");
 
         if (_application.World.GetMasters(position) is { Count: > 0 } masters)
         {
@@ -637,6 +636,21 @@ public partial class HeroDashboardPresenter : Control
             button.Pressed += () => StartActivity(id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity));
             _saleButtons.Add(button);
         }
+    }
+
+    /// <summary>One row for an action that collects the tile's hazard-level materials, rolling between them when several share it.</summary>
+    private void AddHazardGathering(TilePosition position, PartyActionType action, string title, string verb)
+    {
+        var materials = _application.World.GetHazardMaterials(position, action);
+        if (materials.Count == 0)
+        {
+            return;
+        }
+
+        var names = string.Join(", ", DisplayOrder.ByName(materials, material => material.Name).Select(material => MaterialName(material.Name, material.Kind)));
+        var (button, _) = AddRow(_activityList, title, $"{names}  ·  Level {materials[0].Level}", verb);
+        button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, null, _cautious.ButtonPressed));
+        _gatherButtons.Add((button, action, null, verb));
     }
 
     private void AddGatherActivities(TilePosition position, PartyActionType action, string category, string verb)
@@ -712,7 +726,9 @@ public partial class HeroDashboardPresenter : Control
         {
             PartyActionType.Mine => "Mining",
             PartyActionType.Hunt => "Hunting",
-            PartyActionType.CutWood => $"Cutting {MaterialName(request.ItemName!, MaterialKind.Wood).ToLowerInvariant()}",
+            PartyActionType.CutWood when request.ItemName is { } wood => $"Cutting {MaterialName(wood, MaterialKind.Wood).ToLowerInvariant()}",
+            PartyActionType.CutWood => "Woodcutting",
+            PartyActionType.Fish => "Fishing",
             PartyActionType.Explore => "Exploring",
             PartyActionType.Train => "Training",
             PartyActionType.Craft => $"Crafting {CraftedName(request.Crafting!)}",

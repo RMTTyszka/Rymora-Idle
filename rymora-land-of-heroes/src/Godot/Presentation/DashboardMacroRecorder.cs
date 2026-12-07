@@ -52,7 +52,9 @@ public partial class DashboardMacroRecorder : Label
         MoveToMacroAction move => $"Travel to {_locationName(move.Destination)}",
         GatherMacroAction { Kind: MacroActionKind.Mine } gather => $"Mine · {RepeatPolicyUi.Describe(gather.Repeat)}",
         GatherMacroAction { Kind: MacroActionKind.Hunt } gather => $"Hunt · {RepeatPolicyUi.Describe(gather.Repeat)}",
-        GatherMacroAction gather => $"Cut {HeroDashboardPresenter.MaterialName(gather.ItemName!, MaterialKind.Wood)} · {RepeatPolicyUi.Describe(gather.Repeat)}",
+        GatherMacroAction { Kind: MacroActionKind.Fish } gather => $"Fish · {RepeatPolicyUi.Describe(gather.Repeat)}",
+        GatherMacroAction { ItemName: { } wood } gather => $"Cut {HeroDashboardPresenter.MaterialName(wood, MaterialKind.Wood)} · {RepeatPolicyUi.Describe(gather.Repeat)}",
+        GatherMacroAction gather => $"Cut wood · {RepeatPolicyUi.Describe(gather.Repeat)}",
         SellMacroAction sell => $"Sell stack of {sell.ItemName}",
         null => "—",
         _ => action.Kind.ToString()

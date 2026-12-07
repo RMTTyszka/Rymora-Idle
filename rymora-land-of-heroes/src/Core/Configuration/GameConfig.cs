@@ -262,6 +262,7 @@ public sealed record CollectionConfig(
     float MiningActionTime,
     float WoodcuttingActionTime,
     float HuntingActionTime,
+    float FishingActionTime,
     float ProgressionReferenceTime)
 {
     public float GetProgressionChanceMultiplier(PartyActionType action)
@@ -281,6 +282,7 @@ public sealed record CollectionConfig(
             PartyActionType.Mine => MiningActionTime,
             PartyActionType.CutWood => WoodcuttingActionTime,
             PartyActionType.Hunt => HuntingActionTime,
+            PartyActionType.Fish => FishingActionTime,
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
         if (!float.IsFinite(duration) || duration <= 0)

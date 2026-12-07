@@ -9,4 +9,5 @@ public sealed record TerrainData(
     bool AllowsMining,
     bool AllowsWoodcutting,
     bool IsPlace,
-    bool AllowsHunting = false);
+    bool AllowsHunting = false,
+    bool AllowsFishing = false);
