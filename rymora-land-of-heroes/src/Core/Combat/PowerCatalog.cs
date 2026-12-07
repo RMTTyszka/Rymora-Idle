@@ -102,7 +102,7 @@ public sealed class PowerCatalog
             new(PowerStatKind.Skill, "Healing", 2),
             new(PowerStatKind.Skill, "Magery", 2)
         ]),
-        new("GoblinPunch", "Soco Goblin", CombatPower.GoblinPunch, 6, 7, 22,
+        new("GoblinPunch", "Goblin Punch", CombatPower.GoblinPunch, 6, 7, 22,
         [
             new(PowerStatKind.Attribute, "Strength", 1),
             new(PowerStatKind.Skill, "Wrestling", 1),

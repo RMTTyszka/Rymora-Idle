@@ -48,7 +48,7 @@ After each combat, a skill still to be defined could unlock a custom strategy fo
 
 ### Learn conditions and values from masters
 
-- **Status:** implemented. See the [Rules bible](rules/rpg-bible.md), section "Combat Strategy and Knowledge".
+- **Status:** implemented. See the [Rules bible](rules/rpg-bible.md), section "Combat Strategy and Techniques".
 - **Conditions:** must be learned at different places in the world, from **Kansatsudō** masters.
 - **Values:** must be learned from **Handandō** masters. The life percentage is one example of a value used today; others may include armor type and weapon type.
 - **Location:** masters can be found at any location; it must be possible to configure which masters are available at each location.

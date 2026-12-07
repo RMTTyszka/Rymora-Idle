@@ -18,7 +18,7 @@ func _run() -> void:
 	root.add_child(weapon)
 	var chosen := -1
 	for i in weapon._items.size():
-		if weapon._item_at(i).name == "Espada longa":
+		if weapon._item_at(i).name == "Longsword":
 			chosen = i
 	_check(chosen >= 0, "A referenced weapon exists")
 	weapon._display_item(chosen)

@@ -32,7 +32,7 @@ public sealed class MiningTests
     }
 
     [Fact]
-    public void Mining_uses_painted_danger_and_rolls_for_each_cycle_after_save_and_during_macro_replay()
+    public void Mining_uses_painted_hazard_and_rolls_for_each_cycle_after_save_and_during_macro_replay()
     {
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource(), minePositions: [Mine]);
         var tile = source.Tiles.Single(tile => tile.Position == Mine) with
@@ -87,7 +87,7 @@ public sealed class MiningTests
     }
 
     [Fact]
-    public void Mining_is_unavailable_on_tiles_without_danger_or_mining_terrain()
+    public void Mining_is_unavailable_on_tiles_without_hazard_or_mining_terrain()
     {
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource(), minePositions: [Mine]);
         var world = new WorldState(source.Tiles.Select(tile => tile.Position == Mine ? tile with { Zone = null } : tile),

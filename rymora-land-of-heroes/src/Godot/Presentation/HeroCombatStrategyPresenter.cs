@@ -188,8 +188,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         }
 
         return _knownPowers.Length == 0
-            ? $"{hero.Name} doesn't know any power to use in rules yet. See Knowledge on the hero sheet."
-            : $"{hero.Name} doesn't know any condition to use in rules yet. See Knowledge on the hero sheet.";
+            ? $"{hero.Name} doesn't know any power to use in rules yet. See Techniques on the hero sheet."
+            : $"{hero.Name} doesn't know any condition to use in rules yet. See Techniques on the hero sheet.";
     }
 
     private void ShowRule(int index)

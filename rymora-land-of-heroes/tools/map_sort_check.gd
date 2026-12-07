@@ -14,14 +14,14 @@ func _run() -> void:
 	var tabs: Array[String] = []
 	for child in editor._editors.get_children():
 		tabs.append(child.name)
-	_check(tabs == ["Danger Level", "Hexes", "Places", "Regions"], "Map editor tabs are alphabetical")
+	_check(tabs == ["Hazard", "Hexes", "Places", "Regions"], "Map editor tabs are alphabetical")
 	var regions = editor._regions._regions
 	for i in range(1, regions.size()):
 		_check(not Files.name_before(str(regions[i].name), str(regions[i - 1].name)), "Regions appear alphabetically")
 	var zones = editor._zones._zones
-	_check(editor._zones._available and zones.size() == 20, "Danger zones load")
+	_check(editor._zones._available and zones.size() == 20, "Hazards load")
 	for i in range(1, zones.size()):
-		_check(int(zones[i - 1].level) < int(zones[i].level), "Danger zones appear by level")
+		_check(int(zones[i - 1].level) < int(zones[i].level), "Hazards appear by level")
 	var palette: ItemList = editor._tiles._terrain
 	for i in range(1, palette.item_count):
 		_check(not Files.name_before(palette.get_item_text(i), palette.get_item_text(i - 1)), "Terrain palette appears alphabetically")

@@ -19,7 +19,7 @@ public sealed class CautiousActivityTests
     private const int Collected = 100;
 
     [Fact]
-    public void Cautious_gathering_without_danger_level_uses_base_speed_without_stealth_roll()
+    public void Cautious_gathering_without_hazard_uses_base_speed_without_stealth_roll()
     {
         var original = TestObjectMother.CreateWorld(new SequenceRandomSource(), minePositions: [Mine]);
         var world = new RymoraLandOfHeroes.Core.World.WorldState(original.Tiles.Select(tile =>

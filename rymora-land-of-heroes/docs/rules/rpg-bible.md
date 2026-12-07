@@ -755,7 +755,7 @@ Confirmed:
 Hunting (confirmed 2026-12-07):
 
 - New map action, enabled by terrain with "Allows hunting" (initially Plain, Forest, Dense forest and Hills).
-- The leather gathered is the one for the hex's Danger Level: `Raw Leather` + the level in Roman numerals (I to XX), weight 7.5.
+- The leather gathered is the one for the hex's Hazard: `Raw Leather` + the level in Roman numerals (I to XX), weight 7.5.
 - 1 unit per successful test. It follows the same rules as mining (encounters, cautious mode, failures).
 - No monster drops leather for now; in the future there will be monsters with special leather.
 - A merchant with "Buys leather" buys raw and tanned leather.
@@ -1033,14 +1033,14 @@ Pending decision:
 - Define whether ValiantPoints is a heroic resource, morale, courage or something else.
 - Define whether every hero can use magic.
 
-## Combat Strategy and Knowledge
+## Combat Strategy and Techniques
 
 Confirmed:
 
 - Combat strategy belongs to each hero. Macros and Program still belong to the party.
 - The strategy is edited from the hero sheet, on the Hero status screen.
 - Each rule has the fields Power, Target, Condition and Value.
-- Power, Condition and Value must be learned by the hero. The list of what each hero has learned is called Knowledge. Target doesn't need to be learned.
+- Power, Condition and Value must be learned by the hero. The list of what each hero has learned is called Techniques. Target doesn't need to be learned.
 - Values are specific (for example, 50% life), and each one is learned separately.
 - A new hero starts knowing only the conditions "Life at most" and "Life at least" and the value 50%. The starting list is in `assets/data/game_config.json` (`startingKnowledge`).
 - The strategy editor shows only what the hero knows. Rules from old saves that use something the hero doesn't know are removed on load.
@@ -1158,7 +1158,7 @@ Confirmed (blacksmithing):
 - Sawmill (2026-12-07): 1 log becomes 2 planks or 2 timbers, with a Carpentry (Strength) test. Plank is for furniture and houses (no use yet); timber is for weapons. Values under `sawing`.
 - Tanning and sawing follow the smelting rules (time per attempt and loss on the second failure in a row).
 - Each workshop crafts the equipment of its material: forge (ingot, Blacksmithing), tannery (leather, Leatherworking), sawmill (timber, Carpentry). Places list forges, tanneries and sawmills in the editor.
-- Leather pieces: Leather Armor and Studded Leather Armor (chest armor, 2/4/6 like metal ones); Leather Boots, Gloves, Belt, Hood and Bracer use 1 leather. Gambeson is cloth (Tailoring, to be discussed).
+- Leather pieces: Leather Armor and Studded Leather Armor (chest armor, 2/4/6 like metal ones); Leather Boots, Gloves, Belt, Hood and Bracer use 1 leather. Padded Armor is cloth (Tailoring, to be discussed).
 - Quantity and weight by size (Ramiro, 2026-12-07; `EquipmentMaterialRule`): an ingot or timber weapon uses 1/2/3 units (Light/Medium/Heavy); ingot or leather chest armor uses double, 2/4/6 (Light/Medium/Heavy). The equipment weighs half the weight of the material used. The quantity and weight of these pieces aren't editable in the editor; other equipment keeps editable quantity and weight.
 - Non-crafted equipment (the hero's starting weapon, monster equipment) is iron (`standardEquipmentOre` in game_config.json) and is instanced at the creature's level, even though it's iron (Ramiro, 2026-12-07). Monsters with magic items or other materials will come later.
 - The hero starts with an iron Longsword, level 1. The goblin uses an iron Spear. Club is timber; the other weapons are ingot. Armor can't be wood.

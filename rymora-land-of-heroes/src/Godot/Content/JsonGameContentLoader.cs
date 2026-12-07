@@ -43,7 +43,7 @@ internal static class JsonGameContentLoader
         var regionDefinitions = LoadRegions("res://assets/data/world/regions.json", legacyEncounterKinds);
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
         if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
-            throw new InvalidOperationException("The map requires exactly one danger level from 1 to 20.");
+            throw new InvalidOperationException("The map requires exactly one hazard level from 1 to 20.");
         var classes = ReadJson<List<MonsterClassDto>>("res://assets/data/content/monster_classes.json");
         var classIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var monsterClass in classes)
@@ -147,7 +147,7 @@ internal static class JsonGameContentLoader
     {
         var rows = ReadJson<List<MiningTableDto>>("res://assets/data/world/mining_tables.json");
         if (!rows.Select(row => row.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
-            throw new InvalidOperationException("Mining requires one table for each danger level from 1 to 20.");
+            throw new InvalidOperationException("Mining requires one table for each hazard level from 1 to 20.");
 
         var introduced = new Dictionary<int, string>();
         var rareByBand = new Dictionary<int, string>();
@@ -163,7 +163,7 @@ internal static class JsonGameContentLoader
             if (common.Any(ore => !introduced.TryGetValue(ore.Material.Level, out var name) || name != ore.Material.Name)
                 || (row.Level == 20 && current.Percentage > 10))
             {
-                throw new InvalidOperationException($"Invalid mining distribution at danger level {row.Level}.");
+                throw new InvalidOperationException($"Invalid mining distribution at hazard level {row.Level}.");
             }
 
             var bandStart = ((row.Level - 1) / 5) * 5 + 1;
@@ -179,12 +179,12 @@ internal static class JsonGameContentLoader
         return tables;
     }
 
-    /// <summary>Hunting collects the raw leather of the tile's danger level, so each level from 1 to 20 needs exactly one.</summary>
+    /// <summary>Hunting collects the raw leather of the tile's hazard level, so each level from 1 to 20 needs exactly one.</summary>
     private static IReadOnlyDictionary<int, MaterialItem> LoadHuntingMaterials(IEnumerable<MaterialItem> materials)
     {
         var leathers = materials.Where(material => material.Kind == MaterialKind.RawLeather).ToArray();
         if (!leathers.Select(leather => leather.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
-            throw new InvalidOperationException("Hunting requires exactly one raw leather for each danger level from 1 to 20.");
+            throw new InvalidOperationException("Hunting requires exactly one raw leather for each hazard level from 1 to 20.");
 
         return leathers.ToDictionary(leather => leather.Level);
     }

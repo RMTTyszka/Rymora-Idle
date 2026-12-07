@@ -67,7 +67,7 @@ func _ready() -> void:
 	_ores.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_form.add_child(_ores)
 	_confirm.title = "Unsaved changes"
-	_confirm.dialog_text = "Discard the danger level changes?"
+	_confirm.dialog_text = "Discard the hazard changes?"
 	_confirm.ok_button_text = "Discard"
 	_confirm.confirmed.connect(_discard_changes)
 	add_child(_confirm)
@@ -80,7 +80,7 @@ func reload_data() -> void:
 	var snapshot := Files.read_array(ZONES)
 	if _dirty:
 		if not snapshot.ok or snapshot.source != _source:
-			_status.text = "Danger levels changed on disk. The form was kept."
+			_status.text = "Hazards changed on disk. The form was kept."
 		return
 	_reload()
 
@@ -95,7 +95,7 @@ func _reload() -> void:
 			return
 	var zones: Array = snapshot.data
 	if zones.size() != 20:
-		_set_error("The map must have all 20 danger levels.")
+		_set_error("The map must have all 20 hazard levels.")
 		return
 	var ids: Dictionary = {}
 	var coords: Dictionary = {}
@@ -108,7 +108,7 @@ func _reload() -> void:
 		var atlas := Vector2i(int(zone.get("atlasX", -1)), int(zone.get("atlasY", -1)))
 		var level: int = int(zone.get("level", 0))
 		if id.is_empty() or ids.has(id) or coords.has(atlas) or level < 1 or level > 20 or levels.has(level):
-			_set_error("The catalog has an invalid or repeated danger level.")
+			_set_error("The catalog has an invalid or repeated hazard level.")
 			return
 		ids[id] = true
 		coords[atlas] = true
@@ -156,7 +156,7 @@ func _reload() -> void:
 		_status.text = "Add a zone."
 	else:
 		_display_zone(clampi(_selected, 0, _zones.size() - 1))
-		_status.text = "Danger levels loaded."
+		_status.text = "Hazards loaded."
 	map_changed.emit()
 
 
@@ -271,7 +271,7 @@ func _save_zone() -> void:
 	_dirty = false
 	_reload()
 	if _available:
-		_status.text = "Danger level saved."
+		_status.text = "Hazard saved."
 
 
 func _mark_dirty() -> void:

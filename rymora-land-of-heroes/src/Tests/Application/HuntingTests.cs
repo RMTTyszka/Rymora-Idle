@@ -22,7 +22,7 @@ public sealed class HuntingTests
     private static readonly Dictionary<int, MaterialItem> Leathers = new() { [1] = RawLeatherI, [3] = RawLeatherIII };
 
     [Fact]
-    public void Hunting_collects_the_raw_leather_of_the_tile_danger_level_with_a_skinning_test()
+    public void Hunting_collects_the_raw_leather_of_the_tile_hazard_with_a_skinning_test()
     {
         var source = CreateWorld();
         var world = new WorldState(source.Tiles,
@@ -41,7 +41,7 @@ public sealed class HuntingTests
     }
 
     [Fact]
-    public void Hunting_is_unavailable_where_the_terrain_does_not_allow_it_or_the_danger_level_has_no_leather()
+    public void Hunting_is_unavailable_where_the_terrain_does_not_allow_it_or_the_hazard_has_no_leather()
     {
         var source = CreateWorld();
         var withoutLeather = new WorldState(source.Tiles,

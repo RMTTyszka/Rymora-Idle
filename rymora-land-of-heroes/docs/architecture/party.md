@@ -240,7 +240,7 @@ Same flow as mining, replacing:
 Same flow as mining, replacing:
 - skill: `Skinning`
 - terrain: `AllowsHunting`
-- material: the raw leather of the zone's level (Danger Level), decided by the tile each cycle as in the ore tables
+- material: the raw leather of the zone's level (Hazard), decided by the tile each cycle as in the ore tables
 
 `GatheringAction` (Core/Party) gathers, for each kind of gathering, the action, the macro action, the skill and the material kind.
 

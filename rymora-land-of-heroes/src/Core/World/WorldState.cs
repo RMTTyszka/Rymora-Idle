@@ -24,7 +24,7 @@ public sealed class WorldState
     private readonly IReadOnlyDictionary<int, MiningTable>? _oreTables;
     private readonly IReadOnlyDictionary<int, MaterialItem> _huntingMaterials;
 
-    /// <param name="huntingMaterials">The raw leather hunted in each danger level, keyed by that level.</param>
+    /// <param name="huntingMaterials">The raw leather hunted in each hazard level, keyed by that level.</param>
     public WorldState(IEnumerable<WorldTile> tiles, IRandomSource? randomSource = null,
         IReadOnlyDictionary<TilePosition, ZoneData>? zoneOverrides = null,
         IReadOnlyDictionary<int, MiningTable>? oreTables = null,
@@ -95,7 +95,7 @@ public sealed class WorldState
         return level is > 0 ? level.Value : throw new InvalidOperationException($"Location {position} has no valid level.");
     }
 
-    /// <summary>The raw leather hunted on a tile that allows hunting: the one of its danger level.</summary>
+    /// <summary>The raw leather hunted on a tile that allows hunting: the one of its hazard level.</summary>
     public MaterialItem? GetHuntingMaterial(TilePosition position)
     {
         var tile = GetTile(position);

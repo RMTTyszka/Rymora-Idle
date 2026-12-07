@@ -97,7 +97,7 @@ public partial class HeroStatusPresenter : PanelContainer
         _attributes = BuildStatTable<AttributeType>(GetNode<VBoxContainer>("%StatusAttributes"), "Attribute", HeroStatusLabels.Attribute);
         _skills = BuildStatTable<SkillType>(GetNode<VBoxContainer>("%StatusSkills"), "Skill", HeroStatusLabels.Skill);
         _properties = BuildStatTable<PropertyType>(GetNode<VBoxContainer>("%StatusProperties"), "Property", HeroStatusLabels.Property);
-        _knowledge = GetNode<VBoxContainer>("%StatusKnowledge");
+        _knowledge = GetNode<VBoxContainer>("%StatusTechniques");
     }
 
     internal void Open()

@@ -65,7 +65,7 @@ func _ready() -> void:
 	_editors.custom_minimum_size.x = 440
 	add_child(_editors)
 	_places.name = "Places"
-	_zones.name = "Danger Level"
+	_zones.name = "Hazard"
 	_regions.name = "Regions"
 	_tiles.name = "Hexes"
 	_zones.map_changed.connect(_refresh_zones)

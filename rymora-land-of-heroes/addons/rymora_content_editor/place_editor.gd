@@ -415,7 +415,7 @@ func _refresh_cell(focus_map := true) -> void:
 		_cell_status.text = "This hex isn't walkable."
 	else:
 		var zone: Dictionary = info.zone
-		var danger_text := "Danger Level %s" % _coordinate_text(zone.get("level")) if not zone.is_empty() else "Danger level not set"
+		var danger_text := "Hazard %s" % _coordinate_text(zone.get("level")) if not zone.is_empty() else "Hazard not set"
 		var region_text := "Region %s" % info.region.get("name", "") if not info.region.is_empty() else "Region not set"
 		_cell_status.text = "%s · %s" % [danger_text, region_text]
 	for field in FIELDS:

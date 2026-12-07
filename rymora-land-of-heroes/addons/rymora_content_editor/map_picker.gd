@@ -377,9 +377,9 @@ func describe_cell(cell: Vector2i) -> String:
 		parts.append(str(place.name) + suffix)
 	var zone: Dictionary = info.zone
 	if not zone.is_empty():
-		parts.append("Danger Level %d" % int(zone.get("level", 1)))
+		parts.append("Hazard %d" % int(zone.get("level", 1)))
 	else:
-		parts.append("Danger level not set")
+		parts.append("Hazard not set")
 	parts.append("Region %s" % info.region.name if not info.region.is_empty() else "Region not set")
 	parts.append(terrain_label(str(info.terrain.get("type", ""))))
 	parts.append("(%d, %d)" % [cell.x, cell.y])

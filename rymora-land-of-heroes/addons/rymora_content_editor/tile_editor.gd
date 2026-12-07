@@ -84,7 +84,7 @@ func add_cell(cell: Vector2i) -> void:
 	if not _add_mode.button_pressed or not _map.is_candidate(cell):
 		return
 	if _zones_editor.has_pending_changes():
-		_status.text = "Save or discard the danger level changes before adding hexes."
+		_status.text = "Save or discard the hazard changes before adding hexes."
 		return
 	var updated: Array = _tiles.data.duplicate(true)
 	updated.append({"x": cell.x, "y": cell.y, "terrain": _selected_terrain().get("type", "")})
