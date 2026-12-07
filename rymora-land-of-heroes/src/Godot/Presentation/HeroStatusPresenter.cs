@@ -225,7 +225,7 @@ public partial class HeroStatusPresenter : PanelContainer
             return "Derrotado";
         }
         if (party.Leader != hero && !party.IsInCombat
-            && party.ActionQueue.CurrentOrNextRequest?.ActionType is PartyActionType.Mine or PartyActionType.CutWood)
+            && party.ActionQueue.CurrentOrNextRequest?.ActionType is { } action && GatheringAction.IsGathering(action))
         {
             return "Acompanha o grupo";
         }

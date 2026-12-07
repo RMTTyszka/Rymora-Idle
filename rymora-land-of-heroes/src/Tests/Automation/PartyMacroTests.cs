@@ -25,7 +25,7 @@ public sealed class PartyMacroTests
             itemWeight: 3,
             RepeatPolicy.Once));
 
-        Assert.Contains("Gather action kind must be Mine or CutWood", error.Message);
+        Assert.Contains("Gather action kind must gather materials", error.Message);
     }
 
     [Fact]

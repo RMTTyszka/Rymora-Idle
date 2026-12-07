@@ -37,7 +37,7 @@ public sealed class MacroRecordingSession
 
     public void RecordLocalGather(MacroActionKind kind, MaterialItem? material, RepeatPolicy repeat, bool cautious = false)
     {
-        var prefix = kind == MacroActionKind.Mine ? "mine" : "cutwood";
+        var prefix = ActionIdPrefix(kind);
         var action = new GatherMacroAction(
             $"{Id}-{prefix}-{_nextActionNumber + 1}", kind, material?.Name, material?.Level, material?.Weight, repeat, cautious, material?.Id);
         _nextActionNumber++;
@@ -71,6 +71,8 @@ public sealed class MacroRecordingSession
         RecordSell(itemName, itemLevel, itemId);
     }
 
+    private static string ActionIdPrefix(MacroActionKind kind) => kind.ToString().ToLowerInvariant();
+
     private void EnsureLocation(TilePosition position)
     {
         if (_actions.OfType<MoveToMacroAction>().LastOrDefault()?.Destination != position)
@@ -83,7 +85,7 @@ public sealed class MacroRecordingSession
     {
         var nextActionNumber = _nextActionNumber;
         var move = new MoveToMacroAction($"{Id}-move-{nextActionNumber + 1}", target);
-        var gather = new GatherMacroAction($"{Id}-{(kind == MacroActionKind.Mine ? "mine" : "cutwood")}-{nextActionNumber + 2}", kind, itemName, itemLevel, itemWeight, RepeatPolicy.Once, itemId: itemId);
+        var gather = new GatherMacroAction($"{Id}-{ActionIdPrefix(kind)}-{nextActionNumber + 2}", kind, itemName, itemLevel, itemWeight, RepeatPolicy.Once, itemId: itemId);
 
         _nextActionNumber = nextActionNumber + 2;
         _actions.Add(move);

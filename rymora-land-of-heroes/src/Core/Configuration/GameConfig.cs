@@ -98,6 +98,9 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
         [SkillType.Mining] = AttributeType.Strength,
         [SkillType.Lumberjacking] = AttributeType.Strength,
         [SkillType.Blacksmithing] = AttributeType.Strength,
+        [SkillType.Carpentery] = AttributeType.Strength,
+        [SkillType.Skinning] = AttributeType.Agility,
+        [SkillType.Leatherworking] = AttributeType.Agility,
         [SkillType.Stealth] = AttributeType.Agility,
         [SkillType.Lore] = AttributeType.Wisdom
     });
@@ -238,16 +241,34 @@ public enum EncounterModifierMode
 
 public sealed record EncounterPolicy(EncounterModifierMode TerrainModifierMode);
 
+/// <summary>
+/// How long one cycle of each gathering action lasts. A longer cycle gives a passed test a proportionally higher chance
+/// to raise the skill and its attribute: the chance is multiplied by the cycle's duration over
+/// <see cref="ProgressionReferenceTime"/>, so every gathering action improves a hero equally per second.
+/// </summary>
 public sealed record CollectionConfig(
     float MiningActionTime,
-    float WoodcuttingActionTime)
+    float WoodcuttingActionTime,
+    float HuntingActionTime,
+    float ProgressionReferenceTime)
 {
+    public float GetProgressionChanceMultiplier(PartyActionType action)
+    {
+        if (!float.IsFinite(ProgressionReferenceTime) || ProgressionReferenceTime <= 0)
+        {
+            throw new InvalidOperationException("Gathering progression requires a positive reference time.");
+        }
+
+        return GetGatheringActionTime(action) / ProgressionReferenceTime;
+    }
+
     public float GetGatheringActionTime(PartyActionType action)
     {
         var duration = action switch
         {
             PartyActionType.Mine => MiningActionTime,
             PartyActionType.CutWood => WoodcuttingActionTime,
+            PartyActionType.Hunt => HuntingActionTime,
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
         if (!float.IsFinite(duration) || duration <= 0)

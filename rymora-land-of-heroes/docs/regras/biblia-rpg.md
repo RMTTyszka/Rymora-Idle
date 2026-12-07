@@ -331,7 +331,8 @@ Confirmado (2026-12-07):
 - Cada 5 pontos equivalem a 1 nivel, entao um heroi do mesmo nivel do alvo tem sempre 50% de chance.
 - Testes usam os pontos direto. Dano, poderes, vida, carga e iniciativa continuam usando o nivel (pontos / 5).
 - So o teste com sucesso tenta aumentar a pericia e o atributo usados. Falha nao rola progressao.
-- Atributo de cada pericia (em `skillTests.attributes` no game_config.json): Mineracao, Corte de madeira e Ferraria usam Forca; Furtividade usa Agilidade; Conhecimento usa Sabedoria.
+- Atributo de cada pericia (em `skillTests.attributes` no game_config.json): Mineracao, Corte de madeira, Ferraria e Carpintaria usam Forca; Furtividade, Esfolamento e Trabalho em couro usam Agilidade; Conhecimento usa Sabedoria.
+- Coletas com ciclo mais longo tem mais chance de subir: a chance de progressao do teste de coleta e multiplicada por duracao do ciclo / `collection.progressionReferenceTime` (3 s). Assim todas as coletas sobem igual por segundo.
 - Acerto e evasao no combate tambem somam os pontos (nao o nivel) de pericia e atributo, rolando um contra o outro. So o lado que vence (quem acerta ou quem esquiva) tenta aumentar o que usou.
 
 ## Vida
@@ -749,7 +750,16 @@ Confirmado:
 
 - Mineracao usa Mining.
 - Corte de madeira usa Lumberjacking.
-- No prototipo, mineracao leva mais tempo que corte de madeira.
+- Caca usa Skinning (Esfolamento) e coleta couro cru.
+- Coletas sao equilibradas pelo tempo por material pronto para fabricar: minerio tem ciclo de 3 s e 5 minerios fazem 1 lingote (15 s); caca e corte de madeira tem ciclo de 15 s (2026-12-07).
+
+Caca (confirmado 2026-12-07):
+
+- Acao nova no mapa, liberada pelo terreno com "Permite caca" (inicialmente Planicie, Floresta, Floresta densa e Colinas).
+- O couro coletado e o da periculosidade do hex: `Raw Leather` + nivel em algarismos romanos (I a XX), peso 7,5.
+- 1 unidade por teste com sucesso. Segue as mesmas regras da mineracao (encontros, modo cauteloso, falhas).
+- Nenhum monstro da couro por enquanto; no futuro havera monstros com couro especial.
+- Couro cru vale 5 prata no nivel 1, com a mesma curva do minerio. Mercador com "Compra couro" compra couro.
 
 Decisao pendente:
 

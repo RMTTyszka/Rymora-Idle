@@ -235,6 +235,15 @@ Mesmo fluxo da mineracao, trocando:
 - `TimeToExecute`: menor que mineracao
 - material: `Forest.GetMaterial()` (Oak atualmente)
 
+### 6.3 Caca
+
+Mesmo fluxo da mineracao, trocando:
+- skill: `Skinning`
+- terreno: `AllowsHunting`
+- material: o couro cru do nivel da zona (periculosidade), decidido pelo tile a cada ciclo como nas tabelas de minerio
+
+`GatheringAction` (Core/Party) reune, para cada coleta, a acao, a acao de macro, a pericia e o tipo de material.
+
 ---
 
 ## 7. Viagem

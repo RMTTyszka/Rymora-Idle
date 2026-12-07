@@ -15,7 +15,8 @@ public enum MaterialKind
 {
     Ore,
     Wood,
-    Ingot
+    Ingot,
+    RawLeather
 }
 
 [Flags]

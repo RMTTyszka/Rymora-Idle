@@ -173,5 +173,145 @@
     "level": 1,
     "weight": 4,
     "id": "1286d897-68a3-487a-9857-08603f08df1f"
+  },
+  {
+    "name": "Raw Leather I",
+    "kind": "RawLeather",
+    "level": 1,
+    "weight": 7.5,
+    "id": "427a1771-aa20-4aa6-a8be-3a4625c468ff"
+  },
+  {
+    "name": "Raw Leather II",
+    "kind": "RawLeather",
+    "level": 2,
+    "weight": 7.5,
+    "id": "8913ffa7-22ee-4d4b-917c-c917dad5cf73"
+  },
+  {
+    "name": "Raw Leather III",
+    "kind": "RawLeather",
+    "level": 3,
+    "weight": 7.5,
+    "id": "fbee9496-0764-4ba3-998e-beb201cef482"
+  },
+  {
+    "name": "Raw Leather IV",
+    "kind": "RawLeather",
+    "level": 4,
+    "weight": 7.5,
+    "id": "6945e60b-ed0a-4502-b6f1-d58c298812e4"
+  },
+  {
+    "name": "Raw Leather V",
+    "kind": "RawLeather",
+    "level": 5,
+    "weight": 7.5,
+    "id": "f347cbaa-465f-453b-b8fc-8faf1bdb3402"
+  },
+  {
+    "name": "Raw Leather VI",
+    "kind": "RawLeather",
+    "level": 6,
+    "weight": 7.5,
+    "id": "5ab8fb7c-8df5-4680-8770-564e6a43ba47"
+  },
+  {
+    "name": "Raw Leather VII",
+    "kind": "RawLeather",
+    "level": 7,
+    "weight": 7.5,
+    "id": "ffea5566-8f3d-434d-a8e6-595e125cf1dd"
+  },
+  {
+    "name": "Raw Leather VIII",
+    "kind": "RawLeather",
+    "level": 8,
+    "weight": 7.5,
+    "id": "1a063896-4432-47f1-9ee0-83bca615694e"
+  },
+  {
+    "name": "Raw Leather IX",
+    "kind": "RawLeather",
+    "level": 9,
+    "weight": 7.5,
+    "id": "db4fd4fc-fccb-4687-abc6-2d8f110011fc"
+  },
+  {
+    "name": "Raw Leather X",
+    "kind": "RawLeather",
+    "level": 10,
+    "weight": 7.5,
+    "id": "7d0148e1-527d-46b7-b83c-e092d775511d"
+  },
+  {
+    "name": "Raw Leather XI",
+    "kind": "RawLeather",
+    "level": 11,
+    "weight": 7.5,
+    "id": "9613859c-f126-470e-bebd-64cb2b6826db"
+  },
+  {
+    "name": "Raw Leather XII",
+    "kind": "RawLeather",
+    "level": 12,
+    "weight": 7.5,
+    "id": "7f055512-3618-4e2c-b804-bdfe06e705a9"
+  },
+  {
+    "name": "Raw Leather XIII",
+    "kind": "RawLeather",
+    "level": 13,
+    "weight": 7.5,
+    "id": "df79f7a8-8049-4a15-9552-4a149676e426"
+  },
+  {
+    "name": "Raw Leather XIV",
+    "kind": "RawLeather",
+    "level": 14,
+    "weight": 7.5,
+    "id": "130e4a34-1eda-4920-8a57-89e790826a89"
+  },
+  {
+    "name": "Raw Leather XV",
+    "kind": "RawLeather",
+    "level": 15,
+    "weight": 7.5,
+    "id": "6e786b0d-6efe-495c-babe-0cb12c619458"
+  },
+  {
+    "name": "Raw Leather XVI",
+    "kind": "RawLeather",
+    "level": 16,
+    "weight": 7.5,
+    "id": "9c066b6e-1cd0-4317-9925-8b575368d411"
+  },
+  {
+    "name": "Raw Leather XVII",
+    "kind": "RawLeather",
+    "level": 17,
+    "weight": 7.5,
+    "id": "7922e0c0-5a4c-496d-8d31-1bda0581df7f"
+  },
+  {
+    "name": "Raw Leather XVIII",
+    "kind": "RawLeather",
+    "level": 18,
+    "weight": 7.5,
+    "id": "28fdd2c4-9c00-4983-8c53-e111265d9034"
+  },
+  {
+    "name": "Raw Leather XIX",
+    "kind": "RawLeather",
+    "level": 19,
+    "weight": 7.5,
+    "id": "25114abc-2e4b-4b85-9907-80b2c4bc28de"
+  },
+  {
+    "name": "Raw Leather XX",
+    "kind": "RawLeather",
+    "level": 20,
+    "weight": 7.5,
+    "id": "03aa62cd-14d2-41d4-be7a-00303130b46f"
   }
 ]

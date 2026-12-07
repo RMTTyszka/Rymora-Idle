@@ -38,10 +38,11 @@ public sealed class SkillTester
     /// <summary>
     /// Rolls <paramref name="skill"/> for <paramref name="hero"/> against <paramref name="targetLevel"/> and records the
     /// test as <paramref name="kind"/>, followed by any progression it caused. A passed test may raise the skill and its
-    /// attribute up to <paramref name="progressionLevel"/>, which is the target's level unless given.
+    /// attribute up to <paramref name="progressionLevel"/>, which is the target's level unless given, with their usual chance
+    /// times <paramref name="progressionChanceMultiplier"/>.
     /// </summary>
     public SkillTestResult Roll(Creature hero, SkillType skill, float targetLevel, RollKind kind,
-        Action<RollResult>? record = null, string? subject = null, float? progressionLevel = null)
+        Action<RollResult>? record = null, string? subject = null, float? progressionLevel = null, float progressionChanceMultiplier = 1)
     {
         var roll = _random.NextInclusive(RollMinimum, RollMaximum);
         var result = new SkillTestResult(roll, roll + GetPoints(hero, skill), _config.GetDifficulty(targetLevel));
@@ -49,7 +50,7 @@ public sealed class SkillTester
             Actor: hero.Name, Subject: subject ?? skill.ToString()));
         if (result.Passed)
         {
-            Train(hero, skill, progressionLevel ?? targetLevel, record);
+            Train(hero, skill, progressionLevel ?? targetLevel, progressionChanceMultiplier, record);
         }
 
         return result;
@@ -80,15 +81,15 @@ public sealed class SkillTester
     private float GetPoints(Creature hero, SkillType skill) =>
         hero.Skills[skill].Points + hero.Attributes[_config.GetAttribute(skill)].Points;
 
-    private void Train(Creature hero, SkillType skill, float targetLevel, Action<RollResult>? record)
+    private void Train(Creature hero, SkillType skill, float targetLevel, float chanceMultiplier, Action<RollResult>? record)
     {
-        if (StatProgression.TrainSkill(hero.Skills[skill], targetLevel, _progressionRandom) is { } skillRoll)
+        if (StatProgression.TrainSkill(hero.Skills[skill], targetLevel, _progressionRandom, chanceMultiplier) is { } skillRoll)
         {
             record?.Invoke(skillRoll with { Actor = hero.Name, Subject = skill.ToString() });
         }
 
         var attribute = _config.GetAttribute(skill);
-        if (StatProgression.TrainAttribute(hero, attribute, targetLevel, _progressionRandom) is { } attributeRoll)
+        if (StatProgression.TrainAttribute(hero, attribute, targetLevel, _progressionRandom, chanceMultiplier) is { } attributeRoll)
         {
             record?.Invoke(attributeRoll with { Actor = hero.Name, Subject = attribute.ToString() });
         }

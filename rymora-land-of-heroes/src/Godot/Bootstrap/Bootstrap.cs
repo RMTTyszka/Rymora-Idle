@@ -22,7 +22,8 @@ public partial class Bootstrap : Node2D
     {
         Move = 1,
         Mine = 2,
-        CutWood = 3
+        CutWood = 3,
+        Hunt = 4
     }
 
     private GameApplication? _application;
@@ -82,7 +83,8 @@ public partial class Bootstrap : Node2D
         demoMapBuilder.ZoneLayer = zoneLayer;
         demoMapBuilder.BuildIfEmpty();
 
-        _worldAdapter.Configure(_content.TerrainTiles, _content.Regions, _content.Zones, _content.Places, _content.Materials, _content.OreTables);
+        _worldAdapter.Configure(_content.TerrainTiles, _content.Regions, _content.Zones, _content.Places, _content.Materials, _content.OreTables,
+            _content.HuntingMaterials);
         _worldAdapter.TerrainLayer = terrainLayer;
         _worldAdapter.RegionLayer = regionLayer;
         _worldAdapter.ZoneLayer = zoneLayer;
@@ -268,6 +270,11 @@ public partial class Bootstrap : Node2D
             {
                 _contextMenu.AddItem("Cut Wood", (int)ContextAction.CutWood);
             }
+
+            if (_application.World.GetHuntingMaterial(_contextMenuTarget) is not null)
+            {
+                _contextMenu.AddItem("Hunt", (int)ContextAction.Hunt);
+            }
         }
 
         _contextMenu.Position = new Vector2I((int)mouseButton.Position.X, (int)mouseButton.Position.Y);
@@ -299,11 +306,8 @@ public partial class Bootstrap : Node2D
             case ContextAction.Move:
                 EnqueueTravel(_contextMenuTarget, clearQueue: true);
                 break;
-            case ContextAction.Mine:
-                EnqueueGather(_contextMenuTarget, PartyActionType.Mine);
-                break;
-            case ContextAction.CutWood:
-                EnqueueGather(_contextMenuTarget, PartyActionType.CutWood);
+            case ContextAction.Mine or ContextAction.CutWood or ContextAction.Hunt:
+                EnqueueGather(_contextMenuTarget, ToGatheringAction(action).ActionType);
                 break;
         }
     }
@@ -321,39 +325,58 @@ public partial class Bootstrap : Node2D
                 _application.RecordMoveAction(BootstrapCoreFactory.PartyId, _contextMenuTarget);
                 GD.Print($"Recorded MoveTo ({_contextMenuTarget.X}, {_contextMenuTarget.Y}).");
                 break;
-            case ContextAction.Mine:
-                RecordGatherAction(MacroActionKind.Mine, PartyActionType.Mine);
-                break;
-            case ContextAction.CutWood:
-                RecordGatherAction(MacroActionKind.CutWood, PartyActionType.CutWood);
+            case ContextAction.Mine or ContextAction.CutWood or ContextAction.Hunt:
+                RecordGatherAction(ToGatheringAction(action));
                 break;
         }
     }
 
-    private void RecordGatherAction(MacroActionKind macroKind, PartyActionType partyActionType)
+    private static GatheringAction ToGatheringAction(ContextAction action) => action switch
+    {
+        ContextAction.Mine => GatheringAction.Mining,
+        ContextAction.CutWood => GatheringAction.Woodcutting,
+        ContextAction.Hunt => GatheringAction.Hunting,
+        _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Context action does not gather materials.")
+    };
+
+    /// <summary>
+    /// Whether <paramref name="action"/> can collect on <paramref name="target"/>, and the material the player collects
+    /// there when the tile does not decide it on every cycle.
+    /// </summary>
+    private bool TryGetGatheringTarget(TilePosition target, PartyActionType action, out MaterialItem? material)
+    {
+        material = null;
+        if (_application!.World.DecidesGatheredMaterial(action))
+        {
+            return _application.World.GetGatheringMaterials(target, action) is { Count: > 0 };
+        }
+
+        material = _worldAdapter!.GetMaterialForAction(target, action, _content!.Materials);
+        return material is not null;
+    }
+
+    private void RecordGatherAction(GatheringAction gathering)
     {
         if (_application is null || _worldAdapter is null || _content is null)
         {
             return;
         }
 
-        var mining = partyActionType == PartyActionType.Mine;
-        var material = mining ? null : _worldAdapter.GetMaterialForAction(_contextMenuTarget, partyActionType, _content.Materials);
-        if (mining ? _application.World.GetMiningTable(_contextMenuTarget) is null : material is null)
+        if (!TryGetGatheringTarget(_contextMenuTarget, gathering.ActionType, out var material))
         {
-            GD.Print($"Cannot record {macroKind}. Tile has no material.");
+            GD.Print($"Cannot record {gathering.MacroKind}. Tile has no material.");
             return;
         }
 
         _application.RecordGatherAction(
             BootstrapCoreFactory.PartyId,
             _contextMenuTarget,
-            macroKind,
+            gathering.MacroKind,
             material?.Name,
             material?.Level,
             material?.Weight,
             material?.Id);
-        GD.Print($"Recorded {macroKind} at ({_contextMenuTarget.X}, {_contextMenuTarget.Y}).");
+        GD.Print($"Recorded {gathering.MacroKind} at ({_contextMenuTarget.X}, {_contextMenuTarget.Y}).");
     }
 
     private bool EnqueueTravel(TilePosition destination, bool clearQueue)
@@ -399,17 +422,13 @@ public partial class Bootstrap : Node2D
             return;
         }
 
-        var terrain = _application.World.GetTerrain(target);
-        var canGather = actionType == PartyActionType.Mine ? terrain.AllowsMining : terrain.AllowsWoodcutting;
-        if (!canGather)
+        if (!GatheringAction.For(actionType).IsAllowedOn(_application.World.GetTerrain(target)))
         {
             GD.Print($"{actionType} rejected. Tile=({target.X}, {target.Y}).");
             return;
         }
 
-        var mining = actionType == PartyActionType.Mine;
-        var material = mining ? null : _worldAdapter.GetMaterialForAction(target, actionType, _content.Materials);
-        if (mining ? _application.World.GetMiningTable(target) is null : material is null)
+        if (!TryGetGatheringTarget(target, actionType, out var material))
         {
             GD.Print($"{actionType} rejected. Tile has no material. Tile=({target.X}, {target.Y}).");
             return;

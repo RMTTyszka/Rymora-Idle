@@ -11,14 +11,15 @@ public interface IPlaceService
 }
 
 /// <summary>A merchant buys, in the place where they live, the kinds of material and the crafted equipment they are marked to buy.</summary>
-public sealed record MerchantDefinition(string Id, string Name, bool BuysOre = false, bool BuysWood = false, bool BuysEquipment = false)
-    : IPlaceService
+public sealed record MerchantDefinition(string Id, string Name, bool BuysOre = false, bool BuysWood = false, bool BuysEquipment = false,
+    bool BuysLeather = false) : IPlaceService
 {
     public bool Buys(Item item) => item switch
     {
         { Material: not null } => BuysEquipment,
         { Kind: MaterialKind.Ore } => BuysOre,
         { Kind: MaterialKind.Wood } => BuysWood,
+        { Kind: MaterialKind.RawLeather } => BuysLeather,
         _ => false
     };
 }

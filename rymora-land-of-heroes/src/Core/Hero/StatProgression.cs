@@ -9,12 +9,15 @@ internal static class StatProgression
     private const float AttributeDifficulty = 10;
     private const int RollMaximum = 10_000;
 
-    internal static RollResult? TrainSkill(StatInstance skill, float challengeLevel, IRandomSource random) =>
-        TryGainPoint(skill, challengeLevel, SkillDifficulty, RollKind.SkillProgression, random);
+    /// <param name="chanceMultiplier">Scales the chance to gain the point, such as for a gathering cycle longer than usual.</param>
+    internal static RollResult? TrainSkill(StatInstance skill, float challengeLevel, IRandomSource random, float chanceMultiplier = 1) =>
+        TryGainPoint(skill, challengeLevel, SkillDifficulty, RollKind.SkillProgression, random, chanceMultiplier);
 
-    internal static RollResult? TrainAttribute(Creature creature, AttributeType attribute, float challengeLevel, IRandomSource random)
+    internal static RollResult? TrainAttribute(Creature creature, AttributeType attribute, float challengeLevel, IRandomSource random,
+        float chanceMultiplier = 1)
     {
-        var roll = TryGainPoint(creature.Attributes[attribute], challengeLevel, AttributeDifficulty, RollKind.AttributeProgression, random);
+        var roll = TryGainPoint(creature.Attributes[attribute], challengeLevel, AttributeDifficulty, RollKind.AttributeProgression, random,
+            chanceMultiplier);
         if (roll is { Success: true } && attribute == AttributeType.Vitality)
         {
             creature.IncreaseMaxLifeForVitalityPoint();
@@ -23,7 +26,8 @@ internal static class StatProgression
         return roll;
     }
 
-    private static RollResult? TryGainPoint(StatInstance stat, float challengeLevel, float difficulty, RollKind kind, IRandomSource random)
+    private static RollResult? TryGainPoint(StatInstance stat, float challengeLevel, float difficulty, RollKind kind, IRandomSource random,
+        float chanceMultiplier)
     {
         var normalizedPoints = stat.Points / PointsPerChallengeLevel;
         if (challengeLevel <= 0 || challengeLevel < MathF.Floor(normalizedPoints))
@@ -31,7 +35,7 @@ internal static class StatProgression
             return null;
         }
 
-        var chance = normalizedPoints <= 0 ? RollMaximum : 1_000 / (normalizedPoints * difficulty);
+        var chance = normalizedPoints <= 0 ? RollMaximum : 1_000 * chanceMultiplier / (normalizedPoints * difficulty);
         var value = random.NextInclusive(1, RollMaximum);
         var gained = value <= chance;
         if (gained)

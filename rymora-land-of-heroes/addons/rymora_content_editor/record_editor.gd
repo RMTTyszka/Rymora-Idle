@@ -14,7 +14,7 @@ const PATHS := [
 	"res://assets/data/content/monster_classes.json",
 ]
 const ID_KEYED := [Catalog.ENCOUNTERS, Catalog.CLASSES]
-const MATERIAL_KINDS := {"Ore": "Minério", "Wood": "Madeira"}
+const MATERIAL_KINDS := {"Ore": "Minério", "Wood": "Madeira", "RawLeather": "Couro cru"}
 const INT_MAX := 2147483647
 const FLOAT_MAX := 3.4028234663852886e38
 

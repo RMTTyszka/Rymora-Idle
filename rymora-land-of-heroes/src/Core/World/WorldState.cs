@@ -21,12 +21,16 @@ public sealed class WorldState
     private readonly Dictionary<TilePosition, WorldTile> _tiles;
     private readonly IRandomSource _randomSource;
     private readonly IReadOnlyDictionary<int, MiningTable>? _oreTables;
+    private readonly IReadOnlyDictionary<int, MaterialItem> _huntingMaterials;
 
+    /// <param name="huntingMaterials">The raw leather hunted in each danger level, keyed by that level.</param>
     public WorldState(IEnumerable<WorldTile> tiles, IRandomSource? randomSource = null,
         IReadOnlyDictionary<TilePosition, ZoneData>? zoneOverrides = null,
-        IReadOnlyDictionary<int, MiningTable>? oreTables = null)
+        IReadOnlyDictionary<int, MiningTable>? oreTables = null,
+        IReadOnlyDictionary<int, MaterialItem>? huntingMaterials = null)
     {
         _oreTables = oreTables;
+        _huntingMaterials = huntingMaterials ?? new Dictionary<int, MaterialItem>();
         _tiles = new Dictionary<TilePosition, WorldTile>();
         foreach (var tile in tiles)
         {
@@ -89,11 +93,39 @@ public sealed class WorldState
         return level is > 0 ? level.Value : throw new InvalidOperationException($"Location {position} has no valid level.");
     }
 
+    /// <summary>The raw leather hunted on a tile that allows hunting: the one of its danger level.</summary>
+    public MaterialItem? GetHuntingMaterial(TilePosition position)
+    {
+        var tile = GetTile(position);
+        return tile.Terrain.AllowsHunting && tile.Zone is { } zone ? _huntingMaterials.GetValueOrDefault(zone.Level) : null;
+    }
+
+    /// <summary>
+    /// Whether the tile decides what <paramref name="action"/> collects on every cycle, as mining tables and hunting do,
+    /// instead of the player choosing one of the tile's materials.
+    /// </summary>
+    public bool DecidesGatheredMaterial(PartyActionType action) =>
+        action == PartyActionType.Hunt || (action == PartyActionType.Mine && UsesOreTables);
+
+    /// <summary>The material one cycle of <paramref name="action"/> collects on a tile that decides it.</summary>
+    public MaterialItem? SelectGatheredMaterial(TilePosition position, PartyActionType action, IRandomSource random,
+        Action<RollResult>? recordRoll = null) => action switch
+    {
+        PartyActionType.Hunt => GetHuntingMaterial(position),
+        PartyActionType.Mine when UsesOreTables => GetMiningTable(position)?.Select(random, recordRoll),
+        _ => null
+    };
+
     public IReadOnlyList<MaterialItem>? GetGatheringMaterials(TilePosition position, PartyActionType action)
     {
         if (action == PartyActionType.Mine && UsesOreTables)
         {
             return GetMiningTable(position)?.Materials ?? [];
+        }
+
+        if (action == PartyActionType.Hunt)
+        {
+            return GetHuntingMaterial(position) is { } leather ? [leather] : [];
         }
 
         var tile = GetTile(position);

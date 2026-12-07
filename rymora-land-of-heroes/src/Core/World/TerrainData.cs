@@ -8,4 +8,5 @@ public sealed record TerrainData(
     int EncounterRateModifier,
     bool AllowsMining,
     bool AllowsWoodcutting,
-    bool IsPlace);
+    bool IsPlace,
+    bool AllowsHunting = false);

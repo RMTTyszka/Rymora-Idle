@@ -74,6 +74,7 @@ internal static class JsonGameContentLoader
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
         var oreTables = LoadMiningTables(materials);
+        var huntingMaterials = LoadHuntingMaterials(materialItems);
         var recipes = LoadRecipes();
         var encounters = new RuntimeEncounterCatalog(encounterTemplates, regionDefinitions);
         var regions = new RuntimeRegionCatalog(regionDefinitions, encounters);
@@ -98,7 +99,7 @@ internal static class JsonGameContentLoader
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables, otherEquipment, recipes);
+        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables, huntingMaterials, otherEquipment, recipes);
     }
 
     /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>
@@ -172,6 +173,16 @@ internal static class JsonGameContentLoader
         return tables;
     }
 
+    /// <summary>Hunting collects the raw leather of the tile's danger level, so each level from 1 to 20 needs exactly one.</summary>
+    private static IReadOnlyDictionary<int, MaterialItem> LoadHuntingMaterials(IEnumerable<MaterialItem> materials)
+    {
+        var leathers = materials.Where(material => material.Kind == MaterialKind.RawLeather).ToArray();
+        if (!leathers.Select(leather => leather.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
+            throw new InvalidOperationException("Hunting requires exactly one raw leather for each danger level from 1 to 20.");
+
+        return leathers.ToDictionary(leather => leather.Level);
+    }
+
     private sealed record MiningTableDto(int Level, List<OreChanceDto> Ores);
     private sealed record OreChanceDto(string Material, int Percentage, bool Rare = false);
 
@@ -227,7 +238,9 @@ internal static class JsonGameContentLoader
             new LifeConfig(config.Life.BaseLife, config.Life.VitalityLifeMultiplier),
             new CollectionConfig(
                 config.Collection.MiningActionTime,
-                config.Collection.WoodcuttingActionTime),
+                config.Collection.WoodcuttingActionTime,
+                config.Collection.HuntingActionTime,
+                config.Collection.ProgressionReferenceTime),
             new TravelConfig(config.Travel.ActionTime, config.Travel.MovementSpeed),
             new CombatConfig(
                 new RollRange(config.Combat.HitRollRange.Min, config.Combat.HitRollRange.Max),
@@ -622,7 +635,8 @@ internal static class JsonGameContentLoader
                 tile.EncounterRateModifier,
                 tile.AllowsMining,
                 tile.AllowsWoodcutting,
-                tile.IsPlace),
+                tile.IsPlace,
+                tile.AllowsHunting),
             tile.MiningMaterial,
             tile.WoodcuttingMaterial,
             GodotColorParser.ParseHex(tile.Color),
@@ -765,6 +779,8 @@ internal static class JsonGameContentLoader
     {
         public float MiningActionTime { get; set; }
         public float WoodcuttingActionTime { get; set; }
+        public float HuntingActionTime { get; set; }
+        public float ProgressionReferenceTime { get; set; }
     }
 
     private sealed class TravelConfigDto
@@ -923,6 +939,7 @@ internal static class JsonGameContentLoader
         public int EncounterRateModifier { get; set; }
         public bool AllowsMining { get; set; }
         public bool AllowsWoodcutting { get; set; }
+        public bool AllowsHunting { get; set; }
         public bool IsPlace { get; set; }
         public string? MiningMaterial { get; set; }
         public string? WoodcuttingMaterial { get; set; }

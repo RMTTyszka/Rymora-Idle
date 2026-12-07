@@ -136,6 +136,20 @@ public sealed class SkillTesterTests
             attribute => Assert.Equal((RollKind.AttributeProgression, nameof(AttributeType.Strength)), (attribute.Kind, attribute.Subject)));
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(5, true)]
+    public void Progression_chance_grows_with_its_multiplier(float multiplier, bool gained)
+    {
+        var hero = CreateHero();
+        const int progressionRoll = 600;
+
+        CreateTester([100], progression: [progressionRoll, NoGain])
+            .Roll(hero, SkillType.Mining, targetLevel: 1, RollKind.Collection, progressionChanceMultiplier: multiplier);
+
+        Assert.Equal(gained ? 6 : 5, hero.Skills[SkillType.Mining].Points);
+    }
+
     [Fact]
     public void Skill_without_an_attribute_cannot_be_tested()
     {

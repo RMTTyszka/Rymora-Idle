@@ -312,15 +312,16 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {partyId} has invalid outbound progress for the return trip.");
         }
 
-        var rollsForOre = request.ActionType == "Mine" && request.ItemName is null && request.ItemLevel is null
+        var isGathering = Enum.TryParse<PartyActionType>(request.ActionType, out var actionType) && GatheringAction.IsGathering(actionType);
+        var tileDecidesMaterial = actionType is PartyActionType.Mine or PartyActionType.Hunt && request.ItemName is null && request.ItemLevel is null
             && request.ItemWeight is null && request.EndType != nameof(PartyActionEndType.ByItemQuantity);
-        if ((request.ActionType == "Mine" || request.ActionType == "CutWood") && !rollsForOre
+        if (isGathering && !tileDecidesMaterial
             && (string.IsNullOrWhiteSpace(request.ItemName) || request.ItemLevel is null || request.ItemWeight is null))
         {
             throw new InvalidOperationException($"Party {partyId} collection action missing item fields.");
         }
 
-        if (request.IsDirectGathering && (request.ActionType is not ("Mine" or "CutWood")
+        if (request.IsDirectGathering && (!isGathering
             || request.EndType != nameof(PartyActionEndType.UntilStopped) || request.TimeToExecute <= 0))
         {
             throw new InvalidOperationException($"Party {partyId} direct gathering action has invalid settings.");

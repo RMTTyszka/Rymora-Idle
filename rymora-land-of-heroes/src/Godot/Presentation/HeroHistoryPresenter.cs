@@ -217,6 +217,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.MiningStarted when entry.Subject is null => $"Começou a minerar · {location}",
             ActivityEventKind.MiningStarted => $"Começou a minerar {material} · {location}",
             ActivityEventKind.WoodcuttingStarted => $"Começou a cortar {material} · {location}",
+            ActivityEventKind.HuntingStarted => $"Começou a caçar · {location}",
             ActivityEventKind.ItemGathered => $"Coletou {entry.Quantity:N0} × {material} · {location}",
             ActivityEventKind.CollectionFailed => entry.Quantity == 1
                 ? $"Não conseguiu coletar {material} · {location}"

@@ -30,13 +30,18 @@
 	  "Mining": "Strength",
 	  "Lumberjacking": "Strength",
 	  "Blacksmithing": "Strength",
+	  "Carpentery": "Strength",
+	  "Skinning": "Agility",
+	  "Leatherworking": "Agility",
 	  "Stealth": "Agility",
 	  "Lore": "Wisdom"
 	}
   },
   "collection": {
 	"miningActionTime": 3,
-	"woodcuttingActionTime": 2
+	"woodcuttingActionTime": 15,
+	"huntingActionTime": 15,
+	"progressionReferenceTime": 3
   },
   "travel": {
 	"actionTime": 0.2,
@@ -97,7 +102,8 @@
   "selling": {
 	"basePrices": {
 	  "Ore": 100,
-	  "Wood": 100
+	  "Wood": 500,
+	  "RawLeather": 500
 	},
 	"levelGrowth": 3.16227766,
 	"rareMultiplier": 5,

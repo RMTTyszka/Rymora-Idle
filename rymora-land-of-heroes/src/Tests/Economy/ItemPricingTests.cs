@@ -95,4 +95,13 @@ public sealed class ItemPricingTests
         Assert.True(new MerchantDefinition("smith", "Smith", BuysEquipment: true).Buys(dagger));
         Assert.False(new MerchantDefinition("miner", "Miner", BuysOre: true, BuysWood: true).Buys(dagger));
     }
+
+    [Fact]
+    public void Merchants_buy_raw_leather_only_when_marked_to_buy_leather()
+    {
+        var leather = new Item("Raw Leather I", 1, 7.5f, 1, "raw-leather-1", MaterialKind.RawLeather);
+
+        Assert.True(new MerchantDefinition("tanner", "Tanner", BuysLeather: true).Buys(leather));
+        Assert.False(new MerchantDefinition("miner", "Miner", BuysOre: true, BuysWood: true, BuysEquipment: true).Buys(leather));
+    }
 }

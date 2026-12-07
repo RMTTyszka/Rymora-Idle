@@ -9,6 +9,7 @@ public enum PartyActionType
     Travel,
     Mine,
     CutWood,
+    Hunt,
     Explore,
     Train,
     Craft

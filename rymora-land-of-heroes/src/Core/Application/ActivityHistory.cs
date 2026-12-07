@@ -15,6 +15,7 @@ public enum ActivityEventKind
     SpiritArrived,
     MiningStarted,
     WoodcuttingStarted,
+    HuntingStarted,
     ItemGathered,
     ItemSold,
     ActivityStopped,

@@ -570,6 +570,14 @@ public partial class HeroDashboardPresenter : Control
             AddGatherActivities(position, PartyActionType.CutWood, "Corte de madeira", "Cortar");
         }
 
+        if (_application.World.GetHuntingMaterial(position) is { } leather)
+        {
+            var (button, _) = AddRow(_activityList, "Caça", $"{MaterialName(leather.Name)}  ·  Nível {leather.Level}", "Caçar");
+            button.Pressed += () => StartActivity(id =>
+                _application.StartGatheringActivity(id, PartyActionType.Hunt, null, _cautious.ButtonPressed));
+            _gatherButtons.Add((button, PartyActionType.Hunt, null, "Caçar"));
+        }
+
         if (_application.World.GetMasters(position) is { Count: > 0 } masters)
         {
             var names = string.Join(", ", DisplayOrder.ByName(masters, master => master.Name).Select(master => master.Name));
@@ -691,6 +699,7 @@ public partial class HeroDashboardPresenter : Control
         return request?.ActionType switch
         {
             PartyActionType.Mine => "Minerando",
+            PartyActionType.Hunt => "Caçando",
             PartyActionType.CutWood => $"Cortando {MaterialName(request.ItemName!).ToLowerInvariant()}",
             PartyActionType.Explore => "Explorando",
             PartyActionType.Train => "Treinando",

@@ -303,13 +303,15 @@ public sealed class GameApplication
                 : ActivityEventKind.TravelStarted;
             RecordActivity(party, kind, position: request.Destination);
         }
-        else if (request.AutomationActionId is null && request.ActionType is PartyActionType.Mine or PartyActionType.CutWood)
+        else if (request.AutomationActionId is null && GatheringAction.IsGathering(request.ActionType))
         {
-            var kind = request.ActionType == PartyActionType.Mine
-                ? ActivityEventKind.MiningStarted
-                : ActivityEventKind.WoodcuttingStarted;
-            RecordActivity(party, kind, subject: request.ActionType == PartyActionType.Mine && World.UsesOreTables
-                ? null : request.ItemName);
+            var kind = request.ActionType switch
+            {
+                PartyActionType.Mine => ActivityEventKind.MiningStarted,
+                PartyActionType.Hunt => ActivityEventKind.HuntingStarted,
+                _ => ActivityEventKind.WoodcuttingStarted
+            };
+            RecordActivity(party, kind, subject: World.DecidesGatheredMaterial(request.ActionType) ? null : request.ItemName);
         }
         else if (request.ActionType == PartyActionType.Explore)
         {
@@ -654,17 +656,17 @@ public sealed class GameApplication
 
     private bool CanGatherAt(TilePosition position, PartyActionType action, string? itemName, int? itemLevel, bool requireItem = false)
     {
-        if (action == PartyActionType.Mine && World.UsesOreTables)
+        bool IsRequested(MaterialItem item) => item.Level == itemLevel
+            && (string.Equals(item.Id, itemName, StringComparison.OrdinalIgnoreCase) || string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
+
+        if (World.DecidesGatheredMaterial(action))
         {
-            return World.GetMiningTable(position) is { } table && (!requireItem
-                || table.Materials.Any(item => item.Level == itemLevel && (string.Equals(item.Id, itemName, StringComparison.OrdinalIgnoreCase) || string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase))));
+            var available = World.GetGatheringMaterials(position, action) ?? [];
+            return available.Count > 0 && (!requireItem || available.Any(IsRequested));
         }
 
-        var terrain = World.GetTerrain(position);
-        var terrainAllowsGathering = action == PartyActionType.Mine ? terrain.AllowsMining : terrain.AllowsWoodcutting;
-        return terrainAllowsGathering && itemName is not null && itemLevel is not null
-            && (World.GetGatheringMaterials(position, action) is not { } materials
-            || materials.Any(item => item.Level == itemLevel && (string.Equals(item.Id, itemName, StringComparison.OrdinalIgnoreCase) || string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase))));
+        return GatheringAction.For(action).IsAllowedOn(World.GetTerrain(position)) && itemName is not null && itemLevel is not null
+            && (World.GetGatheringMaterials(position, action) is not { } materials || materials.Any(IsRequested));
     }
 
     public void StopActivity(string partyId)
@@ -1114,7 +1116,7 @@ public sealed class GameApplication
             return;
         }
 
-        if ((current.Request.ActionType is PartyActionType.Mine or PartyActionType.CutWood)
+        if (GatheringAction.IsGathering(current.Request.ActionType)
             && !CanGatherAt(party.Position, current.Request.ActionType, string.IsNullOrEmpty(current.Request.ItemId) ? current.Request.ItemName : current.Request.ItemId, current.Request.ItemLevel,
                 requireItem: current.Request.EndType == PartyActionEndType.ByItemQuantity))
         {
@@ -1149,7 +1151,7 @@ public sealed class GameApplication
             return;
         }
 
-        if (current.Request.ActionType is PartyActionType.Mine or PartyActionType.CutWood)
+        if (GatheringAction.IsGathering(current.Request.ActionType))
         {
             AdvanceGathering(party, current, elapsed);
             return;
@@ -1299,11 +1301,11 @@ public sealed class GameApplication
 
     private PartyActionRequest? CreateGatherRequestForAutomationAction(GameParty party, GatherMacroAction gather, string executionId)
     {
-        var action = gather.Kind == MacroActionKind.Mine ? PartyActionType.Mine : PartyActionType.CutWood;
+        var gathering = GatheringAction.For(gather.Kind);
+        var action = gathering.ActionType;
         if (!CanGatherAt(party.Position, action, string.IsNullOrEmpty(gather.ItemId) ? gather.ItemName : gather.ItemId, gather.ItemLevel))
         {
-            var activity = action == PartyActionType.Mine ? "mine" : "cut wood";
-            party.Automation.Runner.Fail($"Party cannot {activity} at ({party.Position.X}, {party.Position.Y}) for {gather.ItemName}.");
+            party.Automation.Runner.Fail($"Party cannot {gathering.Verb} at ({party.Position.X}, {party.Position.Y}) for {gather.ItemName}.");
             return null;
         }
 
@@ -1467,27 +1469,22 @@ public sealed class GameApplication
     private void AdvanceGathering(GameParty party, PartyActionState state, float deltaTime)
     {
         var request = state.Request;
-        var requiresMining = request.ActionType == PartyActionType.Mine;
-        var miningTable = requiresMining ? World.GetMiningTable(party.Position) : null;
-        var fixedMaterial = request.ItemName is { } name && request.ItemLevel is { } level && request.ItemWeight is { } weight
-            ? new MaterialItem(name, level, weight, request.ItemId ?? "", requiresMining ? MaterialKind.Ore : MaterialKind.Wood)
-            : null;
-        if (!string.IsNullOrEmpty(request.ItemId))
-            fixedMaterial = World.GetGatheringMaterials(party.Position, request.ActionType)?
-                .FirstOrDefault(item => item.Id.Equals(request.ItemId, StringComparison.OrdinalIgnoreCase)) ?? fixedMaterial;
-        if (miningTable is null && fixedMaterial is null)
+        var gathering = GatheringAction.For(request.ActionType);
+        var tileDecidesMaterial = World.DecidesGatheredMaterial(request.ActionType);
+        var fixedMaterial = tileDecidesMaterial ? null : GetRequestedMaterial(party.Position, request, gathering.MaterialKind);
+        if (tileDecidesMaterial ? World.GetGatheringMaterials(party.Position, request.ActionType) is not { Count: > 0 } : fixedMaterial is null)
         {
             FailAutomationIfCurrentActionIsAutomated(party, state, "Collection action failed its current tile requirements.");
             party.ActionQueue.Clear();
             return;
         }
 
-        var skillType = requiresMining ? SkillType.Mining : SkillType.Lumberjacking;
+        var progressionChanceMultiplier = Config.Collection.GetProgressionChanceMultiplier(request.ActionType);
         var gatherer = party.Leader!;
         var inventoryFull = false;
         var previousCycles = state.ExecutedCount;
         var gathered = 0;
-        var oreResults = miningTable is null ? null : new Dictionary<(string Name, bool Collected), int>();
+        var tileResults = tileDecidesMaterial ? new Dictionary<(string Name, bool Collected), int>() : null;
         var recordRoll = CreateRollRecorder(party);
         var hasEncounters = World.GetEncounters(party.Position, EncounterContext.Travel).Count > 0;
         EncounterTemplate? ambush = null;
@@ -1503,24 +1500,25 @@ public sealed class GameApplication
                 break;
             }
 
-            var material = miningTable?.Select(_randomSource, recordRoll) ?? fixedMaterial!;
+            var material = fixedMaterial ?? World.SelectGatheredMaterial(party.Position, request.ActionType, _randomSource, recordRoll)!;
             if (!Config.Carrying.CanCarry(gatherer, material.Weight))
             {
                 inventoryFull = true;
                 break;
             }
 
-            var collected = _skillTests.Roll(gatherer, skillType, material.Level, RollKind.Collection, recordRoll, material.Name).Passed;
+            var collected = _skillTests.Roll(gatherer, gathering.Skill, material.Level, RollKind.Collection, recordRoll, material.Name,
+                progressionChanceMultiplier: progressionChanceMultiplier).Passed;
             if (collected)
             {
                 gatherer.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, 1, material.Id, material.Kind));
                 gathered++;
             }
 
-            if (oreResults is not null)
+            if (tileResults is not null)
             {
                 var result = (material.Name, collected);
-                oreResults[result] = oreResults.GetValueOrDefault(result) + 1;
+                tileResults[result] = tileResults.GetValueOrDefault(result) + 1;
             }
 
             state.MarkExecuted();
@@ -1547,9 +1545,9 @@ public sealed class GameApplication
             return;
         }
 
-        if (oreResults is not null)
+        if (tileResults is not null)
         {
-            foreach (var (result, quantity) in oreResults)
+            foreach (var (result, quantity) in tileResults)
             {
                 RecordActivity(party, result.Collected ? ActivityEventKind.ItemGathered : ActivityEventKind.CollectionFailed,
                     subject: result.Name, quantity: quantity);
@@ -1566,8 +1564,7 @@ public sealed class GameApplication
 
         if (GetRecordingForAction(party, request) is { } recording)
         {
-            var kind = requiresMining ? MacroActionKind.Mine : MacroActionKind.CutWood;
-            recording.RecordCollectionCycles(party.Position, kind, miningTable is null ? fixedMaterial : null, cycles, request.Cautious);
+            recording.RecordCollectionCycles(party.Position, gathering.MacroKind, fixedMaterial, cycles, request.Cautious);
         }
 
         if (inventoryFull)
@@ -1582,6 +1579,21 @@ public sealed class GameApplication
         {
             StartCombat(party.Id, ambush, EncounterContext.Travel);
         }
+    }
+
+    /// <summary>The material a gathering request names: the tile's own record of it, or else the copy kept in the request.</summary>
+    private MaterialItem? GetRequestedMaterial(TilePosition position, PartyActionRequest request, MaterialKind kind)
+    {
+        if (!string.IsNullOrEmpty(request.ItemId)
+            && World.GetGatheringMaterials(position, request.ActionType)?
+                .FirstOrDefault(item => item.Id.Equals(request.ItemId, StringComparison.OrdinalIgnoreCase)) is { } tileMaterial)
+        {
+            return tileMaterial;
+        }
+
+        return request.ItemName is { } name && request.ItemLevel is { } level && request.ItemWeight is { } weight
+            ? new MaterialItem(name, level, weight, request.ItemId ?? "", kind)
+            : null;
     }
 
     private void AdvanceTraining(GameParty party, PartyActionState state, float deltaTime)

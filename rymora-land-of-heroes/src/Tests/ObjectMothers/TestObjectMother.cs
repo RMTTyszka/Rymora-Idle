@@ -70,7 +70,9 @@ internal static class TestObjectMother
             Life: new LifeConfig(100, 10),
             Collection: new CollectionConfig(
                 MiningActionTime: 1,
-                WoodcuttingActionTime: 1),
+                WoodcuttingActionTime: 1,
+                HuntingActionTime: 1,
+                ProgressionReferenceTime: 1),
             Travel: new TravelConfig(ActionTime: 1),
             Combat: new CombatConfig(
                 HitRollRange: new RollRange(1, 1),
@@ -92,8 +94,11 @@ internal static class TestObjectMother
         float zoneEncounterModifier = 0,
         float forestMoveSpeed = 100,
         IReadOnlyList<EncounterTemplate>? encounters = null,
-        IReadOnlyList<EncounterTemplate>? explorationEncounters = null)
+        IReadOnlyList<EncounterTemplate>? explorationEncounters = null,
+        IReadOnlyCollection<TilePosition>? huntingPositions = null,
+        IReadOnlyDictionary<int, MaterialItem>? huntingMaterials = null)
     {
+        var huntingSet = huntingPositions?.ToHashSet() ?? new HashSet<TilePosition>();
         var wallSet = wallPositions?.ToHashSet() ?? new HashSet<TilePosition>();
         var mineSet = minePositions?.ToHashSet() ?? new HashSet<TilePosition>();
         var forestSet = forestPositions?.ToHashSet() ?? new HashSet<TilePosition>();
@@ -143,7 +148,8 @@ internal static class TestObjectMother
                         encounterModifier: 15,
                         isPlace: isSafe,
                         allowsMining: isMine,
-                        allowsWoodcutting: isForest);
+                        allowsWoodcutting: isForest,
+                        allowsHunting: huntingSet.Contains(position));
 
                 tiles.Add(new WorldTile(position, isForest ? terrain with { MoveSpeed = forestMoveSpeed } : terrain, isSafe ? safe : wild, zone)
                 {
@@ -153,7 +159,7 @@ internal static class TestObjectMother
             }
         }
 
-        return new WorldState(tiles, random);
+        return new WorldState(tiles, random, huntingMaterials: huntingMaterials);
     }
 
     private static PlaceDefinition CreateTown(TilePosition position) => new(
@@ -167,7 +173,8 @@ internal static class TestObjectMother
         int encounterModifier,
         bool isPlace,
         bool allowsMining = false,
-        bool allowsWoodcutting = false)
+        bool allowsWoodcutting = false,
+        bool allowsHunting = false)
     {
         return new TerrainData(
             type,
@@ -177,6 +184,7 @@ internal static class TestObjectMother
             EncounterRateModifier: encounterModifier,
             AllowsMining: allowsMining,
             AllowsWoodcutting: allowsWoodcutting,
-            IsPlace: isPlace);
+            IsPlace: isPlace,
+            AllowsHunting: allowsHunting);
     }
 }

@@ -34,6 +34,7 @@ var _walkable := CheckBox.new()
 var _mining := CheckBox.new()
 var _woodcutting := CheckBox.new()
 var _woodcutting_material := OptionButton.new()
+var _hunting := CheckBox.new()
 var _travel := ItemList.new()
 var _chance_rows := VBoxContainer.new()
 var _chance_values: Dictionary = {}
@@ -78,6 +79,9 @@ func _ready() -> void:
 	_add_label(form, "Material padrão de corte")
 	form.add_child(_woodcutting_material)
 	_woodcutting_material.item_selected.connect(func(_index: int) -> void: _mark_terrain_dirty())
+	_hunting.text = "Permite caça"
+	form.add_child(_hunting)
+	_hunting.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
 	_add_button(form, "Salvar terreno", _save_terrain)
 	_add_button(form, "Descartar alterações do terreno", _discard_terrain)
 	form.add_child(HSeparator.new())
@@ -224,6 +228,7 @@ func _show_terrain() -> void:
 	_mining.button_pressed = bool(entry.get("allowsMining", false))
 	_woodcutting.button_pressed = bool(entry.get("allowsWoodcutting", false))
 	_fill_material(_woodcutting_material, str(entry.get("woodcuttingMaterial", "")))
+	_hunting.button_pressed = bool(entry.get("allowsHunting", false))
 	_loading = false
 
 
@@ -375,6 +380,7 @@ func _save_terrain() -> void:
 	entry.isWalkable = _walkable.button_pressed
 	entry.allowsMining = _mining.button_pressed
 	entry.allowsWoodcutting = _woodcutting.button_pressed
+	entry.allowsHunting = _hunting.button_pressed
 	_set_optional(entry, "woodcuttingMaterial", wood)
 	var error := Files.save_array(TERRAIN, updated, _terrain_snapshot.source)
 	if not error.is_empty():

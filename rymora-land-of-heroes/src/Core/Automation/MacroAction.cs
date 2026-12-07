@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Automation;
 
@@ -7,6 +8,7 @@ public enum MacroActionKind
     MoveTo,
     Mine,
     CutWood,
+    Hunt,
     Sell
 }
 
@@ -70,7 +72,8 @@ public sealed class GatherMacroAction : MacroAction
     public GatherMacroAction(string id, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, RepeatPolicy repeat, bool cautious = false, string? itemId = null)
         : base(RequireId(id), ValidateKind(kind))
     {
-        if (kind != MacroActionKind.Mine || itemName is not null || itemLevel is not null || itemWeight is not null)
+        var tileMayDecideMaterial = kind is MacroActionKind.Mine or MacroActionKind.Hunt;
+        if (!tileMayDecideMaterial || itemName is not null || itemLevel is not null || itemWeight is not null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
             if (itemLevel is null or <= 0)
@@ -107,8 +110,8 @@ public sealed class GatherMacroAction : MacroAction
 
     private static MacroActionKind ValidateKind(MacroActionKind kind)
     {
-        return kind is MacroActionKind.Mine or MacroActionKind.CutWood
+        return GatheringAction.IsGathering(kind)
             ? kind
-            : throw new ArgumentException("Gather action kind must be Mine or CutWood.", nameof(kind));
+            : throw new ArgumentException("Gather action kind must gather materials.", nameof(kind));
     }
 }

@@ -25,7 +25,8 @@ internal sealed class GameContent
         CreatureCatalog creatures,
         TerrainTileCatalog terrainTiles,
         IReadOnlyList<PlaceDefinition> places, PowerCatalog powers,
-        IReadOnlyDictionary<int, MiningTable> oreTables, IReadOnlyList<IEquipmentTemplate> otherEquipment,
+        IReadOnlyDictionary<int, MiningTable> oreTables, IReadOnlyDictionary<int, MaterialItem> huntingMaterials,
+        IReadOnlyList<IEquipmentTemplate> otherEquipment,
         IReadOnlyList<CraftingRecipe> recipes)
     {
         Recipes = recipes;
@@ -40,11 +41,13 @@ internal sealed class GameContent
         Places = places;
         Powers = powers;
         OreTables = oreTables;
+        HuntingMaterials = huntingMaterials;
         OtherEquipment = otherEquipment;
     }
 
     public PowerCatalog Powers { get; }
     public IReadOnlyDictionary<int, MiningTable> OreTables { get; }
+    public IReadOnlyDictionary<int, MaterialItem> HuntingMaterials { get; }
     public IReadOnlyList<IEquipmentTemplate> OtherEquipment { get; }
     public IReadOnlyList<CraftingRecipe> Recipes { get; }
     public GameConfig Config { get; }
