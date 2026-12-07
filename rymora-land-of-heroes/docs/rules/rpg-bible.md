@@ -1,0 +1,1272 @@
+# RPG Rules Bible
+
+## Purpose
+
+This document organizes the business rules of the Rymora Idle RPG.
+
+It records only information confirmed in the old prototype or decisions pending from the creator. No new rule should be considered approved because it is missing, implied or similar to another RPG.
+
+This document does not describe the project's internal organization, tools, screens or technology. Those subjects belong in another document.
+
+## Status of the Information
+
+Each rule should be read with one of these statuses:
+
+- Confirmed: exists in the old prototype and must keep existing in the new RPG.
+- Pending decision: needs a decision from the creator before becoming a final rule.
+- Prototype inconsistency: exists in the old prototype, but needs correction, renaming or validation.
+
+## Core Fantasy
+
+Confirmed:
+
+- The game's main fantasy is medieval fantasy.
+- The player represents the adventurers themselves.
+- The heroes are independent adventurers.
+- The world's tone is classic medieval.
+- The game has heroes.
+- The game has monsters.
+- The game has combat encounters.
+- The game has travel across the map.
+- The game has mining.
+- The game has woodcutting.
+- The game has inventory, equipment and materials.
+- The game has terrain and regions.
+
+## General Game Structure
+
+Confirmed:
+
+- The player controls groups called parties.
+- The player selects one party at a time.
+- When a party is selected, the player can control it and program its actions.
+- The player can switch the selected party and go on controlling another party.
+- Every party with at least one hero has a main hero.
+- The game will have only three heroes until the end.
+- A hero can join another hero's party.
+- A party can have zero, one or more heroes.
+- If a party has no hero, it stays idle.
+- A party without a hero can only be used to check its inventory and adjust its action programming.
+- A hero can only leave a party when at the same location as the other party they will join.
+- When a hero joins another hero's party, they take only their equipment.
+- Inventory items do not automatically follow a hero who joins another party.
+- Inventory items must be transferred manually from one party to another.
+- Transferring items between parties requires both parties to be at the same location.
+- A party without a hero can transfer items if another party is at the same location.
+- Map actions are programmed per party.
+- Combat actions are programmed per hero.
+- Manually transferring items between parties can also be programmed as an action.
+- The inventory belongs to the party.
+- The party can travel.
+- The party can run queued actions.
+- Party actions can be programmed to run once, repeat forever, repeat a set number of times or repeat for a set time.
+- For now, a looping action stops automatically when it can't continue because of a failure or a missing requirement.
+- The idle part of the game consists of programming actions and letting the game run them.
+- The party can enter combat while traveling.
+- The party can gather resources from the terrain.
+- A dead party loses its current actions and must return to a safe point.
+
+## Heroes
+
+Confirmed:
+
+- A hero has a name.
+- A hero has a level.
+- A hero has current life and maximum life.
+- A hero has attributes.
+- A hero has skills.
+- A hero has combat properties.
+- A hero doesn't have their own inventory; the inventory belongs to the party.
+- A hero has equipment.
+- A hero can be alive or dead.
+- A hero can make basic attacks.
+- A hero can use a main weapon.
+- A hero can use an off-hand weapon when a weapon is equipped in the off hand.
+- At the start of the game, the player creates the three heroes.
+- When creating the heroes, the player distributes points among attributes and skills.
+- Heroes have a race.
+- Heroes don't have a vocation, profession or archetype.
+- Heroes don't have an origin, personality or alignment as a character rule.
+- A hero's level doesn't go up directly.
+- A hero's level is calculated from the total points in attributes and skills.
+- When a hero dies, they become a ghost.
+- A ghost hero must go to a church to be resurrected at the cross.
+- When a hero dies, they return to the safe point.
+- When a hero dies, the body stays available for a while so the items can be recovered.
+
+Prototype inconsistency:
+
+- The old prototype has a hero level, but doesn't confirm that the level is calculated from the total points in attributes and skills.
+
+Confirmed:
+
+- Full death system kept: a dead party returns to the safe spot, the hero becomes a ghost and must go to a church to revive, and the body stays temporarily at the place of death so items can be recovered.
+
+Pending decision:
+
+- Define how long the body stays available for recovering items.
+- Define what happens to items not recovered in time.
+
+## Attributes
+
+Confirmed:
+
+- Strength.
+- Agility.
+- Vitality.
+- Wisdom.
+- Intuition.
+- Charisma.
+
+Confirmed:
+
+- Vitality increases maximum life.
+- Strength takes part in cutting weapons and thrown weapon damage.
+- Agility takes part in piercing weapons, ranged weapons and evasion.
+- Wisdom takes part in catalyst damage.
+- Intuition takes part in catalyst hit.
+- Charisma exists as an attribute.
+- Charisma is used with Mercantilism (shops, prices, negotiation).
+- Charisma may be used for bard skills in the future (SpiritSpeaking and similar).
+
+Confirmed:
+
+- Final English names: Strength, Agility, Vitality, Wisdom, Intuition, Charisma.
+
+Pending decision:
+
+- Define the exact social interaction rules (Charisma + Mercantilism).
+- Define bard skills and their relation to Charisma.
+- Define the starting attribute values.
+- Define minimum and maximum attribute limits.
+
+## Skills
+
+Confirmed:
+
+- Alchemy.
+- Anatomy.
+- AnimalTaming.
+- Archery.
+- Armslore.
+- Awareness.
+- Blacksmithing.
+- Bowcrafting.
+- Carpentery.
+- Fencing.
+- Gathering.
+- Healing.
+- Heavyweaponship.
+- Jewelcrafting.
+- Leatherworking.
+- Lore.
+- Lumberjacking.
+- Magery.
+- Mercantilism.
+- Military.
+- Mining.
+- Parry.
+- Reflex.
+- ResistSpells.
+- Skinning.
+- Stealth.
+- Swordmanship.
+- SpiritSpeaking.
+- Tactics.
+- Tailoring.
+- Wrestling.
+
+Confirmed:
+
+- Mining is used to mine.
+- Lumberjacking is used to cut wood.
+- Blacksmithing is used to craft equipment at the forge.
+- Swordmanship is used by cutting weapons.
+- Fencing is used by piercing weapons.
+- Archery is used by ranged and thrown weapons.
+- Magery is used by catalysts.
+- Wrestling is used by weapons without a damage category.
+- Heavyweaponship is used by smashing weapons.
+- Tactics contributes to evasion.
+- Parry contributes to fortitude.
+- Armslore contributes to weapon damage.
+
+Prototype inconsistency:
+
+- Carpentery probably needs its spelling validated.
+- Swordmanship probably needs its spelling validated.
+- Heavyweaponship probably needs its spelling validated.
+
+Confirmed:
+
+- Final English names: Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Bowcrafting, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
+
+Confirmed:
+
+- All 31 skills are in the first version of the game.
+- Progression by use (confirmed earlier).
+
+Pending decision:
+
+- Validate the spelling of Carpentery, Swordmanship, Heavyweaponship.
+- Define which skills are combat, gathering, crafting, magic, survival, social or knowledge skills.
+- Define the starting value of each skill.
+
+## Properties
+
+Confirmed:
+
+- Critical.
+- Resiliense.
+- Hit.
+- PowerAttack.
+- Evasion.
+- PowerDefense.
+- SpiritPoints.
+- Life.
+- ValiantPoints.
+- Protection.
+- Fortitude.
+- AttackDamage.
+- PowerDamage.
+- AttackSpeed.
+- CastingSpeed.
+- CriticalDamage.
+- ArmorPenetration.
+- Reaction.
+- Counter.
+- Threat.
+
+Confirmed:
+
+- Critical increases the chance of a critical hit.
+- Resiliense reduces the chance of taking a critical hit.
+- Hit increases the chance to hit.
+- Evasion increases the chance to avoid attacks.
+- Protection reduces damage taken.
+- Fortitude reduces damage taken through physical toughness.
+- AttackDamage increases attack damage.
+- AttackSpeed speeds up attacks.
+- CriticalDamage increases critical damage.
+- ArmorPenetration reduces the target's effective protection.
+- Counter increases the chance of a counterattack.
+- Threat affects the chance of being chosen as a target.
+
+Prototype inconsistency:
+
+- Resiliense probably needs its spelling validated.
+
+Pending decision:
+
+- Define the final meaning of PowerAttack.
+- Define the final meaning of PowerDefense.
+- Define the final meaning of SpiritPoints.
+- Define the final meaning of ValiantPoints.
+- Define the final meaning of CastingSpeed.
+- Define the final meaning of Reaction.
+- Define whether Life as a property increases maximum life, current life, regeneration or something else.
+
+## Bonuses
+
+Confirmed:
+
+- There are bonuses of the following types:
+  - Innate.
+  - Magic.
+  - Equipment.
+  - Food.
+  - Furniture.
+
+Confirmed:
+
+- Innate bonuses add up.
+- Magic bonuses count only the highest bonus of that type.
+- Equipment bonuses count only the highest bonus of that type.
+- Food bonuses count only the highest bonus of that type.
+- Furniture bonuses count only the highest bonus of that type.
+- Bonuses have a value.
+- Bonuses can have a start and an end.
+
+Pending decision:
+
+- Define whether this stacking rule will be kept exactly.
+- Define whether negative bonuses follow the same rule.
+- Define whether temporary bonuses expire in real time, game time, at the end of combat or by another criterion.
+
+## Progression by Use
+
+Confirmed:
+
+- Attributes, skills and properties have points.
+- Those points produce an effective value.
+- Attributes and skills start with initial points.
+- Properties start with an initial value of zero.
+- There is a chance of increase when a roll is made against a relevant challenge.
+- The chance of increase depends on the current points and the difficulty.
+
+Confirmed:
+
+- Attributes use a higher difficulty than skills in the prototype.
+- Skills use a lower difficulty than attributes in the prototype.
+- The effective value is based on points divided by a modifier.
+
+Confirmed:
+
+- Progression by use will be kept.
+- Attributes increase through use.
+- Skills increase through use.
+
+Pending decision:
+
+- Define whether properties can improve naturally or only through bonuses/equipment.
+- Define the final difficulty and progression values.
+- Define whether there will be a progression limit.
+
+## Skill Tests
+
+Confirmed (2026-12-07):
+
+- Every skill test uses the same roll: 1 to 100 + skill points + points of the skill's attribute.
+- It passes when the total is greater than the difficulty: 50 + 10 x the target's level (material, zone or other target of the test).
+- Every 5 points equal 1 level, so a hero of the same level as the target always has a 50% chance.
+- Tests use the points directly. Damage, powers, life, carrying and initiative still use the level (points / 5).
+- Only a successful test tries to raise the skill and attribute used. A failure doesn't roll progression.
+- Attribute of each skill (in `skillTests.attributes` in game_config.json): Mining, Lumberjacking, Blacksmithing and Carpentry use Strength; Stealth, Skinning and Leatherworking use Agility; Lore uses Wisdom.
+- Gathering with a longer cycle has a higher chance to improve: the progression chance of the gathering test is multiplied by cycle duration / `collection.progressionReferenceTime` (3 s). This way every kind of gathering improves equally per second.
+- Hit and evasion in combat also add the points (not the level) of skill and attribute, rolling against each other. Only the winning side (whoever hits or whoever evades) tries to raise what it used.
+
+## Life
+
+Confirmed:
+
+- Every hero has current life.
+- Every hero has maximum life.
+- Maximum life uses a fixed base.
+- Vitality increases maximum life.
+- In the prototype, each effective point of Vitality adds maximum life.
+- A character is alive when their current life is greater than zero.
+- When taking damage that would bring life below zero, life stays at zero.
+
+Pending decision:
+
+- Define the final base life value.
+- Define how much Vitality increases maximum life.
+- Define whether Life also changes maximum life.
+- Define whether there is natural regeneration.
+- Define whether there is healing outside combat.
+
+## Inventory
+
+Confirmed:
+
+- An inventory has items.
+- Items can be grouped by name and level.
+- Items have a name.
+- Items have a level.
+- Items have a weight.
+- Items can be added.
+- Items can be removed by quantity.
+- Each hero carries their own things: the inventory belongs to the hero, not the party.
+- When a hero changes party, they take their equipment and the items they carry.
+- Heroes at the same location can pass items to each other, in the same party or another, when neither party is in combat or traveling.
+- Coins still belong to the party.
+- Identical items stack by name and level.
+
+Weight limit (confirmed):
+
+- Carrying capacity comes from Strength, with a simple formula: capacity = base + Strength x value per point (values in `game_config.json`, under `carrying`).
+- Worn equipment counts toward the carried weight.
+- At 80% or more of capacity the hero is slowed.
+- Above 100% of capacity the hero can't move.
+- Being slowed affects everything: travel, exploration, gathering, crafting, training and combat.
+- Gathering and crafting stop when the next item would take the hero above 100%.
+- The weight of each weapon and piece of equipment comes from its catalog entry; a crafted item weighs what the equipment's entry says.
+
+Implementation choices (awaiting confirmation):
+
+- If a hero in the party is slowed, the whole party moves and acts at that hero's pace; if a hero can't move, the party can't travel or explore.
+- Slowed makes everything take twice as long (`slowSpeedMultiplier` 0.5); a provisional value for balancing.
+- When selling, each hero sells the items they carry; a programmed sale sells the item from every hero in the party.
+- The game was reset: saves from before per-hero inventory are discarded.
+
+Pending decision:
+
+- Define a slot limit.
+
+## Economy
+
+Coins (confirmed):
+
+- Three coins: copper, silver and gold. 100 copper = 1 silver and 100 silver = 1 gold (`currency` in game_config.json).
+- Coins are stored in copper and shown as "3 gold 20 silver 5 copper".
+
+Sell price (confirmed):
+
+- The price grows exponentially with level: kind base x factor^(level - 1) (`selling` in game_config.json).
+- Level 1 ore is worth 1 silver and Gold ore (level 5) is worth 1 gold: factor 100^(1/4), about 3.16 per level.
+- Level 1 wood is worth 1 silver.
+- Rare materials are worth 5x.
+- Equipment is worth the material value x recipe quantity x multiplier.
+- A merchant can be marked to buy equipment.
+
+Assumptions awaiting confirmation:
+
+- Equipment multiplier 1.5.
+- Wood uses the same per-level factor as ore.
+- Rare is the ore in the rare slot of the mining tables (Rare Ore I to IV).
+- Coins from old saves now count as copper; master prices in the editor are in copper.
+
+- Level 1 prices, all on the same per-level curve (2026-12-07): ore 1 silver (100 copper); log and raw leather 375 copper; plank and timber 188 copper; tanned leather 750 copper; ingot 10 silver. A gathered material is worth 25 copper per second of gathering and a processed one is worth twice what it consumed (Ramiro authorized adjusting prices for balance).
+- Each merchant mark covers the gathered material and the processed one: ore and ingot; wood (log, plank and timber); leather (raw and tanned).
+
+## Equipment
+
+Confirmed:
+
+- There are equippable items.
+- Every equippable item takes a slot.
+- Confirmed slots:
+  - None.
+  - MainHand.
+  - Offhand.
+  - Head.
+  - Neck.
+  - Chest.
+  - Wrist.
+  - Hand.
+  - FingerLeft.
+  - FingerRight.
+  - Waist.
+  - Feet.
+  - Extra.
+
+Confirmed:
+
+- MainHand holds the main weapon.
+- Offhand can hold secondary equipment.
+- Chest holds armor.
+- Equipping an item replaces the previous item in that slot.
+
+Pending decision:
+
+- Define whether the Wrist, Hand, FingerLeft, FingerRight, Waist, Feet, Neck, Head and Extra slots will have items in the first version.
+- Define whether Offhand accepts a shield, a weapon, a magic focus or any secondary item.
+- Define whether there are attribute, level or skill requirements to equip.
+
+## Weapons
+
+Confirmed:
+
+- Weapons have a size.
+- Confirmed sizes:
+  - Light.
+  - Medium.
+  - Heavy.
+
+Confirmed:
+
+- Weapons have a damage category.
+- Confirmed categories:
+  - Smashing.
+  - Piercing.
+  - Cutting.
+  - Catalyst.
+  - None.
+  - Ranged.
+  - Thrown.
+
+Confirmed:
+
+- Light weapons have the highest counterattack potential in the prototype.
+- Medium weapons attack slower than Light and faster than Heavy.
+- Heavy weapons have the highest armor penetration and damage multiplier.
+- All weapons by size use a base damage range in the prototype.
+
+Confirmed (Ramiro, 2026-12-07):
+
+- A weapon's combat numbers are fixed in code, defined by size, and are not editable in the content editor.
+- Values by size (`WeaponStats`):
+
+| Size | Time between attacks (s) | Base damage | Damage multiplier | Hit | Penetration | Counterattack |
+|---|---|---|---|---|---|---|
+| Light | 5 | 13 | 1 | 0 | 0 | 15 |
+| Medium | 10 | 13 | 2 | 0 | 1 | 10 |
+| Heavy | 13 | 13 | 3 | 10 | 8 | 5 |
+
+- Damage is fixed (no minimum/maximum range) and there is no attribute multiplier, as it already was in Godot.
+- The balance of these values will be tested in a separate task.
+
+Confirmed:
+
+- Cutting uses Swordmanship to hit, Strength to hit and Strength for damage.
+- Piercing uses Fencing to hit, Agility to hit and Agility for damage.
+- Ranged uses Archery to hit, Agility to hit and Agility for damage.
+- Thrown uses Archery to hit, Agility to hit and Strength for damage.
+- Catalyst uses Magery to hit, Intuition to hit and Wisdom for damage.
+- None uses Wrestling to hit, Vitality to hit and Vitality for damage.
+- Smashing uses Heavyweaponship to hit, Vitality to hit and Strength for damage.
+
+Confirmed:
+
+- Final English names: Smashing, Piercing, Cutting, Catalyst, None, Ranged, Thrown.
+
+Pending decision:
+
+- Define whether Catalyst represents staves, wands, magic foci or another item.
+- Define whether None means unarmed, improvised or natural creature weapons.
+
+## Armor
+
+Confirmed:
+
+- Armor has a category.
+- Confirmed categories:
+  - Light.
+  - Medium.
+  - Heavy.
+
+Confirmed:
+
+- Light armor has the lowest protection and the highest evasion.
+- Medium armor has intermediate protection and evasion.
+- Heavy armor has the highest protection and the lowest evasion.
+
+Confirmed (Ramiro, 2026-12-07):
+
+- Protection and evasion are fixed in code by category (`ArmorStats`), not editable in the editor: Light 3/10, Medium 5/5, Heavy 14/0.
+
+Pending decision:
+
+- Define whether armor affects travel speed.
+- Define whether armor affects magic, stealth, gathering or other actions.
+
+## Quality
+
+Confirmed:
+
+- There are quality grades.
+- Confirmed grades:
+  - Poor.
+  - Average.
+  - Common.
+  - Fine.
+  - Good.
+  - Superior.
+  - Exceptional.
+  - Excellent.
+  - Wonderful.
+  - Master.
+  - GrandMaster.
+  - Godlike.
+
+Confirmed:
+
+- Terrain has quality.
+- Terrain quality defines a derived level.
+- In the prototype, the terrain level is the quality's position on the scale plus one.
+
+Pending decision:
+
+- Define whether quality applies to items, materials, monsters, regions, buildings or only terrain.
+- Define the final names of the quality grades.
+- Define whether Godlike should exist in the final game.
+
+## Materials
+
+Confirmed:
+
+- There are raw materials.
+- Raw materials are items.
+- Raw materials have a name, level and weight.
+
+Confirmed:
+
+- Confirmed metals:
+  - Iron: level 1, weight 3.
+  - Bronze: level 2, weight 4.
+  - Copper: level 3, weight 2.
+  - Silver: level 4, weight 2.
+  - Gold: level 5, weight 2.
+  - Mythril: level 6, weight 3.
+
+Confirmed:
+
+- Confirmed wood:
+  - Oak: level 1, weight 4.
+
+Confirmed:
+
+- Current list kept provisionally: Iron (lvl 1), Bronze (lvl 2), Copper (lvl 3), Silver (lvl 4), Gold (lvl 5), Mythril (lvl 6), Oak (lvl 1).
+- Bronze is a raw ore (not a crafting result).
+- Expanding the woods is postponed.
+
+Prototype inconsistency:
+
+- Wood appears grouped with the metals in the old prototype.
+
+Pending decision:
+
+- Define the final weight and level of the materials.
+- Define the crafting uses of each material.
+
+## Terrain
+
+Confirmed:
+
+- The map uses a 2D top-down hex grid.
+- Heptagonal tiles will not be used as the map base.
+- Octagonal tiles will not be used as the map base.
+- Terrain has walkability.
+- Terrain has movement speed.
+- Terrain has quality.
+- Terrain has an encounter modifier.
+- Terrain has a level derived from quality.
+
+Confirmed:
+
+- Movement speed by type:
+  - Forest: 70.
+  - Plain: 100.
+  - Mountain: 30.
+  - Desert: 50.
+  - Jungle: 60.
+  - Road: 100.
+  - Swamp: 40.
+  - Snow: 50.
+  - Water: 20.
+  - Ice: 60.
+  - Hills: 60.
+  - Volcano: 30.
+
+Confirmed:
+
+- Each terrain/biome type must have a configurable hex tile.
+- Forest allows woodcutting.
+- Mountain allows mining.
+- Place may allow entering a dungeon in the future; `Dungeon`/`EnterDungeon` is postponed as a late TODO.
+- City is a type of Place.
+- Road uses Road speed.
+- Plain uses Plain speed.
+- Mine uses Mountain speed.
+- Wall is not walkable.
+
+Pending decision:
+
+- Define all final terrain types.
+- Define whether Desert, Jungle, Swamp, Snow, Water, Ice and Hills will exist on the starting map.
+- Define whether Wall represents a wall, the map edge, an impassable mountain or another block.
+- Define whether Mine will differ from Mountain.
+
+## Regions
+
+Confirmed:
+
+- Regions have a name.
+- Regions have a configurable encounter chance modifier.
+- Regions can have encounters.
+- Regions configure encounters by biome/terrain.
+- Regions can be a safe point.
+
+Confirmed:
+
+- Zones have a name.
+- Zones have a configurable level.
+- Zones have a configurable encounter chance modifier.
+- A map cell combines terrain, region and zone.
+
+Pending decision:
+
+- Define what a region represents in the world.
+- Define whether regions have factions, events, cities or special resources.
+- Define whether a safe point prevents encounters, allows healing, allows returning or has another function.
+
+## Travel
+
+Confirmed:
+
+- A party can receive destination points.
+- Those points form a travel queue.
+- The party moves to the next point.
+- When it reaches the point, that destination is removed from the queue.
+- If the party tries to walk over invalid terrain, the trip is canceled.
+- Movement speed depends on the current terrain.
+
+Confirmed:
+
+- While traveling, the party can check whether an encounter happens.
+- Encounters don't happen when the party is already in combat.
+- Encounters don't happen when the party is dead.
+- Encounters happen during the travel action.
+- Encounters don't happen at a Safe place or in a safe spot region.
+- The encounter chance uses a base probability and the terrain modifier.
+- The encounter chance can also be modified by the region.
+- The encounter chance can also be modified by the zone.
+- The base encounter probability while traveling must be configurable.
+
+Pending decision:
+
+- Define the final encounter check frequency.
+- Define the final base encounter chance.
+- Define whether a positive modifier increases or reduces encounters.
+- Define whether weather, time of day, region or party level affect encounters.
+
+## Hero Actions
+
+Confirmed:
+
+- Action types:
+  - Travel.
+  - Mine.
+  - CutWood.
+  - Transfer items between parties.
+
+Confirmed:
+
+- An action can end by count.
+- An action can end by item quantity.
+- An action can end by time.
+- Actions can have an execution time.
+- Actions can record elapsed time.
+- Actions can record the executed quantity.
+- Actions can be queued.
+- A party runs one action at a time.
+- Map actions are programmed per party.
+- Combat actions are programmed per hero.
+- Transferring items between parties can be programmed as an action.
+- An action can be set to run once.
+- An action can be set to repeat forever.
+- An action can be set to repeat a set number of times.
+- An action can be set to repeat for a set time.
+- For now, a looping action stops automatically when it can't continue because of a failure or a missing requirement.
+
+Current detailing focus:
+
+- Define the flow for programming map actions, from clicking the map until the party starts running.
+- The flow must cover the existing actions: Travel, Mine, CutWood and Transfer items between parties.
+- `Dungeon`/`EnterDungeon` is not part of this focus and stays a late TODO.
+
+Confirmed:
+
+- Mining uses Mining.
+- Woodcutting uses Lumberjacking.
+- Hunting uses Skinning and gathers raw leather.
+- Gathering is balanced by the time per material ready for crafting, and the ingot is the slowest (2026-12-07): ore has a 4 s cycle and 5 ores make 1 ingot (20 s); hunting has a 15 s cycle and 1 raw leather makes 1 leather (15 s); woodcutting has a 15 s cycle and 1 log makes 2 timbers (7.5 s each).
+
+Hunting (confirmed 2026-12-07):
+
+- New map action, enabled by terrain with "Allows hunting" (initially Plain, Forest, Dense forest and Hills).
+- The leather gathered is the one for the hex's Danger Level: `Raw Leather` + the level in Roman numerals (I to XX), weight 7.5.
+- 1 unit per successful test. It follows the same rules as mining (encounters, cautious mode, failures).
+- No monster drops leather for now; in the future there will be monsters with special leather.
+- A merchant with "Buys leather" buys raw and tanned leather.
+
+Pending decision:
+
+- Define whether actions can be canceled manually.
+- Define whether actions continue while the game is closed.
+- Define whether a gathering failure consumes the full time.
+- Define whether a gathering success always produces an item.
+
+## Gathering
+
+Confirmed:
+
+- Mountain provides metals.
+- Forest provides wood.
+- Gathering difficulty depends on the material's level.
+- The success chance uses the skill test (see Skill Tests) against the material's level.
+- Mining gathers metals.
+- Lumberjacking gathers wood.
+- When an item is obtained, it goes into the party's inventory.
+
+Confirmed:
+
+- The material found depends on the terrain level and a random variation.
+- Higher-quality terrain tends to give access to higher-level materials.
+
+Prototype inconsistency:
+
+- Material selection has duplicate ranges and must be validated before becoming a final rule.
+- The wood list has only Oak, repeated.
+
+Pending decision:
+
+- Define the final material chances.
+- Define the final material progression by terrain.
+- Define whether a failed gathering can give experience even without an item.
+- Define whether gathering wears out tools.
+
+## Encounters
+
+Confirmed:
+
+- An encounter has monsters.
+- An encounter has a configurable level.
+- A region can contain encounters.
+- A region's encounters must be configurable by data and by biome/terrain.
+- When an encounter starts, the monsters are created from creature templates.
+- The encounter level uses the terrain level in the prototype.
+
+Pending decision:
+
+- Define whether encounters are random, fixed, from a weighted table or from events.
+- Define whether encounters scale by terrain, region, party, distance from the city or another criterion.
+- Define whether encounters can hold rewards beyond monster loot.
+
+## Monsters
+
+Confirmed:
+
+- A monster has a name.
+- A monster has a monster type.
+- A monster has an image.
+- Confirmed monster types:
+  - Combatant.
+  - Caster.
+  - Agile.
+
+Pending decision:
+
+- Define the meaning of each monster type.
+- Define whether monsters use the same attributes, skills and properties as heroes.
+- Define whether monsters use real equipment or abstract values.
+- Define whether monsters can drop loot by type, by region or by material.
+
+## Combat
+
+Confirmed:
+
+- Combat happens between a party and an encounter.
+- Heroes attack monsters.
+- Monsters attack heroes.
+- Living characters can attack.
+- Combat runs until all monsters die or all heroes die.
+- When all monsters die, the heroes win.
+- When all heroes die, the heroes lose.
+
+Confirmed:
+
+- The basic attack uses the main weapon's cooldown.
+- If there is an off-hand weapon, it has its own cooldown.
+- AttackSpeed speeds up attack recovery.
+- PowerAttack exists as a concept, but its rule is not defined yet.
+
+Confirmed:
+
+- Combat is automatic by cooldown. Each character attacks when their weapon's cooldown ends.
+- Main and off-hand weapons have independent cooldowns.
+- AttackSpeed speeds up the cooldown.
+
+Pending decision:
+
+- Define whether there is positioning in combat.
+- Define whether a party can flee.
+- Define whether defeat ends the trip or gives an additional penalty.
+
+## Target Selection
+
+Confirmed:
+
+- Automatic attacks choose a target among the enemies.
+- The choice prioritizes the target with the highest aggro.
+- Aggro increases with Threat.
+- Aggro increases when the target has less life.
+
+Prototype inconsistency:
+
+- The aggro formula uses the life percentage in a way that needs validating, since the stated intent is that less life gives more aggro.
+
+Pending decision:
+
+- Define whether low-life targets should be targeted more or less.
+- Define whether a tank should draw enemies through Threat.
+- Define whether healing, damage dealt or abilities increase Threat.
+
+## Hit and Evasion
+
+Confirmed:
+
+- An attack makes a hit roll.
+- The target makes an evasion roll.
+- The attack hits when the hit roll is greater than or equal to the evasion.
+
+Confirmed:
+
+- Hit takes into account:
+  - base roll;
+  - the weapon category's skill;
+  - the weapon category's hit attribute;
+  - Hit;
+  - the weapon size's hit modifier.
+
+Confirmed:
+
+- Evasion takes into account:
+  - base roll;
+  - Agility;
+  - Tactics;
+  - Evasion;
+  - the chest armor's evasion.
+
+Pending decision:
+
+- Define the final roll values.
+- Define whether there is a minimum hit and a minimum miss.
+- Define whether the difference between hit and evasion affects critical hits or damage.
+
+## Damage
+
+Confirmed:
+
+- Damage takes into account the weapon's base damage.
+- Damage takes into account the weapon size's multiplier.
+- Damage takes into account the skill tied to the weapon.
+- Damage takes into account Armslore.
+- Damage takes into account AttackDamage.
+- Damage takes into account the weapon category's damage attribute.
+- Damage is reduced by the target's fortitude.
+- Damage is reduced by the target's protection after armor penetration is applied.
+- Minimum damage is never negative.
+- A critical hit multiplies the damage.
+
+Confirmed:
+
+- Fortitude takes into account:
+  - Parry;
+  - Vitality;
+  - Fortitude.
+
+Confirmed:
+
+- Protection takes into account:
+  - Protection;
+  - the chest armor's protection.
+
+Confirmed:
+
+- ArmorPenetration takes into account:
+  - the weapon's penetration;
+  - ArmorPenetration.
+
+Confirmed:
+
+- The legacy combat structure is kept: hitRoll vs evadeRoll, damage combining skill + attribute + weapon, critical hits by chance with Critical/Resiliense, counterattack through Counter.
+- Numeric values will be adjusted later (balancing).
+
+Pending decision:
+
+- Define whether damage is an integer or a decimal.
+- Define whether zero damage still counts as a hit.
+- Define whether there is a damage type beyond the weapon category.
+
+## Critical Hits
+
+Confirmed:
+
+- There is a critical hit chance.
+- Critical increases the critical hit chance.
+- Resiliense reduces the chance of taking a critical hit.
+- A critical hit increases damage.
+- CriticalDamage increases critical damage.
+
+Confirmed:
+
+- There is a critical modifier from the relation between weapon size and armor category.
+- Light against Light gets a critical bonus in the prototype.
+- Heavy against Heavy gets a critical bonus in the prototype.
+- Medium gets a smaller critical bonus in the prototype.
+- Other combinations get a penalty in the prototype.
+
+Pending decision:
+
+- Define whether these weapon-armor relations will be kept.
+- Define the final base critical chance.
+- Define the final critical damage multiplier.
+
+## Counterattack
+
+Confirmed:
+
+- When an attack misses, there can be a counterattack.
+- Counter increases the counterattack chance.
+- The weapon has a counterattack potential.
+- There is a counterattack modifier from the relation between weapon size and armor category.
+
+Confirmed:
+
+- Light against Heavy gets a counterattack bonus in the prototype.
+- Heavy against Light gets a counterattack bonus in the prototype.
+
+Pending decision:
+
+- Define whether a counterattack uses the defender's weapon or the attacker's.
+- Define whether a counterattack can trigger another counterattack.
+- Define the final base counterattack chance.
+- Define whether shields affect counterattacks.
+
+## Powers and Magic
+
+Confirmed:
+
+- There are concepts related to magic and powers:
+  - Magery.
+  - ResistSpells.
+  - SpiritSpeaking.
+  - SpiritPoints.
+  - PowerAttack.
+  - PowerDefense.
+  - PowerDamage.
+  - CastingSpeed.
+  - Catalyst.
+
+Confirmed:
+
+- PowerAttack appears as a possible action, but without a defined rule.
+- CastingSpeed exists as a property.
+- Catalyst uses Magery, Intuition and Wisdom.
+
+Pending decision:
+
+- Define the magic system.
+- Define the powers system.
+- Define whether SpiritPoints is a magic resource, a spiritual resource or something else.
+- Define whether ValiantPoints is a heroic resource, morale, courage or something else.
+- Define whether every hero can use magic.
+
+## Combat Strategy and Knowledge
+
+Confirmed:
+
+- Combat strategy belongs to each hero. Macros and Program still belong to the party.
+- The strategy is edited from the hero sheet, on the Hero status screen.
+- Each rule has the fields Power, Target, Condition and Value.
+- Power, Condition and Value must be learned by the hero. The list of what each hero has learned is called Knowledge. Target doesn't need to be learned.
+- Values are specific (for example, 50% life), and each one is learned separately.
+- A new hero starts knowing only the conditions "Life at most" and "Life at least" and the value 50%. The starting list is in `assets/data/game_config.json` (`startingKnowledge`).
+- The strategy editor shows only what the hero knows. Rules from old saves that use something the hero doesn't know are removed on load.
+
+- A new hero starts without any power.
+
+Masters and training (confirmed):
+
+- Masters are added directly to the place, in the place editor. There is no separate master catalog.
+- Each master has a name and a list of techniques. Each technique teaches a power, a condition or a value and has its own price and training time.
+- Training is a party activity. Only the party owner (the hero the party is named after) trains, one technique at a time. To train another hero, the player splits the parties.
+- Training is paid with the party's coins when it starts.
+- Training is a series of Lore tests (1 to 100 + Lore points + Wisdom points) against 50. Each test adds to the progress how far the total went past 50 (a failure adds 0). The technique is learned at 500 progress.
+- A test happens every 1/10 of the technique's time. A hero who beats 50 by 50 on average learns in the listed time; any hero can learn, and more Lore makes it faster.
+- Each passed test can raise Lore and Wisdom as if the target were level 20. Values under `training` in game_config.json.
+- Training can't be interrupted. During training the party is safe, with no encounters.
+- The "Masters" button appears among the local activities when the place has masters.
+
+## Effects and Conditions
+
+Confirmed:
+
+- Effects can be beneficial or harmful.
+- Effects can stack.
+- Effects have a maximum duration.
+- Effects have a countdown.
+- Effects can affect a character.
+- Effects can affect a weapon.
+
+Confirmed:
+
+- Confirmed conditions:
+  - Dead.
+  - Stunned.
+  - Poisoned.
+  - Frozen.
+  - Scared.
+
+Prototype inconsistency:
+
+- Poison appears as Poison in one list and Poisoned in another.
+
+Pending decision:
+
+- Define the final list of conditions.
+- Define stacking rules.
+- Define whether Dead is a condition or a separate state.
+- Define whether effects persist after combat.
+
+## Dungeons
+
+Confirmed:
+
+- Place can allow entering a dungeon.
+- A dungeon has encounters.
+- A dungeon has a level.
+- The dungeon level can come from the Place level.
+
+Postponed:
+
+- `Dungeon`/`EnterDungeon` must not be implemented now.
+- `Dungeon`/`EnterDungeon` stays a late TODO, after map action programming, travel, gathering, encounters and HUD are closer to the final result.
+- While postponed, `EnterDungeon` must not appear as an immediate map action.
+
+Pending decision:
+
+- Define how dungeons work.
+- Define whether dungeons are fixed places, temporary events or instances.
+- Define whether dungeons have floors, a boss, rewards, a time limit or risk of death.
+- Define whether entering a dungeon interrupts map travel.
+
+## Safe Places, Merchants and Churches
+
+Confirmed:
+
+- The concept of a city no longer exists. What a place offers is added directly to it, at any place (for example, a merchant or a church inside a cave).
+- A place can be marked as Safe: no encounters happen there.
+- Regions can be safe spots (no encounters).
+- A place can have several merchants. Each merchant has a name and marks whether it buys ore and whether it buys wood. An item can only be sold where there is a merchant who buys its kind.
+- A place can have several churches, including churches of different gods. Each church has a name and, optionally, the name of its god. For now the god is only descriptive.
+- Heroes are only resurrected at a place with a church. The spirit doesn't travel by itself: the player has to make the spirit travel to a place with a church.
+- A single place is marked as the Starting place; the game starts there.
+- Dungeon/EnterDungeon is outside the immediate focus and stays a late TODO.
+- When dungeons return to scope, they must have their own design before implementation.
+
+Pending decision:
+
+- Define whether merchants sell items to the player and whether each one has its own prices.
+
+## Crafting and Economy
+
+Confirmed:
+
+- There are crafting skills:
+  - Blacksmithing, for weapons and armor.
+  - Bowcrafting.
+  - Carpentery.
+  - Jewelcrafting.
+  - Leatherworking.
+  - Tailoring.
+  - Alchemy.
+
+Confirmed:
+
+- There are materials that can be used for crafting.
+- Mercantilism exists as a skill.
+
+Confirmed (blacksmithing):
+
+- Equipment doesn't define which material to use. The catalog entry gives the material kind (Ingot, Leather or Timber) and the quantity per item. Equipment without a material kind can't be crafted.
+- The player chooses the material when crafting, among the ones of the right kind the party carries. A metal weapon can be made from an ingot of any metal.
+- Smelting: at the forge, 5 ores of the same metal become 1 ingot of that metal, which weighs 2.5x one ore. Smelting follows the same rules as crafting (Blacksmithing test against the ore's level, time per attempt and loss of the material on the second failure in a row). Values under `smelting` in game_config.json.
+- A merchant who buys ore also buys ingots.
+- Tanning (2026-12-07): at the tannery, 1 raw leather becomes 1 tanned leather of the same level and weight (7.5), with a Leatherworking (Agility) test. Values under `tanning`.
+- Sawmill (2026-12-07): 1 log becomes 2 planks or 2 timbers, with a Carpentry (Strength) test. Plank is for furniture and houses (no use yet); timber is for weapons. Values under `sawing`.
+- Tanning and sawing follow the smelting rules (time per attempt and loss on the second failure in a row).
+- Each workshop crafts the equipment of its material: forge (ingot, Blacksmithing), tannery (leather, Leatherworking), sawmill (timber, Carpentry). Places list forges, tanneries and sawmills in the editor.
+- Leather pieces: Leather Armor and Studded Leather Armor (chest armor, 2/4/6 like metal ones); Leather Boots, Gloves, Belt, Hood and Bracer use 1 leather. Gambeson is cloth (Tailoring, to be discussed).
+- Quantity and weight by size (Ramiro, 2026-12-07; `EquipmentMaterialRule`): an ingot or timber weapon uses 1/2/3 units (Light/Medium/Heavy); ingot or leather chest armor uses double, 2/4/6 (Light/Medium/Heavy). The equipment weighs half the weight of the material used. The quantity and weight of these pieces aren't editable in the editor; other equipment keeps editable quantity and weight.
+- Non-crafted equipment (the hero's starting weapon, monster equipment) is iron (`standardEquipmentOre` in game_config.json) and is instanced at the creature's level, even though it's iron (Ramiro, 2026-12-07). Monsters with magic items or other materials will come later.
+- The hero starts with an iron Longsword, level 1. The goblin uses an iron Spear. Club is timber; the other weapons are ingot. Armor can't be wood.
+- Difficulty comes from the material, not the equipment: a silver dagger is harder to make than an iron one.
+- A crafted item has the material's level, a name in the format "Silver Dagger" and goes into the party's inventory.
+- Crafting only happens at places with the recipe's workshop listed on the place.
+- The crafter is the party leader, using the workshop's skill. Armorcrafting was removed.
+- Each attempt is a test of the workshop's skill (see Skill Tests) against the material's level.
+- A failure loses only the time and the attempt repeats. The second failure in a row on the same item also loses the material, and the next item starts with no failures.
+- Each attempt can raise the workshop's skill and its attribute.
+- Time per attempt and failures in a row to lose the material (2) are under `crafting` in game_config.json.
+
+Pending decision:
+
+- Define recipes.
+- Define whether material quality affects item quality.
+- Define whether Mercantilism affects price, negotiation, shops or production.
+
+## Game Interface as a Product Rule
+
+Confirmed:
+
+- The player needs to see the current hero.
+- The player needs to see the current hero's name and level.
+- The player needs to see the action queue.
+- The player needs to see the current action's progress.
+- In combat, the player needs to see life.
+- In combat, the player needs to see attack progress.
+- In combat, damage, healing and critical events can be highlighted.
+
+Pending decision:
+
+- Define which information must always be shown.
+- Define which information appears only when a hero is selected.
+- Define whether the player can set combat priorities.
+
+## Known Prototype Inconsistencies
+
+This information exists in the old prototype, but must not become a final rule without an explicit decision:
+
+- Resiliense probably needs its spelling corrected.
+- Carpentery probably needs its spelling corrected.
+- Swordmanship probably needs its spelling corrected.
+- Heavyweaponship probably needs its spelling corrected.
+- CbtTriggerType uses the same value for CriticalDamage and SpellName.
+- Wood appears grouped with the metals.
+- The wood list has only Oak, repeated.
+- Material selection in Forest and Mountain has duplicate chance ranges.
+- The aggro formula needs to be validated against the design intent.
+- Bronze appears as a mineable raw material, but may need to become a crafting result.
+
+## Decisions Made
+
+1. [Confirmed] Language: English kept.
+2. [Postponed] Properties (PowerAttack, SpiritPoints, etc.): keep them all, define their function later.
+3. [Confirmed] Progression: by use (attributes and skills).
+4. [Confirmed] Combat: automatic by cooldown, legacy formulas kept (values adjustable later).
+5. [Confirmed] Death: full system (ghost, church, body recovery).
+6. [Confirmed] Inventory: per party; a hero doesn't have their own inventory and takes only equipment when changing party.
+7. [Confirmed] Materials: current list kept provisionally.
+8. [Confirmed] Cities replaced by Safe places, merchants and churches configured on each place. [Postponed] Dungeon/EnterDungeon: late TODO, don't implement now.
+9. [Confirmed] Crafting: blacksmithing implemented (material kind and quantity per equipment, material chosen when crafting, difficulty from the material). Other crafts are still only planned.
+10. [Confirmed] Pure idle in v1. ValiantPoints as a player resource (details postponed).
+
+## Pending Decisions Still Valid
+
+- Define the function of PowerAttack, PowerDefense, SpiritPoints, ValiantPoints, Reaction, Life.
+- Define starting values and limits of attributes.
+- Validate the spelling of Carpentery, Swordmanship, Heavyweaponship.
+- Define skill categories (combat, gathering, crafting, magic, survival, social, knowledge).
+- Define the starting value of each skill.
+- Define the exact social interaction rules (Charisma + Mercantilism).
+- Define bard skills and their relation to Charisma.
+- Define whether properties improve naturally or only through bonuses/equipment.
+- Define final difficulty and progression values.
+- Define whether there is a progression limit.
+- Define whether damage is an integer or a decimal.
+- Define whether zero damage counts as a hit.
+- Define how long the body stays available after death.
+- Define what happens to items not recovered from the body.
+- Define the inventory slot limit.
+- Define final material values.
+- Define the crafting uses of each material.
+- Define detailed shop rules.
+- Define whether the safe point is fixed or the nearest one.
+- Define crafting recipes.
+- Define whether material quality affects item quality.
+- Define the function of Mercantilism.
+
+## Idle
+
+Confirmed:
+
+- First version: pure idle. The player programs actions and switches between parties.
+- Possible future: player interaction while professions run could speed up the action (not decided).
+
+## Valiant Points
+
+Confirmed:
+
+- ValiantPoints: a player-level resource (not party or hero).
+- ValiantPoints can be used to give extra actions in combat.
+- Planned concept, details postponed.
+
+## Governance Rule for This Document
+
+No rule marked as a pending decision may be treated as if it were decided.
+
+No new rule may be added to this document without an explicit decision from the creator.
+
+When a decision is made, it must leave "Pending decision" and become "Confirmed".

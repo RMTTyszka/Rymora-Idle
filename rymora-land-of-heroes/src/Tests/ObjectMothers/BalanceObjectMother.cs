@@ -19,7 +19,7 @@ internal static class BalanceObjectMother
             InputSimulation: new WeaponDpsSimulation(settings, AttacksPerMatchup, Seed),
             InputLevels: levels,
             InputAttacksPerMatchup: AttacksPerMatchup,
-            AssertReportPath: RepositoryPaths.Docs("equilibrio", "dps-por-porte.md"),
+            AssertReportPath: RepositoryPaths.Docs("balance", "dps-by-weapon-size.md"),
             ExpectedMeasurementCount: levels.Length * Enum.GetValues<WeaponSize>().Length * Enum.GetValues<ArmorCategory>().Length);
     }
 }
