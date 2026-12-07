@@ -51,6 +51,22 @@ public sealed class MonsterFactoryTests
     }
 
     [Fact]
+    public void Attribute_points_never_drop_below_one_while_skill_points_can_go_below_zero()
+    {
+        var clumsy = new MonsterClass("clumsy-id", "Clumsy", new Dictionary<SkillType, float> { [SkillType.Parry] = -9 });
+        var template = new MonsterTemplate("Weakling", clumsy, new LifeConfig(100, 10), default, ArmedPool(),
+            new Dictionary<AttributeType, float> { [AttributeType.Strength] = -9, [AttributeType.Vitality] = -9 });
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+
+        var monster = factory.Create(template, 1, new RollRange(5, 5));
+
+        Assert.Equal(1, monster.Attributes[AttributeType.Strength].Points);
+        Assert.Equal(1, monster.Attributes[AttributeType.Vitality].Points);
+        Assert.Equal(-4, monster.Skills[SkillType.Parry].Points);
+        Assert.Equal(102, monster.MaxLife);
+    }
+
+    [Fact]
     public void Explicit_ranges_are_used_and_unconfigured_levels_inherit_the_level_base()
     {
         var progression = new MonsterStatProgression(5, new Dictionary<int, RollRange> { [2] = new(7, 13) });

@@ -6,12 +6,15 @@ namespace RymoraLandOfHeroes.Core.Hero;
 
 public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource random)
 {
+    /// <summary>Negative attribute points never take a monster attribute below this; skills have no minimum.</summary>
+    public const float MinimumAttributePoints = 1;
+
     public Creature Create(MonsterTemplate template, int level, RollRange points, SpriteReference encounterSprite = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
         Validate(template, points);
-        var attributes = RollStats(points, progression.AttributeValueDivisor, template.AttributeBonuses);
-        var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses);
+        var attributes = RollStats(points, progression.AttributeValueDivisor, template.AttributeBonuses, MinimumAttributePoints);
+        var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses, float.NegativeInfinity);
         var sprite = string.IsNullOrWhiteSpace(encounterSprite.Id) ? template.Sprite : encounterSprite;
         return new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
             template.Equipment.CreateEquipment(random, level), template.Life, sprite, level: level);
@@ -41,9 +44,9 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
 
         var vitalityBonus = template.AttributeBonuses.GetValueOrDefault(AttributeType.Vitality);
         var lowLife = template.Life.BaseLife
-            + (points.Min + vitalityBonus) / progression.AttributeValueDivisor * template.Life.VitalityLifeMultiplier;
+            + AttributePoints(points.Min, vitalityBonus) / progression.AttributeValueDivisor * template.Life.VitalityLifeMultiplier;
         var highLife = template.Life.BaseLife
-            + (points.Max + vitalityBonus) / progression.AttributeValueDivisor * template.Life.VitalityLifeMultiplier;
+            + AttributePoints(points.Max, vitalityBonus) / progression.AttributeValueDivisor * template.Life.VitalityLifeMultiplier;
         if (!float.IsFinite(lowLife) || !float.IsFinite(highLife) || Math.Min(lowLife, highLife) <= 0)
         {
             throw new InvalidOperationException($"Monster {template.Name} can generate invalid maximum life.");
@@ -62,14 +65,16 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
         }
     }
 
-    private StatBlock<TStat> RollStats<TStat>(RollRange points, float divisor, IReadOnlyDictionary<TStat, float> bonuses)
+    private static float AttributePoints(float roll, float bonus) => Math.Max(MinimumAttributePoints, roll + bonus);
+
+    private StatBlock<TStat> RollStats<TStat>(RollRange points, float divisor, IReadOnlyDictionary<TStat, float> bonuses, float minimum)
         where TStat : struct, Enum
     {
         var stats = StatBlock<TStat>.Create(0, divisor);
         foreach (var key in Enum.GetValues<TStat>())
         {
             var roll = points.Min == points.Max ? points.Min : random.NextInclusive(points.Min, points.Max);
-            stats[key].AddPoints(roll + bonuses.GetValueOrDefault(key));
+            stats[key].AddPoints(Math.Max(minimum, roll + bonuses.GetValueOrDefault(key)));
         }
 
         return stats;
