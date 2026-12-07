@@ -44,22 +44,7 @@ internal static class JsonGameContentLoader
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
         if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
             throw new InvalidOperationException("The map requires exactly one hazard level from 1 to 20.");
-        var classes = ReadJson<List<MonsterClassDto>>("res://assets/data/content/monster_classes.json");
-        var classIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var monsterClass in classes)
-        {
-            if (string.IsNullOrWhiteSpace(monsterClass.Id) || string.IsNullOrWhiteSpace(monsterClass.Name) || !classIds.Add(monsterClass.Id))
-            {
-                throw new InvalidOperationException($"Monster class has an invalid or duplicate id or name: {monsterClass.Id}.");
-            }
-        }
-        foreach (var creature in creatureDefinitions)
-        {
-            if (!classIds.Contains(creature.Class))
-            {
-                throw new InvalidOperationException($"Creature {creature.Name} references unknown class {creature.Class}.");
-            }
-        }
+        var classes = LoadMonsterClasses("res://assets/data/content/monster_classes.json");
         var terrainTileDefinitions = LoadTerrainTiles("res://assets/data/world/terrain_tiles.json", encounterTemplates);
 
         ContentValidator.Validate(CreateValidationData(
@@ -83,6 +68,7 @@ internal static class JsonGameContentLoader
         var creatures = new CreatureCatalog(
             config,
             weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment),
+            classes,
             creatureDefinitions,
             monsterPoints.GetRange,
             standardMaterial.For);
@@ -351,6 +337,10 @@ internal static class JsonGameContentLoader
         return materials.ConvertAll(material => new MaterialItem(material.Name, material.Level, material.Weight, material.Id,
             material.Kind ?? throw new InvalidOperationException($"Material {material.Name} has no kind.")));
     }
+
+    private static IReadOnlyList<MonsterClass> LoadMonsterClasses(string path) =>
+        ReadJson<List<MonsterClassDto>>(path).ConvertAll(monsterClass => new MonsterClass(monsterClass.Id, monsterClass.Name,
+            monsterClass.SkillBonuses?.ToDictionary(item => ParseEnum<SkillType>(item.Key), item => item.Value)));
 
     private static IReadOnlyList<CreatureDefinition> LoadCreatures(string path)
     {
@@ -886,6 +876,7 @@ internal static class JsonGameContentLoader
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
+        public Dictionary<string, float>? SkillBonuses { get; set; }
     }
 
     private sealed class EncounterDto

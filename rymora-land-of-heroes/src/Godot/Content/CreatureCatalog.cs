@@ -18,7 +18,7 @@ internal sealed class CreatureCatalog
     private readonly Dictionary<string, MonsterTemplate> _creatures;
 
     /// <param name="materialOf">The material the equipment of a new creature is made of.</param>
-    public CreatureCatalog(GameConfig config, IEnumerable<IEquipmentTemplate> equipment,
+    public CreatureCatalog(GameConfig config, IEnumerable<IEquipmentTemplate> equipment, IEnumerable<MonsterClass> classes,
         IEnumerable<CreatureDefinition> creatures, Func<int, RollRange> monsterPoints,
         Func<IEquipmentTemplate, MaterialItem?> materialOf)
     {
@@ -35,12 +35,33 @@ internal sealed class CreatureCatalog
             }
         }
 
+        var classesById = IndexClasses(classes);
         _creatures = creatures.ToDictionary(creature => string.IsNullOrWhiteSpace(creature.Id) ? creature.Name : creature.Id, creature => new MonsterTemplate(
             creature.Name,
+            ResolveClass(creature, classesById),
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
-            creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses, creature.Class),
+            creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses),
             StringComparer.OrdinalIgnoreCase);
     }
+
+    private static Dictionary<string, MonsterClass> IndexClasses(IEnumerable<MonsterClass> classes)
+    {
+        var byId = new Dictionary<string, MonsterClass>(StringComparer.OrdinalIgnoreCase);
+        foreach (var monsterClass in classes)
+        {
+            if (!byId.TryAdd(monsterClass.Id, monsterClass))
+            {
+                throw new InvalidOperationException($"Monster class has a duplicate id: {monsterClass.Id}.");
+            }
+        }
+
+        return byId;
+    }
+
+    private static MonsterClass ResolveClass(CreatureDefinition creature, IReadOnlyDictionary<string, MonsterClass> classes) =>
+        classes.TryGetValue(creature.Class, out var monsterClass)
+            ? monsterClass
+            : throw new InvalidOperationException($"Creature {creature.Name} references unknown class {creature.Class}.");
 
     public void ValidateEncounters(IEnumerable<EncounterTemplate> encounters)
     {

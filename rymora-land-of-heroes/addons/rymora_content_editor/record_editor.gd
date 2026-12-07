@@ -4,6 +4,7 @@ extends VBoxContainer
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
+const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 
 enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, CLASSES }
 
@@ -43,6 +44,7 @@ var _sprite: LineEdit
 var _monster_class: OptionButton
 var _encounter_name: LineEdit
 var _composition: VBoxContainer
+var _class_skills: StatBonusFields
 var _form := VBoxContainer.new()
 var _form_title := Label.new()
 var _status := Label.new()
@@ -229,6 +231,9 @@ func _build_fields() -> void:
 		Catalog.CLASSES:
 			_encounter_name = LineEdit.new()
 			_add_field(_form, "Name", _encounter_name)
+			_class_skills = StatBonusFields.new("Skills", StatBonusFields.SKILLS, true)
+			_class_skills.edited.connect(_mark_dirty)
+			_form.add_child(_class_skills)
 
 
 func _on_record_selected(index: int) -> void:
@@ -274,6 +279,7 @@ func _display_record(index: int) -> void:
 			_fill_composition(_get_field(record, "monsters", []))
 		Catalog.CLASSES:
 			_encounter_name.text = _get_string(record, "name")
+			_class_skills.display(_get_field(record, "skillBonuses", {}))
 	_loading = false
 	_dirty = false
 	_save.disabled = index < 0
@@ -521,7 +527,11 @@ func _apply_fields(record: Dictionary) -> String:
 			var display_name := _encounter_name.text.strip_edges()
 			if display_name.is_empty():
 				return "Enter the class name."
+			var skills := _class_skills.serialize()
+			if not skills.error.is_empty():
+				return skills.error
 			_set_field(record, "name", display_name)
+			_set_field(record, "skillBonuses", skills.values)
 	return ""
 
 

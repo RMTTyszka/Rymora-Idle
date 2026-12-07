@@ -8,13 +8,46 @@ namespace RymoraLandOfHeroes.Core.Tests.Hero;
 
 public sealed class MonsterFactoryTests
 {
+    private static readonly MonsterClass Combatant = new("combatant-id", "Combatant");
+
     [Fact]
     public void Monster_class_belongs_to_its_template()
     {
-        var template = new MonsterTemplate("Mage", new LifeConfig(100, 10), default,
-            ArmedPool(), monsterClass: "MageTest");
+        var mage = new MonsterClass("mage-id", "Mage");
 
-        Assert.Equal("MageTest", template.Class);
+        var template = new MonsterTemplate("Mage", mage, new LifeConfig(100, 10), default, ArmedPool());
+
+        Assert.Same(mage, template.Class);
+    }
+
+    [Fact]
+    public void Class_skill_points_are_added_to_the_monster_skill_points_including_negative_amounts()
+    {
+        var caster = new MonsterClass("caster-id", "Caster",
+            new Dictionary<SkillType, float> { [SkillType.Magery] = 6, [SkillType.Wrestling] = -3, [SkillType.Mining] = 1 });
+        var template = new MonsterTemplate("Shaman", caster, new LifeConfig(100, 10), default, ArmedPool(),
+            skillBonuses: new Dictionary<SkillType, float> { [SkillType.Mining] = 2 });
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+
+        var monster = factory.Create(template, 1, new RollRange(5, 5));
+
+        Assert.Equal(11, monster.Skills[SkillType.Magery].Points);
+        Assert.Equal(2, monster.Skills[SkillType.Wrestling].Points);
+        Assert.Equal(8, monster.Skills[SkillType.Mining].Points);
+        Assert.Equal(5, monster.Skills[SkillType.Archery].Points);
+    }
+
+    [Fact]
+    public void Negative_attribute_points_are_subtracted_from_the_rolled_points()
+    {
+        var template = new MonsterTemplate("Weakling", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
+            new Dictionary<AttributeType, float> { [AttributeType.Strength] = -2 });
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+
+        var monster = factory.Create(template, 1, new RollRange(5, 5));
+
+        Assert.Equal(3, monster.Attributes[AttributeType.Strength].Points);
+        Assert.Equal(5, monster.Attributes[AttributeType.Agility].Points);
     }
 
     [Fact]
@@ -33,7 +66,7 @@ public sealed class MonsterFactoryTests
         var random = new SequenceRandomSource(
             [7, 13, 10, 8, 9, 11, .. Enumerable.Repeat(13, Enum.GetValues<SkillType>().Length)]);
         var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, random);
-        var template = new MonsterTemplate("Monster", new LifeConfig(100, 10), new SpriteReference("monster"),
+        var template = new MonsterTemplate("Monster", Combatant, new LifeConfig(100, 10), new SpriteReference("monster"),
             ArmedPool(), new Dictionary<AttributeType, float> { [AttributeType.Strength] = 4, [AttributeType.Vitality] = 5 },
             new Dictionary<SkillType, float> { [SkillType.Mining] = 2 });
 
@@ -59,7 +92,7 @@ public sealed class MonsterFactoryTests
             [EquipmentSlot.Chest] = [new ArmorTemplate("Armor", ArmorCategory.Light)],
             [EquipmentSlot.Head] = [new SlottedEquipmentTemplate("Helmet", EquipmentSlot.Head)]
         });
-        var template = new MonsterTemplate("Guard", new LifeConfig(100, 10), default, pool);
+        var template = new MonsterTemplate("Guard", Combatant, new LifeConfig(100, 10), default, pool);
         var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
 
         var monster = factory.Create(template, 4, new RollRange(5, 5));
@@ -72,7 +105,7 @@ public sealed class MonsterFactoryTests
     [Fact]
     public void The_same_template_can_create_monsters_at_different_location_levels()
     {
-        var template = new MonsterTemplate("Guard", new LifeConfig(100, 10), default, ArmedPool());
+        var template = new MonsterTemplate("Guard", Combatant, new LifeConfig(100, 10), default, ArmedPool());
         var progression = new MonsterStatProgression(5, new Dictionary<int, RollRange> { [2] = new(7, 13) });
         var random = new SequenceRandomSource(Enumerable.Repeat(7, Enum.GetValues<AttributeType>().Length + Enum.GetValues<SkillType>().Length).ToArray());
         var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, random);

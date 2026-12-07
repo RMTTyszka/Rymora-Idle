@@ -2,7 +2,7 @@
 extends VBoxContainer
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
-const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
+const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const PATH := "res://assets/data/content/powers.json"
 const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage"}
 const LIFE_DIRECTIONS := {"Lower": "Stronger with less life", "Higher": "Stronger with more life"}
@@ -338,8 +338,8 @@ static func _number(value: String) -> float:
 
 static func _stats(kind: String) -> Dictionary:
 	match kind:
-		"Attribute": return MonsterFields.ATTRIBUTES
-		"Skill": return MonsterFields.SKILLS
+		"Attribute": return StatBonusFields.ATTRIBUTES
+		"Skill": return StatBonusFields.SKILLS
 		"Property": return PROPERTIES
 	return {}
 

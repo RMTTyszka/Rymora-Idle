@@ -4,9 +4,9 @@ extends VBoxContainer
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const WEAPONS_PATH := "res://assets/data/content/weapons.json"
 const EQUIPMENT_PATH := "res://assets/data/content/equipment.json"
-const FLOAT_MAX := 3.4028234663852886e38
 
 const SLOTS := {
 	"MainHand": "Main hand",
@@ -21,23 +21,6 @@ const SLOTS := {
 	"Waist": "Waist",
 	"Feet": "Feet",
 }
-const ATTRIBUTES := {
-	"Strength": "Strength", "Agility": "Agility", "Vitality": "Vitality",
-	"Wisdom": "Wisdom", "Intuition": "Intuition", "Charisma": "Charisma",
-}
-const SKILLS := {
-	"Alchemy": "Alchemy", "Anatomy": "Anatomy", "AnimalTaming": "Animal taming",
-	"Archery": "Archery", "Armslore": "Arms lore", "Awareness": "Awareness",
-	"Blacksmithing": "Blacksmithing",
-	"Bowcrafting": "Bowcrafting", "Carpentery": "Carpentry", "Fencing": "Fencing",
-	"Gathering": "Gathering", "Healing": "Healing", "Heavyweaponship": "Heavy weapons",
-	"Jewelcrafting": "Jewelcrafting", "Leatherworking": "Leatherworking", "Lore": "Lore",
-	"Lumberjacking": "Woodcutting", "Magery": "Magery", "Mercantilism": "Mercantilism",
-	"Military": "Military training", "Mining": "Mining", "Parry": "Parry",
-	"Reflex": "Reflexes", "ResistSpells": "Resist spells", "Skinning": "Skinning",
-	"Stealth": "Stealth", "Swordmanship": "Swordsmanship", "SpiritSpeaking": "Spirit speaking",
-	"Tactics": "Tactics", "Tailoring": "Tailoring", "Wrestling": "Wrestling",
-}
 
 var _pool_slot := OptionButton.new()
 var _pool_picker := OptionButton.new()
@@ -47,8 +30,8 @@ var _pool_empty := Label.new()
 var _slot_candidates: Dictionary = {}
 var _candidate_labels: Dictionary = {}
 var _pool_names: Dictionary = {}
-var _attribute_inputs: Dictionary = {}
-var _skill_inputs: Dictionary = {}
+var _attributes := StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, true)
+var _skills := StatBonusFields.new("Skills", StatBonusFields.SKILLS, false)
 
 
 func _ready() -> void:
@@ -73,8 +56,9 @@ func _ready() -> void:
 	add_child(_pool_empty)
 	_pool_list.add_theme_constant_override("separation", 4)
 	add_child(_pool_list)
-	_attribute_inputs = _add_stat_section("Attributes", ATTRIBUTES, true)
-	_skill_inputs = _add_stat_section("Skills", SKILLS, false)
+	for section in [_attributes, _skills]:
+		section.edited.connect(func() -> void: edited.emit())
+		add_child(section)
 
 
 func reload_equipment() -> String:
@@ -117,8 +101,8 @@ func _add_equipment_candidates(entries: Array) -> void:
 
 func display(record: Dictionary) -> void:
 	_pool_names = _read_pools(record)
-	_fill_stat_inputs(_attribute_inputs, _field(record, "attributeBonuses", {}))
-	_fill_stat_inputs(_skill_inputs, _field(record, "skillBonuses", {}))
+	_attributes.display(_field(record, "attributeBonuses", {}))
+	_skills.display(_field(record, "skillBonuses", {}))
 	_pool_slot.select(0)
 	_render_pool()
 
@@ -140,10 +124,10 @@ func serialize() -> Dictionary:
 		pools[slot] = names
 	if not pools.has("MainHand"):
 		return {"error": "Select at least one main hand weapon."}
-	var attributes := _parse_stats(_attribute_inputs, ATTRIBUTES)
+	var attributes := _attributes.serialize()
 	if not attributes.error.is_empty():
 		return attributes
-	var skills := _parse_stats(_skill_inputs, SKILLS)
+	var skills := _skills.serialize()
 	if not skills.error.is_empty():
 		return skills
 	return {"error": "", "pools": pools, "attributes": attributes.values, "skills": skills.values}
@@ -168,33 +152,6 @@ static func has_main_hand(record: Dictionary, main_weapons: Dictionary) -> bool:
 		if not name is String or not main_weapons.has(name.to_lower()):
 			return false
 	return true
-
-
-func _add_stat_section(title: String, labels: Dictionary, expanded: bool) -> Dictionary:
-	var button := Button.new()
-	button.text = title
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.toggle_mode = true
-	button.button_pressed = expanded
-	add_child(button)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.visible = expanded
-	button.toggled.connect(func(open: bool) -> void: grid.visible = open)
-	add_child(grid)
-	var inputs: Dictionary = {}
-	for key in Files.keys_by_label(labels):
-		var label := Label.new()
-		label.text = labels[key]
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(label)
-		var value := LineEdit.new()
-		value.placeholder_text = "0"
-		value.custom_minimum_size.x = 90.0
-		value.text_changed.connect(func(_text: String) -> void: edited.emit())
-		grid.add_child(value)
-		inputs[key] = value
-	return inputs
 
 
 func _add_candidate(slot: String, name: Variant, id: String) -> void:
@@ -312,23 +269,3 @@ static func _field(record: Dictionary, name: String, fallback: Variant = null) -
 		if str(key).nocasecmp_to(name) == 0:
 			return record[key]
 	return fallback
-
-
-static func _fill_stat_inputs(inputs: Dictionary, stored: Variant) -> void:
-	for key in inputs:
-		var value: Variant = _field(stored, key) if stored is Dictionary else null
-		inputs[key].text = str(value) if value != null else ""
-
-
-static func _parse_stats(inputs: Dictionary, labels: Dictionary) -> Dictionary:
-	var values: Dictionary = {}
-	for key in inputs:
-		var number: String = inputs[key].text.strip_edges().replace(",", ".")
-		if number.is_empty():
-			continue
-		var value := number.to_float()
-		if not number.is_valid_float() or not is_finite(value) or absf(value) > FLOAT_MAX:
-			return {"error": "Enter a valid number for %s points." % labels[key]}
-		if value != 0.0:
-			values[key] = value
-	return {"error": "", "values": values}
