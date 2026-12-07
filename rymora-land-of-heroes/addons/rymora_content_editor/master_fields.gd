@@ -136,7 +136,7 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	var condition_field := _field_control(fields, "Condição", condition)
 	var life_field := _field_control(fields, "Valor", life)
 	_field_control(fields, "Preço", price)
-	_field_control(fields, "Tempo de treino", time)
+	_field_control(fields, "Tempo total", time)
 	var technique := {"row": fields, "source": original, "id": str(_field(original, "id", Files.new_guid())),
 		"kind": kind, "power": power, "condition": condition, "life": life, "price": price, "time": time,
 		"power_field": power_field, "condition_field": condition_field, "life_field": life_field}
