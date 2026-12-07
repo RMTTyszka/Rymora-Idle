@@ -27,6 +27,7 @@ Estrutura:
 ```text
 src/Tests/
 |-- Application/
+|-- Balance/
 |-- Combat/
 |-- Hero/
 |-- Party/
@@ -124,3 +125,14 @@ Proibido em `src/Tests` para testes do Core:
 - qualquer namespace Godot
 
 Adaptadores Godot terao testes proprios depois, separados dos testes do Core.
+
+---
+
+## 7. Equilibrio
+
+`src/Tests/Balance/` mede numeros de jogo rodando o combate real do Core. Esses testes so medem: nao fixam nenhum valor
+de equilibrio nem falham por causa dele.
+
+- `WeaponDpsReportTests` gera `docs/equilibrio/dps-por-porte.md`: dano por segundo de cada porte de arma contra cada
+  categoria de armadura, do nivel 1 ao 20. A pagina e regerada a cada `dotnet test`; se os status de arma, armadura ou o
+  `game_config.json` mudarem, a tabela muda junto e aparece no diff.
