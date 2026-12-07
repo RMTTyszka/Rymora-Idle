@@ -27,13 +27,13 @@ theme_override_constants/separation = 12
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeroName"
-text = "Combate"
+text = "Combat"
 
 [node name="CombatBack" type="Button" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-text = "Voltar"
+text = "Back"
 
 [node name="Divider" type="HSeparator" parent="Content"]
 layout_mode = 2
@@ -46,7 +46,7 @@ theme_override_constants/separation = 12
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-tooltip_text = "Selecionar grupo"
+tooltip_text = "Select party"
 
 [node name="CombatLocation" type="Label" parent="Content/Selection"]
 unique_name_in_owner = true
@@ -72,7 +72,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"StatusLabel"
-text = "Nenhum combate registrado."
+text = "No combat recorded."
 autowrap_mode = 3
 vertical_alignment = 1
 
@@ -82,7 +82,7 @@ visible = false
 custom_minimum_size = Vector2(106, 36)
 layout_mode = 2
 size_flags_vertical = 4
-text = "Recuar"
+text = "Retreat"
 
 [node name="CombatBody" type="HBoxContainer" parent="Content"]
 layout_mode = 2
@@ -117,7 +117,7 @@ theme_override_constants/separation = 8
 [node name="Title" type="Label" parent="Content/CombatBody/Battlefield/CombatLineup/Groups/Enemies"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Inimigos"
+text = "Enemies"
 
 [node name="EnemyScroll" type="ScrollContainer" parent="Content/CombatBody/Battlefield/CombatLineup/Groups/Enemies"]
 layout_mode = 2
@@ -142,7 +142,7 @@ theme_override_constants/separation = 8
 [node name="Title" type="Label" parent="Content/CombatBody/Battlefield/CombatLineup/Groups/Heroes"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Heróis"
+text = "Heroes"
 
 [node name="HeroScroll" type="ScrollContainer" parent="Content/CombatBody/Battlefield/CombatLineup/Groups/Heroes"]
 layout_mode = 2
@@ -173,14 +173,14 @@ theme_override_constants/separation = 6
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SectionTitle"
-text = "Registro de combate"
+text = "Combat log"
 
 [node name="CombatLogLatest" type="Button" parent="Content/CombatBody/CombatLogPanel/Rows/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 8
 disabled = true
-text = "Último evento"
+text = "Last event"
 
 [node name="CombatLog" type="RichTextLabel" parent="Content/CombatBody/CombatLogPanel/Rows"]
 unique_name_in_owner = true

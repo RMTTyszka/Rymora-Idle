@@ -79,7 +79,7 @@ public partial class HeroDashboardPresenter : Control
 
         var heroList = GetNode<VBoxContainer>("%HeroList");
         var heroSelection = new ButtonGroup();
-        foreach (var party in DisplayOrder.ByName(application.Parties.All, party => party.Leader?.Name ?? $"Grupo {party.Name}"))
+        foreach (var party in DisplayOrder.ByName(application.Parties.All, party => party.Leader?.Name ?? $"Party {party.Name}"))
         {
             var button = new Button
             {
@@ -98,7 +98,7 @@ public partial class HeroDashboardPresenter : Control
         }
 
         var destinationList = GetNode<VBoxContainer>("%DestinationList");
-        _cautious = new CheckBox { Text = "Modo cauteloso (viagem e coleta)", TooltipText = "Reduz a velocidade e a chance de encontros em viagens e coleta." };
+        _cautious = new CheckBox { Text = "Cautious mode (travel and gathering)", TooltipText = "Lowers speed and encounter chance while traveling and gathering." };
         var destinationParent = destinationList.GetParent();
         destinationParent.AddChild(_cautious);
         destinationParent.MoveChild(_cautious, destinationList.GetIndex());
@@ -300,18 +300,18 @@ public partial class HeroDashboardPresenter : Control
     public void Sync()
     {
         var combatCount = _application.ActiveCombats.Count;
-        _combatButton.Text = combatCount > 0 ? $"Combate ({combatCount})" : "Combate";
+        _combatButton.Text = combatCount > 0 ? $"Combat ({combatCount})" : "Combat";
         _combat.Sync();
         _party.Sync();
 
         var selected = _application.Parties.Selected;
-        var orderedParties = DisplayOrder.ByName(_application.Parties.All.Where(party => _heroButtons.ContainsKey(party.Id)), party => party.Leader?.Name ?? $"Grupo {party.Name}").ToArray();
+        var orderedParties = DisplayOrder.ByName(_application.Parties.All.Where(party => _heroButtons.ContainsKey(party.Id)), party => party.Leader?.Name ?? $"Party {party.Name}").ToArray();
         for (var index = 0; index < orderedParties.Length; index++)
             _heroButtons[orderedParties[index].Id].GetParent().MoveChild(_heroButtons[orderedParties[index].Id], index);
         foreach (var (partyId, button) in _heroButtons)
         {
             var party = _application.Parties.Get(partyId);
-            var name = party.Leader?.Name ?? $"Grupo {party.Name}";
+            var name = party.Leader?.Name ?? $"Party {party.Name}";
             var company = party.Members.Count > 1 ? $" +{party.Members.Count - 1}" : "";
             button.Text = $"{name}{company}\n{DescribeActivity(party)}";
             button.SetPressedNoSignal(party == selected);
@@ -330,30 +330,30 @@ public partial class HeroDashboardPresenter : Control
         var isExploring = request?.ActionType == PartyActionType.Explore;
         var canRevive = _application.CanReviveHero(selected.Id);
         var automationActive = SyncProgramControls(selected);
-        _heroName.Text = hero?.Name ?? $"Grupo {selected.Name}";
+        _heroName.Text = hero?.Name ?? $"Party {selected.Name}";
         _heroStatus.Text = DescribeActivity(selected);
-        _heroLocation.Text = $"Local atual   {LocationName(selected.Position)}";
+        _heroLocation.Text = $"Current location   {LocationName(selected.Position)}";
         _partyCompanions.Visible = selected.Members.Count > 1;
         if (_partyCompanions.Visible)
         {
-            _partyCompanions.Text = $"Acompanhantes · {string.Join(", ", DisplayOrder.ByName(selected.Members.Skip(1), member => member.Name).Select(member => member.Name))}";
+            _partyCompanions.Text = $"Companions · {string.Join(", ", DisplayOrder.ByName(selected.Members.Skip(1), member => member.Name).Select(member => member.Name))}";
         }
         _heroLife.Visible = hero is not null;
         _lifeBar.Visible = hero is not null;
         if (hero is not null)
         {
-            _heroLife.Text = $"Vida   {hero.Life:0.#} / {hero.MaxLife:0.#}";
+            _heroLife.Text = $"Life   {hero.Life:0.#} / {hero.MaxLife:0.#}";
             _lifeBar.MaxValue = hero.MaxLife;
             _lifeBar.Value = hero.Life;
         }
         _stopButton.Visible = !isInCombat && request is not null && !selected.IsReturning && !selected.IsTraining
             && request.AutomationActionId is null && !automationActive;
-        _stopButton.Text = isTraveling ? "Cancelar viagem" : isExploring ? "Parar exploração" : "Parar atividade";
+        _stopButton.Text = isTraveling ? "Cancel travel" : isExploring ? "Stop exploring" : "Stop activity";
         _reviveButton.Visible = canRevive;
         if (canRevive)
         {
             var fallen = selected.Members.First(member => !member.IsAlive && member.MaxLife > 0);
-            _reviveButton.Text = selected.Members.Count > 1 ? $"Ressuscitar {fallen.Name} na igreja" : "Ressuscitar na igreja";
+            _reviveButton.Text = selected.Members.Count > 1 ? $"Revive {fallen.Name} at the church" : "Revive at the church";
         }
 
         var canGiveOrder = !isInCombat && !isTraveling && !automationActive && !selected.IsTraining;
@@ -379,15 +379,15 @@ public partial class HeroDashboardPresenter : Control
         _activityAvailability.Visible = isTraveling || (_activityList.Visible && _activityList.GetChildCount() == 0);
         _activityAvailability.Text = request?.TravelPurpose switch
         {
-            TravelPurpose.ManualSpiritToChurch => "A igreja fica disponível quando o espírito chega ao destino.",
-            _ when isTraveling => "Chegue ao destino para ver as atividades do local.",
-            _ => "Nenhuma atividade disponível aqui."
+            TravelPurpose.ManualSpiritToChurch => "The church becomes available when the spirit reaches the destination.",
+            _ when isTraveling => "Reach the destination to see its activities.",
+            _ => "No activities available here."
         };
 
         foreach (var (button, actionType, material, verb) in _gatherButtons)
         {
             var canCarry = material is null || hero is null || _application.CanCarry(hero, material.Weight);
-            button.Text = canCarry ? verb : "Mochila cheia";
+            button.Text = canCarry ? verb : "Backpack full";
             button.Disabled = !canChoose || !canCarry
                 || (request?.ActionType == actionType && (material is null || request.ItemName == material.Name));
         }
@@ -429,29 +429,29 @@ public partial class HeroDashboardPresenter : Control
 
         if (request?.Crafting is { } order && action is not null)
         {
-            _activityDetails.Text = $"{CraftedName(order)}  ·  {action.ExecutedCount} de {request.LimitCount ?? 1} prontos";
+            _activityDetails.Text = $"{CraftedName(order)}  ·  {action.ExecutedCount} of {request.LimitCount ?? 1} done";
         }
         else if (request?.Lesson is { } lesson && action is not null)
         {
             var technique = $"{TrainingLabels.Kind(lesson.Technique.Kind)} {TrainingLabels.Subject(lesson.Technique, _application.Powers)}";
-            _activityDetails.Text = $"{technique} com {lesson.MasterName}  ·  {TrainingLabels.Progress(action)}";
+            _activityDetails.Text = $"{technique} with {lesson.MasterName}  ·  {TrainingLabels.Progress(action)}";
         }
         else if (isTraveling && !isInCombat && request?.Destination is { } destination)
         {
             _activityDetails.Text = request.Cautious
-                ? $"Viagem cautelosa até {LocationName(destination)}"
-                : $"{FormatTime(travelRemaining)} até {LocationName(destination)}";
+                ? $"Cautious travel to {LocationName(destination)}"
+                : $"{FormatTime(travelRemaining)} to {LocationName(destination)}";
         }
         else if (isExploring && !isInCombat)
         {
             var chance = _application.GetExplorationEncounterChance(selected.Id);
-            _activityDetails.Text = $"Chance de encontro no próximo ciclo   {chance:0.#}%";
+            _activityDetails.Text = $"Encounter chance next cycle   {chance:0.#}%";
         }
         else if (selected.IsDefeated && !canRevive)
         {
             _activityDetails.Text = _reachableDestinations.Any(_application.World.HasChurch)
-                ? "Escolha Viajar em um lugar com igreja para enviar o espírito."
-                : "Sem rota até uma igreja.";
+                ? "Choose Travel on a place with a church to send the spirit."
+                : "No route to a church.";
         }
         else
         {
@@ -472,12 +472,12 @@ public partial class HeroDashboardPresenter : Control
         var hasProgram = party.Automation.Program.Steps.Count > 0;
         var state = runner.State;
         var recording = party.Automation.Recording;
-        _macrosButton.Text = recording is null ? "Macros" : "Revisar gravação";
+        _macrosButton.Text = recording is null ? "Macros" : "Review recording";
         _programStatus.ThemeTypeVariation = recording is null ? "SecondaryLabel" : "StatusLabel";
         _programStatus.Text = recording is null
-            ? runner.ErrorMessage ?? (hasProgram ? MacrosPresenter.FormatProgramState(state) : "Sem programa")
-            : $"Gravando · {recording.Actions.Count} {(recording.Actions.Count == 1 ? "etapa" : "etapas")}";
-        _programPlay.Text = state == ProgramRunnerState.Paused ? "Retomar" : "Iniciar";
+            ? runner.ErrorMessage ?? (hasProgram ? MacrosPresenter.FormatProgramState(state) : "No program")
+            : $"Recording · {recording.Actions.Count} {(recording.Actions.Count == 1 ? "step" : "steps")}";
+        _programPlay.Text = state == ProgramRunnerState.Paused ? "Resume" : "Start";
         _programPlay.Disabled = !party.CanRunMapActions || party.IsReturning || !hasProgram || recording is not null
             || (party.IsTraveling && state != ProgramRunnerState.Paused)
             || state is not (ProgramRunnerState.Idle or ProgramRunnerState.Error or ProgramRunnerState.Paused);
@@ -492,7 +492,7 @@ public partial class HeroDashboardPresenter : Control
 
     private void AddDestination(VBoxContainer list, TilePosition position, string name)
     {
-        var (button, summary) = AddRow(list, name, "", "Viajar");
+        var (button, summary) = AddRow(list, name, "", "Travel");
         button.Pressed += () => StartActivity(id => _application.StartTravelActivity(id, position, _cautious.ButtonPressed));
         _destinations.Add(position, (name, summary, button));
     }
@@ -503,7 +503,7 @@ public partial class HeroDashboardPresenter : Control
         if (overloaded)
         {
             var heroes = party.Members.Where(member => _application.GetEncumbrance(member) == Encumbrance.Immobile).Select(member => member.Name);
-            _travelBlocked.Text = $"{string.Join(", ", heroes)} carrega peso demais para viajar ou explorar.";
+            _travelBlocked.Text = $"{string.Join(", ", heroes)} can't travel or explore: too much weight.";
         }
     }
 
@@ -519,12 +519,12 @@ public partial class HeroDashboardPresenter : Control
                 if (route?.TravelStepTimes is { } steps)
                 {
                     _reachableDestinations.Add(position);
-                    var distance = steps.Count == 1 ? "1 trecho" : $"{steps.Count} trechos";
+                    var distance = steps.Count == 1 ? "1 leg" : $"{steps.Count} legs";
                     summary.Text = $"{distance}  ·  {FormatTime(steps.Sum())}";
                 }
                 else
                 {
-                    summary.Text = position == party.Position ? "Local atual" : "Sem rota";
+                    summary.Text = position == party.Position ? "Current location" : "No route";
                 }
             }
         }
@@ -554,34 +554,34 @@ public partial class HeroDashboardPresenter : Control
 
         if (_application.World.GetMiningTable(position) is { } mining)
         {
-            var chances = string.Join("\n", DisplayOrder.ByLevel(mining.Chances, ore => ore.Material.Level, ore => MaterialName(ore.Material.Name)).Select(ore =>
-                $"{MaterialName(ore.Material.Name)} · {ore.Percentage}%{(ore.IsRare ? " · raro" : "")}"));
-            var (button, _) = AddRow(_activityList, "Mineração", chances, "Minerar");
+            var chances = string.Join("\n", DisplayOrder.ByLevel(mining.Chances, ore => ore.Material.Level, ore => ore.Material.Name).Select(ore =>
+                $"{ore.Material.Name} · {ore.Percentage}%{(ore.IsRare ? " · rare" : "")}"));
+            var (button, _) = AddRow(_activityList, "Mining", chances, "Mine");
             button.Pressed += () => StartActivity(id =>
                 _application.StartGatheringActivity(id, PartyActionType.Mine, null, _cautious.ButtonPressed));
-            _gatherButtons.Add((button, PartyActionType.Mine, null, "Minerar"));
+            _gatherButtons.Add((button, PartyActionType.Mine, null, "Mine"));
         }
         else if (terrain.AllowsMining && !_application.World.UsesOreTables)
         {
-            AddGatherActivities(position, PartyActionType.Mine, "Mineração", "Minerar");
+            AddGatherActivities(position, PartyActionType.Mine, "Mining", "Mine");
         }
         if (terrain.AllowsWoodcutting)
         {
-            AddGatherActivities(position, PartyActionType.CutWood, "Corte de madeira", "Cortar");
+            AddGatherActivities(position, PartyActionType.CutWood, "Woodcutting", "Cut");
         }
 
         if (_application.World.GetHuntingMaterial(position) is { } leather)
         {
-            var (button, _) = AddRow(_activityList, "Caça", $"{MaterialName(leather.Name, leather.Kind)}  ·  Nível {leather.Level}", "Caçar");
+            var (button, _) = AddRow(_activityList, "Hunting", $"{MaterialName(leather.Name, leather.Kind)}  ·  Level {leather.Level}", "Hunt");
             button.Pressed += () => StartActivity(id =>
                 _application.StartGatheringActivity(id, PartyActionType.Hunt, null, _cautious.ButtonPressed));
-            _gatherButtons.Add((button, PartyActionType.Hunt, null, "Caçar"));
+            _gatherButtons.Add((button, PartyActionType.Hunt, null, "Hunt"));
         }
 
         if (_application.World.GetMasters(position) is { Count: > 0 } masters)
         {
             var names = string.Join(", ", DisplayOrder.ByName(masters, master => master.Name).Select(master => master.Name));
-            var (button, _) = AddRow(_activityList, "Treinamento", names, "Mestres");
+            var (button, _) = AddRow(_activityList, "Training", names, "Masters");
             button.Pressed += OpenMasters;
         }
 
@@ -593,7 +593,7 @@ public partial class HeroDashboardPresenter : Control
         if (_application.World.GetEncounters(position, EncounterContext.Exploration).Count > 0)
         {
             var interval = FormatTime(_application.Config.EncounterInterval);
-            var (button, _) = AddRow(_activityList, "Arredores", $"Busca por encontros a cada {interval}", "Explorar");
+            var (button, _) = AddRow(_activityList, "Surroundings", $"Searches for encounters every {interval}", "Explore");
             button.Pressed += () => StartActivity(_application.StartExplorationActivity);
             _exploreButton = button;
         }
@@ -621,7 +621,7 @@ public partial class HeroDashboardPresenter : Control
     {
         if (_displayedSaleItems.Count == 0)
         {
-            var (button, _) = AddRow(_activityList, "Venda de itens", "Traga itens no inventário", "Vender");
+            var (button, _) = AddRow(_activityList, "Sell items", "Bring items in your inventory", "Sell");
             button.Disabled = true;
             return;
         }
@@ -632,8 +632,8 @@ public partial class HeroDashboardPresenter : Control
             var price = _application.Pricing.GetPrice(item, item.Quantity);
             var title = $"{ItemName(item)}  ×{item.Quantity:N0}";
             var buyer = _application.FindBuyer(position, item)!.Name;
-            var description = $"{CoinLabels.Format(price, _application.Config.Currency)} pelo lote · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
-            var (button, _) = AddRow(_activityList, title, description, "Vender", "Venda de itens", item.Level);
+            var description = $"{CoinLabels.Format(price, _application.Config.Currency)} for the stack · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
+            var (button, _) = AddRow(_activityList, title, description, "Sell", "Sell items", item.Level);
             button.Pressed += () => StartActivity(id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity));
             _saleButtons.Add(button);
         }
@@ -644,7 +644,7 @@ public partial class HeroDashboardPresenter : Control
         foreach (var material in DisplayOrder.ByLevel(_application.World.GetGatheringMaterials(position, action) ?? [], material => material.Level,
             material => MaterialName(material.Name, material.Kind)))
         {
-            var (button, _) = AddRow(_activityList, $"{MaterialName(material.Name, material.Kind)}  ·  Nível {material.Level}", category, verb,
+            var (button, _) = AddRow(_activityList, $"{MaterialName(material.Name, material.Kind)}  ·  Level {material.Level}", category, verb,
                 category, material.Level);
             button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, material, _cautious.ButtonPressed));
             _gatherButtons.Add((button, action, material, verb));
@@ -693,33 +693,33 @@ public partial class HeroDashboardPresenter : Control
     {
         if (!party.HasHero)
         {
-            return "Sem heróis";
+            return "No heroes";
         }
 
         var request = party.ActionQueue.CurrentOrNextRequest;
         if (party.IsDefeated)
         {
             return request is { TravelPurpose: TravelPurpose.ManualSpiritToChurch, Destination: { } church }
-                ? $"Espírito a caminho · {LocationName(church)}"
-                : "Fantasma";
+                ? $"Spirit on the way · {LocationName(church)}"
+                : "Ghost";
         }
         if (party.IsInCombat)
         {
-            return "Em combate";
+            return "In combat";
         }
 
         return request?.ActionType switch
         {
-            PartyActionType.Mine => "Minerando",
-            PartyActionType.Hunt => "Caçando",
-            PartyActionType.CutWood => $"Cortando {MaterialName(request.ItemName!, MaterialKind.Wood).ToLowerInvariant()}",
-            PartyActionType.Explore => "Explorando",
-            PartyActionType.Train => "Treinando",
-            PartyActionType.Craft => $"Fabricando {CraftedName(request.Crafting!)}",
+            PartyActionType.Mine => "Mining",
+            PartyActionType.Hunt => "Hunting",
+            PartyActionType.CutWood => $"Cutting {MaterialName(request.ItemName!, MaterialKind.Wood).ToLowerInvariant()}",
+            PartyActionType.Explore => "Exploring",
+            PartyActionType.Train => "Training",
+            PartyActionType.Craft => $"Crafting {CraftedName(request.Crafting!)}",
             PartyActionType.Travel when request is { TravelPurpose: TravelPurpose.ReturnToOrigin, Destination: { } origin } =>
-                $"Voltando · {LocationName(origin)}",
-            PartyActionType.Travel when request.Destination is { } destination => $"Viajando · {LocationName(destination)}",
-            _ => "Disponível"
+                $"Returning · {LocationName(origin)}",
+            PartyActionType.Travel when request.Destination is { } destination => $"Traveling · {LocationName(destination)}",
+            _ => "Idle"
         };
     }
 
@@ -728,12 +728,12 @@ public partial class HeroDashboardPresenter : Control
     {
         if (!party.HasHero)
         {
-            return "O grupo precisa de um herói para agir.";
+            return "The party needs a hero to act.";
         }
 
         if (party.IsInCombat)
         {
-            return "Combate em andamento";
+            return "Combat in progress";
         }
 
         if (request is { ItemName: not null, ItemLevel: not null })
@@ -742,10 +742,10 @@ public partial class HeroDashboardPresenter : Control
             var cycles = request.AutomationActionId is null
                 ? action?.ExecutedCount ?? 0
                 : Math.Max(0, party.Automation.Runner.CurrentActionIteration - 1);
-            return $"{cycles:N0} ciclos concluídos  ·  {quantity:N0} na mochila";
+            return $"{cycles:N0} cycles done  ·  {quantity:N0} in backpack";
         }
 
-        return canRevive ? "Ressuscite na igreja para voltar às atividades." : "Escolha um destino ou uma atividade do local.";
+        return canRevive ? "Revive at the church to resume activities." : "Choose a destination or a local activity.";
     }
 
     private string LocationName(TilePosition position)
@@ -760,29 +760,7 @@ public partial class HeroDashboardPresenter : Control
             return $"({position.X}, {position.Y})";
         }
 
-        return _application.World.GetTerrain(position).Type switch
-        {
-            TerrainType.City => "Cidade",
-            TerrainType.Forest => "Floresta",
-            TerrainType.Mine => "Mina",
-            TerrainType.Mountain => "Montanha",
-            TerrainType.Peak => "Pico",
-            TerrainType.DenseForest => "Floresta Densa",
-            TerrainType.Marsh => "Charco",
-            TerrainType.Trail => "Trilha",
-            TerrainType.Caatinga => "Caatinga",
-            TerrainType.Volcano => "Vulcão",
-            TerrainType.Road => "Estrada",
-            TerrainType.Desert => "Deserto",
-            TerrainType.Swamp => "Pântano",
-            TerrainType.Jungle => "Selva",
-            TerrainType.Snow => "Neve",
-            TerrainType.Water => "Água",
-            TerrainType.Ice => "Gelo",
-            TerrainType.Hills => "Colinas",
-            TerrainType.Plain => "Planície",
-            _ => "Interior"
-        };
+        return EnumLabels.Words(_application.World.GetTerrain(position).Type);
     }
 
     private static string FormatTime(double seconds) => $"{seconds:0.#} s";
@@ -792,61 +770,26 @@ public partial class HeroDashboardPresenter : Control
         : MaterialName(item.Name, item.Kind);
 
     /// <summary>
-    /// A material as the player sees it: processed materials name what they were made from, such as "Lingote de ferro"
+    /// A material as the player sees it: processed materials name what they were made from, such as "Iron Ingot"
     /// or "Oak Plank", and raw leather is told apart from tanned leather.
     /// </summary>
     internal static string MaterialName(string name, MaterialKind? kind) => kind switch
     {
-        MaterialKind.Ingot => CraftedName(IngotName, name),
+        MaterialKind.Ingot => $"{name} Ingot",
         MaterialKind.RawLeather => $"Raw {name}",
         MaterialKind.Wood => $"{name} Log",
         MaterialKind.Plank => $"{name} Plank",
         MaterialKind.Timber => $"{name} Timber",
-        _ => MaterialName(name)
+        _ => name
     };
-
-    private const string IngotName = "Lingote";
 
     /// <summary>What an order makes: the processed material, or the equipment named after its material.</summary>
     internal static string CraftedName(CraftingOrder order) => order.Recipe.Produces is { } product
         ? MaterialName(order.Material.Name, product)
         : CraftedName(order.Recipe.EquipmentName, order.Material.Name);
 
-    /// <summary>Equipment followed by its material, such as "Adaga de prata".</summary>
-    internal static string CraftedName(string equipment, string material) => $"{equipment} de {MaterialNameInSentence(material)}";
-
-    /// <summary>The material's name as written inside a sentence, such as "prata" or "minério raro I".</summary>
-    internal static string MaterialNameInSentence(string name) => InSentence(MaterialName(name));
-
-    /// <summary>A name as written inside a sentence: only its first letter becomes lowercase.</summary>
-    internal static string InSentence(string name) => name.Length == 0 ? name : $"{char.ToLowerInvariant(name[0])}{name[1..]}";
-
-    internal static string MaterialName(string name) => name switch
-    {
-        "Iron" => "Ferro",
-        "Copper" => "Cobre",
-        "Silver" => "Prata",
-        "Gold" => "Ouro",
-        "Tin" => "Estanho",
-        "Zinc" => "Zinco",
-        "Lead" => "Chumbo",
-        "Nickel" => "Níquel",
-        "Cobalt" => "Cobalto",
-        "Tungsten" => "Tungstênio",
-        "Platinum" => "Platina",
-        "Titanium" => "Titânio",
-        "Palladium" => "Paládio",
-        "Iridium" => "Irídio",
-        "Rhodium" => "Ródio",
-        "Orichalcum" => "Oricalco",
-        "Adamantite" => "Adamantita",
-        "Rare Ore I" => "Minério raro I",
-        "Rare Ore II" => "Minério raro II",
-        "Rare Ore III" => "Minério raro III",
-        "Rare Ore IV" => "Minério raro IV",
-        "Oak" => "Carvalho",
-        _ => name
-    };
+    /// <summary>Equipment preceded by its material, such as "Silver Dagger".</summary>
+    internal static string CraftedName(string equipment, string material) => $"{material} {equipment}";
 
     private sealed record SaleItem(Creature Seller, Item Item);
 }

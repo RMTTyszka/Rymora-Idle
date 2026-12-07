@@ -10,13 +10,13 @@ internal static class TrainingLabels
 {
     public static string Kind(TechniqueKind kind) => kind switch
     {
-        TechniqueKind.Power => "Poder",
-        TechniqueKind.Condition => "Condição",
-        TechniqueKind.LifePercent => "Valor",
+        TechniqueKind.Power => "Power",
+        TechniqueKind.Condition => "Condition",
+        TechniqueKind.LifePercent => "Value",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
-    /// <summary>What the technique teaches, such as "Cura", "Sempre" or "25%".</summary>
+    /// <summary>What the technique teaches, such as "Heal", "Always" or "25%".</summary>
     public static string Subject(TechniqueDefinition technique, PowerCatalog powers) => technique.Kind switch
     {
         TechniqueKind.Power => powers.Find(technique.PowerId!)?.Name ?? technique.PowerId!,
@@ -25,9 +25,9 @@ internal static class TrainingLabels
         _ => throw new ArgumentOutOfRangeException(nameof(technique))
     };
 
-    /// <summary>Progress of a lesson in progress, such as "120/500 de progresso".</summary>
+    /// <summary>Progress of a lesson in progress, such as "120/500 progress".</summary>
     public static string Progress(PartyActionState lesson) =>
-        $"{lesson.ExecutedCount}/{lesson.Request.LimitCount ?? 1} de progresso";
+        $"{lesson.ExecutedCount}/{lesson.Request.LimitCount ?? 1} progress";
 
     public static string Duration(double seconds)
     {

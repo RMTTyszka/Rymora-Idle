@@ -94,9 +94,9 @@ public partial class HeroStatusPresenter : PanelContainer
             _heroes.Add((hero, button));
         }
 
-        _attributes = BuildStatTable<AttributeType>(GetNode<VBoxContainer>("%StatusAttributes"), "Atributo", HeroStatusLabels.Attribute);
-        _skills = BuildStatTable<SkillType>(GetNode<VBoxContainer>("%StatusSkills"), "Perícia", HeroStatusLabels.Skill);
-        _properties = BuildStatTable<PropertyType>(GetNode<VBoxContainer>("%StatusProperties"), "Propriedade", HeroStatusLabels.Property);
+        _attributes = BuildStatTable<AttributeType>(GetNode<VBoxContainer>("%StatusAttributes"), "Attribute", HeroStatusLabels.Attribute);
+        _skills = BuildStatTable<SkillType>(GetNode<VBoxContainer>("%StatusSkills"), "Skill", HeroStatusLabels.Skill);
+        _properties = BuildStatTable<PropertyType>(GetNode<VBoxContainer>("%StatusProperties"), "Property", HeroStatusLabels.Property);
         _knowledge = GetNode<VBoxContainer>("%StatusKnowledge");
     }
 
@@ -129,7 +129,7 @@ public partial class HeroStatusPresenter : PanelContainer
             button.Visible = party is not null;
             if (party is not null)
             {
-                button.Text = $"{member.Name}\n{DescribeActivity(party, member)}\n{FormatLife(member)} PV";
+                button.Text = $"{member.Name}\n{DescribeActivity(party, member)}\n{FormatLife(member)} life";
             }
 
             button.SetPressedNoSignal(member == _selectedHero);
@@ -145,14 +145,14 @@ public partial class HeroStatusPresenter : PanelContainer
 
         _heroName.Text = hero.Name;
         _activity.Text = DescribeActivity(selected, hero);
-        var role = selected.Leader == hero ? "Líder" : "Integrante";
-        _partyRole.Text = $"{role} · Grupo {selected.Name}";
-        _location.Text = $"Local   {_locationName(selected.Position)}";
+        var role = selected.Leader == hero ? "Leader" : "Member";
+        _partyRole.Text = $"{role} · Party {selected.Name}";
+        _location.Text = $"Location   {_locationName(selected.Position)}";
         var program = selected.Automation;
         _program.Text = program.Recording is not null
-            ? "Gravando macro"
-            : program.Program.Steps.Count == 0 ? "Sem programa" : $"Programa   {MacrosPresenter.FormatProgramState(program.Runner.State)}";
-        _life.Text = $"Vida   {FormatLife(hero)}";
+            ? "Recording macro"
+            : program.Program.Steps.Count == 0 ? "No program" : $"Program   {MacrosPresenter.FormatProgramState(program.Runner.State)}";
+        _life.Text = $"Life   {FormatLife(hero)}";
         _lifeBar.MaxValue = hero.MaxLife;
         _lifeBar.Value = hero.Life;
         _mainHand.Text = FormatEquipment(hero.Equipment.MainHand);
@@ -191,10 +191,10 @@ public partial class HeroStatusPresenter : PanelContainer
         }
 
         var knowledge = hero.Knowledge;
-        AddKnowledgeGroup("Poderes", "Nenhum poder aprendido", DisplayOrder.ByName(
+        AddKnowledgeGroup("Powers", "No powers learned", DisplayOrder.ByName(
             _application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)).Select(power => power.Name), name => name));
-        AddKnowledgeGroup("Condições", "Nenhuma condição aprendida", DisplayOrder.ByName(knowledge.Conditions.Select(CombatStrategyLabels.Condition), name => name));
-        AddKnowledgeGroup("Valores", "Nenhum valor aprendido", knowledge.LifePercents.Order().Select(CombatStrategyLabels.LifePercent));
+        AddKnowledgeGroup("Conditions", "No conditions learned", DisplayOrder.ByName(knowledge.Conditions.Select(CombatStrategyLabels.Condition), name => name));
+        AddKnowledgeGroup("Values", "No values learned", knowledge.LifePercents.Order().Select(CombatStrategyLabels.LifePercent));
     }
 
     private void AddKnowledgeGroup(string title, string emptyText, IEnumerable<string> entries)
@@ -222,12 +222,12 @@ public partial class HeroStatusPresenter : PanelContainer
     {
         if (!hero.IsAlive && !party.IsDefeated)
         {
-            return "Derrotado";
+            return "Defeated";
         }
         if (party.Leader != hero && !party.IsInCombat
             && party.ActionQueue.CurrentOrNextRequest?.ActionType is { } action && GatheringAction.IsGathering(action))
         {
-            return "Acompanha o grupo";
+            return "Following the party";
         }
 
         return _describeActivity(party);
@@ -236,7 +236,7 @@ public partial class HeroStatusPresenter : PanelContainer
     private static Dictionary<TStat, Label> BuildStatTable<TStat>(
         VBoxContainer table, string category, Func<TStat, string> displayName) where TStat : struct, Enum
     {
-        AddStatRow(table, category, "Pontos", heading: true);
+        AddStatRow(table, category, "Points", heading: true);
         var rows = new Dictionary<TStat, Label>();
         foreach (var stat in DisplayOrder.ByName(Enum.GetValues<TStat>(), displayName))
         {
@@ -277,8 +277,8 @@ public partial class HeroStatusPresenter : PanelContainer
     private static string FormatLife(Creature hero) => $"{hero.Life:0.#} / {hero.MaxLife:0.#}";
 
     private static string FormatEquipment(IEquipmentInstance? item) => item is null
-        ? "Vazio"
-        : $"{EquipmentName(item)} · Nível {item.Level}";
+        ? "Empty"
+        : $"{EquipmentName(item)} · Level {item.Level}";
 
     private static string EquipmentName(IEquipmentInstance item) => item switch
     {

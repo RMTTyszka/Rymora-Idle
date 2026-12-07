@@ -39,7 +39,7 @@ public partial class HeroHistoryPresenter : PanelContainer
         _statistics = GetNode<Button>("%HistoryStatistics");
         _statisticsRows = GetNode<VBoxContainer>("%StatisticsRows");
         _statistics.Toggled += ShowStatistics;
-        _filter.AddItem("Todos os heróis");
+        _filter.AddItem("All heroes");
         foreach (var hero in DisplayOrder.ByName(application.Parties.All.SelectMany(party => party.Members), hero => hero.Name))
         {
             _filter.AddItem(hero.Name);
@@ -128,8 +128,8 @@ public partial class HeroHistoryPresenter : PanelContainer
 
     private void ShowStatistics(bool enabled)
     {
-        GetNode<Label>("Content/Header/Title").Text = enabled ? "Estatísticas de combate" : "Histórico de atividades";
-        _statistics.Text = enabled ? "Atividades" : "Estatísticas";
+        GetNode<Label>("Content/Header/Title").Text = enabled ? "Combat statistics" : "Activity history";
+        _statistics.Text = enabled ? "Activities" : "Statistics";
         GetNode<Control>("Content/Filters").Visible = !enabled;
         GetNode<ScrollContainer>("%StatisticsScroll").Visible = enabled;
         _empty.Hide();
@@ -153,8 +153,8 @@ public partial class HeroHistoryPresenter : PanelContainer
             child.QueueFree();
         }
 
-        AddStatisticsGroup("Monstros abatidos", statistics.MonstersKilled);
-        AddStatisticsGroup("Encontros enfrentados", statistics.EncountersFaced);
+        AddStatisticsGroup("Monsters slain", statistics.MonstersKilled);
+        AddStatisticsGroup("Encounters faced", statistics.EncountersFaced);
     }
 
     private void AddStatisticsGroup(string title, IReadOnlyCollection<CombatCount> counts)
@@ -162,7 +162,7 @@ public partial class HeroHistoryPresenter : PanelContainer
         _statisticsRows.AddChild(new Label { Text = title, ThemeTypeVariation = "StatusLabel" });
         if (counts.Count == 0)
         {
-            _statisticsRows.AddChild(new Label { Text = "Nenhum registro ainda.", ThemeTypeVariation = "SecondaryLabel" });
+            _statisticsRows.AddChild(new Label { Text = "No records yet.", ThemeTypeVariation = "SecondaryLabel" });
             return;
         }
 
@@ -207,48 +207,48 @@ public partial class HeroHistoryPresenter : PanelContainer
         var crafted = entry.Material is { } craftMaterial ? HeroDashboardPresenter.CraftedName(entry.Subject ?? "", craftMaterial) : material;
         return entry.Kind switch
         {
-            ActivityEventKind.TravelStarted => $"Partiu para {location}",
-            ActivityEventKind.TravelArrived => $"Chegou a {location}",
-            ActivityEventKind.TravelCanceled => "Cancelou a viagem",
-            ActivityEventKind.TravelReturning => $"Cancelou a viagem e começou a voltar para {location}",
-            ActivityEventKind.TravelReturned => $"Terminou o retorno a {location}",
-            ActivityEventKind.SpiritTravelStarted => $"Partiu como espírito para {location}",
-            ActivityEventKind.SpiritArrived => $"Chegou como espírito a {location}",
-            ActivityEventKind.MiningStarted when entry.Subject is null => $"Começou a minerar · {location}",
-            ActivityEventKind.MiningStarted => $"Começou a minerar {material} · {location}",
-            ActivityEventKind.WoodcuttingStarted => $"Começou a cortar {material} · {location}",
-            ActivityEventKind.HuntingStarted => $"Começou a caçar · {location}",
-            ActivityEventKind.ItemGathered => $"Coletou {entry.Quantity:N0} × {material} · {location}",
+            ActivityEventKind.TravelStarted => $"Left for {location}",
+            ActivityEventKind.TravelArrived => $"Arrived at {location}",
+            ActivityEventKind.TravelCanceled => "Canceled the trip",
+            ActivityEventKind.TravelReturning => $"Canceled the trip and started returning to {location}",
+            ActivityEventKind.TravelReturned => $"Finished returning to {location}",
+            ActivityEventKind.SpiritTravelStarted => $"Left as a spirit for {location}",
+            ActivityEventKind.SpiritArrived => $"Arrived as a spirit at {location}",
+            ActivityEventKind.MiningStarted when entry.Subject is null => $"Started mining · {location}",
+            ActivityEventKind.MiningStarted => $"Started mining {material} · {location}",
+            ActivityEventKind.WoodcuttingStarted => $"Started cutting {material} · {location}",
+            ActivityEventKind.HuntingStarted => $"Started hunting · {location}",
+            ActivityEventKind.ItemGathered => $"Gathered {entry.Quantity:N0} × {material} · {location}",
             ActivityEventKind.CollectionFailed => entry.Quantity == 1
-                ? $"Não conseguiu coletar {material} · {location}"
-                : $"Teve {entry.Quantity:N0} tentativas sem coletar {material} · {location}",
-            ActivityEventKind.ItemSold => $"Vendeu {entry.Quantity:N0} × {crafted} por {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
-            ActivityEventKind.ActivityStopped => $"Parou a atividade · {location}",
-            ActivityEventKind.ExplorationStarted => $"Começou a explorar · {location}",
-            ActivityEventKind.CombatStarted => $"Entrou em combate contra {entry.Subject} · {location}",
-            ActivityEventKind.CombatRetreated => $"Recuou do combate · {location}",
-            ActivityEventKind.CombatWon => $"Venceu o combate · {location}",
-            ActivityEventKind.HeroDefeated => $"Foi derrotado em combate · {location}",
-            ActivityEventKind.HeroRevived => $"Ressuscitou na igreja · {location}",
-            ActivityEventKind.ProgramStarted => "Iniciou o programa",
-            ActivityEventKind.ProgramResumed => "Retomou o programa",
-            ActivityEventKind.ProgramPaused => "Pausou o programa",
-            ActivityEventKind.ProgramEnded => "Encerrou o programa",
-            ActivityEventKind.ProgramFailed => $"Programa interrompido · {entry.Subject}",
-            ActivityEventKind.HeroJoinedParty => $"Entrou no grupo {entry.Subject}",
-            ActivityEventKind.HeroLeftParty => $"Saiu do grupo {entry.Subject}",
-            ActivityEventKind.PartyLeaderChanged => $"Assumiu a liderança do grupo {entry.Subject}",
-            ActivityEventKind.TrainingStarted => $"Começou a treinar com {entry.Subject} por {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
-            ActivityEventKind.TrainingCompleted => $"Concluiu o treino com {entry.Subject} · {location}",
-            ActivityEventKind.CraftingStarted => $"Começou a fabricar {crafted} · {location}",
-            ActivityEventKind.ItemCrafted => $"Fabricou {entry.Quantity:N0} × {crafted} · {location}",
+                ? $"Failed to gather {material} · {location}"
+                : $"{entry.Quantity:N0} attempts without gathering {material} · {location}",
+            ActivityEventKind.ItemSold => $"Sold {entry.Quantity:N0} × {crafted} for {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
+            ActivityEventKind.ActivityStopped => $"Stopped the activity · {location}",
+            ActivityEventKind.ExplorationStarted => $"Started exploring · {location}",
+            ActivityEventKind.CombatStarted => $"Entered combat against {entry.Subject} · {location}",
+            ActivityEventKind.CombatRetreated => $"Retreated from combat · {location}",
+            ActivityEventKind.CombatWon => $"Won the combat · {location}",
+            ActivityEventKind.HeroDefeated => $"Was defeated in combat · {location}",
+            ActivityEventKind.HeroRevived => $"Revived at the church · {location}",
+            ActivityEventKind.ProgramStarted => "Started the program",
+            ActivityEventKind.ProgramResumed => "Resumed the program",
+            ActivityEventKind.ProgramPaused => "Paused the program",
+            ActivityEventKind.ProgramEnded => "Ended the program",
+            ActivityEventKind.ProgramFailed => $"Program interrupted · {entry.Subject}",
+            ActivityEventKind.HeroJoinedParty => $"Joined party {entry.Subject}",
+            ActivityEventKind.HeroLeftParty => $"Left party {entry.Subject}",
+            ActivityEventKind.PartyLeaderChanged => $"Became leader of party {entry.Subject}",
+            ActivityEventKind.TrainingStarted => $"Started training with {entry.Subject} for {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
+            ActivityEventKind.TrainingCompleted => $"Finished training with {entry.Subject} · {location}",
+            ActivityEventKind.CraftingStarted => $"Started crafting {crafted} · {location}",
+            ActivityEventKind.ItemCrafted => $"Crafted {entry.Quantity:N0} × {crafted} · {location}",
             ActivityEventKind.CraftingFailed => entry.Quantity == 1
-                ? $"Falhou ao fabricar {crafted} · {location}"
-                : $"Falhou {entry.Quantity:N0} vezes ao fabricar {crafted} · {location}",
+                ? $"Failed to craft {crafted} · {location}"
+                : $"Failed {entry.Quantity:N0} times to craft {crafted} · {location}",
             ActivityEventKind.CraftingMaterialLost => entry.Quantity == 1
-                ? $"Perdeu o material ao fabricar {crafted} · {location}"
-                : $"Perdeu o material {entry.Quantity:N0} vezes ao fabricar {crafted} · {location}",
-            ActivityEventKind.InventoryFull => $"Parou porque não consegue carregar mais nada · {location}",
+                ? $"Lost the material crafting {crafted} · {location}"
+                : $"Lost the material {entry.Quantity:N0} times crafting {crafted} · {location}",
+            ActivityEventKind.InventoryFull => $"Stopped: can't carry anything else · {location}",
             _ => throw new ArgumentOutOfRangeException(nameof(entry), entry.Kind, "Unknown activity event.")
         };
     }
@@ -257,22 +257,22 @@ public partial class HeroHistoryPresenter : PanelContainer
     {
         var (label, comparison) = roll.Kind switch
         {
-            RollKind.Collection => ("Coleta", ">"),
-            RollKind.OreSelection => ("Sorteio de minério", ""),
-            RollKind.Hit => ("Acerto", "≥"),
-            RollKind.Evade => ("Esquiva", ">"),
-            RollKind.Critical => ("Crítico", "≤"),
-            RollKind.Counter => ("Contra-ataque", "≤"),
-            RollKind.SkillProgression => ("Progresso de habilidade", "≤"),
-            RollKind.AttributeProgression => ("Progresso de atributo", "≤"),
-            RollKind.EncounterCheck => ("Chance de encontro", "≤"),
-            RollKind.EncounterSelection => ("Seleção de encontro", ""),
-            RollKind.EncounterSource => ("Origem do encontro", "≤"),
-            RollKind.PowerAmount => ("Poder", ""),
-            RollKind.Initiative => ("Iniciativa", ""),
-            RollKind.Cautious => ("Furtividade cautelosa", ">"),
-            RollKind.Training => ("Teste de treino", ">"),
-            RollKind.Crafting => ("Fabricação", ">"),
+            RollKind.Collection => ("Gathering", ">"),
+            RollKind.OreSelection => ("Ore draw", ""),
+            RollKind.Hit => ("Hit", "≥"),
+            RollKind.Evade => ("Evasion", ">"),
+            RollKind.Critical => ("Critical", "≤"),
+            RollKind.Counter => ("Counterattack", "≤"),
+            RollKind.SkillProgression => ("Skill progress", "≤"),
+            RollKind.AttributeProgression => ("Attribute progress", "≤"),
+            RollKind.EncounterCheck => ("Encounter chance", "≤"),
+            RollKind.EncounterSelection => ("Encounter selection", ""),
+            RollKind.EncounterSource => ("Encounter source", "≤"),
+            RollKind.PowerAmount => ("Power", ""),
+            RollKind.Initiative => ("Initiative", ""),
+            RollKind.Cautious => ("Cautious stealth", ">"),
+            RollKind.Training => ("Training test", ">"),
+            RollKind.Crafting => ("Crafting", ">"),
             _ => throw new ArgumentOutOfRangeException(nameof(roll), roll.Kind, "Unknown roll kind.")
         };
 
@@ -281,7 +281,6 @@ public partial class HeroHistoryPresenter : PanelContainer
         {
             var subject = roll.Kind switch
             {
-                RollKind.Collection or RollKind.OreSelection => HeroDashboardPresenter.MaterialName(roll.Subject),
                 RollKind.SkillProgression when Enum.TryParse<SkillType>(roll.Subject, out var skill) => HeroStatusLabels.Skill(skill),
                 RollKind.AttributeProgression when Enum.TryParse<AttributeType>(roll.Subject, out var attribute) => HeroStatusLabels.Attribute(attribute),
                 RollKind.PowerAmount => _application.Powers.All.FirstOrDefault(power => string.Equals(power.Id, roll.Subject, StringComparison.OrdinalIgnoreCase))?.Name ?? roll.Subject,
@@ -296,21 +295,21 @@ public partial class HeroHistoryPresenter : PanelContainer
         }
         else if (roll.Target is { Length: > 0 } targetOnly)
         {
-            parts.Add($"Alvo {targetOnly}");
+            parts.Add($"Target {targetOnly}");
         }
 
-        parts.Add($"Rolagem {roll.Value:N0} ({roll.Min:N0} a {roll.Max:N0})");
+        parts.Add($"Roll {roll.Value:N0} ({roll.Min:N0} to {roll.Max:N0})");
         if (roll.Total is { } total)
         {
             parts.Add($"Total {total:G}");
         }
         if (roll.Threshold is { } threshold)
         {
-            parts.Add(comparison.Length > 0 ? $"Limite {comparison} {threshold:G}" : $"Limite {threshold:G}");
+            parts.Add(comparison.Length > 0 ? $"Threshold {comparison} {threshold:G}" : $"Threshold {threshold:G}");
         }
         if (roll.Success is { } success)
         {
-            parts.Add(success ? "Sucesso" : "Falha");
+            parts.Add(success ? "Success" : "Failure");
         }
 
         return string.Join(" · ", parts);

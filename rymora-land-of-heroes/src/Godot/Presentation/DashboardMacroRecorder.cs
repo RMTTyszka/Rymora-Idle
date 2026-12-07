@@ -43,17 +43,17 @@ public partial class DashboardMacroRecorder : Label
         _displayedStepCount = actions.Count;
         _displayedRepeat = repeat;
         Text = actions.Count == 0
-            ? "Viaje, colete ou venda para gravar as primeiras etapas."
+            ? "Travel, gather or sell to record the first steps."
             : string.Join("\n", actions.Select((action, index) => $"{index + 1}. {FormatAction(action)}"));
     }
 
     internal string FormatAction(MacroAction? action) => action switch
     {
-        MoveToMacroAction move => $"Viajar para {_locationName(move.Destination)}",
-        GatherMacroAction { Kind: MacroActionKind.Mine } gather => $"Minerar · {RepeatPolicyUi.FormatPortuguese(gather.Repeat)}",
-        GatherMacroAction { Kind: MacroActionKind.Hunt } gather => $"Caçar · {RepeatPolicyUi.FormatPortuguese(gather.Repeat)}",
-        GatherMacroAction gather => $"Cortar {HeroDashboardPresenter.MaterialName(gather.ItemName!, MaterialKind.Wood)} · {RepeatPolicyUi.FormatPortuguese(gather.Repeat)}",
-        SellMacroAction sell => $"Vender lote de {HeroDashboardPresenter.MaterialName(sell.ItemName)}",
+        MoveToMacroAction move => $"Travel to {_locationName(move.Destination)}",
+        GatherMacroAction { Kind: MacroActionKind.Mine } gather => $"Mine · {RepeatPolicyUi.Describe(gather.Repeat)}",
+        GatherMacroAction { Kind: MacroActionKind.Hunt } gather => $"Hunt · {RepeatPolicyUi.Describe(gather.Repeat)}",
+        GatherMacroAction gather => $"Cut {HeroDashboardPresenter.MaterialName(gather.ItemName!, MaterialKind.Wood)} · {RepeatPolicyUi.Describe(gather.Repeat)}",
+        SellMacroAction sell => $"Sell stack of {sell.ItemName}",
         null => "—",
         _ => action.Kind.ToString()
     };

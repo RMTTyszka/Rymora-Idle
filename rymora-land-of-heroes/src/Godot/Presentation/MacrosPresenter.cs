@@ -131,21 +131,21 @@ public partial class MacrosPresenter : Control
         _title.ThemeTypeVariation = "SectionTitle";
         _title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         if (_activeProgramLabel is not null) _activeProgramLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        if (_closeButton is not null) _closeButton.Text = "Voltar";
-        if (_recordButton is not null) _recordButton.Text = "Gravar macro";
-        if (_saveButton is not null) _saveButton.Text = "Salvar macro";
-        if (_cancelButton is not null) _cancelButton.Text = "Cancelar gravação";
-        if (_addToProgramButton is not null) _addToProgramButton.Text = "Adicionar ao programa";
-        if (_editMacroButton is not null) _editMacroButton.Text = "Editar macro";
-        if (_moveStepUpButton is not null) _moveStepUpButton.Text = "Subir";
-        if (_moveStepDownButton is not null) _moveStepDownButton.Text = "Descer";
-        if (_removeStepButton is not null) _removeStepButton.Text = "Remover etapa";
-        if (_setStepRepeatButton is not null) _setStepRepeatButton.Text = "Aplicar repetição da etapa";
-        if (_editProgramButton is not null) _editProgramButton.Text = "Editar programa";
-        if (_stepRepeatValue is not null) _stepRepeatValue.PlaceholderText = "Vezes ou segundos";
+        if (_closeButton is not null) _closeButton.Text = "Back";
+        if (_recordButton is not null) _recordButton.Text = "Record macro";
+        if (_saveButton is not null) _saveButton.Text = "Save macro";
+        if (_cancelButton is not null) _cancelButton.Text = "Cancel recording";
+        if (_addToProgramButton is not null) _addToProgramButton.Text = "Add to program";
+        if (_editMacroButton is not null) _editMacroButton.Text = "Edit macro";
+        if (_moveStepUpButton is not null) _moveStepUpButton.Text = "Move up";
+        if (_moveStepDownButton is not null) _moveStepDownButton.Text = "Move down";
+        if (_removeStepButton is not null) _removeStepButton.Text = "Remove step";
+        if (_setStepRepeatButton is not null) _setStepRepeatButton.Text = "Apply step repeat";
+        if (_editProgramButton is not null) _editProgramButton.Text = "Edit program";
+        if (_stepRepeatValue is not null) _stepRepeatValue.PlaceholderText = "Times or seconds";
         if (_macroName is not null)
         {
-            _macroName.PlaceholderText = "Nome da macro";
+            _macroName.PlaceholderText = "Macro name";
             _macroName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             _macroName.TextChanged += _ => RefreshRecordingControls();
         }
@@ -157,7 +157,7 @@ public partial class MacrosPresenter : Control
         rows.MoveChild(_dashboardRecorder, recordingButtons.GetIndex() + 1);
         if (_macroList is not null)
         {
-            var heading = new Label { Text = "Macros salvas", ThemeTypeVariation = "SectionTitle" };
+            var heading = new Label { Text = "Saved macros", ThemeTypeVariation = "SectionTitle" };
             rows.AddChild(heading);
             rows.MoveChild(heading, _macroList.GetIndex());
         }
@@ -165,7 +165,6 @@ public partial class MacrosPresenter : Control
         GroupControls(rows, _addToProgramButton, _editMacroButton);
         GroupControls(rows, _moveStepUpButton, _moveStepDownButton, _removeStepButton);
         GroupControls(rows, _stepRepeatMode, _stepRepeatValue, _setStepRepeatButton);
-        RepeatPolicyUi.Localize(_stepRepeatMode);
         _macroEditor?.ConfigureDashboard(destinations, _dashboardRecorder.FormatAction);
         _programEditor?.ConfigureDashboard();
     }
@@ -191,7 +190,7 @@ public partial class MacrosPresenter : Control
             _recordButton.Visible = recording is null;
             _recordButton.Disabled = !CanEditProgram();
         }
-        if (_closeButton is not null) _closeButton.Text = recording is null ? "Voltar" : "Continuar gravando";
+        if (_closeButton is not null) _closeButton.Text = recording is null ? "Back" : "Keep recording";
         if (_macroName is not null) _macroName.Visible = recording is not null;
         if (_cancelButton is not null) _cancelButton.Visible = recording is not null;
         if (_saveButton is not null)
@@ -225,7 +224,7 @@ public partial class MacrosPresenter : Control
         {
             _activeProgramLabel.Text = _dashboardRecorder is null
                 ? $"Active Program: {runner.State} | Next: {FormatAction(runner.NextAction)}"
-                : $"Programa · {FormatProgramState(runner.State)} · {runner.ErrorMessage ?? _dashboardRecorder.FormatAction(runner.CurrentAction ?? runner.NextAction)}";
+                : $"Program · {FormatProgramState(runner.State)} · {runner.ErrorMessage ?? _dashboardRecorder.FormatAction(runner.CurrentAction ?? runner.NextAction)}";
         }
         _dashboardRecorder?.Sync(_party.Automation.Recording);
     }
@@ -235,12 +234,12 @@ public partial class MacrosPresenter : Control
 
     internal static string FormatProgramState(ProgramRunnerState state) => state switch
     {
-        ProgramRunnerState.Running => "Em execução",
-        ProgramRunnerState.PauseRequested => "Pausando",
-        ProgramRunnerState.Paused => "Pausado",
-        ProgramRunnerState.StopRequested => "Parando",
-        ProgramRunnerState.Error => "Erro",
-        _ => "Parado"
+        ProgramRunnerState.Running => "Running",
+        ProgramRunnerState.PauseRequested => "Pausing",
+        ProgramRunnerState.Paused => "Paused",
+        ProgramRunnerState.StopRequested => "Stopping",
+        ProgramRunnerState.Error => "Error",
+        _ => "Stopped"
     };
 
     private void RefreshMacros(string? selectedMacro)
@@ -255,7 +254,7 @@ public partial class MacrosPresenter : Control
         foreach (var macro in DisplayOrder.ByName(_party.Automation.Macros, macro => macro.Name))
         {
             _macroIds.Add(macro.Id);
-            var unit = _dashboardRecorder is null ? "actions" : macro.Actions.Count == 1 ? "etapa" : "etapas";
+            var unit = _dashboardRecorder is null ? "actions" : macro.Actions.Count == 1 ? "step" : "steps";
             _macroList.AddItem($"{macro.Name} ({macro.Actions.Count} {unit})");
         }
 
@@ -277,7 +276,7 @@ public partial class MacrosPresenter : Control
             _stepIds.Add(step.Id);
             var repeat = _dashboardRecorder is null
                 ? RepeatPolicyUi.Format(step.Repeat)
-                : RepeatPolicyUi.FormatPortuguese(step.Repeat);
+                : RepeatPolicyUi.Describe(step.Repeat);
             _programList.AddItem($"{macro?.Name ?? step.MacroId} · {repeat}");
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
@@ -47,6 +48,7 @@ public partial class Bootstrap : Node2D
 
     public override void _Ready()
     {
+        UseGameCulture();
         var terrainLayer = GetNode<TileMapLayer>("TerrainLayer");
         var regionLayer = GetNode<TileMapLayer>("RegionLayer");
         var zoneLayer = GetNode<TileMapLayer>("ZoneLayer");
@@ -516,5 +518,13 @@ public partial class Bootstrap : Node2D
     {
         _combatPresenter?.AddEvent(combatEvent);
         GD.Print($"Combat {combatEvent.Type}: {combatEvent.Source.Creature.Name} -> {combatEvent.Target.Creature.Name}, dmg={combatEvent.Damage:0.0}.");
+    }
+
+    /// <summary>The game is in English, so numbers read the same on every machine, such as "1,250.5".</summary>
+    private static void UseGameCulture()
+    {
+        var culture = CultureInfo.GetCultureInfo("en-US");
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+        CultureInfo.CurrentCulture = culture;
     }
 }

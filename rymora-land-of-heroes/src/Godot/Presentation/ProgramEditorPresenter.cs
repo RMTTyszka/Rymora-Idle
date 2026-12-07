@@ -63,15 +63,13 @@ public partial class ProgramEditorPresenter : PanelContainer
     internal void ConfigureDashboard()
     {
         _dashboard = true;
-        RepeatPolicyUi.Localize(_stepRepeatMode);
-        RepeatPolicyUi.Localize(_programRepeatMode);
-        if (_stepRepeatValue is not null) _stepRepeatValue.PlaceholderText = "Vezes ou segundos";
-        if (_programRepeatValue is not null) _programRepeatValue.PlaceholderText = "Vezes ou segundos";
-        if (_setStepRepeatButton is not null) _setStepRepeatButton.Text = "Aplicar repetição da etapa";
-        if (_setProgramRepeatButton is not null) _setProgramRepeatButton.Text = "Aplicar repetição do programa";
-        if (_moveUpButton is not null) _moveUpButton.Text = "Subir";
-        if (_moveDownButton is not null) _moveDownButton.Text = "Descer";
-        if (_removeButton is not null) _removeButton.Text = "Remover";
+        if (_stepRepeatValue is not null) _stepRepeatValue.PlaceholderText = "Times or seconds";
+        if (_programRepeatValue is not null) _programRepeatValue.PlaceholderText = "Times or seconds";
+        if (_setStepRepeatButton is not null) _setStepRepeatButton.Text = "Apply step repeat";
+        if (_setProgramRepeatButton is not null) _setProgramRepeatButton.Text = "Apply program repeat";
+        if (_moveUpButton is not null) _moveUpButton.Text = "Move up";
+        if (_moveDownButton is not null) _moveDownButton.Text = "Move down";
+        if (_removeButton is not null) _removeButton.Text = "Remove";
     }
 
     internal void SetEditingAllowed(bool allowed)
@@ -101,7 +99,7 @@ public partial class ProgramEditorPresenter : PanelContainer
         {
             var repeat = _party.Automation.Program.Repeat;
             _titleLabel.Text = _dashboard
-                ? $"Repetição do programa · {RepeatPolicyUi.FormatPortuguese(repeat)}"
+                ? $"Program repeat · {RepeatPolicyUi.Describe(repeat)}"
                 : $"Program Editor: repeat {RepeatPolicyUi.Format(repeat)}";
         }
 
@@ -115,7 +113,7 @@ public partial class ProgramEditorPresenter : PanelContainer
             var macro = _party.Automation.TryGetMacro(step.MacroId);
             _stepIds.Add(step.Id);
             var name = macro?.Name ?? step.MacroId;
-            _stepList?.AddItem(_dashboard ? $"{name} · {RepeatPolicyUi.FormatPortuguese(step.Repeat)}"
+            _stepList?.AddItem(_dashboard ? $"{name} · {RepeatPolicyUi.Describe(step.Repeat)}"
                 : $"{step.Id}: {name} repeat {RepeatPolicyUi.Format(step.Repeat)}");
         }
 

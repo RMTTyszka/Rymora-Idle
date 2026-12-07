@@ -28,13 +28,13 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeroName"
-text = "Forja"
+text = "Forge"
 
 [node name="WorkshopBack" type="Button" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-text = "Voltar"
+text = "Back"
 
 [node name="Divider" type="HSeparator" parent="Content"]
 layout_mode = 2
@@ -89,14 +89,14 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(140, 36)
 layout_mode = 2
 size_flags_vertical = 4
-text = "Parar"
+text = "Stop"
 
 [node name="WorkshopEmpty" type="Label" parent="Content"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Sem materiais para fabricar."
+text = "No materials to craft."
 
 [node name="Scroll" type="ScrollContainer" parent="Content"]
 layout_mode = 2

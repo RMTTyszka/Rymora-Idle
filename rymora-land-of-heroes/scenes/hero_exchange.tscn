@@ -28,13 +28,13 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeroName"
-text = "Trocar itens"
+text = "Trade items"
 
 [node name="ExchangeBack" type="Button" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-text = "Voltar"
+text = "Back"
 
 [node name="Divider" type="HSeparator" parent="Content"]
 layout_mode = 2
@@ -54,7 +54,7 @@ theme_override_constants/separation = 10
 [node name="Title" type="Label" parent="Content/Heroes/Giver/Rows"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Quem entrega"
+text = "Giver"
 
 [node name="ExchangeGiver" type="OptionButton" parent="Content/Heroes/Giver/Rows"]
 unique_name_in_owner = true
@@ -76,7 +76,7 @@ theme_override_constants/separation = 10
 [node name="Title" type="Label" parent="Content/Heroes/Receiver/Rows"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Quem recebe"
+text = "Receiver"
 
 [node name="ExchangeReceiver" type="OptionButton" parent="Content/Heroes/Receiver/Rows"]
 unique_name_in_owner = true
@@ -92,7 +92,7 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Mochila vazia."
+text = "Backpack empty."
 
 [node name="Scroll" type="ScrollContainer" parent="Content"]
 layout_mode = 2

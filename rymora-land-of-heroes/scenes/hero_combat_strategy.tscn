@@ -27,14 +27,14 @@ theme_override_constants/separation = 12
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeroName"
-text = "Estratégia de combate"
+text = "Combat strategy"
 autowrap_mode = 3
 
 [node name="StrategyBack" type="Button" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-text = "Voltar"
+text = "Back"
 
 [node name="Divider" type="HSeparator" parent="Content"]
 layout_mode = 2
@@ -58,7 +58,7 @@ theme_override_constants/separation = 4
 [node name="HeroLabel" type="Label" parent="Content/Scroll/Rows/Roster"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Herói"
+text = "Hero"
 
 [node name="StrategyHero" type="OptionButton" parent="Content/Scroll/Rows/Roster"]
 unique_name_in_owner = true
@@ -76,19 +76,19 @@ theme_override_constants/separation = 8
 [node name="PriorityLabel" type="Label" parent="Content/Scroll/Rows/Priority/PriorityRows"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Ordem de prioridade"
+text = "Priority order"
 
 [node name="PriorityHint" type="Label" parent="Content/Scroll/Rows/Priority/PriorityRows"]
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "A primeira regra, de cima para baixo, com um alvo que atende à condição de vida tem prioridade."
+text = "The first rule, from top to bottom, with a target that meets its life condition takes priority."
 autowrap_mode = 3
 
 [node name="StrategyEmpty" type="Label" parent="Content/Scroll/Rows/Priority/PriorityRows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Nenhuma regra cadastrada."
+text = "No rules yet."
 
 [node name="StrategyRules" type="ItemList" parent="Content/Scroll/Rows/Priority/PriorityRows"]
 unique_name_in_owner = true
@@ -105,22 +105,22 @@ theme_override_constants/v_separation = 8
 [node name="StrategyNew" type="Button" parent="Content/Scroll/Rows/Priority/PriorityRows/RuleActions"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Nova regra"
+text = "New rule"
 
 [node name="StrategyUp" type="Button" parent="Content/Scroll/Rows/Priority/PriorityRows/RuleActions"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Subir"
+text = "Move up"
 
 [node name="StrategyDown" type="Button" parent="Content/Scroll/Rows/Priority/PriorityRows/RuleActions"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Descer"
+text = "Move down"
 
 [node name="StrategyDelete" type="Button" parent="Content/Scroll/Rows/Priority/PriorityRows/RuleActions"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Remover"
+text = "Remove"
 
 [node name="StrategyEditor" type="PanelContainer" parent="Content/Scroll/Rows"]
 unique_name_in_owner = true
@@ -134,7 +134,7 @@ theme_override_constants/separation = 10
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Nova regra"
+text = "New rule"
 
 [node name="Fields" type="HFlowContainer" parent="Content/Scroll/Rows/StrategyEditor/EditorRows"]
 layout_mode = 2
@@ -147,7 +147,7 @@ layout_mode = 2
 [node name="PowerLabel" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/PowerField"]
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Poder"
+text = "Power"
 
 [node name="StrategyPower" type="OptionButton" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/PowerField"]
 unique_name_in_owner = true
@@ -160,7 +160,7 @@ layout_mode = 2
 [node name="TargetLabel" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/TargetField"]
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Alvo"
+text = "Target"
 
 [node name="StrategyTarget" type="OptionButton" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/TargetField"]
 unique_name_in_owner = true
@@ -173,7 +173,7 @@ layout_mode = 2
 [node name="ConditionLabel" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/ConditionField"]
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Condição"
+text = "Condition"
 
 [node name="StrategyCondition" type="OptionButton" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/ConditionField"]
 unique_name_in_owner = true
@@ -187,7 +187,7 @@ layout_mode = 2
 [node name="ValueLabel" type="Label" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/StrategyValueField"]
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Valor"
+text = "Value"
 
 [node name="StrategyValue" type="OptionButton" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/StrategyValueField"]
 unique_name_in_owner = true
@@ -198,7 +198,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
-text = "Adicionar regra"
+text = "Add rule"
 
 [node name="StrategyLockedPanel" type="PanelContainer" parent="Content/Scroll/Rows"]
 unique_name_in_owner = true

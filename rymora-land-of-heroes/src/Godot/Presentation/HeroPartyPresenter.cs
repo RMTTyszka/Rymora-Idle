@@ -75,7 +75,7 @@ public partial class HeroPartyPresenter : PanelContainer
         if (partyChanged)
         {
             _displayedParty = source;
-            _partyName.Text = source is null ? "Selecione um grupo" : $"Grupo {source.Name}";
+            _partyName.Text = source is null ? "Select a party" : $"Party {source.Name}";
             _destinations = source is null ? [] : DisplayOrder.ByName(_application.Parties.All.Where(party => party != source), party => party.Name).ToArray();
             _destinationFilter.Clear();
             foreach (var destination in _destinations)
@@ -96,7 +96,7 @@ public partial class HeroPartyPresenter : PanelContainer
             return;
         }
 
-        _location.Text = $"Local atual · {_locationName(source.Position)}";
+        _location.Text = $"Current location · {_locationName(source.Position)}";
         SyncDestinations(source);
         var hero = SelectedMember;
         var target = SelectedDestination;
@@ -134,9 +134,9 @@ public partial class HeroPartyPresenter : PanelContainer
         _heroFilter.Select(selected >= 0 || _displayedMembers.Length == 0 ? selected : 0);
         _heroFilter.Disabled = _displayedMembers.Length == 0;
         _members.Text = _displayedMembers.Length == 0
-            ? "Grupo vazio"
-            : $"Integrantes · {string.Join(", ", _displayedMembers.Select(hero => hero.Name))}";
-        _leader.Text = source?.Leader is { } leader ? $"Líder · {leader.Name}" : string.Empty;
+            ? "Empty party"
+            : $"Members · {string.Join(", ", _displayedMembers.Select(hero => hero.Name))}";
+        _leader.Text = source?.Leader is { } leader ? $"Leader · {leader.Name}" : string.Empty;
         _leader.Visible = source?.Leader is not null;
     }
 
@@ -153,8 +153,8 @@ public partial class HeroPartyPresenter : PanelContainer
             }
 
             var text = target.HasHero
-                ? $"Grupo {target.Name} · {_locationName(target.Position)}"
-                : $"Grupo {target.Name} (vazio) · {_locationName(target.Position)}";
+                ? $"Party {target.Name} · {_locationName(target.Position)}"
+                : $"Party {target.Name} (empty) · {_locationName(target.Position)}";
             if (_destinationFilter.GetItemText(index) != text)
             {
                 _destinationFilter.SetItemText(index, text);
@@ -177,7 +177,7 @@ public partial class HeroPartyPresenter : PanelContainer
     {
         if (hero is null)
         {
-            return "Este grupo está vazio.";
+            return "This party is empty.";
         }
 
         if (DescribeBusyParty(source) is { } sourceStatus)
@@ -186,26 +186,26 @@ public partial class HeroPartyPresenter : PanelContainer
         }
         if (target is null)
         {
-            return _destinations.Length == 0 ? "Não há outro grupo." : "Os grupos precisam estar no mesmo local.";
+            return _destinations.Length == 0 ? "There is no other party." : "Parties must be at the same location.";
         }
 
-        return DescribeBusyParty(target) ?? "Não é possível mover este herói agora.";
+        return DescribeBusyParty(target) ?? "This hero can't be moved right now.";
     }
 
     private static string DescribeLeaderBlock(GameParty source, Creature? hero) => DescribeBusyParty(source)
-        ?? (hero is null ? "Este grupo está vazio."
-            : hero == source.Leader ? "Este herói já lidera o grupo."
-            : !hero.IsAlive ? "Escolha um herói vivo para liderar."
-            : "Não é possível trocar o líder agora.");
+        ?? (hero is null ? "This party is empty."
+            : hero == source.Leader ? "This hero already leads the party."
+            : !hero.IsAlive ? "Choose a living hero to lead."
+            : "The leader can't be changed right now.");
 
     private static string? DescribeBusyParty(GameParty party)
     {
         if (party.IsInCombat)
         {
-            return $"O grupo {party.Name} está em combate.";
+            return $"Party {party.Name} is in combat.";
         }
 
-        return party.IsTraveling ? $"O grupo {party.Name} está viajando." : null;
+        return party.IsTraveling ? $"Party {party.Name} is traveling." : null;
     }
 
     private void MoveSelectedMember()

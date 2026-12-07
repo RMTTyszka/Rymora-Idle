@@ -1,10 +1,8 @@
-using System.Globalization;
-
 namespace RymoraLandOfHeroes.Core.Common;
 
 public static class DisplayOrder
 {
-    public static StringComparer NameComparer { get; } = StringComparer.Create(CultureInfo.GetCultureInfo("pt-BR"), ignoreCase: true);
+    public static StringComparer NameComparer { get; } = StringComparer.InvariantCultureIgnoreCase;
 
     public static IOrderedEnumerable<T> ByName<T>(IEnumerable<T> items, Func<T, string> name) =>
         items.OrderBy(name, NameComparer);

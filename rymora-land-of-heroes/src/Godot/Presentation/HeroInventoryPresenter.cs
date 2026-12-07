@@ -44,7 +44,7 @@ public partial class HeroInventoryPresenter : PanelContainer
             bag.Items.ThemeTypeVariation = items.Length > 0 ? string.Empty : "SecondaryLabel";
             bag.Items.Text = items.Length > 0
                 ? string.Join("\n", items.Select(item => $"{HeroDashboardPresenter.ItemName(item)}   ×{item.Quantity:N0}"))
-                : "Mochila vazia";
+                : "Backpack empty";
         }
 
         _exchange.Disabled = !party.Members.Any(hero => _application.GetItemReceivers(hero).Count > 0);

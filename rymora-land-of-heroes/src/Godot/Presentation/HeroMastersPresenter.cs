@@ -72,10 +72,10 @@ public partial class HeroMastersPresenter : PanelContainer
             button.Disabled = availability != TrainingAvailability.Available;
             button.Text = availability switch
             {
-                TrainingAvailability.AlreadyKnown => "Aprendido",
-                TrainingAvailability.NotEnoughCoins => "Sem moedas",
-                TrainingAvailability.PartyBusy => "Grupo ocupado",
-                _ => "Treinar"
+                TrainingAvailability.AlreadyKnown => "Learned",
+                TrainingAvailability.NotEnoughCoins => "Not enough coins",
+                TrainingAvailability.PartyBusy => "Party busy",
+                _ => "Train"
             };
         }
     }
@@ -84,11 +84,11 @@ public partial class HeroMastersPresenter : PanelContainer
     {
         if (party.Owner is not { } owner)
         {
-            return "O dono do grupo precisa estar no grupo para treinar.";
+            return "The party owner must be in the party to train.";
         }
 
         var progress = (int)Math.Round(_application.GetTrainingAverageProgress(party.Id));
-        return $"Quem treina   {owner.Name}  ·  {progress} de progresso por teste de Conhecimento, em média";
+        return $"Trainee   {owner.Name}  ·  {progress} progress per Lore test, on average";
     }
 
     private void SyncTraining(GameParty party)
@@ -101,10 +101,10 @@ public partial class HeroMastersPresenter : PanelContainer
         }
 
         var subject = TrainingLabels.Subject(lesson.Technique, _application.Powers);
-        _trainingTitle.Text = $"Em treino · {TrainingLabels.Kind(lesson.Technique.Kind)} {subject}";
+        _trainingTitle.Text = $"Training · {TrainingLabels.Kind(lesson.Technique.Kind)} {subject}";
         var nextTest = action.Request.TimeToExecute - action.CurrentTime;
-        _trainingDetail.Text = $"Com {lesson.MasterName}  ·  {TrainingLabels.Progress(action)}  ·  "
-            + $"próximo teste em {TrainingLabels.Duration(nextTest)}  ·  o treino não pode ser interrompido";
+        _trainingDetail.Text = $"With {lesson.MasterName}  ·  {TrainingLabels.Progress(action)}  ·  "
+            + $"next test in {TrainingLabels.Duration(nextTest)}  ·  training can't be interrupted";
         _trainingBar.MaxValue = action.Request.LimitCount ?? 1;
         _trainingBar.Value = action.ExecutedCount;
     }
@@ -122,7 +122,7 @@ public partial class HeroMastersPresenter : PanelContainer
             return;
         }
 
-        _title.Text = $"Mestres · {_locationName(party.Position)}";
+        _title.Text = $"Masters · {_locationName(party.Position)}";
         foreach (var master in DisplayOrder.ByName(_application.GetMasters(party.Id), master => master.Name))
         {
             _list.AddChild(BuildMaster(master));
@@ -138,7 +138,7 @@ public partial class HeroMastersPresenter : PanelContainer
         rows.AddChild(new Label { Text = master.Name, ThemeTypeVariation = "SectionTitle" });
         if (master.Techniques.Count == 0)
         {
-            rows.AddChild(new Label { Text = "Este mestre ainda não ensina nenhuma técnica.", ThemeTypeVariation = "SecondaryLabel" });
+            rows.AddChild(new Label { Text = "This master doesn't teach any technique yet.", ThemeTypeVariation = "SecondaryLabel" });
             return panel;
         }
 
@@ -165,11 +165,11 @@ public partial class HeroMastersPresenter : PanelContainer
         var training = _application.Config.Training;
         labels.AddChild(new Label
         {
-            Text = $"{CoinLabels.Format(technique.Price, _application.Config.Currency)}  ·  {training.RequiredProgress} de progresso  ·  "
-                + $"teste a cada {TrainingLabels.Duration(training.GetTestSeconds(technique.TrainingSeconds))}",
+            Text = $"{CoinLabels.Format(technique.Price, _application.Config.Currency)}  ·  {training.RequiredProgress} progress  ·  "
+                + $"test every {TrainingLabels.Duration(training.GetTestSeconds(technique.TrainingSeconds))}",
             ThemeTypeVariation = "SecondaryLabel"
         });
-        var button = new Button { Text = "Treinar", CustomMinimumSize = new Vector2(120, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var button = new Button { Text = "Train", CustomMinimumSize = new Vector2(120, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         button.Pressed += () => StartTraining(master.Id, technique.Id);
         row.AddChild(labels);
         row.AddChild(button);

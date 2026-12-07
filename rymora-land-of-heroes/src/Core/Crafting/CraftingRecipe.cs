@@ -38,7 +38,7 @@ public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, Ma
 
     /// <summary>Smelting: ores of one metal become an ingot of the same metal.</summary>
     public static CraftingRecipe Ingot(MaterialProcessingConfig smelting) =>
-        Process(IngotId, "Lingote", MaterialKind.Ore, MaterialKind.Ingot, Workshop.Forge, smelting);
+        Process(IngotId, "Ingot", MaterialKind.Ore, MaterialKind.Ingot, Workshop.Forge, smelting);
 
     /// <summary>Whether <paramref name="equipmentId"/> is reserved for a material processing recipe.</summary>
     public static bool IsProcessingId(string equipmentId) => ProcessingIds.Contains(equipmentId, StringComparer.OrdinalIgnoreCase);

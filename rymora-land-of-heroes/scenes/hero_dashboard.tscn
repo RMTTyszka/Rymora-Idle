@@ -220,7 +220,7 @@ theme_override_constants/separation = 12
 [node name="Title" type="Label" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Grupos"
+text = "Parties"
 
 [node name="HeroList" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
 unique_name_in_owner = true
@@ -230,22 +230,22 @@ theme_override_constants/separation = 8
 [node name="PartyButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Gerenciar grupo"
+text = "Manage party"
 
 [node name="StatusButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Status dos heróis"
+text = "Hero status"
 
 [node name="HistoryButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Histórico"
+text = "History"
 
 [node name="CombatButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Combate"
+text = "Combat"
 
 [node name="MacrosButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
 unique_name_in_owner = true
@@ -264,17 +264,17 @@ layout_mode = 2
 [node name="ProgramPlay" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows/ProgramControls"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Iniciar"
+text = "Start"
 
 [node name="ProgramPause" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows/ProgramControls"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Pausar"
+text = "Pause"
 
 [node name="ProgramStop" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows/ProgramControls"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Parar"
+text = "Stop"
 
 [node name="Hero" type="VBoxContainer" parent="Scroll/Margin/Page/Columns"]
 layout_mode = 2
@@ -346,7 +346,7 @@ theme_override_constants/separation = 12
 [node name="Title" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Places/Rows"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Locais"
+text = "Places"
 
 [node name="TravelBlocked" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Places/Rows"]
 unique_name_in_owner = true
@@ -376,7 +376,7 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SectionTitle"
-text = "Inventário"
+text = "Inventory"
 
 [node name="Coins" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag/Rows/Heading"]
 unique_name_in_owner = true
@@ -392,7 +392,7 @@ theme_override_constants/separation = 10
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-text = "Trocar itens"
+text = "Trade items"
 
 [node name="Tracking" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details"]
 custom_minimum_size = Vector2(315, 0)
@@ -410,7 +410,7 @@ theme_override_constants/separation = 12
 [node name="Title" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Activities/Rows"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Atividades no local"
+text = "Local activities"
 
 [node name="ActivityAvailability" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Activities/Rows"]
 unique_name_in_owner = true
@@ -433,7 +433,7 @@ theme_override_constants/separation = 10
 [node name="Title" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Current/Rows"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Atividade atual"
+text = "Current activity"
 
 [node name="ActivityDetails" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Current/Rows"]
 unique_name_in_owner = true
@@ -458,7 +458,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 0
-text = "Ressuscitar na igreja"
+text = "Revive at the church"
 
 [node name="HeroStatus" parent="." instance=ExtResource("2_status")]
 

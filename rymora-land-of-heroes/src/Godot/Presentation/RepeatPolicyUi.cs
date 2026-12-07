@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Linq;
 using Godot;
@@ -15,10 +16,8 @@ internal static class RepeatPolicyUi
             return;
         }
 
-        mode.AddItem("Count", (int)RepeatMode.Count);
-        mode.AddItem("Duration", (int)RepeatMode.Duration);
-        mode.AddItem("Forever", (int)RepeatMode.Forever);
-        mode.AddItem("Once", (int)RepeatMode.Once);
+        var modes = Enum.GetValues<RepeatMode>().OrderBy(Label, DisplayOrder.NameComparer);
+        foreach (var repeatMode in modes) mode.AddItem(Label(repeatMode), (int)repeatMode);
         mode.Select(mode.GetItemIndex((int)RepeatMode.Once));
     }
 
@@ -44,38 +43,20 @@ internal static class RepeatPolicyUi
         }
     }
 
-    public static void Localize(OptionButton? mode)
+    private static string Label(RepeatMode mode) => mode switch
     {
-        Configure(mode);
-        if (mode is null)
-        {
-            return;
-        }
+        RepeatMode.Once => "Once",
+        RepeatMode.Forever => "Forever",
+        RepeatMode.Count => "By count",
+        RepeatMode.Duration => "By time",
+        _ => mode.ToString()
+    };
 
-        var selectedId = mode.GetSelectedId();
-        var labels = Enumerable.Range(0, mode.ItemCount).Select(index =>
-        {
-            var id = mode.GetItemId(index);
-            var label = (RepeatMode)id switch
-            {
-                RepeatMode.Once => "Uma vez",
-                RepeatMode.Forever => "Indefinidamente",
-                RepeatMode.Count => "Por quantidade",
-                RepeatMode.Duration => "Por tempo",
-                _ => mode.GetItemText(index)
-            };
-            return (Id: id, Label: label);
-        }).OrderBy(entry => entry.Label, DisplayOrder.NameComparer).ToArray();
-        mode.Clear();
-        foreach (var entry in labels) mode.AddItem(entry.Label, entry.Id);
-        mode.Select(mode.GetItemIndex(selectedId));
-    }
-
-    public static string FormatPortuguese(RepeatPolicy repeat) => repeat.Mode switch
+    public static string Describe(RepeatPolicy repeat) => repeat.Mode switch
     {
-        RepeatMode.Once => "1 vez",
-        RepeatMode.Forever => "indefinidamente",
-        RepeatMode.Count => $"{repeat.RepeatCount} vezes",
+        RepeatMode.Once => "once",
+        RepeatMode.Forever => "forever",
+        RepeatMode.Count => $"{repeat.RepeatCount} times",
         RepeatMode.Duration => $"{repeat.Seconds:0.##} s",
         _ => repeat.Mode.ToString()
     };

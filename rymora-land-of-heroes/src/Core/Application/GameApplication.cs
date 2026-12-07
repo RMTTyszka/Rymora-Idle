@@ -1132,7 +1132,7 @@ public sealed class GameApplication
 
         if (MovesTheHeroes(current.Request) && Config.Carrying.IsImmobile(party.Members))
         {
-            FailAutomationIfCurrentActionIsAutomated(party, current, "Um herói do grupo carrega peso demais para andar.");
+            FailAutomationIfCurrentActionIsAutomated(party, current, "A hero in the party is carrying too much weight to move.");
             party.ActionQueue.Clear();
             return;
         }
@@ -1227,7 +1227,7 @@ public sealed class GameApplication
 
         if (execution.Action is SellMacroAction or MoveToMacroAction { UseTerrainTiming: true } && !party.CanRunMapActions)
         {
-            party.Automation.Runner.Fail("O herói está indisponível para executar a macro.");
+            party.Automation.Runner.Fail("The hero is unavailable to run the macro.");
             return;
         }
 
@@ -1242,7 +1242,7 @@ public sealed class GameApplication
             var runner = party.Automation.Runner;
             if (!World.HasMerchant(party.Position))
             {
-                runner.Fail("Para vender, o herói precisa estar em um lugar com mercador.");
+                runner.Fail("To sell, the hero must be at a place with a merchant.");
                 return;
             }
 
@@ -1252,7 +1252,7 @@ public sealed class GameApplication
                 var quantity = seller.Inventory.GetQuantity(identity, sell.ItemLevel);
                 if (quantity > 0 && !TrySellItem(party, seller, identity, sell.ItemLevel, quantity))
                 {
-                    runner.Fail($"Não foi possível vender {sell.ItemName}.");
+                    runner.Fail($"Couldn't sell {sell.ItemName}.");
                     return;
                 }
             }
@@ -1735,7 +1735,7 @@ public sealed class GameApplication
     /// <summary>Ends a gathering or crafting action once its hero cannot carry what it would produce next.</summary>
     private void StopBecauseInventoryIsFull(GameParty party, PartyActionState state, Creature hero)
     {
-        FailAutomationIfCurrentActionIsAutomated(party, state, $"{hero.Name} não consegue carregar mais nada.");
+        FailAutomationIfCurrentActionIsAutomated(party, state, $"{hero.Name} can't carry anything else.");
         party.ActionQueue.Clear();
         RecordActivity(party, ActivityEventKind.InventoryFull, actor: hero);
     }

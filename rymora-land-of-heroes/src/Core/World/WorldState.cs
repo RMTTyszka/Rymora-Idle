@@ -240,7 +240,7 @@ public sealed class WorldState
             var sourceRoll = _randomSource.NextInclusive(1, 100);
             var useTerrain = sourceRoll <= 10;
             recordRoll?.Invoke(new RollResult(RollKind.EncounterSource, sourceRoll, 1, 100,
-                Threshold: 10, Success: useTerrain, Subject: useTerrain ? "Terreno" : "Região"));
+                Threshold: 10, Success: useTerrain, Subject: useTerrain ? "Terrain" : "Region"));
             encounters = useTerrain ? tile.TerrainTravelEncounters : regionTable.Travel;
             chances = useTerrain ? tile.TerrainTravelChances : regionTable.TravelChances;
         }

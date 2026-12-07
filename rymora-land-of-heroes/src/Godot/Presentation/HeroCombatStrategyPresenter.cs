@@ -101,7 +101,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _heroPicker.Clear();
         foreach (var (member, partyName) in roster)
         {
-            _heroPicker.AddItem($"{member.Name} · Grupo {partyName}");
+            _heroPicker.AddItem($"{member.Name} · Party {partyName}");
         }
 
         _heroPicker.Disabled = _heroes.Length == 0;
@@ -165,7 +165,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
             _rules.SetItemTooltip(row, description);
         }
 
-        _empty.Text = _selectedHero is null ? "Nenhum herói disponível." : "Nenhuma regra cadastrada.";
+        _empty.Text = _selectedHero is null ? "No hero available." : "No rules yet.";
         _empty.Visible = rules.Count == 0;
         _rules.Visible = rules.Count > 0;
         _new.Disabled = _selectedHero is null || !CanBuildRules;
@@ -188,8 +188,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         }
 
         return _knownPowers.Length == 0
-            ? $"{hero.Name} ainda não conhece nenhum poder para usar em regras. Veja os Conhecimentos na ficha do herói."
-            : $"{hero.Name} ainda não conhece nenhuma condição para usar em regras. Veja os Conhecimentos na ficha do herói.";
+            ? $"{hero.Name} doesn't know any power to use in rules yet. See Knowledge on the hero sheet."
+            : $"{hero.Name} doesn't know any condition to use in rules yet. See Knowledge on the hero sheet.";
     }
 
     private void ShowRule(int index)
@@ -197,8 +197,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         var rules = _selectedHero?.CombatStrategy ?? [];
         _editingIndex = index >= 0 && index < rules.Count ? index : -1;
         var editing = _editingIndex >= 0;
-        _title.Text = editing ? $"Editar regra {_editingIndex + 1}" : "Nova regra";
-        _apply.Text = editing ? "Aplicar alterações" : "Adicionar regra";
+        _title.Text = editing ? $"Edit rule {_editingIndex + 1}" : "New rule";
+        _apply.Text = editing ? "Apply changes" : "Add rule";
         _up.Disabled = _editingIndex <= 0;
         _down.Disabled = !editing || _editingIndex >= rules.Count - 1;
         _delete.Disabled = !editing;

@@ -8,17 +8,17 @@ internal static class CombatStrategyLabels
 {
     public static string Target(CombatRuleTarget target) => target switch
     {
-        CombatRuleTarget.Self => "Próprio herói",
-        CombatRuleTarget.Allies => "Aliados",
-        CombatRuleTarget.Enemies => "Inimigos",
+        CombatRuleTarget.Self => "Self",
+        CombatRuleTarget.Allies => "Allies",
+        CombatRuleTarget.Enemies => "Enemies",
         _ => throw new ArgumentOutOfRangeException(nameof(target))
     };
 
     public static string Condition(CombatRuleCondition condition) => condition switch
     {
-        CombatRuleCondition.Always => "Sempre",
-        CombatRuleCondition.LifeAtMost => "Vida de até",
-        CombatRuleCondition.LifeAtLeast => "Vida a partir de",
+        CombatRuleCondition.Always => "Always",
+        CombatRuleCondition.LifeAtMost => "Life at most",
+        CombatRuleCondition.LifeAtLeast => "Life at least",
         _ => throw new ArgumentOutOfRangeException(nameof(condition))
     };
 

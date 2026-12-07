@@ -92,13 +92,13 @@ public partial class HeroCombatPresenter : PanelContainer
         if (party is not null && selectedIndex >= 0)
         {
             combat = GetActiveCombat(party.Id);
-            _location.Text = $"Local atual · {_locationName(party.Position)}";
-            _state.Text = combat is not null ? "Em combate" : DescribeLastResult(party.Id);
+            _location.Text = $"Current location · {_locationName(party.Position)}";
+            _state.Text = combat is not null ? "In combat" : DescribeLastResult(party.Id);
         }
         else
         {
             _location.Text = string.Empty;
-            _state.Text = _partyOptions.Count > 0 ? "Selecione um grupo." : "Nenhum grupo com heróis.";
+            _state.Text = _partyOptions.Count > 0 ? "Select a party." : "No party with heroes.";
         }
 
         _lineup.Visible = combat is not null;
@@ -120,7 +120,7 @@ public partial class HeroCombatPresenter : PanelContainer
             var option = (party.Id, HeroCount: party.Members.Count);
             if (index == _partyOptions.Count || _partyOptions[index] != option)
             {
-                var label = option.HeroCount == 1 ? party.Name : $"{party.Name} · {option.HeroCount} heróis";
+                var label = option.HeroCount == 1 ? party.Name : $"{party.Name} · {option.HeroCount} heroes";
                 if (index == _partyOptions.Count)
                 {
                     _partyOptions.Add(option);
@@ -181,15 +181,15 @@ public partial class HeroCombatPresenter : PanelContainer
     {
         if (!_lastResults.TryGetValue(partyId, out var result))
         {
-            return "Nenhum combate registrado.";
+            return "No combat recorded.";
         }
 
         var location = _locationName(result.Position);
         return result.Kind switch
         {
-            ActivityEventKind.CombatWon => $"Vitória no combate · {location}",
-            ActivityEventKind.HeroDefeated => $"Derrota no combate · {location}",
-            _ => $"Recuou do combate · {location}"
+            ActivityEventKind.CombatWon => $"Victory · {location}",
+            ActivityEventKind.HeroDefeated => $"Defeat · {location}",
+            _ => $"Retreated from combat · {location}"
         };
     }
 
@@ -209,8 +209,8 @@ public partial class HeroCombatPresenter : PanelContainer
             .ToArray() ?? [];
         _logLatest.Disabled = lines.Length == 0;
         _log.Text = lines.Length > 0 ? string.Join("\n", lines)
-            : combat is null ? "Nenhum evento de combate nesta sessão."
-            : "Aguardando a primeira ação.";
+            : combat is null ? "No combat events this session."
+            : "Waiting for the first action.";
     }
 
     private string DescribeCombatEvent(CombatEvent combatEvent)
@@ -219,15 +219,15 @@ public partial class HeroCombatPresenter : PanelContainer
         var target = combatEvent.Target.Creature.Name;
         return combatEvent.Type switch
         {
-            CombatEventType.Hit => $"{source} acertou {target} e causou {combatEvent.Damage:0.##} de dano.",
-            CombatEventType.Miss => $"{source} errou o ataque contra {target}.",
-            CombatEventType.Crit => $"{source} causou {combatEvent.Damage:0.##} de dano crítico em {target}.",
-            CombatEventType.Counter => $"{source} contra-atacou {target}.",
-            CombatEventType.Kill => $"{source} derrotou {target}.",
-            CombatEventType.PowerCastStarted => $"{source} começou a preparar {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} em {target}.",
-            CombatEventType.PowerCastCancelled => $"{source} perdeu o alvo de {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)}.",
-            CombatEventType.PowerHit => $"{source} usou {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} em {target} e causou {combatEvent.Damage:0.##} de dano.",
-            CombatEventType.Healed => $"{source} usou {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} em {target} e recuperou {combatEvent.HealedAmount:0.##} de vida.",
+            CombatEventType.Hit => $"{source} hit {target} for {combatEvent.Damage:0.##} damage.",
+            CombatEventType.Miss => $"{source} missed {target}.",
+            CombatEventType.Crit => $"{source} dealt {combatEvent.Damage:0.##} critical damage to {target}.",
+            CombatEventType.Counter => $"{source} countered {target}.",
+            CombatEventType.Kill => $"{source} defeated {target}.",
+            CombatEventType.PowerCastStarted => $"{source} began preparing {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} on {target}.",
+            CombatEventType.PowerCastCancelled => $"{source} lost the target of {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)}.",
+            CombatEventType.PowerHit => $"{source} used {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} on {target} for {combatEvent.Damage:0.##} damage.",
+            CombatEventType.Healed => $"{source} used {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} on {target} and restored {combatEvent.HealedAmount:0.##} life.",
             _ => throw new ArgumentOutOfRangeException(nameof(combatEvent), combatEvent.Type, "Unknown combat log event.")
         };
     }
@@ -237,9 +237,9 @@ public partial class HeroCombatPresenter : PanelContainer
 
     internal static string PowerName(CombatPower? power) => power switch
     {
-        CombatPower.Heal => "Cura",
-        CombatPower.GoblinPunch => "Soco Goblin",
-        _ => "Poder"
+        CombatPower.Heal => "Heal",
+        CombatPower.GoblinPunch => "Goblin Punch",
+        _ => "Power"
     };
 
     private void SyncCombatantRows(CombatInstance? combat)
@@ -263,7 +263,7 @@ public partial class HeroCombatPresenter : PanelContainer
             var creature = combatant.Creature;
             var life = $"{creature.Name}   {creature.Life:0.#} / {creature.MaxLife:0.#}";
             label.Text = combatant.ActiveCast is { } cast
-                ? $"{life}\nPreparando {PowerDisplayName(cast.Power, cast.PowerId)} em {cast.Target.Creature.Name}"
+                ? $"{life}\nPreparing {PowerDisplayName(cast.Power, cast.PowerId)} on {cast.Target.Creature.Name}"
                 : life;
             lifeBar.MaxValue = creature.MaxLife;
             lifeBar.Value = creature.Life;
@@ -304,7 +304,7 @@ public partial class HeroCombatPresenter : PanelContainer
         var bar = new ProgressBar
         {
             ThemeTypeVariation = "AttackBar",
-            TooltipText = $"Ataque automático · {cooldown.Weapon.Name}",
+            TooltipText = $"Auto attack · {cooldown.Weapon.Name}",
             MouseFilter = MouseFilterEnum.Pass,
             MaxValue = 1,
             ShowPercentage = false,

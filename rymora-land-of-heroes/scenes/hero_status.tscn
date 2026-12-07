@@ -27,13 +27,13 @@ theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeroName"
-text = "Status dos heróis"
+text = "Hero status"
 
 [node name="StatusBack" type="Button" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-text = "Voltar"
+text = "Back"
 
 [node name="Divider" type="HSeparator" parent="Content"]
 layout_mode = 2
@@ -54,7 +54,7 @@ theme_override_constants/separation = 10
 [node name="Title" type="Label" parent="Content/Body/Roster/Rows"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Heróis"
+text = "Heroes"
 
 [node name="Scroll" type="ScrollContainer" parent="Content/Body/Roster/Rows"]
 layout_mode = 2
@@ -98,7 +98,7 @@ theme_type_variation = &"StatusLabel"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-text = "Estratégia"
+text = "Strategy"
 
 [node name="StatusPartyRole" type="Label" parent="Content/Body/Sheet/Profile/Rows"]
 unique_name_in_owner = true
@@ -141,41 +141,41 @@ layout_mode = 2
 size_flags_horizontal = 3
 current_tab = 0
 
-[node name="Atributos" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
+[node name="Attributes" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="StatusAttributes" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Atributos"]
+[node name="StatusAttributes" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Attributes"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Perícias" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
+[node name="Skills" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
 visible = false
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="StatusSkills" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Perícias"]
+[node name="StatusSkills" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Skills"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Propriedades" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
+[node name="Properties" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
 visible = false
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="StatusProperties" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Propriedades"]
+[node name="StatusProperties" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Properties"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Conhecimentos" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
+[node name="Knowledge" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
 visible = false
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="StatusKnowledge" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Conhecimentos"]
+[node name="StatusKnowledge" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Knowledge"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -192,12 +192,12 @@ theme_override_constants/separation = 8
 [node name="Title" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "Equipamento"
+text = "Equipment"
 
 [node name="MainHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Mão principal"
+text = "Main hand"
 
 [node name="StatusMainHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
 unique_name_in_owner = true
@@ -207,7 +207,7 @@ autowrap_mode = 3
 [node name="OffHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Mão secundária"
+text = "Off hand"
 
 [node name="StatusOffHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
 unique_name_in_owner = true
@@ -217,7 +217,7 @@ autowrap_mode = 3
 [node name="Chest" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Armadura"
+text = "Armor"
 
 [node name="StatusChest" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
 unique_name_in_owner = true

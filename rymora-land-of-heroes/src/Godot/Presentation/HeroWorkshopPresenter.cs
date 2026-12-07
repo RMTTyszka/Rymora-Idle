@@ -86,7 +86,7 @@ public partial class HeroWorkshopPresenter : PanelContainer
             var success = Percent(_application.GetCraftingSuccessChance(party.Id, _workshop, section.Order.Material));
             var loss = Percent(_application.GetCraftingMaterialLossChance(party.Id, _workshop, section.Order.Material));
             var carried = party.Leader?.Inventory.GetQuantity(section.Order.MaterialKey, section.Order.Material.Level) ?? 0;
-            section.Detail.Text = $"{success}% de sucesso  ·  {loss}% de perder o material  ·  {carried:N0} no inventário";
+            section.Detail.Text = $"{success}% success  ·  {loss}% to lose the material  ·  {carried:N0} in inventory";
         }
 
         foreach (var row in _recipeRows)
@@ -96,9 +96,9 @@ public partial class HeroWorkshopPresenter : PanelContainer
     }
 
     private string CrafterText(GameParty party) => party.Leader is { IsAlive: true } crafter
-        ? $"Quem fabrica   {crafter.Name}  ·  {HeroStatusLabels.Skill(_workshop.Skill())} {crafter.Skills[_workshop.Skill()].Points:0.##}"
-            + $"  ·  Carga {HeroLoadView.Weight(crafter.CarriedWeight)} / {HeroLoadView.Weight(_application.GetCarryingCapacity(crafter))}"
-        : "O grupo precisa de um herói vivo para fabricar.";
+        ? $"Crafter   {crafter.Name}  ·  {HeroStatusLabels.Skill(_workshop.Skill())} {crafter.Skills[_workshop.Skill()].Points:0.##}"
+            + $"  ·  Load {HeroLoadView.Weight(crafter.CarriedWeight)} / {HeroLoadView.Weight(_application.GetCarryingCapacity(crafter))}"
+        : "The party needs a living hero to craft.";
 
     private void SyncCrafting(GameParty party)
     {
@@ -112,8 +112,8 @@ public partial class HeroWorkshopPresenter : PanelContainer
 
         var target = action.Request.LimitCount ?? 1;
         var nextAttempt = action.Request.TimeToExecute - action.CurrentTime;
-        _craftingTitle.Text = $"Fabricando · {HeroDashboardPresenter.CraftedName(order)}";
-        _craftingDetail.Text = $"{action.ExecutedCount} de {target} prontos  ·  próxima tentativa em {TrainingLabels.Duration(nextAttempt)}";
+        _craftingTitle.Text = $"Crafting · {HeroDashboardPresenter.CraftedName(order)}";
+        _craftingDetail.Text = $"{action.ExecutedCount} of {target} done  ·  next attempt in {TrainingLabels.Duration(nextAttempt)}";
         _craftingBar.MaxValue = target;
         _craftingBar.Value = action.ExecutedCount;
     }
@@ -127,13 +127,13 @@ public partial class HeroWorkshopPresenter : PanelContainer
         row.CraftAll.Disabled = !available || craftable < 2;
         row.CraftOne.Text = availability switch
         {
-            CraftingAvailability.NotEnoughMaterial => "Sem material",
-            CraftingAvailability.PartyBusy => "Grupo ocupado",
-            CraftingAvailability.CrafterAbsent => "Sem herói",
-            CraftingAvailability.TooHeavy => "Mochila cheia",
-            _ => "Fabricar 1"
+            CraftingAvailability.NotEnoughMaterial => "No material",
+            CraftingAvailability.PartyBusy => "Party busy",
+            CraftingAvailability.CrafterAbsent => "No hero",
+            CraftingAvailability.TooHeavy => "Backpack full",
+            _ => "Craft 1"
         };
-        row.CraftAll.Text = craftable > 1 ? $"Fabricar {craftable:N0}" : "Fabricar todos";
+        row.CraftAll.Text = craftable > 1 ? $"Craft {craftable:N0}" : "Craft all";
     }
 
     private void BuildOptions()
@@ -174,7 +174,7 @@ public partial class HeroWorkshopPresenter : PanelContainer
         panel.AddChild(rows);
         rows.AddChild(new Label
         {
-            Text = $"{MaterialLabel(material)}  ·  Nível {material.Level}",
+            Text = $"{MaterialLabel(material)}  ·  Level {material.Level}",
             ThemeTypeVariation = "SectionTitle"
         });
         var detail = new Label { ThemeTypeVariation = "SecondaryLabel" };
@@ -194,11 +194,11 @@ public partial class HeroWorkshopPresenter : PanelContainer
         row.AddThemeConstantOverride("separation", 12);
         var labels = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         labels.AddChild(new Label { Text = HeroDashboardPresenter.CraftedName(order) });
-        var material = HeroDashboardPresenter.InSentence(MaterialLabel(order.Material));
+        var material = MaterialLabel(order.Material);
         labels.AddChild(new Label
         {
-            Text = $"{QuantityText(order, material)}  ·  Peso {HeroLoadView.Weight(order.ProductWeight)}"
-                + $"  ·  {TrainingLabels.Duration(_application.Config.Crafting.AttemptSeconds)} por tentativa",
+            Text = $"{QuantityText(order, material)}  ·  Weight {HeroLoadView.Weight(order.ProductWeight)}"
+                + $"  ·  {TrainingLabels.Duration(_application.Config.Crafting.AttemptSeconds)} per attempt",
             ThemeTypeVariation = "SecondaryLabel"
         });
         var craftOne = CreateButton(() => StartCrafting(order, 1));
@@ -212,8 +212,8 @@ public partial class HeroWorkshopPresenter : PanelContainer
     }
 
     private static string QuantityText(CraftingOrder order, string material) => order.Recipe.ProductQuantity == 1
-        ? $"{order.Recipe.MaterialQuantity:N0} de {material} por item"
-        : $"{order.Recipe.MaterialQuantity:N0} de {material} para {order.Recipe.ProductQuantity:N0}";
+        ? $"{order.Recipe.MaterialQuantity:N0} {material} per item"
+        : $"{order.Recipe.MaterialQuantity:N0} {material} for {order.Recipe.ProductQuantity:N0}";
 
     private static Button CreateButton(Action pressed)
     {

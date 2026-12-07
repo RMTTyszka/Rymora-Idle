@@ -58,7 +58,7 @@ public partial class HeroExchangePresenter : PanelContainer
             return;
         }
 
-        _title.Text = $"Trocar itens · {_locationName(_party.Position)}";
+        _title.Text = $"Trade items · {_locationName(_party.Position)}";
         _givers = _party.Members
             .Concat(_application.Parties.All.Where(other => other != _party && other.Position == _party.Position).SelectMany(other => other.Members))
             .Where(hero => _application.GetItemReceivers(hero).Count > 0)
@@ -149,14 +149,14 @@ public partial class HeroExchangePresenter : PanelContainer
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 12);
         var labels = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        labels.AddChild(new Label { Text = $"{HeroDashboardPresenter.ItemName(item)}  ·  Nível {item.Level}" });
+        labels.AddChild(new Label { Text = $"{HeroDashboardPresenter.ItemName(item)}  ·  Level {item.Level}" });
         labels.AddChild(new Label
         {
-            Text = $"{item.Quantity:N0} na mochila  ·  Peso {HeroLoadView.Weight(item.Weight)} cada",
+            Text = $"{item.Quantity:N0} in backpack  ·  Weight {HeroLoadView.Weight(item.Weight)} each",
             ThemeTypeVariation = "SecondaryLabel"
         });
-        var giveOne = CreateButton("Passar 1", () => Transfer(item, 1));
-        var giveAll = CreateButton(item.Quantity > 1 ? $"Passar {item.Quantity:N0}" : "Passar todos", () => Transfer(item, item.Quantity));
+        var giveOne = CreateButton("Give 1", () => Transfer(item, 1));
+        var giveAll = CreateButton(item.Quantity > 1 ? $"Give {item.Quantity:N0}" : "Give all", () => Transfer(item, item.Quantity));
         row.AddChild(labels);
         row.AddChild(giveOne);
         row.AddChild(giveAll);

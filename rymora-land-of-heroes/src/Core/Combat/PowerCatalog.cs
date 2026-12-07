@@ -96,7 +96,7 @@ public sealed class PowerCatalog
     }
 
     public static PowerCatalog Default { get; } = new([
-        new("Heal", "Cura", CombatPower.Heal, 6, 5, 15,
+        new("Heal", "Heal", CombatPower.Heal, 6, 5, 15,
         [
             new(PowerStatKind.Attribute, "Wisdom", 2),
             new(PowerStatKind.Skill, "Healing", 2),

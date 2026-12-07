@@ -50,7 +50,7 @@ public partial class MacroEditorPresenter : PanelContainer
         _repeatValue = GetNodeOrNull<LineEdit>("Margin/Rows/RepeatFields/RepeatCount");
         _setRepeatButton = GetNodeOrNull<Button>("Margin/Rows/RepeatFields/SetRepeatButton");
 
-        _cautious = new CheckBox { Text = "Modo cauteloso" };
+        _cautious = new CheckBox { Text = "Cautious mode" };
         var rows = GetNode<VBoxContainer>("Margin/Rows");
         rows.AddChild(_cautious);
         rows.MoveChild(_cautious, GetNode<Control>("Margin/Rows/RepeatFields").GetIndex() + 1);
@@ -95,14 +95,13 @@ public partial class MacroEditorPresenter : PanelContainer
         moveFields.MoveChild(_namedDestination, 0);
         _moveX?.Hide();
         _moveY?.Hide();
-        if (_setMoveButton is not null) _setMoveButton.Text = "Aplicar destino";
-        if (_setRepeatButton is not null) _setRepeatButton.Text = "Aplicar repetição";
-        if (_repeatValue is not null) _repeatValue.PlaceholderText = "Vezes ou segundos";
-        if (_renameButton is not null) _renameButton.Text = "Renomear";
-        if (_moveUpButton is not null) _moveUpButton.Text = "Subir";
-        if (_moveDownButton is not null) _moveDownButton.Text = "Descer";
-        if (_removeButton is not null) _removeButton.Text = "Remover";
-        RepeatPolicyUi.Localize(_repeatMode);
+        if (_setMoveButton is not null) _setMoveButton.Text = "Apply destination";
+        if (_setRepeatButton is not null) _setRepeatButton.Text = "Apply repeat";
+        if (_repeatValue is not null) _repeatValue.PlaceholderText = "Times or seconds";
+        if (_renameButton is not null) _renameButton.Text = "Rename";
+        if (_moveUpButton is not null) _moveUpButton.Text = "Move up";
+        if (_moveDownButton is not null) _moveDownButton.Text = "Move down";
+        if (_removeButton is not null) _removeButton.Text = "Remove";
     }
 
     public void Open(string macroId)
@@ -120,7 +119,7 @@ public partial class MacroEditorPresenter : PanelContainer
             return;
         }
 
-        if (_titleLabel is not null) _titleLabel.Text = _formatAction is null ? $"Macro Editor: {macro.Name}" : $"Editar · {macro.Name}";
+        if (_titleLabel is not null) _titleLabel.Text = _formatAction is null ? $"Macro Editor: {macro.Name}" : $"Edit · {macro.Name}";
         if (_nameEdit is not null) _nameEdit.Text = macro.Name;
 
         var selectedAction = GetSelectedActionId();

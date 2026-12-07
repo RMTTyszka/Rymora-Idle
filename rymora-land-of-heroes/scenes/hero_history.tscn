@@ -27,20 +27,20 @@ theme_override_constants/separation = 12
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeroName"
-text = "Histórico de atividades"
+text = "Activity history"
 
 [node name="HistoryStatistics" type="Button" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 toggle_mode = true
-text = "Estatísticas"
+text = "Statistics"
 
 [node name="HistoryBack" type="Button" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-text = "Voltar"
+text = "Back"
 
 [node name="Filters" type="HBoxContainer" parent="Content"]
 layout_mode = 2
@@ -50,19 +50,19 @@ theme_override_constants/separation = 10
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-tooltip_text = "Filtrar por herói"
+tooltip_text = "Filter by hero"
 
 [node name="AdvancedHistory" type="CheckBox" parent="Content/Filters"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Registra as rolagens feitas a partir da ativação."
-text = "Histórico avançado"
+tooltip_text = "Records the rolls made after it is turned on."
+text = "Advanced history"
 
 [node name="ClockLabel" type="Label" parent="Content/Filters"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SecondaryLabel"
-text = "Tempo de jogo"
+text = "Play time"
 horizontal_alignment = 2
 
 [node name="Divider" type="HSeparator" parent="Content"]
@@ -73,7 +73,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"SecondaryLabel"
-text = "Nenhuma atividade registrada."
+text = "No activity recorded."
 horizontal_alignment = 1
 vertical_alignment = 1
 

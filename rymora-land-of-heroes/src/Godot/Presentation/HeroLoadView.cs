@@ -32,7 +32,7 @@ internal sealed class HeroLoadView
         var capacity = application.GetCarryingCapacity(hero);
         var weight = hero.CarriedWeight;
         _name.Text = hero.Name;
-        _load.Text = $"Carga {Weight(weight)} / {Weight(capacity)}";
+        _load.Text = $"Load {Weight(weight)} / {Weight(capacity)}";
         _bar.MaxValue = capacity > 0 ? capacity : 1;
         _bar.Value = weight;
         ShowEncumbrance(application.GetEncumbrance(hero));
@@ -42,8 +42,8 @@ internal sealed class HeroLoadView
 
     internal static string Describe(Encumbrance encumbrance) => encumbrance switch
     {
-        Encumbrance.Slowed => "Lento pelo peso",
-        Encumbrance.Immobile => "Pesado demais para andar",
+        Encumbrance.Slowed => "Slowed by weight",
+        Encumbrance.Immobile => "Too heavy to move",
         _ => string.Empty
     };
 
