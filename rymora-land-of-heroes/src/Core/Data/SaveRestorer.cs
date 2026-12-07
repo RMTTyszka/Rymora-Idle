@@ -55,7 +55,8 @@ public static class SaveRestorer
             weapon => string.IsNullOrWhiteSpace(weapon.Id) ? weapon.Name : weapon.Id, StringComparer.OrdinalIgnoreCase);
         var materialsById = (currentMaterials ?? []).Where(item => !string.IsNullOrWhiteSpace(item.Id))
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
-        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById, powers)).ToArray();
+        var equipmentNamesById = CurrentEquipmentNames(equipmentById.Values, currentWeapons ?? []);
+        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById, equipmentNamesById, powers)).ToArray();
         var application = new GameApplication(
             world,
             parties,
@@ -108,6 +109,7 @@ public static class SaveRestorer
         GameConfig config,
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
         IReadOnlyDictionary<string, MaterialItem> materialsById,
+        IReadOnlyDictionary<string, string> equipmentNamesById,
         PowerCatalog powers)
     {
         var party = new GameParty(save.PartyId, RestorePosition(save.Position), save.Coins,
@@ -120,7 +122,7 @@ public static class SaveRestorer
         {
             var hero = RestoreCreature(member, weaponsByName, config.Progression, config.Life.VitalityLifeMultiplier);
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers);
-            RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById);
+            RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById);
             party.AddMember(hero);
         }
 
@@ -146,12 +148,27 @@ public static class SaveRestorer
         return party;
     }
 
-    private static void RestoreInventory(Inventory inventory, IEnumerable<ItemSaveData> items, IReadOnlyDictionary<string, MaterialItem> materialsById)
+    /// <summary>Current names of equipment and weapons by id, so crafted items follow renames in the content.</summary>
+    private static Dictionary<string, string> CurrentEquipmentNames(
+        IEnumerable<IEquipmentTemplate> equipment, IEnumerable<WeaponTemplate> weapons) =>
+        equipment.Concat(weapons)
+            .Where(template => !string.IsNullOrWhiteSpace(template.Id))
+            .DistinctBy(template => template.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(template => template.Id, template => template.Name, StringComparer.OrdinalIgnoreCase);
+
+    private static void RestoreInventory(
+        Inventory inventory,
+        IEnumerable<ItemSaveData> items,
+        IReadOnlyDictionary<string, MaterialItem> materialsById,
+        IReadOnlyDictionary<string, string> equipmentNamesById)
     {
         foreach (var item in items)
         {
-            var material = string.IsNullOrWhiteSpace(item.Id) ? null : materialsById.GetValueOrDefault(item.Id);
-            inventory.AddItem(new Item(material?.Name ?? item.Name, item.Level, item.Weight, item.Quantity, item.Id, material?.Kind ?? item.Kind, item.Material));
+            var hasId = !string.IsNullOrWhiteSpace(item.Id);
+            var material = hasId ? materialsById.GetValueOrDefault(item.Id) : null;
+            var equipmentName = hasId && item.Material is not null ? equipmentNamesById.GetValueOrDefault(item.Id) : null;
+            var name = material?.Name ?? equipmentName ?? item.Name;
+            inventory.AddItem(new Item(name, item.Level, item.Weight, item.Quantity, item.Id, material?.Kind ?? item.Kind, item.Material));
         }
     }
 

@@ -183,6 +183,28 @@ public sealed class SaveRestorerTests
     }
 
     [Fact]
+    public void Restore_renames_crafted_equipment_in_inventory_by_guid()
+    {
+        var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();
+        var application = scenario.InputApplication;
+        var weaponId = Guid.NewGuid().ToString();
+        var armorId = Guid.NewGuid().ToString();
+        var inventory = application.Parties.Get("party-1").Leader!.Inventory;
+        inventory.AddItem(new Item("Old dagger", 1, 1, 1, weaponId, Material: "Iron"));
+        inventory.AddItem(new Item("Old armor", 1, 4, 1, armorId, Material: "Iron"));
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
+            currentWeapons: [new WeaponTemplate("Dagger", WeaponSize.Light, WeaponDamageCategory.Piercing, Id: weaponId)],
+            currentEquipment: [new ArmorTemplate("Chain Mail", ArmorCategory.Medium, armorId)]);
+
+        var restoredInventory = restored.Parties.Get("party-1").Leader!.Inventory;
+        Assert.Equal("Dagger", restoredInventory.GetItem(weaponId, 1)!.Name);
+        Assert.Equal("Chain Mail", restoredInventory.GetItem(armorId, 1)!.Name);
+        Assert.Equal("Iron", restoredInventory.GetItem(armorId, 1)!.Material);
+    }
+
+    [Fact]
     public void Restore_resolves_renamed_materials_and_equipment_by_guid()
     {
         var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();
