@@ -40,7 +40,10 @@ const SKILLS := {
 }
 
 var _pool_slot := OptionButton.new()
-var _pool_choices := VBoxContainer.new()
+var _pool_picker := OptionButton.new()
+var _pool_add := Button.new()
+var _pool_list := VBoxContainer.new()
+var _pool_empty := Label.new()
 var _slot_candidates: Dictionary = {}
 var _candidate_labels: Dictionary = {}
 var _pool_names: Dictionary = {}
@@ -58,7 +61,18 @@ func _ready() -> void:
 		_pool_slot.set_item_metadata(_pool_slot.item_count - 1, slot)
 	_pool_slot.item_selected.connect(func(_index: int) -> void: _render_pool())
 	add_child(_pool_slot)
-	add_child(_pool_choices)
+	var picker_row := HBoxContainer.new()
+	_pool_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pool_picker.fit_to_longest_item = false
+	picker_row.add_child(_pool_picker)
+	_pool_add.text = "Add"
+	_pool_add.pressed.connect(_add_picked_item)
+	picker_row.add_child(_pool_add)
+	add_child(picker_row)
+	_pool_empty.text = "No equipment added."
+	add_child(_pool_empty)
+	_pool_list.add_theme_constant_override("separation", 4)
+	add_child(_pool_list)
 	_attribute_inputs = _add_stat_section("Attributes", ATTRIBUTES, true)
 	_skill_inputs = _add_stat_section("Skills", SKILLS, false)
 
@@ -190,49 +204,83 @@ func _add_candidate(slot: String, name: Variant, id: String) -> void:
 
 
 func _render_pool() -> void:
-	for index in _pool_slot.item_count:
-		var listed_slot: String = _pool_slot.get_item_metadata(index)
-		var count: int = _pool_names.get(listed_slot, []).size()
-		var label: String = SLOTS[listed_slot]
-		_pool_slot.set_item_text(index, "%s (%d)" % [label, count] if count > 0 else label)
-	for child in _pool_choices.get_children():
-		_pool_choices.remove_child(child)
-		child.queue_free()
-	var slot: String = _pool_slot.get_item_metadata(_pool_slot.selected)
+	_refresh_slot_labels()
+	var slot := _active_slot()
 	var compatible: Dictionary = _slot_candidates.get(slot, {})
 	var selected: Array = _pool_names.get(slot, [])
-	var visible_names: Dictionary = compatible.duplicate()
 	var selected_keys: Dictionary = {}
 	for name in selected:
-		var key: String = str(name).to_lower()
-		selected_keys[key] = true
-		if not visible_names.has(key):
-			visible_names[key] = str(name)
-	var names := visible_names.values()
-	names.sort_custom(func(a: String, b: String) -> bool: return Files.name_before(str(_candidate_labels.get(a.to_lower(), a)), str(_candidate_labels.get(b.to_lower(), b))))
-	if names.is_empty():
-		var empty_label := Label.new()
-		empty_label.text = "No equipment for this slot."
-		_pool_choices.add_child(empty_label)
+		selected_keys[str(name).to_lower()] = true
+	_render_picker(compatible, selected_keys)
+	_render_selected(slot, compatible, selected)
+
+
+func _render_picker(compatible: Dictionary, selected_keys: Dictionary) -> void:
+	_pool_picker.clear()
+	var available: Array = compatible.keys().filter(func(key: String) -> bool: return not selected_keys.has(key))
+	available.sort_custom(func(a: String, b: String) -> bool: return Files.name_before(_item_label(a), _item_label(b)))
+	for key: String in available:
+		_pool_picker.add_item(_item_label(key))
+		_pool_picker.set_item_metadata(_pool_picker.item_count - 1, compatible[key])
+	if available.is_empty():
+		_pool_picker.add_item("No equipment for this slot." if compatible.is_empty() else "All equipment added.")
+		_pool_picker.set_item_disabled(0, true)
+	_pool_picker.disabled = available.is_empty()
+	_pool_add.disabled = available.is_empty()
+
+
+func _render_selected(slot: String, compatible: Dictionary, selected: Array) -> void:
+	for child in _pool_list.get_children():
+		_pool_list.remove_child(child)
+		child.queue_free()
+	var names: Array = selected.map(func(name: Variant) -> String: return str(name))
+	names.sort_custom(func(a: String, b: String) -> bool: return Files.name_before(_item_label(a), _item_label(b)))
 	for name: String in names:
-		var check := CheckBox.new()
-		var key := name.to_lower()
-		check.text = str(_candidate_labels.get(key, name)) if compatible.has(key) else "%s (missing or incompatible)" % name
-		check.set_meta("item", name)
-		check.set_pressed_no_signal(selected_keys.has(key))
-		check.toggled.connect(_toggle_pool_item.bind(slot, name))
-		_pool_choices.add_child(check)
+		var row := HBoxContainer.new()
+		row.set_meta("item", name)
+		var label := Label.new()
+		label.text = _item_label(name) if compatible.has(name.to_lower()) else "%s (missing or incompatible)" % name
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var remove := Button.new()
+		remove.text = "Remove"
+		remove.pressed.connect(_remove_pool_item.bind(slot, name))
+		row.add_child(remove)
+		_pool_list.add_child(row)
+	_pool_empty.visible = names.is_empty()
 
 
-func _toggle_pool_item(checked: bool, slot: String, name: String) -> void:
-	var selected: Array = _pool_names.get(slot, [])
-	selected = selected.filter(func(item: Variant) -> bool: return str(item).nocasecmp_to(name) != 0)
-	if checked:
-		selected.append(name)
+func _add_picked_item() -> void:
+	if _pool_picker.disabled or _pool_picker.selected < 0:
+		return
+	var slot := _active_slot()
+	var selected: Array = _pool_names.get(slot, []).duplicate()
+	selected.append(_pool_picker.get_item_metadata(_pool_picker.selected))
 	_pool_names[slot] = selected
-	var label: String = SLOTS[slot]
-	_pool_slot.set_item_text(_pool_slot.selected, "%s (%d)" % [label, selected.size()] if not selected.is_empty() else label)
+	_render_pool()
 	edited.emit()
+
+
+func _remove_pool_item(slot: String, name: String) -> void:
+	var selected: Array = _pool_names.get(slot, [])
+	_pool_names[slot] = selected.filter(func(item: Variant) -> bool: return str(item).nocasecmp_to(name) != 0)
+	_render_pool()
+	edited.emit()
+
+
+func _refresh_slot_labels() -> void:
+	for index in _pool_slot.item_count:
+		var slot: String = _pool_slot.get_item_metadata(index)
+		var count: int = _pool_names.get(slot, []).size()
+		_pool_slot.set_item_text(index, "%s (%d)" % [SLOTS[slot], count] if count > 0 else SLOTS[slot])
+
+
+func _active_slot() -> String:
+	return _pool_slot.get_item_metadata(_pool_slot.selected)
+
+
+func _item_label(name: String) -> String:
+	return str(_candidate_labels.get(name.to_lower(), name))
 
 
 static func _read_pools(record: Dictionary) -> Dictionary:
