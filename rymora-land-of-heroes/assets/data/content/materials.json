@@ -1,139 +1,139 @@
 [
   {
-    "name": "Iron",
+    "name": "Primordial Iron",
     "kind": "Ore",
     "level": 1,
     "weight": 3,
     "id": "27c6282b-19b4-414b-b929-6aaf81f44ab1"
   },
   {
-    "name": "Bronze",
+    "name": "Dire Stone",
     "kind": "Ore",
     "level": 2,
     "weight": 4,
     "id": "8bedc3f9-0f1f-41b4-bf4c-fe33f8440853"
   },
   {
-    "name": "Copper",
+    "name": "Black Iron",
     "kind": "Ore",
     "level": 3,
     "weight": 2,
     "id": "6d42b1a7-d4ef-4a2c-a5f2-1fe790356a7b"
   },
   {
-    "name": "Silver",
+    "name": "Venomous Copper",
     "kind": "Ore",
     "level": 4,
     "weight": 2,
     "id": "e997eb3b-e2a4-476d-9b7c-124f67a93ebd"
   },
   {
-    "name": "Gold",
+    "name": "Rocky Bronze",
     "kind": "Ore",
     "level": 5,
     "weight": 2,
     "id": "45707a61-0389-46e9-8548-56cdbc5f0b4d"
   },
   {
-    "name": "Mythril",
+    "name": "Light Silver",
     "kind": "Ore",
     "level": 6,
     "weight": 3,
     "id": "f73e26bb-b3d2-4bf0-a376-7c1f4897c1f3"
   },
   {
-    "name": "Tin",
+    "name": "Crystal Gold",
     "kind": "Ore",
     "level": 7,
     "weight": 3,
     "id": "2d673659-950d-4035-8acd-9e053043b334"
   },
   {
-    "name": "Zinc",
+    "name": "Adamant",
     "kind": "Ore",
     "level": 8,
     "weight": 3,
     "id": "c8484a1a-56b5-45de-8089-f69c9731008a"
   },
   {
-    "name": "Lead",
+    "name": "Coral Adamant",
     "kind": "Ore",
     "level": 9,
     "weight": 3,
     "id": "b89e43d9-6d3e-4c9e-aa14-10c5f6c3a691"
   },
   {
-    "name": "Nickel",
+    "name": "Mithril",
     "kind": "Ore",
     "level": 10,
     "weight": 3,
     "id": "24ae6598-891a-4ab8-afe4-b06152c2191b"
   },
   {
-    "name": "Cobalt",
+    "name": "Sea Mithril",
     "kind": "Ore",
     "level": 11,
     "weight": 3,
     "id": "51193755-22ce-42ad-9937-f01ed5b64d09"
   },
   {
-    "name": "Tungsten",
+    "name": "Scalding Platinum",
     "kind": "Ore",
     "level": 12,
     "weight": 3,
     "id": "85a651fb-ab04-442d-a0fb-e488e0f523fa"
   },
   {
-    "name": "Platinum",
+    "name": "Zagamant",
     "kind": "Ore",
     "level": 13,
     "weight": 3,
     "id": "40f52ba1-141c-4186-a138-d6ec2f69607d"
   },
   {
-    "name": "Titanium",
+    "name": "Bloodstone",
     "kind": "Ore",
     "level": 14,
     "weight": 3,
     "id": "866dd1b5-5b0f-4e36-8720-a158358f515d"
   },
   {
-    "name": "Palladium",
+    "name": "Black Gold",
     "kind": "Ore",
     "level": 15,
     "weight": 3,
     "id": "25b262b7-88a7-47f3-acaa-af443f074a4d"
   },
   {
-    "name": "Iridium",
+    "name": "Titanium",
     "kind": "Ore",
     "level": 16,
     "weight": 3,
     "id": "8df71151-7092-4ead-a803-6e08d87beacc"
   },
   {
-    "name": "Rhodium",
+    "name": "White Copper",
     "kind": "Ore",
     "level": 17,
     "weight": 3,
     "id": "5a308782-4a6f-4ad4-8009-69d638aed1e1"
   },
   {
-    "name": "Orichalcum",
+    "name": "Leaf Bronze",
     "kind": "Ore",
     "level": 18,
     "weight": 3,
     "id": "e1fc9594-f047-4d01-bdba-5176da1a3053"
   },
   {
-    "name": "Adamantite",
+    "name": "Sun Silver",
     "kind": "Ore",
     "level": 19,
     "weight": 3,
     "id": "3a7b962b-1351-4de9-bc11-b2cada1803c2"
   },
   {
-    "name": "Aetherium",
+    "name": "Shadowstone",
     "kind": "Ore",
     "level": 20,
     "weight": 3,
@@ -168,7 +168,7 @@
     "id": "b28bcc2d-6423-4df2-bf28-f3ab952cda70"
   },
   {
-    "name": "Oak",
+    "name": "Dire Oak",
     "kind": "Wood",
     "level": 1,
     "weight": 4,
@@ -313,5 +313,915 @@
     "level": 20,
     "weight": 7.5,
     "id": "03aa62cd-14d2-41d4-be7a-00303130b46f"
+  },
+  {
+    "name": "Snow Mercury",
+    "kind": "Ore",
+    "level": 12,
+    "weight": 0,
+    "id": "e74dc368-6e43-43a5-89ac-53ab115d3056"
+  },
+  {
+    "name": "Lightning Iron",
+    "kind": "Ore",
+    "level": 12,
+    "weight": 0,
+    "id": "daf19fcd-cd04-40a8-be33-c86221b962ff"
+  },
+  {
+    "name": "Iron Cedar",
+    "kind": "Wood",
+    "level": 2,
+    "weight": 0,
+    "id": "94a6e964-7e9b-41bb-bc9c-9c50044ec180"
+  },
+  {
+    "name": "Resonant Mahogany",
+    "kind": "Wood",
+    "level": 3,
+    "weight": 0,
+    "id": "11d18df2-8422-41c0-b7c5-359a44f8df37"
+  },
+  {
+    "name": "Corrosive Ash",
+    "kind": "Wood",
+    "level": 3,
+    "weight": 0,
+    "id": "4dc52c57-6376-44b1-9ab1-ab6a2fc1a9f0"
+  },
+  {
+    "name": "Coalwood",
+    "kind": "Wood",
+    "level": 4,
+    "weight": 0,
+    "id": "0a24e2fa-9065-47b8-a8e1-c2d90d9fdfbf"
+  },
+  {
+    "name": "Sea Pine",
+    "kind": "Wood",
+    "level": 5,
+    "weight": 0,
+    "id": "d3040bc2-6352-4ef3-8c30-b1e49d24c18f"
+  },
+  {
+    "name": "Flamethrower Imbuia",
+    "kind": "Wood",
+    "level": 5,
+    "weight": 0,
+    "id": "4ade9f84-fba2-474d-b34d-5fe65e58b2ba"
+  },
+  {
+    "name": "Rotten Ipe",
+    "kind": "Wood",
+    "level": 6,
+    "weight": 0,
+    "id": "98161644-e30d-423c-b3fa-a84f11d79005"
+  },
+  {
+    "name": "Sharp Jatoba",
+    "kind": "Wood",
+    "level": 7,
+    "weight": 0,
+    "id": "df0dee77-7022-4b3e-9776-3c3b30af7082"
+  },
+  {
+    "name": "Storm Pine",
+    "kind": "Wood",
+    "level": 7,
+    "weight": 0,
+    "id": "8b50c997-061a-40e2-b248-acb9dd80f0fd"
+  },
+  {
+    "name": "Wind Sequoia",
+    "kind": "Wood",
+    "level": 8,
+    "weight": 0,
+    "id": "9d2c4fb6-f9bb-494c-b6f7-b9e1d7249624"
+  },
+  {
+    "name": "Hard Pictus",
+    "kind": "Wood",
+    "level": 9,
+    "weight": 0,
+    "id": "ed724d90-5f4d-446e-8c1f-9b8763f49575"
+  },
+  {
+    "name": "Burning Oak",
+    "kind": "Wood",
+    "level": 10,
+    "weight": 0,
+    "id": "7f31bf90-f8bb-4e8c-a4c7-cff210290034"
+  },
+  {
+    "name": "Deadman's Ash",
+    "kind": "Wood",
+    "level": 10,
+    "weight": 0,
+    "id": "7d21cffa-5127-4448-906c-45cf5e46b377"
+  },
+  {
+    "name": "Enchanted Imbuia",
+    "kind": "Wood",
+    "level": 10,
+    "weight": 0,
+    "id": "d4b64ab6-c435-43ab-b933-f73f4ebedac5"
+  },
+  {
+    "name": "Bloodwood",
+    "kind": "Wood",
+    "level": 11,
+    "weight": 0,
+    "id": "0e296c41-d110-46f8-a45a-72e1946da522"
+  },
+  {
+    "name": "Sun Jatoba",
+    "kind": "Wood",
+    "level": 12,
+    "weight": 0,
+    "id": "bd62ab41-1d4b-4301-9366-5414fa4df1d7"
+  },
+  {
+    "name": "Abyssal Pine",
+    "kind": "Wood",
+    "level": 13,
+    "weight": 0,
+    "id": "434127d8-82c6-41ee-9270-4fd11213aee1"
+  },
+  {
+    "name": "Molten Mahogany",
+    "kind": "Wood",
+    "level": 14,
+    "weight": 0,
+    "id": "57c1106b-8cf1-4836-9143-e4dcee080598"
+  },
+  {
+    "name": "Shining Pine",
+    "kind": "Wood",
+    "level": 14,
+    "weight": 0,
+    "id": "1ed21a8d-fcad-4d9f-8fe3-ebf23d84a54d"
+  },
+  {
+    "name": "Lightning Ipe",
+    "kind": "Wood",
+    "level": 15,
+    "weight": 0,
+    "id": "a709bb9e-69a7-4d1e-ad19-0db98ab48456"
+  },
+  {
+    "name": "Rocky Imbuia",
+    "kind": "Wood",
+    "level": 15,
+    "weight": 0,
+    "id": "72296af8-5078-4739-a7b6-a868bf715dc6"
+  },
+  {
+    "name": "Stalactite Cedar",
+    "kind": "Wood",
+    "level": 16,
+    "weight": 0,
+    "id": "8aa97fc8-9c08-4b55-bde6-d5b50df66b2b"
+  },
+  {
+    "name": "Holywood",
+    "kind": "Wood",
+    "level": 17,
+    "weight": 0,
+    "id": "151a2c21-1307-4cbd-a7d5-bf61be6a0731"
+  },
+  {
+    "name": "Arcane Ash",
+    "kind": "Wood",
+    "level": 17,
+    "weight": 0,
+    "id": "a7520967-e8c5-4c2d-8b13-8671d72a8829"
+  },
+  {
+    "name": "Flying Pine",
+    "kind": "Wood",
+    "level": 17,
+    "weight": 0,
+    "id": "c7143149-e0e2-476e-b240-2fca56467adb"
+  },
+  {
+    "name": "Dark Oak",
+    "kind": "Wood",
+    "level": 18,
+    "weight": 0,
+    "id": "3feb09b4-799e-436c-8406-70f4d73c8cd3"
+  },
+  {
+    "name": "Beast Sequoia",
+    "kind": "Wood",
+    "level": 19,
+    "weight": 0,
+    "id": "b17a88e9-5ed1-4a0c-98d2-2f15dd0b3e1d"
+  },
+  {
+    "name": "Divine Pine",
+    "kind": "Wood",
+    "level": 19,
+    "weight": 0,
+    "id": "a4e11b26-119f-4d4c-81e9-8441d29da7d1"
+  },
+  {
+    "name": "Leaf Pictus",
+    "kind": "Wood",
+    "level": 20,
+    "weight": 0,
+    "id": "ba90004a-40bc-4234-9872-53b9887ae381"
+  },
+  {
+    "name": "Young Zambara",
+    "kind": "Fish",
+    "level": 1,
+    "weight": 0,
+    "id": "43232422-04fc-475e-85da-fc765d434be2"
+  },
+  {
+    "name": "Young Butuin",
+    "kind": "Fish",
+    "level": 2,
+    "weight": 0,
+    "id": "9d78d78f-6b59-4098-9485-86946dbcbbf4"
+  },
+  {
+    "name": "Adult Zambara",
+    "kind": "Fish",
+    "level": 3,
+    "weight": 0,
+    "id": "e65ec3ce-0eaf-4b39-bf6a-7f9ea0e3f163"
+  },
+  {
+    "name": "Young Uapacip",
+    "kind": "Fish",
+    "level": 3,
+    "weight": 0,
+    "id": "bf680497-8852-40bf-9b4c-e564ad13e35f"
+  },
+  {
+    "name": "Adult Butuin",
+    "kind": "Fish",
+    "level": 4,
+    "weight": 0,
+    "id": "d14c01b0-e142-48a4-8588-2eb61b897d88"
+  },
+  {
+    "name": "Young Malpik",
+    "kind": "Fish",
+    "level": 4,
+    "weight": 0,
+    "id": "004b0827-fcf3-48ab-89c3-736fe0a2c15f"
+  },
+  {
+    "name": "Adult Uapacip",
+    "kind": "Fish",
+    "level": 5,
+    "weight": 0,
+    "id": "fe99623f-6854-4468-a502-8e381aa7bd7d"
+  },
+  {
+    "name": "Elder Zambara",
+    "kind": "Fish",
+    "level": 5,
+    "weight": 0,
+    "id": "0172cfee-3a93-421d-a297-d11180ddf37d"
+  },
+  {
+    "name": "Young Dopira",
+    "kind": "Fish",
+    "level": 5,
+    "weight": 0,
+    "id": "aa49513e-9b77-47ad-8512-0695e053a908"
+  },
+  {
+    "name": "Adult Malpik",
+    "kind": "Fish",
+    "level": 6,
+    "weight": 0,
+    "id": "ad3cfbde-9676-453b-a662-13c7955ab3ab"
+  },
+  {
+    "name": "Elder Butuin",
+    "kind": "Fish",
+    "level": 6,
+    "weight": 0,
+    "id": "37deb6b0-a651-4e36-a58c-337b2ed101b3"
+  },
+  {
+    "name": "Young Chachacha",
+    "kind": "Fish",
+    "level": 6,
+    "weight": 0,
+    "id": "408d4371-ae7f-4874-a186-844b4e5793db"
+  },
+  {
+    "name": "Adult Dopira",
+    "kind": "Fish",
+    "level": 7,
+    "weight": 0,
+    "id": "ed89fd5a-603d-45ce-8409-00bdcf5217a5"
+  },
+  {
+    "name": "Elder Uapacip",
+    "kind": "Fish",
+    "level": 7,
+    "weight": 0,
+    "id": "d808eb5f-3b32-43ef-a319-529b9309c559"
+  },
+  {
+    "name": "Young Senak",
+    "kind": "Fish",
+    "level": 7,
+    "weight": 0,
+    "id": "c9cd57c8-68ed-4b53-89d2-b54e587f6679"
+  },
+  {
+    "name": "Adult Chachacha",
+    "kind": "Fish",
+    "level": 8,
+    "weight": 0,
+    "id": "873b7264-a15a-4078-9417-10fa0ead629b"
+  },
+  {
+    "name": "Elder Malpik",
+    "kind": "Fish",
+    "level": 8,
+    "weight": 0,
+    "id": "a0eb24da-cc64-49a2-b14e-a602d884d308"
+  },
+  {
+    "name": "Young Gutupi",
+    "kind": "Fish",
+    "level": 8,
+    "weight": 0,
+    "id": "686c882a-1b89-4b73-9661-3ca86667a72e"
+  },
+  {
+    "name": "Adult Senak",
+    "kind": "Fish",
+    "level": 9,
+    "weight": 0,
+    "id": "7b3a440e-0764-4631-a4d6-c65ddede7758"
+  },
+  {
+    "name": "Elder Dopira",
+    "kind": "Fish",
+    "level": 9,
+    "weight": 0,
+    "id": "b58c43f8-5c82-4e09-8790-bca67aba391e"
+  },
+  {
+    "name": "Young Jancana",
+    "kind": "Fish",
+    "level": 9,
+    "weight": 0,
+    "id": "48aeb30d-2e3e-49dd-b3bc-872ab731747e"
+  },
+  {
+    "name": "Adult Gutupi",
+    "kind": "Fish",
+    "level": 10,
+    "weight": 0,
+    "id": "a1a7dfd2-acc6-45b9-a0ac-718994643331"
+  },
+  {
+    "name": "Elder Chachacha",
+    "kind": "Fish",
+    "level": 10,
+    "weight": 0,
+    "id": "03171443-f319-4536-b5c5-9c6fe0b26f6b"
+  },
+  {
+    "name": "Young Nax",
+    "kind": "Fish",
+    "level": 10,
+    "weight": 0,
+    "id": "e46656b4-b31c-4c41-bb8b-840edf00bf1b"
+  },
+  {
+    "name": "Adult Jancana",
+    "kind": "Fish",
+    "level": 11,
+    "weight": 0,
+    "id": "22cd3af9-d661-44eb-9f41-7f479939bd2c"
+  },
+  {
+    "name": "Elder Senak",
+    "kind": "Fish",
+    "level": 11,
+    "weight": 0,
+    "id": "90699a97-545b-4728-bca1-782ac79c0d12"
+  },
+  {
+    "name": "Young Baiacão",
+    "kind": "Fish",
+    "level": 11,
+    "weight": 0,
+    "id": "9355b4c2-2b93-41bd-90fa-d8aa03a89d8b"
+  },
+  {
+    "name": "Adult Nax",
+    "kind": "Fish",
+    "level": 12,
+    "weight": 0,
+    "id": "3c0cec94-a8e8-4667-8c7f-f037827c74c5"
+  },
+  {
+    "name": "Elder Gutupi",
+    "kind": "Fish",
+    "level": 12,
+    "weight": 0,
+    "id": "6e1c4b44-e072-4f3f-809e-a5c2302261c1"
+  },
+  {
+    "name": "Young Fagaré",
+    "kind": "Fish",
+    "level": 12,
+    "weight": 0,
+    "id": "273527aa-7f61-49f1-8fe4-f76944b7c9f9"
+  },
+  {
+    "name": "Adult Baiacão",
+    "kind": "Fish",
+    "level": 13,
+    "weight": 0,
+    "id": "6bd521b1-3416-4ebb-9a3a-4697b9d0075d"
+  },
+  {
+    "name": "Elder Jancana",
+    "kind": "Fish",
+    "level": 13,
+    "weight": 0,
+    "id": "6bf8962b-07f4-4c63-8180-a81c0ff51911"
+  },
+  {
+    "name": "Young Talrin",
+    "kind": "Fish",
+    "level": 13,
+    "weight": 0,
+    "id": "5b8c73b5-ccba-47b1-9fa4-4651aab7e383"
+  },
+  {
+    "name": "Adult Fagaré",
+    "kind": "Fish",
+    "level": 14,
+    "weight": 0,
+    "id": "2bf42ca8-42bb-48c7-848f-321e0d26fea6"
+  },
+  {
+    "name": "Elder Nax",
+    "kind": "Fish",
+    "level": 14,
+    "weight": 0,
+    "id": "b99d894b-1fb5-41f6-93c1-025edd9827ee"
+  },
+  {
+    "name": "Young Balego",
+    "kind": "Fish",
+    "level": 14,
+    "weight": 0,
+    "id": "ad7b41be-60fe-46ae-90a8-190db616b2f7"
+  },
+  {
+    "name": "Adult Talrin",
+    "kind": "Fish",
+    "level": 15,
+    "weight": 0,
+    "id": "5aa5bd44-8890-419a-bae8-0c3dd17cc409"
+  },
+  {
+    "name": "Elder Baiacão",
+    "kind": "Fish",
+    "level": 15,
+    "weight": 0,
+    "id": "e23eb24e-c661-46b4-937a-f530927a5c52"
+  },
+  {
+    "name": "Young Tuidaran",
+    "kind": "Fish",
+    "level": 15,
+    "weight": 0,
+    "id": "b99433c2-6824-48cd-a7de-452c488b3f9c"
+  },
+  {
+    "name": "Adult Balego",
+    "kind": "Fish",
+    "level": 16,
+    "weight": 0,
+    "id": "747a61ac-7b15-4e4a-89a2-a9c6daf43715"
+  },
+  {
+    "name": "Elder Fagaré",
+    "kind": "Fish",
+    "level": 16,
+    "weight": 0,
+    "id": "3b637502-f869-45e4-8cd7-2bc180ef1571"
+  },
+  {
+    "name": "Young Baca",
+    "kind": "Fish",
+    "level": 16,
+    "weight": 0,
+    "id": "4b51c5d6-6e55-416e-b3a2-7f272ad95f0f"
+  },
+  {
+    "name": "Adult Tuidaran",
+    "kind": "Fish",
+    "level": 17,
+    "weight": 0,
+    "id": "72c61088-f216-4553-ac82-2f9b640e390d"
+  },
+  {
+    "name": "Elder Talrin",
+    "kind": "Fish",
+    "level": 17,
+    "weight": 0,
+    "id": "0bfcdac2-4986-41d1-9386-531b022df88d"
+  },
+  {
+    "name": "Young Graspo",
+    "kind": "Fish",
+    "level": 17,
+    "weight": 0,
+    "id": "012ec754-a82b-41e0-8a34-510950f4c2af"
+  },
+  {
+    "name": "Adult Baca",
+    "kind": "Fish",
+    "level": 18,
+    "weight": 0,
+    "id": "39049c92-f2b9-482e-a720-dedf8fa0aa57"
+  },
+  {
+    "name": "Elder Balego",
+    "kind": "Fish",
+    "level": 18,
+    "weight": 0,
+    "id": "7fd94e74-11fe-4b20-a598-d9bdf5a2465d"
+  },
+  {
+    "name": "Young Puriti",
+    "kind": "Fish",
+    "level": 18,
+    "weight": 0,
+    "id": "9945d05e-a284-40df-a80e-7acf03c3654e"
+  },
+  {
+    "name": "Adult Graspo",
+    "kind": "Fish",
+    "level": 19,
+    "weight": 0,
+    "id": "5956d127-5513-46df-afd3-7eef99ddc837"
+  },
+  {
+    "name": "Elder Tuidaran",
+    "kind": "Fish",
+    "level": 19,
+    "weight": 0,
+    "id": "d6752781-ec55-48b1-ace8-8fc5fa10d651"
+  },
+  {
+    "name": "Adult Puriti",
+    "kind": "Fish",
+    "level": 20,
+    "weight": 0,
+    "id": "97738527-12b3-4138-bcc5-626eb99f2ffb"
+  },
+  {
+    "name": "Elder Baca",
+    "kind": "Fish",
+    "level": 20,
+    "weight": 0,
+    "id": "95f05aa1-b3d1-43e5-8d09-7edc0cf1a218"
+  },
+  {
+    "name": "Primordial Bark",
+    "kind": "Herb",
+    "level": 1,
+    "weight": 0,
+    "id": "ddbf03db-1258-4d71-9380-e6698fc26e1a"
+  },
+  {
+    "name": "Strong Clove",
+    "kind": "Herb",
+    "level": 5,
+    "weight": 0,
+    "id": "f9284138-bccc-47fd-9430-8e20faf7e46f"
+  },
+  {
+    "name": "Earth Root",
+    "kind": "Herb",
+    "level": 7,
+    "weight": 0,
+    "id": "4c3b9146-21ec-468b-8408-e63832b96d29"
+  },
+  {
+    "name": "Glowing Slime",
+    "kind": "Herb",
+    "level": 12,
+    "weight": 0,
+    "id": "1d6051c3-5557-48e1-ad03-f2d825642a13"
+  },
+  {
+    "name": "Rock Moss",
+    "kind": "Herb",
+    "level": 15,
+    "weight": 0,
+    "id": "fd9bb520-36e7-4269-92ff-3e4ac3e045cd"
+  },
+  {
+    "name": "Deepcap Mushroom",
+    "kind": "Herb",
+    "level": 17,
+    "weight": 0,
+    "id": "dff78ce1-7c74-4d37-941f-4c3b864648ff"
+  },
+  {
+    "name": "Primordial Herb",
+    "kind": "Herb",
+    "level": 1,
+    "weight": 0,
+    "id": "672013b0-ed99-4f3a-a837-c50b67d31f82"
+  },
+  {
+    "name": "Wild Fern",
+    "kind": "Herb",
+    "level": 3,
+    "weight": 0,
+    "id": "3ad1c64f-69ab-4ddd-8a93-3068d10455d2"
+  },
+  {
+    "name": "Smooth Green Moss",
+    "kind": "Herb",
+    "level": 8,
+    "weight": 0,
+    "id": "74bdc37c-519f-441a-baf7-d8468479bd12"
+  },
+  {
+    "name": "Golden Flower",
+    "kind": "Herb",
+    "level": 10,
+    "weight": 0,
+    "id": "42dc88a2-571b-4fe5-a23b-975a905a05e8"
+  },
+  {
+    "name": "Curly Nut",
+    "kind": "Herb",
+    "level": 13,
+    "weight": 0,
+    "id": "0b2ccf72-b80f-462b-9c29-c824bff485c3"
+  },
+  {
+    "name": "Living Bark",
+    "kind": "Herb",
+    "level": 17,
+    "weight": 0,
+    "id": "29f0e5d8-03cc-4820-8f6d-d4ac894b65a7"
+  },
+  {
+    "name": "Primordial Mushroom",
+    "kind": "Herb",
+    "level": 1,
+    "weight": 0,
+    "id": "d0a35728-3f37-4fd6-8154-4d31fd3f14a6"
+  },
+  {
+    "name": "Fetid Mushroom",
+    "kind": "Herb",
+    "level": 6,
+    "weight": 0,
+    "id": "92bf4ea8-0b7e-4dbc-b92c-459c51c59da1"
+  },
+  {
+    "name": "Putrid Mushroom",
+    "kind": "Herb",
+    "level": 9,
+    "weight": 0,
+    "id": "459f9c85-e4ca-47f6-b222-9f099625d011"
+  },
+  {
+    "name": "Purulent Root",
+    "kind": "Herb",
+    "level": 10,
+    "weight": 0,
+    "id": "44a8afc9-7a6b-4838-8f52-e2f245cfafc5"
+  },
+  {
+    "name": "Black Moss",
+    "kind": "Herb",
+    "level": 14,
+    "weight": 0,
+    "id": "bdb1f8c4-5156-4f44-8391-5694dcf8adc0"
+  },
+  {
+    "name": "Black Lotus",
+    "kind": "Herb",
+    "level": 17,
+    "weight": 0,
+    "id": "148f3b65-c722-49cb-b65e-c27606f758dd"
+  },
+  {
+    "name": "Primordial Moss",
+    "kind": "Herb",
+    "level": 1,
+    "weight": 0,
+    "id": "03c0d7ec-de78-4662-8c22-5d1b6588c761"
+  },
+  {
+    "name": "Frozen Pinecone",
+    "kind": "Herb",
+    "level": 5,
+    "weight": 0,
+    "id": "dc6be1d4-f23d-44be-baba-593ac0755073"
+  },
+  {
+    "name": "Silver Mushroom",
+    "kind": "Herb",
+    "level": 7,
+    "weight": 0,
+    "id": "fccedd4a-d3c6-4a8d-bae1-b40db1bce805"
+  },
+  {
+    "name": "Blizzard Root",
+    "kind": "Herb",
+    "level": 9,
+    "weight": 0,
+    "id": "5001ab4a-29c4-4beb-91f1-4c09e1ae2f23"
+  },
+  {
+    "name": "White Lotus",
+    "kind": "Herb",
+    "level": 15,
+    "weight": 0,
+    "id": "1288b2a0-3692-434f-907d-f22ffaaa8bb0"
+  },
+  {
+    "name": "Cryo Slime",
+    "kind": "Herb",
+    "level": 18,
+    "weight": 0,
+    "id": "2812fec8-eb67-4ae7-aede-46e5394ee07d"
+  },
+  {
+    "name": "Primordial Shrub",
+    "kind": "Herb",
+    "level": 1,
+    "weight": 0,
+    "id": "06649dfd-59ff-4017-a1c3-4fca7abff607"
+  },
+  {
+    "name": "Sand Cactus",
+    "kind": "Herb",
+    "level": 5,
+    "weight": 0,
+    "id": "0c8a4f51-8cde-46d6-a7f6-2f13246693f1"
+  },
+  {
+    "name": "Thorny Root",
+    "kind": "Herb",
+    "level": 9,
+    "weight": 0,
+    "id": "3d554ce8-74f6-449b-b6fd-38e9f990d908"
+  },
+  {
+    "name": "Molten Mushroom",
+    "kind": "Herb",
+    "level": 12,
+    "weight": 0,
+    "id": "c90a844f-eb50-4e7e-9448-effd4e151719"
+  },
+  {
+    "name": "Volcanic Moss",
+    "kind": "Herb",
+    "level": 13,
+    "weight": 0,
+    "id": "d9f39982-c98b-4509-88ad-2f72a4ecef7a"
+  },
+  {
+    "name": "Draconic Pepper",
+    "kind": "Herb",
+    "level": 16,
+    "weight": 0,
+    "id": "a5801f8c-1977-487b-95e5-efccdb4212d7"
+  },
+  {
+    "name": "Primordial Flower",
+    "kind": "Herb",
+    "level": 1,
+    "weight": 0,
+    "id": "50c8abab-aef5-4169-a69f-144dd903f904"
+  },
+  {
+    "name": "Black Garlic",
+    "kind": "Herb",
+    "level": 4,
+    "weight": 0,
+    "id": "e28b008b-bd81-41a5-a199-b508af89b77b"
+  },
+  {
+    "name": "Moon Grass",
+    "kind": "Herb",
+    "level": 6,
+    "weight": 0,
+    "id": "69c3a17f-6689-4748-a0ad-25711aa2b085"
+  },
+  {
+    "name": "Wind Root",
+    "kind": "Herb",
+    "level": 9,
+    "weight": 0,
+    "id": "92f92e34-5607-4947-a68d-22b8a08d9441"
+  },
+  {
+    "name": "Bloody Root",
+    "kind": "Herb",
+    "level": 13,
+    "weight": 0,
+    "id": "63a2201b-1c21-437c-adcc-c5a5df76f850"
+  },
+  {
+    "name": "Petrified Mushroom",
+    "kind": "Herb",
+    "level": 15,
+    "weight": 0,
+    "id": "febaf52f-7112-4b06-8b4d-b121415f959d"
+  },
+  {
+    "name": "Sun Clove",
+    "kind": "Herb",
+    "level": 17,
+    "weight": 0,
+    "id": "59ae39a7-2573-4428-b301-f00367ff9b08"
+  },
+  {
+    "name": "Primordial Algae",
+    "kind": "Herb",
+    "level": 1,
+    "weight": 0,
+    "id": "b3df66f9-8555-4a58-b626-b4a44d4e157e"
+  },
+  {
+    "name": "Fire Algae",
+    "kind": "Herb",
+    "level": 3,
+    "weight": 0,
+    "id": "197523c0-c271-4118-abbc-2eba507b2d82"
+  },
+  {
+    "name": "Water Slime",
+    "kind": "Herb",
+    "level": 7,
+    "weight": 0,
+    "id": "10921ec6-6421-4a4a-a078-5af449d4088a"
+  },
+  {
+    "name": "Boiling Mushroom",
+    "kind": "Herb",
+    "level": 11,
+    "weight": 0,
+    "id": "665c0074-bfc9-4c6b-a7dc-c11a04f1f01c"
+  },
+  {
+    "name": "Floating Mushroom",
+    "kind": "Herb",
+    "level": 12,
+    "weight": 0,
+    "id": "bf47d1f9-c8a2-448f-8db2-36f736d636aa"
+  },
+  {
+    "name": "Storm Root",
+    "kind": "Herb",
+    "level": 17,
+    "weight": 0,
+    "id": "385d3325-f3d4-4e41-9ee9-7d22b4b194cd"
+  },
+  {
+    "name": "Root of Life",
+    "kind": "Herb",
+    "level": 20,
+    "weight": 0,
+    "id": "d39bd48e-3334-4585-a09a-e5ffd71a6676"
+  },
+  {
+    "name": "Death Oregano",
+    "kind": "Herb",
+    "level": 14,
+    "weight": 0,
+    "id": "0f68e0bc-d434-40a5-9dd0-8911d57292fa"
+  },
+  {
+    "name": "Explosive Pepper",
+    "kind": "Herb",
+    "level": 11,
+    "weight": 0,
+    "id": "4c7f646c-56f0-420a-bd74-ba888acb7592"
+  },
+  {
+    "name": "Living Cactus",
+    "kind": "Herb",
+    "level": 15,
+    "weight": 0,
+    "id": "3c0b5a2e-1de4-4e84-8cba-a867e5087157"
   }
 ]

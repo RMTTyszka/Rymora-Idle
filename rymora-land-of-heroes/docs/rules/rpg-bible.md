@@ -581,24 +581,15 @@ Confirmed:
 
 Confirmed:
 
-- Confirmed metals:
-  - Iron: level 1, weight 3.
-  - Bronze: level 2, weight 4.
-  - Copper: level 3, weight 2.
-  - Silver: level 4, weight 2.
-  - Gold: level 5, weight 2.
-  - Mythril: level 6, weight 3.
-
-Confirmed:
-
-- Confirmed wood:
-  - Oak: level 1, weight 4.
-
-Confirmed:
-
-- Current list kept provisionally: Iron (lvl 1), Bronze (lvl 2), Copper (lvl 3), Silver (lvl 4), Gold (lvl 5), Mythril (lvl 6), Oak (lvl 1).
-- Bronze is a raw ore (not a crafting result).
-- Expanding the woods is postponed.
+- Material names and levels come from Ramiro's materials spreadsheet (2026-12-07): ores, woods, fish and herbs. Only the
+  names and levels were taken from it; its prices, difficulties and other values are not game rules.
+- The 20 common ores were renamed by level (Iron became Primordial Iron, and so on) and keep their weights. Level 12 has
+  three ores: Scalding Platinum, Snow Mercury and Lightning Iron.
+- Oak became Dire Oak (level 1, weight 4). The other woods go from level 2 to 20, several per level.
+- Fish are species in three stages: Young, Adult and Elder.
+- Herbs belong to an environment in the spreadsheet (mountains, forests, swamps, ice, arid lands, plains, waters, volcanoes,
+  deserts, special); the game does not use it yet.
+- Rare Ore I to IV stay as they were.
 
 Prototype inconsistency:
 
@@ -606,7 +597,9 @@ Prototype inconsistency:
 
 Pending decision:
 
-- Define the final weight and level of the materials.
+- Define the weight of the new ores, woods, fish and herbs (they are 0 in the catalog for now).
+- Define the levels of Elder Graspo (21) and Elder Puriti (22), above the maximum of 20; they are not in the catalog.
+- Define how woods, fish and herbs are gathered and where, and their prices.
 - Define the crafting uses of each material.
 
 ## Terrain
