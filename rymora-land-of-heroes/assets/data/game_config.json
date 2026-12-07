@@ -80,6 +80,7 @@
 	"oresPerIngot": 5,
 	"weightMultiplier": 2.5
   },
+  "standardEquipmentOre": "27c6282b-19b4-414b-b929-6aaf81f44ab1",
   "carrying": {
 	"baseCapacity": 50,
 	"capacityPerStrength": 10,

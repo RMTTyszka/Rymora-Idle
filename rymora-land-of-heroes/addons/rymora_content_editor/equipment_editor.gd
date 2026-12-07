@@ -9,6 +9,7 @@ const WEIGHT := "weight"
 const CRAFTING_KIND := "craftingMaterialKind"
 const CRAFTING_QUANTITY := "craftingMaterialQuantity"
 const MATERIAL_KINDS := {"": "Não fabricável", "Ingot": "Lingote", "Wood": "Madeira"}
+const ARMOR_MATERIAL_KINDS := {"": "Não fabricável", "Ingot": "Lingote"}
 const KINDS := {"Weapon": "Arma", "Shield": "Escudo", "Catalyst": "Catalisador", "Armor": "Armadura de peito", "Other": "Outro equipamento"}
 const ALL_SLOTS := {
 	"MainHand": "Mão principal", "Offhand": "Mão secundária", "Head": "Cabeça", "Neck": "Pescoço",
@@ -235,6 +236,7 @@ func _show_kind() -> void:
 	_weapon_form.visible = kind == "Weapon"
 	_armor_form.visible = kind == "Armor"
 	_weight_row.visible = not _follows_material_rule()
+	_refresh_crafting_kinds()
 	_show_crafting_quantity()
 
 
@@ -410,12 +412,20 @@ func _apply_crafting(record: Dictionary) -> String:
 func _build_crafting_fields() -> void:
 	_form.add_child(HSeparator.new())
 	_add_field(_form, "Material de fabricação", _crafting_kind)
-	for kind in MATERIAL_KINDS:
-		_crafting_kind.add_item(MATERIAL_KINDS[kind])
-		_crafting_kind.set_item_metadata(_crafting_kind.item_count - 1, kind)
+	_refresh_crafting_kinds()
 	_crafting_kind.item_selected.connect(func(_index: int) -> void: _show_crafting_quantity())
 	_form.add_child(_crafting_quantity_row)
 	_add_field(_crafting_quantity_row, "Quantidade de material", _crafting_quantity)
+
+
+func _refresh_crafting_kinds() -> void:
+	var selected := _option_value(_crafting_kind)
+	var kinds := ARMOR_MATERIAL_KINDS if _option_value(_kind) == "Armor" else MATERIAL_KINDS
+	_crafting_kind.clear()
+	for kind in kinds:
+		_crafting_kind.add_item(kinds[kind])
+		_crafting_kind.set_item_metadata(_crafting_kind.item_count - 1, kind)
+	_select_option(_crafting_kind, selected if kinds.has(selected) else "")
 
 
 func _show_crafting_quantity() -> void:

@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
 
 namespace RymoraLandOfHeroes.Core.Hero;
 
@@ -7,12 +8,16 @@ public interface IEquipmentInstance : IEquipmentTemplate
     int Level { get; }
 }
 
+/// <summary>A weapon in use. <paramref name="Material"/> names what it is made of, such as iron.</summary>
 public sealed record WeaponInstance(
     string Name, int Level, WeaponSize Size, WeaponDamageCategory DamageCategory,
-    EquipmentSlot Slot = EquipmentSlot.MainHand, WeaponTrait Traits = WeaponTrait.None, string Id = "", float Weight = 0)
+    EquipmentSlot Slot = EquipmentSlot.MainHand, WeaponTrait Traits = WeaponTrait.None, string Id = "", float Weight = 0,
+    string? Material = null)
     : WeaponTemplate(Name, Size, DamageCategory, Slot, Traits, Id, Weight), IEquipmentInstance;
 
-public sealed record ArmorInstance(string Name, int Level, ArmorCategory Category, string Id = "", float Weight = 0)
+/// <summary>An armor in use. <paramref name="Material"/> names what it is made of, such as iron.</summary>
+public sealed record ArmorInstance(string Name, int Level, ArmorCategory Category, string Id = "", float Weight = 0,
+    string? Material = null)
     : ArmorTemplate(Name, Category, Id, Weight), IEquipmentInstance;
 
 public sealed record SlottedEquipmentInstance(string Name, int Level, EquipmentSlot Slot, EquipmentKind Kind = EquipmentKind.Other, string Id = "",
@@ -21,15 +26,22 @@ public sealed record SlottedEquipmentInstance(string Name, int Level, EquipmentS
 
 public sealed class EquipmentFactory
 {
-    public IEquipmentInstance Create(IEquipmentTemplate template, int level)
+    /// <summary>
+    /// Instantiates <paramref name="template"/> at <paramref name="level"/>. A weapon or chest armor made of
+    /// <paramref name="material"/> weighs what <see cref="EquipmentMaterialRule"/> sets, whatever the level.
+    /// </summary>
+    public IEquipmentInstance Create(IEquipmentTemplate template, int level, MaterialItem? material = null)
     {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
+        var weight = material is not null && EquipmentMaterialRule.MaterialQuantity(template) is { } quantity
+            ? EquipmentMaterialRule.Weight(quantity, material)
+            : template.Weight;
         return template switch
         {
             WeaponTemplate weapon => new WeaponInstance(weapon.Name, level, weapon.Size, weapon.DamageCategory,
-                weapon.Slot, weapon.Traits, weapon.Id, weapon.Weight) { Stats = weapon.Stats },
-            ArmorTemplate armor => new ArmorInstance(armor.Name, level, armor.Category, armor.Id, armor.Weight),
+                weapon.Slot, weapon.Traits, weapon.Id, weight, material?.Name) { Stats = weapon.Stats },
+            ArmorTemplate armor => new ArmorInstance(armor.Name, level, armor.Category, armor.Id, weight, material?.Name),
             SlottedEquipmentTemplate item => new SlottedEquipmentInstance(item.Name, level, item.Slot, item.Kind, item.Id, item.Weight),
             _ => throw new ArgumentException("Unsupported equipment template.", nameof(template))
         };

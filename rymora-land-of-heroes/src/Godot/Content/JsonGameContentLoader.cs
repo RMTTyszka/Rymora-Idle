@@ -27,7 +27,7 @@ internal static class JsonGameContentLoader
 
     public static GameContent LoadDefault()
     {
-        var (config, monsterPoints) = LoadConfig("res://assets/data/game_config.json");
+        var (config, monsterPoints, standardEquipmentOre) = LoadConfig("res://assets/data/game_config.json");
         var powers = new PowerCatalog(ReadJson<List<PowerDefinition>>("res://assets/data/content/powers.json"));
         powers.Get(CombatPower.Heal);
         powers.Get(CombatPower.GoblinPunch);
@@ -78,11 +78,13 @@ internal static class JsonGameContentLoader
         var encounters = new RuntimeEncounterCatalog(encounterTemplates, regionDefinitions);
         var regions = new RuntimeRegionCatalog(regionDefinitions, encounters);
         var zones = new RuntimeZoneCatalog(zoneDefinitions);
+        var standardMaterial = new StandardEquipmentMaterial(materials.GetMaterial(standardEquipmentOre), config.Smelting, recipes);
         var creatures = new CreatureCatalog(
             config,
             weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment),
             creatureDefinitions,
-            monsterPoints.GetRange);
+            monsterPoints.GetRange,
+            standardMaterial.For);
         creatures.ValidateEncounters(encounterTemplates);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
         var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds, powers);
@@ -116,9 +118,12 @@ internal static class JsonGameContentLoader
     private static CraftingRecipe CreateEquipmentRecipe(CraftingDto item)
     {
         var materialKind = item.CraftingMaterialKind!.Value;
-        return ParseEnum<EquipmentSlot>(item.Slot) == EquipmentSlot.Chest
-            ? CraftingRecipe.Armor(item.Id, item.Name, materialKind, ParseEnum<ArmorCategory>(item.Category))
-            : new CraftingRecipe(item.Id, item.Name, materialKind, item.CraftingMaterialQuantity, item.Weight);
+        if (ParseEnum<EquipmentSlot>(item.Slot) != EquipmentSlot.Chest)
+            return new CraftingRecipe(item.Id, item.Name, materialKind, item.CraftingMaterialQuantity, item.Weight);
+
+        return materialKind == MaterialKind.Wood
+            ? throw new InvalidOperationException($"Armor {item.Name} cannot be made of wood.")
+            : CraftingRecipe.Armor(item.Id, item.Name, materialKind, ParseEnum<ArmorCategory>(item.Category));
     }
 
     private static void ValidateContentIds(IEnumerable<(string Id, string Name)> records)
@@ -204,7 +209,7 @@ internal static class JsonGameContentLoader
                 tile.WoodcuttingMaterial)).ToArray());
     }
 
-    private static (GameConfig Config, MonsterStatProgression MonsterPoints) LoadConfig(string path)
+    private static (GameConfig Config, MonsterStatProgression MonsterPoints, string StandardEquipmentOre) LoadConfig(string path)
     {
         var config = ReadJson<GameConfigDto>(path);
         var gameConfig = new GameConfig(
@@ -246,7 +251,7 @@ internal static class JsonGameContentLoader
         gameConfig.Validate();
         var monsterPoints = new MonsterStatProgression(config.MonsterProgression.PointsPerLevel,
             config.MonsterProgression.RangesByLevel.ToDictionary(entry => entry.Key, entry => new RollRange(entry.Value.Min, entry.Value.Max)));
-        return (gameConfig, monsterPoints);
+        return (gameConfig, monsterPoints, config.StandardEquipmentOre);
     }
 
     private static IReadOnlyList<WeaponTemplate> LoadWeapons(string path)
@@ -692,6 +697,7 @@ internal static class JsonGameContentLoader
         public CarryingConfig Carrying { get; set; } = CarryingConfig.Default;
         public SellingConfigDto Selling { get; set; } = new();
         public CurrencyConfig Currency { get; set; } = CurrencyConfig.Default;
+        public string StandardEquipmentOre { get; set; } = string.Empty;
     }
 
     private sealed class SellingConfigDto

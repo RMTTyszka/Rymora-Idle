@@ -6,9 +6,13 @@ namespace RymoraLandOfHeroes.Core.Hero;
 public sealed class EquipmentPool
 {
     private readonly (EquipmentSlot Slot, IEquipmentTemplate[] Items)[] _slots;
+    private readonly Func<IEquipmentTemplate, MaterialItem?> _materialOf;
 
-    public EquipmentPool(IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>> candidates)
+    /// <param name="materialOf">The material each drawn item is made of; null leaves the item without one.</param>
+    public EquipmentPool(IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>> candidates,
+        Func<IEquipmentTemplate, MaterialItem?>? materialOf = null)
     {
+        _materialOf = materialOf ?? (_ => null);
         _slots = candidates.OrderBy(entry => entry.Key).Select(entry =>
         {
             ArgumentNullException.ThrowIfNull(entry.Value);
@@ -36,8 +40,8 @@ public sealed class EquipmentPool
         var equipment = new Equipment();
         foreach (var (slot, items) in _slots)
         {
-            var index = items.Length == 1 ? 0 : random.NextInclusive(0, items.Length - 1);
-            equipment.Equip(slot, factory.Create(items[index], level));
+            var item = items[items.Length == 1 ? 0 : random.NextInclusive(0, items.Length - 1)];
+            equipment.Equip(slot, factory.Create(item, level, _materialOf(item)));
         }
 
         return equipment;

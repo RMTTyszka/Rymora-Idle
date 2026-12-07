@@ -17,8 +17,10 @@ internal sealed class CreatureCatalog
     private readonly Func<int, RollRange> _monsterPoints;
     private readonly Dictionary<string, MonsterTemplate> _creatures;
 
+    /// <param name="materialOf">The material the equipment of a new creature is made of.</param>
     public CreatureCatalog(GameConfig config, IEnumerable<IEquipmentTemplate> equipment,
-        IEnumerable<CreatureDefinition> creatures, Func<int, RollRange> monsterPoints)
+        IEnumerable<CreatureDefinition> creatures, Func<int, RollRange> monsterPoints,
+        Func<IEquipmentTemplate, MaterialItem?> materialOf)
     {
         _progression = config.Progression;
         _monsterFactory = new MonsterFactory(_progression, _random);
@@ -36,7 +38,7 @@ internal sealed class CreatureCatalog
         _creatures = creatures.ToDictionary(creature => string.IsNullOrWhiteSpace(creature.Id) ? creature.Name : creature.Id, creature => new MonsterTemplate(
             creature.Name,
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
-            creature.Sprite, ResolveEquipment(creature, gear), creature.AttributeBonuses, creature.SkillBonuses, creature.Class),
+            creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses, creature.Class),
             StringComparer.OrdinalIgnoreCase);
     }
 
@@ -86,7 +88,8 @@ internal sealed class CreatureCatalog
         ? creature
         : throw new KeyNotFoundException($"Creature not found: {name}.");
 
-    private static EquipmentPool ResolveEquipment(CreatureDefinition creature, IReadOnlyDictionary<string, IEquipmentTemplate> gear)
+    private static EquipmentPool ResolveEquipment(CreatureDefinition creature, IReadOnlyDictionary<string, IEquipmentTemplate> gear,
+        Func<IEquipmentTemplate, MaterialItem?> materialOf)
     {
         var slots = new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>();
         foreach (var (slot, names) in creature.EquipmentPools)
@@ -99,7 +102,7 @@ internal sealed class CreatureCatalog
             slots.Add(EquipmentSlot.MainHand, [ResolveItem(creature.MainHandWeapon, EquipmentSlot.MainHand, creature.Name, gear)]);
         }
 
-        return new EquipmentPool(slots);
+        return new EquipmentPool(slots, materialOf);
     }
 
     private static IEquipmentTemplate ResolveItem(string name, EquipmentSlot slot, string creature,

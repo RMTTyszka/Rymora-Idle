@@ -129,6 +129,23 @@ public sealed class SaveRestorerTests
     }
 
     [Fact]
+    public void Restore_keeps_the_material_of_a_weapon_and_weighs_it_by_its_current_size()
+    {
+        var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();
+        var application = scenario.InputApplication;
+        var hero = application.Parties.Get("party-1").Leader!;
+        hero.Equipment.MainHand = new WeaponInstance("Espada longa", 3, WeaponSize.Medium, WeaponDamageCategory.Cutting,
+            Id: "long-sword", Weight: 7.5f, Material: "Iron");
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
+            currentWeapons: [new WeaponTemplate("Espada longa", WeaponSize.Heavy, WeaponDamageCategory.Cutting, Id: "long-sword")]);
+
+        var weapon = restored.Parties.Get("party-1").Leader!.Equipment.MainHand!;
+        Assert.Equal((WeaponSize.Heavy, 3, "Iron", 11.25f), (weapon.Size, weapon.Level, weapon.Material, weapon.Weight));
+    }
+
+    [Fact]
     public void Restore_updates_weapon_traits_from_the_current_catalog_during_combat()
     {
         var scenario = ApplicationObjectMother.ApplicationWithTravelActionQueued(encounterProbability: 100);

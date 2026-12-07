@@ -404,9 +404,15 @@ public static class SaveRestorer
 
     private static WeaponInstance? RestoreWeapon(WeaponInstance? saved, IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
     {
-        return saved is not null && weaponsByName.TryGetValue(string.IsNullOrWhiteSpace(saved.Id) ? saved.Name : saved.Id, out var current)
-            ? (WeaponInstance)new EquipmentFactory().Create(current, saved.Level)
-            : saved;
+        if (saved is null || !weaponsByName.TryGetValue(string.IsNullOrWhiteSpace(saved.Id) ? saved.Name : saved.Id, out var current))
+            return saved;
+
+        var restored = (WeaponInstance)new EquipmentFactory().Create(current, saved.Level);
+        if (saved.Material is null)
+            return restored;
+
+        var materialRatio = (float)EquipmentMaterialRule.MaterialQuantity(current.Size) / EquipmentMaterialRule.MaterialQuantity(saved.Size);
+        return restored with { Material = saved.Material, Weight = saved.Weight * materialRatio };
     }
 
     private static RepeatPolicy RestoreRepeat(RepeatPolicySaveData save)

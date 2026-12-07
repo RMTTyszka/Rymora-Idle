@@ -25,4 +25,14 @@ public static class EquipmentMaterialRule
         ArmorCategory.Heavy => 6,
         _ => throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown armor category.")
     };
+
+    /// <summary>The material a weapon or a chest armor takes; other equipment is not ruled by size.</summary>
+    public static int? MaterialQuantity(IEquipmentTemplate template) => template switch
+    {
+        WeaponTemplate weapon => MaterialQuantity(weapon.Size),
+        ArmorTemplate armor => MaterialQuantity(armor.Category),
+        _ => null
+    };
+
+    public static float Weight(int quantity, MaterialItem material) => quantity * material.Weight * WeightPerMaterialWeight;
 }

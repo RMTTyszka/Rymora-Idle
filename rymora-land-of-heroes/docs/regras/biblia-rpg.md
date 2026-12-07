@@ -1146,6 +1146,8 @@ Confirmado (ferraria):
 - Fundicao: na forja, 5 minerios do mesmo metal viram 1 lingote desse metal, que pesa 2,5x um minerio. A fundicao segue as mesmas regras da fabricacao (teste de Ferraria contra o nivel do minerio, tempo por tentativa e perda do material na segunda falha seguida). Valores em `smelting` no game_config.json.
 - O mercador que compra minerio tambem compra lingote.
 - Quantidade e peso pelo porte (Ramiro, 2026-12-07; `EquipmentMaterialRule`): arma de lingote ou madeira usa 1/2/3 unidades (Light/Medium/Heavy); armadura de peito de lingote usa o dobro, 2/4/6 (Light/Medium/Heavy). O equipamento pesa metade do peso do material usado. Quantidade e peso dessas pecas nao sao editaveis no editor; os demais equipamentos continuam com quantidade e peso editaveis.
+- Equipamento nao fabricado (arma inicial do heroi, equipamento de monstro) e de ferro (`standardEquipmentOre` no game_config.json) e e instanciado no nivel da criatura, mesmo sendo de ferro (Ramiro, 2026-12-07). Monstros com itens magicos ou de outros materiais virao depois.
+- O heroi comeca com Espada longa de ferro, nivel 1. O goblin usa Lanca de ferro. Porrete e de madeira; as demais armas sao de lingote. Armadura nao pode ser de madeira.
 - A dificuldade vem do material, nao do equipamento: uma adaga de prata e mais dificil de fazer que uma de ferro.
 - O item fabricado tem o nivel do material, o nome no formato "Adaga de prata" e vai para o inventario do grupo.
 - So se fabrica em lugares com uma forja cadastrada no lugar.

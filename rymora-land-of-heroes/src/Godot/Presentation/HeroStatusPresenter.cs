@@ -155,10 +155,9 @@ public partial class HeroStatusPresenter : PanelContainer
         _life.Text = $"Vida   {FormatLife(hero)}";
         _lifeBar.MaxValue = hero.MaxLife;
         _lifeBar.Value = hero.Life;
-        _mainHand.Text = FormatEquipment(hero.Equipment.MainHand?.Name, hero.Equipment.MainHand?.Level);
-        var offhand = hero.Equipment.AdditionalItems.GetValueOrDefault(EquipmentSlot.Offhand);
-        _offHand.Text = FormatEquipment(hero.Equipment.Offhand?.Name ?? offhand?.Name, hero.Equipment.Offhand?.Level ?? offhand?.Level);
-        _chest.Text = FormatEquipment(hero.Equipment.Chest?.Name, hero.Equipment.Chest?.Level);
+        _mainHand.Text = FormatEquipment(hero.Equipment.MainHand);
+        _offHand.Text = FormatEquipment((IEquipmentInstance?)hero.Equipment.Offhand ?? hero.Equipment.AdditionalItems.GetValueOrDefault(EquipmentSlot.Offhand));
+        _chest.Text = FormatEquipment(hero.Equipment.Chest);
 
         switch (_tabs.CurrentTab)
         {
@@ -277,10 +276,14 @@ public partial class HeroStatusPresenter : PanelContainer
 
     private static string FormatLife(Creature hero) => $"{hero.Life:0.#} / {hero.MaxLife:0.#}";
 
-    private static string FormatEquipment(string? name, int? level) => name switch
+    private static string FormatEquipment(IEquipmentInstance? item) => item is null
+        ? "Vazio"
+        : $"{EquipmentName(item)} · Nível {item.Level}";
+
+    private static string EquipmentName(IEquipmentInstance item) => item switch
     {
-        null => "Vazio",
-        "Training Sword" => $"Espada de treino · Nível {level}",
-        _ => $"{name} · Nível {level}"
+        WeaponInstance { Material: { } material } => HeroDashboardPresenter.CraftedName(item.Name, material),
+        ArmorInstance { Material: { } material } => HeroDashboardPresenter.CraftedName(item.Name, material),
+        _ => item.Name
     };
 }
