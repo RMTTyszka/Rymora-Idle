@@ -232,6 +232,7 @@ internal static class JsonGameContentLoader
             StartingKnowledge = config.StartingKnowledge,
             Training = config.Training,
             Crafting = config.Crafting,
+            Smelting = config.Smelting,
             Carrying = config.Carrying,
             Selling = config.Selling.ToConfig(),
             Currency = config.Currency
@@ -698,6 +699,7 @@ internal static class JsonGameContentLoader
         public CombatKnowledgeData StartingKnowledge { get; set; } = CombatKnowledgeData.Empty;
         public TrainingConfig Training { get; set; } = TrainingConfig.Default;
         public CraftingConfig Crafting { get; set; } = CraftingConfig.Default;
+        public SmeltingConfig Smelting { get; set; } = SmeltingConfig.Default;
         public CarryingConfig Carrying { get; set; } = CarryingConfig.Default;
         public SellingConfigDto Selling { get; set; } = new();
         public CurrencyConfig Currency { get; set; } = CurrencyConfig.Default;

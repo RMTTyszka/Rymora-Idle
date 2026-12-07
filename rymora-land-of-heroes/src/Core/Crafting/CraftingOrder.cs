@@ -5,7 +5,7 @@ namespace RymoraLandOfHeroes.Core.Crafting;
 
 /// <summary>
 /// A recipe made from one chosen material, such as a dagger made of silver. The crafted item takes the material's
-/// level and is stored apart from the same equipment made of other materials.
+/// level and is stored apart from the same item made of other materials.
 /// </summary>
 public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material)
 {
@@ -25,7 +25,12 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material)
     public bool TryConsumeMaterial(Inventory inventory) => inventory.RemoveItem(MaterialKey, Material.Level, Recipe.MaterialQuantity);
 
     /// <summary>How much heavier the crafter gets when one item is made from its material.</summary>
-    public float WeightChange => Recipe.Weight - Material.Weight * Recipe.MaterialQuantity;
+    public float WeightChange => ProductWeight - Material.Weight * Recipe.MaterialQuantity;
 
-    public Item CreateItem() => new(Recipe.EquipmentName, Material.Level, Recipe.Weight, 1, ItemId, Material: Material.Name);
+    public float ProductWeight => Recipe.GetProductWeight(Material);
+
+    /// <summary>Equipment names the material it was made of; a produced material, such as an ingot, keeps its name.</summary>
+    public Item CreateItem() => Recipe.Produces is { } kind
+        ? new Item(Material.Name, Material.Level, ProductWeight, 1, ItemId, kind)
+        : new Item(Recipe.EquipmentName, Material.Level, ProductWeight, 1, ItemId, Material: Material.Name);
 }

@@ -17,11 +17,12 @@ public sealed class HeroCraftingTests
 {
     private static readonly TilePosition Forge = new(0, 0);
     private static readonly TilePosition Field = new(1, 0);
-    private static readonly MaterialItem Iron = new("Iron", Level: 1, Weight: 3, "iron", MaterialKind.Ore);
-    private static readonly MaterialItem Silver = new("Silver", Level: 4, Weight: 2, "silver", MaterialKind.Ore);
+    private static readonly MaterialItem Iron = new("Iron", Level: 1, Weight: 3, "iron", MaterialKind.Ingot);
+    private static readonly MaterialItem Silver = new("Silver", Level: 4, Weight: 2, "silver", MaterialKind.Ingot);
+    private static readonly MaterialItem IronOre = new("Iron", Level: 1, Weight: 3, "iron-ore", MaterialKind.Ore);
     private static readonly MaterialItem Oak = new("Oak", Level: 1, Weight: 4, "oak", MaterialKind.Wood);
-    private static readonly CraftingRecipe Dagger = new("dagger", "Adaga", MaterialKind.Ore, MaterialQuantity: 2);
-    private static readonly CraftingRecipe Ring = new("ring", "Anel", MaterialKind.Ore, MaterialQuantity: 1);
+    private static readonly CraftingRecipe Dagger = new("dagger", "Adaga", MaterialKind.Ingot, MaterialQuantity: 2);
+    private static readonly CraftingRecipe Ring = new("ring", "Anel", MaterialKind.Ingot, MaterialQuantity: 1);
     private static readonly CraftingRecipe Bow = new("bow", "Arco", MaterialKind.Wood, MaterialQuantity: 3);
     private static readonly CraftingOrder IronDagger = new(Dagger, Iron);
     private static readonly CraftingOrder SilverDagger = new(Dagger, Silver);
@@ -272,12 +273,52 @@ public sealed class HeroCraftingTests
             (template, _) => TestObjectMother.CreateMonster(template), recipes: [Dagger, Dagger with { MaterialQuantity = 3 }]));
     }
 
+    [Fact]
+    public void Smelting_turns_five_ores_into_an_ingot_of_the_same_metal_that_weighs_two_and_a_half_ores()
+    {
+        var (application, party) = CreateApplication(ironOre: 10);
+        var smelting = Assert.Single(application.GetCraftingOptions(party.Id));
+
+        Assert.True(application.StartCrafting(party.Id, smelting, 1));
+        application.Update(5);
+
+        var ingot = party.Leader!.Inventory.GetItem(smelting.ItemId, IronOre.Level);
+        Assert.NotNull(ingot);
+        Assert.Equal((IronOre.Name, MaterialKind.Ingot, 7.5f, (string?)null), (ingot.Name, ingot.Kind!.Value, ingot.Weight, ingot.Material));
+        Assert.Equal(5, party.Leader.Inventory.GetQuantity(IronOre.Id, IronOre.Level));
+        Assert.Contains(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.ItemCrafted
+            && entry.Subject == "Lingote" && entry.Material == IronOre.Name);
+    }
+
+    [Fact]
+    public void Smelted_ingots_are_what_metal_equipment_is_made_of()
+    {
+        var (application, party) = CreateApplication(ironOre: 10);
+        var smelting = Assert.Single(application.GetCraftingOptions(party.Id));
+        application.StartCrafting(party.Id, smelting, 2);
+        application.Update(10);
+
+        var options = application.GetCraftingOptions(party.Id).Where(order => order.Material.Kind == MaterialKind.Ingot);
+
+        Assert.Equal(["Adaga", "Anel"], options.Select(order => order.Recipe.EquipmentName).Order());
+    }
+
+    [Fact]
+    public void Equipment_cannot_use_the_id_reserved_for_ingots()
+    {
+        var party = new GameParty("party-1", Forge);
+
+        Assert.Throws<ArgumentException>(() => new GameApplication(CreateWorld(), [party], TestObjectMother.CreateGameConfig(),
+            (template, _) => TestObjectMother.CreateMonster(template), recipes: [Dagger with { EquipmentId = CraftingRecipe.IngotId }]));
+    }
+
     private static (GameApplication Application, GameParty Party) CreateApplication(
-        int iron = 0, int silver = 0, int oak = 0, int[]? rolls = null, TilePosition? position = null)
+        int iron = 0, int silver = 0, int oak = 0, int[]? rolls = null, TilePosition? position = null, int ironOre = 0)
     {
         var party = new GameParty("party-1", position ?? Forge);
         party.AddMember(TestObjectMother.CreateCreature("Ayla"));
         AddMaterial(party, Iron, iron);
+        AddMaterial(party, IronOre, ironOre);
         AddMaterial(party, Silver, silver);
         AddMaterial(party, Oak, oak);
         var application = new GameApplication(CreateWorld(), [party],

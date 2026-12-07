@@ -8,7 +8,7 @@ const EQUIPMENT_PATH := "res://assets/data/content/equipment.json"
 const WEIGHT := "weight"
 const CRAFTING_KIND := "craftingMaterialKind"
 const CRAFTING_QUANTITY := "craftingMaterialQuantity"
-const MATERIAL_KINDS := {"": "Não fabricável", "Ore": "Minério", "Wood": "Madeira"}
+const MATERIAL_KINDS := {"": "Não fabricável", "Ingot": "Lingote", "Wood": "Madeira"}
 const KINDS := {"Weapon": "Arma", "Shield": "Escudo", "Catalyst": "Catalisador", "Armor": "Armadura de peito", "Other": "Outro equipamento"}
 const ALL_SLOTS := {
 	"MainHand": "Mão principal", "Offhand": "Mão secundária", "Head": "Cabeça", "Neck": "Pescoço",

@@ -57,8 +57,14 @@ public sealed class GameApplication
             throw new ArgumentException("Crafting recipes must be valid and craft different equipment.", nameof(recipes));
         }
 
+        if (recipes.Any(recipe => string.Equals(recipe.EquipmentId, CraftingRecipe.IngotId, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ArgumentException("Equipment cannot use the id reserved for ingots.", nameof(recipes));
+        }
+
         World = world;
         Recipes = recipes;
+        ForgeRecipes = [.. recipes, CraftingRecipe.Ingot(config.Smelting)];
         Parties = new PartyRegistry(parties);
         Config = config;
         Powers = powers;
@@ -68,7 +74,7 @@ public sealed class GameApplication
         _progressionRandomSource = progressionRandomSource ?? new SystemRandomSource();
         _initiativeRandomSource = initiativeRandomSource ?? new SystemRandomSource();
         _skillTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource);
-        Pricing = new ItemPricing(config.Selling, world.RareMaterials, recipes);
+        Pricing = new ItemPricing(config.Selling, world.RareMaterials, ForgeRecipes);
         PlayTimeSeconds = playTimeSeconds;
     }
 
@@ -77,7 +83,11 @@ public sealed class GameApplication
     public UIState UI { get; }
     public GameConfig Config { get; }
     public PowerCatalog Powers { get; }
+    /// <summary>The equipment recipes from the content.</summary>
     public IReadOnlyList<CraftingRecipe> Recipes { get; }
+
+    /// <summary>Everything a forge makes: the equipment recipes and smelting ingots.</summary>
+    public IReadOnlyList<CraftingRecipe> ForgeRecipes { get; }
     public ItemPricing Pricing { get; }
     public ActivityHistory ActivityHistory { get; } = new();
     public CombatStatistics CombatStatistics { get; } = new();
@@ -412,16 +422,22 @@ public sealed class GameApplication
         }
 
         var coins = Pricing.GetPrice(item, quantity);
-        var displayName = item.Name;
+        var (subject, material) = DescribeForHistory(item);
         if (!party.ExchangeItemsForCoins(seller, itemName, itemLevel, quantity, coins))
         {
             return false;
         }
 
-        RecordActivity(party, ActivityEventKind.ItemSold, subject: displayName, quantity: quantity, coins: coins, actor: seller,
-            material: item.Material);
+        RecordActivity(party, ActivityEventKind.ItemSold, subject: subject, quantity: quantity, coins: coins, actor: seller,
+            material: material);
         return true;
     }
+
+    /// <summary>History names crafted items by what was made and of which material, as crafting records them.</summary>
+    private (string Subject, string? Material) DescribeForHistory(Item item) =>
+        ForgeRecipes.FirstOrDefault(recipe => recipe.Produces is not null && recipe.Crafted(item)) is { } recipe
+            ? (recipe.EquipmentName, item.Name)
+            : (item.Name, item.Material);
 
     /// <summary>The merchant at <paramref name="position"/> who buys <paramref name="item"/>, when it is worth anything.</summary>
     public MerchantDefinition? FindBuyer(TilePosition position, Item item) =>
@@ -570,7 +586,7 @@ public sealed class GameApplication
         (Parties.Get(partyId).Leader?.Inventory.Items ?? [])
             .Where(item => item.Kind is not null)
             .Select(ToMaterial)
-            .SelectMany(material => Recipes.Where(recipe => recipe.Accepts(material)).Select(recipe => new CraftingOrder(recipe, material)))
+            .SelectMany(material => ForgeRecipes.Where(recipe => recipe.Accepts(material)).Select(recipe => new CraftingOrder(recipe, material)))
             .ToArray();
 
     /// <summary>The group's leader crafts, in a place with a forge, using the materials they carry.</summary>
@@ -630,7 +646,7 @@ public sealed class GameApplication
         return true;
     }
 
-    private bool IsKnownOrder(CraftingOrder order) => order.IsValid() && Recipes.Contains(order.Recipe);
+    private bool IsKnownOrder(CraftingOrder order) => order.IsValid() && ForgeRecipes.Contains(order.Recipe);
 
     private Creature? GetLivingLeader(string partyId) => Parties.Get(partyId).Leader is { IsAlive: true } leader ? leader : null;
 

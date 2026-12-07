@@ -9,10 +9,10 @@ namespace RymoraLandOfHeroes.Core.Tests.Economy;
 public sealed class ItemPricingTests
 {
     private static readonly MaterialItem RareOre = new("Rare Ore I", 5, 3, "rare-ore", MaterialKind.Ore);
-    private static readonly CraftingRecipe Dagger = new("dagger", "Adaga", MaterialKind.Ore, MaterialQuantity: 2, Weight: 1);
+    private static readonly CraftingRecipe Dagger = new("dagger", "Adaga", MaterialKind.Ingot, MaterialQuantity: 2, Weight: 1);
 
     private static readonly SellingConfig Selling = new(
-        new Dictionary<MaterialKind, long> { [MaterialKind.Ore] = 100, [MaterialKind.Wood] = 50 },
+        new Dictionary<MaterialKind, long> { [MaterialKind.Ore] = 100, [MaterialKind.Wood] = 50, [MaterialKind.Ingot] = 1000 },
         LevelGrowth: 2, RareMultiplier: 5, EquipmentMultiplier: 1.5);
 
     private readonly ItemPricing _pricing = new(Selling, [RareOre], [Dagger]);
@@ -41,16 +41,19 @@ public sealed class ItemPricingTests
     [Fact]
     public void Crafted_equipment_is_worth_the_materials_its_recipe_takes_times_the_equipment_multiplier()
     {
-        var common = new CraftingOrder(Dagger, new MaterialItem("Iron", 2, 3, "iron", MaterialKind.Ore)).CreateItem();
-        var rare = new CraftingOrder(Dagger, RareOre).CreateItem();
+        var common = new CraftingOrder(Dagger, new MaterialItem("Iron", 2, 7.5f, "ingot:iron", MaterialKind.Ingot)).CreateItem();
+        var rare = new CraftingOrder(Dagger, RareOre with { Id = "ingot:rare-ore", Kind = MaterialKind.Ingot }).CreateItem();
 
-        Assert.Equal(600, _pricing.GetUnitPrice(common));
-        Assert.Equal(24000, _pricing.GetUnitPrice(rare));
+        Assert.Equal(6000, _pricing.GetUnitPrice(common));
+        Assert.Equal(240000, _pricing.GetUnitPrice(rare));
     }
 
     [Fact]
-    public void Items_without_a_kind_or_a_known_recipe_have_no_price()
+    public void Items_without_a_priced_kind_or_a_known_recipe_have_no_price()
     {
+        var pricing = new ItemPricing(Selling with { BasePrices = new Dictionary<MaterialKind, long> { [MaterialKind.Ore] = 100 } }, [], []);
+
+        Assert.Equal(0, pricing.GetUnitPrice(new Item("Iron", 1, 7.5f, 1, "ingot:iron", MaterialKind.Ingot)));
         Assert.Equal(0, _pricing.GetUnitPrice(new Item("Relic", 1, 1, 1, "relic")));
         Assert.Equal(0, _pricing.GetUnitPrice(new Item("Espada", 1, 1, 1, "sword:iron", Material: "Iron")));
     }

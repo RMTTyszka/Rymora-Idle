@@ -76,6 +76,10 @@
 	"attemptSeconds": 5,
 	"failuresToLoseMaterial": 2
   },
+  "smelting": {
+	"oresPerIngot": 5,
+	"weightMultiplier": 2.5
+  },
   "carrying": {
 	"baseCapacity": 50,
 	"capacityPerStrength": 10,

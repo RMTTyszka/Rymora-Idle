@@ -415,6 +415,10 @@ Suposicoes aguardando confirmacao:
 - Raro e o minerio da vaga rara das tabelas de mineracao (Rare Ore I a IV).
 - Moedas de saves antigos passam a contar como cobre; preco de mestre no editor e em cobre.
 
+Decisao pendente:
+
+- Preco do lingote nos niveis acima do 1 (no nivel 1 vale 10 prata). Ate decidir, lingote e equipamento de metal nao tem preco e nao aparecem para venda.
+
 ## Equipamentos
 
 Confirmado:
@@ -1121,8 +1125,10 @@ Confirmado:
 
 Confirmado (ferraria):
 
-- O equipamento nao define qual material usar. O cadastro informa o tipo de material (Minerio ou Madeira) e a quantidade por item. Equipamento sem tipo de material nao pode ser fabricado.
-- O jogador escolhe o material na hora de fabricar, entre os do tipo certo que o grupo carrega. Uma arma de metal pode ser feita de qualquer minerio.
+- O equipamento nao define qual material usar. O cadastro informa o tipo de material (Lingote ou Madeira) e a quantidade por item. Equipamento sem tipo de material nao pode ser fabricado.
+- O jogador escolhe o material na hora de fabricar, entre os do tipo certo que o grupo carrega. Uma arma de metal pode ser feita de lingote de qualquer metal.
+- Fundicao: na forja, 5 minerios do mesmo metal viram 1 lingote desse metal, que pesa 2,5x um minerio. A fundicao segue as mesmas regras da fabricacao (teste de Ferraria contra o nivel do minerio, tempo por tentativa e perda do material na segunda falha seguida). Valores em `smelting` no game_config.json.
+- O mercador que compra minerio tambem compra lingote.
 - A dificuldade vem do material, nao do equipamento: uma adaga de prata e mais dificil de fazer que uma de ferro.
 - O item fabricado tem o nivel do material, o nome no formato "Adaga de prata" e vai para o inventario do grupo.
 - So se fabrica em lugares com uma forja cadastrada no lugar.

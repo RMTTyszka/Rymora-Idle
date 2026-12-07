@@ -14,7 +14,8 @@ public enum EquipmentKind
 public enum MaterialKind
 {
     Ore,
-    Wood
+    Wood,
+    Ingot
 }
 
 [Flags]

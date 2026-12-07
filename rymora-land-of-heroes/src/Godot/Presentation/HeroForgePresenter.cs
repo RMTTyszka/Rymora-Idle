@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
@@ -153,7 +154,7 @@ public partial class HeroForgePresenter : PanelContainer
         var byMaterial = _options
             .GroupBy(order => (order.MaterialKey, order.Material.Level))
             .OrderBy(group => group.Key.Level)
-            .ThenBy(group => HeroDashboardPresenter.MaterialName(group.First().Material.Name), DisplayOrder.NameComparer);
+            .ThenBy(group => MaterialLabel(group.First().Material), DisplayOrder.NameComparer);
         foreach (var orders in byMaterial)
         {
             _list.AddChild(BuildMaterial(orders.ToArray()));
@@ -170,7 +171,7 @@ public partial class HeroForgePresenter : PanelContainer
         panel.AddChild(rows);
         rows.AddChild(new Label
         {
-            Text = $"{HeroDashboardPresenter.MaterialName(material.Name)}  ·  Nível {material.Level}",
+            Text = $"{MaterialLabel(material)}  ·  Nível {material.Level}",
             ThemeTypeVariation = "SectionTitle"
         });
         var detail = new Label { ThemeTypeVariation = "SecondaryLabel" };
@@ -190,10 +191,10 @@ public partial class HeroForgePresenter : PanelContainer
         row.AddThemeConstantOverride("separation", 12);
         var labels = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         labels.AddChild(new Label { Text = HeroDashboardPresenter.CraftedName(order) });
-        var material = HeroDashboardPresenter.MaterialNameInSentence(order.Material.Name);
+        var material = HeroDashboardPresenter.InSentence(MaterialLabel(order.Material));
         labels.AddChild(new Label
         {
-            Text = $"{order.Recipe.MaterialQuantity:N0} de {material} por item  ·  Peso {HeroLoadView.Weight(order.Recipe.Weight)}"
+            Text = $"{order.Recipe.MaterialQuantity:N0} de {material} por item  ·  Peso {HeroLoadView.Weight(order.ProductWeight)}"
                 + $"  ·  {TrainingLabels.Duration(_application.Config.Crafting.AttemptSeconds)} por tentativa",
             ThemeTypeVariation = "SecondaryLabel"
         });
@@ -230,6 +231,8 @@ public partial class HeroForgePresenter : PanelContainer
             Sync();
         }
     }
+
+    private static string MaterialLabel(MaterialItem material) => HeroDashboardPresenter.MaterialName(material.Name, material.Kind);
 
     private static int Percent(float chance) => (int)Math.Round(chance * 100);
 

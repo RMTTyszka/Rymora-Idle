@@ -25,6 +25,7 @@ public sealed record GameConfig(
     public CombatKnowledgeData StartingKnowledge { get; init; } = CombatKnowledgeData.Empty;
     public TrainingConfig Training { get; init; } = TrainingConfig.Default;
     public CraftingConfig Crafting { get; init; } = CraftingConfig.Default;
+    public SmeltingConfig Smelting { get; init; } = SmeltingConfig.Default;
     public CarryingConfig Carrying { get; init; } = CarryingConfig.Default;
     public SellingConfig Selling { get; init; } = SellingConfig.Default;
     public CurrencyConfig Currency { get; init; } = CurrencyConfig.Default;
@@ -45,6 +46,9 @@ public sealed record GameConfig(
 
         if (Crafting is null || !Crafting.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Crafting), "Crafting settings are invalid.");
+
+        if (Smelting is null || !Smelting.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Smelting), "Smelting settings are invalid.");
 
         if (Training is null || !Training.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Training), "Training settings are invalid.");
@@ -152,6 +156,17 @@ public sealed record CraftingConfig(float AttemptSeconds, int FailuresToLoseMate
 
     /// <summary>Chance that an item loses its material: every attempt allowed before that has to fail.</summary>
     public float GetMaterialLossChance(float successChance) => MathF.Pow(1 - successChance, FailuresToLoseMaterial);
+}
+
+/// <summary>
+/// Smelting at a forge turns <see cref="OresPerIngot"/> ores of one metal into an ingot that weighs
+/// <see cref="WeightMultiplier"/> times one of those ores. It is crafted like equipment.
+/// </summary>
+public sealed record SmeltingConfig(int OresPerIngot, float WeightMultiplier)
+{
+    public static SmeltingConfig Default { get; } = new(OresPerIngot: 5, WeightMultiplier: 2.5f);
+
+    public bool IsValid() => OresPerIngot > 0 && float.IsFinite(WeightMultiplier) && WeightMultiplier >= 0;
 }
 
 /// <summary>

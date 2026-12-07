@@ -766,7 +766,15 @@ public partial class HeroDashboardPresenter : Control
 
     private static string FormatTime(double seconds) => $"{seconds:0.#} s";
 
-    internal static string ItemName(Item item) => item.Material is { } material ? CraftedName(item.Name, material) : MaterialName(item.Name);
+    internal static string ItemName(Item item) => item.Material is { } material
+        ? CraftedName(item.Name, material)
+        : MaterialName(item.Name, item.Kind);
+
+    /// <summary>A material as the player sees it: ingots name their metal, such as "Lingote de ferro".</summary>
+    internal static string MaterialName(string name, MaterialKind? kind) =>
+        kind == MaterialKind.Ingot ? CraftedName(IngotName, name) : MaterialName(name);
+
+    private const string IngotName = "Lingote";
 
     internal static string CraftedName(CraftingOrder order) => CraftedName(order.Recipe.EquipmentName, order.Material.Name);
 
@@ -774,11 +782,10 @@ public partial class HeroDashboardPresenter : Control
     internal static string CraftedName(string equipment, string material) => $"{equipment} de {MaterialNameInSentence(material)}";
 
     /// <summary>The material's name as written inside a sentence, such as "prata" or "minério raro I".</summary>
-    internal static string MaterialNameInSentence(string name)
-    {
-        var materialName = MaterialName(name);
-        return materialName.Length == 0 ? materialName : $"{char.ToLowerInvariant(materialName[0])}{materialName[1..]}";
-    }
+    internal static string MaterialNameInSentence(string name) => InSentence(MaterialName(name));
+
+    /// <summary>A name as written inside a sentence: only its first letter becomes lowercase.</summary>
+    internal static string InSentence(string name) => name.Length == 0 ? name : $"{char.ToLowerInvariant(name[0])}{name[1..]}";
 
     internal static string MaterialName(string name) => name switch
     {
