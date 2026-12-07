@@ -60,6 +60,6 @@ public sealed class WeaponCooldown
             throw new ArgumentOutOfRangeException(nameof(attackSpeedBonus), "AttackSpeed bonus cannot reduce cooldown divisor to zero or below.");
         }
 
-        return weapon.AttackSpeed / divisor;
+        return weapon.Stats.AttackSpeed / divisor;
     }
 }

@@ -56,7 +56,7 @@ public sealed class MonsterFactoryTests
         var pool = new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
         {
             [EquipmentSlot.MainHand] = [TestObjectMother.CreateWeapon("Sword", 1)],
-            [EquipmentSlot.Chest] = [new ArmorTemplate("Armor", ArmorCategory.Light, 2, 1)],
+            [EquipmentSlot.Chest] = [new ArmorTemplate("Armor", ArmorCategory.Light)],
             [EquipmentSlot.Head] = [new SlottedEquipmentTemplate("Helmet", EquipmentSlot.Head)]
         });
         var template = new MonsterTemplate("Guard", new LifeConfig(100, 10), default, pool);

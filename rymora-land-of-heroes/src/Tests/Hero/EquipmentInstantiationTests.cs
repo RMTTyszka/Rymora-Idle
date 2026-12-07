@@ -26,7 +26,7 @@ public sealed class EquipmentInstantiationTests
     {
         var factory = new EquipmentFactory();
         var weapon = factory.Create(TestObjectMother.CreateWeapon("Sword", 1) with { Weight = 3.5f }, 1);
-        var armor = factory.Create(new ArmorTemplate("Plate", ArmorCategory.Heavy, 5, 0, Weight: 12), 1);
+        var armor = factory.Create(new ArmorTemplate("Plate", ArmorCategory.Heavy, Weight: 12), 1);
         var ring = factory.Create(new SlottedEquipmentTemplate("Ring", EquipmentSlot.Finger, Weight: 0.5f), 1);
         var restored = JsonSerializer.Deserialize<WeaponInstance>(JsonSerializer.Serialize((WeaponInstance)weapon))!;
 
@@ -141,7 +141,7 @@ public sealed class EquipmentInstantiationTests
         var equipment = new Equipment();
         var crown = new SlottedEquipmentInstance("Crown", 3, EquipmentSlot.Head);
         var dagger = TestObjectMother.CreateWeapon("Dagger", 1) with { Slot = EquipmentSlot.Offhand };
-        var armor = new ArmorInstance("Chainmail", 1, ArmorCategory.Medium, 3, 0);
+        var armor = new ArmorInstance("Chainmail", 1, ArmorCategory.Medium);
 
         Assert.False(Equipment.CanEquip(EquipmentSlot.None, crown));
         Assert.False(Equipment.CanEquip(EquipmentSlot.MainHand, dagger));
@@ -160,8 +160,8 @@ public sealed class EquipmentInstantiationTests
         party.AddMember(TestObjectMother.CreateCreature("Hero"));
 
         var equipped = new Equipment();
-        var weapon = TestObjectMother.CreateWeapon("Spear", 2);
-        var armor = new ArmorInstance("Chainmail", 3, ArmorCategory.Medium, 3, 0);
+        var weapon = new WeaponInstance("Spear", 1, WeaponSize.Medium, WeaponDamageCategory.Piercing);
+        var armor = new ArmorInstance("Chainmail", 3, ArmorCategory.Medium);
         equipped.Equip(EquipmentSlot.MainHand, weapon);
         equipped.Equip(EquipmentSlot.Chest, armor);
         foreach (var slot in Enum.GetValues<EquipmentSlot>().Where(slot =>

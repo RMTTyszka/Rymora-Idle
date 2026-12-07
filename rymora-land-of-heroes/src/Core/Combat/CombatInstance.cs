@@ -395,7 +395,7 @@ public sealed class CombatInstance
             + source.Creature.Skills[hitSkill].Points
             + source.Creature.Attributes[hitAttribute].Points
             + source.Creature.Properties[PropertyType.Hit].GetValue()
-            + weapon.HitModifier;
+            + weapon.Stats.HitModifier;
 
         var evadeRange = _config.EvadeRollRange;
         var evadeValue = Roll(evadeRange);
@@ -403,7 +403,7 @@ public sealed class CombatInstance
             + target.Creature.Attributes[AttributeType.Agility].Points
             + target.Creature.Skills[SkillType.Tactics].Points
             + target.Creature.Properties[PropertyType.Evasion].GetValue()
-            + (target.Creature.Equipment.Chest?.Evasion ?? 0);
+            + (target.Creature.Equipment.Chest?.Stats.Evasion ?? 0);
 
         var hit = hitRoll >= evadeRoll;
         var recordRoll = RollObserver;
@@ -429,7 +429,7 @@ public sealed class CombatInstance
     private float CalculateDamage(Combatant source, Combatant target, WeaponTemplate weapon)
     {
         var recordRoll = RollObserver;
-        var damage = weapon.BaseDamage * weapon.SizeMultiplier
+        var damage = weapon.Stats.BaseDamage * weapon.Stats.DamageMultiplier
             + UseSkill(source, GetWeaponSkill(weapon), target.Creature.Level, recordRoll)
             + UseSkill(source, SkillType.Armslore, target.Creature.Level, recordRoll)
             + UseAttribute(source, GetDamageAttribute(weapon), target.Creature.Level, recordRoll)
@@ -438,8 +438,8 @@ public sealed class CombatInstance
         var fortitude = UseSkill(target, SkillType.Parry, source.Creature.Level, recordRoll)
             + UseAttribute(target, AttributeType.Vitality, source.Creature.Level, recordRoll)
             + target.Creature.Properties[PropertyType.Fortitude].GetValue();
-        var protection = target.Creature.Properties[PropertyType.Protection].GetValue() + (target.Creature.Equipment.Chest?.Protection ?? 0);
-        var penetration = weapon.Penetration + source.Creature.Properties[PropertyType.ArmorPenetration].GetValue();
+        var protection = target.Creature.Properties[PropertyType.Protection].GetValue() + (target.Creature.Equipment.Chest?.Stats.Protection ?? 0);
+        var penetration = weapon.Stats.Penetration + source.Creature.Properties[PropertyType.ArmorPenetration].GetValue();
         var effectiveProtection = Math.Max(0, protection - penetration);
 
         return Math.Max(0, damage - fortitude - effectiveProtection);
@@ -461,7 +461,7 @@ public sealed class CombatInstance
         }
 
         var chance = target.Creature.Properties[PropertyType.Counter].GetValue()
-            + target.Creature.Equipment.MainHand.CounterPotential;
+            + target.Creature.Equipment.MainHand.Stats.CounterPotential;
         if (chance <= 0 || !RollPercent(RollKind.Counter, chance, target.Creature, source.Creature))
         {
             return;

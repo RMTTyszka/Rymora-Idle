@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Hero;
@@ -15,24 +16,31 @@ public record WeaponTemplate(
     string Name,
     WeaponSize Size,
     WeaponDamageCategory DamageCategory,
-    float AttackSpeed,
-    float BaseDamage,
-    float SizeMultiplier,
-    float HitModifier,
-    float Penetration,
-    float CounterPotential,
     EquipmentSlot Slot = EquipmentSlot.MainHand,
     WeaponTrait Traits = WeaponTrait.None,
     string Id = "",
-    float Weight = 0) : IEquipmentTemplate;
+    float Weight = 0) : IEquipmentTemplate
+{
+    private readonly WeaponStats? _statsOverride;
+
+    /// <summary>Follows <see cref="Size"/>. Only tests replace it, to keep combat checks independent of the size table.</summary>
+    [JsonIgnore]
+    public WeaponStats Stats
+    {
+        get => _statsOverride ?? WeaponStats.For(Size);
+        init => _statsOverride = value;
+    }
+}
 
 public record ArmorTemplate(
     string Name,
     ArmorCategory Category,
-    float Protection,
-    float Evasion,
     string Id = "",
-    float Weight = 0) : IEquipmentTemplate;
+    float Weight = 0) : IEquipmentTemplate
+{
+    [JsonIgnore]
+    public ArmorStats Stats => ArmorStats.For(Category);
+}
 
 public record SlottedEquipmentTemplate(string Name, EquipmentSlot Slot, EquipmentKind Kind = EquipmentKind.Other, string Id = "", float Weight = 0)
     : IEquipmentTemplate;

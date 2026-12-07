@@ -250,25 +250,15 @@ internal static class JsonGameContentLoader
         return weapons.ConvertAll(weapon =>
         {
             var slot = ParseEnum<EquipmentSlot>(weapon.Slot);
-            if (slot is not (EquipmentSlot.MainHand or EquipmentSlot.Offhand)
-                || weapon.AttackSpeed <= 0 || !float.IsFinite(weapon.AttackSpeed) || !float.IsFinite(weapon.BaseDamage)
-                || !float.IsFinite(weapon.SizeMultiplier) || !float.IsFinite(weapon.HitModifier)
-                || !float.IsFinite(weapon.Penetration) || !float.IsFinite(weapon.CounterPotential)
-                || !IsValidWeight(weapon.Weight))
+            if (slot is not (EquipmentSlot.MainHand or EquipmentSlot.Offhand) || !IsValidWeight(weapon.Weight))
             {
-                throw new InvalidOperationException($"Weapon {weapon.Name} has invalid stats or slot.");
+                throw new InvalidOperationException($"Weapon {weapon.Name} has an invalid slot or weight.");
             }
 
             return new WeaponTemplate(
                 weapon.Name,
                 ParseEnum<WeaponSize>(weapon.Size),
                 ParseEnum<WeaponDamageCategory>(weapon.DamageCategory),
-                weapon.AttackSpeed,
-                weapon.BaseDamage,
-                weapon.SizeMultiplier,
-                weapon.HitModifier,
-                weapon.Penetration,
-                weapon.CounterPotential,
                 slot,
                 ParseWeaponTraits(weapon.Traits, weapon.Name), weapon.Id, weapon.Weight);
         });
@@ -318,13 +308,7 @@ internal static class JsonGameContentLoader
                 return new SlottedEquipmentTemplate(item.Name, slot, kind, item.Id, item.Weight);
             }
 
-            if (item.Protection is not { } protection || !float.IsFinite(protection)
-                || item.Evasion is not { } evasion || !float.IsFinite(evasion))
-            {
-                throw new InvalidOperationException($"Armor {item.Name} requires finite protection and evasion.");
-            }
-
-            return new ArmorTemplate(item.Name, ParseEnum<ArmorCategory>(item.Category), protection, evasion, item.Id, item.Weight);
+            return new ArmorTemplate(item.Name, ParseEnum<ArmorCategory>(item.Category), item.Id, item.Weight);
         });
     }
 
@@ -808,12 +792,6 @@ internal static class JsonGameContentLoader
         public string Name { get; set; } = string.Empty;
         public string Size { get; set; } = string.Empty;
         public string DamageCategory { get; set; } = string.Empty;
-        public float AttackSpeed { get; set; }
-        public float BaseDamage { get; set; }
-        public float SizeMultiplier { get; set; }
-        public float HitModifier { get; set; }
-        public float Penetration { get; set; }
-        public float CounterPotential { get; set; }
         public string Slot { get; set; } = nameof(EquipmentSlot.MainHand);
         public List<string>? Traits { get; set; }
         public float Weight { get; set; }
@@ -826,8 +804,6 @@ internal static class JsonGameContentLoader
         public string Slot { get; set; } = string.Empty;
         public string Kind { get; set; } = nameof(EquipmentKind.Other);
         public string Category { get; set; } = string.Empty;
-        public float? Protection { get; set; }
-        public float? Evasion { get; set; }
         public float Weight { get; set; }
     }
 

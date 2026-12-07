@@ -20,11 +20,6 @@ const DAMAGE_CATEGORIES := {
 	"Smashing": "Concussão", "Piercing": "Perfuração", "Cutting": "Corte",
 }
 const WEAPON_TRAITS := {"Ranged": "À distância", "Exotic": "Exótica"}
-const WEAPON_LABELS := {
-	"attackSpeed": "Tempo entre ataques (s)", "baseDamage": "Dano base", "sizeMultiplier": "Multiplicador de porte",
-	"hitModifier": "Modificador de acerto", "penetration": "Penetração", "counterPotential": "Potencial de contra-ataque",
-}
-const ARMOR_LABELS := {"protection": "Proteção", "evasion": "Evasão"}
 const MAX_FLOAT := 3.4028234663852886e38
 
 var _catalogs: Dictionary = {}
@@ -50,8 +45,6 @@ var _size := OptionButton.new()
 var _damage_category := OptionButton.new()
 var _trait_checks: Dictionary = {}
 var _armor_category := OptionButton.new()
-var _weapon_values: Dictionary = {}
-var _armor_values: Dictionary = {}
 var _crafting_kind := OptionButton.new()
 var _crafting_quantity_row := VBoxContainer.new()
 var _crafting_quantity := LineEdit.new()
@@ -128,11 +121,9 @@ func _ready() -> void:
 		check.toggled.connect(func(_pressed: bool) -> void: _mark_dirty())
 		_weapon_form.add_child(check)
 		_trait_checks[trait_id] = check
-	_build_number_fields(_weapon_form, _weapon_values, WEAPON_LABELS)
 	_form.add_child(_armor_form)
 	_add_field(_armor_form, "Categoria da armadura", _armor_category)
 	_fill_options(_armor_category, SIZES, "")
-	_build_number_fields(_armor_form, _armor_values, ARMOR_LABELS)
 	_build_crafting_fields()
 
 	_save.text = "Salvar equipamento"
@@ -232,15 +223,6 @@ func _display_item(index: int) -> void:
 	_select_option(_crafting_kind, str(_get_field(record, CRAFTING_KIND, "")))
 	_crafting_quantity.text = str(_get_field(record, CRAFTING_QUANTITY, 1))
 	_show_crafting_quantity()
-	for key in _weapon_values:
-		var default := "0"
-		if key == "attackSpeed" or key == "baseDamage":
-			default = ""
-		elif key == "sizeMultiplier":
-			default = "1"
-		_weapon_values[key].text = str(_get_field(record, key, default))
-	for key in _armor_values:
-		_armor_values[key].text = str(_get_field(record, key, 0))
 	_dirty = false
 	_save.disabled = index < 0
 	_status.text = ""
@@ -376,13 +358,11 @@ func _apply_fields(record: Dictionary) -> String:
 				record.erase(_field_key(record, "traits"))
 			else:
 				_set_field(record, "traits", traits)
-			return _apply_numbers(record, _weapon_values, WEAPON_LABELS)
 		"Armor":
 			var category := _option_value(_armor_category)
 			if category.is_empty():
 				return "Selecione a categoria da armadura."
 			_set_field(record, "category", category)
-			return _apply_numbers(record, _armor_values, ARMOR_LABELS)
 		"Shield", "Catalyst":
 			_set_field(record, "kind", _option_value(_kind))
 		"Other":
@@ -426,25 +406,6 @@ func _build_crafting_fields() -> void:
 
 func _show_crafting_quantity() -> void:
 	_crafting_quantity_row.visible = not _option_value(_crafting_kind).is_empty()
-
-
-func _apply_numbers(record: Dictionary, fields: Dictionary, labels: Dictionary) -> String:
-	for key in fields:
-		var input: String = fields[key].text.strip_edges().replace(",", ".")
-		var value := input.to_float() if input.is_valid_float() else NAN
-		if not is_finite(value) or absf(value) > MAX_FLOAT:
-			return "Informe um número válido para %s." % labels[key]
-		if key == "attackSpeed" and value <= 0:
-			return "O tempo entre ataques precisa ser maior que zero."
-		_set_field(record, key, value)
-	return ""
-
-
-func _build_number_fields(parent: VBoxContainer, fields: Dictionary, labels: Dictionary) -> void:
-	for key in labels:
-		var input := LineEdit.new()
-		fields[key] = input
-		_add_field(parent, labels[key], input)
 
 
 func _add_field(parent: VBoxContainer, label_text: String, control: Control) -> void:

@@ -103,7 +103,7 @@ public sealed class SaveRestorerTests
     }
 
     [Fact]
-    public void Restore_updates_equipped_weapon_speed_and_preserves_combat_cooldown_progress()
+    public void Restore_updates_equipped_weapon_size_and_preserves_combat_cooldown_progress()
     {
         var scenario = ApplicationObjectMother.ApplicationWithTravelActionQueued(encounterProbability: 100);
         var application = scenario.InputApplication;
@@ -111,7 +111,8 @@ public sealed class SaveRestorerTests
         application.Update(0.25f);
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
         var original = scenario.AssertParty.Leader!.Equipment.MainHand!;
-        var balance = original with { AttackSpeed = 5, BaseDamage = original.BaseDamage + 20 };
+        var balance = new WeaponTemplate(original.Name, WeaponSize.Heavy, original.DamageCategory);
+        var heavySpeed = WeaponStats.For(WeaponSize.Heavy).AttackSpeed;
         var previousCooldown = application.ActiveCombats["party-1"].Heroes[0].MainHandCooldown;
 
         var restored = SaveRestorer.Restore(
@@ -119,10 +120,11 @@ public sealed class SaveRestorerTests
 
         var equipped = restored.Parties.Get("party-1").Leader!.Equipment.MainHand!;
         var cooldown = restored.ActiveCombats["party-1"].Heroes[0].MainHandCooldown;
-        Assert.Equal(original with { AttackSpeed = 5 }, equipped);
+        Assert.Equal(new EquipmentFactory().Create(balance, original.Level), equipped);
+        Assert.Equal(heavySpeed, equipped.Stats.AttackSpeed);
         Assert.Equal(equipped, cooldown.Weapon);
-        Assert.Equal(previousCooldown.TotalCooldown * 5 / original.AttackSpeed, cooldown.TotalCooldown);
-        Assert.Equal(previousCooldown.CurrentCooldown * 5 / original.AttackSpeed, cooldown.CurrentCooldown);
+        Assert.Equal(previousCooldown.TotalCooldown * heavySpeed / original.Stats.AttackSpeed, cooldown.TotalCooldown);
+        Assert.Equal(previousCooldown.CurrentCooldown * heavySpeed / original.Stats.AttackSpeed, cooldown.CurrentCooldown);
         Assert.Equal(previousCooldown.Progress, cooldown.Progress);
     }
 
@@ -172,7 +174,7 @@ public sealed class SaveRestorerTests
         var materialId = Guid.NewGuid().ToString();
         var armorId = Guid.NewGuid().ToString();
         party.Leader!.Inventory.AddItem(new Item("Old ore", 1, 2, 3, materialId));
-        party.Leader!.Equipment.Chest = new ArmorInstance("Old armor", 1, ArmorCategory.Light, 3, 10, armorId);
+        party.Leader!.Equipment.Chest = new ArmorInstance("Old armor", 1, ArmorCategory.Light, armorId);
         application.StartRecordingMacro("party-1");
         application.RecordLocalGatherAction("party-1", MacroActionKind.CutWood,
             new MaterialItem("Old ore", 1, 2, materialId), RepeatPolicy.Once);
@@ -182,12 +184,13 @@ public sealed class SaveRestorerTests
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
             currentMaterials: [new MaterialItem("New ore", 1, 2, materialId, MaterialKind.Ore)],
-            currentEquipment: [new ArmorTemplate("New armor", ArmorCategory.Light, 3, 10, armorId)]);
+            currentEquipment: [new ArmorTemplate("New armor", ArmorCategory.Medium, armorId)]);
 
         var result = restored.Parties.Get("party-1");
         Assert.Equal("New ore", result.Leader!.Inventory.GetItem(materialId, 1)!.Name);
         Assert.Equal(MaterialKind.Ore, result.Leader!.Inventory.GetItem(materialId, 1)!.Kind);
         Assert.Equal("New armor", result.Leader!.Equipment.Chest!.Name);
+        Assert.Equal(ArmorCategory.Medium, result.Leader!.Equipment.Chest!.Category);
         var actions = Assert.Single(result.Automation.Macros).Actions;
         var gather = Assert.IsType<GatherMacroAction>(actions[0]);
         Assert.Equal(materialId, gather.ItemId);

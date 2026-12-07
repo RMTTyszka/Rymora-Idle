@@ -32,20 +32,17 @@ internal static class TestObjectMother
             Enumerable.Range(0, 101).ToArray()));
     }
 
+    /// <summary>A light cutting weapon with its own numbers, so combat checks do not depend on the size table.</summary>
     public static WeaponInstance CreateWeapon(string name, float attackSpeed, float baseDamage = 1)
     {
-        return new WeaponInstance(
-            name,
-            Level: 1,
-            Size: WeaponSize.Light,
-            DamageCategory: WeaponDamageCategory.Cutting,
-            AttackSpeed: attackSpeed,
-            BaseDamage: baseDamage,
-            SizeMultiplier: 1,
-            HitModifier: 0,
-            Penetration: 0,
-            CounterPotential: 0);
+        return new WeaponInstance(name, Level: 1, Size: WeaponSize.Light, DamageCategory: WeaponDamageCategory.Cutting)
+        {
+            Stats = new WeaponStats(attackSpeed, baseDamage, DamageMultiplier: 1, HitModifier: 0, Penetration: 0, CounterPotential: 0)
+        };
     }
+
+    public static WeaponInstance WithAttackSpeed(this WeaponInstance weapon, float attackSpeed) =>
+        weapon with { Stats = weapon.Stats with { AttackSpeed = attackSpeed } };
 
     public static Creature CreateMonster(CreatureTemplate template)
     {

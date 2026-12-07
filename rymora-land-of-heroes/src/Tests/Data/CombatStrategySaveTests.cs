@@ -283,7 +283,7 @@ public sealed class CombatStrategySaveTests
         party.AddMember(TestObjectMother.CreateCreature("Bram"));
         foreach (var hero in party.Members)
         {
-            hero.Equipment.MainHand = hero.Equipment.MainHand! with { AttackSpeed = weaponAttackTime };
+            hero.Equipment.MainHand = hero.Equipment.MainHand!.WithAttackSpeed(weaponAttackTime);
             TestObjectMother.TeachAllCombatKnowledge(hero, powers);
         }
 
@@ -291,7 +291,7 @@ public sealed class CombatStrategySaveTests
             TestObjectMother.CreateGameConfig(), (template, _) =>
             {
                 var monster = TestObjectMother.CreateMonster(template);
-                monster.Equipment.MainHand = monster.Equipment.MainHand! with { AttackSpeed = weaponAttackTime };
+                monster.Equipment.MainHand = monster.Equipment.MainHand!.WithAttackSpeed(weaponAttackTime);
                 return monster;
             }, powers: powers);
         application.StartCombat(party.Id, new EncounterTemplate("goblin", "Goblin",

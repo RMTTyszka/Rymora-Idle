@@ -482,6 +482,20 @@ Confirmado:
 - Armas Heavy possuem maior penetracao de armadura e maior multiplicador de dano.
 - Todas as armas por tamanho usam uma faixa base de dano no prototipo.
 
+Confirmado (Ramiro, 2026-12-07):
+
+- Os numeros de combate da arma sao fixos no codigo, definidos pelo porte, e nao sao editaveis no editor de conteudo.
+- Valores por porte (`WeaponStats`):
+
+| Porte | Tempo entre ataques (s) | Dano base | Multiplicador de dano | Acerto | Penetracao | Contra-ataque |
+|---|---|---|---|---|---|---|
+| Light | 5 | 13 | 1 | 0 | 0 | 15 |
+| Medium | 10 | 13 | 2 | 0 | 1 | 10 |
+| Heavy | 13 | 13 | 3 | 10 | 8 | 5 |
+
+- O dano e fixo (sem faixa minima/maxima) e nao ha multiplicador de atributo, como ja era no Godot.
+- O equilibrio desses valores sera testado em tarefa separada.
+
 Confirmado:
 
 - Cutting usa Swordmanship para acerto, Strength para acerto e Strength para dano.
@@ -500,7 +514,6 @@ Decisao pendente:
 
 - Definir se Catalyst representa cajados, varinhas, focos magicos ou outro item.
 - Definir se None significa desarmado, improvisado ou criatura natural.
-- Definir valores finais de dano, velocidade, acerto, penetracao e contra-ataque.
 
 ## Armaduras
 
@@ -518,9 +531,12 @@ Confirmado:
 - Armadura Medium tem protecao e evasao intermediarias.
 - Armadura Heavy tem maior protecao e menor evasao.
 
+Confirmado (Ramiro, 2026-12-07):
+
+- Protecao e evasao sao fixas no codigo pela categoria (`ArmorStats`), sem edicao no editor: Light 3/10, Medium 5/5, Heavy 14/0.
+
 Decisao pendente:
 
-- Definir valores finais das armaduras.
 - Definir se armaduras influenciam velocidade de viagem.
 - Definir se armaduras influenciam magia, furtividade, coleta ou outras acoes.
 

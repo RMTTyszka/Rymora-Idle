@@ -94,8 +94,9 @@ public static class SaveRestorer
     {
         var current = creature.Equipment;
         var chest = current.Chest;
-        if (chest is not null && !string.IsNullOrEmpty(chest.Id) && equipment.TryGetValue(chest.Id, out var armor))
-            chest = chest with { Name = armor.Name };
+        if (chest is not null && !string.IsNullOrEmpty(chest.Id) && equipment.TryGetValue(chest.Id, out var template)
+            && template is ArmorTemplate armor)
+            chest = chest with { Name = armor.Name, Category = armor.Category };
         var additional = current.AdditionalItems?.Select(item =>
             !string.IsNullOrEmpty(item.Id) && equipment.TryGetValue(item.Id, out var template)
                 ? item with { Name = template.Name } : item).ToArray();
@@ -385,7 +386,8 @@ public static class SaveRestorer
         foreach (var cooldown in save)
         {
             var weapon = RestoreWeapon(cooldown.Weapon, weaponsByName)!;
-            var scale = cooldown.Weapon.AttackSpeed > 0 ? weapon.AttackSpeed / cooldown.Weapon.AttackSpeed : 1;
+            var savedAttackSpeed = cooldown.Weapon.Stats.AttackSpeed;
+            var scale = savedAttackSpeed > 0 ? weapon.Stats.AttackSpeed / savedAttackSpeed : 1;
             var restored = WeaponCooldown.Restore(weapon, cooldown.CurrentCooldown * scale, cooldown.TotalCooldown * scale);
             if (cooldown.Slot == "MainHand")
             {
@@ -403,8 +405,7 @@ public static class SaveRestorer
     private static WeaponInstance? RestoreWeapon(WeaponInstance? saved, IReadOnlyDictionary<string, WeaponTemplate> weaponsByName)
     {
         return saved is not null && weaponsByName.TryGetValue(string.IsNullOrWhiteSpace(saved.Id) ? saved.Name : saved.Id, out var current)
-            && (saved.AttackSpeed != current.AttackSpeed || saved.Traits != current.Traits || saved.Name != current.Name)
-            ? saved with { AttackSpeed = current.AttackSpeed, Traits = current.Traits, Name = current.Name }
+            ? (WeaponInstance)new EquipmentFactory().Create(current, saved.Level)
             : saved;
     }
 

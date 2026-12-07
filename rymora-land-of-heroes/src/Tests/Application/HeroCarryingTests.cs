@@ -55,7 +55,7 @@ public sealed class HeroCarryingTests
     {
         var hero = TestObjectMother.CreateCreature("Ayla");
 
-        hero.Equipment.Chest = new ArmorInstance("Plate", 1, ArmorCategory.Heavy, 5, 0, Weight: 50);
+        hero.Equipment.Chest = new ArmorInstance("Plate", 1, ArmorCategory.Heavy, Weight: 50);
 
         Assert.Equal(50, hero.CarriedWeight);
         Assert.Equal(Encumbrance.Slowed, Carrying.GetEncumbrance(hero));
