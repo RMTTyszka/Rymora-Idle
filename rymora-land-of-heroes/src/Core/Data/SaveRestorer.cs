@@ -14,6 +14,8 @@ namespace RymoraLandOfHeroes.Core.Data;
 
 public static class SaveRestorer
 {
+    private static readonly HashSet<string> RemovedSkills = ["Armorcrafting"];
+
     public static GameApplication Restore(
         SaveData save,
         WorldState world,
@@ -199,10 +201,13 @@ public static class SaveRestorer
         return StatBlock<TStat>.FromInstances(ParseStats<TStat>(save));
     }
 
-    /// <summary>Skills added to the game after the save was written start with the initial skill points.</summary>
+    /// <summary>
+    /// Skills added to the game after the save was written start with the initial skill points; skills removed from
+    /// the game are dropped.
+    /// </summary>
     private static StatBlock<SkillType> RestoreSkills(IReadOnlyDictionary<string, StatSaveData> save, ProgressionConfig progression)
     {
-        var skills = ParseStats<SkillType>(save);
+        var skills = ParseStats<SkillType>(save.Where(pair => !RemovedSkills.Contains(pair.Key)).ToDictionary());
         foreach (var skill in Enum.GetValues<SkillType>().Where(skill => !skills.ContainsKey(skill)))
         {
             skills[skill] = new StatInstance(progression.InitialSkillPoints, progression.SkillValueDivisor);

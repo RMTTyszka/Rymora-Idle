@@ -27,8 +27,8 @@ const ATTRIBUTES := {
 }
 const SKILLS := {
 	"Alchemy": "Alquimia", "Anatomy": "Anatomia", "AnimalTaming": "Domar animais",
-	"Archery": "Arquearia", "Armorcrafting": "Fabricação de armaduras",
-	"Armslore": "Conhecimento de armas", "Awareness": "Percepção",
+	"Archery": "Arquearia", "Armslore": "Conhecimento de armas", "Awareness": "Percepção",
+	"Blacksmithing": "Ferraria",
 	"Bowcrafting": "Fabricação de arcos", "Carpentery": "Carpintaria", "Fencing": "Esgrima",
 	"Gathering": "Coleta", "Healing": "Cura", "Heavyweaponship": "Armas pesadas",
 	"Jewelcrafting": "Joalheria", "Leatherworking": "Trabalho em couro", "Lore": "Conhecimento",

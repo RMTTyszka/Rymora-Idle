@@ -16,7 +16,6 @@ public enum SkillType
     Anatomy,
     AnimalTaming,
     Archery,
-    Armorcrafting,
     Armslore,
     Awareness,
     Blacksmithing,

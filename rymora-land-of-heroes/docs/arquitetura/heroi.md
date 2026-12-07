@@ -114,7 +114,7 @@ public sealed class SkillInstance
 
 ### 4.2 Lista de pericias (31)
 
-Alchemy, Anatomy, AnimalTaming, Archery, Armorcrafting, Armslore, Awareness, Bowcrafting, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
+Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Bowcrafting, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
 
 ### 4.3 Categorias
 

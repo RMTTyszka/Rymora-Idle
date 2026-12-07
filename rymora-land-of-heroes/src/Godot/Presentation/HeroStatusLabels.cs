@@ -21,7 +21,6 @@ internal static class HeroStatusLabels
         SkillType.Anatomy => "Anatomia",
         SkillType.AnimalTaming => "Domar animais",
         SkillType.Archery => "Arquearia",
-        SkillType.Armorcrafting => "Fabricação de armaduras",
         SkillType.Armslore => "Conhecimento de armas",
         SkillType.Awareness => "Percepção",
         SkillType.Blacksmithing => "Ferraria",
