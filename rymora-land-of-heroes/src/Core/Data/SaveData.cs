@@ -1,6 +1,7 @@
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
@@ -104,7 +105,8 @@ public sealed record PartyActionRequestSaveData(
     OutboundTravelProgress? OutboundProgress = null,
     bool Cautious = false,
     string? ItemId = null,
-    TrainingLesson? Lesson = null)
+    TrainingLesson? Lesson = null,
+    CraftingRecipe? Recipe = null)
 {
     internal const string AutomaticSpiritTravel = "SpiritToCity";
     // Saves written before churches replaced cities name the manual spirit trip this way.

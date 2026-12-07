@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Training;
 
 namespace RymoraLandOfHeroes.Core.Party;
@@ -10,7 +11,8 @@ public enum PartyActionType
     CutWood,
     TransferItem,
     Explore,
-    Train
+    Train,
+    Craft
 }
 
 public enum PartyActionEndType
@@ -52,7 +54,8 @@ public sealed record PartyActionRequest(
     OutboundTravelProgress? OutboundProgress = null,
     bool Cautious = false,
     string? ItemId = null,
-    TrainingLesson? Lesson = null)
+    TrainingLesson? Lesson = null,
+    CraftingRecipe? Recipe = null)
 {
     public float TravelDuration => TravelStepTimes?.Sum() ?? (Path?.Count ?? 0) * TimeToExecute;
 }

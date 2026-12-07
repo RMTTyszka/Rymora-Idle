@@ -282,6 +282,14 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {partyId} has an invalid training action.");
         }
 
+        var isCrafting = request.ActionType == nameof(PartyActionType.Craft);
+        if (isCrafting != request.Recipe is not null
+            || request.Recipe is { } recipe && (!recipe.IsValid() || request.EndType != nameof(PartyActionEndType.ByCount)
+                || request.LimitCount is not > 0 || request.TimeToExecute <= 0))
+        {
+            throw new InvalidOperationException($"Party {partyId} has an invalid crafting action.");
+        }
+
         if (request.TravelStepTimes is { } steps && (request.ActionType != nameof(PartyActionType.Travel)
             || request.EndType != nameof(PartyActionEndType.ByCount) || steps.Count == 0
             || steps.Count != request.Path.Count || steps.Count != request.LimitCount

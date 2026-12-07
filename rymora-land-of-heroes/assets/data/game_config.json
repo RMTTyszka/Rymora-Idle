@@ -18,10 +18,10 @@
 	"vitalityLifeMultiplier": 10
   },
   "monsterProgression": {
-    "pointsPerLevel": 5,
-    "rangesByLevel": {
-      "2": { "min": 7, "max": 13 }
-    }
+	"pointsPerLevel": 5,
+	"rangesByLevel": {
+	  "2": { "min": 7, "max": 13 }
+	}
   },
   "collection": {
 	"difficultyBase": 0,
@@ -34,7 +34,7 @@
 	"movementSpeed": 1
   },
   "combat": {
-    "hitRollRange": {
+	"hitRollRange": {
 	  "min": 1,
 	  "max": 100
 	},
@@ -54,15 +54,21 @@
 	"autoSaveIntervalSeconds": 30
   },
   "startingKnowledge": {
-    "powerIds": [],
-    "conditions": ["LifeAtMost", "LifeAtLeast"],
-    "lifePercents": [50]
+	"powerIds": [],
+	"conditions": ["LifeAtMost", "LifeAtLeast"],
+	"lifePercents": [50]
   },
   "training": {
 	"requiredSuccesses": 10,
 	"difficulty": 60,
 	"pointsPerLoreLevel": 5,
 	"loreChallengeLevel": 10
+  },
+  "crafting": {
+	"attemptSeconds": 5,
+	"difficultyBase": 20,
+	"difficultyPerMaterialLevel": 10,
+	"materialLossMargin": 40
   },
   "cautious": {
 	"baseDifficulty": 50,

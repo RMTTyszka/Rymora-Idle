@@ -7,6 +7,7 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Training;
 using RymoraLandOfHeroes.Core.World;
@@ -20,14 +21,17 @@ internal static class JsonGameContentLoader
         PropertyNameCaseInsensitive = true
     };
 
+    private const string WeaponsPath = "res://assets/data/content/weapons.json";
+    private const string EquipmentPath = "res://assets/data/content/equipment.json";
+
     public static GameContent LoadDefault()
     {
         var (config, monsterPoints) = LoadConfig("res://assets/data/game_config.json");
         var powers = new PowerCatalog(ReadJson<List<PowerDefinition>>("res://assets/data/content/powers.json"));
         powers.Get(CombatPower.Heal);
         powers.Get(CombatPower.GoblinPunch);
-        var weaponTemplates = LoadWeapons("res://assets/data/content/weapons.json");
-        var otherEquipment = LoadEquipment("res://assets/data/content/equipment.json");
+        var weaponTemplates = LoadWeapons(WeaponsPath);
+        var otherEquipment = LoadEquipment(EquipmentPath);
         var materialItems = LoadMaterials("res://assets/data/content/materials.json");
         var creatureDefinitions = LoadCreatures("res://assets/data/content/creatures.json");
         var (encounterTemplates, legacyEncounterKinds) = LoadEncounters("res://assets/data/content/encounters.json", creatureDefinitions);
@@ -69,6 +73,7 @@ internal static class JsonGameContentLoader
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
         var oreTables = LoadMiningTables(materials);
+        var recipes = LoadRecipes(materials);
         var encounters = new RuntimeEncounterCatalog(encounterTemplates, regionDefinitions);
         var regions = new RuntimeRegionCatalog(regionDefinitions, encounters);
         var zones = new RuntimeZoneCatalog(zoneDefinitions);
@@ -90,7 +95,23 @@ internal static class JsonGameContentLoader
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables, otherEquipment);
+        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables, otherEquipment, recipes);
+    }
+
+    /// <summary>Equipment with a crafting material can be crafted from it; the rest cannot be crafted.</summary>
+    private static IReadOnlyList<CraftingRecipe> LoadRecipes(IMaterialCatalog materials)
+    {
+        var equipment = ReadJson<List<CraftingDto>>(WeaponsPath);
+        if (FileAccess.FileExists(EquipmentPath))
+        {
+            equipment.AddRange(ReadJson<List<CraftingDto>>(EquipmentPath));
+        }
+
+        return equipment.Where(item => !string.IsNullOrWhiteSpace(item.CraftingMaterial)).Select(item =>
+        {
+            var recipe = new CraftingRecipe(item.Id, item.Name, materials.GetMaterial(item.CraftingMaterial!), item.CraftingMaterialQuantity);
+            return recipe.IsValid() ? recipe : throw new InvalidOperationException($"Equipment {item.Name} has an invalid crafting material.");
+        }).ToArray();
     }
 
     private static void ValidateContentIds(IEnumerable<(string Id, string Name)> records)
@@ -208,7 +229,8 @@ internal static class JsonGameContentLoader
         {
             Cautious = config.Cautious,
             StartingKnowledge = config.StartingKnowledge,
-            Training = config.Training
+            Training = config.Training,
+            Crafting = config.Crafting
         };
 
         gameConfig.Validate();
@@ -445,6 +467,7 @@ internal static class JsonGameContentLoader
         var masterIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var merchantIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var churchIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var forgeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var places = new List<PlaceDefinition>(entries.Count);
         foreach (var entry in entries)
         {
@@ -482,6 +505,7 @@ internal static class JsonGameContentLoader
 
             var merchants = ReadPlaceServices(entry.Merchants, entry.Id, "merchant", merchantIds);
             var churches = ReadPlaceServices(entry.Churches, entry.Id, "church", churchIds);
+            var forges = ReadPlaceServices(entry.Forges, entry.Id, "forge", forgeIds);
 
             var legacy = entry.EncounterIds is not null
                 && (entry.TravelEncounterIds.ValueKind == JsonValueKind.Undefined || entry.ExplorationEncounterIds.ValueKind == JsonValueKind.Undefined)
@@ -500,7 +524,7 @@ internal static class JsonGameContentLoader
                 ExplorationEncounters: ResolvePlaceReferences(exploration, encounters.GetEncounter, entry.Id, "exploration encounter"),
                 Level: entry.Level, IsSafe: entry.IsSafe, IsStart: entry.IsStart,
                 Masters: entry.Masters?.Cast<MasterDefinition>().ToArray(),
-                Merchants: merchants, Churches: churches)
+                Merchants: merchants, Churches: churches, Forges: forges)
             {
                 TravelEncounterChances = entry.TravelEncounterChances,
                 ExplorationEncounterChances = entry.ExplorationEncounterChances
@@ -639,6 +663,7 @@ internal static class JsonGameContentLoader
         public List<MasterDefinition?>? Masters { get; set; }
         public List<MerchantDefinition?>? Merchants { get; set; }
         public List<ChurchDefinition?>? Churches { get; set; }
+        public List<ForgeDefinition?>? Forges { get; set; }
     }
 
     private sealed class GameConfigDto
@@ -659,6 +684,15 @@ internal static class JsonGameContentLoader
         public CautiousConfig Cautious { get; set; } = new(50, 5, 50);
         public CombatKnowledgeData StartingKnowledge { get; set; } = CombatKnowledgeData.Empty;
         public TrainingConfig Training { get; set; } = TrainingConfig.Default;
+        public CraftingConfig Crafting { get; set; } = CraftingConfig.Default;
+    }
+
+    private sealed class CraftingDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string? CraftingMaterial { get; set; }
+        public int CraftingMaterialQuantity { get; set; } = 1;
     }
 
     private sealed class MonsterProgressionDto

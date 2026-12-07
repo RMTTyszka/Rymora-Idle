@@ -124,7 +124,8 @@ public static class SaveSnapshotBuilder
             request.OutboundProgress,
             request.Cautious,
             request.ItemId,
-            request.Lesson);
+            request.Lesson,
+            request.Recipe);
     }
 
     private static AutomationSaveData CreateAutomation(PartyAutomation automation)

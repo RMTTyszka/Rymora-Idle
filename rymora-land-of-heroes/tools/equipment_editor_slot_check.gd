@@ -103,6 +103,23 @@ func _run() -> void:
 		if slot != "MainHand" and slot != "Offhand" and slot != "Chest":
 			var record := {}
 			_assert(editor._apply_fields(record).is_empty() and record.get("slot") == slot, "Equipment saves its selected slot")
+	editor._load_materials({"ok": true, "source": "materials", "data": [
+		{"id": "oak", "name": "Oak", "kind": "Wood", "level": 1},
+		{"id": "silver", "name": "Silver", "kind": "Ore", "level": 4},
+		{"id": "iron", "name": "Iron", "kind": "Ore", "level": 1},
+	]})
+	_assert(editor._crafting_material.get_item_metadata(1) == "iron" and editor._crafting_material.get_item_metadata(3) == "oak", "Crafting materials are listed by kind and level")
+	editor._display_item(-1)
+	_assert(not editor._crafting_quantity_row.visible, "Equipment that is not crafted hides the material quantity")
+	var plain_record := {"craftingMaterial": "iron", "craftingMaterialQuantity": 2}
+	_assert(editor._apply_fields(plain_record).is_empty() and not plain_record.has("craftingMaterial") and not plain_record.has("craftingMaterialQuantity"), "Clearing the material makes equipment not craftable")
+	editor._select_option(editor._crafting_material, "silver")
+	editor._show_crafting_quantity()
+	editor._crafting_quantity.text = "3"
+	var crafted_record := {}
+	_assert(editor._crafting_quantity_row.visible and editor._apply_fields(crafted_record).is_empty() and crafted_record.get("craftingMaterial") == "silver" and crafted_record.get("craftingMaterialQuantity") == 3, "Crafting material and quantity are saved")
+	editor._crafting_quantity.text = "0"
+	_assert(not editor._apply_fields({}).is_empty(), "Material quantity must be a positive whole number")
 	if not _failed:
 		print("Equipment editor slot checks passed")
 	quit(1 if _failed else 0)

@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Configuration;
@@ -20,9 +21,13 @@ public sealed record GameConfig(
     public CautiousConfig Cautious { get; init; } = new(50, 5, 50);
     public CombatKnowledgeData StartingKnowledge { get; init; } = CombatKnowledgeData.Empty;
     public TrainingConfig Training { get; init; } = TrainingConfig.Default;
+    public CraftingConfig Crafting { get; init; } = CraftingConfig.Default;
 
     public void Validate()
     {
+        if (Crafting is null || !Crafting.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Crafting), "Crafting settings are invalid.");
+
         if (Training is null || !Training.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Training), "Training settings are invalid.");
 
@@ -90,6 +95,50 @@ public sealed record TrainingConfig(int RequiredSuccesses, float Difficulty, flo
     {
         var lowestPassingRoll = Math.Clamp((int)MathF.Ceiling(Difficulty - loreLevel * PointsPerLoreLevel), RollMinimum, RollMaximum + 1);
         return (RollMaximum - lowestPassingRoll + 1) / (float)RollMaximum;
+    }
+}
+
+/// <summary>
+/// Each crafting attempt lasts <see cref="AttemptSeconds"/> and rolls 1 to 100 plus the crafter's Blacksmithing
+/// against <see cref="DifficultyBase"/> plus the material's level times <see cref="DifficultyPerMaterialLevel"/>.
+/// A failure costs only the time, unless the total misses the difficulty by more than <see cref="MaterialLossMargin"/>:
+/// then the material is lost as well.
+/// </summary>
+public sealed record CraftingConfig(float AttemptSeconds, float DifficultyBase, float DifficultyPerMaterialLevel, float MaterialLossMargin)
+{
+    public const int RollMinimum = 1;
+    public const int RollMaximum = 100;
+
+    public static CraftingConfig Default { get; } = new(AttemptSeconds: 5, DifficultyBase: 20, DifficultyPerMaterialLevel: 10, MaterialLossMargin: 40);
+
+    public bool IsValid() => float.IsFinite(AttemptSeconds) && AttemptSeconds > 0
+        && float.IsFinite(DifficultyBase) && float.IsFinite(DifficultyPerMaterialLevel)
+        && float.IsFinite(MaterialLossMargin) && MaterialLossMargin >= 0;
+
+    public float GetDifficulty(int materialLevel) => DifficultyBase + materialLevel * DifficultyPerMaterialLevel;
+
+    public CraftingOutcome Resolve(float total, int materialLevel)
+    {
+        var difficulty = GetDifficulty(materialLevel);
+        if (total >= difficulty)
+        {
+            return CraftingOutcome.Crafted;
+        }
+
+        return total < difficulty - MaterialLossMargin ? CraftingOutcome.MaterialLost : CraftingOutcome.Failed;
+    }
+
+    /// <summary>Chance, from 0 to 1, that one attempt crafts the item.</summary>
+    public float GetSuccessChance(float skill, int materialLevel) => ChanceOfTotalAtLeast(GetDifficulty(materialLevel), skill);
+
+    /// <summary>Chance, from 0 to 1, that one attempt fails so badly that the material is lost.</summary>
+    public float GetMaterialLossChance(float skill, int materialLevel) =>
+        1 - ChanceOfTotalAtLeast(GetDifficulty(materialLevel) - MaterialLossMargin, skill);
+
+    private static float ChanceOfTotalAtLeast(float threshold, float skill)
+    {
+        var lowestRoll = Math.Clamp((int)MathF.Ceiling(threshold - skill), RollMinimum, RollMaximum + 1);
+        return (RollMaximum - lowestRoll + 1) / (float)RollMaximum;
     }
 }
 

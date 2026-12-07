@@ -19,6 +19,7 @@ public enum SkillType
     Armorcrafting,
     Armslore,
     Awareness,
+    Blacksmithing,
     Bowcrafting,
     Carpentery,
     Fencing,

@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hero_party.tscn" id="5_party"]
 [ext_resource type="PackedScene" path="res://scenes/hero_combat_strategy.tscn" id="6_combat_strategy"]
 [ext_resource type="PackedScene" path="res://scenes/hero_masters.tscn" id="7_masters"]
+[ext_resource type="PackedScene" path="res://scenes/hero_forge.tscn" id="8_forge"]
 
 [sub_resource type="SystemFont" id="SystemFont_title"]
 font_names = PackedStringArray("Georgia", "Noto Serif", "DejaVu Serif")
@@ -447,3 +448,5 @@ text = "Ressuscitar na igreja"
 [node name="HeroParty" parent="." instance=ExtResource("5_party")]
 
 [node name="HeroMasters" parent="." instance=ExtResource("7_masters")]
+
+[node name="HeroForge" parent="." instance=ExtResource("8_forge")]

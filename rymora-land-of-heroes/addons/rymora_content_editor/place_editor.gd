@@ -10,6 +10,7 @@ const EncounterChances = preload("res://addons/rymora_content_editor/encounter_c
 const MasterFields = preload("res://addons/rymora_content_editor/master_fields.gd")
 const MerchantFields = preload("res://addons/rymora_content_editor/merchant_fields.gd")
 const ChurchFields = preload("res://addons/rymora_content_editor/church_fields.gd")
+const ForgeFields = preload("res://addons/rymora_content_editor/forge_fields.gd")
 
 const PLACES := "res://assets/data/world/places.json"
 const MATERIALS := "res://assets/data/content/materials.json"
@@ -18,6 +19,7 @@ const WOODCUTTING := "woodcuttingMaterials"
 const MASTERS := "masters"
 const MERCHANTS := "merchants"
 const CHURCHES := "churches"
+const FORGES := "forges"
 const IS_SAFE := "isSafe"
 const IS_START := "isStart"
 const LEGACY_IS_CITY := "isCity"
@@ -61,6 +63,7 @@ var _choose_position := CheckButton.new()
 var _master_fields := MasterFields.new()
 var _merchant_fields := MerchantFields.new()
 var _church_fields := ChurchFields.new()
+var _forge_fields := ForgeFields.new()
 
 
 func _init(map: MapPicker) -> void:
@@ -117,7 +120,7 @@ func _ready() -> void:
 	_cell_status = _add_label(form, "")
 	for field in FIELDS:
 		_add_override_section(form, field)
-	for fields in [_merchant_fields, _church_fields, _master_fields]:
+	for fields in [_merchant_fields, _church_fields, _forge_fields, _master_fields]:
 		form.add_child(HSeparator.new())
 		fields.edited.connect(_mark_dirty)
 		form.add_child(fields)
@@ -320,6 +323,7 @@ func _load_form(place: Dictionary) -> void:
 	_master_fields.load_masters(place.get(_field_key(place, MASTERS)))
 	_merchant_fields.load_entries(place.get(_field_key(place, MERCHANTS)))
 	_church_fields.load_entries(place.get(_field_key(place, CHURCHES)))
+	_forge_fields.load_entries(place.get(_field_key(place, FORGES)))
 	_dirty = false
 	_status.text = ""
 	_sync_place_selection()
@@ -604,7 +608,8 @@ func _save_place() -> void:
 	var masters := _master_fields.serialize()
 	var merchants := _merchant_fields.serialize()
 	var churches := _church_fields.serialize()
-	for result in [masters, merchants, churches]:
+	var forges := _forge_fields.serialize()
+	for result in [masters, merchants, churches, forges]:
 		if not str(result.error).is_empty():
 			_status.text = result.error
 			return
@@ -613,6 +618,7 @@ func _save_place() -> void:
 	_set_list(place, MASTERS, masters.masters)
 	_set_list(place, MERCHANTS, merchants.entries)
 	_set_list(place, CHURCHES, churches.entries)
+	_set_list(place, FORGES, forges.entries)
 	place.merge({"id": id, "name": place_name, "x": cell.x, "y": cell.y}, true)
 	place.erase(_field_key(place, LEGACY_IS_CITY))
 	_set_flag(place, IS_SAFE, _is_safe.button_pressed)

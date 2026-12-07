@@ -22,3 +22,6 @@ public sealed record MerchantDefinition(string Id, string Name, bool BuysOre = f
 
 /// <summary>A church revives fallen heroes in the place where it stands. Its god, when set, is descriptive for now.</summary>
 public sealed record ChurchDefinition(string Id, string Name, string? God = null) : IPlaceService;
+
+/// <summary>A forge lets groups in its place craft equipment from the materials they carry.</summary>
+public sealed record ForgeDefinition(string Id, string Name) : IPlaceService;

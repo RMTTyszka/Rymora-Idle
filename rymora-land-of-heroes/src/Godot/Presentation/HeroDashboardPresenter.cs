@@ -51,6 +51,7 @@ public partial class HeroDashboardPresenter : Control
     private HeroCombatPresenter _combat = null!;
     private HeroPartyPresenter _party = null!;
     private HeroMastersPresenter _masters = null!;
+    private HeroForgePresenter _forge = null!;
     private TilePosition? _previewPosition;
     private TilePosition? _activityPosition;
     private IReadOnlyList<Item> _displayedSaleItems = Array.Empty<Item>();
@@ -111,6 +112,7 @@ public partial class HeroDashboardPresenter : Control
         ConfigureCombat();
         ConfigureParty();
         ConfigureMasters();
+        ConfigureForge();
         Sync();
     }
 
@@ -130,6 +132,24 @@ public partial class HeroDashboardPresenter : Control
     {
         GetNode<ScrollContainer>("Scroll").Hide();
         _masters.Open();
+    }
+
+    private void ConfigureForge()
+    {
+        var scroll = GetNode<ScrollContainer>("Scroll");
+        _forge = GetNode<HeroForgePresenter>("HeroForge");
+        _forge.Bind(_application, LocationName);
+        _forge.Closed += () =>
+        {
+            scroll.Show();
+            Sync();
+        };
+    }
+
+    private void OpenForge()
+    {
+        GetNode<ScrollContainer>("Scroll").Hide();
+        _forge.Open();
     }
 
     private void ConfigureParty()
@@ -380,7 +400,11 @@ public partial class HeroDashboardPresenter : Control
             }
         }
 
-        if (request?.Lesson is { } lesson && action is not null)
+        if (request?.Recipe is { } recipe && action is not null)
+        {
+            _activityDetails.Text = $"{recipe.EquipmentName}  ·  {action.ExecutedCount} de {request.LimitCount ?? 1} prontos";
+        }
+        else if (request?.Lesson is { } lesson && action is not null)
         {
             var technique = $"{TrainingLabels.Kind(lesson.Technique.Kind)} {TrainingLabels.Subject(lesson.Technique, _application.Powers)}";
             _activityDetails.Text = $"{technique} com {lesson.MasterName}  ·  {TrainingLabels.Tests(action)}";
@@ -414,6 +438,7 @@ public partial class HeroDashboardPresenter : Control
         _status.Sync();
         _history.Sync();
         _masters.Sync();
+        _forge.Sync();
     }
 
     private bool SyncProgramControls(GameParty party)
@@ -515,6 +540,13 @@ public partial class HeroDashboardPresenter : Control
             var names = string.Join(", ", DisplayOrder.ByName(masters, master => master.Name).Select(master => master.Name));
             var (button, _) = AddRow(_activityList, "Treinamento", names, "Mestres");
             button.Pressed += OpenMasters;
+        }
+
+        if (_application.World.GetForges(position) is { Count: > 0 } forges)
+        {
+            var names = string.Join(", ", DisplayOrder.ByName(forges, forge => forge.Name).Select(forge => forge.Name));
+            var (button, _) = AddRow(_activityList, "Ferraria", names, "Forja");
+            button.Pressed += OpenForge;
         }
 
         if (_application.World.GetEncounters(position, EncounterContext.Exploration).Count > 0)
@@ -625,6 +657,7 @@ public partial class HeroDashboardPresenter : Control
             PartyActionType.CutWood => $"Cortando {MaterialName(request.ItemName!).ToLowerInvariant()}",
             PartyActionType.Explore => "Explorando",
             PartyActionType.Train => "Treinando",
+            PartyActionType.Craft => $"Fabricando {request.Recipe!.EquipmentName}",
             PartyActionType.Travel when request is { TravelPurpose: TravelPurpose.ReturnToOrigin, Destination: { } origin } =>
                 $"Voltando · {LocationName(origin)}",
             PartyActionType.Travel when request.Destination is { } destination => $"Viajando · {LocationName(destination)}",

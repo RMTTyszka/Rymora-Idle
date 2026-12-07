@@ -24,6 +24,7 @@ internal static class HeroStatusLabels
         SkillType.Armorcrafting => "Fabricação de armaduras",
         SkillType.Armslore => "Conhecimento de armas",
         SkillType.Awareness => "Percepção",
+        SkillType.Blacksmithing => "Ferraria",
         SkillType.Bowcrafting => "Fabricação de arcos",
         SkillType.Carpentery => "Carpintaria",
         SkillType.Fencing => "Esgrima",

@@ -151,6 +151,7 @@ Confirmado:
 - Armorcrafting.
 - Armslore.
 - Awareness.
+- Blacksmithing.
 - Bowcrafting.
 - Carpentery.
 - Fencing.
@@ -180,6 +181,7 @@ Confirmado:
 
 - Mining e usada para minerar.
 - Lumberjacking e usada para cortar madeira.
+- Blacksmithing (Ferraria) e usada para fabricar equipamentos na forja.
 - Swordmanship e usada por armas de corte.
 - Fencing e usada por armas perfurantes.
 - Archery e usada por armas ranged e thrown.
@@ -198,11 +200,11 @@ Inconsistencia do prototipo:
 
 Confirmado:
 
-- Nomes finais em ingles: Alchemy, Anatomy, AnimalTaming, Archery, Armorcrafting, Armslore, Awareness, Bowcrafting, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
+- Nomes finais em ingles: Alchemy, Anatomy, AnimalTaming, Archery, Armorcrafting, Armslore, Awareness, Blacksmithing, Bowcrafting, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
 
 Confirmado:
 
-- Todas as 31 pericias entram na primeira versao do jogo.
+- Todas as 32 pericias entram na primeira versao do jogo.
 - Progressao por uso (confirmado anteriormente).
 
 Decisao pendente:
@@ -1062,6 +1064,7 @@ Confirmado:
 
 - Existem pericias de fabricacao:
   - Armorcrafting.
+  - Blacksmithing (Ferraria).
   - Bowcrafting.
   - Carpentery.
   - Jewelcrafting.
@@ -1074,10 +1077,17 @@ Confirmado:
 - Existem materiais que podem servir para fabricacao.
 - Mercantilism existe como pericia.
 
-Confirmado:
+Confirmado (ferraria):
 
-- Crafting fica so no plano para primeira versao. Regras e receitas serao definidas, mas nao implementadas.
-- Coleta de materiais funciona, mas sem uso de crafting por enquanto.
+- Cada equipamento cadastrado pode informar o material usado para fabrica-lo e a quantidade desse material por item. Equipamento sem material nao pode ser fabricado.
+- A dificuldade vem do material, nao do equipamento: uma adaga de prata e mais dificil de fazer que uma de ferro.
+- O item fabricado tem o nivel do material e vai para o inventario do grupo.
+- So se fabrica em lugares com uma forja cadastrada no lugar, como mercadores e igrejas.
+- Quem fabrica e o lider do grupo, com a pericia Ferraria (Blacksmithing).
+- Cada tentativa rola 1 a 100 + Ferraria contra dificuldade base + nivel do material x dificuldade por nivel.
+- Falha comum perde so o tempo e a tentativa se repete. Falha muito drastica (errar a dificuldade por mais que a margem configurada) perde tambem o material.
+- Cada tentativa pode aumentar Ferraria.
+- Tempo por tentativa, dificuldades e margem de perda ficam em `crafting` no game_config.json, para balancear depois.
 
 Decisao pendente:
 
@@ -1128,7 +1138,7 @@ Estas informacoes existem no prototipo antigo, mas nao devem virar regra final s
 6. [Confirmado] Inventario: por party; heroi nao possui inventario proprio e leva somente equipamento ao mudar de party.
 7. [Confirmado] Materiais: lista atual mantida provisionalmente.
 8. [Confirmado] Cidades substituidas por lugares Seguros, mercadores e igrejas configurados em cada lugar. [Adiado] Dungeon/EnterDungeon: TODO tardio, nao implementar agora.
-9. [Confirmado] Crafting: so planejamento, sem implementar na primeira versao.
+9. [Confirmado] Crafting: ferraria implementada (material por equipamento, dificuldade pelo material, forja no lugar). Demais oficios ainda so no plano.
 10. [Confirmado] Idle puro na v1. ValiantPoints como recurso do jogador (detalhamento adiado).
 
 ## Decisoes Pendentes Ainda Validas

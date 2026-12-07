@@ -238,6 +238,14 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.PartyLeaderChanged => $"Assumiu a liderança do grupo {entry.Subject}",
             ActivityEventKind.TrainingStarted => $"Começou a treinar com {entry.Subject} por {HeroDashboardPresenter.FormatCoins(entry.Coins)} · {location}",
             ActivityEventKind.TrainingCompleted => $"Concluiu o treino com {entry.Subject} · {location}",
+            ActivityEventKind.CraftingStarted => $"Começou a fabricar {entry.Subject} · {location}",
+            ActivityEventKind.ItemCrafted => $"Fabricou {entry.Quantity:N0} × {entry.Subject} · {location}",
+            ActivityEventKind.CraftingFailed => entry.Quantity == 1
+                ? $"Falhou ao fabricar {entry.Subject} · {location}"
+                : $"Falhou {entry.Quantity:N0} vezes ao fabricar {entry.Subject} · {location}",
+            ActivityEventKind.CraftingMaterialLost => entry.Quantity == 1
+                ? $"Perdeu o material ao fabricar {entry.Subject} · {location}"
+                : $"Perdeu o material {entry.Quantity:N0} vezes ao fabricar {entry.Subject} · {location}",
             _ => throw new ArgumentOutOfRangeException(nameof(entry), entry.Kind, "Unknown activity event.")
         };
     }
@@ -261,6 +269,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             RollKind.Initiative => ("Iniciativa", ""),
             RollKind.Cautious => ("Furtividade cautelosa", "≥"),
             RollKind.Training => ("Teste de treino", "≥"),
+            RollKind.Crafting => ("Fabricação", "≥"),
             _ => throw new ArgumentOutOfRangeException(nameof(roll), roll.Kind, "Unknown roll kind.")
         };
 

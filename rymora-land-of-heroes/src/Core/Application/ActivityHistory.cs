@@ -35,7 +35,11 @@ public enum ActivityEventKind
     PartyLeaderChanged,
     ExplorationStarted,
     TrainingStarted,
-    TrainingCompleted
+    TrainingCompleted,
+    CraftingStarted,
+    ItemCrafted,
+    CraftingFailed,
+    CraftingMaterialLost
 }
 
 public sealed record ActivityHistoryEntry(
@@ -84,7 +88,8 @@ public sealed class ActivityHistory
             return;
         }
 
-        if (entry.Kind is ActivityEventKind.ItemGathered or ActivityEventKind.CollectionFailed)
+        if (entry.Kind is ActivityEventKind.ItemGathered or ActivityEventKind.CollectionFailed
+            or ActivityEventKind.ItemCrafted or ActivityEventKind.CraftingFailed or ActivityEventKind.CraftingMaterialLost)
         {
             var previousIndex = _entries.FindLastIndex(previous => previous.PartyId == entry.PartyId);
             if (previousIndex >= 0)

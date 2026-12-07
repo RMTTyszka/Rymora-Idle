@@ -94,7 +94,8 @@ public partial class Bootstrap : Node2D
         var content = _content;
         var restored = _saveStore.TryLoad(save => SaveRestorer.Restore(
             save, world, content.Config, content.Creatures.CreateCreature, currentWeapons: content.Weapons.GetAllWeapons(), powers: content.Powers,
-            currentMaterials: content.Materials.GetAllMaterials(), currentEquipment: content.OtherEquipment));
+            currentMaterials: content.Materials.GetAllMaterials(), currentEquipment: content.OtherEquipment,
+            recipes: content.Recipes));
         foreach (var warning in _saveStore.LoadWarnings)
         {
             GD.PushWarning(warning);

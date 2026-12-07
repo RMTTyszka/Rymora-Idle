@@ -55,6 +55,8 @@ public sealed class WorldState
     public MerchantDefinition? FindBuyer(TilePosition position, MaterialKind? kind) =>
         GetMerchants(position).FirstOrDefault(merchant => merchant.Buys(kind));
     public bool HasChurch(TilePosition position) => GetChurches(position).Count > 0;
+    public IReadOnlyList<ForgeDefinition> GetForges(TilePosition position) => FindPlace(position)?.Forges ?? [];
+    public bool HasForge(TilePosition position) => GetForges(position).Count > 0;
 
     /// <summary>Safe tiles never roll encounters: a place marked as safe or a safe-spot region.</summary>
     public bool IsSafe(TilePosition position) => _tiles.TryGetValue(position, out var tile) && IsSafe(tile);

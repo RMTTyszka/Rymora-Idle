@@ -7,6 +7,7 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
 
@@ -24,8 +25,10 @@ internal sealed class GameContent
         CreatureCatalog creatures,
         TerrainTileCatalog terrainTiles,
         IReadOnlyList<PlaceDefinition> places, PowerCatalog powers,
-        IReadOnlyDictionary<int, MiningTable> oreTables, IReadOnlyList<IEquipmentTemplate> otherEquipment)
+        IReadOnlyDictionary<int, MiningTable> oreTables, IReadOnlyList<IEquipmentTemplate> otherEquipment,
+        IReadOnlyList<CraftingRecipe> recipes)
     {
+        Recipes = recipes;
         Config = config;
         Weapons = weapons;
         Materials = materials;
@@ -43,6 +46,7 @@ internal sealed class GameContent
     public PowerCatalog Powers { get; }
     public IReadOnlyDictionary<int, MiningTable> OreTables { get; }
     public IReadOnlyList<IEquipmentTemplate> OtherEquipment { get; }
+    public IReadOnlyList<CraftingRecipe> Recipes { get; }
     public GameConfig Config { get; }
     public RuntimeWeaponCatalog Weapons { get; }
     public RuntimeMaterialCatalog Materials { get; }
