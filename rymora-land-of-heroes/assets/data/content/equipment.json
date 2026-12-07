@@ -26,7 +26,16 @@
   {
     "name": "Necklace",
     "slot": "Neck",
-    "id": "0e178daa-34aa-4bdf-9d34-04dfdf326c55"
+    "id": "0e178daa-34aa-4bdf-9d34-04dfdf326c55",
+    "craftingMaterialKind": "Gem",
+    "craftingMaterialQuantity": 3
+  },
+  {
+    "name": "Ring",
+    "slot": "Finger",
+    "id": "8b0a77b8-9fa1-4e1d-880d-190fc2a7430a",
+    "craftingMaterialKind": "Gem",
+    "craftingMaterialQuantity": 3
   },
   {
     "name": "Bracelet",

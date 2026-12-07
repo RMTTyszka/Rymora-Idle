@@ -588,14 +588,25 @@ Confirmed:
   ore, a second roll picks one of the three evenly. Rare Ore I to IV stay as they were.
 - Oak became Dire Oak. Woods go from level 1 to 20, several per level, and all weigh 4 like the oak. Each wood has a
   color and an element (Physical, Fire, Ice, Electric, Acid, Sonic, Holy, Unholy, Arcane); the element has no effect yet.
-  Woodcutting will collect the woods of the tile's hazard level (not built yet).
-- Fish are species in three stages: Young, Adult and Elder, from level 1 to 20, weighing 1. Fishing tests Intuition.
-- Herbs have a color and the terrains where they grow, mapped from the spreadsheet's environments: mountains (Mountain,
-  Hills, Peak), forests (Forest, Dense forest, Jungle), swamps (Swamp, Marsh), ice (Snow, Ice), arid lands (Desert,
-  Caatinga), plains (Plain), waters (Water), volcanoes (Volcano) and deserts (Desert). Special herbs, such as Death Oregano
-  (found in cemeteries), have no terrain yet. Herb gathering uses the Gathering skill and tests Wisdom.
-- Gems go from level 2 to 18 and have a color. They are found with the Prospecting skill (Wisdom) and processed with
-  Tinkering.
+- Fish are species in three stages: Young, Adult and Elder, from level 1 to 20, weighing 1.
+- Herbs weigh 0.5 and have a color and the terrains where they grow, mapped from the spreadsheet's environments:
+  mountains (Mountain, Hills, Peak), forests (Forest, Dense forest, Jungle), swamps (Swamp, Marsh), ice (Snow, Ice), arid
+  lands (Desert, Caatinga), plains (Plain), waters (Water), volcanoes (Volcano) and deserts (Desert). Special herbs, such
+  as Death Oregano (found in cemeteries), have no terrain yet.
+- Gems go from level 2 to 18, weigh 0.5 and have a color.
+
+Confirmed (gathering):
+
+- Every terrain is configured in the editor: Allows mining, woodcutting, hunting, fishing and prospecting. Herbs grow on
+  the terrains each herb lists.
+- Woodcutting (Lumberjacking, Strength, 15 s), fishing (Fishing, Intuition, 15 s), herb gathering (Gathering, Wisdom,
+  7.5 s) and prospecting (Prospecting, Wisdom, 15 s) roll among the three highest material levels up to the tile's hazard
+  level, 30% / 60% / 10% from the oldest to the newest like the mining tables (90% / 10% with two levels, 100% with one).
+  Materials that share a level split its chance evenly. Hunting keeps the raw leather of the hazard's own level.
+- Sell price follows gathering time: 25 copper per second of a cycle at level 1, then the selling curve. Fish and gems
+  375, herbs 188.
+- Merchants can buy fish, herbs and gems.
+- Rings (Finger) and necklaces (Neck) are made from 3 gems at the Jeweler, testing Tinkering with Agility.
 
 Prototype inconsistency:
 
@@ -603,11 +614,6 @@ Prototype inconsistency:
 
 Pending decision:
 
-- Whether woods and fish of the same level are chosen by the player or rolled, and how herbs are chosen.
-- Where fishing and prospecting happen, the cycle time of fishing, herb gathering and prospecting, and which merchants buy
-  fish, herbs and gems.
-- The weight and base price of herbs and gems, and the base price of fish.
-- What gems are found at hazard levels 1, 19 and 20, and what Tinkering makes from a gem (workshop, ratio, attribute).
 - Define the crafting uses of each material.
 
 ## Terrain

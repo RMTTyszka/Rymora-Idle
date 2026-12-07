@@ -21,6 +21,7 @@ const WORKSHOPS := {
 	"forges": ["Forges", "Forge", "No forges at this place."],
 	"tanneries": ["Tanneries", "Tannery", "No tanneries at this place."],
 	"sawmills": ["Sawmills", "Sawmill", "No sawmills at this place."],
+	"jewelers": ["Jewelers", "Jeweler", "No jewelers at this place."],
 }
 const IS_SAFE := "isSafe"
 const IS_START := "isStart"

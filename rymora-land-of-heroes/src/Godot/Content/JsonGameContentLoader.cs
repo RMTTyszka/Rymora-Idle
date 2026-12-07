@@ -100,7 +100,7 @@ internal static class JsonGameContentLoader
     private static IReadOnlyList<CraftingRecipe> LoadRecipes()
     {
         var weapons = ReadJson<List<CraftingDto>>(WeaponsPath).Where(item => item.CraftingMaterialKind is not null)
-            .Select(item => CraftingRecipe.Weapon(item.Id, item.Name, RequireEquipmentMaterial(item), ParseEnum<WeaponSize>(item.Size)));
+            .Select(item => CraftingRecipe.Weapon(item.Id, item.Name, RequireEquipmentMaterial(item, EquipmentMaterials), ParseEnum<WeaponSize>(item.Size)));
         var otherEquipment = FileAccess.FileExists(EquipmentPath)
             ? ReadJson<List<CraftingDto>>(EquipmentPath).Where(item => item.CraftingMaterialKind is not null).Select(CreateEquipmentRecipe)
             : [];
@@ -112,10 +112,10 @@ internal static class JsonGameContentLoader
 
     private static CraftingRecipe CreateEquipmentRecipe(CraftingDto item)
     {
-        var materialKind = RequireEquipmentMaterial(item);
         if (ParseEnum<EquipmentSlot>(item.Slot) != EquipmentSlot.Chest)
-            return CraftingRecipe.Equipment(item.Id, item.Name, materialKind, item.CraftingMaterialQuantity, item.Weight);
+            return CraftingRecipe.Equipment(item.Id, item.Name, RequireEquipmentMaterial(item, AccessoryMaterials), item.CraftingMaterialQuantity, item.Weight);
 
+        var materialKind = RequireEquipmentMaterial(item, EquipmentMaterials);
         return materialKind == MaterialKind.Timber
             ? throw new InvalidOperationException($"Armor {item.Name} cannot be made of wood.")
             : CraftingRecipe.Armor(item.Id, item.Name, materialKind, ParseEnum<ArmorCategory>(item.Category));
@@ -123,9 +123,12 @@ internal static class JsonGameContentLoader
 
     private static readonly MaterialKind[] EquipmentMaterials = [MaterialKind.Ingot, MaterialKind.Leather, MaterialKind.Timber];
 
-    private static MaterialKind RequireEquipmentMaterial(CraftingDto item) => EquipmentMaterials.Contains(item.CraftingMaterialKind!.Value)
+    /// <summary>Gear other than weapons and chest armor, such as rings and necklaces, may also be crafted from gems.</summary>
+    private static readonly MaterialKind[] AccessoryMaterials = [.. EquipmentMaterials, MaterialKind.Gem];
+
+    private static MaterialKind RequireEquipmentMaterial(CraftingDto item, MaterialKind[] allowed) => allowed.Contains(item.CraftingMaterialKind!.Value)
         ? item.CraftingMaterialKind.Value
-        : throw new InvalidOperationException($"Equipment {item.Name} must be crafted from ingots, leather or timber.");
+        : throw new InvalidOperationException($"Equipment {item.Name} cannot be crafted from {item.CraftingMaterialKind}.");
 
     private static void ValidateContentIds(IEnumerable<(string Id, string Name)> records)
     {
@@ -585,6 +588,7 @@ internal static class JsonGameContentLoader
             var workshops = ReadWorkshops(entry.Forges, Workshop.Forge, entry.Id, workshopIds)
                 .Concat(ReadWorkshops(entry.Tanneries, Workshop.Tannery, entry.Id, workshopIds))
                 .Concat(ReadWorkshops(entry.Sawmills, Workshop.Sawmill, entry.Id, workshopIds))
+                .Concat(ReadWorkshops(entry.Jewelers, Workshop.Jeweler, entry.Id, workshopIds))
                 .ToArray();
 
             var legacy = entry.EncounterIds is not null
@@ -756,6 +760,7 @@ internal static class JsonGameContentLoader
         public List<PlaceServiceDto?>? Forges { get; set; }
         public List<PlaceServiceDto?>? Tanneries { get; set; }
         public List<PlaceServiceDto?>? Sawmills { get; set; }
+        public List<PlaceServiceDto?>? Jewelers { get; set; }
     }
 
     private sealed class GameConfigDto

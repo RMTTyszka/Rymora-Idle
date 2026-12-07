@@ -137,6 +137,14 @@ public sealed class HeroCraftingTests
         Assert.Equal(Workshop.Tannery, CraftingRecipe.Armor("leather", "Leather Armor", MaterialKind.Leather, ArmorCategory.Light).Workshop);
         Assert.Equal(Workshop.Tannery, CraftingRecipe.Equipment("boots", "Leather Boots", MaterialKind.Leather, 1, 0).Workshop);
         Assert.Equal(Workshop.Sawmill, Bow.Workshop);
+        Assert.Equal(Workshop.Jeweler, CraftingRecipe.Equipment("ring", "Ring", MaterialKind.Gem, 3, 0).Workshop);
+    }
+
+    [Fact]
+    public void The_jeweler_tests_tinkering_with_agility()
+    {
+        Assert.Equal(SkillType.Tinkering, Workshop.Jeweler.Skill());
+        Assert.Equal(AttributeType.Agility, SkillTestConfig.Default.GetAttribute(SkillType.Tinkering));
     }
 
     [Fact]

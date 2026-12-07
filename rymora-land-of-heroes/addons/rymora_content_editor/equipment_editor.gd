@@ -10,6 +10,7 @@ const CRAFTING_KIND := "craftingMaterialKind"
 const CRAFTING_QUANTITY := "craftingMaterialQuantity"
 const MATERIAL_KINDS := {"": "Not craftable", "Ingot": "Ingot", "Leather": "Leather", "Timber": "Timber"}
 const ARMOR_MATERIAL_KINDS := {"": "Not craftable", "Ingot": "Ingot", "Leather": "Leather"}
+const OTHER_MATERIAL_KINDS := {"": "Not craftable", "Ingot": "Ingot", "Leather": "Leather", "Timber": "Timber", "Gem": "Gem"}
 const KINDS := {"Weapon": "Weapon", "Shield": "Shield", "Catalyst": "Catalyst", "Armor": "Chest armor", "Other": "Other equipment"}
 const ALL_SLOTS := {
 	"MainHand": "Main hand", "Offhand": "Off hand", "Head": "Head", "Neck": "Neck",
@@ -420,7 +421,7 @@ func _build_crafting_fields() -> void:
 
 func _refresh_crafting_kinds() -> void:
 	var selected := _option_value(_crafting_kind)
-	var kinds := ARMOR_MATERIAL_KINDS if _option_value(_kind) == "Armor" else MATERIAL_KINDS
+	var kinds: Dictionary = {"Armor": ARMOR_MATERIAL_KINDS, "Other": OTHER_MATERIAL_KINDS}.get(_option_value(_kind), MATERIAL_KINDS)
 	_crafting_kind.clear()
 	for kind in kinds:
 		_crafting_kind.add_item(kinds[kind])

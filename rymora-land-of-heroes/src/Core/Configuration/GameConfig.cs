@@ -111,7 +111,8 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
         [SkillType.Lore] = AttributeType.Wisdom,
         [SkillType.Fishing] = AttributeType.Intuition,
         [SkillType.Gathering] = AttributeType.Wisdom,
-        [SkillType.Prospecting] = AttributeType.Wisdom
+        [SkillType.Prospecting] = AttributeType.Wisdom,
+        [SkillType.Tinkering] = AttributeType.Agility
     });
 
     public bool IsValid() => float.IsFinite(BaseDifficulty) && float.IsFinite(DifficultyPerLevel) && Attributes is not null;

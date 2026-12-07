@@ -37,7 +37,8 @@
 	  "Lore": "Wisdom",
 	  "Fishing": "Intuition",
 	  "Gathering": "Wisdom",
-	  "Prospecting": "Wisdom"
+	  "Prospecting": "Wisdom",
+	  "Tinkering": "Agility"
 	}
   },
   "collection": {

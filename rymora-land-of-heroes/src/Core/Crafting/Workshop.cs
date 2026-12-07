@@ -8,7 +8,8 @@ public enum Workshop
 {
     Forge,
     Tannery,
-    Sawmill
+    Sawmill,
+    Jeweler
 }
 
 public static class WorkshopRules
@@ -19,15 +20,20 @@ public static class WorkshopRules
         Workshop.Forge => SkillType.Blacksmithing,
         Workshop.Tannery => SkillType.Leatherworking,
         Workshop.Sawmill => SkillType.Carpentery,
+        Workshop.Jeweler => SkillType.Tinkering,
         _ => throw new ArgumentOutOfRangeException(nameof(workshop), workshop, "Unknown workshop.")
     };
 
-    /// <summary>Equipment is crafted where its material is worked: metal at the forge, leather at the tannery, timber at the sawmill.</summary>
+    /// <summary>
+    /// Equipment is crafted where its material is worked: metal at the forge, leather at the tannery, timber at the sawmill
+    /// and gems at the jeweler.
+    /// </summary>
     public static Workshop ForEquipmentMaterial(MaterialKind kind) => kind switch
     {
         MaterialKind.Ingot => Workshop.Forge,
         MaterialKind.Leather => Workshop.Tannery,
         MaterialKind.Timber => Workshop.Sawmill,
+        MaterialKind.Gem => Workshop.Jeweler,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Equipment cannot be crafted from this material.")
     };
 }

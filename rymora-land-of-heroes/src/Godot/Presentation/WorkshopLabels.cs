@@ -9,6 +9,7 @@ internal static class WorkshopLabels
         Workshop.Forge => "Forge",
         Workshop.Tannery => "Tannery",
         Workshop.Sawmill => "Sawmill",
+        Workshop.Jeweler => "Jeweler",
         _ => workshop.ToString()
     };
 }
