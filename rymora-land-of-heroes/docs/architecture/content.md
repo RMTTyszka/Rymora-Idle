@@ -1,25 +1,25 @@
-# Conteudo - Rymora Land of Heroes
+# Content - Rymora Land of Heroes
 
-Data de criacao: 2026-05-23
-Regras de negocio: `docs/regras/biblia-rpg.md` (secao Itens, Armas, Armaduras, Materiais, Monstros, Encontros, Qualidade)
-Arquitetura geral: `docs/arquitetura/visao-geral.md`
-
----
-
-## 1. Proposito
-
-O dominio **Content** cobre catalogos de itens, armas, armaduras, monstros, encontros, terrenos e a conversao de assets Godot para dados consumiveis pelo Core.
-
-Content nao possui:
-- loop de gameplay
-- regras de UI
-- controle de cena
+Created: 2026-05-23
+Business rules: `docs/rules/rpg-bible.md` (sections Items, Weapons, Armor, Materials, Monsters, Encounters, Quality)
+General architecture: `docs/architecture/overview.md`
 
 ---
 
-## 2. Catalogos
+## 1. Purpose
 
-O Core define interfaces para acesso a dados de conteudo. Adaptadores Godot implementam essas interfaces carregando assets do Godot.
+The **Content** domain covers the catalogs of items, weapons, armor, monsters, encounters and terrain, and the conversion of Godot assets into data Core can consume.
+
+Content does not own:
+- the gameplay loop
+- UI rules
+- scene control
+
+---
+
+## 2. Catalogs
+
+Core defines interfaces to access content data. Godot adapters implement those interfaces by loading Godot assets.
 
 ```csharp
 public interface IWeaponCatalog
@@ -55,7 +55,7 @@ public interface IEncounterCatalog
 
 ### 3.1 WeaponTemplate
 
-Repetido de heroi.md para centralizacao:
+Repeated from hero.md to keep it in one place:
 
 ```csharp
 public sealed class WeaponTemplate
@@ -111,7 +111,7 @@ public sealed class EncounterTemplate
 }
 ```
 
-`Level` do encontro vem de `assets/data/content/encounters.json`. Regioes apontam para encontros por id agrupados por terreno em `assets/data/world/regions.json`. O nivel de jogo do tile vem de `assets/data/world/zones.json`.
+The encounter's `Level` comes from `assets/data/content/encounters.json`. Regions point to encounters by id grouped by terrain in `assets/data/world/regions.json`. The tile's game level comes from `assets/data/world/zones.json`.
 
 ### 3.5 Material
 
@@ -124,10 +124,10 @@ public sealed class MaterialItem
 }
 ```
 
-Metais: Iron (1), Bronze (2), Copper (3), Silver (4), Gold (5), Mythril (6)
-Madeiras: Oak (1)
+Metals: Iron (1), Bronze (2), Copper (3), Silver (4), Gold (5), Mythril (6)
+Woods: Oak (1)
 
-### 3.6 Item (generico)
+### 3.6 Item (generic)
 
 ```csharp
 public sealed class Item
@@ -135,17 +135,17 @@ public sealed class Item
     public string Name;
     public int Level;
     public float Weight;
-    public int Quantity; // para agrupamento
+    public int Quantity; // for stacking
 }
 ```
 
 ---
 
-## 4. Conversao de assets
+## 4. Asset conversion
 
-Adaptadores Godot implementam os catalogos carregando dados de arquivos de recurso Godot (`.tres`, `.json`, ou cenas).
+Godot adapters implement the catalogs by loading data from Godot resource files (`.tres`, `.json` or scenes).
 
-Exemplo:
+Example:
 
 ```csharp
 public sealed class GodotWeaponCatalog : IWeaponCatalog
@@ -166,20 +166,20 @@ public sealed class GodotWeaponCatalog : IWeaponCatalog
 
 ---
 
-## 5. Conteudo inicial (v1)
+## 5. Initial content (v1)
 
-Baseado no legado:
+Based on the legacy project:
 
-| Tipo | Itens |
+| Type | Items |
 |------|-------|
-| Armas | Spear, None-Light, None-Medium, None-Heavy |
-| Armaduras | Leather |
-| Monstros | Goblin Warrior |
-| Encontros | MontainEncounter, PlaainEncounter |
-| Metais | Iron, Bronze, Copper, Silver, Gold, Mythril |
-| Madeiras | Oak |
+| Weapons | Spear, None-Light, None-Medium, None-Heavy |
+| Armor | Leather |
+| Monsters | Goblin Warrior |
+| Encounters | MontainEncounter, PlaainEncounter |
+| Metals | Iron, Bronze, Copper, Silver, Gold, Mythril |
+| Woods | Oak |
 
-Arquivos de conteudo usados no prototipo Godot:
+Content files used in the Godot prototype:
 - `assets/data/content/weapons.json`
 - `assets/data/content/materials.json`
 - `assets/data/content/creatures.json`
@@ -188,19 +188,21 @@ Arquivos de conteudo usados no prototipo Godot:
 - `assets/data/world/zones.json`
 - `assets/data/world/terrain_tiles.json`
 
-`regions.json` define tiles de regiao, safe spot, modificador de chance de encontro e encontros por bioma. `zones.json` define tiles de zona, nivel e modificador de chance. `terrain_tiles.json` define tiles/biomas, regras de terreno e materiais coletaveis.
+`regions.json` defines region tiles, safe spot, encounter chance modifier and encounters by biome. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` defines tiles/biomes, terrain rules and gatherable materials.
 
-Os cadastros de equipamentos, materiais, criaturas, encontros, classes, poderes, regioes, zonas e lugares usam um GUID em `id`. O nome e apenas exibicao e pode ser alterado sem mudar esse identificador. O editor gera GUIDs para novos registros; referencias entre catalogos armazenam o GUID, nao o nome. Em encontros, `creatureId` aponta para a criatura; pools de equipamentos e referencias de materiais tambem guardam GUIDs. Poderes padrao possuem `isDefault`, que liga um comportamento ao respectivo GUID.
+The equipment, material, creature, encounter, class, power, region, zone and place catalogs use a GUID in `id`. The name is display only and can be changed without changing that identifier. The editor generates GUIDs for new records; references between catalogs store the GUID, not the name. In encounters, `creatureId` points to the creature; equipment pools and material references also store GUIDs. Default powers have `isDefault`, which ties a behavior to the respective GUID.
 
-Os arquivos atuais foram migrados para GUIDs. Saves anteriores a migracao podem conter referencias antigas e devem ser reiniciados.
+Because references use GUIDs, renaming content (for example, translating names to English) keeps saves working: on load, `SaveRestorer` takes the current names of materials, worn equipment and crafted equipment in inventories from the catalogs by id.
 
-### 5.1 Validacao de conteudo
+The current files were migrated to GUIDs. Saves from before the migration may contain old references and must be restarted.
 
-`JsonGameContentLoader` valida as referencias cruzadas antes de montar os catalogos runtime. O bootstrap deve falhar cedo com erro claro quando JSON estiver inconsistente.
+### 5.1 Content validation
 
-Validacoes atuais:
-- arma referenciada por creature existe em `weapons.json`.
-- creature referenciada por encounter existe em `creatures.json`.
-- encounter referenciado por region existe em `encounters.json`.
-- material referenciado por terrain tile existe em `materials.json`.
-- atlas coords de terrain, region e zone nao duplicam.
+`JsonGameContentLoader` validates the cross references before building the runtime catalogs. The bootstrap must fail early with a clear error when the JSON is inconsistent.
+
+Current validations:
+- a weapon referenced by a creature exists in `weapons.json`.
+- a creature referenced by an encounter exists in `creatures.json`.
+- an encounter referenced by a region exists in `encounters.json`.
+- a material referenced by a terrain tile exists in `materials.json`.
+- terrain, region and zone atlas coords don't repeat.

@@ -1,28 +1,28 @@
-# Testes - Rymora Land of Heroes
+# Tests - Rymora Land of Heroes
 
-Data de criacao: 2026-05-23
-Arquitetura geral: `docs/arquitetura/visao-geral.md`
+Created: 2026-05-23
+General architecture: `docs/architecture/overview.md`
 
 ---
 
 ## 1. Stack
 
-Testes do Core usam xUnit.
+Core tests use xUnit.
 
-Comandos:
+Commands:
 
 ```powershell
 dotnet test RymoraLandOfHeroes.sln
 dotnet build RymoraLandOfHeroes.sln
 ```
 
-Rider deve abrir `RymoraLandOfHeroes.sln` e descobrir os testes automaticamente.
+Rider should open `RymoraLandOfHeroes.sln` and discover the tests automatically.
 
 ---
 
-## 2. Organizacao
+## 2. Organization
 
-Estrutura:
+Structure:
 
 ```text
 src/Tests/
@@ -35,40 +35,40 @@ src/Tests/
 `-- ObjectMothers/
 ```
 
-Cada dominio tem seus testes em pasta propria. ObjectMothers ficam centralizadas em `src/Tests/ObjectMothers/`.
+Each domain has its tests in its own folder. ObjectMothers are centralized in `src/Tests/ObjectMothers/`.
 
 ---
 
-## 3. Regra de Escopo
+## 3. Scope Rule
 
-Cada teste deve verificar uma unica coisa.
+Each test must check a single thing.
 
-Permitido:
-- um comportamento por `[Fact]`.
-- um metodo/operacao principal no Act.
-- um resultado principal no Assert.
+Allowed:
+- one behavior per `[Fact]`.
+- one main method/operation in the Act.
+- one main result in the Assert.
 
-Evitar:
-- testar varias regras no mesmo `[Fact]`.
-- misturar setup complexo dentro do teste.
-- asserts sobre estados secundarios que pertencem a outro comportamento.
+Avoid:
+- testing several rules in the same `[Fact]`.
+- mixing complex setup inside the test.
+- asserts on secondary state that belongs to another behavior.
 
-Se uma regra precisa validar dois efeitos, criar dois testes com o mesmo ObjectMother ou dois cenarios separados.
+If a rule needs to validate two effects, create two tests with the same ObjectMother or two separate scenarios.
 
 ---
 
 ## 4. ObjectMother
 
-ObjectMother cria o cenario do teste.
+ObjectMother creates the test scenario.
 
-O teste chama o metodo sendo testado. ObjectMother nao deve esconder o Act principal.
+The test calls the method under test. ObjectMother must not hide the main Act.
 
-ObjectMother retorna um record de cenario contendo somente:
-- `Input*`: entradas do metodo testado.
-- `Assert*`: objeto ou chave usada para consultar resultado.
-- `Expected*`: valor esperado no assert.
+ObjectMother returns a scenario record containing only:
+- `Input*`: inputs of the method under test.
+- `Assert*`: object or key used to query the result.
+- `Expected*`: value expected in the assert.
 
-Exemplo:
+Example:
 
 ```csharp
 var scenario = InventoryObjectMother.AddItemWithSameNameAndLevel();
@@ -80,23 +80,23 @@ Assert.Equal(
     scenario.InputInventory.GetQuantity(scenario.AssertItemName, scenario.AssertItemLevel));
 ```
 
-Neste exemplo:
-- ObjectMother prepara inventario com estado inicial.
-- `AddItem` continua visivel no teste.
-- Teste verifica somente agrupamento por nome e nivel.
+In this example:
+- ObjectMother prepares the inventory with its initial state.
+- `AddItem` stays visible in the test.
+- The test checks only stacking by name and level.
 
 ---
 
-## 5. Nomenclatura
+## 5. Naming
 
-Testes usam nomes descritivos em snake_case:
+Tests use descriptive snake_case names:
 
 ```csharp
 [Fact]
 public void AddItem_groups_items_by_name_and_level()
 ```
 
-ObjectMothers usam sufixo `ObjectMother`:
+ObjectMothers use the `ObjectMother` suffix:
 
 ```csharp
 InventoryObjectMother
@@ -104,7 +104,7 @@ PartyObjectMother
 WorldObjectMother
 ```
 
-Cenarios usam sufixo `Scenario`:
+Scenarios use the `Scenario` suffix:
 
 ```csharp
 AddItemGroupingScenario
@@ -113,26 +113,30 @@ TravelUpdateScenario
 
 ---
 
-## 6. Core Puro
+## 6. Pure Core
 
-Testes de Core nao podem depender de Godot.
+Core tests must not depend on Godot.
 
-Proibido em `src/Tests` para testes do Core:
+Forbidden in `src/Tests` for Core tests:
 - `Vector2I`
 - `Node`
 - `Resource`
 - `Texture2D`
-- qualquer namespace Godot
+- any Godot namespace
 
-Adaptadores Godot terao testes proprios depois, separados dos testes do Core.
+Godot adapters will get their own tests later, separate from the Core tests.
 
 ---
 
-## 7. Equilibrio
+## 7. Balance
 
-`src/Tests/Balance/` mede numeros de jogo rodando o combate real do Core. Esses testes so medem: nao fixam nenhum valor
-de equilibrio nem falham por causa dele.
+`src/Tests/Balance/` measures game numbers by running the real Core combat. These tests only measure: they don't pin any
+balance value or fail because of one.
 
-- `WeaponDpsReportTests` gera `docs/equilibrio/dps-por-porte.md`: dano por segundo de cada porte de arma contra cada
-  categoria de armadura, do nivel 1 ao 20. A pagina e regerada a cada `dotnet test`; se os status de arma, armadura ou o
-  `game_config.json` mudarem, a tabela muda junto e aparece no diff.
+- `WeaponDpsReportTests` generates `docs/balance/dps-by-weapon-size.md`: damage per second of each weapon size against each
+  armor category, from level 1 to 20. The page is regenerated on every `dotnet test`; if the weapon or armor stats or
+  `game_config.json` change, the table changes with them and shows up in the diff.
+
+## 8. Content editor checks
+
+`tools/*.gd` are GDScript checks for the content editor, run headless with Godot (`--headless --script tools/<check>.gd`).
