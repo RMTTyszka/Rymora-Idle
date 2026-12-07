@@ -1,7 +1,7 @@
 [
   {
     "id": "1c480990-449a-4967-a5ff-484c86495817",
-    "name": "Cura",
+    "name": "Heal",
     "behavior": "Heal",
     "castingTime": 6,
     "minimum": 5,
@@ -27,7 +27,7 @@
   },
   {
     "id": "870aec95-f153-4922-83de-33bedd56f7af",
-    "name": "Soco Goblin",
+    "name": "Goblin Punch",
     "behavior": "GoblinPunch",
     "castingTime": 6,
     "minimum": 7,

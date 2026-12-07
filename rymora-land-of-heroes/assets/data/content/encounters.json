@@ -1,7 +1,7 @@
 [
   {
     "id": "59d4a831-cac5-4fe5-9174-ea8b6486a046",
-    "name": "Goblin solitário",
+    "name": "Lone Goblin",
     "monsters": [
       {
         "sprite": {
@@ -13,7 +13,7 @@
   },
   {
     "id": "dd148175-af4d-46dc-ab08-9a32701930e6",
-    "name": "Patrulha de goblins",
+    "name": "Goblin Patrol",
     "monsters": [
       {
         "sprite": {
@@ -37,7 +37,7 @@
   },
   {
     "id": "5571aca2-db29-4435-a888-b8e4819e5260",
-    "name": "Bando de goblins",
+    "name": "Goblin Band",
     "monsters": [
       {
         "sprite": {

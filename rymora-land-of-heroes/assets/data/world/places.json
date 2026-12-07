@@ -1,13 +1,13 @@
 [
   {
     "id": "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
-    "name": "Cidade",
+    "name": "Rymora Crossing",
     "isSafe": true,
     "isStart": true,
     "merchants": [
       {
         "id": "57583596-555f-4b77-9b5b-f23278ec6f69",
-        "name": "Mercador",
+        "name": "Merchant",
         "buysOre": true,
         "buysWood": true
       }
@@ -15,7 +15,7 @@
     "churches": [
       {
         "id": "e81c5f72-0aa1-4ecd-be80-bd55261c89d8",
-        "name": "Igreja"
+        "name": "Church"
       }
     ],
     "x": 5,
@@ -23,13 +23,13 @@
   },
   {
     "id": "6629f2b8-895b-4af7-8042-e899652dbe5f",
-    "name": "Mina",
+    "name": "Mine",
     "x": 0,
     "y": 0
   },
   {
     "id": "141cc205-92fb-48f7-a891-0524667f6504",
-    "name": "Floresta",
+    "name": "Forest",
     "x": 4,
     "y": 2,
     "explorationEncounterIds": [

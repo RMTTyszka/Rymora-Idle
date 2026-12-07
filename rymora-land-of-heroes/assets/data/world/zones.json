@@ -3,7 +3,7 @@
     "atlasX": 0,
     "atlasY": 0,
     "id": "6bf976ac-8906-4441-8d3a-e153615e2908",
-    "name": "Periculosidade 1",
+    "name": "Hazard 1",
     "level": 1,
     "encounterProbabilityModifier": 0,
     "color": "#fff2a6",
@@ -98,7 +98,7 @@
     "atlasX": 1,
     "atlasY": 0,
     "id": "b63b421d-0e09-4128-8d2b-0e1df84fb02b",
-    "name": "Periculosidade 2",
+    "name": "Hazard 2",
     "level": 2,
     "encounterProbabilityModifier": 5,
     "color": "#ffea80",
@@ -141,7 +141,7 @@
     "atlasX": 2,
     "atlasY": 0,
     "id": "9ee96ef1-a72e-4694-a273-d65febb87031",
-    "name": "Periculosidade 3",
+    "name": "Hazard 3",
     "level": 3,
     "encounterProbabilityModifier": 10,
     "color": "#ffe45c",
@@ -156,7 +156,7 @@
     "atlasX": 3,
     "atlasY": 0,
     "id": "ba44b1b3-62ab-4a93-9c61-6e164eb52e7f",
-    "name": "Periculosidade 4",
+    "name": "Hazard 4",
     "level": 4,
     "encounterProbabilityModifier": 0,
     "color": "#FFDC3A"
@@ -165,7 +165,7 @@
     "atlasX": 4,
     "atlasY": 0,
     "id": "e7246dbc-ecaf-49f9-b450-ca937a447adf",
-    "name": "Periculosidade 5",
+    "name": "Hazard 5",
     "level": 5,
     "encounterProbabilityModifier": 0,
     "color": "#F7CF25"
@@ -174,7 +174,7 @@
     "atlasX": 5,
     "atlasY": 0,
     "id": "a657c06a-9a28-462f-9007-6a8faf8b3e8d",
-    "name": "Periculosidade 6",
+    "name": "Hazard 6",
     "level": 6,
     "encounterProbabilityModifier": 0,
     "color": "#EDBF19"
@@ -183,7 +183,7 @@
     "atlasX": 6,
     "atlasY": 0,
     "id": "b7347913-f0f7-4c6e-a078-5f4fa5966a17",
-    "name": "Periculosidade 7",
+    "name": "Hazard 7",
     "level": 7,
     "encounterProbabilityModifier": 0,
     "color": "#FBBE4B"
@@ -192,7 +192,7 @@
     "atlasX": 7,
     "atlasY": 0,
     "id": "5faa07e3-77ba-4ff9-be7e-8937aa83c496",
-    "name": "Periculosidade 8",
+    "name": "Hazard 8",
     "level": 8,
     "encounterProbabilityModifier": 0,
     "color": "#F9AB32"
@@ -201,7 +201,7 @@
     "atlasX": 8,
     "atlasY": 0,
     "id": "795c54e1-ff1a-4242-8463-68f98e80a1e2",
-    "name": "Periculosidade 9",
+    "name": "Hazard 9",
     "level": 9,
     "encounterProbabilityModifier": 0,
     "color": "#F89722"
@@ -210,7 +210,7 @@
     "atlasX": 9,
     "atlasY": 0,
     "id": "f0a2f939-9761-4997-a75d-2fd9c5db52b7",
-    "name": "Periculosidade 10",
+    "name": "Hazard 10",
     "level": 10,
     "encounterProbabilityModifier": 0,
     "color": "#F48316"
@@ -219,7 +219,7 @@
     "atlasX": 10,
     "atlasY": 0,
     "id": "9fb35b07-8084-4885-ae5b-33ca22e30429",
-    "name": "Periculosidade 11",
+    "name": "Hazard 11",
     "level": 11,
     "encounterProbabilityModifier": 0,
     "color": "#ED6D10"
@@ -228,7 +228,7 @@
     "atlasX": 11,
     "atlasY": 0,
     "id": "9bac666e-8277-4fcf-9033-2e109b969e6e",
-    "name": "Periculosidade 12",
+    "name": "Hazard 12",
     "level": 12,
     "encounterProbabilityModifier": 0,
     "color": "#E45916"
@@ -237,7 +237,7 @@
     "atlasX": 12,
     "atlasY": 0,
     "id": "4a612ba7-72ff-46af-80f8-2962a2261947",
-    "name": "Periculosidade 13",
+    "name": "Hazard 13",
     "level": 13,
     "encounterProbabilityModifier": 0,
     "color": "#DE451C"
@@ -246,7 +246,7 @@
     "atlasX": 13,
     "atlasY": 0,
     "id": "8d260532-eb66-4352-9a08-eef642515ff9",
-    "name": "Periculosidade 14",
+    "name": "Hazard 14",
     "level": 14,
     "encounterProbabilityModifier": 0,
     "color": "#D53524"
@@ -255,7 +255,7 @@
     "atlasX": 14,
     "atlasY": 0,
     "id": "59fb8996-9931-435f-a2a4-5f00d8d7aeaa",
-    "name": "Periculosidade 15",
+    "name": "Hazard 15",
     "level": 15,
     "encounterProbabilityModifier": 0,
     "color": "#C82A2D"
@@ -264,7 +264,7 @@
     "atlasX": 15,
     "atlasY": 0,
     "id": "23f5c312-1a8a-458b-a597-107e0693a816",
-    "name": "Periculosidade 16",
+    "name": "Hazard 16",
     "level": 16,
     "encounterProbabilityModifier": 0,
     "color": "#B92136"
@@ -273,7 +273,7 @@
     "atlasX": 16,
     "atlasY": 0,
     "id": "c643421c-77d3-4a2c-9b79-9fb3e8ea36b0",
-    "name": "Periculosidade 17",
+    "name": "Hazard 17",
     "level": 17,
     "encounterProbabilityModifier": 0,
     "color": "#A51C3B"
@@ -282,7 +282,7 @@
     "atlasX": 17,
     "atlasY": 0,
     "id": "711f9cb5-adfe-42ef-b37d-bab4e99418be",
-    "name": "Periculosidade 18",
+    "name": "Hazard 18",
     "level": 18,
     "encounterProbabilityModifier": 0,
     "color": "#A568CF"
@@ -291,7 +291,7 @@
     "atlasX": 18,
     "atlasY": 0,
     "id": "0f87b977-21b2-4e52-8313-a96e582ba2d3",
-    "name": "Periculosidade 19",
+    "name": "Hazard 19",
     "level": 19,
     "encounterProbabilityModifier": 0,
     "color": "#843DAD"
@@ -300,7 +300,7 @@
     "atlasX": 19,
     "atlasY": 0,
     "id": "3c27500e-6017-4b7b-89a3-bcabc39184c6",
-    "name": "Periculosidade 20",
+    "name": "Hazard 20",
     "level": 20,
     "encounterProbabilityModifier": 0,
     "color": "#5B2183"

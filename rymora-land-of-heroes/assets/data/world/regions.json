@@ -156,7 +156,7 @@
     "atlasX": 1,
     "atlasY": 0,
     "id": "8fb0ee6f-27f2-4860-a391-a390f22ce403",
-    "name": "Town",
+    "name": "Rymora Crossing",
     "isSafeSpot": true,
     "encounterProbabilityModifier": 0,
     "encountersByTerrain": {},
@@ -166,7 +166,7 @@
     "atlasX": 2,
     "atlasY": 0,
     "id": "8f27daa7-59c5-4f57-a8b9-350d100ede38",
-    "name": "Montanha do Troll Cinzento",
+    "name": "Grey Troll Mountain",
     "isSafeSpot": false,
     "encounterProbabilityModifier": 5,
     "encountersByTerrain": {
