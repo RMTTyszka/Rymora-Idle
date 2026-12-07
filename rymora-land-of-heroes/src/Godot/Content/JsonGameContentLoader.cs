@@ -44,7 +44,8 @@ internal static class JsonGameContentLoader
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
         if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
             throw new InvalidOperationException("The map requires exactly one hazard level from 1 to 20.");
-        var classes = LoadMonsterClasses("res://assets/data/content/monster_classes.json");
+        var archetypes = LoadMonsterArchetypes("res://assets/data/content/monster_archetypes.json");
+        var races = LoadMonsterRaces("res://assets/data/content/races.json");
         var terrainTileDefinitions = LoadTerrainTiles("res://assets/data/world/terrain_tiles.json", encounterTemplates);
 
         ContentValidator.Validate(CreateValidationData(
@@ -68,7 +69,8 @@ internal static class JsonGameContentLoader
         var creatures = new CreatureCatalog(
             config,
             weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment),
-            classes,
+            archetypes,
+            races,
             creatureDefinitions,
             monsterPoints.GetRange,
             standardMaterial.For);
@@ -79,7 +81,8 @@ internal static class JsonGameContentLoader
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
             .Concat(creatureDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(encounterTemplates.Select(item => (item.Id, item.Name)))
-            .Concat(classes.Select(item => (item.Id, item.Name)))
+            .Concat(archetypes.Select(item => (item.Id, item.Name)))
+            .Concat(races.Select(item => (item.Id, item.Name)))
             .Concat(powers.All.Select(item => (item.Id, item.Name)))
             .Concat(regionDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
@@ -338,16 +341,20 @@ internal static class JsonGameContentLoader
             material.Kind ?? throw new InvalidOperationException($"Material {material.Name} has no kind.")));
     }
 
-    private static IReadOnlyList<MonsterClass> LoadMonsterClasses(string path) =>
-        ReadJson<List<MonsterClassDto>>(path).ConvertAll(monsterClass => new MonsterClass(monsterClass.Id, monsterClass.Name,
-            monsterClass.SkillBonuses?.ToDictionary(item => ParseEnum<SkillType>(item.Key), item => item.Value)));
+    private static IReadOnlyList<MonsterArchetype> LoadMonsterArchetypes(string path) =>
+        ReadJson<List<MonsterArchetypeDto>>(path).ConvertAll(archetype => new MonsterArchetype(archetype.Id, archetype.Name,
+            archetype.SkillBonuses?.ToDictionary(item => ParseEnum<SkillType>(item.Key), item => item.Value)));
+
+    private static IReadOnlyList<MonsterRace> LoadMonsterRaces(string path) =>
+        ReadJson<List<MonsterRaceDto>>(path).ConvertAll(race => new MonsterRace(race.Id, race.Name));
 
     private static IReadOnlyList<CreatureDefinition> LoadCreatures(string path)
     {
         var creatures = ReadJson<List<CreatureDto>>(path);
         return creatures.ConvertAll(creature => new CreatureDefinition(
             creature.Name,
-            creature.Class,
+            creature.Archetype,
+            creature.Race,
             creature.BaseLife,
             creature.VitalityLifeMultiplier,
             creature.MainHandWeapon,
@@ -862,7 +869,8 @@ internal static class JsonGameContentLoader
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
-        public string Class { get; set; } = "Combatant";
+        public string Archetype { get; set; } = string.Empty;
+        public string? Race { get; set; }
         public float? BaseLife { get; set; }
         public float? VitalityLifeMultiplier { get; set; }
         public string? MainHandWeapon { get; set; }
@@ -872,11 +880,17 @@ internal static class JsonGameContentLoader
         public Dictionary<string, List<string>>? EquipmentPools { get; set; }
     }
 
-    private sealed class MonsterClassDto
+    private sealed class MonsterArchetypeDto
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public Dictionary<string, float>? SkillBonuses { get; set; }
+    }
+
+    private sealed class MonsterRaceDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
     }
 
     private sealed class EncounterDto

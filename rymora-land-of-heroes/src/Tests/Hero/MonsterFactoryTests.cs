@@ -8,22 +8,34 @@ namespace RymoraLandOfHeroes.Core.Tests.Hero;
 
 public sealed class MonsterFactoryTests
 {
-    private static readonly MonsterClass Combatant = new("combatant-id", "Combatant");
+    private static readonly MonsterArchetype Combatant = new("combatant-id", "Combatant");
 
     [Fact]
-    public void Monster_class_belongs_to_its_template()
+    public void Monster_archetype_belongs_to_its_template()
     {
-        var mage = new MonsterClass("mage-id", "Mage");
+        var mage = new MonsterArchetype("mage-id", "Mage");
 
         var template = new MonsterTemplate("Mage", mage, new LifeConfig(100, 10), default, ArmedPool());
 
-        Assert.Same(mage, template.Class);
+        Assert.Same(mage, template.Archetype);
     }
 
     [Fact]
-    public void Class_skill_points_are_added_to_the_monster_skill_points_including_negative_amounts()
+    public void Race_is_optional_and_belongs_to_its_template()
     {
-        var caster = new MonsterClass("caster-id", "Caster",
+        var goblin = new MonsterRace("goblin-id", "Goblin");
+
+        var raceless = new MonsterTemplate("Bandit", Combatant, new LifeConfig(100, 10), default, ArmedPool());
+        var goblinWarrior = new MonsterTemplate("Goblin Warrior", Combatant, new LifeConfig(100, 10), default, ArmedPool(), race: goblin);
+
+        Assert.Null(raceless.Race);
+        Assert.Same(goblin, goblinWarrior.Race);
+    }
+
+    [Fact]
+    public void Archetype_skill_points_are_added_to_the_monster_skill_points_including_negative_amounts()
+    {
+        var caster = new MonsterArchetype("caster-id", "Caster",
             new Dictionary<SkillType, float> { [SkillType.Magery] = 6, [SkillType.Wrestling] = -3, [SkillType.Mining] = 1 });
         var template = new MonsterTemplate("Shaman", caster, new LifeConfig(100, 10), default, ArmedPool(),
             skillBonuses: new Dictionary<SkillType, float> { [SkillType.Mining] = 2 });
@@ -53,7 +65,7 @@ public sealed class MonsterFactoryTests
     [Fact]
     public void Attribute_points_never_drop_below_one_while_skill_points_can_go_below_zero()
     {
-        var clumsy = new MonsterClass("clumsy-id", "Clumsy", new Dictionary<SkillType, float> { [SkillType.Parry] = -9 });
+        var clumsy = new MonsterArchetype("clumsy-id", "Clumsy", new Dictionary<SkillType, float> { [SkillType.Parry] = -9 });
         var template = new MonsterTemplate("Weakling", clumsy, new LifeConfig(100, 10), default, ArmedPool(),
             new Dictionary<AttributeType, float> { [AttributeType.Strength] = -9, [AttributeType.Vitality] = -9 });
         var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());

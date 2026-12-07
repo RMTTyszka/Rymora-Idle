@@ -86,18 +86,33 @@ public sealed class ArmorTemplate
 }
 ```
 
-### 3.3 CreatureTemplate
+### 3.3 MonsterTemplate
 
 ```csharp
-public enum MonsterClass { Combatant, Caster, Agile }
-
-public sealed class CreatureTemplate
+public sealed class MonsterArchetype
 {
-    public string CreatureName;
-    public MonsterClass Class;
-    public SpriteReference Sprite;
+    public string Id;
+    public string Name;
+    public IReadOnlyDictionary<SkillType, float> SkillBonuses;
+}
+
+public sealed class MonsterRace
+{
+    public string Id;
+    public string Name;
+}
+
+public sealed class MonsterTemplate
+{
+    public string Name;
+    public MonsterRace? Race;          // optional
+    public MonsterArchetype Archetype; // required
+    public IReadOnlyDictionary<AttributeType, float> AttributeBonuses;
+    public IReadOnlyDictionary<SkillType, float> SkillBonuses; // archetype + monster's own
 }
 ```
+
+In `creatures.json`, `archetype` stores the archetype GUID (`monster_archetypes.json`) and the optional `race` stores the race GUID (`races.json`).
 
 ### 3.4 EncounterTemplate
 
@@ -183,6 +198,8 @@ Content files used in the Godot prototype:
 - `assets/data/content/weapons.json`
 - `assets/data/content/materials.json`
 - `assets/data/content/creatures.json`
+- `assets/data/content/monster_archetypes.json`
+- `assets/data/content/races.json`
 - `assets/data/content/encounters.json`
 - `assets/data/world/regions.json`
 - `assets/data/world/zones.json`
@@ -190,7 +207,7 @@ Content files used in the Godot prototype:
 
 `regions.json` defines region tiles, safe spot, encounter chance modifier and encounters by biome. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` defines tiles/biomes, terrain rules and gatherable materials.
 
-The equipment, material, creature, encounter, class, power, region, zone and place catalogs use a GUID in `id`. The name is display only and can be changed without changing that identifier. The editor generates GUIDs for new records; references between catalogs store the GUID, not the name. In encounters, `creatureId` points to the creature; equipment pools and material references also store GUIDs. Default powers have `isDefault`, which ties a behavior to the respective GUID.
+The equipment, material, creature, encounter, archetype, race, power, region, zone and place catalogs use a GUID in `id`. The name is display only and can be changed without changing that identifier. The editor generates GUIDs for new records; references between catalogs store the GUID, not the name. In encounters, `creatureId` points to the creature; equipment pools and material references also store GUIDs. Default powers have `isDefault`, which ties a behavior to the respective GUID.
 
 Because references use GUIDs, renaming content (for example, translating names to English) keeps saves working: on load, `SaveRestorer` takes the current names of materials, worn equipment and crafted equipment in inventories from the catalogs by id.
 

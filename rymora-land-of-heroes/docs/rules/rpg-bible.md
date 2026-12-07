@@ -818,16 +818,17 @@ Pending decision:
 Confirmed:
 
 - A monster has a name.
-- A monster has a monster type.
 - A monster has an image.
-- Confirmed monster types:
-  - Combatant.
-  - Caster.
-  - Agile.
+- A monster has an archetype (Ramiro, 2026-12-07; "class" was renamed to "archetype"). Archetypes are registered in the content editor; the current names (Fighter, Caster, Agile) are provisional.
+- A monster may have a race; it is optional (Ramiro, 2026-12-07). Races are registered in the content editor.
+- The race's bonuses and penalties apply to every monster of that race, whatever its archetype (e.g. Goblin Warrior, Goblin Hunter and Goblin Caster share the Goblin bonuses).
+- An archetype has skill points; a monster has its own attribute and skill points on top of its archetype. Negative amounts are allowed.
+- Everything is summed when the monster is created. A monster's final attribute points never drop below 1; skill points can go below 0.
 
 Pending decision:
 
-- Define the meaning of each monster type.
+- Define which bonuses and penalties a race carries (attributes, skills, or other things).
+- Define whether heroes have a race.
 - Define whether monsters use the same attributes, skills and properties as heroes.
 - Define whether monsters use real equipment or abstract values.
 - Define whether monsters can drop loot by type, by region or by material.

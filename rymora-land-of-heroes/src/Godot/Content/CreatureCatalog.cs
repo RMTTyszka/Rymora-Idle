@@ -18,8 +18,8 @@ internal sealed class CreatureCatalog
     private readonly Dictionary<string, MonsterTemplate> _creatures;
 
     /// <param name="materialOf">The material the equipment of a new creature is made of.</param>
-    public CreatureCatalog(GameConfig config, IEnumerable<IEquipmentTemplate> equipment, IEnumerable<MonsterClass> classes,
-        IEnumerable<CreatureDefinition> creatures, Func<int, RollRange> monsterPoints,
+    public CreatureCatalog(GameConfig config, IEnumerable<IEquipmentTemplate> equipment, IEnumerable<MonsterArchetype> archetypes,
+        IEnumerable<MonsterRace> races, IEnumerable<CreatureDefinition> creatures, Func<int, RollRange> monsterPoints,
         Func<IEquipmentTemplate, MaterialItem?> materialOf)
     {
         _progression = config.Progression;
@@ -35,33 +35,47 @@ internal sealed class CreatureCatalog
             }
         }
 
-        var classesById = IndexClasses(classes);
+        var archetypesById = IndexById(archetypes, archetype => archetype.Id, "archetype");
+        var racesById = IndexById(races, race => race.Id, "race");
         _creatures = creatures.ToDictionary(creature => string.IsNullOrWhiteSpace(creature.Id) ? creature.Name : creature.Id, creature => new MonsterTemplate(
             creature.Name,
-            ResolveClass(creature, classesById),
+            ResolveArchetype(creature, archetypesById),
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
-            creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses),
+            creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses,
+            ResolveRace(creature, racesById)),
             StringComparer.OrdinalIgnoreCase);
     }
 
-    private static Dictionary<string, MonsterClass> IndexClasses(IEnumerable<MonsterClass> classes)
+    private static Dictionary<string, T> IndexById<T>(IEnumerable<T> items, Func<T, string> idOf, string kind)
     {
-        var byId = new Dictionary<string, MonsterClass>(StringComparer.OrdinalIgnoreCase);
-        foreach (var monsterClass in classes)
+        var byId = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in items)
         {
-            if (!byId.TryAdd(monsterClass.Id, monsterClass))
+            if (!byId.TryAdd(idOf(item), item))
             {
-                throw new InvalidOperationException($"Monster class has a duplicate id: {monsterClass.Id}.");
+                throw new InvalidOperationException($"Monster {kind} has a duplicate id: {idOf(item)}.");
             }
         }
 
         return byId;
     }
 
-    private static MonsterClass ResolveClass(CreatureDefinition creature, IReadOnlyDictionary<string, MonsterClass> classes) =>
-        classes.TryGetValue(creature.Class, out var monsterClass)
-            ? monsterClass
-            : throw new InvalidOperationException($"Creature {creature.Name} references unknown class {creature.Class}.");
+    private static MonsterArchetype ResolveArchetype(CreatureDefinition creature, IReadOnlyDictionary<string, MonsterArchetype> archetypes) =>
+        archetypes.TryGetValue(creature.Archetype, out var archetype)
+            ? archetype
+            : throw new InvalidOperationException($"Creature {creature.Name} references unknown archetype {creature.Archetype}.");
+
+    private static MonsterRace? ResolveRace(CreatureDefinition creature, IReadOnlyDictionary<string, MonsterRace> races)
+    {
+        if (string.IsNullOrWhiteSpace(creature.Race))
+        {
+            return null;
+        }
+
+        return races.TryGetValue(creature.Race, out var race)
+            ? race
+            : throw new InvalidOperationException($"Creature {creature.Name} references unknown race {creature.Race}.");
+    }
 
     public void ValidateEncounters(IEnumerable<EncounterTemplate> encounters)
     {
@@ -145,7 +159,8 @@ internal sealed class CreatureCatalog
 
 internal sealed record CreatureDefinition(
     string Name,
-    string Class,
+    string Archetype,
+    string? Race,
     float? BaseLife,
     float? VitalityLifeMultiplier,
     string? MainHandWeapon,

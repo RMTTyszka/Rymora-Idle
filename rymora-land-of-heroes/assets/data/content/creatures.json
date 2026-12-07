@@ -3,11 +3,11 @@
     "name": "Hero",
     "mainHandWeapon": "faf43464-155f-4f7e-86d1-69c06af6f647",
     "id": "3f34b693-8bf8-4dbc-8857-632bbba991d5",
-    "class": "450bb7be-ffc4-4b2a-897a-51c9fb405491"
+    "archetype": "450bb7be-ffc4-4b2a-897a-51c9fb405491"
   },
   {
     "name": "Goblin",
-    "class": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
+    "archetype": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
     "mainHandWeapon": "c456cf1f-6505-4d8d-8bf6-25ef43199fbf",
     "id": "f1884317-713e-4c29-87f9-3562de4d716a"
   }

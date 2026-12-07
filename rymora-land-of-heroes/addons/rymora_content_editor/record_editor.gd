@@ -7,15 +7,16 @@ const StrategyFields = preload("res://addons/rymora_content_editor/monster_strat
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
 
-enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, CLASSES }
+enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, ARCHETYPES, RACES }
 
 const PATHS := [
 	"res://assets/data/content/materials.json",
 	"res://assets/data/content/creatures.json",
 	"res://assets/data/content/encounters.json",
-	"res://assets/data/content/monster_classes.json",
+	"res://assets/data/content/monster_archetypes.json",
+	"res://assets/data/content/races.json",
 ]
-const ID_KEYED := [Catalog.ENCOUNTERS, Catalog.CLASSES]
+const ID_KEYED := [Catalog.ENCOUNTERS, Catalog.ARCHETYPES, Catalog.RACES]
 const MATERIAL_KINDS := {"Ore": "Ore", "Wood": "Wood", "RawLeather": "Raw leather"}
 const INT_MAX := 2147483647
 const FLOAT_MAX := 3.4028234663852886e38
@@ -29,7 +30,8 @@ var _loading := false
 var _available := false
 var _reference_names: Dictionary = {}
 var _reference_error := ""
-var _classes: Dictionary = {}
+var _archetypes: Dictionary = {}
+var _races: Dictionary = {}
 var _pending_action := Callable()
 var _member_rows: Array[Dictionary] = []
 
@@ -41,10 +43,11 @@ var _weight: LineEdit
 var _material_tabs: CategoryTabs
 var _monster_fields: MonsterFields
 var _sprite: LineEdit
-var _monster_class: OptionButton
-var _encounter_name: LineEdit
+var _monster_archetype: OptionButton
+var _monster_race: OptionButton
+var _record_name: LineEdit
 var _composition: VBoxContainer
-var _class_skills: StatBonusFields
+var _archetype_skills: StatBonusFields
 var _form := VBoxContainer.new()
 var _form_title := Label.new()
 var _status := Label.new()
@@ -189,15 +192,17 @@ func _build_fields() -> void:
 			_add_field(_form, "Weight", _weight)
 		Catalog.MONSTERS:
 			_sprite = LineEdit.new()
-			_monster_class = OptionButton.new()
-			_add_field(_form, "Class", _monster_class)
+			_monster_race = OptionButton.new()
+			_add_field(_form, "Race", _monster_race)
+			_monster_archetype = OptionButton.new()
+			_add_field(_form, "Archetype", _monster_archetype)
 			_add_field(_form, "Sprite ID (optional)", _sprite)
 			_monster_fields = MonsterFields.new()
 			_monster_fields.edited.connect(_mark_dirty)
 			_form.add_child(_monster_fields)
 		Catalog.ENCOUNTERS:
-			_encounter_name = LineEdit.new()
-			_add_field(_form, "Name", _encounter_name)
+			_record_name = LineEdit.new()
+			_add_field(_form, "Name", _record_name)
 			var heading := Label.new()
 			heading.text = "Composition"
 			_form.add_child(heading)
@@ -207,12 +212,15 @@ func _build_fields() -> void:
 				_add_member_row({}, 1)
 				_mark_dirty()
 			).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		Catalog.CLASSES:
-			_encounter_name = LineEdit.new()
-			_add_field(_form, "Name", _encounter_name)
-			_class_skills = StatBonusFields.new("Skills", StatBonusFields.SKILLS, true)
-			_class_skills.edited.connect(_mark_dirty)
-			_form.add_child(_class_skills)
+		Catalog.ARCHETYPES:
+			_record_name = LineEdit.new()
+			_add_field(_form, "Name", _record_name)
+			_archetype_skills = StatBonusFields.new("Skills", StatBonusFields.SKILLS, true)
+			_archetype_skills.edited.connect(_mark_dirty)
+			_form.add_child(_archetype_skills)
+		Catalog.RACES:
+			_record_name = LineEdit.new()
+			_add_field(_form, "Name", _record_name)
 
 
 func _on_record_selected(index: int) -> void:
@@ -251,14 +259,17 @@ func _display_record(index: int) -> void:
 			_weight.text = str(_get_field(record, "weight", ""))
 		Catalog.MONSTERS:
 			_sprite.text = _get_sprite_id(record)
-			_fill_class_option(_get_field(record, "class", ""))
+			_fill_race_option(_get_string(record, "race"))
+			_fill_archetype_option(_get_string(record, "archetype"))
 			_monster_fields.display(record)
 		Catalog.ENCOUNTERS:
-			_encounter_name.text = _get_string(record, "name")
+			_record_name.text = _get_string(record, "name")
 			_fill_composition(_get_field(record, "monsters", []))
-		Catalog.CLASSES:
-			_encounter_name.text = _get_string(record, "name")
-			_class_skills.display(_get_field(record, "skillBonuses", {}))
+		Catalog.ARCHETYPES:
+			_record_name.text = _get_string(record, "name")
+			_archetype_skills.display(_get_field(record, "skillBonuses", {}))
+		Catalog.RACES:
+			_record_name.text = _get_string(record, "name")
 	_loading = false
 	_dirty = false
 	_save.disabled = index < 0
@@ -268,19 +279,12 @@ func _display_record(index: int) -> void:
 func _refresh_references() -> void:
 	if _catalog == Catalog.MONSTERS:
 		_reference_error = _monster_fields.reload_equipment()
-		var snapshot := Files.read_array(PATHS[Catalog.CLASSES])
-		if not snapshot.ok:
-			_reference_error = snapshot.error
-		_classes.clear()
-		for entry in snapshot.data:
-			if entry is Dictionary:
-				var id := _get_string(entry, "id")
-				var display_name := _get_string(entry, "name")
-				if not id.is_empty() and not display_name.is_empty():
-					_classes[id] = display_name
-		if _monster_class.item_count > 0:
-			var selected := _option_value(_monster_class)
-			_fill_class_option(selected)
+		_reload_named_records(Catalog.ARCHETYPES, _archetypes)
+		_reload_named_records(Catalog.RACES, _races)
+		if _monster_archetype.item_count > 0:
+			_fill_archetype_option(_option_value(_monster_archetype))
+		if _monster_race.item_count > 0:
+			_fill_race_option(_option_value(_monster_race))
 		return
 	if _catalog != Catalog.ENCOUNTERS:
 		return
@@ -297,6 +301,19 @@ func _refresh_references() -> void:
 			_reference_names[str(_get_field(entry, "id", display_name))] = display_name
 	for row in _member_rows:
 		_fill_reference(row.creature, _option_value(row.creature), "Select a monster")
+
+
+func _reload_named_records(catalog: int, names: Dictionary) -> void:
+	var snapshot := Files.read_array(PATHS[catalog])
+	if not snapshot.ok:
+		_reference_error = snapshot.error
+	names.clear()
+	for entry in snapshot.data:
+		if entry is Dictionary:
+			var id := _get_string(entry, "id")
+			var display_name := _get_string(entry, "name")
+			if not id.is_empty() and not display_name.is_empty():
+				names[id] = display_name
 
 
 func _fill_composition(monsters: Variant) -> void:
@@ -487,10 +504,17 @@ func _apply_fields(record: Dictionary) -> String:
 			_set_field(record, "weight", weight)
 			_set_field(record, "kind", _material_tabs.selected)
 		Catalog.MONSTERS:
-			var monster_class := _option_value(_monster_class)
-			if not _classes.has(monster_class):
-				return "Select a valid class."
-			_set_field(record, "class", monster_class)
+			var race := _option_value(_monster_race)
+			if not race.is_empty() and not _races.has(race):
+				return "Select a valid race."
+			var archetype := _option_value(_monster_archetype)
+			if not _archetypes.has(archetype):
+				return "Select a valid archetype."
+			if race.is_empty():
+				record.erase(_field_key(record, "race"))
+			else:
+				_set_field(record, "race", race)
+			_set_field(record, "archetype", archetype)
 			var template := _monster_fields.serialize()
 			if not template.error.is_empty():
 				return template.error
@@ -502,21 +526,26 @@ func _apply_fields(record: Dictionary) -> String:
 			_set_sprite(record, _sprite.text.strip_edges())
 		Catalog.ENCOUNTERS:
 			return _apply_encounter(record)
-		Catalog.CLASSES:
-			var display_name := _encounter_name.text.strip_edges()
+		Catalog.ARCHETYPES:
+			var display_name := _record_name.text.strip_edges()
 			if display_name.is_empty():
-				return "Enter the class name."
-			var skills := _class_skills.serialize()
+				return "Enter the archetype name."
+			var skills := _archetype_skills.serialize()
 			if not skills.error.is_empty():
 				return skills.error
 			_set_field(record, "name", display_name)
 			_set_field(record, "skillBonuses", skills.values)
+		Catalog.RACES:
+			var display_name := _record_name.text.strip_edges()
+			if display_name.is_empty():
+				return "Enter the race name."
+			_set_field(record, "name", display_name)
 	return ""
 
 
 func _apply_encounter(record: Dictionary) -> String:
 	record.erase(_field_key(record, "level"))
-	var encounter_name := _encounter_name.text.strip_edges()
+	var encounter_name := _record_name.text.strip_edges()
 	if encounter_name.is_empty():
 		return "Enter the encounter name."
 	var monsters: Array = []
@@ -536,7 +565,6 @@ func _apply_encounter(record: Dictionary) -> String:
 			return "Line %d: %s" % [i + 1, strategy.error]
 		_set_field(monster, "creatureId", creature)
 		monster.erase(_field_key(monster, "creatureName"))
-		monster.erase(_field_key(monster, "class"))
 		_set_sprite(monster, row.sprite.text.strip_edges())
 		if strategy.rules.is_empty():
 			monster.erase(_field_key(monster, "strategy"))
@@ -551,13 +579,26 @@ func _apply_encounter(record: Dictionary) -> String:
 	return ""
 
 
-func _fill_class_option(selected: String) -> void:
-	_fill_enum(_monster_class, _classes, selected)
-	if selected.is_empty() and _monster_class.item_count > 0:
-		_monster_class.select(0)
-	if not selected.is_empty() and not _classes.has(selected):
-		_add_option(_monster_class, "%s (missing reference)" % selected, selected)
-		_select_option(_monster_class, selected)
+func _fill_archetype_option(selected: String) -> void:
+	_fill_enum(_monster_archetype, _archetypes, selected)
+	if selected.is_empty() and _monster_archetype.item_count > 0:
+		_monster_archetype.select(0)
+	_add_missing_option(_monster_archetype, _archetypes, selected)
+
+
+func _fill_race_option(selected: String) -> void:
+	_monster_race.clear()
+	_add_option(_monster_race, "None", "")
+	for id in Files.keys_by_label(_races):
+		_add_option(_monster_race, _races[id], id)
+	_select_option(_monster_race, selected)
+	_add_missing_option(_monster_race, _races, selected)
+
+
+static func _add_missing_option(option: OptionButton, choices: Dictionary, selected: String) -> void:
+	if not selected.is_empty() and not choices.has(selected):
+		_add_option(option, "%s (missing reference)" % selected, selected)
+		_select_option(option, selected)
 
 
 func _fill_reference(option: OptionButton, selected: String, empty_label: String) -> void:

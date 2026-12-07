@@ -2,9 +2,9 @@ using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.Core.Content;
 
-public sealed class MonsterClass
+public sealed class MonsterArchetype
 {
-    public MonsterClass(string id, string name, IReadOnlyDictionary<SkillType, float>? skillBonuses = null)
+    public MonsterArchetype(string id, string name, IReadOnlyDictionary<SkillType, float>? skillBonuses = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -16,6 +16,6 @@ public sealed class MonsterClass
     public string Id { get; }
     public string Name { get; }
 
-    /// <summary>Skill points added to every monster of this class when it is instantiated.</summary>
+    /// <summary>Skill points added to every monster of this archetype when it is instantiated.</summary>
     public IReadOnlyDictionary<SkillType, float> SkillBonuses { get; }
 }
