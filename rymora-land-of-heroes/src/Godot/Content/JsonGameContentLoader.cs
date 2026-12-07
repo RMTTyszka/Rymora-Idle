@@ -34,6 +34,7 @@ internal static class JsonGameContentLoader
         var weaponTemplates = LoadWeapons(WeaponsPath);
         var otherEquipment = LoadEquipment(EquipmentPath);
         var materialItems = LoadMaterials("res://assets/data/content/materials.json");
+        var items = LoadItems("res://assets/data/content/items.json");
         var creatureDefinitions = LoadCreatures("res://assets/data/content/creatures.json");
         var (encounterTemplates, legacyEncounterKinds) = LoadEncounters("res://assets/data/content/encounters.json", creatureDefinitions);
         foreach (var encounter in encounterTemplates)
@@ -71,6 +72,7 @@ internal static class JsonGameContentLoader
             weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment),
             archetypes,
             races,
+            items,
             creatureDefinitions,
             monsterPoints.GetRange,
             standardMaterial.For);
@@ -79,6 +81,7 @@ internal static class JsonGameContentLoader
         var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds, powers);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
+            .Concat(items.All.Select(item => (item.Id, item.Name)))
             .Concat(creatureDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(encounterTemplates.Select(item => (item.Id, item.Name)))
             .Concat(archetypes.Select(item => (item.Id, item.Name)))
@@ -347,6 +350,13 @@ internal static class JsonGameContentLoader
             material.Kind ?? throw new InvalidOperationException($"Material {material.Name} has no kind.")));
     }
 
+    private static ItemCatalog LoadItems(string path) =>
+        new(ReadJson<List<ItemDto>>(path).ConvertAll(item => new ItemTemplate(item.Id, item.Name, item.Level, item.Weight,
+            (item.Ingredient ? ItemUses.Ingredient : ItemUses.None)
+            | (item.Sellable ? ItemUses.Sellable : ItemUses.None)
+            | (item.Consumable ? ItemUses.Consumable : ItemUses.None),
+            item.Icon)));
+
     private static IReadOnlyList<MonsterArchetype> LoadMonsterArchetypes(string path) =>
         ReadJson<List<MonsterArchetypeDto>>(path).ConvertAll(archetype => new MonsterArchetype(archetype.Id, archetype.Name,
             archetype.SkillBonuses?.ToDictionary(item => ParseEnum<SkillType>(item.Key), item => item.Value)));
@@ -371,7 +381,9 @@ internal static class JsonGameContentLoader
             (creature.EquipmentPools ?? new Dictionary<string, List<string>>()).ToDictionary(
                 item => ParseEnum<EquipmentSlot>(item.Key),
                 item => (IReadOnlyList<string>)(item.Value ?? throw new InvalidOperationException(
-                    $"Creature {creature.Name} has a missing item list for {item.Key}."))), creature.Id));
+                    $"Creature {creature.Name} has a missing item list for {item.Key}."))),
+            (creature.Drops ?? []).ConvertAll(drop => new DropDefinition(drop.Item, drop.Chance, drop.Quantity)),
+            creature.Id));
     }
 
     private static (IReadOnlyList<EncounterTemplate> Templates, IReadOnlyDictionary<string, string?> LegacyKinds)
@@ -885,6 +897,26 @@ internal static class JsonGameContentLoader
         public Dictionary<string, float>? AttributeBonuses { get; set; }
         public Dictionary<string, float>? SkillBonuses { get; set; }
         public Dictionary<string, List<string>>? EquipmentPools { get; set; }
+        public List<DropDto>? Drops { get; set; }
+    }
+
+    private sealed class DropDto
+    {
+        public string Item { get; set; } = string.Empty;
+        public double Chance { get; set; }
+        public int Quantity { get; set; } = 1;
+    }
+
+    private sealed class ItemDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public int Level { get; set; }
+        public float Weight { get; set; }
+        public string Icon { get; set; } = string.Empty;
+        public bool Ingredient { get; set; }
+        public bool Sellable { get; set; }
+        public bool Consumable { get; set; }
     }
 
     private sealed class MonsterArchetypeDto

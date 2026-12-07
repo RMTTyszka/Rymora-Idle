@@ -36,7 +36,7 @@ func _run() -> void:
 	var content_tabs: Array[String] = []
 	for child in content._tabs.get_children():
 		content_tabs.append(child.name)
-	_check(content_tabs == ["Archetypes", "Encounters", "Equipment", "Map", "Materials", "Monsters", "Powers", "Races"], "Content editor tabs are alphabetical")
+	_check(content_tabs == ["Archetypes", "Encounters", "Equipment", "Items", "Map", "Materials", "Monsters", "Powers", "Races"], "Content editor tabs are alphabetical")
 	_check(content._tabs.get_current_tab_control().name == "Materials", "The initial tab stays the same")
 	quit(1 if failed else 0)
 

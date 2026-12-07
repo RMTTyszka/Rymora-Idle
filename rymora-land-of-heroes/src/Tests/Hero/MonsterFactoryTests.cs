@@ -2,6 +2,7 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 
 namespace RymoraLandOfHeroes.Core.Tests.Hero;
@@ -218,6 +219,15 @@ public sealed class MonsterFactoryTests
         };
 
         Assert.Throws<ArgumentException>(() => new EquipmentPool(candidates));
+    }
+
+    [Fact]
+    public void A_monster_drop_list_cannot_repeat_an_item()
+    {
+        var fang = new ItemTemplate("fang", "Fang", 1, 0.1f, ItemUses.Sellable);
+
+        Assert.Throws<ArgumentException>(() => new MonsterTemplate("Wolf", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
+            drops: [new ItemDrop(fang, 10), new ItemDrop(fang, 20)]));
     }
 
     private static EquipmentPool ArmedPool() => new(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>

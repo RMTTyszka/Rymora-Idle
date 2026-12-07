@@ -7,8 +7,10 @@ const StrategyFields = preload("res://addons/rymora_content_editor/monster_strat
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
 const MaterialFields = preload("res://addons/rymora_content_editor/material_fields.gd")
+const ItemFields = preload("res://addons/rymora_content_editor/item_fields.gd")
+const DropFields = preload("res://addons/rymora_content_editor/monster_drop_fields.gd")
 
-enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, ARCHETYPES, RACES }
+enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, ARCHETYPES, RACES, ITEMS }
 
 const PATHS := [
 	"res://assets/data/content/materials.json",
@@ -16,8 +18,11 @@ const PATHS := [
 	"res://assets/data/content/encounters.json",
 	"res://assets/data/content/monster_archetypes.json",
 	"res://assets/data/content/races.json",
+	"res://assets/data/content/items.json",
 ]
 const ID_KEYED := [Catalog.ENCOUNTERS, Catalog.ARCHETYPES, Catalog.RACES]
+const NAME_KEYED := [Catalog.MATERIALS, Catalog.MONSTERS, Catalog.ITEMS]
+const LEVELED := [Catalog.MATERIALS, Catalog.ITEMS]
 const MATERIAL_KINDS := {"Ore": "Ore", "Wood": "Wood", "RawLeather": "Raw leather", "Fish": "Fish", "Herb": "Herb", "Gem": "Gem"}
 const INT_MAX := 2147483647
 const FLOAT_MAX := 3.4028234663852886e38
@@ -44,6 +49,8 @@ var _weight: LineEdit
 var _material_tabs: CategoryTabs
 var _material_fields: MaterialFields
 var _monster_fields: MonsterFields
+var _drop_fields: DropFields
+var _item_fields: ItemFields
 var _sprite: LineEdit
 var _monster_archetype: OptionButton
 var _monster_race: OptionButton
@@ -97,7 +104,7 @@ func _ready() -> void:
 	_form_title.add_theme_font_size_override("font_size", 19)
 	_form.add_child(_form_title)
 	_form.add_child(_key_row)
-	_key_row.visible = _catalog in [Catalog.MATERIALS, Catalog.MONSTERS]
+	_key_row.visible = _catalog in NAME_KEYED
 	_add_field(_key_row, "Name", _key)
 	_build_fields()
 	_save.text = "Save record"
@@ -169,7 +176,7 @@ func _fill_list(key: String) -> void:
 		if not key.is_empty() and record_key == key:
 			selection = index
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if _catalog == Catalog.MATERIALS and a.level != b.level:
+		if _catalog in LEVELED and a.level != b.level:
 			return a.level < b.level
 		return Files.name_before(a.label, b.label)
 	)
@@ -188,11 +195,7 @@ func _is_listed(record: Dictionary) -> bool:
 func _build_fields() -> void:
 	match _catalog:
 		Catalog.MATERIALS:
-			_level = LineEdit.new()
-			_weight = LineEdit.new()
-			_weight.placeholder_text = "E.g. 2.5"
-			_add_field(_form, "Level", _level)
-			_add_field(_form, "Weight", _weight)
+			_add_level_and_weight()
 			_material_fields = MaterialFields.new()
 			_material_fields.edited.connect(_mark_dirty)
 			_form.add_child(_material_fields)
@@ -206,6 +209,14 @@ func _build_fields() -> void:
 			_monster_fields = MonsterFields.new()
 			_monster_fields.edited.connect(_mark_dirty)
 			_form.add_child(_monster_fields)
+			_drop_fields = DropFields.new()
+			_drop_fields.edited.connect(_mark_dirty)
+			_form.add_child(_drop_fields)
+		Catalog.ITEMS:
+			_add_level_and_weight()
+			_item_fields = ItemFields.new()
+			_item_fields.edited.connect(_mark_dirty)
+			_form.add_child(_item_fields)
 		Catalog.ENCOUNTERS:
 			_record_name = LineEdit.new()
 			_add_field(_form, "Name", _record_name)
@@ -232,6 +243,14 @@ func _build_fields() -> void:
 			_form.add_child(_race_attributes)
 
 
+func _add_level_and_weight() -> void:
+	_level = LineEdit.new()
+	_weight = LineEdit.new()
+	_weight.placeholder_text = "E.g. 2.5"
+	_add_field(_form, "Level", _level)
+	_add_field(_form, "Weight", _weight)
+
+
 func _on_record_selected(index: int) -> void:
 	var record_index: int = _list.get_item_metadata(index)
 	if record_index == _selected:
@@ -256,7 +275,7 @@ func _display_record(index: int) -> void:
 	_restore_selection()
 	var record := _record_at(index)
 	_form_title.text = "New record" if index < 0 else "Edit record"
-	_key.editable = index < 0 or _catalog in [Catalog.MATERIALS, Catalog.MONSTERS]
+	_key.editable = index < 0 or _catalog in NAME_KEYED
 	_key.text = _get_string(record, _key_property())
 	if index < 0 and _catalog in ID_KEYED:
 		_key.text = Files.new_guid()
@@ -273,6 +292,10 @@ func _display_record(index: int) -> void:
 			_fill_race_option(_get_string(record, "race"))
 			_fill_archetype_option(_get_string(record, "archetype"))
 			_monster_fields.display(record)
+			_drop_fields.display(record)
+		Catalog.ITEMS:
+			_weight.text = str(_get_field(record, "weight", ""))
+			_item_fields.display(record)
 		Catalog.ENCOUNTERS:
 			_record_name.text = _get_string(record, "name")
 			_fill_composition(_get_field(record, "monsters", []))
@@ -291,6 +314,9 @@ func _display_record(index: int) -> void:
 func _refresh_references() -> void:
 	if _catalog == Catalog.MONSTERS:
 		_reference_error = _monster_fields.reload_equipment()
+		var items_error := _drop_fields.reload_items()
+		if _reference_error.is_empty():
+			_reference_error = items_error
 		_reload_named_records(Catalog.ARCHETYPES, _archetypes)
 		_reload_named_records(Catalog.RACES, _races)
 		if _monster_archetype.item_count > 0:
@@ -464,7 +490,7 @@ func _on_discard_confirmed() -> void:
 func _save_record() -> void:
 	if not _available:
 		return
-	var key := _key.text.strip_edges() if _selected < 0 or _catalog in [Catalog.MATERIALS, Catalog.MONSTERS] else _selected_key()
+	var key := _key.text.strip_edges() if _selected < 0 or _catalog in NAME_KEYED else _selected_key()
 	if key.is_empty():
 		_status.text = "Enter the record key."
 		return
@@ -477,7 +503,7 @@ func _save_record() -> void:
 		_status.text = _reference_error
 		return
 	var record := _record_at(_selected).duplicate(true)
-	if _catalog in [Catalog.MATERIALS, Catalog.MONSTERS] and _get_string(record, "id").is_empty():
+	if _catalog in NAME_KEYED and _get_string(record, "id").is_empty():
 		_set_field(record, "id", Files.new_guid())
 	_set_field(record, _key_property(), key)
 	var message := _apply_fields(record)
@@ -507,13 +533,9 @@ func _apply_fields(record: Dictionary) -> String:
 		_set_field(record, "level", level)
 	match _catalog:
 		Catalog.MATERIALS:
-			var number := _weight.text.strip_edges().replace(",", ".")
-			if not number.is_valid_float():
-				return "Enter a numeric weight of zero or more."
-			var weight := number.to_float()
-			if not is_finite(weight) or weight < 0.0 or weight > FLOAT_MAX:
-				return "Enter a numeric weight of zero or more."
-			_set_field(record, "weight", weight)
+			var weight_error := _apply_weight(record)
+			if not weight_error.is_empty():
+				return weight_error
 			_set_field(record, "kind", _material_tabs.selected)
 			_material_fields.apply(record, _material_tabs.selected)
 		Catalog.MONSTERS:
@@ -535,8 +557,20 @@ func _apply_fields(record: Dictionary) -> String:
 			_set_field(record, "attributeBonuses", template.attributes)
 			_set_field(record, "skillBonuses", template.skills)
 			_set_field(record, "equipmentPools", template.pools)
+			var drops := _drop_fields.serialize()
+			if not drops.error.is_empty():
+				return drops.error
+			if drops.drops.is_empty():
+				record.erase(_field_key(record, "drops"))
+			else:
+				_set_field(record, "drops", drops.drops)
 			record.erase(_field_key(record, "mainHandWeapon"))
 			_set_sprite(record, _sprite.text.strip_edges())
+		Catalog.ITEMS:
+			var weight_error := _apply_weight(record)
+			if not weight_error.is_empty():
+				return weight_error
+			_item_fields.apply(record)
 		Catalog.ENCOUNTERS:
 			return _apply_encounter(record)
 		Catalog.ARCHETYPES:
@@ -557,6 +591,15 @@ func _apply_fields(record: Dictionary) -> String:
 				return attributes.error
 			_set_field(record, "name", display_name)
 			_set_field(record, "attributeBonuses", attributes.values)
+	return ""
+
+
+func _apply_weight(record: Dictionary) -> String:
+	var number := _weight.text.strip_edges().replace(",", ".")
+	var weight := number.to_float() if number.is_valid_float() else -1.0
+	if not is_finite(weight) or weight < 0.0 or weight > FLOAT_MAX:
+		return "Enter a numeric weight of zero or more."
+	_set_field(record, "weight", weight)
 	return ""
 
 
@@ -644,7 +687,7 @@ func _selected_key(index: int = -2) -> String:
 
 
 func _record_identity(record: Dictionary) -> String:
-	if _catalog in [Catalog.MATERIALS, Catalog.MONSTERS]:
+	if _catalog in NAME_KEYED:
 		return str(_get_field(record, "id", _get_string(record, "name")))
 	return _get_string(record, _key_property())
 

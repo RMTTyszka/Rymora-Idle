@@ -1,0 +1,102 @@
+@tool
+extends VBoxContainer
+
+## Item fields besides name, level and weight: the icon and what the item can be used for.
+
+signal edited
+
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const USES := {"ingredient": "Ingredient", "sellable": "Sellable", "consumable": "Consumable"}
+
+const ICON_SIZE := 64
+const ICON_FILTERS := ["*.png, *.webp, *.svg, *.jpg, *.jpeg ; Images"]
+
+var _icon_preview := TextureRect.new()
+var _icon_name := Label.new()
+var _icon_clear := Button.new()
+var _icon_dialog := FileDialog.new()
+var _icon_path := ""
+var _uses: Dictionary = {}
+
+
+func _init() -> void:
+	add_theme_constant_override("separation", 8)
+	_add_row("Icon", _build_icon_row())
+	var flags := HBoxContainer.new()
+	flags.add_theme_constant_override("separation", 16)
+	for key in Files.keys_by_label(USES):
+		var check := CheckBox.new()
+		check.text = USES[key]
+		check.toggled.connect(func(_pressed: bool) -> void: edited.emit())
+		flags.add_child(check)
+		_uses[key] = check
+	_add_row("Uses", flags)
+
+
+func display(record: Dictionary) -> void:
+	var icon: Variant = record.get("icon")
+	_show_icon(icon if icon is String else "")
+	for key in _uses:
+		_uses[key].set_pressed_no_signal(record.get(key, false) == true)
+
+
+func apply(record: Dictionary) -> void:
+	if _icon_path.is_empty():
+		record.erase("icon")
+	else:
+		record["icon"] = _icon_path
+	for key in _uses:
+		record[key] = _uses[key].button_pressed
+
+
+func _build_icon_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
+	_icon_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	frame.add_child(_icon_preview)
+	row.add_child(frame)
+	_icon_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_icon_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(_icon_name)
+	var choose := Button.new()
+	choose.text = "Choose"
+	choose.pressed.connect(func() -> void: _icon_dialog.popup_centered_ratio(0.6))
+	row.add_child(choose)
+	_icon_clear.text = "Clear"
+	_icon_clear.pressed.connect(func() -> void: _change_icon(""))
+	row.add_child(_icon_clear)
+	_icon_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	_icon_dialog.access = FileDialog.ACCESS_RESOURCES
+	_icon_dialog.filters = PackedStringArray(ICON_FILTERS)
+	_icon_dialog.title = "Choose icon"
+	_icon_dialog.file_selected.connect(_change_icon)
+	row.add_child(_icon_dialog)
+	return row
+
+
+func _change_icon(path: String) -> void:
+	if path == _icon_path:
+		return
+	_show_icon(path)
+	edited.emit()
+
+
+func _show_icon(path: String) -> void:
+	_icon_path = path
+	var exists := not path.is_empty() and ResourceLoader.exists(path)
+	_icon_preview.texture = load(path) as Texture2D if exists else null
+	if path.is_empty():
+		_icon_name.text = "No icon"
+	else:
+		_icon_name.text = path.get_file() if exists else "%s (missing file)" % path.get_file()
+	_icon_clear.disabled = path.is_empty()
+
+
+func _add_row(title: String, control: Control) -> void:
+	var label := Label.new()
+	label.text = title
+	add_child(label)
+	add_child(control)

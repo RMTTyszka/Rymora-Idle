@@ -18,6 +18,7 @@ func _ready() -> void:
 	var equipment = EquipmentEditor.new()
 	equipment.name = "Equipment"
 	_tabs.add_child(equipment)
+	_add_catalog("Items", RecordEditor.Catalog.ITEMS)
 	var map_editor := MapEditor.new()
 	map_editor.name = "Map"
 	_tabs.add_child(map_editor)
@@ -27,7 +28,7 @@ func _ready() -> void:
 	powers.name = "Powers"
 	_tabs.add_child(powers)
 	_add_catalog("Races", RecordEditor.Catalog.RACES)
-	_tabs.current_tab = 4
+	_tabs.current_tab = 5
 	_tabs.tab_changed.connect(func(_index: int) -> void: reload_current_tab())
 
 

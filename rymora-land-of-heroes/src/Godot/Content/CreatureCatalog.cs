@@ -5,6 +5,7 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.World;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Content;
@@ -19,7 +20,7 @@ internal sealed class CreatureCatalog
 
     /// <param name="materialOf">The material the equipment of a new creature is made of.</param>
     public CreatureCatalog(GameConfig config, IEnumerable<IEquipmentTemplate> equipment, IEnumerable<MonsterArchetype> archetypes,
-        IEnumerable<Race> races, IEnumerable<CreatureDefinition> creatures, Func<int, RollRange> monsterPoints,
+        IEnumerable<Race> races, ItemCatalog items, IEnumerable<CreatureDefinition> creatures, Func<int, RollRange> monsterPoints,
         Func<IEquipmentTemplate, MaterialItem?> materialOf)
     {
         _progression = config.Progression;
@@ -42,7 +43,7 @@ internal sealed class CreatureCatalog
             ResolveArchetype(creature, archetypesById),
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
             creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses,
-            ResolveRace(creature, racesById)),
+            ResolveRace(creature, racesById), ResolveDrops(creature, items)),
             StringComparer.OrdinalIgnoreCase);
     }
 
@@ -76,6 +77,11 @@ internal sealed class CreatureCatalog
             ? race
             : throw new InvalidOperationException($"Creature {creature.Name} references unknown race {creature.Race}.");
     }
+
+    private static IReadOnlyList<ItemDrop> ResolveDrops(CreatureDefinition creature, ItemCatalog items) =>
+        creature.Drops.Select(drop => items.TryGet(drop.Item, out var item)
+            ? new ItemDrop(item, drop.Chance, drop.Quantity)
+            : throw new InvalidOperationException($"Creature {creature.Name} drops unknown item {drop.Item}.")).ToArray();
 
     public void ValidateEncounters(IEnumerable<EncounterTemplate> encounters)
     {
@@ -168,4 +174,8 @@ internal sealed record CreatureDefinition(
     IReadOnlyDictionary<AttributeType, float>? AttributeBonuses,
     IReadOnlyDictionary<SkillType, float>? SkillBonuses,
     IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<string>> EquipmentPools,
+    IReadOnlyList<DropDefinition> Drops,
     string Id = "");
+
+/// <summary>A drop list entry as the content stores it: the item id, the percent chance and the units that drop.</summary>
+internal sealed record DropDefinition(string Item, double Chance, int Quantity);
