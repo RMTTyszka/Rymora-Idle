@@ -330,9 +330,9 @@ Confirmado (2026-12-07):
 - Passa quando o total e maior que a dificuldade: 50 + 10 x nivel do alvo (material, zona ou outro alvo do teste).
 - Cada 5 pontos equivalem a 1 nivel, entao um heroi do mesmo nivel do alvo tem sempre 50% de chance.
 - Testes usam os pontos direto. Dano, poderes, vida, carga e iniciativa continuam usando o nivel (pontos / 5).
-- Cada teste pode aumentar a pericia e o atributo usados.
+- So o teste com sucesso tenta aumentar a pericia e o atributo usados. Falha nao rola progressao.
 - Atributo de cada pericia (em `skillTests.attributes` no game_config.json): Mineracao, Corte de madeira e Ferraria usam Forca; Furtividade usa Agilidade; Conhecimento usa Sabedoria.
-- Acerto e evasao no combate tambem somam os pontos (nao o nivel) de pericia e atributo, rolando um contra o outro.
+- Acerto e evasao no combate tambem somam os pontos (nao o nivel) de pericia e atributo, rolando um contra o outro. So o lado que vence (quem acerta ou quem esquiva) tenta aumentar o que usou.
 
 ## Vida
 
@@ -1000,7 +1000,10 @@ Mestres e treino (confirmado):
 - Mestres sao cadastrados direto no lugar, no editor de lugares. Nao existe cadastro separado de mestres.
 - Cada mestre tem nome e uma lista de tecnicas. Cada tecnica ensina um poder, uma condicao ou um valor e tem preco e tempo de treino proprios.
 - Treinar e uma atividade do grupo. Somente o dono do grupo (o heroi que da nome ao grupo) treina, uma tecnica por vez. Para treinar outro heroi, o jogador separa os grupos.
-- O treino e pago com as moedas do grupo ao comecar e leva o tempo da tecnica.
+- O treino e pago com as moedas do grupo ao comecar.
+- O treino e uma serie de testes de Conhecimento (1 a 100 + pontos de Conhecimento + pontos de Sabedoria) contra 50. Cada teste soma ao progresso o quanto o total passou de 50 (falha soma 0). A tecnica e aprendida com 500 de progresso.
+- Um teste acontece a cada 1/10 do tempo da tecnica. Quem passa de 50 por 50 em media aprende no tempo cadastrado; qualquer heroi aprende, e mais Conhecimento deixa mais rapido.
+- Cada teste aprovado pode subir Conhecimento e Sabedoria como se o alvo fosse nivel 20. Valores em `training` no game_config.json.
 - O treino nao pode ser interrompido. Durante o treino o grupo fica seguro, sem encontros.
 - O botao "Mestres" aparece nas atividades do local quando o lugar tem mestres.
 

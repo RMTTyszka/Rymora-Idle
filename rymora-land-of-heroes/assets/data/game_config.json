@@ -68,8 +68,9 @@
 	"lifePercents": [50]
   },
   "training": {
-	"requiredSuccesses": 10,
-	"testLevel": 10
+	"testsPerTraining": 10,
+	"requiredProgress": 500,
+	"progressionLevel": 20
   },
   "crafting": {
 	"attemptSeconds": 5,

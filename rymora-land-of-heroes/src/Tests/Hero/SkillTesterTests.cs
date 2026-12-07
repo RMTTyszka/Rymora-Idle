@@ -80,14 +80,48 @@ public sealed class SkillTesterTests
     }
 
     [Fact]
-    public void Test_may_raise_both_the_skill_and_its_attribute()
+    public void Passed_test_may_raise_both_the_skill_and_its_attribute()
     {
         var hero = CreateHero();
 
-        CreateTester([50], progression: [Gain, Gain]).Roll(hero, SkillType.Stealth, targetLevel: 1, RollKind.Cautious);
+        CreateTester([51], progression: [Gain, Gain]).Roll(hero, SkillType.Stealth, targetLevel: 1, RollKind.Cautious);
 
         Assert.Equal(6, hero.Skills[SkillType.Stealth].Points);
         Assert.Equal(6, hero.Attributes[AttributeType.Agility].Points);
+    }
+
+    [Fact]
+    public void Failed_test_does_not_try_to_raise_anything()
+    {
+        var hero = CreateHero();
+        var rolls = new List<RollResult>();
+
+        CreateTester([50], progression: []).Roll(hero, SkillType.Stealth, targetLevel: 1, RollKind.Cautious, rolls.Add);
+
+        Assert.Equal(RollKind.Cautious, Assert.Single(rolls).Kind);
+        Assert.Equal(5, hero.Skills[SkillType.Stealth].Points);
+    }
+
+    [Fact]
+    public void Progression_level_can_differ_from_the_target_level()
+    {
+        var hero = CreateHero(lore: 50);
+
+        CreateTester([100], progression: [Gain, Gain]).Roll(hero, SkillType.Lore, targetLevel: 0, RollKind.Training,
+            progressionLevel: 20);
+
+        Assert.Equal(51, hero.Skills[SkillType.Lore].Points);
+    }
+
+    [Theory]
+    [InlineData(5, 18.3f)]
+    [InlineData(25, 50.5f)]
+    [InlineData(50, 100.5f)]
+    public void Average_margin_counts_misses_as_zero(float points, float expected)
+    {
+        var hero = CreateHero(lore: points, wisdom: points);
+
+        Assert.Equal(expected, CreateTester([]).GetAverageMargin(hero, SkillType.Lore, targetLevel: 0), 3);
     }
 
     [Fact]

@@ -99,18 +99,24 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
 }
 
 /// <summary>
-/// A lesson with a master is a series of Lore tests against <see cref="TestLevel"/>. Each test lasts the technique's
-/// training time divided by <see cref="RequiredSuccesses"/>, and the technique is learned after that many passed tests,
-/// so a better trainee gathers them faster.
+/// A lesson with a master is a series of Lore tests against the base difficulty of every skill test. Each test adds to
+/// the lesson what its total exceeded that difficulty by, and the technique is learned once the lesson gathers
+/// <see cref="RequiredProgress"/>: anyone can learn, and a better trainee learns faster. A technique's training time is
+/// split into <see cref="TestsPerTraining"/> tests, the time a trainee making the average progress needs. A passed test may
+/// raise Lore and Wisdom up to <see cref="ProgressionLevel"/>.
 /// </summary>
-public sealed record TrainingConfig(int RequiredSuccesses, float TestLevel)
+public sealed record TrainingConfig(int TestsPerTraining, int RequiredProgress, float ProgressionLevel)
 {
-    public static TrainingConfig Default { get; } = new(RequiredSuccesses: 10, TestLevel: 10);
+    public const float TestLevel = 0;
 
-    public bool IsValid() => RequiredSuccesses > 0 && float.IsFinite(TestLevel) && TestLevel >= 0;
+    public static TrainingConfig Default { get; } = new(TestsPerTraining: 10, RequiredProgress: 500, ProgressionLevel: 20);
 
-    /// <summary>A technique's training time is the time it takes when every test passes.</summary>
-    public float GetTestSeconds(float trainingSeconds) => trainingSeconds / RequiredSuccesses;
+    public bool IsValid() => TestsPerTraining > 0 && RequiredProgress > 0 && float.IsFinite(ProgressionLevel) && ProgressionLevel >= 0;
+
+    public float GetTestSeconds(float trainingSeconds) => trainingSeconds / TestsPerTraining;
+
+    /// <summary>Progress one test adds: how far its total exceeded the difficulty, in whole points.</summary>
+    public static int GetProgress(SkillTestResult test) => (int)MathF.Floor(Math.Max(0, test.Margin));
 }
 
 /// <summary>

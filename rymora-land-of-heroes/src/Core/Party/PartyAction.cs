@@ -123,14 +123,20 @@ public sealed class PartyActionState
         PassedTime += deltaTime;
     }
 
-    public void MarkExecuted()
+    /// <summary>Ends the current cycle and counts <paramref name="count"/> toward the action's limit.</summary>
+    public void MarkExecuted(int count = 1)
     {
+        if (count < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count), "Executed count cannot be negative.");
+        }
+
         CurrentTime = Request.IsDirectGathering ? Math.Max(0, CurrentTime - Request.TimeToExecute) : 0;
-        ExecutedCount++;
+        ExecutedCount += count;
         CautiousSpeed = null;
     }
 
-    /// <summary>Starts the current cycle over without counting it, as when a training test fails.</summary>
+    /// <summary>Starts the current cycle over without counting it, as when a crafting attempt fails.</summary>
     public void RestartCycle() => CurrentTime = 0;
 
     internal void ResetExecutedCount() => ExecutedCount = 0;

@@ -434,7 +434,7 @@ public partial class HeroDashboardPresenter : Control
         else if (request?.Lesson is { } lesson && action is not null)
         {
             var technique = $"{TrainingLabels.Kind(lesson.Technique.Kind)} {TrainingLabels.Subject(lesson.Technique, _application.Powers)}";
-            _activityDetails.Text = $"{technique} com {lesson.MasterName}  ·  {TrainingLabels.Tests(action)}";
+            _activityDetails.Text = $"{technique} com {lesson.MasterName}  ·  {TrainingLabels.Progress(action)}";
         }
         else if (isTraveling && !isInCombat && request?.Destination is { } destination)
         {

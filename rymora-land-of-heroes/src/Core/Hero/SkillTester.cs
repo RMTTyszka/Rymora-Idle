@@ -17,7 +17,7 @@ public readonly record struct SkillTestResult(int Roll, float Total, float Diffi
 
 /// <summary>
 /// Rolls the test every skill shares: 1 to 100 plus the points of the skill and of its attribute against the difficulty
-/// of the target's level. A hero's skill and attribute may improve every time the test is taken.
+/// of the target's level. A hero's skill and attribute may improve every time the test passes.
 /// </summary>
 public sealed class SkillTester
 {
@@ -37,16 +37,21 @@ public sealed class SkillTester
 
     /// <summary>
     /// Rolls <paramref name="skill"/> for <paramref name="hero"/> against <paramref name="targetLevel"/> and records the
-    /// test as <paramref name="kind"/>, followed by any progression it caused.
+    /// test as <paramref name="kind"/>, followed by any progression it caused. A passed test may raise the skill and its
+    /// attribute up to <paramref name="progressionLevel"/>, which is the target's level unless given.
     /// </summary>
     public SkillTestResult Roll(Creature hero, SkillType skill, float targetLevel, RollKind kind,
-        Action<RollResult>? record = null, string? subject = null)
+        Action<RollResult>? record = null, string? subject = null, float? progressionLevel = null)
     {
         var roll = _random.NextInclusive(RollMinimum, RollMaximum);
         var result = new SkillTestResult(roll, roll + GetPoints(hero, skill), _config.GetDifficulty(targetLevel));
         record?.Invoke(new RollResult(kind, roll, RollMinimum, RollMaximum, result.Total, result.Difficulty, result.Passed,
             Actor: hero.Name, Subject: subject ?? skill.ToString()));
-        Train(hero, skill, targetLevel, record);
+        if (result.Passed)
+        {
+            Train(hero, skill, progressionLevel ?? targetLevel, record);
+        }
+
         return result;
     }
 
@@ -62,6 +67,19 @@ public sealed class SkillTester
     {
         var lowestSafeRoll = _config.GetDifficulty(targetLevel) - margin - GetPoints(hero, skill);
         return CountRollsAtMost(MathF.Ceiling(lowestSafeRoll) - 1) / RollMaximum;
+    }
+
+    /// <summary>Average of how far a test lands above the difficulty, counting every miss as zero.</summary>
+    public float GetAverageMargin(Creature hero, SkillType skill, float targetLevel)
+    {
+        var bonus = GetPoints(hero, skill) - _config.GetDifficulty(targetLevel);
+        var sum = 0f;
+        for (var roll = RollMinimum; roll <= RollMaximum; roll++)
+        {
+            sum += Math.Max(0, roll + bonus);
+        }
+
+        return sum / (RollMaximum - RollMinimum + 1);
     }
 
     private static float CountRollsAtMost(float roll) => Math.Clamp(roll - RollMinimum + 1, 0, RollMaximum - RollMinimum + 1);

@@ -87,8 +87,8 @@ public partial class HeroMastersPresenter : PanelContainer
             return "O dono do grupo precisa estar no grupo para treinar.";
         }
 
-        var chance = (int)Math.Round(_application.GetTrainingSuccessChance(party.Id) * 100);
-        return $"Quem treina   {owner.Name}  ·  {chance}% de chance em cada teste de Conhecimento";
+        var progress = (int)Math.Round(_application.GetTrainingAverageProgress(party.Id));
+        return $"Quem treina   {owner.Name}  ·  {progress} de progresso por teste de Conhecimento, em média";
     }
 
     private void SyncTraining(GameParty party)
@@ -103,7 +103,7 @@ public partial class HeroMastersPresenter : PanelContainer
         var subject = TrainingLabels.Subject(lesson.Technique, _application.Powers);
         _trainingTitle.Text = $"Em treino · {TrainingLabels.Kind(lesson.Technique.Kind)} {subject}";
         var nextTest = action.Request.TimeToExecute - action.CurrentTime;
-        _trainingDetail.Text = $"Com {lesson.MasterName}  ·  {TrainingLabels.Tests(action)}  ·  "
+        _trainingDetail.Text = $"Com {lesson.MasterName}  ·  {TrainingLabels.Progress(action)}  ·  "
             + $"próximo teste em {TrainingLabels.Duration(nextTest)}  ·  o treino não pode ser interrompido";
         _trainingBar.MaxValue = action.Request.LimitCount ?? 1;
         _trainingBar.Value = action.ExecutedCount;
@@ -165,8 +165,8 @@ public partial class HeroMastersPresenter : PanelContainer
         var training = _application.Config.Training;
         labels.AddChild(new Label
         {
-            Text = $"{HeroDashboardPresenter.FormatCoins(technique.Price)}  ·  {training.RequiredSuccesses} testes "
-                + $"de {TrainingLabels.Duration(training.GetTestSeconds(technique.TrainingSeconds))}",
+            Text = $"{HeroDashboardPresenter.FormatCoins(technique.Price)}  ·  {training.RequiredProgress} de progresso  ·  "
+                + $"teste a cada {TrainingLabels.Duration(training.GetTestSeconds(technique.TrainingSeconds))}",
             ThemeTypeVariation = "SecondaryLabel"
         });
         var button = new Button { Text = "Treinar", CustomMinimumSize = new Vector2(120, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };

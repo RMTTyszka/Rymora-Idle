@@ -521,14 +521,14 @@ public sealed class GameApplication
         return party.Coins < technique.Price ? TrainingAvailability.NotEnoughCoins : TrainingAvailability.Available;
     }
 
-    /// <summary>Chance, from 0 to 1, that the group's owner passes one training test; 0 when the owner is absent.</summary>
-    public float GetTrainingSuccessChance(string partyId) =>
+    /// <summary>Progress the group's owner adds on average with each training test; 0 when the owner is absent.</summary>
+    public float GetTrainingAverageProgress(string partyId) =>
         Parties.Get(partyId).Owner is { IsAlive: true } owner
-            ? _skillTests.GetSuccessChance(owner, SkillType.Lore, Config.Training.TestLevel)
+            ? _skillTests.GetAverageMargin(owner, SkillType.Lore, TrainingConfig.TestLevel)
             : 0;
 
     /// <summary>
-    /// Starts a lesson that cannot be stopped: Lore tests repeat until enough of them pass.
+    /// Starts a lesson that cannot be stopped: Lore tests repeat until they gather the progress the technique needs.
     /// The group stays safe from encounters until it ends.
     /// </summary>
     public bool StartTraining(string partyId, string masterId, string techniqueId)
@@ -545,7 +545,7 @@ public sealed class GameApplication
         ClearActionQueueForManualAction(partyId);
         party.ActionQueue.Enqueue(new PartyActionRequest(
             PartyActionType.Train, PartyActionEndType.ByCount, Config.Training.GetTestSeconds(technique.TrainingSeconds),
-            LimitCount: Config.Training.RequiredSuccesses,
+            LimitCount: Config.Training.RequiredProgress,
             Lesson: new TrainingLesson(master.Id, master.Name, technique, owner.Id)));
         RecordActivity(party, ActivityEventKind.TrainingStarted, subject: master.Name, coins: technique.Price, actor: owner);
         return true;
@@ -1583,13 +1583,7 @@ public sealed class GameApplication
 
             state.AddProgress(remaining);
             deltaTime -= remaining;
-            if (!PassesTrainingTest(party, hero, lesson))
-            {
-                state.RestartCycle();
-                continue;
-            }
-
-            state.MarkExecuted();
+            state.MarkExecuted(TakeTrainingTest(party, hero, lesson));
             if (party.ActionQueue.CompleteCurrentIfFinished() is not null)
             {
                 lesson.Technique.TeachTo(hero.Knowledge);
@@ -1599,10 +1593,12 @@ public sealed class GameApplication
         }
     }
 
-    private bool PassesTrainingTest(GameParty party, Creature hero, TrainingLesson lesson)
+    /// <summary>Rolls one Lore test of a lesson and returns the progress it adds.</summary>
+    private int TakeTrainingTest(GameParty party, Creature hero, TrainingLesson lesson)
     {
-        return _skillTests.Roll(hero, SkillType.Lore, Config.Training.TestLevel, RollKind.Training, CreateRollRecorder(party),
-            lesson.MasterName).Passed;
+        var test = _skillTests.Roll(hero, SkillType.Lore, TrainingConfig.TestLevel, RollKind.Training, CreateRollRecorder(party),
+            lesson.MasterName, Config.Training.ProgressionLevel);
+        return TrainingConfig.GetProgress(test);
     }
 
     private void AdvanceCrafting(GameParty party, PartyActionState state, float deltaTime)

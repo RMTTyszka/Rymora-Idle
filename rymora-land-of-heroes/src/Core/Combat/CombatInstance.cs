@@ -284,8 +284,8 @@ public sealed class CombatInstance
             }
             var value = term.Kind switch
             {
-                PowerStatKind.Attribute => UseAttribute(caster, Enum.Parse<AttributeType>(term.Stat, true), challengeLevel, recordRoll).Value,
-                PowerStatKind.Skill => UseSkill(caster, Enum.Parse<SkillType>(term.Stat, true), challengeLevel, recordRoll).Value,
+                PowerStatKind.Attribute => UseAttribute(caster, Enum.Parse<AttributeType>(term.Stat, true), challengeLevel, recordRoll),
+                PowerStatKind.Skill => UseSkill(caster, Enum.Parse<SkillType>(term.Stat, true), challengeLevel, recordRoll),
                 PowerStatKind.Property => caster.Creature.Properties[Enum.Parse<PropertyType>(term.Stat, true)].GetValue(),
                 _ => throw new InvalidOperationException("Invalid power contribution.")
             };
@@ -381,45 +381,46 @@ public sealed class CombatInstance
         }
     }
 
+    /// <summary>
+    /// Opposed test of the attacker's weapon skill and hit attribute against the target's Agility and Tactics, both in
+    /// points. Only the side that wins the test may improve the stats it used.
+    /// </summary>
     private bool RollHit(Combatant source, Combatant target, WeaponTemplate weapon)
     {
-        var recordRoll = RollObserver;
-        // The opposed check needs both totals before it can be logged, so retain training rolls in draw order.
-        var trainingRolls = recordRoll is null ? null : new List<RollResult>(4);
-        Action<RollResult>? recordTraining = trainingRolls is null ? null : trainingRolls.Add;
+        var hitSkill = GetWeaponSkill(weapon);
+        var hitAttribute = GetHitAttribute(weapon);
         var hitRange = _config.HitRollRange;
         var hitValue = Roll(hitRange);
         var hitRoll = hitValue
-            + UseSkill(source, GetWeaponSkill(weapon), target.Creature.Level, recordTraining).Points
-            + UseAttribute(source, GetHitAttribute(weapon), target.Creature.Level, recordTraining).Points
+            + source.Creature.Skills[hitSkill].Points
+            + source.Creature.Attributes[hitAttribute].Points
             + source.Creature.Properties[PropertyType.Hit].GetValue()
             + weapon.HitModifier;
-        var hitTrainingCount = trainingRolls?.Count ?? 0;
 
         var evadeRange = _config.EvadeRollRange;
         var evadeValue = Roll(evadeRange);
         var evadeRoll = evadeValue
-            + UseAttribute(target, AttributeType.Agility, source.Creature.Level, recordTraining).Points
-            + UseSkill(target, SkillType.Tactics, source.Creature.Level, recordTraining).Points
+            + target.Creature.Attributes[AttributeType.Agility].Points
+            + target.Creature.Skills[SkillType.Tactics].Points
             + target.Creature.Properties[PropertyType.Evasion].GetValue()
             + (target.Creature.Equipment.Chest?.Evasion ?? 0);
 
         var hit = hitRoll >= evadeRoll;
-        if (recordRoll is not null && trainingRolls is not null)
+        var recordRoll = RollObserver;
+        recordRoll?.Invoke(new RollResult(RollKind.Hit, hitValue, hitRange.Min, hitRange.Max, hitRoll, evadeRoll, hit,
+            source.Creature.Name, target.Creature.Name));
+        if (hit)
         {
-            recordRoll(new RollResult(RollKind.Hit, hitValue, hitRange.Min, hitRange.Max, hitRoll, evadeRoll, hit,
-                source.Creature.Name, target.Creature.Name));
-            for (var i = 0; i < hitTrainingCount; i++)
-            {
-                recordRoll(trainingRolls[i]);
-            }
+            TrainSkill(source, hitSkill, target.Creature.Level, recordRoll);
+            TrainAttribute(source, hitAttribute, target.Creature.Level, recordRoll);
+        }
 
-            recordRoll(new RollResult(RollKind.Evade, evadeValue, evadeRange.Min, evadeRange.Max, evadeRoll, hitRoll, !hit,
-                target.Creature.Name, source.Creature.Name));
-            for (var i = hitTrainingCount; i < trainingRolls.Count; i++)
-            {
-                recordRoll(trainingRolls[i]);
-            }
+        recordRoll?.Invoke(new RollResult(RollKind.Evade, evadeValue, evadeRange.Min, evadeRange.Max, evadeRoll, hitRoll, !hit,
+            target.Creature.Name, source.Creature.Name));
+        if (!hit)
+        {
+            TrainAttribute(target, AttributeType.Agility, source.Creature.Level, recordRoll);
+            TrainSkill(target, SkillType.Tactics, source.Creature.Level, recordRoll);
         }
 
         return hit;
@@ -429,13 +430,13 @@ public sealed class CombatInstance
     {
         var recordRoll = RollObserver;
         var damage = weapon.BaseDamage * weapon.SizeMultiplier
-            + UseSkill(source, GetWeaponSkill(weapon), target.Creature.Level, recordRoll).Value
-            + UseSkill(source, SkillType.Armslore, target.Creature.Level, recordRoll).Value
-            + UseAttribute(source, GetDamageAttribute(weapon), target.Creature.Level, recordRoll).Value
+            + UseSkill(source, GetWeaponSkill(weapon), target.Creature.Level, recordRoll)
+            + UseSkill(source, SkillType.Armslore, target.Creature.Level, recordRoll)
+            + UseAttribute(source, GetDamageAttribute(weapon), target.Creature.Level, recordRoll)
             + source.Creature.Properties[PropertyType.AttackDamage].GetValue();
 
-        var fortitude = UseSkill(target, SkillType.Parry, source.Creature.Level, recordRoll).Value
-            + UseAttribute(target, AttributeType.Vitality, source.Creature.Level, recordRoll).Value
+        var fortitude = UseSkill(target, SkillType.Parry, source.Creature.Level, recordRoll)
+            + UseAttribute(target, AttributeType.Vitality, source.Creature.Level, recordRoll)
             + target.Creature.Properties[PropertyType.Fortitude].GetValue();
         var protection = target.Creature.Properties[PropertyType.Protection].GetValue() + (target.Creature.Equipment.Chest?.Protection ?? 0);
         var penetration = weapon.Penetration + source.Creature.Properties[PropertyType.ArmorPenetration].GetValue();
@@ -481,37 +482,38 @@ public sealed class CombatInstance
         return success;
     }
 
-    /// <summary>Reads the skill a combatant is using, then gives a hero's skill a chance to improve.</summary>
-    private StatReading UseSkill(Combatant combatant, SkillType skill, float challengeLevel, Action<RollResult>? recordRoll)
+    /// <summary>Returns the value of the skill a combatant is using, then gives a hero's skill a chance to improve.</summary>
+    private float UseSkill(Combatant combatant, SkillType skill, float challengeLevel, Action<RollResult>? recordRoll)
     {
-        var stat = combatant.Creature.Skills[skill];
-        var reading = StatReading.Of(stat);
-        if (challengeLevel > 0 && Heroes.Contains(combatant))
-        {
-            var roll = StatProgression.TrainSkill(stat, challengeLevel, _progressionRandomSource);
-            if (roll is { } result)
-            {
-                recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = skill.ToString() });
-            }
-        }
-
-        return reading;
+        var value = combatant.Creature.Skills[skill].GetValue();
+        TrainSkill(combatant, skill, challengeLevel, recordRoll);
+        return value;
     }
 
-    /// <summary>Reads the attribute a combatant is using, then gives a hero's attribute a chance to improve.</summary>
-    private StatReading UseAttribute(Combatant combatant, AttributeType attribute, float challengeLevel, Action<RollResult>? recordRoll)
+    /// <summary>Returns the value of the attribute a combatant is using, then gives a hero's attribute a chance to improve.</summary>
+    private float UseAttribute(Combatant combatant, AttributeType attribute, float challengeLevel, Action<RollResult>? recordRoll)
     {
-        var reading = StatReading.Of(combatant.Creature.Attributes[attribute]);
-        if (challengeLevel > 0 && Heroes.Contains(combatant))
-        {
-            var roll = StatProgression.TrainAttribute(combatant.Creature, attribute, challengeLevel, _progressionRandomSource);
-            if (roll is { } result)
-            {
-                recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = attribute.ToString() });
-            }
-        }
+        var value = combatant.Creature.Attributes[attribute].GetValue();
+        TrainAttribute(combatant, attribute, challengeLevel, recordRoll);
+        return value;
+    }
 
-        return reading;
+    private void TrainSkill(Combatant combatant, SkillType skill, float challengeLevel, Action<RollResult>? recordRoll)
+    {
+        if (challengeLevel > 0 && Heroes.Contains(combatant)
+            && StatProgression.TrainSkill(combatant.Creature.Skills[skill], challengeLevel, _progressionRandomSource) is { } result)
+        {
+            recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = skill.ToString() });
+        }
+    }
+
+    private void TrainAttribute(Combatant combatant, AttributeType attribute, float challengeLevel, Action<RollResult>? recordRoll)
+    {
+        if (challengeLevel > 0 && Heroes.Contains(combatant)
+            && StatProgression.TrainAttribute(combatant.Creature, attribute, challengeLevel, _progressionRandomSource) is { } result)
+        {
+            recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = attribute.ToString() });
+        }
     }
 
     private static SkillType GetWeaponSkill(WeaponTemplate weapon)
@@ -586,10 +588,4 @@ public sealed class CombatInstance
         EventRevision++;
         OnEvent?.Invoke(combatEvent);
     }
-}
-
-/// <summary>A stat as it stood when a combatant used it: its raw points and its value.</summary>
-internal readonly record struct StatReading(float Points, float Value)
-{
-    public static StatReading Of(StatInstance stat) => new(stat.Points, stat.GetValue());
 }

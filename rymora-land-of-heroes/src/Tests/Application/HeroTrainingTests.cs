@@ -23,12 +23,12 @@ public sealed class HeroTrainingTests
     private static readonly TechniqueDefinition QuarterTechnique =
         new("quarter", TechniqueKind.LifePercent, Price: 500, TrainingSeconds: 5, LifePercent: 25);
     private static readonly TrainingConfig TwoTests =
-        new(RequiredSuccesses: 2, TestLevel: 0);
+        new(TestsPerTraining: 2, RequiredProgress: 120, ProgressionLevel: 0);
     private const int Pass = 100;
     private const int Fail = 1;
 
     [Fact]
-    public void Owner_pays_up_front_and_learns_the_technique_after_enough_passed_tests()
+    public void Owner_pays_up_front_and_learns_the_technique_after_gathering_the_required_progress()
     {
         var (application, party, owner) = CreateApplication(coins: 100, rolls: [Pass, Fail, Pass]);
 
@@ -37,10 +37,10 @@ public sealed class HeroTrainingTests
         Assert.True(party.IsTraining);
 
         application.Update(5);
-        Assert.Equal(1, party.ActionQueue.Current!.ExecutedCount);
+        Assert.Equal(60, party.ActionQueue.Current!.ExecutedCount);
 
         application.Update(5);
-        Assert.Equal(1, party.ActionQueue.Current!.ExecutedCount);
+        Assert.Equal(60, party.ActionQueue.Current!.ExecutedCount);
 
         application.Update(4);
         Assert.False(owner.Knowledge.KnowsCondition(CombatRuleCondition.Always));
@@ -136,7 +136,7 @@ public sealed class HeroTrainingTests
             TestObjectMother.CreateMonster, new SequenceRandomSource(Pass));
         var restoredParty = restored.Parties.Get(party.Id);
         Assert.True(restoredParty.IsTraining);
-        Assert.Equal(1, restoredParty.ActionQueue.Current!.ExecutedCount);
+        Assert.Equal(60, restoredParty.ActionQueue.Current!.ExecutedCount);
 
         restored.Update(3);
 
@@ -145,7 +145,7 @@ public sealed class HeroTrainingTests
     }
 
     [Fact]
-    public void Each_test_lasts_the_training_time_split_by_the_required_successes()
+    public void Each_test_lasts_the_training_time_split_into_its_tests()
     {
         var (application, party, _) = CreateApplication(coins: 100);
 
@@ -153,53 +153,66 @@ public sealed class HeroTrainingTests
 
         var lesson = party.ActionQueue.CurrentOrNextRequest!;
         Assert.Equal(10, lesson.TimeToExecute);
-        Assert.Equal(TwoTests.RequiredSuccesses, lesson.LimitCount);
+        Assert.Equal(TwoTests.RequiredProgress, lesson.LimitCount);
     }
 
     [Theory]
-    [InlineData(40, false)]
-    [InlineData(41, true)]
-    public void Lore_and_wisdom_points_are_added_to_the_test_roll(int roll, bool passes)
+    [InlineData(40, 0)]
+    [InlineData(41, 1)]
+    [InlineData(100, 60)]
+    public void Each_test_adds_how_far_the_roll_plus_lore_and_wisdom_exceeded_fifty(int roll, int progress)
     {
         var (application, party, _) = CreateApplication(coins: 100, rolls: [roll]);
 
         application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
         application.Update(5);
 
-        Assert.Equal(passes ? 1 : 0, party.ActionQueue.Current!.ExecutedCount);
+        Assert.Equal(progress, party.ActionQueue.Current!.ExecutedCount);
     }
 
     [Fact]
-    public void Higher_lore_raises_the_chance_of_passing_each_test()
+    public void Higher_lore_raises_the_average_progress_of_each_test()
     {
         var (application, party, owner) = CreateApplication(coins: 100);
-        Assert.Equal(0.6f, application.GetTrainingSuccessChance(party.Id), 3);
+        Assert.Equal(18.3f, application.GetTrainingAverageProgress(party.Id), 3);
 
         owner.Skills[SkillType.Lore].AddPoints(20);
 
-        Assert.Equal(0.8f, application.GetTrainingSuccessChance(party.Id), 3);
+        Assert.Equal(32.4f, application.GetTrainingAverageProgress(party.Id), 3);
     }
 
     [Fact]
-    public void Wisdom_raises_the_chance_of_passing_each_test()
+    public void Wisdom_raises_the_average_progress_of_each_test()
     {
         var (application, party, owner) = CreateApplication(coins: 100);
 
         owner.Attributes[AttributeType.Wisdom].AddPoints(20);
 
-        Assert.Equal(0.8f, application.GetTrainingSuccessChance(party.Id), 3);
+        Assert.Equal(32.4f, application.GetTrainingAverageProgress(party.Id), 3);
     }
 
     [Fact]
     public void Training_tests_can_raise_lore()
     {
-        var config = TwoTests with { TestLevel = 10 };
-        var (application, party, owner) = CreateApplication(coins: 100, rolls: [Fail], training: config, progressionRolls: [1, 10_000]);
+        var config = TwoTests with { ProgressionLevel = 20 };
+        var (application, party, owner) = CreateApplication(coins: 100, rolls: [Pass], training: config, progressionRolls: [1, 10_000]);
 
         application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
         application.Update(5);
 
         Assert.Equal(6, owner.Skills[SkillType.Lore].Points);
+    }
+
+    [Fact]
+    public void Failed_training_test_does_not_try_to_raise_lore()
+    {
+        var config = TwoTests with { ProgressionLevel = 20 };
+        var (application, party, owner) = CreateApplication(coins: 100, rolls: [Fail], training: config, progressionRolls: []);
+
+        application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
+        application.Update(5);
+
+        Assert.Equal(5, owner.Skills[SkillType.Lore].Points);
     }
 
     [Fact]
@@ -209,17 +222,18 @@ public sealed class HeroTrainingTests
         party.AddMember(TestObjectMother.CreateCreature("Bram"));
         party.RemoveMember(owner);
 
-        Assert.Equal(0, application.GetTrainingSuccessChance(party.Id));
+        Assert.Equal(0, application.GetTrainingAverageProgress(party.Id));
     }
 
     [Fact]
     public void Training_needs_at_least_one_test_and_finite_values()
     {
         Assert.True(TwoTests.IsValid());
-        Assert.False((TwoTests with { RequiredSuccesses = 0 }).IsValid());
-        Assert.False((TwoTests with { TestLevel = float.NaN }).IsValid());
-        Assert.False((TwoTests with { TestLevel = -1 }).IsValid());
-        var config = TestObjectMother.CreateGameConfig() with { Training = TwoTests with { RequiredSuccesses = 0 } };
+        Assert.False((TwoTests with { TestsPerTraining = 0 }).IsValid());
+        Assert.False((TwoTests with { RequiredProgress = 0 }).IsValid());
+        Assert.False((TwoTests with { ProgressionLevel = float.NaN }).IsValid());
+        Assert.False((TwoTests with { ProgressionLevel = -1 }).IsValid());
+        var config = TestObjectMother.CreateGameConfig() with { Training = TwoTests with { TestsPerTraining = 0 } };
         Assert.Throws<ArgumentOutOfRangeException>(config.Validate);
     }
 

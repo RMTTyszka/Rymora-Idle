@@ -25,9 +25,9 @@ internal static class TrainingLabels
         _ => throw new ArgumentOutOfRangeException(nameof(technique))
     };
 
-    /// <summary>Passed tests of a lesson in progress, such as "3/10 testes aprovados".</summary>
-    public static string Tests(PartyActionState lesson) =>
-        $"{lesson.ExecutedCount}/{lesson.Request.LimitCount ?? 1} testes aprovados";
+    /// <summary>Progress of a lesson in progress, such as "120/500 de progresso".</summary>
+    public static string Progress(PartyActionState lesson) =>
+        $"{lesson.ExecutedCount}/{lesson.Request.LimitCount ?? 1} de progresso";
 
     public static string Duration(double seconds)
     {

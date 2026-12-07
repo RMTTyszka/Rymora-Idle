@@ -238,13 +238,13 @@ public sealed class HeroProgressionTests
         hero = restored.Parties.Get("party-1").Leader!;
         restored.Update(1);
 
-        Assert.Equal(11, hero.Attributes[AttributeType.Agility].Points);
+        Assert.Equal(10, hero.Attributes[AttributeType.Agility].Points);
         Assert.Equal(7, hero.Attributes[AttributeType.Strength].Points);
         Assert.Equal(6, hero.Attributes[AttributeType.Vitality].Points);
         Assert.Equal(7, hero.Skills[SkillType.Swordmanship].Points);
         Assert.Equal(6, hero.Skills[SkillType.Armslore].Points);
         Assert.Equal(6, hero.Skills[SkillType.Parry].Points);
-        Assert.Equal(6, hero.Skills[SkillType.Tactics].Points);
+        Assert.Equal(5, hero.Skills[SkillType.Tactics].Points);
         Assert.Equal(124, hero.MaxLife, 4);
         Assert.Equal(5, combat.Monsters[0].Creature.Skills[SkillType.Swordmanship].Points);
         var rolls = restored.ActivityHistory.EntriesWithRolls.Where(entry => entry.Roll.HasValue).Select(entry => entry.Roll!.Value).ToArray();
