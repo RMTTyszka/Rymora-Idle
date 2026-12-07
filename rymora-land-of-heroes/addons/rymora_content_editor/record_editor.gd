@@ -6,6 +6,7 @@ const MonsterFields = preload("res://addons/rymora_content_editor/monster_templa
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
+const MaterialFields = preload("res://addons/rymora_content_editor/material_fields.gd")
 
 enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, ARCHETYPES, RACES }
 
@@ -41,6 +42,7 @@ var _key_row := VBoxContainer.new()
 var _level: LineEdit
 var _weight: LineEdit
 var _material_tabs: CategoryTabs
+var _material_fields: MaterialFields
 var _monster_fields: MonsterFields
 var _sprite: LineEdit
 var _monster_archetype: OptionButton
@@ -190,6 +192,9 @@ func _build_fields() -> void:
 			_weight.placeholder_text = "E.g. 2.5"
 			_add_field(_form, "Level", _level)
 			_add_field(_form, "Weight", _weight)
+			_material_fields = MaterialFields.new()
+			_material_fields.edited.connect(_mark_dirty)
+			_form.add_child(_material_fields)
 		Catalog.MONSTERS:
 			_sprite = LineEdit.new()
 			_monster_race = OptionButton.new()
@@ -257,6 +262,8 @@ func _display_record(index: int) -> void:
 	match _catalog:
 		Catalog.MATERIALS:
 			_weight.text = str(_get_field(record, "weight", ""))
+			_material_fields.show_kind(_material_tabs.selected)
+			_material_fields.display(record)
 		Catalog.MONSTERS:
 			_sprite.text = _get_sprite_id(record)
 			_fill_race_option(_get_string(record, "race"))
@@ -503,6 +510,7 @@ func _apply_fields(record: Dictionary) -> String:
 				return "Enter a numeric weight of zero or more."
 			_set_field(record, "weight", weight)
 			_set_field(record, "kind", _material_tabs.selected)
+			_material_fields.apply(record, _material_tabs.selected)
 		Catalog.MONSTERS:
 			var race := _option_value(_monster_race)
 			if not race.is_empty() and not _races.has(race):

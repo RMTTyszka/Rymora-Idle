@@ -172,7 +172,9 @@
     "kind": "Wood",
     "level": 1,
     "weight": 4,
-    "id": "1286d897-68a3-487a-9857-08603f08df1f"
+    "id": "1286d897-68a3-487a-9857-08603f08df1f",
+    "color": "Dark Brown",
+    "element": "Physical"
   },
   {
     "name": "Leather I",
@@ -333,203 +335,261 @@
     "kind": "Wood",
     "level": 2,
     "weight": 4,
-    "id": "94a6e964-7e9b-41bb-bc9c-9c50044ec180"
+    "id": "94a6e964-7e9b-41bb-bc9c-9c50044ec180",
+    "color": "Obsidian",
+    "element": "Electric"
   },
   {
     "name": "Resonant Mahogany",
     "kind": "Wood",
     "level": 3,
     "weight": 4,
-    "id": "11d18df2-8422-41c0-b7c5-359a44f8df37"
+    "id": "11d18df2-8422-41c0-b7c5-359a44f8df37",
+    "color": "Light Blue",
+    "element": "Sonic"
   },
   {
     "name": "Corrosive Ash",
     "kind": "Wood",
     "level": 3,
     "weight": 4,
-    "id": "4dc52c57-6376-44b1-9ab1-ab6a2fc1a9f0"
+    "id": "4dc52c57-6376-44b1-9ab1-ab6a2fc1a9f0",
+    "color": "Jade Green",
+    "element": "Acid"
   },
   {
     "name": "Coalwood",
     "kind": "Wood",
     "level": 4,
     "weight": 4,
-    "id": "0a24e2fa-9065-47b8-a8e1-c2d90d9fdfbf"
+    "id": "0a24e2fa-9065-47b8-a8e1-c2d90d9fdfbf",
+    "color": "Black",
+    "element": "Unholy"
   },
   {
     "name": "Sea Pine",
     "kind": "Wood",
     "level": 5,
     "weight": 4,
-    "id": "d3040bc2-6352-4ef3-8c30-b1e49d24c18f"
+    "id": "d3040bc2-6352-4ef3-8c30-b1e49d24c18f",
+    "color": "Grey",
+    "element": "Ice"
   },
   {
     "name": "Flamethrower Imbuia",
     "kind": "Wood",
     "level": 5,
     "weight": 4,
-    "id": "4ade9f84-fba2-474d-b34d-5fe65e58b2ba"
+    "id": "4ade9f84-fba2-474d-b34d-5fe65e58b2ba",
+    "color": "Red",
+    "element": "Fire"
   },
   {
     "name": "Rotten Ipe",
     "kind": "Wood",
     "level": 6,
     "weight": 4,
-    "id": "98161644-e30d-423c-b3fa-a84f11d79005"
+    "id": "98161644-e30d-423c-b3fa-a84f11d79005",
+    "color": "Dark Green",
+    "element": "Acid"
   },
   {
     "name": "Sharp Jatoba",
     "kind": "Wood",
     "level": 7,
     "weight": 4,
-    "id": "df0dee77-7022-4b3e-9776-3c3b30af7082"
+    "id": "df0dee77-7022-4b3e-9776-3c3b30af7082",
+    "color": "Shiny Brown",
+    "element": "Physical"
   },
   {
     "name": "Storm Pine",
     "kind": "Wood",
     "level": 7,
     "weight": 4,
-    "id": "8b50c997-061a-40e2-b248-acb9dd80f0fd"
+    "id": "8b50c997-061a-40e2-b248-acb9dd80f0fd",
+    "color": "Navy Blue",
+    "element": "Electric"
   },
   {
     "name": "Wind Sequoia",
     "kind": "Wood",
     "level": 8,
     "weight": 4,
-    "id": "9d2c4fb6-f9bb-494c-b6f7-b9e1d7249624"
+    "id": "9d2c4fb6-f9bb-494c-b6f7-b9e1d7249624",
+    "color": "Light Brown",
+    "element": "Sonic"
   },
   {
     "name": "Hard Pictus",
     "kind": "Wood",
     "level": 9,
     "weight": 4,
-    "id": "ed724d90-5f4d-446e-8c1f-9b8763f49575"
+    "id": "ed724d90-5f4d-446e-8c1f-9b8763f49575",
+    "color": "White",
+    "element": "Physical"
   },
   {
     "name": "Burning Oak",
     "kind": "Wood",
     "level": 10,
     "weight": 4,
-    "id": "7f31bf90-f8bb-4e8c-a4c7-cff210290034"
+    "id": "7f31bf90-f8bb-4e8c-a4c7-cff210290034",
+    "color": "Orange",
+    "element": "Fire"
   },
   {
     "name": "Deadman's Ash",
     "kind": "Wood",
     "level": 10,
     "weight": 4,
-    "id": "7d21cffa-5127-4448-906c-45cf5e46b377"
+    "id": "7d21cffa-5127-4448-906c-45cf5e46b377",
+    "color": "Black",
+    "element": "Ice"
   },
   {
     "name": "Enchanted Imbuia",
     "kind": "Wood",
     "level": 10,
     "weight": 4,
-    "id": "d4b64ab6-c435-43ab-b933-f73f4ebedac5"
+    "id": "d4b64ab6-c435-43ab-b933-f73f4ebedac5",
+    "color": "Light Blue",
+    "element": "Arcane"
   },
   {
     "name": "Bloodwood",
     "kind": "Wood",
     "level": 11,
     "weight": 4,
-    "id": "0e296c41-d110-46f8-a45a-72e1946da522"
+    "id": "0e296c41-d110-46f8-a45a-72e1946da522",
+    "color": "Red",
+    "element": "Unholy"
   },
   {
     "name": "Sun Jatoba",
     "kind": "Wood",
     "level": 12,
     "weight": 4,
-    "id": "bd62ab41-1d4b-4301-9366-5414fa4df1d7"
+    "id": "bd62ab41-1d4b-4301-9366-5414fa4df1d7",
+    "color": "Yellow",
+    "element": "Holy"
   },
   {
     "name": "Abyssal Pine",
     "kind": "Wood",
     "level": 13,
     "weight": 4,
-    "id": "434127d8-82c6-41ee-9270-4fd11213aee1"
+    "id": "434127d8-82c6-41ee-9270-4fd11213aee1",
+    "color": "Purple",
+    "element": "Acid"
   },
   {
     "name": "Molten Mahogany",
     "kind": "Wood",
     "level": 14,
     "weight": 4,
-    "id": "57c1106b-8cf1-4836-9143-e4dcee080598"
+    "id": "57c1106b-8cf1-4836-9143-e4dcee080598",
+    "color": "Brown",
+    "element": "Fire"
   },
   {
     "name": "Shining Pine",
     "kind": "Wood",
     "level": 14,
     "weight": 4,
-    "id": "1ed21a8d-fcad-4d9f-8fe3-ebf23d84a54d"
+    "id": "1ed21a8d-fcad-4d9f-8fe3-ebf23d84a54d",
+    "color": "Multicolored",
+    "element": "Arcane"
   },
   {
     "name": "Lightning Ipe",
     "kind": "Wood",
     "level": 15,
     "weight": 4,
-    "id": "a709bb9e-69a7-4d1e-ad19-0db98ab48456"
+    "id": "a709bb9e-69a7-4d1e-ad19-0db98ab48456",
+    "color": "Navy Blue",
+    "element": "Electric"
   },
   {
     "name": "Rocky Imbuia",
     "kind": "Wood",
     "level": 15,
     "weight": 4,
-    "id": "72296af8-5078-4739-a7b6-a868bf715dc6"
+    "id": "72296af8-5078-4739-a7b6-a868bf715dc6",
+    "color": "Grey",
+    "element": "Physical"
   },
   {
     "name": "Stalactite Cedar",
     "kind": "Wood",
     "level": 16,
     "weight": 4,
-    "id": "8aa97fc8-9c08-4b55-bde6-d5b50df66b2b"
+    "id": "8aa97fc8-9c08-4b55-bde6-d5b50df66b2b",
+    "color": "Light Blue",
+    "element": "Ice"
   },
   {
     "name": "Holywood",
     "kind": "Wood",
     "level": 17,
     "weight": 4,
-    "id": "151a2c21-1307-4cbd-a7d5-bf61be6a0731"
+    "id": "151a2c21-1307-4cbd-a7d5-bf61be6a0731",
+    "color": "Yellow",
+    "element": "Holy"
   },
   {
     "name": "Arcane Ash",
     "kind": "Wood",
     "level": 17,
     "weight": 4,
-    "id": "a7520967-e8c5-4c2d-8b13-8671d72a8829"
+    "id": "a7520967-e8c5-4c2d-8b13-8671d72a8829",
+    "color": "Purple",
+    "element": "Arcane"
   },
   {
     "name": "Flying Pine",
     "kind": "Wood",
     "level": 17,
     "weight": 4,
-    "id": "c7143149-e0e2-476e-b240-2fca56467adb"
+    "id": "c7143149-e0e2-476e-b240-2fca56467adb",
+    "color": "Grey",
+    "element": "Electric"
   },
   {
     "name": "Dark Oak",
     "kind": "Wood",
     "level": 18,
     "weight": 4,
-    "id": "3feb09b4-799e-436c-8406-70f4d73c8cd3"
+    "id": "3feb09b4-799e-436c-8406-70f4d73c8cd3",
+    "color": "Black",
+    "element": "Unholy"
   },
   {
     "name": "Beast Sequoia",
     "kind": "Wood",
     "level": 19,
     "weight": 4,
-    "id": "b17a88e9-5ed1-4a0c-98d2-2f15dd0b3e1d"
+    "id": "b17a88e9-5ed1-4a0c-98d2-2f15dd0b3e1d",
+    "color": "Dark Red",
+    "element": "Sonic"
   },
   {
     "name": "Divine Pine",
     "kind": "Wood",
     "level": 19,
     "weight": 4,
-    "id": "a4e11b26-119f-4d4c-81e9-8441d29da7d1"
+    "id": "a4e11b26-119f-4d4c-81e9-8441d29da7d1",
+    "color": "White",
+    "element": "Holy"
   },
   {
     "name": "Leaf Pictus",
     "kind": "Wood",
     "level": 20,
     "weight": 4,
-    "id": "ba90004a-40bc-4234-9872-53b9887ae381"
+    "id": "ba90004a-40bc-4234-9872-53b9887ae381",
+    "color": "Light Green",
+    "element": "Physical"
   },
   {
     "name": "Young Zambara",
@@ -900,328 +960,555 @@
     "kind": "Herb",
     "level": 1,
     "weight": 0,
-    "id": "ddbf03db-1258-4d71-9380-e6698fc26e1a"
+    "id": "ddbf03db-1258-4d71-9380-e6698fc26e1a",
+    "color": "Brown",
+    "terrains": [
+      "Hills",
+      "Mountain",
+      "Peak"
+    ]
   },
   {
     "name": "Strong Clove",
     "kind": "Herb",
     "level": 5,
     "weight": 0,
-    "id": "f9284138-bccc-47fd-9430-8e20faf7e46f"
+    "id": "f9284138-bccc-47fd-9430-8e20faf7e46f",
+    "color": "Dark Brown",
+    "terrains": [
+      "Hills",
+      "Mountain",
+      "Peak"
+    ]
   },
   {
     "name": "Earth Root",
     "kind": "Herb",
     "level": 7,
     "weight": 0,
-    "id": "4c3b9146-21ec-468b-8408-e63832b96d29"
+    "id": "4c3b9146-21ec-468b-8408-e63832b96d29",
+    "color": "Brown",
+    "terrains": [
+      "Hills",
+      "Mountain",
+      "Peak"
+    ]
   },
   {
     "name": "Glowing Slime",
     "kind": "Herb",
     "level": 12,
     "weight": 0,
-    "id": "1d6051c3-5557-48e1-ad03-f2d825642a13"
+    "id": "1d6051c3-5557-48e1-ad03-f2d825642a13",
+    "color": "Glowing White",
+    "terrains": [
+      "Hills",
+      "Mountain",
+      "Peak"
+    ]
   },
   {
     "name": "Rock Moss",
     "kind": "Herb",
     "level": 15,
     "weight": 0,
-    "id": "fd9bb520-36e7-4269-92ff-3e4ac3e045cd"
+    "id": "fd9bb520-36e7-4269-92ff-3e4ac3e045cd",
+    "color": "Light Brown",
+    "terrains": [
+      "Hills",
+      "Mountain",
+      "Peak"
+    ]
   },
   {
     "name": "Deepcap Mushroom",
     "kind": "Herb",
     "level": 17,
     "weight": 0,
-    "id": "dff78ce1-7c74-4d37-941f-4c3b864648ff"
+    "id": "dff78ce1-7c74-4d37-941f-4c3b864648ff",
+    "color": "Dark Red",
+    "terrains": [
+      "Hills",
+      "Mountain",
+      "Peak"
+    ]
   },
   {
     "name": "Primordial Herb",
     "kind": "Herb",
     "level": 1,
     "weight": 0,
-    "id": "672013b0-ed99-4f3a-a837-c50b67d31f82"
+    "id": "672013b0-ed99-4f3a-a837-c50b67d31f82",
+    "color": "Lime Green",
+    "terrains": [
+      "DenseForest",
+      "Forest",
+      "Jungle"
+    ]
   },
   {
     "name": "Wild Fern",
     "kind": "Herb",
     "level": 3,
     "weight": 0,
-    "id": "3ad1c64f-69ab-4ddd-8a93-3068d10455d2"
+    "id": "3ad1c64f-69ab-4ddd-8a93-3068d10455d2",
+    "color": "Light Green",
+    "terrains": [
+      "DenseForest",
+      "Forest",
+      "Jungle"
+    ]
   },
   {
     "name": "Smooth Green Moss",
     "kind": "Herb",
     "level": 8,
     "weight": 0,
-    "id": "74bdc37c-519f-441a-baf7-d8468479bd12"
+    "id": "74bdc37c-519f-441a-baf7-d8468479bd12",
+    "color": "Green",
+    "terrains": [
+      "DenseForest",
+      "Forest",
+      "Jungle"
+    ]
   },
   {
     "name": "Golden Flower",
     "kind": "Herb",
     "level": 10,
     "weight": 0,
-    "id": "42dc88a2-571b-4fe5-a23b-975a905a05e8"
+    "id": "42dc88a2-571b-4fe5-a23b-975a905a05e8",
+    "color": "Golden",
+    "terrains": [
+      "DenseForest",
+      "Forest",
+      "Jungle"
+    ]
   },
   {
     "name": "Curly Nut",
     "kind": "Herb",
     "level": 13,
     "weight": 0,
-    "id": "0b2ccf72-b80f-462b-9c29-c824bff485c3"
+    "id": "0b2ccf72-b80f-462b-9c29-c824bff485c3",
+    "color": "Light Brown",
+    "terrains": [
+      "DenseForest",
+      "Forest",
+      "Jungle"
+    ]
   },
   {
     "name": "Living Bark",
     "kind": "Herb",
     "level": 17,
     "weight": 0,
-    "id": "29f0e5d8-03cc-4820-8f6d-d4ac894b65a7"
+    "id": "29f0e5d8-03cc-4820-8f6d-d4ac894b65a7",
+    "color": "Brown",
+    "terrains": [
+      "DenseForest",
+      "Forest",
+      "Jungle"
+    ]
   },
   {
     "name": "Primordial Mushroom",
     "kind": "Herb",
     "level": 1,
     "weight": 0,
-    "id": "d0a35728-3f37-4fd6-8154-4d31fd3f14a6"
+    "id": "d0a35728-3f37-4fd6-8154-4d31fd3f14a6",
+    "color": "Salmon",
+    "terrains": [
+      "Marsh",
+      "Swamp"
+    ]
   },
   {
     "name": "Fetid Mushroom",
     "kind": "Herb",
     "level": 6,
     "weight": 0,
-    "id": "92bf4ea8-0b7e-4dbc-b92c-459c51c59da1"
+    "id": "92bf4ea8-0b7e-4dbc-b92c-459c51c59da1",
+    "color": "Orange",
+    "terrains": [
+      "Marsh",
+      "Swamp"
+    ]
   },
   {
     "name": "Putrid Mushroom",
     "kind": "Herb",
     "level": 9,
     "weight": 0,
-    "id": "459f9c85-e4ca-47f6-b222-9f099625d011"
+    "id": "459f9c85-e4ca-47f6-b222-9f099625d011",
+    "color": "Purple",
+    "terrains": [
+      "Marsh",
+      "Swamp"
+    ]
   },
   {
     "name": "Purulent Root",
     "kind": "Herb",
     "level": 10,
     "weight": 0,
-    "id": "44a8afc9-7a6b-4838-8f52-e2f245cfafc5"
+    "id": "44a8afc9-7a6b-4838-8f52-e2f245cfafc5",
+    "color": "Yellowish Green",
+    "terrains": [
+      "Marsh",
+      "Swamp"
+    ]
   },
   {
     "name": "Black Moss",
     "kind": "Herb",
     "level": 14,
     "weight": 0,
-    "id": "bdb1f8c4-5156-4f44-8391-5694dcf8adc0"
+    "id": "bdb1f8c4-5156-4f44-8391-5694dcf8adc0",
+    "color": "Black",
+    "terrains": [
+      "Marsh",
+      "Swamp"
+    ]
   },
   {
     "name": "Black Lotus",
     "kind": "Herb",
     "level": 17,
     "weight": 0,
-    "id": "148f3b65-c722-49cb-b65e-c27606f758dd"
+    "id": "148f3b65-c722-49cb-b65e-c27606f758dd",
+    "color": "Dark Purple",
+    "terrains": [
+      "Marsh",
+      "Swamp"
+    ]
   },
   {
     "name": "Primordial Moss",
     "kind": "Herb",
     "level": 1,
     "weight": 0,
-    "id": "03c0d7ec-de78-4662-8c22-5d1b6588c761"
+    "id": "03c0d7ec-de78-4662-8c22-5d1b6588c761",
+    "color": "Dark Cyan",
+    "terrains": [
+      "Ice",
+      "Snow"
+    ]
   },
   {
     "name": "Frozen Pinecone",
     "kind": "Herb",
     "level": 5,
     "weight": 0,
-    "id": "dc6be1d4-f23d-44be-baba-593ac0755073"
+    "id": "dc6be1d4-f23d-44be-baba-593ac0755073",
+    "color": "Light Blue",
+    "terrains": [
+      "Ice",
+      "Snow"
+    ]
   },
   {
     "name": "Silver Mushroom",
     "kind": "Herb",
     "level": 7,
     "weight": 0,
-    "id": "fccedd4a-d3c6-4a8d-bae1-b40db1bce805"
+    "id": "fccedd4a-d3c6-4a8d-bae1-b40db1bce805",
+    "color": "Silver",
+    "terrains": [
+      "Ice",
+      "Snow"
+    ]
   },
   {
     "name": "Blizzard Root",
     "kind": "Herb",
     "level": 9,
     "weight": 0,
-    "id": "5001ab4a-29c4-4beb-91f1-4c09e1ae2f23"
+    "id": "5001ab4a-29c4-4beb-91f1-4c09e1ae2f23",
+    "color": "Bluish White",
+    "terrains": [
+      "Ice",
+      "Snow"
+    ]
   },
   {
     "name": "White Lotus",
     "kind": "Herb",
     "level": 15,
     "weight": 0,
-    "id": "1288b2a0-3692-434f-907d-f22ffaaa8bb0"
+    "id": "1288b2a0-3692-434f-907d-f22ffaaa8bb0",
+    "color": "White",
+    "terrains": [
+      "Ice",
+      "Snow"
+    ]
   },
   {
     "name": "Cryo Slime",
     "kind": "Herb",
     "level": 18,
     "weight": 0,
-    "id": "2812fec8-eb67-4ae7-aede-46e5394ee07d"
+    "id": "2812fec8-eb67-4ae7-aede-46e5394ee07d",
+    "color": "Light Blue",
+    "terrains": [
+      "Ice",
+      "Snow"
+    ]
   },
   {
     "name": "Primordial Shrub",
     "kind": "Herb",
     "level": 1,
     "weight": 0,
-    "id": "06649dfd-59ff-4017-a1c3-4fca7abff607"
+    "id": "06649dfd-59ff-4017-a1c3-4fca7abff607",
+    "color": "Light Brown",
+    "terrains": [
+      "Caatinga",
+      "Desert"
+    ]
   },
   {
     "name": "Sand Cactus",
     "kind": "Herb",
     "level": 5,
     "weight": 0,
-    "id": "0c8a4f51-8cde-46d6-a7f6-2f13246693f1"
+    "id": "0c8a4f51-8cde-46d6-a7f6-2f13246693f1",
+    "color": "Yellow",
+    "terrains": [
+      "Caatinga",
+      "Desert"
+    ]
   },
   {
     "name": "Thorny Root",
     "kind": "Herb",
     "level": 9,
     "weight": 0,
-    "id": "3d554ce8-74f6-449b-b6fd-38e9f990d908"
+    "id": "3d554ce8-74f6-449b-b6fd-38e9f990d908",
+    "color": "Green",
+    "terrains": [
+      "Caatinga",
+      "Desert"
+    ]
   },
   {
     "name": "Molten Mushroom",
     "kind": "Herb",
     "level": 12,
     "weight": 0,
-    "id": "c90a844f-eb50-4e7e-9448-effd4e151719"
+    "id": "c90a844f-eb50-4e7e-9448-effd4e151719",
+    "color": "Orange",
+    "terrains": [
+      "Caatinga",
+      "Desert"
+    ]
   },
   {
     "name": "Volcanic Moss",
     "kind": "Herb",
     "level": 13,
     "weight": 0,
-    "id": "d9f39982-c98b-4509-88ad-2f72a4ecef7a"
+    "id": "d9f39982-c98b-4509-88ad-2f72a4ecef7a",
+    "color": "Red",
+    "terrains": [
+      "Caatinga",
+      "Desert"
+    ]
   },
   {
     "name": "Draconic Pepper",
     "kind": "Herb",
     "level": 16,
     "weight": 0,
-    "id": "a5801f8c-1977-487b-95e5-efccdb4212d7"
+    "id": "a5801f8c-1977-487b-95e5-efccdb4212d7",
+    "color": "Red",
+    "terrains": [
+      "Caatinga",
+      "Desert"
+    ]
   },
   {
     "name": "Primordial Flower",
     "kind": "Herb",
     "level": 1,
     "weight": 0,
-    "id": "50c8abab-aef5-4169-a69f-144dd903f904"
+    "id": "50c8abab-aef5-4169-a69f-144dd903f904",
+    "color": "White",
+    "terrains": [
+      "Plain"
+    ]
   },
   {
     "name": "Black Garlic",
     "kind": "Herb",
     "level": 4,
     "weight": 0,
-    "id": "e28b008b-bd81-41a5-a199-b508af89b77b"
+    "id": "e28b008b-bd81-41a5-a199-b508af89b77b",
+    "color": "Black",
+    "terrains": [
+      "Plain"
+    ]
   },
   {
     "name": "Moon Grass",
     "kind": "Herb",
     "level": 6,
     "weight": 0,
-    "id": "69c3a17f-6689-4748-a0ad-25711aa2b085"
+    "id": "69c3a17f-6689-4748-a0ad-25711aa2b085",
+    "color": "Silver",
+    "terrains": [
+      "Plain"
+    ]
   },
   {
     "name": "Wind Root",
     "kind": "Herb",
     "level": 9,
     "weight": 0,
-    "id": "92f92e34-5607-4947-a68d-22b8a08d9441"
+    "id": "92f92e34-5607-4947-a68d-22b8a08d9441",
+    "color": "Dark Grey",
+    "terrains": [
+      "Plain"
+    ]
   },
   {
     "name": "Bloody Root",
     "kind": "Herb",
     "level": 13,
     "weight": 0,
-    "id": "63a2201b-1c21-437c-adcc-c5a5df76f850"
+    "id": "63a2201b-1c21-437c-adcc-c5a5df76f850",
+    "color": "Green and Red",
+    "terrains": [
+      "Plain"
+    ]
   },
   {
     "name": "Petrified Mushroom",
     "kind": "Herb",
     "level": 15,
     "weight": 0,
-    "id": "febaf52f-7112-4b06-8b4d-b121415f959d"
+    "id": "febaf52f-7112-4b06-8b4d-b121415f959d",
+    "color": "Grey",
+    "terrains": [
+      "Plain"
+    ]
   },
   {
     "name": "Sun Clove",
     "kind": "Herb",
     "level": 17,
     "weight": 0,
-    "id": "59ae39a7-2573-4428-b301-f00367ff9b08"
+    "id": "59ae39a7-2573-4428-b301-f00367ff9b08",
+    "color": "Yellow",
+    "terrains": [
+      "Plain"
+    ]
   },
   {
     "name": "Primordial Algae",
     "kind": "Herb",
     "level": 1,
     "weight": 0,
-    "id": "b3df66f9-8555-4a58-b626-b4a44d4e157e"
+    "id": "b3df66f9-8555-4a58-b626-b4a44d4e157e",
+    "color": "Green",
+    "terrains": [
+      "Water"
+    ]
   },
   {
     "name": "Fire Algae",
     "kind": "Herb",
     "level": 3,
     "weight": 0,
-    "id": "197523c0-c271-4118-abbc-2eba507b2d82"
+    "id": "197523c0-c271-4118-abbc-2eba507b2d82",
+    "color": "Red",
+    "terrains": [
+      "Water"
+    ]
   },
   {
     "name": "Water Slime",
     "kind": "Herb",
     "level": 7,
     "weight": 0,
-    "id": "10921ec6-6421-4a4a-a078-5af449d4088a"
+    "id": "10921ec6-6421-4a4a-a078-5af449d4088a",
+    "color": "Blue",
+    "terrains": [
+      "Water"
+    ]
   },
   {
     "name": "Boiling Mushroom",
     "kind": "Herb",
     "level": 11,
     "weight": 0,
-    "id": "665c0074-bfc9-4c6b-a7dc-c11a04f1f01c"
+    "id": "665c0074-bfc9-4c6b-a7dc-c11a04f1f01c",
+    "color": "Yellow",
+    "terrains": [
+      "Water"
+    ]
   },
   {
     "name": "Floating Mushroom",
     "kind": "Herb",
     "level": 12,
     "weight": 0,
-    "id": "bf47d1f9-c8a2-448f-8db2-36f736d636aa"
+    "id": "bf47d1f9-c8a2-448f-8db2-36f736d636aa",
+    "color": "Transparent",
+    "terrains": [
+      "Water"
+    ]
   },
   {
     "name": "Storm Root",
     "kind": "Herb",
     "level": 17,
     "weight": 0,
-    "id": "385d3325-f3d4-4e41-9ee9-7d22b4b194cd"
+    "id": "385d3325-f3d4-4e41-9ee9-7d22b4b194cd",
+    "color": "Dark Blue",
+    "terrains": [
+      "Water"
+    ]
   },
   {
     "name": "Root of Life",
     "kind": "Herb",
     "level": 20,
     "weight": 0,
-    "id": "d39bd48e-3334-4585-a09a-e5ffd71a6676"
+    "id": "d39bd48e-3334-4585-a09a-e5ffd71a6676",
+    "color": "White",
+    "terrains": [
+      "Water"
+    ]
   },
   {
     "name": "Death Oregano",
     "kind": "Herb",
     "level": 14,
     "weight": 0,
-    "id": "0f68e0bc-d434-40a5-9dd0-8911d57292fa"
+    "id": "0f68e0bc-d434-40a5-9dd0-8911d57292fa",
+    "color": "Light Grey"
   },
   {
     "name": "Explosive Pepper",
     "kind": "Herb",
     "level": 11,
     "weight": 0,
-    "id": "4c7f646c-56f0-420a-bd74-ba888acb7592"
+    "id": "4c7f646c-56f0-420a-bd74-ba888acb7592",
+    "color": "Red",
+    "terrains": [
+      "Volcano"
+    ]
   },
   {
     "name": "Living Cactus",
     "kind": "Herb",
     "level": 15,
     "weight": 0,
-    "id": "3c0b5a2e-1de4-4e84-8cba-a867e5087157"
+    "id": "3c0b5a2e-1de4-4e84-8cba-a867e5087157",
+    "color": "Yellow",
+    "terrains": [
+      "Desert"
+    ]
   }
 ]
