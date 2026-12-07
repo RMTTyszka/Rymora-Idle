@@ -1,50 +1,50 @@
-# Proximos Passos - Rymora Land of Heroes
+# Next Steps - Rymora Land of Heroes
 
-Ideias para o futuro: [Banco de ideias](banco-de-ideias.md). Este documento de próximos passos contém informações históricas que podem estar desatualizadas.
+Ideas for the future: [Idea bank](idea-bank.md). This next-steps document holds historical information that may be out of date.
 
-Data: 2026-05-26
-Ultimo commit publicado: `45b377e feat: add macro automation panel`
-
----
-
-## Estado atual
-
-- Projeto Godot C# prototipo criado e publicado em `origin/main`.
-- Core puro em `src/Core`, sem referencias Godot.
-- Adapter Godot em `src/Godot`, com Bootstrap, mapa, HUD, menu contextual e combate visual.
-- Config e conteudo carregam de JSON em `assets/data`.
-- Regioes carregam de `assets/data/world/regions.json`, com safe spot, modificador de chance e encounters por bioma/terreno.
-- Zonas carregam de `assets/data/world/zones.json`, com nivel e modificador de chance.
-- `TerrainLayer`, `RegionLayer` e `ZoneLayer` usam TileSets editaveis e possuem mapa inicial pintado na cena; `DemoTileMapBuilder` fica apenas como fallback quando nao ha tiles pintados.
-- Atlas visual dos tiles hexagonais foi limpo: sem texto/labels dentro dos hexagonos e com celulas preenchidas para reduzir espacamento visual.
-- Validacao inicial de conteudo JSON foi implementada no loader Godot e falha cedo para referencias invalidas e atlas coords duplicadas.
-- Party ja possui fila de acoes com `Travel`, `Mine`, `CutWood` e `TransferItem`.
-- Acoes ja podem terminar por contagem, quantidade de item ou tempo.
-- Automacao por Macros esta implementada: cada Party tem Macros salvos, um Program ativo e controles de Play/Pause/Stop.
-- Save/load completo esta implementado em JSON: parties, herois, inventario, fila, progresso parcial, automacao, combate ativo, tela e party selecionada.
-- O menu esquerdo `Macros` abre o modal full-screen para gravar Macro, salvar com nome, listar Macros da Party e montar o Program ativo.
-- Durante `Record Macro`, cliques no mapa/menu contextual gravam `MoveTo`, `Mine` e `CutWood` em vez de executar acoes imediatas.
-- Testes xUnit em `src/Tests` com ObjectMother.
-- Cena principal: `scenes/bootstrap.tscn`.
-- `project.godot` aponta para `res://scenes/bootstrap.tscn`.
+Date: 2026-05-26
+Last published commit: `45b377e feat: add macro automation panel`
 
 ---
 
-## Verificacoes que passaram
+## Current state
+
+- Godot C# prototype project created and published on `origin/main`.
+- Pure Core in `src/Core`, with no Godot references.
+- Godot adapter in `src/Godot`, with Bootstrap, map, HUD, context menu and visual combat.
+- Config and content load from JSON in `assets/data`.
+- Regions load from `assets/data/world/regions.json`, with safe spot, chance modifier and encounters by biome/terrain.
+- Zones load from `assets/data/world/zones.json`, with level and chance modifier.
+- `TerrainLayer`, `RegionLayer` and `ZoneLayer` use editable TileSets and have a starting map painted in the scene; `DemoTileMapBuilder` is only a fallback when no tiles are painted.
+- The visual atlas of the hex tiles was cleaned up: no text/labels inside the hexes and with filled cells to reduce visual spacing.
+- Initial JSON content validation was implemented in the Godot loader and fails early for invalid references and duplicate atlas coords.
+- Party already has an action queue with `Travel`, `Mine`, `CutWood` and `TransferItem`.
+- Actions can already end by count, item quantity or time.
+- Macro automation is implemented: each Party has saved Macros, an active Program and Play/Pause/Stop controls.
+- Full save/load is implemented in JSON: parties, heroes, inventory, queue, partial progress, automation, active combat, screen and selected party.
+- The left `Macros` menu opens the full-screen modal to record a Macro, save it with a name, list the Party's Macros and build the active Program.
+- During `Record Macro`, clicks on the map/context menu record `MoveTo`, `Mine` and `CutWood` instead of running actions immediately.
+- xUnit tests in `src/Tests` with ObjectMother.
+- Main scene: `scenes/bootstrap.tscn`.
+- `project.godot` points to `res://scenes/bootstrap.tscn`.
+
+---
+
+## Checks that passed
 
 - `dotnet build RymoraLandOfHeroes.sln`
 - `dotnet test RymoraLandOfHeroes.sln --no-restore`
-- Godot headless smoke test: indisponivel; executavel Godot documentado ausente.
+- Godot headless smoke test: unavailable; the documented Godot executable is missing.
 - `git diff --check`
 
-Resultado esperado do smoke test Godot:
+Expected result of the Godot smoke test:
 
 ```text
 Rymora Godot bootstrap ready. World from TileMapLayer. Save loaded: False. Mine queued: True.
 Rymora Core loop OK. Iron=1. Elapsed=...
 ```
 
-Comando Godot documentado, nao executado nesta maquina:
+Documented Godot command, not run on this machine:
 
 ```powershell
 & "C:\Users\rmttyszka\AppData\Local\Microsoft\WinGet\Packages\GodotEngine.GodotEngine.Mono_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe" --headless --path "." --quit-after 1
@@ -52,16 +52,16 @@ Comando Godot documentado, nao executado nesta maquina:
 
 ---
 
-## Proximas prioridades
+## Next priorities
 
-### 1. Automacao por Macros
+### 1. Macro automation
 
-Estado atual: implementada para `MoveTo`, `Mine` e `CutWood`, com Macros por Party, Program linear ativo por Party e runner com `Play`, `Pause`, `Stop` e `Error`.
+Current state: implemented for `MoveTo`, `Mine` and `CutWood`, with Macros per Party, an active linear Program per Party and a runner with `Play`, `Pause`, `Stop` and `Error`.
 
-Arquivos principais:
+Main files:
 
-- `docs/arquitetura/party.md`
-- `docs/arquitetura/ui.md`
+- `docs/architecture/party.md`
+- `docs/architecture/ui.md`
 - `src/Core/Automation/*.cs`
 - `src/Core/Application/GameApplication.cs`
 - `src/Godot/Bootstrap/Bootstrap.cs`
@@ -70,45 +70,45 @@ Arquivos principais:
 - `src/Godot/Presentation/MacroEditorPresenter.cs`
 - `src/Godot/Presentation/ProgramEditorPresenter.cs`
 
-Fora deste slice / TODO:
+Outside this slice / TODO:
 
-- Acao `TransferItem` dentro de Macro.
-- Condicoes avancadas de execucao.
-- Grupos/sub-blocos no Program.
+- `TransferItem` action inside a Macro.
+- Advanced run conditions.
+- Groups/sub-blocks in the Program.
 - `Dungeon`/`EnterDungeon`.
 
-Limitacoes atuais de save/load:
+Current save/load limitations:
 
-- 1 slot fixo em `user://saves/save-1.json`.
-- O save anterior fica em `*.bak`. Um save que falha ao carregar e renomeado para `*.corrupt-<data>` e o jogo tenta o backup; se nenhum servir, comeca um jogo novo.
-- Exportacao: `export_presets.cfg` (Windows) inclui `assets/data/*.json`. Ao criar presets para outras plataformas, manter esse filtro em "Include non-resource files".
-- Sem cloud save, criptografia ou compressao.
-- Estado interno do RNG nao e serializado.
-- Save manual por UI ainda nao existe.
+- 1 fixed slot at `user://saves/save-1.json`.
+- The previous save is kept in `*.bak`. A save that fails to load is renamed to `*.corrupt-<date>` and the game tries the backup; if none works, it starts a new game.
+- Export: `export_presets.cfg` (Windows) includes `assets/data/*.json`. When creating presets for other platforms, keep that filter in "Include non-resource files".
+- No cloud save, encryption or compression.
+- The RNG's internal state is not serialized.
+- Manual save through the UI doesn't exist yet.
 
-### 2. Movimento visual suave
+### 2. Smooth visual movement
 
-Objetivo: manter movimento logico do Core por tile, mas fazer o sprite da party interpolar entre tiles no Godot.
+Goal: keep the Core's logical movement per tile, but make the party sprite interpolate between tiles in Godot.
 
-Arquivos principais:
+Main files:
 
 - `src/Godot/Presentation/PartyPresenter.cs`
 - `src/Godot/Bootstrap/Bootstrap.cs`
 - `src/Core/Party/PartyAction.cs`
 - `src/Core/Application/GameApplication.cs`
 
-Regras:
+Rules:
 
-- Core continua avancando tile a tile.
-- Godot pode interpolar visualmente usando progresso da acao atual (`CurrentTime / TimeToExecute`).
-- Encontros, coleta e regras disparam somente quando Core chega ao proximo tile logico.
-- Nao colocar `Vector2I`, `Node` ou `Texture2D` no Core.
+- Core keeps advancing tile by tile.
+- Godot can interpolate visually using the current action's progress (`CurrentTime / TimeToExecute`).
+- Encounters, gathering and rules trigger only when Core reaches the next logical tile.
+- Don't put `Vector2I`, `Node` or `Texture2D` in Core.
 
-### 3. Encontros por viagem
+### 3. Travel encounters
 
-Objetivo: transformar encontros de viagem em fluxo real de jogo, nao apenas menu `Start Combat`.
+Goal: turn travel encounters into a real game flow, not just a `Start Combat` menu.
 
-Arquivos principais:
+Main files:
 
 - `assets/data/game_config.json`
 - `assets/data/content/encounters.json`
@@ -116,70 +116,70 @@ Arquivos principais:
 - `src/Core/Application/GameApplication.cs`
 - `src/Godot/Presentation/CombatPresenter.cs`
 
-Notas:
+Notes:
 
-- `WorldState.ShouldTriggerEncounter` ja existe.
-- `GameApplication.ExecuteTravel` ja chama `StartCombat` quando o encontro dispara.
-- `EncounterProbability` continua configuravel no JSON e agora representa uma chance base baixa por tile.
-- Avaliacao de encontro continua por tile; modificadores de regiao e zona permanecem ativos na configuracao enviada.
-- O codigo suporta modificador de terreno condicionalmente via `EncounterPolicy`, mas a configuracao atual enviada usa `encounterPolicy.terrainModifierMode = "None"`.
-- `GameApplication` acumula tempo de viagem e adiciona bonus temporal linear via `EncounterRampPerSecond`, limitado por `EncounterRampMaxBonus`.
-- O acumulador temporal e resetado quando um encontro comeca.
-- O acumulador temporal tambem e resetado ao entrar em `safe spot` ou em lugar Seguro.
-- Tiles sem entradas de encounters para o terreno atual nao disparam encontros.
-- `EncounterInterval` permanece no schema, mas atualmente nao participa da logica runtime de encontros.
+- `WorldState.ShouldTriggerEncounter` already exists.
+- `GameApplication.ExecuteTravel` already calls `StartCombat` when the encounter triggers.
+- `EncounterProbability` stays configurable in JSON and now represents a low base chance per tile.
+- Encounter evaluation stays per tile; region and zone modifiers remain active in the shipped configuration.
+- The code supports a terrain modifier conditionally through `EncounterPolicy`, but the current shipped configuration uses `encounterPolicy.terrainModifierMode = "None"`.
+- `GameApplication` accumulates travel time and adds a linear time bonus through `EncounterRampPerSecond`, capped by `EncounterRampMaxBonus`.
+- The time accumulator is reset when an encounter starts.
+- The time accumulator is also reset when entering a `safe spot` or a Safe place.
+- Tiles without encounter entries for the current terrain don't trigger encounters.
+- `EncounterInterval` stays in the schema, but currently doesn't take part in the runtime encounter logic.
 
-### 4. Dados e validacao de conteudo
+### 4. Data and content validation
 
-Objetivo: falhar cedo quando JSON tiver erro.
+Goal: fail early when the JSON has an error.
 
-Estado atual: validacao inicial implementada no loader de conteudo Godot.
+Current state: initial validation implemented in the Godot content loader.
 
-Arquivos principais:
+Main files:
 
 - `src/Godot/Content/JsonGameContentLoader.cs`
 - `src/Godot/Content/GameContent.cs`
 - `assets/data/**/*.json`
 
-Validacoes implementadas:
+Implemented validations:
 
-- Weapon referenciada por creature existe.
-- Creature referenciada por encounter existe.
-- Encounter referenciado por region existe.
-- Material referenciado por terrain existe.
-- Terrain, region e zone atlas coords nao duplicam.
+- A weapon referenced by a creature exists.
+- A creature referenced by an encounter exists.
+- An encounter referenced by a region exists.
+- A material referenced by a terrain exists.
+- Terrain, region and zone atlas coords don't repeat.
 
-Validacoes futuras uteis:
+Useful future validations:
 
-- Toda regiao nao-safe usada no mapa tem encontros, se encontros forem obrigatorios.
+- Every non-safe region used on the map has encounters, if encounters are mandatory.
 
-### 5. TODO tardio: Dungeon/EnterDungeon
+### 5. Late TODO: Dungeon/EnterDungeon
 
-Objetivo: manter dungeon fora do foco atual. `Dungeon`/`EnterDungeon` so deve voltar depois que programacao de acoes no mapa, viagem, coleta, encontros e HUD estiverem mais proximos do resultado final.
+Goal: keep dungeons out of the current focus. `Dungeon`/`EnterDungeon` should only come back after map action programming, travel, gathering, encounters and HUD are closer to the final result.
 
-Notas:
+Notes:
 
-- Nao implementar dungeon agora.
-- Nao expor `EnterDungeon` como acao do menu contextual atual.
-- Quando voltar ao escopo, tratar como design proprio antes de codigo.
-
----
-
-## Regras importantes para continuar
-
-- Biblia RPG continua fonte da verdade: `docs/regras/biblia-rpg.md`.
-- Regras de negocio ficam no Core.
-- Godot so adapta, apresenta e converte tipos.
-- Core nao referencia Godot.
-- Valores pendentes devem ir para config/conteudo, nao hardcode.
-- Testes usam xUnit + ObjectMother.
-- Cada teste testa uma coisa.
-- Preferir mudancas pequenas, finalistas e verificaveis.
+- Don't implement dungeons now.
+- Don't expose `EnterDungeon` as an action in the current context menu.
+- When it returns to scope, treat it as its own design before code.
 
 ---
 
-## Prompt sugerido para nova sessao
+## Important rules to continue
+
+- The RPG bible remains the source of truth: `docs/rules/rpg-bible.md`.
+- Business rules live in Core.
+- Godot only adapts, presents and converts types.
+- Core doesn't reference Godot.
+- Pending values go into config/content, not hardcoded.
+- Tests use xUnit + ObjectMother.
+- Each test tests one thing.
+- Prefer small, finished and verifiable changes.
+
+---
+
+## Suggested prompt for a new session
 
 ```text
-Continue o prototipo Godot C# de Rymora Land of Heroes. Leia primeiro docs/proximos-passos.md, docs/arquitetura/visao-geral.md e docs/regras/biblia-rpg.md. Mantenha Core puro sem Godot refs. Automacao por Macros para MoveTo/Mine/CutWood ja esta implementada. Save/load completo em JSON ja esta implementado. Proximo foco deve escolher entre expandir automacao, melhorar movimento visual, refinar encontros por viagem ou adicionar UI manual de save/load. Nao implementar dungeon agora; `Dungeon`/`EnterDungeon` e TODO tardio.
+Continue the Rymora Land of Heroes Godot C# prototype. First read docs/next-steps.md, docs/architecture/overview.md and docs/rules/rpg-bible.md. Keep Core pure with no Godot refs. Macro automation for MoveTo/Mine/CutWood is already implemented. Full JSON save/load is already implemented. The next focus should choose between expanding automation, improving visual movement, refining travel encounters or adding a manual save/load UI. Don't implement dungeons now; `Dungeon`/`EnterDungeon` is a late TODO.
 ```

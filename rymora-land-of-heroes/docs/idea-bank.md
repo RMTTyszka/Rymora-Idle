@@ -1,79 +1,79 @@
-# Banco de ideias — Rymora Land of Heroes
+# Idea bank — Rymora Land of Heroes
 
-Este arquivo reúne ideias para consultar no futuro. Uma ideia registrada aqui não é uma regra aprovada nem uma tarefa autorizada para implementação. As decisões de jogo continuam sendo do criador; regras confirmadas e decisões pendentes devem ser registradas na [Bíblia de regras](regras/biblia-rpg.md).
+This file gathers ideas to look at in the future. An idea recorded here is neither an approved rule nor a task authorized for implementation. Game decisions remain the creator's; confirmed rules and pending decisions must be recorded in the [Rules bible](rules/rpg-bible.md).
 
-As ideias abaixo não estão em ordem de prioridade. Quando uma delas entrar em planejamento ou for implementada, atualize sua situação e registre as decisões pertinentes na documentação de regras.
+The ideas below are not in priority order. When one of them enters planning or is implemented, update its status and record the relevant decisions in the rules documentation.
 
-## Mundo e exploração
+## World and exploration
 
-### Voltar à movimentação pelo mapa
+### Return to movement across the map
 
-- **Situação:** intenção futura.
-- **Ideia:** voltar à parte de movimentar personagens pelo mapa. Na v1, o foco atual é selecionar o herói, o lugar e as ações pela interface.
-- **Origem:** conversa sobre o foco da v1.
+- **Status:** future intent.
+- **Idea:** return to moving characters across the map. In v1, the current focus is selecting the hero, the place and the actions through the interface.
+- **Source:** conversation about the v1 focus.
 
-### Variar o nível dos monstros dentro de um local
+### Vary monster levels within a location
 
-- **Situação:** possibilidade para o futuro.
-- **Ideia:** permitir alguma aleatoriedade no nível dos monstros encontrados em um mesmo local.
-- **Decisões pendentes:** como a variação funciona e quais são seus limites.
-- **Origem:** conversa sobre nível dos monstros e progressão dos heróis.
+- **Status:** possibility for the future.
+- **Idea:** allow some randomness in the level of monsters found at the same location.
+- **Pending decisions:** how the variation works and what its limits are.
+- **Source:** conversation about monster levels and hero progression.
 
-### Aumentar o nível conforme o tempo de exploração
+### Raise the level with exploration time
 
-- **Situação:** possibilidade para o futuro.
-- **Ideia:** considerar o aumento do nível dos monstros conforme o tempo de exploração no local.
-- **Decisões pendentes:** como o tempo influencia o nível e quais são os limites.
-- **Origem:** conversa sobre nível dos monstros e progressão dos heróis.
+- **Status:** possibility for the future.
+- **Idea:** consider raising the monsters' level according to exploration time at the location.
+- **Pending decisions:** how time affects the level and what the limits are.
+- **Source:** conversation about monster levels and hero progression.
 
 ### Dungeons
 
-- **Situação:** adiado.
-- **Ideia:** retomar o conceito de dungeon e da ação de entrar em uma dungeon em uma etapa posterior.
-- **Decisões pendentes:** funcionamento e momento de implementação.
-- **Origem:** [Próximos passos](proximos-passos.md), seção “TODO tardio: Dungeon/EnterDungeon”.
+- **Status:** postponed.
+- **Idea:** pick up the concept of dungeons and the action of entering a dungeon at a later stage.
+- **Pending decisions:** how it works and when to implement it.
+- **Source:** [Next steps](next-steps.md), section "Late TODO: Dungeon/EnterDungeon".
 
-### Deuses influenciarem o jogo
+### Gods influencing the game
 
-- **Situação:** possibilidade para o futuro.
-- **Ideia:** hoje o deus de uma igreja é só descritivo. No futuro, os deuses podem influenciar mais o jogo.
-- **Decisões pendentes:** o que cada deus muda e como.
-- **Origem:** conversa sobre trocar a cidade por mercadores e igrejas.
+- **Status:** possibility for the future.
+- **Idea:** today a church's god is only descriptive. In the future, the gods may influence the game more.
+- **Pending decisions:** what each god changes and how.
+- **Source:** conversation about replacing the city with merchants and churches.
 
-## Estratégias
+## Strategies
 
-### Descobrir estratégias para encontros específicos
+### Discover strategies for specific encounters
 
-Após cada combate, uma perícia ainda a definir poderá liberar uma estratégia personalizada para aquele encontro. Quanto mais vezes o jogador enfrentar o mesmo encontro, maior a chance de desbloqueá-la. A fórmula de chance ainda será definida.
+After each combat, a skill still to be defined could unlock a custom strategy for that encounter. The more times the player faces the same encounter, the greater the chance of unlocking it. The chance formula is still to be defined.
 
-### Aprender condições e valores com mestres
+### Learn conditions and values from masters
 
-- **Situação:** implementado. Ver [Bíblia de regras](regras/biblia-rpg.md), seção "Estrategia de Combate e Conhecimentos".
-- **Condições:** devem ser aprendidas em lugares diferentes do mundo, com mestres de **Kansatsudō**.
-- **Valores:** devem ser aprendidos com mestres de **Handandō**. O percentual de vida é um exemplo de valor usado atualmente; outros poderão incluir tipo de armadura e tipo de arma.
-- **Localização:** os mestres podem ser encontrados em qualquer local; deve ser possível configurar quais mestres estão disponíveis em cada local.
-- **Aprendizado:** o jogador escolhe uma técnica oferecida pelo mestre, paga por ela e permanece treinando durante o tempo necessário para aprendê-la, em uma interação semelhante a uma loja.
-- **Configuração por técnica:** cada técnica tem seu próprio custo e tempo de aprendizado.
-- **Origem:** orientação do criador sobre as condições de estratégia.
+- **Status:** implemented. See the [Rules bible](rules/rpg-bible.md), section "Combat Strategy and Knowledge".
+- **Conditions:** must be learned at different places in the world, from **Kansatsudō** masters.
+- **Values:** must be learned from **Handandō** masters. The life percentage is one example of a value used today; others may include armor type and weapon type.
+- **Location:** masters can be found at any location; it must be possible to configure which masters are available at each location.
+- **Learning:** the player chooses a technique offered by the master, pays for it and keeps training for the time needed to learn it, in an interaction similar to a shop.
+- **Per-technique settings:** each technique has its own cost and learning time.
+- **Source:** the creator's guidance on strategy conditions.
 
-## Monstros
+## Monsters
 
-### Revelar a ficha do monstro por análise
+### Reveal the monster sheet through analysis
 
-Após cada combate, um teste de perícia poderá revelar mais informações sobre os monstros enfrentados. Quanto mais vezes o jogador abater aquele tipo de monstro, maior a chance de avançar na análise. A revelação segue esta ordem.
+After each combat, a skill test could reveal more information about the monsters faced. The more times the player slays that type of monster, the greater the chance of advancing the analysis. The reveal follows this order.
 
-1. Atributos
-2. Perícias
-3. Poderes
-4. Fraquezas
+1. Attributes
+2. Skills
+3. Powers
+4. Weaknesses
 
-A perícia e a fórmula do teste ainda serão definidas.
+The skill and the test formula are still to be defined.
 
-## Poderes
+## Powers
 
-### Ampliar as opções do cadastro de poderes
+### Expand the power catalog options
 
-- **Situação:** possibilidade para o futuro.
-- **Ideia:** acrescentar opções ao cadastro de poderes sem exigir um script para cada poder, conforme novas necessidades forem definidas.
-- **Decisões pendentes:** quais efeitos e opções adicionais serão necessários.
-- **Origem:** conversa sobre o editor de poderes.
+- **Status:** possibility for the future.
+- **Idea:** add options to the power catalog without requiring a script for each power, as new needs are defined.
+- **Pending decisions:** which additional effects and options will be needed.
+- **Source:** conversation about the power editor.

@@ -1,182 +1,182 @@
-# Visao geral da arquitetura - Rymora Land of Heroes
+# Architecture overview - Rymora Land of Heroes
 
-Data de criacao: 2026-05-23
-Stack: Godot 4.6 + C# (.NET), Jolt Physics (3D desabilitado)
-Projeto: `rymora-land-of-heroes/`
+Created: 2026-05-23
+Stack: Godot 4.6 + C# (.NET), Jolt Physics (3D disabled)
+Project: `rymora-land-of-heroes/`
 
-Regras de negocio: `docs/regras/biblia-rpg.md`
-Referencia de comportamento legado: projeto Unity em `../Rymora Idle/`
+Business rules: `docs/rules/rpg-bible.md`
+Legacy behavior reference: Unity project in `../Rymora Idle/`
 
 ---
 
-## 1. Proposito
+## 1. Purpose
 
-Este documento define a arquitetura do jogo Rymora Land of Heroes, construido do zero em Godot com C#. O codigo legado em Unity serve apenas como referencia de regras e comportamento -- nenhum codigo sera reaproveitado.
+This document defines the architecture of Rymora Land of Heroes, built from scratch in Godot with C#. The legacy Unity code serves only as a reference for rules and behavior -- no code will be reused.
 
-Para cada regra de negocio, consulte a biblia. Para detalhes tecnicos por dominio, consulte os arquivos especificos em `docs/arquitetura/`.
+For each business rule, see the bible. For technical details per domain, see the specific files in `docs/architecture/`.
 
-## 1.1 Diretriz de prototipo
+## 1.1 Prototype guideline
 
-O prototipo deve buscar ficar o mais proximo possivel do resultado final, mesmo que isso torne o desenvolvimento mais lento.
+The prototype should aim to be as close as possible to the final result, even if that makes development slower.
 
-Preferir:
-- estruturas que possam evoluir para a versao final.
-- adapters reais em vez de simulacoes descartaveis.
-- UI provisoria que siga o fluxo final do jogador.
-- regras implementadas no Core, nao em scripts de demo.
-- dados configuraveis quando valores ainda estao pendentes.
+Prefer:
+- structures that can evolve into the final version.
+- real adapters instead of throwaway simulations.
+- provisional UI that follows the player's final flow.
+- rules implemented in Core, not in demo scripts.
+- configurable data when values are still pending.
 
-Evitar:
-- hacks feitos apenas para "ver funcionando".
-- caminhos temporarios que precisem ser jogados fora logo depois.
-- duplicar regra no Godot para acelerar visual.
-- criar comportamento diferente do produto final sem marcar explicitamente como provisorio.
+Avoid:
+- hacks made only to "see it working".
+- temporary paths that must be thrown away soon after.
+- duplicating rules in Godot to speed up visuals.
+- creating behavior different from the final product without explicitly marking it as provisional.
 
-Quando houver conflito entre velocidade e fidelidade ao produto final, escolher fidelidade, desde que o escopo continue pequeno e verificavel.
+When speed conflicts with fidelity to the final product, choose fidelity, as long as the scope stays small and verifiable.
 
 ---
 
 ## 2. Stack
 
-| Camada | Tecnologia |
+| Layer | Technology |
 |--------|-----------|
 | Engine | Godot 4.6 |
-| Linguagem | C# (.NET) |
-| Fisica | Godot Physics 2D (padrao) |
-| Renderizacao | Forward Plus (padrao Godot 4) |
+| Language | C# (.NET) |
+| Physics | Godot Physics 2D (default) |
+| Rendering | Forward Plus (Godot 4 default) |
 
-O projeto e 2D topdown. Duas telas: mapa (exploracao) e combate. Nao havera uso de fisica 3D, cameras 3D ou mesh 3D.
+The project is 2D top-down. Two screens: map (exploration) and combat. There will be no 3D physics, 3D cameras or 3D meshes.
 
-Projetos C# atuais:
+Current C# projects:
 
-- `Rymora-Land-of-Heroes.csproj`: adapter Godot, scripts e cenas.
-- `src/Core/RymoraLandOfHeroes.Core.csproj`: regras puras, sem Godot.
-- `src/Tests/RymoraLandOfHeroes.Core.Tests.csproj`: testes xUnit do Core.
-
----
-
-## 3. Regra de dependencia
-
-A arquitetura segue uma regra unidirecional:
-
-```
-Core (C# puro) -> nada sabe sobre Godot
-Adaptadores Godot -> podem chamar Core
-UI -> apresenta estado, captura intencao, nao possui regras
-```
-
-- **Core**: regras de jogo, estado, formulas. Zero referencias a Godot.
-- **Adaptadores Godot**: traduzem entrada, cena, assets, fisica em chamadas para o Core.
-- **UI**: apresenta estado do Core e envia intencoes do jogador. Nao possui logica de jogo.
-
-Se uma mudanca colocar regra de jogo dentro de um adaptador, presenter, spawner, ou painel de UI, a fronteira deve ser revista.
+- `Rymora-Land-of-Heroes.csproj`: Godot adapter, scripts and scenes.
+- `src/Core/RymoraLandOfHeroes.Core.csproj`: pure rules, no Godot.
+- `src/Tests/RymoraLandOfHeroes.Core.Tests.csproj`: xUnit tests for Core.
 
 ---
 
-## 4. Dominios
+## 3. Dependency rule
 
-O sistema e dividido nestes dominios:
+The architecture follows a one-way rule:
 
-| Dominio | Responsabilidade | Arquivo |
+```
+Core (pure C#) -> knows nothing about Godot
+Godot adapters -> may call Core
+UI -> presents state, captures intent, owns no rules
+```
+
+- **Core**: game rules, state, formulas. Zero references to Godot.
+- **Godot adapters**: translate input, scenes, assets and physics into calls to Core.
+- **UI**: presents Core state and sends player intents. Owns no game logic.
+
+If a change puts a game rule inside an adapter, presenter, spawner or UI panel, the boundary must be revisited.
+
+---
+
+## 4. Domains
+
+The system is split into these domains:
+
+| Domain | Responsibility | File |
 |---------|-----------------|---------|
-| **World** | Mapa, terrenos, regioes, navegacao, encontros no mapa | `docs/arquitetura/mundo.md` |
-| **Party** | Grupo, fila de acoes, inventario, viagem, coleta | `docs/arquitetura/party.md` |
-| **Combat** | Instancia de combate, turnos, cooldowns, alvo, dano, efeitos | `docs/arquitetura/combate.md` |
-| **Hero** | Atributos, pericias, propriedades, equipamento, progressao | `docs/arquitetura/heroi.md` |
-| **Content** | Catalogos de itens, armas, armaduras, monstros, encontros, terrenos | `docs/arquitetura/conteudo.md` |
-| **UI** | Telas, paineis, input, menu contextual, HUD | `docs/arquitetura/ui.md` |
-| **Data** | Save/load, configuracao, progressao persistente | `docs/arquitetura/dados.md` |
-| **Application** | Bootstrap, casos de uso, coordenacao entre dominios | `docs/arquitetura/aplicacao.md` |
+| **World** | Map, terrain, regions, navigation, map encounters | `docs/architecture/world.md` |
+| **Party** | Party, action queue, inventory, travel, gathering | `docs/architecture/party.md` |
+| **Combat** | Combat instance, turns, cooldowns, target, damage, effects | `docs/architecture/combat.md` |
+| **Hero** | Attributes, skills, properties, equipment, progression | `docs/architecture/hero.md` |
+| **Content** | Catalogs of items, weapons, armor, monsters, encounters, terrain | `docs/architecture/content.md` |
+| **UI** | Screens, panels, input, context menu, HUD | `docs/architecture/ui.md` |
+| **Data** | Save/load, configuration, persistent progression | `docs/architecture/data.md` |
+| **Application** | Bootstrap, use cases, coordination between domains | `docs/architecture/application.md` |
 
-Nenhum dominio pode importar ou depender de outro dominio no nivel de codigo Core. A comunicacao entre dominios acontece atraves do Application ou por eventos.
-
----
-
-## 5. Padroes arquiteturais
-
-### 5.1 Core puro vs Godot
-
-- Todo codigo em `src/Core/` e C# puro (`.cs` files sem referencias Godot).
-- Todo codigo em `src/Godot/` sao adaptadores, presenters, spawners que referenciam Godot.
-- O Core nunca referencia Godot. Adaptadores Godot referenciam Core.
-- O Core nao usa tipos Godot (`Vector2I`, `Node`, `Resource`, `Texture2D`). Usar tipos proprios como `TilePosition` e `SpriteReference`; adaptadores convertem para tipos Godot.
-
-### 5.2 Eventos
-
-Mudancas de estado no Core sao propagadas para adaptadores Godot via eventos. Adaptadores nunca chamam Core para "descobrir" se algo mudou -- eles reagem a eventos e consultam o estado atual.
-
-### 5.3 Servicos e injecao
-
-Preferir servicos estaticos ou singleton por cena para adaptadores Godot. Core usa classes puras instanciaveis. A composicao dos servicos Godot + Core acontece no bootstrap.
-
-### 5.4 Assets e conversao
-
-Assets Godot (cenas, texturas, recursos) sao carregados por adaptadores e convertidos em dados do Core. O Core nunca acessa Resources, preloads ou caminhos de arquivo.
+No domain may import or depend on another domain at the Core code level. Communication between domains happens through Application or through events.
 
 ---
 
-## 6. Estrutura de pastas
+## 5. Architectural patterns
+
+### 5.1 Pure Core vs Godot
+
+- All code in `src/Core/` is pure C# (`.cs` files without Godot references).
+- All code in `src/Godot/` is adapters, presenters and spawners that reference Godot.
+- Core never references Godot. Godot adapters reference Core.
+- Core doesn't use Godot types (`Vector2I`, `Node`, `Resource`, `Texture2D`). Use its own types such as `TilePosition` and `SpriteReference`; adapters convert them to Godot types.
+
+### 5.2 Events
+
+State changes in Core are propagated to Godot adapters through events. Adapters never call Core to "find out" whether something changed -- they react to events and query the current state.
+
+### 5.3 Services and injection
+
+Prefer static or per-scene singleton services for Godot adapters. Core uses pure instantiable classes. Godot + Core services are composed in the bootstrap.
+
+### 5.4 Assets and conversion
+
+Godot assets (scenes, textures, resources) are loaded by adapters and converted into Core data. Core never touches Resources, preloads or file paths.
+
+---
+
+## 6. Folder structure
 
 ```
 rymora-land-of-heroes/
 |-- docs/
-|   |-- arquitetura/       # Documentacao tecnica por dominio
-|   |   |-- visao-geral.md (este arquivo)
-|   |   |-- mundo.md
+|   |-- architecture/      # Technical documentation per domain
+|   |   |-- overview.md (this file)
+|   |   |-- world.md
 |   |   |-- party.md
-|   |   |-- combate.md
-|   |   |-- heroi.md
-|   |   |-- conteudo.md
+|   |   |-- combat.md
+|   |   |-- hero.md
+|   |   |-- content.md
 |   |   |-- ui.md
-|   |   |-- dados.md
-|   |   `-- aplicacao.md
-|   `-- regras/
-|       `-- biblia-rpg.md
+|   |   |-- data.md
+|   |   `-- application.md
+|   `-- rules/
+|       `-- rpg-bible.md
 |-- src/
-|   |-- Core/              # C# puro, sem ref Godot
+|   |-- Core/              # Pure C#, no Godot refs
 |   |   |-- World/
 |   |   |-- Party/
 |   |   |-- Combat/
 |   |   |-- Hero/
 |   |   |-- Content/
 |   |   `-- Application/
-|   |-- Godot/             # Adaptadores, presenters, Godot-specific
+|   |-- Godot/             # Adapters, presenters, Godot-specific
 |   |   |-- Adapters/
 |   |   |-- UI/
 |   |   |-- Spawners/
 |   |   `-- Bootstrap/
-|   `-- Tests/             # Testes (Godot ou NUnit)
-|-- assets/                # Arte, audio, fontes
-|-- scenes/                # Cenas Godot (.tscn)
+|   `-- Tests/             # Tests (Godot or NUnit)
+|-- assets/                # Art, audio, fonts
+|-- scenes/                # Godot scenes (.tscn)
 `-- project.godot
 ```
 
 ---
 
-## 7. Fluxo de bootstrap
+## 7. Bootstrap flow
 
-1. Godot carrega a cena principal.
-2. Bootstrap (adaptador Godot) cria e configura os servicos do Core.
-3. Content loaders carregam catalogos de itens, armas, armaduras, monstros, encontros e terrenos.
-4. World adapter leia o tilemap e registra cidades/regioes.
-5. Party registry e inicializado com as parties da cena (ou do save).
-6. Estado de tela inicial e definido como `Map`.
-7. Presenters (camera, HUD, mini-map) sincronizam com o estado do Core.
+1. Godot loads the main scene.
+2. Bootstrap (Godot adapter) creates and configures the Core services.
+3. Content loaders load the catalogs of items, weapons, armor, monsters, encounters and terrain.
+4. The World adapter reads the tilemap and registers cities/regions.
+5. The party registry is initialized with the scene's parties (or the save's).
+6. The initial screen state is set to `Map`.
+7. Presenters (camera, HUD, mini-map) sync with the Core state.
 
-Detalhes do fluxo de inicializacao serao definidos em `docs/arquitetura/aplicacao.md`.
+Details of the startup flow will be defined in `docs/architecture/application.md`.
 
 ---
 
-## 8. Docs relacionados
+## 8. Related docs
 
-- `docs/regras/biblia-rpg.md` - regras de negocio (fonte da verdade para design)
-- `docs/arquitetura/mundo.md` - mapa, terrenos, navegacao
-- `docs/arquitetura/party.md` - grupo, acoes, inventario
-- `docs/arquitetura/combate.md` - combate, turnos, dano
-- `docs/arquitetura/heroi.md` - atributos, pericias, progressao
-- `docs/arquitetura/conteudo.md` - itens, armas, monstros
-- `docs/arquitetura/ui.md` - telas, input, HUD
-- `docs/arquitetura/dados.md` - save, config
-- `docs/arquitetura/aplicacao.md` - bootstrap, casos de uso
-- `docs/arquitetura/testes.md` - padrao de testes e ObjectMother
-- Projeto Unity legado em `../Rymora Idle/` - referencia de comportamento
+- `docs/rules/rpg-bible.md` - business rules (source of truth for design)
+- `docs/architecture/world.md` - map, terrain, navigation
+- `docs/architecture/party.md` - party, actions, inventory
+- `docs/architecture/combat.md` - combat, turns, damage
+- `docs/architecture/hero.md` - attributes, skills, progression
+- `docs/architecture/content.md` - items, weapons, monsters
+- `docs/architecture/ui.md` - screens, input, HUD
+- `docs/architecture/data.md` - save, config
+- `docs/architecture/application.md` - bootstrap, use cases
+- `docs/architecture/tests.md` - test pattern and ObjectMother
+- Legacy Unity project in `../Rymora Idle/` - behavior reference

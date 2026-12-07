@@ -1,143 +1,145 @@
-# Aplicacao - Rymora Land of Heroes
+# Application - Rymora Land of Heroes
 
-Data de criacao: 2026-05-23
-Regras de negocio: `docs/regras/biblia-rpg.md`
-Arquitetura geral: `docs/arquitetura/visao-geral.md`
+Created: 2026-05-23
+Business rules: `docs/rules/rpg-bible.md`
+General architecture: `docs/architecture/overview.md`
 
 ---
 
-## 1. Proposito
+## 1. Purpose
 
-O dominio **Application** coordena bootstrap, casos de uso e comunicacao entre dominios. E a camada que orquestra acoes sem possuir regras de negocio proprias.
+The **Application** domain coordinates bootstrap, use cases and communication between domains. It is the layer that orchestrates actions without owning business rules of its own.
 
-Application nao possui:
-- estado de jogo duravel (delega para os dominios)
-- referencias Godot
+Application does not own:
+- durable game state (it delegates to the domains)
+- Godot references
 - UI
 
 ---
 
 ## 2. Bootstrap
 
-O fluxo de inicializacao:
+The startup flow:
 
-1. Godot carrega cena principal (`Bootstrap.tscn`).
-2. `Bootstrap` (adaptador Godot) carrega config/conteudo JSON.
-3. Content loaders montam catalogos runtime (armas, materiais, criaturas, encontros, terrain tiles).
-4. World adapter le o tilemap usando catalogo de terrain tiles e popula `WorldState`.
-5. `Bootstrap` procura `user://saves/save-1.json`.
-6. Se save existe e valida, `SaveRestorer` cria `GameApplication` com estado restaurado.
-7. Se save nao existe, `BootstrapCoreFactory` cria jogo novo com party inicial.
-8. Presenters sincronizam com estado inicial ou restaurado.
+1. Godot loads the main scene (`Bootstrap.tscn`).
+2. `Bootstrap` (Godot adapter) loads the config/content JSON.
+3. Content loaders build the runtime catalogs (weapons, materials, creatures, encounters, terrain tiles).
+4. The World adapter reads the tilemap using the terrain tile catalog and fills `WorldState`.
+5. `Bootstrap` looks for `user://saves/save-1.json`.
+6. If the save exists and is valid, `SaveRestorer` creates `GameApplication` with the restored state.
+7. If the save doesn't exist, `BootstrapCoreFactory` creates a new game with the starting party.
+8. Presenters sync with the initial or restored state.
 
-Implementacao inicial existente:
+Existing initial implementation:
 
-- Cena principal: `scenes/bootstrap.tscn`.
-- Script Godot: `src/Godot/Bootstrap/Bootstrap.cs`.
-- Factory de bootstrap Core: `src/Godot/Bootstrap/BootstrapCoreFactory.cs`.
-- Loader JSON: `src/Godot/Content/JsonGameContentLoader.cs`.
-- Catalogos runtime: `src/Godot/Content/GameContent.cs`.
+- Main scene: `scenes/bootstrap.tscn`.
+- Godot script: `src/Godot/Bootstrap/Bootstrap.cs`.
+- Core bootstrap factory: `src/Godot/Bootstrap/BootstrapCoreFactory.cs`.
+- JSON loader: `src/Godot/Content/JsonGameContentLoader.cs`.
+- Runtime catalogs: `src/Godot/Content/GameContent.cs`.
 - World adapter: `src/Godot/World/WorldTileMapAdapter.cs`.
 - Demo tilemap builder: `src/Godot/World/DemoTileMapBuilder.cs`.
 - Party presenter: `src/Godot/Presentation/PartyPresenter.cs`.
 - Combat presenter: `src/Godot/Presentation/CombatPresenter.cs`.
-- Projeto Godot C#: `Rymora-Land-of-Heroes.csproj`, referenciando `src/Core/RymoraLandOfHeroes.Core.csproj`.
+- Godot C# project: `Rymora-Land-of-Heroes.csproj`, referencing `src/Core/RymoraLandOfHeroes.Core.csproj`.
 
-O bootstrap atual carrega JSON de config/conteudo, cria mapa em `TileMapLayer` se a cena estiver vazia, converte esse mapa para `WorldState` e tenta carregar `user://saves/save-1.json`. Sem save, cria jogo novo, seleciona `party-1`, enfileira uma acao `Mine` de smoke usando material do catalogo e imprime no console quando o Core adiciona o item ao inventario da party. Com save valido, restaura o estado e nao enfileira a acao inicial de smoke.
+The current bootstrap loads the config/content JSON, creates a map in `TileMapLayer` if the scene is empty, converts that map into `WorldState` and tries to load `user://saves/save-1.json`. Without a save, it creates a new game, selects `party-1`, queues a smoke `Mine` action using a catalog material and prints to the console when Core adds the item to the party's inventory. With a valid save, it restores the state and doesn't queue the initial smoke action.
 
-Autosave usa `GameConfig.Save.AutoSaveIntervalSeconds` e tambem salva ao fechar a janela. Save invalido aborta load com erro claro e nao sobrescreve o arquivo salvo.
+Autosave uses `GameConfig.Save.AutoSaveIntervalSeconds` and also saves when the window closes. An invalid save aborts the load with a clear error and doesn't overwrite the saved file.
+
+The game runs in English: the bootstrap sets the en-US culture so numbers are formatted the same way on every machine.
 
 ---
 
-## 3. Casos de uso
+## 3. Use cases
 
-Casos de uso sao metodos em `GameApplication` que coordenam multiplos dominios.
+Use cases are methods in `GameApplication` that coordinate several domains.
 
 ### 3.1 SelectParty
 
 ```
-1. Seleciona party no registro.
-2. Atualiza UIState.SelectedParty.
-3. Se party em combate -> Combat presenter instancia corpos.
-4. Camera presenter centraliza na party.
+1. Selects the party in the registry.
+2. Updates UIState.SelectedParty.
+3. If the party is in combat -> Combat presenter instantiates the bodies.
+4. Camera presenter centers on the party.
 ```
 
 ### 3.2 EnqueueAction
 
 ```
-1. Recebe intencao (tipo de acao, tile alvo, parametros).
-2. Se Move: calcula caminho via World, enfileira waypoints.
-3. Se Mine/CutWood: enfileira acao na Party.
-4. Atualiza UI (fila de acoes).
+1. Receives the intent (action type, target tile, parameters).
+2. If Move: computes the path through World, queues waypoints.
+3. If Mine/CutWood: queues the action on the Party.
+4. Updates the UI (action queue).
 ```
 
 ### 3.3 StartCombat
 
 ```
-1. World seleciona encontro aleatorio a partir dos dados da regiao filtrados pelo terreno atual.
-2. Cria CombatInstance com herois da Party + monstros.
-3. Marca Party.IsInCombat = true.
-4. No fluxo de viagem, `ExecuteTravel` ja chega aqui com o acumulado temporal de encontros da Party resetado.
-5. Se Party for selecionada -> UI alterna para tela de combate.
+1. World selects a random encounter from the region's data filtered by the current terrain.
+2. Creates a CombatInstance with the Party's heroes + monsters.
+3. Sets Party.IsInCombat = true.
+4. In the travel flow, `ExecuteTravel` already arrives here with the Party's encounter time accumulator reset.
+5. If the Party is selected -> the UI switches to the combat screen.
 ```
 
 ### 3.4 RunCombatTurn
 
 ```
-1. Para cada Party em combate, chama CombatInstance.RunTurn(deltaTime).
-2. Publica eventos de combate (dano, critico, morte).
-3. Se combate terminou -> chama EndCombat.
+1. For each Party in combat, calls CombatInstance.RunTurn(deltaTime).
+2. Publishes combat events (damage, critical, death).
+3. If combat ended -> calls EndCombat.
 ```
 
 ### 3.5 EndCombat
 
 ```
-1. Se vitoria: limpa instancia, Party volta ao mapa.
-2. Se derrota: Party morre e `HandlePartyDeath` move a Party diretamente para o safe spot mais proximo na v1.
-3. Atualiza UI.
+1. On victory: clears the instance, the Party returns to the map.
+2. On defeat: the Party dies and `HandlePartyDeath` moves the Party straight to the nearest safe spot in v1.
+3. Updates the UI.
 ```
 
 ### 3.6 HandlePartyDeath
 
 ```
-1. Limpa fila de acoes da Party.
+1. Clears the Party's action queue.
 2. World.FindNearestSafeSpotPosition(Position).
-3. Limpa combate ativo.
-4. Move Party diretamente para esse safe spot na v1, sem enfileirar viagem de retorno.
-5. Estado de fantasma/igreja fica para refinamento do dominio Hero.
+3. Clears the active combat.
+4. Moves the Party straight to that safe spot in v1, without queuing a return trip.
+5. The ghost/church state is left for refinement in the Hero domain.
 ```
 
 ---
 
 ## 4. Game loop
 
-O Application e atualizado pelo Godot a cada frame:
+Application is updated by Godot every frame:
 
 ```
 GameApplication.Update(float deltaTime):
-    para cada Party:
-        se Party.IsInCombat:
+    for each Party:
+        if Party.IsInCombat:
             RunCombatTurn(party, deltaTime)
-        senao se Party.IsDefeated:
+        else if Party.IsDefeated:
             HandlePartyDeath(party)
-        senao:
+        else:
             RunPartyActions(party, deltaTime)
 ```
 
-No fluxo atual de `RunPartyActions`, quando a acao corrente e `Travel`, `GameApplication` acumula `deltaTime` em `party.EncounterState.TravelSecondsSinceReset` antes de verificar se o passo ja pode ser executado. Esse acumulado alimenta a rampa temporal de encontros.
+In the current `RunPartyActions` flow, when the current action is `Travel`, `GameApplication` adds `deltaTime` to `party.EncounterState.TravelSecondsSinceReset` before checking whether the step can run. This accumulator feeds the encounter time ramp.
 
-Quando `ExecuteTravel` conclui um passo:
+When `ExecuteTravel` completes a step:
 
-- move a Party para o proximo tile logico;
-- se entrar em lugar `IsSafe` ou em regiao `IsSafeSpot`, reseta `EncounterState` e encerra a avaliacao de encontro daquele passo;
-- se a regiao nao tiver encounter para o `TerrainType` atual, nao ha encontro naquele tile;
-- caso contrario, calcula a chance base enriquecida como `EncounterProbability + min(TravelSecondsSinceReset * EncounterRampPerSecond, EncounterRampMaxBonus)`;
-- passa essa chance base enriquecida para `World.ShouldTriggerEncounter`, que aplica modificadores ativos de regiao/zona e pode aplicar modificador de terreno conforme `EncounterPolicy`;
-- se o encontro disparar, reseta `EncounterState` e chama `StartCombat`.
+- moves the Party to the next logical tile;
+- if it enters an `IsSafe` place or an `IsSafeSpot` region, resets `EncounterState` and ends that step's encounter evaluation;
+- if the region has no encounter for the current `TerrainType`, there is no encounter on that tile;
+- otherwise, computes the enriched base chance as `EncounterProbability + min(TravelSecondsSinceReset * EncounterRampPerSecond, EncounterRampMaxBonus)`;
+- passes that enriched base chance to `World.ShouldTriggerEncounter`, which applies the active region/zone modifiers and can apply a terrain modifier according to `EncounterPolicy`;
+- if the encounter triggers, resets `EncounterState` and calls `StartCombat`.
 
 ---
 
-## 5. Estrutura
+## 5. Structure
 
 ```csharp
 public sealed class GameApplication
