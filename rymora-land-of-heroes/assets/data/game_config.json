@@ -38,7 +38,7 @@
 	}
   },
   "collection": {
-	"miningActionTime": 3,
+	"miningActionTime": 4,
 	"woodcuttingActionTime": 15,
 	"huntingActionTime": 15,
 	"progressionReferenceTime": 3
@@ -113,12 +113,12 @@
   "selling": {
 	"basePrices": {
 	  "Ore": 100,
-	  "Wood": 500,
-	  "RawLeather": 500,
+	  "Wood": 375,
+	  "RawLeather": 375,
 	  "Ingot": 1000,
-	  "Leather": 1000,
-	  "Plank": 500,
-	  "Timber": 500
+	  "Leather": 750,
+	  "Plank": 188,
+	  "Timber": 188
 	},
 	"levelGrowth": 3.16227766,
 	"rareMultiplier": 5,

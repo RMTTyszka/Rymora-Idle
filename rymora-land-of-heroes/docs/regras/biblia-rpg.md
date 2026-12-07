@@ -416,7 +416,7 @@ Suposicoes aguardando confirmacao:
 - Raro e o minerio da vaga rara das tabelas de mineracao (Rare Ore I a IV).
 - Moedas de saves antigos passam a contar como cobre; preco de mestre no editor e em cobre.
 
-- Precos no nivel 1, todos com a mesma curva por nivel (2026-12-07): minerio 1 prata; log, couro cru, plank e timber 5 prata; lingote e couro curtido 10 prata. Os precos seguem o tempo de coleta por material pronto (Ramiro autorizou ajustar os precos para equilibrar).
+- Precos no nivel 1, todos com a mesma curva por nivel (2026-12-07): minerio 1 prata (100 cobre); log e couro cru 375 cobre; plank e timber 188 cobre; couro curtido 750 cobre; lingote 10 prata. Material coletado vale 25 cobre por segundo de coleta e o processado vale o dobro do que consumiu (Ramiro autorizou ajustar os precos para equilibrar).
 - Cada marcacao do mercador cobre o material coletado e o processado: minerio e lingote; madeira (log, plank e timber); couro (cru e curtido).
 
 ## Equipamentos
@@ -750,7 +750,7 @@ Confirmado:
 - Mineracao usa Mining.
 - Corte de madeira usa Lumberjacking.
 - Caca usa Skinning (Esfolamento) e coleta couro cru.
-- Coletas sao equilibradas pelo tempo por material pronto para fabricar: minerio tem ciclo de 3 s e 5 minerios fazem 1 lingote (15 s); caca e corte de madeira tem ciclo de 15 s (2026-12-07).
+- Coletas sao equilibradas pelo tempo por material pronto para fabricar, e o lingote e o mais demorado (2026-12-07): minerio tem ciclo de 4 s e 5 minerios fazem 1 lingote (20 s); caca tem ciclo de 15 s e 1 couro cru faz 1 couro (15 s); corte de madeira tem ciclo de 15 s e 1 log faz 2 timbers (7,5 s cada).
 
 Caca (confirmado 2026-12-07):
 
@@ -758,7 +758,7 @@ Caca (confirmado 2026-12-07):
 - O couro coletado e o da periculosidade do hex: `Raw Leather` + nivel em algarismos romanos (I a XX), peso 7,5.
 - 1 unidade por teste com sucesso. Segue as mesmas regras da mineracao (encontros, modo cauteloso, falhas).
 - Nenhum monstro da couro por enquanto; no futuro havera monstros com couro especial.
-- Couro cru vale 5 prata no nivel 1, com a mesma curva do minerio. Mercador com "Compra couro" compra couro.
+- Mercador com "Compra couro" compra couro cru e curtido.
 
 Decisao pendente:
 
