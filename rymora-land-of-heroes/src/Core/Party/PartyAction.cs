@@ -9,7 +9,6 @@ public enum PartyActionType
     Travel,
     Mine,
     CutWood,
-    TransferItem,
     Explore,
     Train,
     Craft
@@ -41,8 +40,6 @@ public sealed record PartyActionRequest(
     string? ItemName = null,
     int? ItemLevel = null,
     float? ItemWeight = null,
-    int? Quantity = null,
-    string? TargetPartyId = null,
     TilePosition? Destination = null,
     IReadOnlyList<TilePosition>? Path = null,
     string? AutomationActionId = null,

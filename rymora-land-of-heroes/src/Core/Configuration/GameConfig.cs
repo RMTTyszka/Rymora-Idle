@@ -1,5 +1,6 @@
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Configuration;
@@ -22,9 +23,13 @@ public sealed record GameConfig(
     public CombatKnowledgeData StartingKnowledge { get; init; } = CombatKnowledgeData.Empty;
     public TrainingConfig Training { get; init; } = TrainingConfig.Default;
     public CraftingConfig Crafting { get; init; } = CraftingConfig.Default;
+    public CarryingConfig Carrying { get; init; } = CarryingConfig.Default;
 
     public void Validate()
     {
+        if (Carrying is null || !Carrying.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Carrying), "Carrying settings are invalid.");
+
         if (Crafting is null || !Crafting.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Crafting), "Crafting settings are invalid.");
 
@@ -140,6 +145,47 @@ public sealed record CraftingConfig(float AttemptSeconds, float DifficultyBase, 
         var lowestRoll = Math.Clamp((int)MathF.Ceiling(threshold - skill), RollMinimum, RollMaximum + 1);
         return (RollMaximum - lowestRoll + 1) / (float)RollMaximum;
     }
+}
+
+/// <summary>
+/// Each hero carries up to <see cref="BaseCapacity"/> plus Strength times <see cref="CapacityPerStrength"/>, counting the
+/// equipment they wear. From <see cref="SlowLoadRatio"/> of that capacity everything the hero does runs at
+/// <see cref="SlowSpeedMultiplier"/> of its normal speed; above the capacity the hero cannot move.
+/// </summary>
+public sealed record CarryingConfig(float BaseCapacity, float CapacityPerStrength, float SlowLoadRatio, float SlowSpeedMultiplier)
+{
+    private const float WeightTolerance = 0.0001f;
+
+    public static CarryingConfig Default { get; } = new(BaseCapacity: 50, CapacityPerStrength: 10, SlowLoadRatio: 0.8f, SlowSpeedMultiplier: 0.5f);
+
+    public bool IsValid() => float.IsFinite(BaseCapacity) && BaseCapacity >= 0
+        && float.IsFinite(CapacityPerStrength) && CapacityPerStrength >= 0
+        && float.IsFinite(SlowLoadRatio) && SlowLoadRatio is > 0 and <= 1
+        && float.IsFinite(SlowSpeedMultiplier) && SlowSpeedMultiplier is > 0 and <= 1;
+
+    public float GetCapacity(Creature hero) =>
+        BaseCapacity + hero.Attributes[AttributeType.Strength].GetValue() * CapacityPerStrength;
+
+    public Encumbrance GetEncumbrance(Creature hero)
+    {
+        var weight = hero.CarriedWeight;
+        var capacity = GetCapacity(hero);
+        if (weight > capacity + WeightTolerance)
+        {
+            return Encumbrance.Immobile;
+        }
+
+        return weight > 0 && weight >= capacity * SlowLoadRatio - WeightTolerance ? Encumbrance.Slowed : Encumbrance.Normal;
+    }
+
+    public bool CanCarry(Creature hero, float addedWeight) => hero.CarriedWeight + addedWeight <= GetCapacity(hero) + WeightTolerance;
+
+    public float GetSpeedMultiplier(Creature hero) => GetEncumbrance(hero) == Encumbrance.Normal ? 1 : SlowSpeedMultiplier;
+
+    /// <summary>A group moves and works at the pace of its most burdened hero.</summary>
+    public float GetSpeedMultiplier(IEnumerable<Creature> heroes) => heroes.Select(GetSpeedMultiplier).DefaultIfEmpty(1).Min();
+
+    public bool IsImmobile(IEnumerable<Creature> heroes) => heroes.Any(hero => GetEncumbrance(hero) == Encumbrance.Immobile);
 }
 
 public sealed record CautiousConfig(float BaseDifficulty, float PointsPerLevel, float MarginForMaximum);

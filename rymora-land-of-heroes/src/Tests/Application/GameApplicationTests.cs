@@ -33,19 +33,7 @@ public sealed class GameApplicationTests
 
         Assert.Equal(
             scenario.ExpectedQuantity,
-            scenario.AssertParty.Inventory.GetQuantity(scenario.AssertItemName, scenario.AssertItemLevel));
-    }
-
-    [Fact]
-    public void Update_transfer_adds_item_to_target_party_inventory()
-    {
-        var scenario = ApplicationObjectMother.ApplicationWithTransferActionQueued();
-
-        scenario.InputApplication.Update(scenario.InputDeltaTime);
-
-        Assert.Equal(
-            scenario.ExpectedQuantity,
-            scenario.AssertTargetParty.Inventory.GetQuantity(scenario.AssertItemName, scenario.AssertItemLevel));
+            scenario.AssertParty.Leader!.Inventory.GetQuantity(scenario.AssertItemName, scenario.AssertItemLevel));
     }
 
     [Fact]

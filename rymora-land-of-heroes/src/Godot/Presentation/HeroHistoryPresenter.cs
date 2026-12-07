@@ -247,6 +247,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.CraftingMaterialLost => entry.Quantity == 1
                 ? $"Perdeu o material ao fabricar {crafted} · {location}"
                 : $"Perdeu o material {entry.Quantity:N0} vezes ao fabricar {crafted} · {location}",
+            ActivityEventKind.InventoryFull => $"Parou porque não consegue carregar mais nada · {location}",
             _ => throw new ArgumentOutOfRangeException(nameof(entry), entry.Kind, "Unknown activity event.")
         };
     }

@@ -37,7 +37,6 @@ public static class SaveSnapshotBuilder
             CreatePosition(party.Position),
             party.IsInCombat,
             party.Members.Select(CreateCreature).ToArray(),
-            party.Inventory.Items.Select(CreateItem).ToArray(),
             CreateQueue(party.ActionQueue),
             CreateAutomation(party.Automation),
             party.EncounterState.TravelSecondsSinceReset,
@@ -66,7 +65,8 @@ public static class SaveSnapshotBuilder
             creature.Id,
             creature.CombatStrategy.ToArray(),
             creature.Level,
-            creature.Knowledge.ToData());
+            creature.Knowledge.ToData(),
+            creature.Inventory.Items.Select(CreateItem).ToArray());
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)
@@ -111,8 +111,6 @@ public static class SaveSnapshotBuilder
             request.ItemName,
             request.ItemLevel,
             request.ItemWeight,
-            request.Quantity,
-            request.TargetPartyId,
             request.Destination is null ? null : CreatePosition(request.Destination.Value),
             request.Path?.Select(CreatePosition).ToArray() ?? Array.Empty<TilePositionSaveData>(),
             request.AutomationActionId,

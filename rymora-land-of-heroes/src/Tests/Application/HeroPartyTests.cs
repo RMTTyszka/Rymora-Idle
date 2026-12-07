@@ -18,12 +18,12 @@ public sealed class HeroPartyTests
         [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]);
 
     [Fact]
-    public void A_hero_moves_at_the_same_location_with_equipment_but_party_resources_and_macros_stay()
+    public void A_hero_moves_at_the_same_location_with_equipment_and_items_but_party_resources_and_macros_stay()
     {
         var (application, ayla, bram, nara) = CreateApplication();
         var follower = bram.Leader!;
         var weapon = follower.Equipment.MainHand;
-        bram.Inventory.AddItem(new Item("Iron", 1, 3, 2));
+        follower.Inventory.AddItem(new Item("Iron", 1, 3, 2));
         application.StartRecordingMacro(bram.Id);
         application.RecordMoveAction(bram.Id, Town, useTerrainTiming: true);
         var macro = application.SaveRecordingMacro(bram.Id, "Voltar");
@@ -37,7 +37,7 @@ public sealed class HeroPartyTests
         Assert.Equal("Bram", bram.Name);
         Assert.Empty(bram.Members);
         Assert.Same(ayla, application.Parties.Selected);
-        Assert.Equal(2, bram.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(2, follower.Inventory.GetQuantity("Iron", 1));
         Assert.Equal(7, bram.Coins);
         Assert.True(bram.Automation.TryGetMacro(macro.Id) is not null);
         Assert.True(bram.ActionQueue.IsIdle);
@@ -46,17 +46,19 @@ public sealed class HeroPartyTests
         Assert.Equal("Ayla", ayla.Leader!.Name);
         Assert.True(application.StartGatheringActivity(ayla.Id, PartyActionType.Mine, Iron));
         application.Update(1);
-        Assert.Equal(1, ayla.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(1, ayla.Leader!.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(2, follower.Inventory.GetQuantity("Iron", 1));
         Assert.Equal(6, ayla.Leader.Skills[SkillType.Mining].Points);
         Assert.Equal(5, follower.Skills[SkillType.Mining].Points);
 
         Assert.True(application.SetPartyLeader(ayla.Id, follower));
         application.Update(1);
         Assert.Equal(6, follower.Skills[SkillType.Mining].Points);
-        Assert.Equal(2, ayla.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(3, follower.Inventory.GetQuantity("Iron", 1));
         Assert.True(application.MoveHero(ayla.Id, follower, bram.Id));
         Assert.Same(follower, bram.Leader);
-        Assert.Equal(2, bram.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(3, bram.Leader!.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(1, ayla.Leader!.Inventory.GetQuantity("Iron", 1));
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Hero;
 
@@ -80,6 +81,11 @@ public sealed class Creature
     public StatBlock<SkillType> Skills { get; }
     public StatBlock<PropertyType> Properties { get; }
     public Equipment Equipment { get; }
+
+    /// <summary>The items this hero carries, apart from the equipment they wear.</summary>
+    public Inventory Inventory { get; } = new();
+
+    public float CarriedWeight => Inventory.TotalWeight + Equipment.TotalWeight;
     public SpriteReference Sprite { get; }
     public bool IsAlive => Life > 0;
     public CombatKnowledge Knowledge { get; } = new();

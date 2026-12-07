@@ -18,7 +18,7 @@ public sealed class GameApplicationAutomationTests
         scenario.InputApplication.Update(0);
 
         Assert.Equal(new TilePosition(1, 0), scenario.AssertParty.Position);
-        Assert.Equal(1, scenario.AssertParty.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(1, scenario.AssertParty.Leader!.Inventory.GetQuantity("Iron", 1));
         Assert.Equal(ProgramRunnerState.Idle, scenario.AssertParty.Automation.Runner.State);
     }
 

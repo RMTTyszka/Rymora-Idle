@@ -23,10 +23,10 @@ public sealed class PlaceGatheringTests
         Assert.False(application.StartGatheringActivity(party.Id, PartyActionType.Mine, new MaterialItem("Silver", 1, 3)));
         Assert.True(application.StartGatheringActivity(party.Id, PartyActionType.Mine, Copper));
         application.Update(1);
-        Assert.Equal(1, party.Inventory.GetQuantity(Copper.Name, Copper.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(Copper.Name, Copper.Level));
         Assert.True(application.StartGatheringActivity(party.Id, PartyActionType.Mine, Iron));
         application.Update(1);
-        Assert.Equal(1, party.Inventory.GetQuantity(Iron.Name, Iron.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(Iron.Name, Iron.Level));
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class PlaceGatheringTests
         application.Update(1);
 
         Assert.Equal(ProgramRunnerState.Error, party.Automation.Runner.State);
-        Assert.Empty(party.Inventory.Items);
+        Assert.Empty(party.Leader!.Inventory.Items);
     }
 
     private static (GameApplication Application, GameParty Party) CreateApplication(IReadOnlyList<MaterialItem> materials)

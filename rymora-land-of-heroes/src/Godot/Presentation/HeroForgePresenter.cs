@@ -82,7 +82,7 @@ public partial class HeroForgePresenter : PanelContainer
         {
             var success = Percent(_application.GetCraftingSuccessChance(party.Id, section.Order.Material));
             var loss = Percent(_application.GetCraftingMaterialLossChance(party.Id, section.Order.Material));
-            var carried = party.Inventory.GetQuantity(section.Order.MaterialKey, section.Order.Material.Level);
+            var carried = party.Leader?.Inventory.GetQuantity(section.Order.MaterialKey, section.Order.Material.Level) ?? 0;
             section.Detail.Text = $"{success}% de sucesso  ·  {loss}% de perder o material  ·  {carried:N0} no inventário";
         }
 
@@ -94,6 +94,7 @@ public partial class HeroForgePresenter : PanelContainer
 
     private string CrafterText(GameParty party) => party.Leader is { IsAlive: true } crafter
         ? $"Quem fabrica   {crafter.Name}  ·  {HeroStatusLabels.Skill(SkillType.Blacksmithing)} {crafter.Skills[SkillType.Blacksmithing].Points:0.##}"
+            + $"  ·  Carga {HeroLoadView.Weight(crafter.CarriedWeight)} / {HeroLoadView.Weight(_application.GetCarryingCapacity(crafter))}"
         : "O grupo precisa de um herói vivo para fabricar.";
 
     private void SyncCrafting(GameParty party)
@@ -117,7 +118,7 @@ public partial class HeroForgePresenter : PanelContainer
     private void SyncRecipe(GameParty party, RecipeRow row)
     {
         var availability = _application.GetCraftingAvailability(party.Id, row.Order);
-        var craftable = row.Order.CountCraftable(party.Inventory);
+        var craftable = party.Leader is { } crafter ? row.Order.CountCraftable(crafter.Inventory) : 0;
         var available = availability == CraftingAvailability.Available;
         row.CraftOne.Disabled = !available;
         row.CraftAll.Disabled = !available || craftable < 2;
@@ -126,6 +127,7 @@ public partial class HeroForgePresenter : PanelContainer
             CraftingAvailability.NotEnoughMaterial => "Sem material",
             CraftingAvailability.PartyBusy => "Grupo ocupado",
             CraftingAvailability.CrafterAbsent => "Sem herói",
+            CraftingAvailability.TooHeavy => "Mochila cheia",
             _ => "Fabricar 1"
         };
         row.CraftAll.Text = craftable > 1 ? $"Fabricar {craftable:N0}" : "Fabricar todos";
@@ -191,7 +193,8 @@ public partial class HeroForgePresenter : PanelContainer
         var material = HeroDashboardPresenter.MaterialNameInSentence(order.Material.Name);
         labels.AddChild(new Label
         {
-            Text = $"{order.Recipe.MaterialQuantity:N0} de {material} por item  ·  {TrainingLabels.Duration(_application.Config.Crafting.AttemptSeconds)} por tentativa",
+            Text = $"{order.Recipe.MaterialQuantity:N0} de {material} por item  ·  Peso {HeroLoadView.Weight(order.Recipe.Weight)}"
+                + $"  ·  {TrainingLabels.Duration(_application.Config.Crafting.AttemptSeconds)} por tentativa",
             ThemeTypeVariation = "SecondaryLabel"
         });
         var craftOne = CreateButton(() => StartCrafting(order, 1));

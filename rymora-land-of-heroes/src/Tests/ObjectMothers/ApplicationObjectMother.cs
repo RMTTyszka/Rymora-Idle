@@ -39,36 +39,6 @@ internal static class ApplicationObjectMother
             ExpectedQuantity: 1);
     }
 
-    public static TransferUpdateScenario ApplicationWithTransferActionQueued()
-    {
-        var source = new GameParty("source", new TilePosition(0, 0));
-        var target = new GameParty("target", new TilePosition(0, 0));
-        source.Inventory.AddItem(new Item("Iron", 1, 3, 2));
-        var application = new GameApplication(
-            TestObjectMother.CreateWorld(random: new SequenceRandomSource(1)),
-            new[] { source, target },
-            TestObjectMother.CreateGameConfig(),
-            TestObjectMother.CreateMonster,
-            new SequenceRandomSource(1));
-        application.EnqueueAction("source", new PartyActionRequest(
-            PartyActionType.TransferItem,
-            PartyActionEndType.ByCount,
-            TimeToExecute: 1,
-            LimitCount: 1,
-            ItemName: "Iron",
-            ItemLevel: 1,
-            Quantity: 2,
-            TargetPartyId: "target"));
-
-        return new TransferUpdateScenario(
-            InputApplication: application,
-            InputDeltaTime: 1,
-            AssertTargetParty: target,
-            AssertItemName: "Iron",
-            AssertItemLevel: 1,
-            ExpectedQuantity: 2);
-    }
-
     public static TravelUpdateScenario ApplicationWithTravelActionQueued(
         float encounterProbability = 0,
         float encounterRampPerSecond = 0,
@@ -206,14 +176,6 @@ internal sealed record MiningUpdateScenario(
     GameApplication InputApplication,
     float InputDeltaTime,
     GameParty AssertParty,
-    string AssertItemName,
-    int AssertItemLevel,
-    int ExpectedQuantity);
-
-internal sealed record TransferUpdateScenario(
-    GameApplication InputApplication,
-    float InputDeltaTime,
-    GameParty AssertTargetParty,
     string AssertItemName,
     int AssertItemLevel,
     int ExpectedQuantity);

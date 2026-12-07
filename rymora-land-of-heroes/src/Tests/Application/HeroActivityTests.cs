@@ -36,8 +36,8 @@ public sealed class HeroActivityTests
 
         var miner = application.Parties.Get("miner");
         var woodcutter = application.Parties.Get("woodcutter");
-        Assert.Equal(1, miner.Inventory.GetQuantity("Iron", 1));
-        Assert.Equal(1, woodcutter.Inventory.GetQuantity("Oak", 1));
+        Assert.Equal(1, miner.Leader!.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(1, woodcutter.Leader!.Inventory.GetQuantity("Oak", 1));
         Assert.Equal(Mine, miner.Position);
         Assert.Equal(Forest, woodcutter.Position);
         Assert.Contains("fighter", application.ActiveCombats.Keys);
@@ -63,9 +63,9 @@ public sealed class HeroActivityTests
 
         var miner = application.Parties.Get("miner");
         Assert.True(miner.ActionQueue.IsIdle);
-        Assert.Equal(1, miner.Inventory.GetQuantity("Iron", 1));
-        Assert.Equal(1, miner.Inventory.GetQuantity("Oak", 1));
-        Assert.Equal(5, application.Parties.Get("woodcutter").Inventory.GetQuantity("Oak", 1));
+        Assert.Equal(1, miner.Leader!.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(1, miner.Leader!.Inventory.GetQuantity("Oak", 1));
+        Assert.Equal(5, application.Parties.Get("woodcutter").Leader!.Inventory.GetQuantity("Oak", 1));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class HeroActivityTests
         restored.Update(0.5f);
         restored.Update(1);
 
-        Assert.Equal(2, restored.Parties.Get("miner").Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(2, restored.Parties.Get("miner").Leader!.Inventory.GetQuantity("Iron", 1));
     }
 
     [Theory]
@@ -133,7 +133,7 @@ public sealed class HeroActivityTests
         Assert.Equal(duration / 2, miner.ActionQueue.Current.CurrentTime);
         Assert.Equal(duration, Assert.Single(restored.Parties.Get("woodcutter").ActionQueue.PendingRequests).TimeToExecute);
         restored.Update(duration / 2);
-        Assert.Equal(1, miner.Inventory.GetQuantity(material.Name, material.Level));
+        Assert.Equal(1, miner.Leader!.Inventory.GetQuantity(material.Name, material.Level));
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class HeroActivityTests
 
         application.Update(1);
 
-        Assert.Empty(application.Parties.Get("woodcutter").Inventory.Items);
+        Assert.Empty(application.Parties.Get("woodcutter").Leader!.Inventory.Items);
     }
 
     [Fact]
@@ -325,14 +325,14 @@ public sealed class HeroActivityTests
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
         miner.Position = Town;
-        miner.Inventory.AddItem(new Item("Iron", 1, 3, 5, Kind: MaterialKind.Ore));
-        miner.Inventory.AddItem(new Item("Oak", 1, 4, 2, Kind: MaterialKind.Wood));
+        miner.Leader!.Inventory.AddItem(new Item("Iron", 1, 3, 5, Kind: MaterialKind.Ore));
+        miner.Leader!.Inventory.AddItem(new Item("Oak", 1, 4, 2, Kind: MaterialKind.Wood));
 
-        Assert.True(application.SellItem("miner", "Iron", 1, 3));
-        Assert.False(application.SellItem("miner", "Iron", 1, 3));
-        Assert.False(application.SellItem("miner", "Oak", 1, 0));
-        Assert.Equal(2, miner.Inventory.GetQuantity("Iron", 1));
-        Assert.Equal(2, miner.Inventory.GetQuantity("Oak", 1));
+        Assert.True(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Iron", 1, 3));
+        Assert.False(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Iron", 1, 3));
+        Assert.False(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Oak", 1, 0));
+        Assert.Equal(2, miner.Leader!.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(2, miner.Leader!.Inventory.GetQuantity("Oak", 1));
         Assert.Equal(3, miner.Coins);
         Assert.Equal(0, application.Parties.Get("woodcutter").Coins);
 
@@ -355,13 +355,13 @@ public sealed class HeroActivityTests
             : tile));
         var miner = original.Parties.Get("miner");
         var application = new GameApplication(world, [miner], original.Config, TestObjectMother.CreateMonster);
-        miner.Inventory.AddItem(new Item("Iron", 1, 3, 2, Kind: MaterialKind.Ore));
-        miner.Inventory.AddItem(new Item("Oak", 1, 4, 1, Kind: MaterialKind.Wood));
+        miner.Leader!.Inventory.AddItem(new Item("Iron", 1, 3, 2, Kind: MaterialKind.Ore));
+        miner.Leader!.Inventory.AddItem(new Item("Oak", 1, 4, 1, Kind: MaterialKind.Wood));
 
-        Assert.False(application.SellItem("miner", "Oak", 1, 1));
-        Assert.True(application.SellItem("miner", "Iron", 1, 1));
+        Assert.False(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Oak", 1, 1));
+        Assert.True(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Iron", 1, 1));
         miner.Position = Town;
-        Assert.False(application.SellItem("miner", "Iron", 1, 1));
+        Assert.False(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Iron", 1, 1));
         miner.Position = Mine;
         miner.Leader!.TakeDamage(miner.Leader.MaxLife);
         Assert.True(application.CanReviveHero("miner"));
@@ -374,16 +374,16 @@ public sealed class HeroActivityTests
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        miner.Inventory.AddItem(new Item("Iron", 1, 3, 5, Kind: MaterialKind.Ore));
-        Assert.False(application.SellItem("miner", "Iron", 1, 1));
+        miner.Leader!.Inventory.AddItem(new Item("Iron", 1, 3, 5, Kind: MaterialKind.Ore));
+        Assert.False(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Iron", 1, 1));
 
         miner.Position = Town;
         Assert.True(application.StartTravelActivity("miner", Forest));
-        Assert.False(application.SellItem("miner", "Iron", 1, 1));
+        Assert.False(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Iron", 1, 1));
         application.StopActivity("miner");
         miner.Leader!.TakeDamage(miner.Leader.MaxLife);
-        Assert.False(application.SellItem("miner", "Iron", 1, 1));
-        Assert.Equal(5, miner.Inventory.GetQuantity("Iron", 1));
+        Assert.False(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Iron", 1, 1));
+        Assert.Equal(5, miner.Leader!.Inventory.GetQuantity("Iron", 1));
         Assert.Equal(0, miner.Coins);
     }
 
@@ -393,7 +393,7 @@ public sealed class HeroActivityTests
         var application = CreateApplication();
         var party = application.Parties.Get("miner");
         party.Position = Town;
-        party.Inventory.AddItem(new Item("Oak", 1, 4, 1, Kind: MaterialKind.Wood));
+        party.Leader!.Inventory.AddItem(new Item("Oak", 1, 4, 1, Kind: MaterialKind.Wood));
         application.StartRecordingMacro("miner");
         application.RecordMoveAction("miner", Mine, useTerrainTiming: true);
         application.RecordLocalGatherAction("miner", MacroActionKind.Mine, Iron, RepeatPolicy.Count(10));
@@ -417,8 +417,8 @@ public sealed class HeroActivityTests
         Assert.Equal(ProgramRunnerState.Idle, miner.Automation.Runner.State);
         Assert.Equal(Town, miner.Position);
         Assert.Equal(10, miner.Coins);
-        Assert.Equal(0, miner.Inventory.GetQuantity("Iron", 1));
-        Assert.Equal(1, miner.Inventory.GetQuantity("Oak", 1));
+        Assert.Equal(0, miner.Leader!.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(1, miner.Leader!.Inventory.GetQuantity("Oak", 1));
         Assert.Equal(0, restored.Parties.Get("woodcutter").Coins);
         var history = restored.ActivityHistory.Entries.ToArray();
         Assert.Equal(ActivityEventKind.ProgramStarted, history[0].Kind);
@@ -432,7 +432,7 @@ public sealed class HeroActivityTests
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
-        miner.Inventory.AddItem(new Item("Iron", 1, 3, 2, Kind: MaterialKind.Ore));
+        miner.Leader!.Inventory.AddItem(new Item("Iron", 1, 3, 2, Kind: MaterialKind.Ore));
         application.StartRecordingMacro("miner");
         application.RecordSellAction("miner", Iron);
         var macro = application.SaveRecordingMacro("miner", "Venda");
@@ -443,7 +443,7 @@ public sealed class HeroActivityTests
 
         Assert.Equal(ProgramRunnerState.Error, miner.Automation.Runner.State);
         Assert.Equal(0, miner.Coins);
-        Assert.Equal(2, miner.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(2, miner.Leader!.Inventory.GetQuantity("Iron", 1));
     }
 
     [Fact]
@@ -462,7 +462,7 @@ public sealed class HeroActivityTests
         Assert.Single(miner.Automation.Recording.Actions);
         Assert.True(application.StartGatheringActivity("miner", PartyActionType.Mine, Iron));
         application.Update(2.25f);
-        Assert.Equal(2, miner.Inventory.GetQuantity(Iron.Name, Iron.Level));
+        Assert.Equal(2, miner.Leader!.Inventory.GetQuantity(Iron.Name, Iron.Level));
 
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
         var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
@@ -470,12 +470,12 @@ public sealed class HeroActivityTests
         restored.Update(1.75f);
         Assert.True(restored.StartTravelActivity("miner", Town));
         restored.Update(4);
-        Assert.False(restored.SellItem("miner", Oak.Name, Oak.Level, 1));
-        Assert.True(restored.SellItem("miner", Iron.Name, Iron.Level, 4));
+        Assert.False(restored.SellItem("miner", restored.Parties.Get("miner").Leader!, Oak.Name, Oak.Level, 1));
+        Assert.True(restored.SellItem("miner", restored.Parties.Get("miner").Leader!, Iron.Name, Iron.Level, 4));
 
         miner = restored.Parties.Get("miner");
         Assert.Equal(4, miner.Coins);
-        Assert.Equal(0, miner.Inventory.GetQuantity(Iron.Name, Iron.Level));
+        Assert.Equal(0, miner.Leader!.Inventory.GetQuantity(Iron.Name, Iron.Level));
         var macro = restored.SaveRecordingMacro("miner", "Mineração e venda");
         Assert.Collection(macro.Actions,
             action => Assert.Equal(Mine, Assert.IsType<MoveToMacroAction>(action).Destination),
@@ -510,7 +510,7 @@ public sealed class HeroActivityTests
         var application = CreateApplication();
         Assert.True(application.StartGatheringActivity("miner", PartyActionType.Mine, Iron));
         Assert.True(application.StartGatheringActivity("woodcutter", PartyActionType.CutWood, Oak));
-        Assert.False(application.SellItem("miner", Iron.Name, Iron.Level, 1));
+        Assert.False(application.SellItem("miner", application.Parties.Get("miner").Leader!, Iron.Name, Iron.Level, 1));
         application.Update(0);
         application.Update(2);
 
@@ -562,11 +562,11 @@ public sealed class HeroActivityTests
         var miner = application.Parties.Get("miner");
         miner.Position = Town;
         var sales = ActivityHistory.Capacity + 5;
-        miner.Inventory.AddItem(new Item(Iron.Name, Iron.Level, Iron.Weight, sales, Kind: Iron.Kind));
+        miner.Leader!.Inventory.AddItem(new Item(Iron.Name, Iron.Level, Iron.Weight, sales, Kind: Iron.Kind));
         for (var sale = 0; sale < sales; sale++)
         {
             application.Update(1);
-            Assert.True(application.SellItem(miner.Id, Iron.Name, Iron.Level, 1));
+            Assert.True(application.SellItem(miner.Id, application.Parties.Get(miner.Id).Leader!, Iron.Name, Iron.Level, 1));
         }
 
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
@@ -656,7 +656,7 @@ public sealed class HeroActivityTests
         restored.Update(0.5f);
 
         var miner = restored.Parties.Get("miner");
-        Assert.Equal(1, miner.Inventory.GetQuantity(Iron.Name, Iron.Level));
+        Assert.Equal(1, miner.Leader!.Inventory.GetQuantity(Iron.Name, Iron.Level));
         Assert.Empty(miner.Automation.Recording!.Actions);
     }
 
@@ -758,7 +758,7 @@ public sealed class HeroActivityTests
             application.Update(frameSeconds);
         }
 
-        Assert.Equal(10, application.Parties.Get("miner").Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(10, application.Parties.Get("miner").Leader!.Inventory.GetQuantity("Iron", 1));
     }
 
     private static GameApplication CreateApplication(

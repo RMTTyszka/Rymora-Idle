@@ -22,14 +22,16 @@ public sealed class CombatInstance
         IRandomSource? randomSource = null,
         IRandomSource? progressionRandomSource = null,
         IRandomSource? initiativeRandomSource = null,
-        PowerCatalog? powers = null)
+        PowerCatalog? powers = null,
+        CarryingConfig? carrying = null)
         : this(
             heroes.Select(hero => new Combatant(hero)).ToArray(),
             monsters.Select(monster => new Combatant(monster)).ToArray(),
             config,
             randomSource,
             progressionRandomSource,
-            powers)
+            powers,
+            carrying)
     {
         if (State == CombatState.Ongoing)
         {
@@ -43,7 +45,8 @@ public sealed class CombatInstance
         CombatConfig config,
         IRandomSource? randomSource,
         IRandomSource? progressionRandomSource,
-        PowerCatalog? powers)
+        PowerCatalog? powers,
+        CarryingConfig? carrying)
     {
         _config = config;
         _config.HitRollRange.Validate();
@@ -53,6 +56,14 @@ public sealed class CombatInstance
         _powers = powers ?? PowerCatalog.Default;
         Heroes = heroes;
         Monsters = monsters;
+        if (carrying is not null)
+        {
+            foreach (var hero in heroes)
+            {
+                hero.ActionSpeed = carrying.GetSpeedMultiplier(hero.Creature);
+            }
+        }
+
         UpdateState();
     }
 
@@ -62,9 +73,10 @@ public sealed class CombatInstance
         CombatConfig config,
         IRandomSource? randomSource = null,
         IRandomSource? progressionRandomSource = null,
-        PowerCatalog? powers = null)
+        PowerCatalog? powers = null,
+        CarryingConfig? carrying = null)
     {
-        return new CombatInstance(heroes.ToArray(), monsters.ToArray(), config, randomSource, progressionRandomSource, powers);
+        return new CombatInstance(heroes.ToArray(), monsters.ToArray(), config, randomSource, progressionRandomSource, powers, carrying);
     }
 
     public IReadOnlyList<Combatant> Heroes { get; }
@@ -161,7 +173,7 @@ public sealed class CombatInstance
                 return;
             }
 
-            attackedWith?.Tick(deltaTime - action.DueAt);
+            attackedWith?.Tick((deltaTime - action.DueAt) * action.Source.ActionSpeed);
         }
     }
 
@@ -177,8 +189,8 @@ public sealed class CombatInstance
 
             foreach (var cooldown in attacker.Cooldowns)
             {
-                var dueAt = cooldown.CurrentCooldown;
-                cooldown.Tick(deltaTime);
+                var dueAt = cooldown.CurrentCooldown / attacker.ActionSpeed;
+                cooldown.Tick(deltaTime * attacker.ActionSpeed);
                 if (cooldown.IsReady)
                 {
                     (actions ??= []).Add(new(dueAt, attacker, defenders, Weapon: cooldown));
@@ -221,7 +233,7 @@ public sealed class CombatInstance
         }
 
         var speed = caster.Creature.Properties[PropertyType.CastingSpeed].GetValue();
-        var speedMultiplier = Math.Max(0.01f, 1 + speed / 100);
+        var speedMultiplier = Math.Max(0.01f, 1 + speed / 100) * caster.ActionSpeed;
         var dueAt = cast.RemainingSeconds / speedMultiplier;
         var remaining = cast.RemainingSeconds - deltaTime * speedMultiplier;
         if (remaining <= 0)

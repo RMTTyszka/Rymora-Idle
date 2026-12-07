@@ -109,14 +109,7 @@ public static class SaveRestorer
         IReadOnlyDictionary<string, MaterialItem> materialsById,
         PowerCatalog powers)
     {
-        var inventory = new Inventory();
-        foreach (var item in save.InventoryItems)
-        {
-            var material = string.IsNullOrWhiteSpace(item.Id) ? null : materialsById.GetValueOrDefault(item.Id);
-            inventory.AddItem(new Item(material?.Name ?? item.Name, item.Level, item.Weight, item.Quantity, item.Id, material?.Kind ?? item.Kind, item.Material));
-        }
-
-        var party = new GameParty(save.PartyId, RestorePosition(save.Position), inventory, save.Coins,
+        var party = new GameParty(save.PartyId, RestorePosition(save.Position), save.Coins,
             save.Name, save.OriginalHeroId)
         {
             IsInCombat = save.IsInCombat
@@ -126,6 +119,7 @@ public static class SaveRestorer
         {
             var hero = RestoreCreature(member, weaponsByName, config.Progression, config.Life.VitalityLifeMultiplier);
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers);
+            RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById);
             party.AddMember(hero);
         }
 
@@ -149,6 +143,15 @@ public static class SaveRestorer
         party.EncounterState.Restore(save.TravelSecondsSinceEncounterReset, save.GatheringSecondsSinceEncounterReset);
 
         return party;
+    }
+
+    private static void RestoreInventory(Inventory inventory, IEnumerable<ItemSaveData> items, IReadOnlyDictionary<string, MaterialItem> materialsById)
+    {
+        foreach (var item in items)
+        {
+            var material = string.IsNullOrWhiteSpace(item.Id) ? null : materialsById.GetValueOrDefault(item.Id);
+            inventory.AddItem(new Item(material?.Name ?? item.Name, item.Level, item.Weight, item.Quantity, item.Id, material?.Kind ?? item.Kind, item.Material));
+        }
     }
 
     private static Creature RestoreCreature(
@@ -248,8 +251,6 @@ public static class SaveRestorer
             ResolveMaterialName(save.ItemId, save.ItemName, materials),
             save.ItemLevel,
             save.ItemWeight,
-            save.Quantity,
-            save.TargetPartyId,
             save.Destination is null ? null : RestorePosition(save.Destination),
             save.Path.Select(RestorePosition).ToArray(),
             save.AutomationActionId,
@@ -348,7 +349,7 @@ public static class SaveRestorer
             }
         }
 
-        var combat = CombatInstance.Restore(heroes, monsters, config.Combat, randomSource, progressionRandomSource, powers);
+        var combat = CombatInstance.Restore(heroes, monsters, config.Combat, randomSource, progressionRandomSource, powers, config.Carrying);
         combat.EncounterId = save.EncounterId;
         return combat;
     }

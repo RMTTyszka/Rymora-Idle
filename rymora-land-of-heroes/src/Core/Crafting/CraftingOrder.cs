@@ -24,6 +24,8 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material)
 
     public bool TryConsumeMaterial(Inventory inventory) => inventory.RemoveItem(MaterialKey, Material.Level, Recipe.MaterialQuantity);
 
-    public Item CreateItem() => new(Recipe.EquipmentName, Material.Level, Material.Weight * Recipe.MaterialQuantity, 1, ItemId,
-        Material: Material.Name);
+    /// <summary>How much heavier the crafter gets when one item is made from its material.</summary>
+    public float WeightChange => Recipe.Weight - Material.Weight * Recipe.MaterialQuantity;
+
+    public Item CreateItem() => new(Recipe.EquipmentName, Material.Level, Recipe.Weight, 1, ItemId, Material: Material.Name);
 }

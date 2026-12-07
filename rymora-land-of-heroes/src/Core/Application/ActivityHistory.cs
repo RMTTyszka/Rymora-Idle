@@ -39,7 +39,8 @@ public enum ActivityEventKind
     CraftingStarted,
     ItemCrafted,
     CraftingFailed,
-    CraftingMaterialLost
+    CraftingMaterialLost,
+    InventoryFull
 }
 
 public sealed record ActivityHistoryEntry(

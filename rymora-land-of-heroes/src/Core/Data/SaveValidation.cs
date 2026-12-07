@@ -47,11 +47,11 @@ public static class SaveValidation
 
             ValidateQueue(party.PartyId, party.ActionQueue);
             ValidateAutomation(party.PartyId, party.Automation);
-            ValidateInventory(party.PartyId, party.InventoryItems);
             ValidateEncounterState(party);
             foreach (var member in party.Members)
             {
                 ValidateCreature(member, powers);
+                ValidateInventory(member.Name, member.InventoryItems ?? []);
             }
 
             if (party.Coins < 0)
@@ -325,15 +325,6 @@ public static class SaveValidation
         {
             throw new InvalidOperationException($"Party {partyId} direct gathering action has invalid settings.");
         }
-
-        if (request.ActionType == "TransferItem"
-            && (string.IsNullOrWhiteSpace(request.TargetPartyId)
-                || string.IsNullOrWhiteSpace(request.ItemName)
-                || request.ItemLevel is null
-                || request.Quantity is null))
-        {
-            throw new InvalidOperationException($"Party {partyId} TransferItem action missing transfer fields.");
-        }
     }
 
     private static void ValidateState(string partyId, PartyActionStateSaveData state)
@@ -363,13 +354,13 @@ public static class SaveValidation
         }
     }
 
-    private static void ValidateInventory(string partyId, IReadOnlyList<ItemSaveData> items)
+    private static void ValidateInventory(string heroName, IReadOnlyList<ItemSaveData> items)
     {
         foreach (var item in items)
         {
-            if (item.Quantity <= 0)
+            if (item.Quantity <= 0 || !float.IsFinite(item.Weight) || item.Weight < 0)
             {
-                throw new InvalidOperationException($"Party {partyId} inventory item has invalid quantity: {item.Name}.");
+                throw new InvalidOperationException($"Hero {heroName} carries an invalid item: {item.Name}.");
             }
         }
     }

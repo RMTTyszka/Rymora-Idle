@@ -20,7 +20,7 @@ public partial class HeroDashboardPresenter : Control
     private readonly Dictionary<string, Button> _heroButtons = new();
     private readonly Dictionary<TilePosition, (string Name, Label Summary, Button Button)> _destinations = new();
     private readonly HashSet<TilePosition> _reachableDestinations = new();
-    private readonly List<(Button Button, PartyActionType Action, MaterialItem? Material)> _gatherButtons = new();
+    private readonly List<(Button Button, PartyActionType Action, MaterialItem? Material, string Verb)> _gatherButtons = new();
     private Button? _exploreButton;
     private CheckBox _cautious = null!;
     private readonly List<Button> _saleButtons = new();
@@ -36,8 +36,9 @@ public partial class HeroDashboardPresenter : Control
     private Label _activityAvailability = null!;
     private VBoxContainer _activityList = null!;
     private ProgressBar _cycleBar = null!;
-    private Label _inventory = null!;
-    private Label _coins = null!;
+    private HeroInventoryPresenter _inventory = null!;
+    private HeroExchangePresenter _exchange = null!;
+    private Label _travelBlocked = null!;
     private Button _stopButton = null!;
     private Button _reviveButton = null!;
     private Button _programPlay = null!;
@@ -55,7 +56,7 @@ public partial class HeroDashboardPresenter : Control
     private HeroForgePresenter _forge = null!;
     private TilePosition? _previewPosition;
     private TilePosition? _activityPosition;
-    private IReadOnlyList<Item> _displayedSaleItems = Array.Empty<Item>();
+    private IReadOnlyList<SaleItem> _displayedSaleItems = Array.Empty<SaleItem>();
 
     internal void Bind(GameApplication application, GameContent content, MacrosPresenter? macros)
     {
@@ -70,8 +71,7 @@ public partial class HeroDashboardPresenter : Control
         _activityAvailability = GetNode<Label>("%ActivityAvailability");
         _activityList = GetNode<VBoxContainer>("%ActivityList");
         _cycleBar = GetNode<ProgressBar>("%CycleBar");
-        _inventory = GetNode<Label>("%Inventory");
-        _coins = GetNode<Label>("%Coins");
+        _travelBlocked = GetNode<Label>("%TravelBlocked");
         _stopButton = GetNode<Button>("%StopActivity");
         _stopButton.Pressed += StopActivity;
         _reviveButton = GetNode<Button>("%ReviveHero");
@@ -114,7 +114,27 @@ public partial class HeroDashboardPresenter : Control
         ConfigureParty();
         ConfigureMasters();
         ConfigureForge();
+        ConfigureInventory();
         Sync();
+    }
+
+    private void ConfigureInventory()
+    {
+        var scroll = GetNode<ScrollContainer>("Scroll");
+        _inventory = GetNode<HeroInventoryPresenter>("%Bag");
+        _inventory.Bind(_application);
+        _exchange = GetNode<HeroExchangePresenter>("HeroExchange");
+        _exchange.Bind(_application, LocationName);
+        _inventory.ExchangeRequested += () =>
+        {
+            scroll.Hide();
+            _exchange.Open();
+        };
+        _exchange.Closed += () =>
+        {
+            scroll.Show();
+            Sync();
+        };
     }
 
     private void ConfigureMasters()
@@ -339,9 +359,13 @@ public partial class HeroDashboardPresenter : Control
         var canGiveOrder = !isInCombat && !isTraveling && !automationActive && !selected.IsTraining;
         var leaderIsAlive = hero?.IsAlive == true;
         var canChoose = leaderIsAlive && canGiveOrder;
-        SyncDestinations(selected, canGiveOrder && (leaderIsAlive || selected.IsDefeated));
-        var items = DisplayOrder.ByLevel(selected.Inventory.Items, item => item.Level, ItemName).ToArray();
-        var saleItems = items.Where(item => _application.World.FindBuyer(selected.Position, item.Kind) is not null).ToArray();
+        var overloaded = !selected.IsDefeated && _application.IsOverloaded(selected.Id);
+        SyncDestinations(selected, canGiveOrder && !overloaded && (leaderIsAlive || selected.IsDefeated));
+        SyncTravelBlocked(selected, overloaded);
+        var saleItems = selected.Members
+            .SelectMany(member => DisplayOrder.ByLevel(member.Inventory.Items, item => item.Level, ItemName).Select(item => new SaleItem(member, item)))
+            .Where(sale => _application.World.FindBuyer(selected.Position, sale.Item.Kind) is not null)
+            .ToArray();
         var terrain = _application.World.GetTerrain(selected.Position);
         var hasMerchant = _application.World.HasMerchant(selected.Position);
         if (!isTraveling && (_activityPosition != selected.Position || (hasMerchant && !_displayedSaleItems.SequenceEqual(saleItems))))
@@ -360,15 +384,17 @@ public partial class HeroDashboardPresenter : Control
             _ => "Nenhuma atividade disponível aqui."
         };
 
-        foreach (var (button, actionType, material) in _gatherButtons)
+        foreach (var (button, actionType, material, verb) in _gatherButtons)
         {
-            button.Disabled = !canChoose
+            var canCarry = material is null || hero is null || _application.CanCarry(hero, material.Weight);
+            button.Text = canCarry ? verb : "Mochila cheia";
+            button.Disabled = !canChoose || !canCarry
                 || (request?.ActionType == actionType && (material is null || request.ItemName == material.Name));
         }
 
         if (_exploreButton is not null)
         {
-            _exploreButton.Disabled = !canChoose || isExploring;
+            _exploreButton.Disabled = !canChoose || isExploring || overloaded;
         }
 
         foreach (var button in _saleButtons)
@@ -432,10 +458,8 @@ public partial class HeroDashboardPresenter : Control
             _activityDetails.Text = GetActivityDetails(selected, request, action, canRevive);
         }
 
-        _coins.Text = FormatCoins(selected.Coins);
-        _inventory.Text = items.Length > 0
-            ? string.Join("\n", items.Select(item => $"{ItemName(item)}   ×{item.Quantity:N0}"))
-            : "Inventário vazio";
+        _inventory.Sync(selected);
+        _exchange.Sync();
         _status.Sync();
         _history.Sync();
         _masters.Sync();
@@ -471,6 +495,16 @@ public partial class HeroDashboardPresenter : Control
         var (button, summary) = AddRow(list, name, "", "Viajar");
         button.Pressed += () => StartActivity(id => _application.StartTravelActivity(id, position, _cautious.ButtonPressed));
         _destinations.Add(position, (name, summary, button));
+    }
+
+    private void SyncTravelBlocked(GameParty party, bool overloaded)
+    {
+        _travelBlocked.Visible = overloaded;
+        if (overloaded)
+        {
+            var heroes = party.Members.Where(member => _application.GetEncumbrance(member) == Encumbrance.Immobile).Select(member => member.Name);
+            _travelBlocked.Text = $"{string.Join(", ", heroes)} carrega peso demais para viajar ou explorar.";
+        }
     }
 
     private void SyncDestinations(GameParty party, bool canTravel)
@@ -525,7 +559,7 @@ public partial class HeroDashboardPresenter : Control
             var (button, _) = AddRow(_activityList, "Mineração", chances, "Minerar");
             button.Pressed += () => StartActivity(id =>
                 _application.StartGatheringActivity(id, PartyActionType.Mine, null, _cautious.ButtonPressed));
-            _gatherButtons.Add((button, PartyActionType.Mine, null));
+            _gatherButtons.Add((button, PartyActionType.Mine, null, "Minerar"));
         }
         else if (terrain.AllowsMining && !_application.World.UsesOreTables)
         {
@@ -574,13 +608,15 @@ public partial class HeroDashboardPresenter : Control
             return;
         }
 
-        foreach (var item in _displayedSaleItems)
+        var showSeller = _displayedSaleItems.Select(sale => sale.Seller).Distinct().Count() > 1;
+        foreach (var (seller, item) in _displayedSaleItems)
         {
             var price = (long)item.Quantity * GameApplication.MerchantItemPrice;
             var title = $"{MaterialName(item.Name)}  ×{item.Quantity:N0}";
             var buyer = _application.World.FindBuyer(position, item.Kind)!.Name;
-            var (button, _) = AddRow(_activityList, title, $"{FormatCoins(price)} pelo lote · {buyer}", "Vender", "Venda de itens", item.Level);
-            button.Pressed += () => StartActivity(id => _application.SellItem(id, item.Name, item.Level, item.Quantity));
+            var description = $"{FormatCoins(price)} pelo lote · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
+            var (button, _) = AddRow(_activityList, title, description, "Vender", "Venda de itens", item.Level);
+            button.Pressed += () => StartActivity(id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity));
             _saleButtons.Add(button);
         }
     }
@@ -591,7 +627,7 @@ public partial class HeroDashboardPresenter : Control
         {
             var (button, _) = AddRow(_activityList, $"{MaterialName(material.Name)}  ·  Nível {material.Level}", category, verb, category, material.Level);
             button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, material, _cautious.ButtonPressed));
-            _gatherButtons.Add((button, action, material));
+            _gatherButtons.Add((button, action, material, verb));
         }
     }
 
@@ -681,11 +717,11 @@ public partial class HeroDashboardPresenter : Control
 
         if (request is { ItemName: not null, ItemLevel: not null })
         {
-            var quantity = party.Inventory.GetQuantity(string.IsNullOrEmpty(request.ItemId) ? request.ItemName : request.ItemId, request.ItemLevel.Value);
+            var quantity = party.Leader?.Inventory.GetQuantity(string.IsNullOrEmpty(request.ItemId) ? request.ItemName : request.ItemId, request.ItemLevel.Value) ?? 0;
             var cycles = request.AutomationActionId is null
                 ? action?.ExecutedCount ?? 0
                 : Math.Max(0, party.Automation.Runner.CurrentActionIteration - 1);
-            return $"{cycles:N0} ciclos concluídos  ·  {quantity:N0} no inventário";
+            return $"{cycles:N0} ciclos concluídos  ·  {quantity:N0} na mochila";
         }
 
         return canRevive ? "Ressuscite na igreja para voltar às atividades." : "Escolha um destino ou uma atividade do local.";
@@ -772,4 +808,6 @@ public partial class HeroDashboardPresenter : Control
         "Oak" => "Carvalho",
         _ => name
     };
+
+    private sealed record SaleItem(Creature Seller, Item Item);
 }

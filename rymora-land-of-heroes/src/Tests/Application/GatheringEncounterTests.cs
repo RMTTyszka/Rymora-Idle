@@ -39,7 +39,7 @@ public sealed class GatheringEncounterTests
 
         Assert.Equal(new float?[] { 700, 900, 900 }, Checks(restored).Select(roll => roll.Threshold));
         Assert.Equal(4, restored.Parties.Get(party.Id).EncounterState.TravelSecondsSinceReset);
-        Assert.Equal(3, restored.Parties.Get(party.Id).Inventory.GetQuantity(material.Name, material.Level));
+        Assert.Equal(3, restored.Parties.Get(party.Id).Leader!.Inventory.GetQuantity(material.Name, material.Level));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class GatheringEncounterTests
 
         var battle = Assert.Single(application.ActiveCombats).Value;
         Assert.Equal("Goblin", Assert.Single(battle.Monsters).Creature.Name);
-        Assert.Equal(1, party.Inventory.GetQuantity(Iron.Name, Iron.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(Iron.Name, Iron.Level));
         Assert.Equal(0, party.ActionQueue.Current!.CurrentTime, 5);
         var events = application.ActivityHistory.Entries.Select(entry => entry.Kind).ToList();
         Assert.True(events.IndexOf(ActivityEventKind.ItemGathered) < events.IndexOf(ActivityEventKind.CombatStarted));
@@ -60,11 +60,11 @@ public sealed class GatheringEncounterTests
         application.Update(1);
         Assert.False(party.IsInCombat);
         application.Update(0.5f);
-        Assert.Equal(1, party.Inventory.GetQuantity(Iron.Name, Iron.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(Iron.Name, Iron.Level));
         application.Update(0.5f);
 
         Assert.Equal(new float?[] { 700, 700 }, Checks(application).Select(roll => roll.Threshold));
-        Assert.Equal(2, party.Inventory.GetQuantity(Iron.Name, Iron.Level));
+        Assert.Equal(2, party.Leader!.Inventory.GetQuantity(Iron.Name, Iron.Level));
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class GatheringEncounterTests
         application.Update(1);
 
         Assert.True(party.IsInCombat);
-        Assert.Equal(1, party.Inventory.GetQuantity(Oak.Name, Oak.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(Oak.Name, Oak.Level));
         Assert.Equal("Goblin", Assert.Single(application.ActiveCombats[party.Id].Monsters).Creature.Name);
     }
 
@@ -94,7 +94,7 @@ public sealed class GatheringEncounterTests
 
         Assert.Empty(Checks(application));
         Assert.False(party.IsInCombat);
-        Assert.Equal(1, party.Inventory.GetQuantity(Iron.Name, Iron.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(Iron.Name, Iron.Level));
     }
 
     private static (GameApplication Application, GameParty Party) CreateApplication(

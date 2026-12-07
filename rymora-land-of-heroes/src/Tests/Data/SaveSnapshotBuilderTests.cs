@@ -21,7 +21,7 @@ public sealed class SaveSnapshotBuilderTests
 
         var party = Assert.Single(save.Parties);
         Assert.Equal(new TilePositionSaveData(0, 0), party.Position);
-        Assert.Equal(1, party.InventoryItems.Single().Quantity);
+        Assert.Equal(1, party.Members.Single().InventoryItems!.Single().Quantity);
         Assert.Equal(hero.Life, party.Members.Single().Life);
         Assert.Equal("party-1", save.SelectedPartyId);
     }

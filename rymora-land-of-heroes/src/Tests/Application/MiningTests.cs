@@ -56,14 +56,14 @@ public sealed class MiningTests
 
         Assert.True(app.StartGatheringActivity(party.Id, PartyActionType.Mine, null));
         app.Update(1.5f);
-        Assert.Equal(1, party.Inventory.GetQuantity(Bronze.Name, Bronze.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(Bronze.Name, Bronze.Level));
 
         var save = JsonRoundTrip(app);
         var restored = SaveRestorer.Restore(save, world, config, TestObjectMother.CreateMonster,
             randomSource: new SequenceRandomSource(91, 100));
         restored.Update(0.5f);
         var miner = restored.Parties.Get(party.Id);
-        Assert.Equal(1, miner.Inventory.GetQuantity(Copper.Name, Copper.Level));
+        Assert.Equal(1, miner.Leader!.Inventory.GetQuantity(Copper.Name, Copper.Level));
         Assert.Contains(restored.ActivityHistory.EntriesWithRolls,
             entry => entry.Roll is { Kind: RollKind.OreSelection, Value: 91, Subject: "Copper" });
 
@@ -80,7 +80,7 @@ public sealed class MiningTests
         for (var i = 0; i < 4; i++)
             replay.Update(1);
 
-        var inventory = replay.Parties.Get(miner.Id).Inventory;
+        var inventory = replay.Parties.Get(miner.Id).Leader!.Inventory;
         Assert.Equal(1, inventory.GetQuantity(Iron.Name, Iron.Level));
         Assert.Equal(2, inventory.GetQuantity(Bronze.Name, Bronze.Level));
         Assert.Equal(1, inventory.GetQuantity(Copper.Name, Copper.Level));

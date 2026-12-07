@@ -176,7 +176,7 @@ public partial class Bootstrap : Node2D
             return;
         }
 
-        var quantity = party.Inventory.GetQuantity(_startupMineMaterial.Name, _startupMineMaterial.Level);
+        var quantity = party.Members.Sum(hero => hero.Inventory.GetQuantity(_startupMineMaterial.Name, _startupMineMaterial.Level));
         if (_miningLogged || quantity <= 0)
         {
             return;

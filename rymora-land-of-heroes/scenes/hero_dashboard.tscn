@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://scenes/hero_combat_strategy.tscn" id="6_combat_strategy"]
 [ext_resource type="PackedScene" path="res://scenes/hero_masters.tscn" id="7_masters"]
 [ext_resource type="PackedScene" path="res://scenes/hero_forge.tscn" id="8_forge"]
+[ext_resource type="PackedScene" path="res://scenes/hero_exchange.tscn" id="9_exchange"]
+[ext_resource type="Script" path="res://src/Godot/Presentation/HeroInventoryPresenter.cs" id="10_inventory"]
 
 [sub_resource type="SystemFont" id="SystemFont_title"]
 font_names = PackedStringArray("Georgia", "Noto Serif", "DejaVu Serif")
@@ -130,6 +132,9 @@ Button/styles/normal = SubResource("StyleBoxFlat_button")
 Button/styles/pressed = SubResource("StyleBoxFlat_pressed")
 HealthBar/base_type = &"ProgressBar"
 HealthBar/styles/fill = SubResource("StyleBoxFlat_health")
+DangerLabel/base_type = &"Label"
+DangerLabel/colors/font_color = Color(0.9, 0.5, 0.43, 1)
+DangerLabel/font_sizes/font_size = 14
 HeroName/base_type = &"Label"
 HeroName/font_sizes/font_size = 34
 HeroName/fonts/font = SubResource("SystemFont_title")
@@ -151,6 +156,9 @@ TitleLabel/base_type = &"Label"
 TitleLabel/colors/font_color = Color(0.88, 0.75, 0.51, 1)
 TitleLabel/font_sizes/font_size = 40
 TitleLabel/fonts/font = SubResource("SystemFont_title")
+WarningLabel/base_type = &"Label"
+WarningLabel/colors/font_color = Color(0.93, 0.73, 0.27, 1)
+WarningLabel/font_sizes/font_size = 14
 
 [node name="HeroDashboard" type="Control"]
 layout_mode = 3
@@ -340,13 +348,22 @@ layout_mode = 2
 theme_type_variation = &"SectionTitle"
 text = "Locais"
 
+[node name="TravelBlocked" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Places/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"DangerLabel"
+autowrap_mode = 3
+
 [node name="DestinationList" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Places/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Bag" type="PanelContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation"]
+unique_name_in_owner = true
 layout_mode = 2
+script = ExtResource("10_inventory")
 
 [node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag"]
 layout_mode = 2
@@ -366,10 +383,16 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"StatusLabel"
 
-[node name="Inventory" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag/Rows"]
+[node name="BagHeroes" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-autowrap_mode = 3
+theme_override_constants/separation = 10
+
+[node name="BagExchange" type="Button" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Trocar itens"
 
 [node name="Tracking" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details"]
 custom_minimum_size = Vector2(315, 0)
@@ -450,3 +473,5 @@ text = "Ressuscitar na igreja"
 [node name="HeroMasters" parent="." instance=ExtResource("7_masters")]
 
 [node name="HeroForge" parent="." instance=ExtResource("8_forge")]
+
+[node name="HeroExchange" parent="." instance=ExtResource("9_exchange")]

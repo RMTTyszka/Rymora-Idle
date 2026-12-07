@@ -353,26 +353,32 @@ Confirmado:
 - Itens possuem peso.
 - Itens podem ser adicionados.
 - Itens podem ser removidos por quantidade.
-- O inventario pertence a party.
-- Quando um heroi entra em outra party, ele nao leva itens do inventario da party original automaticamente.
-- Quando um heroi entra em outra party, ele leva somente seu equipamento.
-- Itens precisam ser levados manualmente de uma party para outra.
-- Levar itens manualmente de uma party para outra pode ser uma acao programada.
-- A transferencia de itens entre parties exige que as duas parties estejam no mesmo local.
-- Uma party sem heroi pode transferir itens se outra party estiver no mesmo local.
-
-Confirmado:
-
-- Inventario pertence a party.
-- Heroi leva somente equipamento ao mudar de party.
-- Transferencia manual de itens entre parties exige mesma localizacao.
+- Cada heroi carrega as proprias coisas: o inventario pertence ao heroi, nao a party.
+- Quando um heroi muda de party, ele leva seu equipamento e os itens que carrega.
+- Herois no mesmo local podem passar itens entre si, da mesma party ou de outra, quando nenhuma das duas esta em combate ou viajando.
+- Moedas continuam pertencendo a party.
 - Itens iguais sao agrupaveis por nome e nivel.
+
+Limite de peso (confirmado):
+
+- A capacidade de carga vem da Forca, com formula simples: capacidade = base + Forca x valor por ponto (valores no `game_config.json`, em `carrying`).
+- O equipamento vestido conta no peso carregado.
+- Com 80% ou mais da capacidade o heroi fica lento.
+- Acima de 100% da capacidade o heroi nao se move.
+- A lentidao afeta tudo: viagem, exploracao, coleta, fabricacao, treino e combate.
+- A coleta e a fabricacao param quando o proximo item faria o heroi passar de 100%.
+- O peso de cada arma e equipamento vem do cadastro; o item fabricado pesa o que o cadastro do equipamento diz.
+
+Escolhas de implementacao (aguardando confirmacao):
+
+- Se um heroi da party esta lento, a party inteira anda e age no ritmo dele; se um heroi nao se move, a party nao viaja nem explora.
+- Lento faz tudo levar o dobro do tempo (`slowSpeedMultiplier` 0,5); valor provisorio para balancear.
+- Na venda, cada heroi vende os itens que carrega; a venda programada vende o item de todos os herois da party.
+- O jogo foi resetado: saves anteriores ao inventario por heroi sao descartados.
 
 Decisao pendente:
 
-- Definir limite de peso.
 - Definir limite de espacos.
-- Definir se peso afeta movimento, combate ou coleta.
 
 ## Equipamentos
 
@@ -1156,8 +1162,7 @@ Estas informacoes existem no prototipo antigo, mas nao devem virar regra final s
 - Definir se dano zero conta como acerto.
 - Definir tempo de disponibilidade do corpo apos morte.
 - Definir destino dos itens nao recuperados do corpo.
-- Definir limite de peso e espacos do inventario.
-- Definir se peso afeta movimento, combate ou coleta.
+- Definir limite de espacos do inventario.
 - Definir valores finais dos materiais.
 - Definir usos de cada material em crafting.
 - Definir regras detalhadas de lojas.

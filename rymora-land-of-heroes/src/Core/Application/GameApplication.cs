@@ -328,7 +328,8 @@ public sealed class GameApplication
     {
         var duration = Config.Collection.GetGatheringActionTime(action);
         var party = Parties.Get(partyId);
-        if (!CanStartLocalActivity(party) || !CanGatherAt(party.Position, action, string.IsNullOrEmpty(material?.Id) ? material?.Name : material.Id, material?.Level))
+        if (!CanStartLocalActivity(party) || !CanGatherAt(party.Position, action, string.IsNullOrEmpty(material?.Id) ? material?.Name : material.Id, material?.Level)
+            || material is not null && !CanCarry(party.Leader!, material.Weight))
         {
             return false;
         }
@@ -363,7 +364,7 @@ public sealed class GameApplication
     public bool StartExplorationActivity(string partyId)
     {
         var party = Parties.Get(partyId);
-        if (!CanStartLocalActivity(party) || !CanExploreAt(party.Position)
+        if (!CanStartLocalActivity(party) || !CanExploreAt(party.Position) || Config.Carrying.IsImmobile(party.Members)
             || party.ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Explore)
         {
             return false;
@@ -384,11 +385,12 @@ public sealed class GameApplication
     private bool CanExploreAt(TilePosition position) => World.IsWalkable(position)
         && World.GetEncounters(position, EncounterContext.Exploration).Count > 0;
 
-    public bool SellItem(string partyId, string itemName, int itemLevel, int quantity)
+    /// <summary>Sells items <paramref name="seller"/> carries; the coins go to their group.</summary>
+    public bool SellItem(string partyId, Creature seller, string itemName, int itemLevel, int quantity)
     {
         var party = Parties.Get(partyId);
-        var soldItem = party.Inventory.GetItem(itemName, itemLevel);
-        if (!TrySellItem(party, itemName, itemLevel, quantity))
+        var soldItem = seller.Inventory.GetItem(itemName, itemLevel);
+        if (!TrySellItem(party, seller, itemName, itemLevel, quantity))
         {
             return false;
         }
@@ -397,9 +399,9 @@ public sealed class GameApplication
         return true;
     }
 
-    private bool TrySellItem(GameParty party, string itemName, int itemLevel, int quantity)
+    private bool TrySellItem(GameParty party, Creature seller, string itemName, int itemLevel, int quantity)
     {
-        var item = party.Inventory.GetItem(itemName, itemLevel);
+        var item = seller.Inventory.GetItem(itemName, itemLevel);
         if (quantity <= 0 || item is null || !CanStartLocalActivity(party) || World.FindBuyer(party.Position, item.Kind) is null)
         {
             return false;
@@ -407,14 +409,50 @@ public sealed class GameApplication
 
         var coins = (long)quantity * MerchantItemPrice;
         var displayName = item.Name;
-        if (!party.ExchangeItemsForCoins(itemName, itemLevel, quantity, coins))
+        if (!party.ExchangeItemsForCoins(seller, itemName, itemLevel, quantity, coins))
         {
             return false;
         }
 
-        RecordActivity(party, ActivityEventKind.ItemSold, subject: displayName, quantity: quantity, coins: coins);
+        RecordActivity(party, ActivityEventKind.ItemSold, subject: displayName, quantity: quantity, coins: coins, actor: seller);
         return true;
     }
+
+    /// <summary>Heroes in the same place can hand items to each other while neither group is fighting or traveling.</summary>
+    public bool CanTransferItems(Creature giver, Creature receiver) =>
+        giver != receiver && FindParty(giver) is { } from && FindParty(receiver) is { } to
+        && from.Position == to.Position && CanExchangeItems(from) && CanExchangeItems(to);
+
+    public bool TransferItem(Creature giver, Creature receiver, string itemName, int itemLevel, int quantity)
+    {
+        if (quantity <= 0 || !CanTransferItems(giver, receiver) || giver.Inventory.GetItem(itemName, itemLevel) is not { } item
+            || !giver.Inventory.RemoveItem(itemName, itemLevel, quantity))
+        {
+            return false;
+        }
+
+        receiver.Inventory.AddItem(item.WithQuantity(quantity));
+        SyncScreen();
+        return true;
+    }
+
+    /// <summary>The heroes, in this group and in other groups at the same place, who can receive items from <paramref name="giver"/>.</summary>
+    public IReadOnlyList<Creature> GetItemReceivers(Creature giver) =>
+        Parties.All.SelectMany(party => party.Members).Where(hero => CanTransferItems(giver, hero)).ToArray();
+
+    private GameParty? FindParty(Creature hero) => Parties.All.FirstOrDefault(party => party.Members.Contains(hero));
+
+    private static bool CanExchangeItems(GameParty party) => !party.IsInCombat && !party.IsTraveling;
+
+    /// <summary>How the weight each hero carries affects them.</summary>
+    public Encumbrance GetEncumbrance(Creature hero) => Config.Carrying.GetEncumbrance(hero);
+
+    public float GetCarryingCapacity(Creature hero) => Config.Carrying.GetCapacity(hero);
+
+    public bool CanCarry(Creature hero, float addedWeight) => Config.Carrying.CanCarry(hero, addedWeight);
+
+    /// <summary>A group cannot travel or explore while one of its heroes carries more than they can.</summary>
+    public bool IsOverloaded(string partyId) => Config.Carrying.IsImmobile(Parties.Get(partyId).Members);
 
     public PartyActionRequest? PlanTravelActivity(string partyId, TilePosition destination)
     {
@@ -441,7 +479,8 @@ public sealed class GameApplication
             return true;
         }
 
-        if (!CanStartLocalActivity(party) || PlanTravelActivity(partyId, destination) is not { } travel)
+        if (!CanStartLocalActivity(party) || Config.Carrying.IsImmobile(party.Members)
+            || PlanTravelActivity(partyId, destination) is not { } travel)
         {
             return false;
         }
@@ -515,15 +554,15 @@ public sealed class GameApplication
         return master?.FindTechnique(techniqueId) is { } technique ? (master, technique) : null;
     }
 
-    /// <summary>Every recipe the group could make from each material it carries, whether or not it carries enough.</summary>
+    /// <summary>Every recipe the group's leader could make from each material they carry, whether or not they carry enough.</summary>
     public IReadOnlyList<CraftingOrder> GetCraftingOptions(string partyId) =>
-        Parties.Get(partyId).Inventory.Items
+        (Parties.Get(partyId).Leader?.Inventory.Items ?? [])
             .Where(item => item.Kind is not null)
             .Select(ToMaterial)
             .SelectMany(material => Recipes.Where(recipe => recipe.Accepts(material)).Select(recipe => new CraftingOrder(recipe, material)))
             .ToArray();
 
-    /// <summary>The group's leader crafts, in a place with a forge, using the materials the group carries.</summary>
+    /// <summary>The group's leader crafts, in a place with a forge, using the materials they carry.</summary>
     public CraftingAvailability GetCraftingAvailability(string partyId, CraftingOrder order)
     {
         var party = Parties.Get(partyId);
@@ -535,7 +574,7 @@ public sealed class GameApplication
         {
             return CraftingAvailability.NoForge;
         }
-        if (party.Leader is not { IsAlive: true })
+        if (party.Leader is not { IsAlive: true } crafter)
         {
             return CraftingAvailability.CrafterAbsent;
         }
@@ -543,8 +582,12 @@ public sealed class GameApplication
         {
             return CraftingAvailability.PartyBusy;
         }
+        if (order.CountCraftable(crafter.Inventory) == 0)
+        {
+            return CraftingAvailability.NotEnoughMaterial;
+        }
 
-        return order.CountCraftable(party.Inventory) > 0 ? CraftingAvailability.Available : CraftingAvailability.NotEnoughMaterial;
+        return Config.Carrying.CanCarry(crafter, order.WeightChange) ? CraftingAvailability.Available : CraftingAvailability.TooHeavy;
     }
 
     /// <summary>Chance, from 0 to 1, that one attempt of the group's leader with this material crafts the item.</summary>
@@ -557,7 +600,7 @@ public sealed class GameApplication
 
     /// <summary>
     /// Starts crafting <paramref name="quantity"/> items. Failed attempts are repeated, and the work stops early when
-    /// the material runs out.
+    /// the material runs out or the next item would weigh the crafter down past what they can carry.
     /// </summary>
     public bool StartCrafting(string partyId, CraftingOrder order, int quantity)
     {
@@ -570,7 +613,7 @@ public sealed class GameApplication
         ClearActionQueueForManualAction(partyId);
         party.ActionQueue.Enqueue(new PartyActionRequest(
             PartyActionType.Craft, PartyActionEndType.ByCount, Config.Crafting.AttemptSeconds,
-            LimitCount: Math.Min(quantity, order.CountCraftable(party.Inventory)), Crafting: order));
+            LimitCount: Math.Min(quantity, order.CountCraftable(party.Leader!.Inventory)), Crafting: order));
         RecordActivity(party, ActivityEventKind.CraftingStarted, subject: order.Recipe.EquipmentName, actor: party.Leader,
             material: order.Material.Name);
         return true;
@@ -902,7 +945,8 @@ public sealed class GameApplication
             _randomSource,
             _progressionRandomSource,
             _initiativeRandomSource,
-            Powers) { EncounterId = encounter.Id };
+            Powers,
+            Config.Carrying) { EncounterId = encounter.Id };
         for (var index = 0; index < combat.Monsters.Count; index++)
         {
             combat.Monsters[index].MonsterTemplateName = encounter.Monsters[index].CreatureName;
@@ -967,8 +1011,6 @@ public sealed class GameApplication
 
         if (request.ActionType != PartyActionType.Travel)
         {
-            if (request.ActionType == PartyActionType.TransferItem && request.ItemName is not null && request.ItemLevel is { } level)
-                request = request with { ItemId = party.Inventory.GetItem(request.ItemName, level)?.Id };
             return request.TravelStepTimes is null ? request : null;
         }
 
@@ -1062,6 +1104,15 @@ public sealed class GameApplication
             return;
         }
 
+        if (MovesTheHeroes(current.Request) && Config.Carrying.IsImmobile(party.Members))
+        {
+            FailAutomationIfCurrentActionIsAutomated(party, current, "Um herói do grupo carrega peso demais para andar.");
+            party.ActionQueue.Clear();
+            return;
+        }
+
+        var elapsed = deltaTime * GetActionSpeed(party, current.Request);
+
         if (starting)
         {
             RecordActionStarted(party, current.Request);
@@ -1069,40 +1120,40 @@ public sealed class GameApplication
 
         if (current.Request.ActionType == PartyActionType.Explore)
         {
-            AdvanceExploration(party, current, deltaTime);
+            AdvanceExploration(party, current, elapsed);
             return;
         }
 
         if (current.Request.ActionType is PartyActionType.Mine or PartyActionType.CutWood)
         {
-            AdvanceGathering(party, current, deltaTime);
+            AdvanceGathering(party, current, elapsed);
             return;
         }
 
         if (current.Request.ActionType == PartyActionType.Train)
         {
-            AdvanceTraining(party, current, deltaTime);
+            AdvanceTraining(party, current, elapsed);
             return;
         }
 
         if (current.Request.ActionType == PartyActionType.Craft)
         {
-            AdvanceCrafting(party, current, deltaTime);
+            AdvanceCrafting(party, current, elapsed);
             return;
         }
 
         if (current.Request.TravelStepTimes is not null)
         {
-            AdvanceTravelActivity(party, current, deltaTime);
+            AdvanceTravelActivity(party, current, elapsed);
             return;
         }
 
         if (current.Request.ActionType == PartyActionType.Travel)
         {
-            party.EncounterState.AddTravelTime(deltaTime);
+            party.EncounterState.AddTravelTime(elapsed);
         }
 
-        current.AddProgress(deltaTime);
+        current.AddProgress(elapsed);
         if (!current.IsReadyToExecute)
         {
             return;
@@ -1113,13 +1164,19 @@ public sealed class GameApplication
             case PartyActionType.Travel:
                 ExecuteTravel(party, current);
                 break;
-            case PartyActionType.TransferItem:
-                ExecuteTransfer(party, current);
-                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(current.Request.ActionType), "Unknown party action type.");
         }
     }
+
+    /// <summary>Spirits travel freely; heroes cannot walk or explore while one of them carries more than they can.</summary>
+    private static bool MovesTheHeroes(PartyActionRequest request) =>
+        request.ActionType == PartyActionType.Explore
+        || request.ActionType == PartyActionType.Travel && request.TravelPurpose != TravelPurpose.ManualSpiritToChurch;
+
+    /// <summary>Everything a group does runs slower while one of its heroes is weighed down.</summary>
+    private float GetActionSpeed(GameParty party, PartyActionRequest request) =>
+        request.TravelPurpose == TravelPurpose.ManualSpiritToChurch ? 1 : Config.Carrying.GetSpeedMultiplier(party.Members);
 
     private string NextMacroId(GameParty party)
     {
@@ -1164,11 +1221,14 @@ public sealed class GameApplication
             }
 
             var identity = string.IsNullOrEmpty(sell.ItemId) ? sell.ItemName : sell.ItemId;
-            var quantity = party.Inventory.GetQuantity(identity, sell.ItemLevel);
-            if (quantity > 0 && !TrySellItem(party, identity, sell.ItemLevel, quantity))
+            foreach (var seller in party.Members)
             {
-                runner.Fail($"Não foi possível vender {sell.ItemName}.");
-                return;
+                var quantity = seller.Inventory.GetQuantity(identity, sell.ItemLevel);
+                if (quantity > 0 && !TrySellItem(party, seller, identity, sell.ItemLevel, quantity))
+                {
+                    runner.Fail($"Não foi possível vender {sell.ItemName}.");
+                    return;
+                }
             }
 
             runner.CompleteAction(execution.ExecutionId, deltaTime);
@@ -1235,7 +1295,7 @@ public sealed class GameApplication
 
     private static bool CanExecuteCurrentAction(GameParty party, PartyActionRequest request)
     {
-        return request.ActionType == PartyActionType.TransferItem || party.CanRunMapActions
+        return party.CanRunMapActions
             || (party.IsDefeated && request.TravelPurpose == TravelPurpose.ManualSpiritToChurch);
     }
 
@@ -1409,7 +1469,9 @@ public sealed class GameApplication
         }
 
         var skillType = requiresMining ? SkillType.Mining : SkillType.Lumberjacking;
-        var skill = party.Leader!.Skills[skillType];
+        var gatherer = party.Leader!;
+        var skill = gatherer.Skills[skillType];
+        var inventoryFull = false;
         var previousCycles = state.ExecutedCount;
         var gathered = 0;
         var oreResults = miningTable is null ? null : new Dictionary<(string Name, bool Collected), int>();
@@ -1429,6 +1491,12 @@ public sealed class GameApplication
             }
 
             var material = miningTable?.Select(_randomSource, recordRoll) ?? fixedMaterial!;
+            if (!Config.Carrying.CanCarry(gatherer, material.Weight))
+            {
+                inventoryFull = true;
+                break;
+            }
+
             var difficulty = Config.Collection.DifficultyBase + material.Level * Config.Collection.DifficultyPerMaterialLevel;
             var roll = _randomSource.NextInclusive(1, 100);
             var total = roll + skill.GetValue();
@@ -1436,7 +1504,7 @@ public sealed class GameApplication
             recordRoll?.Invoke(new RollResult(RollKind.Collection, roll, 1, 100, total, difficulty, collected, Subject: material.Name));
             if (collected)
             {
-                party.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, 1, material.Id, material.Kind));
+                gatherer.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, 1, material.Id, material.Kind));
                 gathered++;
             }
 
@@ -1466,6 +1534,11 @@ public sealed class GameApplication
         var cycles = state.ExecutedCount - previousCycles;
         if (cycles == 0)
         {
+            if (inventoryFull)
+            {
+                StopBecauseInventoryIsFull(party, state, gatherer);
+            }
+
             return;
         }
 
@@ -1492,47 +1565,18 @@ public sealed class GameApplication
             recording.RecordCollectionCycles(party.Position, kind, miningTable is null ? fixedMaterial : null, cycles, request.Cautious);
         }
 
+        if (inventoryFull)
+        {
+            StopBecauseInventoryIsFull(party, state, gatherer);
+            return;
+        }
+
         var completed = party.ActionQueue.CompleteCurrentIfFinished(GetCurrentItemQuantity(party, request));
         NotifyAutomationActionCompleted(party, completed);
         if (ambush is not null)
         {
             StartCombat(party.Id, ambush, EncounterContext.Travel);
         }
-    }
-
-    private void ExecuteTransfer(GameParty party, PartyActionState state)
-    {
-        var request = state.Request;
-        if (request.TargetPartyId is null || request.ItemName is null || request.ItemLevel is null || request.Quantity is null)
-        {
-            party.ActionQueue.Clear();
-            return;
-        }
-
-        var targetParty = Parties.Get(request.TargetPartyId);
-        if (targetParty.Position != party.Position)
-        {
-            party.ActionQueue.Clear();
-            return;
-        }
-
-        var item = party.Inventory.GetItem(string.IsNullOrEmpty(request.ItemId) ? request.ItemName : request.ItemId, request.ItemLevel.Value);
-        if (item is null || item.Quantity < request.Quantity.Value)
-        {
-            party.ActionQueue.Clear();
-            return;
-        }
-
-        if (!party.Inventory.RemoveItem(string.IsNullOrEmpty(item.Id) ? item.Name : item.Id, item.Level, request.Quantity.Value))
-        {
-            party.ActionQueue.Clear();
-            return;
-        }
-
-        targetParty.Inventory.AddItem(item.WithQuantity(request.Quantity.Value));
-        state.MarkExecuted();
-        var completed = party.ActionQueue.CompleteCurrentIfFinished();
-        NotifyAutomationActionCompleted(party, completed);
     }
 
     private void AdvanceTraining(GameParty party, PartyActionState state, float deltaTime)
@@ -1600,9 +1644,15 @@ public sealed class GameApplication
         var outcomes = new Dictionary<CraftingOutcome, int>();
         while (true)
         {
-            if (order.CountCraftable(party.Inventory) == 0)
+            if (order.CountCraftable(crafter.Inventory) == 0)
             {
                 party.ActionQueue.Clear();
+                break;
+            }
+
+            if (!Config.Carrying.CanCarry(crafter, order.WeightChange))
+            {
+                StopBecauseInventoryIsFull(party, state, crafter);
                 break;
             }
 
@@ -1652,11 +1702,11 @@ public sealed class GameApplication
         var outcome = settings.Resolve(total, level);
         if (outcome != CraftingOutcome.Failed)
         {
-            order.TryConsumeMaterial(party.Inventory);
+            order.TryConsumeMaterial(crafter.Inventory);
         }
         if (outcome == CraftingOutcome.Crafted)
         {
-            party.Inventory.AddItem(order.CreateItem());
+            crafter.Inventory.AddItem(order.CreateItem());
         }
 
         var record = CreateRollRecorder(party);
@@ -1669,6 +1719,14 @@ public sealed class GameApplication
         }
 
         return outcome;
+    }
+
+    /// <summary>Ends a gathering or crafting action once its hero cannot carry what it would produce next.</summary>
+    private void StopBecauseInventoryIsFull(GameParty party, PartyActionState state, Creature hero)
+    {
+        FailAutomationIfCurrentActionIsAutomated(party, state, $"{hero.Name} não consegue carregar mais nada.");
+        party.ActionQueue.Clear();
+        RecordActivity(party, ActivityEventKind.InventoryFull, actor: hero);
     }
 
     private static void NotifyAutomationActionCompleted(GameParty party, PartyActionState? completed)
@@ -1780,9 +1838,9 @@ public sealed class GameApplication
 
     private int GetCurrentItemQuantity(GameParty party, PartyActionRequest request)
     {
-        return request.ItemName is null || request.ItemLevel is null
+        return request.ItemName is null || request.ItemLevel is null || party.Leader is not { } gatherer
             ? 0
-            : party.Inventory.GetQuantity(string.IsNullOrEmpty(request.ItemId) ? request.ItemName : request.ItemId, request.ItemLevel.Value);
+            : gatherer.Inventory.GetQuantity(string.IsNullOrEmpty(request.ItemId) ? request.ItemName : request.ItemId, request.ItemLevel.Value);
     }
 
     private void SyncScreen()

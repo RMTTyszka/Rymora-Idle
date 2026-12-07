@@ -20,7 +20,7 @@ public sealed record SaveData(
     bool AdvancedHistoryEnabled = false,
     CombatStatisticsSaveData? CombatStatistics = null)
 {
-    public const string CurrentVersion = "2";
+    public const string CurrentVersion = "3";
 }
 
 public sealed record CombatStatisticsSaveData(
@@ -34,7 +34,6 @@ public sealed record PartySaveData(
     TilePositionSaveData Position,
     bool IsInCombat,
     IReadOnlyList<CreatureSaveData> Members,
-    IReadOnlyList<ItemSaveData> InventoryItems,
     ActionQueueSaveData ActionQueue,
     AutomationSaveData Automation,
     float TravelSecondsSinceEncounterReset = 0,
@@ -56,7 +55,8 @@ public sealed record CreatureSaveData(
     string? Id = null,
     IReadOnlyList<CombatStrategyRule>? CombatStrategy = null,
     int Level = 1,
-    CombatKnowledgeData? Knowledge = null);
+    CombatKnowledgeData? Knowledge = null,
+    IReadOnlyList<ItemSaveData>? InventoryItems = null);
 
 public sealed record StatSaveData(float Points, float ValueDivisor);
 
@@ -92,8 +92,6 @@ public sealed record PartyActionRequestSaveData(
     string? ItemName,
     int? ItemLevel,
     float? ItemWeight,
-    int? Quantity,
-    string? TargetPartyId,
     TilePositionSaveData? Destination,
     IReadOnlyList<TilePositionSaveData> Path,
     string? AutomationActionId,

@@ -46,6 +46,9 @@ public sealed class Equipment
     public ArmorInstance? Chest { get; set; }
     public IReadOnlyDictionary<EquipmentSlot, SlottedEquipmentInstance> AdditionalItems { get; }
 
+    public float TotalWeight => (MainHand?.Weight ?? 0) + (Offhand?.Weight ?? 0) + (Chest?.Weight ?? 0)
+        + AdditionalItems.Values.Sum(item => item.Weight);
+
     public static bool CanEquip(EquipmentSlot slot, IEquipmentTemplate template) => template switch
     {
         WeaponTemplate weapon => slot == EquipmentSlot.MainHand && weapon.Slot == EquipmentSlot.MainHand

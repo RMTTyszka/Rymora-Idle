@@ -38,8 +38,6 @@ public sealed class SaveValidationTests
             ItemName: null,
             ItemLevel: null,
             ItemWeight: null,
-            Quantity: null,
-            TargetPartyId: null,
             Destination: null,
             Path: Array.Empty<TilePositionSaveData>(),
             AutomationActionId: null);
@@ -104,8 +102,6 @@ public sealed class SaveValidationTests
             ItemName: "Iron",
             ItemLevel: 1,
             ItemWeight: 3,
-            Quantity: null,
-            TargetPartyId: null,
             Destination: null,
             Path: Array.Empty<TilePositionSaveData>(),
             AutomationActionId: null);
@@ -175,7 +171,6 @@ public sealed class SaveValidationTests
             Position: new TilePositionSaveData(0, 0),
             IsInCombat: false,
             Members: Array.Empty<CreatureSaveData>(),
-            InventoryItems: Array.Empty<ItemSaveData>(),
             ActionQueue: new ActionQueueSaveData(null, Array.Empty<PartyActionRequestSaveData>()),
             Automation: AutomationSaveData.Empty);
     }

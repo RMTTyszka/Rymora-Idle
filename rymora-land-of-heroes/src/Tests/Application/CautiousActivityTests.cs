@@ -66,7 +66,7 @@ public sealed class CautiousActivityTests
         var check = Assert.Single(restored.ActivityHistory.EntriesWithRolls,
             entry => entry.Roll?.Kind == RollKind.EncounterCheck);
         Assert.Equal(500, check.Roll!.Value.Threshold);
-        Assert.Equal(1, restored.Parties.Get(party.Id).Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(1, restored.Parties.Get(party.Id).Leader!.Inventory.GetQuantity("Iron", 1));
     }
 
     [Fact]
@@ -128,10 +128,10 @@ public sealed class CautiousActivityTests
         party.Automation.Program.AddStep(macro.Id, RepeatPolicy.Once);
         app.PlayProgram(party.Id);
         app.Update(1);
-        Assert.Equal(0, party.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(0, party.Leader!.Inventory.GetQuantity("Iron", 1));
         Assert.True(party.ActionQueue.Current!.Request.Cautious);
         app.Update(1);
-        Assert.Equal(1, party.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity("Iron", 1));
     }
 
     [Fact]

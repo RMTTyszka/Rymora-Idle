@@ -60,7 +60,7 @@ public partial class HudPresenter : PanelContainer
             $"Action: {FormatAction(party.ActionQueue.Current)}",
             $"Next Macro Action: {FormatMacroAction(runner.NextAction)}",
             $"Queue: {party.ActionQueue.PendingCount} pending",
-            $"Inventory: {FormatInventory(party.Inventory)}");
+            $"Inventory: {string.Join(" | ", party.Members.Select(hero => $"{hero.Name}: {FormatInventory(hero.Inventory)}"))}");
     }
 
     private void OnPlayPressed()

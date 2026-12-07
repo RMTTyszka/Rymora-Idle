@@ -109,7 +109,8 @@ internal static class JsonGameContentLoader
 
         return equipment.Where(item => item.CraftingMaterialKind is not null).Select(item =>
         {
-            var recipe = new CraftingRecipe(item.Id, item.Name, item.CraftingMaterialKind!.Value, item.CraftingMaterialQuantity);
+            var recipe = new CraftingRecipe(item.Id, item.Name, item.CraftingMaterialKind!.Value, item.CraftingMaterialQuantity,
+                item.Weight);
             return recipe.IsValid() ? recipe : throw new InvalidOperationException($"Equipment {item.Name} has an invalid crafting material.");
         }).ToArray();
     }
@@ -230,7 +231,8 @@ internal static class JsonGameContentLoader
             Cautious = config.Cautious,
             StartingKnowledge = config.StartingKnowledge,
             Training = config.Training,
-            Crafting = config.Crafting
+            Crafting = config.Crafting,
+            Carrying = config.Carrying
         };
 
         gameConfig.Validate();
@@ -693,6 +695,7 @@ internal static class JsonGameContentLoader
         public CombatKnowledgeData StartingKnowledge { get; set; } = CombatKnowledgeData.Empty;
         public TrainingConfig Training { get; set; } = TrainingConfig.Default;
         public CraftingConfig Crafting { get; set; } = CraftingConfig.Default;
+        public CarryingConfig Carrying { get; set; } = CarryingConfig.Default;
     }
 
     private sealed class CraftingDto
@@ -701,6 +704,7 @@ internal static class JsonGameContentLoader
         public string Name { get; set; } = string.Empty;
         public MaterialKind? CraftingMaterialKind { get; set; }
         public int CraftingMaterialQuantity { get; set; } = 1;
+        public float Weight { get; set; }
     }
 
     private sealed class MonsterProgressionDto

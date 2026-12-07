@@ -40,8 +40,8 @@ public sealed class HeroCraftingTests
         Assert.True(application.StartCrafting(party.Id, IronDagger, 2));
         application.Update(5);
 
-        Assert.Equal(1, party.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
-        Assert.Equal(2, party.Inventory.GetQuantity(Iron.Id, Iron.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
+        Assert.Equal(2, party.Leader!.Inventory.GetQuantity(Iron.Id, Iron.Level));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class HeroCraftingTests
         application.StartCrafting(party.Id, IronDagger, 2);
         application.Update(10);
 
-        Assert.Equal(2, party.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
+        Assert.Equal(2, party.Leader!.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
         Assert.True(party.ActionQueue.IsIdle);
         Assert.Contains(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.ItemCrafted && entry.Quantity == 2);
     }
@@ -77,8 +77,8 @@ public sealed class HeroCraftingTests
         application.StartCrafting(party.Id, SilverDagger, 1);
         application.Update(5);
 
-        Assert.Equal(1, party.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
-        Assert.Equal(1, party.Inventory.GetQuantity(SilverDagger.ItemId, Silver.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(SilverDagger.ItemId, Silver.Level));
     }
 
     [Fact]
@@ -107,12 +107,12 @@ public sealed class HeroCraftingTests
         application.StartCrafting(party.Id, IronDagger, 1);
         application.Update(5);
 
-        Assert.Equal(2, party.Inventory.GetQuantity(Iron.Id, Iron.Level));
+        Assert.Equal(2, party.Leader!.Inventory.GetQuantity(Iron.Id, Iron.Level));
         Assert.Equal(0, party.ActionQueue.Current!.ExecutedCount);
 
         application.Update(5);
 
-        Assert.Equal(1, party.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
     }
 
     [Theory]
@@ -125,8 +125,8 @@ public sealed class HeroCraftingTests
         application.StartCrafting(party.Id, SilverRing, 1);
         application.Update(5);
 
-        Assert.Equal(silverLeft, party.Inventory.GetQuantity(Silver.Id, Silver.Level));
-        Assert.Equal(0, party.Inventory.GetQuantity(SilverRing.ItemId, Silver.Level));
+        Assert.Equal(silverLeft, party.Leader!.Inventory.GetQuantity(Silver.Id, Silver.Level));
+        Assert.Equal(0, party.Leader!.Inventory.GetQuantity(SilverRing.ItemId, Silver.Level));
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public sealed class HeroCraftingTests
         var restoredParty = restored.Parties.Get(party.Id);
         restored.Update(2);
 
-        Assert.Equal(1, restoredParty.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
+        Assert.Equal(1, restoredParty.Leader!.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public sealed class HeroCraftingTests
     {
         if (quantity > 0)
         {
-            party.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, quantity, material.Id, material.Kind));
+            party.Leader!.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, quantity, material.Id, material.Kind));
         }
     }
 }

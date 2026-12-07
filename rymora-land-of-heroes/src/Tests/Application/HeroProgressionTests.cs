@@ -165,7 +165,7 @@ public sealed class HeroProgressionTests
         application.Update(1);
 
         Assert.Equal(10, party.Leader.Skills[SkillType.Mining].Points);
-        Assert.Equal(1, party.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity("Iron", 1));
     }
 
     [Fact]
@@ -207,7 +207,7 @@ public sealed class HeroProgressionTests
         restored.Update(1);
 
         Assert.Equal(entries, restored.ActivityHistory.EntriesWithRolls.Where(entry => entry.Roll.HasValue));
-        Assert.Equal(3, restored.Parties.Get("party-1").Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(3, restored.Parties.Get("party-1").Leader!.Inventory.GetQuantity("Iron", 1));
     }
 
     [Fact]

@@ -96,12 +96,6 @@ public sealed class JsonSaveStore
     {
         var save = JsonSerializer.Deserialize<SaveData>(json, Options)
             ?? throw new InvalidOperationException($"Save file is empty or invalid: {path}.");
-        if (save.SaveVersion == "1")
-        {
-            // Version 2 added travel encounter progress, which defaults to zero in older saves.
-            save = save with { SaveVersion = "2" };
-        }
-
         SaveValidation.Validate(save);
         return save;
     }

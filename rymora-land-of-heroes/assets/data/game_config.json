@@ -70,6 +70,12 @@
 	"difficultyPerMaterialLevel": 10,
 	"materialLossMargin": 40
   },
+  "carrying": {
+	"baseCapacity": 50,
+	"capacityPerStrength": 10,
+	"slowLoadRatio": 0.8,
+	"slowSpeedMultiplier": 0.5
+  },
   "cautious": {
 	"baseDifficulty": 50,
 	"pointsPerLevel": 5,

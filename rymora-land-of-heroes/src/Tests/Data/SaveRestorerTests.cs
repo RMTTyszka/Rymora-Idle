@@ -171,7 +171,7 @@ public sealed class SaveRestorerTests
         var party = application.Parties.Get("party-1");
         var materialId = Guid.NewGuid().ToString();
         var armorId = Guid.NewGuid().ToString();
-        party.Inventory.AddItem(new Item("Old ore", 1, 2, 3, materialId));
+        party.Leader!.Inventory.AddItem(new Item("Old ore", 1, 2, 3, materialId));
         party.Leader!.Equipment.Chest = new ArmorInstance("Old armor", 1, ArmorCategory.Light, 3, 10, armorId);
         application.StartRecordingMacro("party-1");
         application.RecordLocalGatherAction("party-1", MacroActionKind.CutWood,
@@ -185,8 +185,8 @@ public sealed class SaveRestorerTests
             currentEquipment: [new ArmorTemplate("New armor", ArmorCategory.Light, 3, 10, armorId)]);
 
         var result = restored.Parties.Get("party-1");
-        Assert.Equal("New ore", result.Inventory.GetItem(materialId, 1)!.Name);
-        Assert.Equal(MaterialKind.Ore, result.Inventory.GetItem(materialId, 1)!.Kind);
+        Assert.Equal("New ore", result.Leader!.Inventory.GetItem(materialId, 1)!.Name);
+        Assert.Equal(MaterialKind.Ore, result.Leader!.Inventory.GetItem(materialId, 1)!.Kind);
         Assert.Equal("New armor", result.Leader!.Equipment.Chest!.Name);
         var actions = Assert.Single(result.Automation.Macros).Actions;
         var gather = Assert.IsType<GatherMacroAction>(actions[0]);

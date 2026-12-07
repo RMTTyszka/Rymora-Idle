@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Godot/Presentation/HeroExchangePresenter.cs" id="1_presenter"]
+
+[node name="HeroExchange" type="PanelContainer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = 24.0
+offset_right = -26.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_presenter")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ExchangeTitle" type="Label" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeroName"
+text = "Trocar itens"
+
+[node name="ExchangeBack" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Voltar"
+
+[node name="Divider" type="HSeparator" parent="Content"]
+layout_mode = 2
+
+[node name="Heroes" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Giver" type="PanelContainer" parent="Content/Heroes"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Rows" type="VBoxContainer" parent="Content/Heroes/Giver"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Content/Heroes/Giver/Rows"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Quem entrega"
+
+[node name="ExchangeGiver" type="OptionButton" parent="Content/Heroes/Giver/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+
+[node name="ExchangeGiverLoad" type="VBoxContainer" parent="Content/Heroes/Giver/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Receiver" type="PanelContainer" parent="Content/Heroes"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Rows" type="VBoxContainer" parent="Content/Heroes/Receiver"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Content/Heroes/Receiver/Rows"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Quem recebe"
+
+[node name="ExchangeReceiver" type="OptionButton" parent="Content/Heroes/Receiver/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+
+[node name="ExchangeReceiverLoad" type="VBoxContainer" parent="Content/Heroes/Receiver/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ExchangeEmpty" type="Label" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Mochila vazia."
+
+[node name="Scroll" type="ScrollContainer" parent="Content"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ExchangeList" type="VBoxContainer" parent="Content/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10

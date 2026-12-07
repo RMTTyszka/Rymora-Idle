@@ -26,7 +26,6 @@ public sealed class JsonSaveStoreTests
                     new TilePositionSaveData(1, 2),
                     IsInCombat: false,
                     Members: Array.Empty<CreatureSaveData>(),
-                    InventoryItems: Array.Empty<ItemSaveData>(),
                     ActionQueue: new ActionQueueSaveData(null, Array.Empty<PartyActionRequestSaveData>()),
                     Automation: AutomationSaveData.Empty)
             },
@@ -52,7 +51,7 @@ public sealed class JsonSaveStoreTests
     }
 
     [Fact]
-    public void TryLoad_upgrades_version_one_in_memory_without_rewriting_the_file()
+    public void TryLoad_sets_aside_saves_from_before_heroes_carried_their_own_items()
     {
         using var file = new TempFile();
         const string legacySave = """
@@ -69,10 +68,8 @@ public sealed class JsonSaveStoreTests
 
         var loaded = new JsonSaveStore(file.Path).TryLoad();
 
-        Assert.NotNull(loaded);
-        Assert.Equal(SaveData.CurrentVersion, loaded.SaveVersion);
-        Assert.Equal(12, loaded.PlayTimeSeconds);
-        Assert.Equal(legacySave, File.ReadAllText(file.Path));
+        Assert.Null(loaded);
+        Assert.False(File.Exists(file.Path));
     }
 
     [Fact]

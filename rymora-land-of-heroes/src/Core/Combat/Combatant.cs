@@ -27,6 +27,9 @@ public sealed class Combatant
 	public string? MonsterTemplateName { get; internal set; }
 	public string? MonsterTemplateId { get; internal set; }
 	public CombatPowerCast? ActiveCast { get; internal set; }
+
+	/// <summary>How fast this combatant's weapons and powers recover; a hero weighed down by what they carry is slower.</summary>
+	public float ActionSpeed { get; internal set; } = 1;
 	public WeaponCooldown MainHandCooldown { get; }
 	public WeaponCooldown? OffhandCooldown { get; }
 

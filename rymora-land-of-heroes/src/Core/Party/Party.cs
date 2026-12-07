@@ -9,7 +9,7 @@ public sealed class Party
     private readonly List<Creature> _members = new();
     private string? _name;
 
-    public Party(string id, TilePosition position, Inventory? inventory = null, long coins = 0,
+    public Party(string id, TilePosition position, long coins = 0,
         string? name = null, string? originalHeroId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -17,7 +17,6 @@ public sealed class Party
 
         Id = id;
         Position = position;
-        Inventory = inventory ?? new Inventory();
         Coins = coins;
         _name = name;
         OriginalHeroId = originalHeroId;
@@ -30,7 +29,6 @@ public sealed class Party
     public Creature? Leader => _members.Count == 0 ? null : _members[0];
     public PartyActionQueue ActionQueue { get; } = new();
     public PartyEncounterState EncounterState { get; } = new();
-    public Inventory Inventory { get; }
     public long Coins { get; private set; }
     public PartyAutomation Automation { get; } = new();
     public TilePosition Position { get; set; }
@@ -78,9 +76,9 @@ public sealed class Party
         return true;
     }
 
-    internal bool ExchangeItemsForCoins(string name, int level, int quantity, long coins)
+    internal bool ExchangeItemsForCoins(Creature seller, string name, int level, int quantity, long coins)
     {
-        if (coins > long.MaxValue - Coins || !Inventory.RemoveItem(name, level, quantity))
+        if (!_members.Contains(seller) || coins > long.MaxValue - Coins || !seller.Inventory.RemoveItem(name, level, quantity))
         {
             return false;
         }
