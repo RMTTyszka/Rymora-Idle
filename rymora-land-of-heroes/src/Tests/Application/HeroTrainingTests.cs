@@ -2,6 +2,7 @@ using System.Text.Json;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
@@ -136,6 +137,53 @@ public sealed class HeroTrainingTests
     }
 
     [Fact]
+    public void Higher_lore_makes_the_owner_learn_faster()
+    {
+        var (application, party, owner) = CreateApplication(coins: 100, speedPerLoreLevel: 0.25f);
+        owner.Skills[SkillType.Lore].AddPoints(15);
+
+        Assert.Equal(2, application.GetTrainingSpeed(party.Id));
+        Assert.Equal(5, application.GetTrainingSeconds(party.Id, AlwaysTechnique));
+
+        application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
+        application.Update(4.9f);
+        Assert.False(owner.Knowledge.KnowsCondition(CombatRuleCondition.Always));
+
+        application.Update(0.1f);
+        application.Update(0);
+        Assert.True(owner.Knowledge.KnowsCondition(CombatRuleCondition.Always));
+    }
+
+    [Fact]
+    public void Training_takes_the_full_time_when_lore_has_no_effect()
+    {
+        var (application, party, _) = CreateApplication(coins: 100, speedPerLoreLevel: 0);
+
+        Assert.Equal(1, application.GetTrainingSpeed(party.Id));
+        Assert.Equal(HealTechnique.TrainingSeconds, application.GetTrainingSeconds(party.Id, HealTechnique));
+    }
+
+    [Fact]
+    public void Group_without_its_owner_trains_at_normal_speed()
+    {
+        var (application, party, owner) = CreateApplication(coins: 100, speedPerLoreLevel: 0.25f);
+        party.AddMember(TestObjectMother.CreateCreature("Bram"));
+        party.RemoveMember(owner);
+
+        Assert.Equal(1, application.GetTrainingSpeed(party.Id));
+    }
+
+    [Theory]
+    [InlineData(-0.1f)]
+    [InlineData(float.NaN)]
+    public void Training_speed_per_lore_level_must_be_non_negative(float speedPerLoreLevel)
+    {
+        var config = TestObjectMother.CreateGameConfig() with { Training = new TrainingConfig(speedPerLoreLevel) };
+
+        Assert.Throws<ArgumentOutOfRangeException>(config.Validate);
+    }
+
+    [Fact]
     public void Master_teaching_an_unknown_power_is_rejected()
     {
         var master = new MasterDefinition(MasterId, "Mestre Kaito", [HealTechnique with { PowerId = "missing" }]);
@@ -154,7 +202,7 @@ public sealed class HeroTrainingTests
     }
 
     private static (GameApplication Application, GameParty Party, Creature Owner) CreateApplication(
-        long coins, float encounterProbability = 0, params GameParty[] otherParties)
+        long coins, float encounterProbability = 0, float speedPerLoreLevel = 0, params GameParty[] otherParties)
     {
         var master = new MasterDefinition(MasterId, "Mestre Kaito", [AlwaysTechnique, HealTechnique, QuarterTechnique]);
         var tiles = TestObjectMother.CreateWorld(new SequenceRandomSource()).Tiles
@@ -166,7 +214,8 @@ public sealed class HeroTrainingTests
         var owner = TestObjectMother.CreateCreature("Ayla");
         party.AddMember(owner);
         var application = new GameApplication(world, [party, .. otherParties],
-            TestObjectMother.CreateGameConfig(encounterProbability: encounterProbability),
+            TestObjectMother.CreateGameConfig(encounterProbability: encounterProbability)
+                with { Training = new TrainingConfig(speedPerLoreLevel) },
             (template, _) => TestObjectMother.CreateMonster(template));
         return (application, party, owner);
     }

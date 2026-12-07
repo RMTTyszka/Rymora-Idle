@@ -58,6 +58,9 @@
     "conditions": ["LifeAtMost", "LifeAtLeast"],
     "lifePercents": [50]
   },
+  "training": {
+	"speedPerLoreLevel": 0.1
+  },
   "cautious": {
 	"baseDifficulty": 50,
 	"pointsPerLevel": 5,

@@ -19,9 +19,13 @@ public sealed record GameConfig(
 {
     public CautiousConfig Cautious { get; init; } = new(50, 5, 50);
     public CombatKnowledgeData StartingKnowledge { get; init; } = CombatKnowledgeData.Empty;
+    public TrainingConfig Training { get; init; } = new(0);
 
     public void Validate()
     {
+        if (Training is null || !float.IsFinite(Training.SpeedPerLoreLevel) || Training.SpeedPerLoreLevel < 0)
+            throw new ArgumentOutOfRangeException(nameof(Training), "Training speed per Lore level must be finite and non-negative.");
+
         if (!float.IsFinite(Cautious.BaseDifficulty) || !float.IsFinite(Cautious.PointsPerLevel) || Cautious.PointsPerLevel <= 0
             || !float.IsFinite(Cautious.MarginForMaximum) || Cautious.MarginForMaximum <= 0)
             throw new ArgumentOutOfRangeException(nameof(Cautious), "Cautious settings are invalid.");
@@ -55,6 +59,15 @@ public sealed record GameConfig(
             throw new ArgumentOutOfRangeException(nameof(Combat), "Weapon trait threat modifiers must be finite.");
         }
     }
+}
+
+/// <summary>
+/// Lessons with masters go faster the higher the trainee's Lore: each Lore level adds
+/// <see cref="SpeedPerLoreLevel"/> to the training speed, so the time shrinks but never reaches zero.
+/// </summary>
+public sealed record TrainingConfig(float SpeedPerLoreLevel)
+{
+    public float GetSpeedMultiplier(float loreLevel) => 1 + Math.Max(0, loreLevel) * SpeedPerLoreLevel;
 }
 
 public sealed record CautiousConfig(float BaseDifficulty, float PointsPerLevel, float MarginForMaximum);

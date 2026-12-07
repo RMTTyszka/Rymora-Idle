@@ -207,7 +207,8 @@ internal static class JsonGameContentLoader
             new SaveConfig(config.Save.AutoSaveIntervalSeconds))
         {
             Cautious = config.Cautious,
-            StartingKnowledge = config.StartingKnowledge
+            StartingKnowledge = config.StartingKnowledge,
+            Training = config.Training
         };
 
         gameConfig.Validate();
@@ -657,6 +658,7 @@ internal static class JsonGameContentLoader
         public MonsterProgressionDto MonsterProgression { get; set; } = new();
         public CautiousConfig Cautious { get; set; } = new(50, 5, 50);
         public CombatKnowledgeData StartingKnowledge { get; set; } = CombatKnowledgeData.Empty;
+        public TrainingConfig Training { get; set; } = new(0);
     }
 
     private sealed class MonsterProgressionDto

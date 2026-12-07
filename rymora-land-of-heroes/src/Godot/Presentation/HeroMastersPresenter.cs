@@ -16,7 +16,7 @@ public partial class HeroMastersPresenter : PanelContainer
 {
     internal event Action? Closed;
 
-    private readonly List<(string MasterId, TechniqueDefinition Technique, Button Button)> _techniqueButtons = new();
+    private readonly List<TechniqueRow> _techniqueRows = new();
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
     private GameParty? _party;
@@ -63,13 +63,13 @@ public partial class HeroMastersPresenter : PanelContainer
             return;
         }
 
-        _trainee.Text = party.Owner is { } owner
-            ? $"Quem treina   {owner.Name}"
-            : "O dono do grupo precisa estar no grupo para treinar.";
+        _trainee.Text = TraineeText(party);
         _coins.Text = HeroDashboardPresenter.FormatCoins(party.Coins);
         SyncTraining(party);
-        foreach (var (masterId, technique, button) in _techniqueButtons)
+        foreach (var (masterId, technique, cost, button) in _techniqueRows)
         {
+            cost.Text = $"{HeroDashboardPresenter.FormatCoins(technique.Price)}  ·  "
+                + $"{TrainingLabels.Duration(_application.GetTrainingSeconds(party.Id, technique))} de treino";
             var availability = _application.GetTrainingAvailability(party.Id, masterId, technique.Id);
             button.Disabled = availability != TrainingAvailability.Available;
             button.Text = availability switch
@@ -80,6 +80,18 @@ public partial class HeroMastersPresenter : PanelContainer
                 _ => "Treinar"
             };
         }
+    }
+
+    private string TraineeText(GameParty party)
+    {
+        if (party.Owner is not { } owner)
+        {
+            return "O dono do grupo precisa estar no grupo para treinar.";
+        }
+
+        var percentSaved = (int)Math.Round((1 - 1 / _application.GetTrainingSpeed(party.Id)) * 100);
+        var loreBonus = percentSaved > 0 ? $"  ·  Conhecimento reduz o treino em {percentSaved}%" : string.Empty;
+        return $"Quem treina   {owner.Name}{loreBonus}";
     }
 
     private void SyncTraining(GameParty party)
@@ -106,7 +118,7 @@ public partial class HeroMastersPresenter : PanelContainer
             _list.RemoveChild(child);
             child.QueueFree();
         }
-        _techniqueButtons.Clear();
+        _techniqueRows.Clear();
         if (_party is not { } party)
         {
             return;
@@ -152,17 +164,14 @@ public partial class HeroMastersPresenter : PanelContainer
         {
             Text = $"{TrainingLabels.Kind(technique.Kind)}  ·  {TrainingLabels.Subject(technique, _application.Powers)}"
         });
-        labels.AddChild(new Label
-        {
-            Text = $"{HeroDashboardPresenter.FormatCoins(technique.Price)}  ·  {TrainingLabels.Duration(technique.TrainingSeconds)} de treino",
-            ThemeTypeVariation = "SecondaryLabel"
-        });
+        var cost = new Label { ThemeTypeVariation = "SecondaryLabel" };
+        labels.AddChild(cost);
         var button = new Button { Text = "Treinar", CustomMinimumSize = new Vector2(120, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         button.Pressed += () => StartTraining(master.Id, technique.Id);
         row.AddChild(labels);
         row.AddChild(button);
         panel.AddChild(row);
-        _techniqueButtons.Add((master.Id, technique, button));
+        _techniqueRows.Add(new TechniqueRow(master.Id, technique, cost, button));
         return panel;
     }
 
@@ -173,4 +182,6 @@ public partial class HeroMastersPresenter : PanelContainer
             Sync();
         }
     }
+
+    private sealed record TechniqueRow(string MasterId, TechniqueDefinition Technique, Label Cost, Button Button);
 }

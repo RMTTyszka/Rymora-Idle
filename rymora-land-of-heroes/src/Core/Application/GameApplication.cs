@@ -469,6 +469,13 @@ public sealed class GameApplication
         return party.Coins < technique.Price ? TrainingAvailability.NotEnoughCoins : TrainingAvailability.Available;
     }
 
+    /// <summary>How much faster the group's owner learns from masters thanks to their Lore; 1 when there is no owner.</summary>
+    public float GetTrainingSpeed(string partyId) =>
+        Parties.Get(partyId).Owner is { } owner ? Config.Training.GetSpeedMultiplier(owner.Skills[SkillType.Lore].GetValue()) : 1;
+
+    public float GetTrainingSeconds(string partyId, TechniqueDefinition technique) =>
+        technique.TrainingSeconds / GetTrainingSpeed(partyId);
+
     /// <summary>Starts a lesson that cannot be stopped. The group stays safe from encounters until it ends.</summary>
     public bool StartTraining(string partyId, string masterId, string techniqueId)
     {
@@ -483,7 +490,7 @@ public sealed class GameApplication
         var owner = party.Owner!;
         ClearActionQueueForManualAction(partyId);
         party.ActionQueue.Enqueue(new PartyActionRequest(
-            PartyActionType.Train, PartyActionEndType.ByCount, technique.TrainingSeconds, LimitCount: 1,
+            PartyActionType.Train, PartyActionEndType.ByCount, GetTrainingSeconds(partyId, technique), LimitCount: 1,
             Lesson: new TrainingLesson(master.Id, master.Name, technique, owner.Id)));
         RecordActivity(party, ActivityEventKind.TrainingStarted, subject: master.Name, coins: technique.Price, actor: owner);
         return true;
