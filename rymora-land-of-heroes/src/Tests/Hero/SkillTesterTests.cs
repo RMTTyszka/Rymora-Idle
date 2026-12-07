@@ -1,0 +1,140 @@
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
+
+namespace RymoraLandOfHeroes.Core.Tests.Hero;
+
+public sealed class SkillTesterTests
+{
+    private const int NoGain = 10_000;
+    private const int Gain = 1;
+    private static readonly SkillTestConfig Config = SkillTestConfig.Default;
+
+    [Fact]
+    public void Total_adds_the_points_of_the_skill_and_of_its_attribute_to_the_die()
+    {
+        var hero = CreateHero(mining: 20, strength: 15);
+
+        var result = CreateTester([40]).Roll(hero, SkillType.Mining, targetLevel: 0, RollKind.Collection);
+
+        Assert.Equal(40, result.Roll);
+        Assert.Equal(40 + 20 + 15, result.Total);
+    }
+
+    [Theory]
+    [InlineData(1, 60)]
+    [InlineData(10, 150)]
+    [InlineData(20, 250)]
+    public void Difficulty_grows_ten_points_per_target_level(int level, float difficulty)
+    {
+        var result = CreateTester([50]).Roll(CreateHero(), SkillType.Mining, level, RollKind.Collection);
+
+        Assert.Equal(difficulty, result.Difficulty);
+    }
+
+    [Theory]
+    [InlineData(50, false)]
+    [InlineData(51, true)]
+    public void Hero_of_the_target_level_needs_more_than_half_of_the_die(int roll, bool passed)
+    {
+        var hero = CreateHero(mining: 50, strength: 50);
+
+        var result = CreateTester([roll]).Roll(hero, SkillType.Mining, targetLevel: 10, RollKind.Collection);
+
+        Assert.Equal(passed, result.Passed);
+        Assert.Equal(roll - 50, result.Margin);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(20)]
+    public void Hero_of_the_target_level_always_has_half_a_chance(int level)
+    {
+        var points = level * 5;
+        var hero = CreateHero(lore: points, wisdom: points);
+
+        Assert.Equal(0.5f, CreateTester([]).GetSuccessChance(hero, SkillType.Lore, level), 3);
+    }
+
+    [Theory]
+    [InlineData(1, 1f)]
+    [InlineData(100, 0f)]
+    public void Success_chance_stays_between_zero_and_one(int level, float expected)
+    {
+        var hero = CreateHero(stealth: 100, agility: 100);
+
+        Assert.Equal(expected, CreateTester([]).GetSuccessChance(hero, SkillType.Stealth, level), 3);
+    }
+
+    [Theory]
+    [InlineData(40, 0.09f)]
+    [InlineData(0, 0.49f)]
+    [InlineData(100, 0f)]
+    public void Chance_of_missing_by_a_margin_counts_only_totals_below_it(float margin, float expected)
+    {
+        var hero = CreateHero();
+
+        Assert.Equal(expected, CreateTester([]).GetChanceOfMissingBy(hero, SkillType.Blacksmithing, 1, margin), 3);
+    }
+
+    [Fact]
+    public void Test_may_raise_both_the_skill_and_its_attribute()
+    {
+        var hero = CreateHero();
+
+        CreateTester([50], progression: [Gain, Gain]).Roll(hero, SkillType.Stealth, targetLevel: 1, RollKind.Cautious);
+
+        Assert.Equal(6, hero.Skills[SkillType.Stealth].Points);
+        Assert.Equal(6, hero.Attributes[AttributeType.Agility].Points);
+    }
+
+    [Fact]
+    public void Test_is_recorded_before_the_progression_it_causes()
+    {
+        var hero = CreateHero();
+        var rolls = new List<RollResult>();
+
+        CreateTester([70], progression: [NoGain, NoGain])
+            .Roll(hero, SkillType.Mining, targetLevel: 1, RollKind.Collection, rolls.Add, subject: "Ferro");
+
+        Assert.Collection(rolls,
+            test =>
+            {
+                Assert.Equal(RollKind.Collection, test.Kind);
+                Assert.Equal(80, test.Total);
+                Assert.Equal(60, test.Threshold);
+                Assert.True(test.Success);
+                Assert.Equal("Ayla", test.Actor);
+                Assert.Equal("Ferro", test.Subject);
+            },
+            skill => Assert.Equal((RollKind.SkillProgression, nameof(SkillType.Mining)), (skill.Kind, skill.Subject)),
+            attribute => Assert.Equal((RollKind.AttributeProgression, nameof(AttributeType.Strength)), (attribute.Kind, attribute.Subject)));
+    }
+
+    [Fact]
+    public void Skill_without_an_attribute_cannot_be_tested()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            CreateTester([50]).Roll(CreateHero(), SkillType.Tailoring, targetLevel: 1, RollKind.Crafting));
+    }
+
+    private static SkillTester CreateTester(int[] rolls, int[]? progression = null) =>
+        new(Config, new SequenceRandomSource(rolls), new SequenceRandomSource(progression ?? [NoGain, NoGain]));
+
+    private static Creature CreateHero(float mining = 5, float strength = 5, float lore = 5, float wisdom = 5,
+        float stealth = 5, float agility = 5)
+    {
+        var hero = TestObjectMother.CreateCreature("Ayla");
+        AddPoints(hero.Skills[SkillType.Mining], mining);
+        AddPoints(hero.Skills[SkillType.Lore], lore);
+        AddPoints(hero.Skills[SkillType.Stealth], stealth);
+        AddPoints(hero.Attributes[AttributeType.Strength], strength);
+        AddPoints(hero.Attributes[AttributeType.Wisdom], wisdom);
+        AddPoints(hero.Attributes[AttributeType.Agility], agility);
+        return hero;
+    }
+
+    private static void AddPoints(StatInstance stat, float target) => stat.AddPoints(target - stat.Points);
+}

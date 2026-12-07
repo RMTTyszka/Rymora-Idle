@@ -322,6 +322,18 @@ Decisao pendente:
 - Definir os valores finais de dificuldade e progressao.
 - Definir se havera limite de progressao.
 
+## Testes de Pericia
+
+Confirmado (2026-12-07):
+
+- Todo teste de pericia usa a mesma rolagem: 1 a 100 + pontos da pericia + pontos do atributo da pericia.
+- Passa quando o total e maior que a dificuldade: 50 + 10 x nivel do alvo (material, zona ou outro alvo do teste).
+- Cada 5 pontos equivalem a 1 nivel, entao um heroi do mesmo nivel do alvo tem sempre 50% de chance.
+- Testes usam os pontos direto. Dano, poderes, vida, carga e iniciativa continuam usando o nivel (pontos / 5).
+- Cada teste pode aumentar a pericia e o atributo usados.
+- Atributo de cada pericia (em `skillTests.attributes` no game_config.json): Mineracao, Corte de madeira e Ferraria usam Forca; Furtividade usa Agilidade; Conhecimento usa Sabedoria.
+- Acerto e evasao no combate tambem somam os pontos (nao o nivel) de pericia e atributo, rolando um contra o outro.
+
 ## Vida
 
 Confirmado:
@@ -710,7 +722,7 @@ Confirmado:
 - Mountain fornece metais.
 - Forest fornece madeira.
 - A dificuldade de coleta depende do nivel do material.
-- A chance de sucesso usa uma rolagem da pericia relevante contra uma dificuldade.
+- A chance de sucesso usa o teste de pericia (ver Testes de Pericia) contra o nivel do material.
 - Mining coleta metais.
 - Lumberjacking coleta madeira.
 - Ao obter um item, o item entra no inventario da party.
@@ -1089,10 +1101,10 @@ Confirmado (ferraria):
 - O item fabricado tem o nivel do material, o nome no formato "Adaga de prata" e vai para o inventario do grupo.
 - So se fabrica em lugares com uma forja cadastrada no lugar.
 - Quem fabrica e o lider do grupo, com a pericia Ferraria (Blacksmithing). Armorcrafting foi removida: so existe Blacksmithing.
-- Cada tentativa rola 1 a 100 + Ferraria contra dificuldade base + nivel do material x dificuldade por nivel.
+- Cada tentativa e um teste de Ferraria (ver Testes de Pericia) contra o nivel do material.
 - Falha comum perde so o tempo e a tentativa se repete. Falha muito drastica (errar a dificuldade por mais que a margem configurada) perde tambem o material.
-- Cada tentativa pode aumentar Ferraria.
-- Tempo por tentativa, dificuldades e margem de perda ficam em `crafting` no game_config.json, para balancear depois.
+- Cada tentativa pode aumentar Ferraria e Forca.
+- Tempo por tentativa e margem de perda ficam em `crafting` no game_config.json, para balancear depois.
 
 Decisao pendente:
 

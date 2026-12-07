@@ -23,6 +23,7 @@ public sealed class GameApplication
     private readonly IRandomSource _randomSource;
     private readonly IRandomSource _progressionRandomSource;
     private readonly IRandomSource _initiativeRandomSource;
+    private readonly SkillTester _skillTests;
     private int _nextRecordingNumber;
 
     public GameApplication(
@@ -66,6 +67,7 @@ public sealed class GameApplication
         _randomSource = randomSource ?? new SystemRandomSource();
         _progressionRandomSource = progressionRandomSource ?? new SystemRandomSource();
         _initiativeRandomSource = initiativeRandomSource ?? new SystemRandomSource();
+        _skillTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource);
         PlayTimeSeconds = playTimeSeconds;
     }
 
@@ -521,7 +523,9 @@ public sealed class GameApplication
 
     /// <summary>Chance, from 0 to 1, that the group's owner passes one training test; 0 when the owner is absent.</summary>
     public float GetTrainingSuccessChance(string partyId) =>
-        Parties.Get(partyId).Owner is { IsAlive: true } owner ? Config.Training.GetSuccessChance(owner.Skills[SkillType.Lore].GetValue()) : 0;
+        Parties.Get(partyId).Owner is { IsAlive: true } owner
+            ? _skillTests.GetSuccessChance(owner, SkillType.Lore, Config.Training.TestLevel)
+            : 0;
 
     /// <summary>
     /// Starts a lesson that cannot be stopped: Lore tests repeat until enough of them pass.
@@ -592,11 +596,13 @@ public sealed class GameApplication
 
     /// <summary>Chance, from 0 to 1, that one attempt of the group's leader with this material crafts the item.</summary>
     public float GetCraftingSuccessChance(string partyId, MaterialItem material) =>
-        GetCrafterSkill(partyId) is { } skill ? Config.Crafting.GetSuccessChance(skill, material.Level) : 0;
+        GetLivingLeader(partyId) is { } crafter ? _skillTests.GetSuccessChance(crafter, SkillType.Blacksmithing, material.Level) : 0;
 
     /// <summary>Chance, from 0 to 1, that one attempt of the group's leader with this material loses it.</summary>
     public float GetCraftingMaterialLossChance(string partyId, MaterialItem material) =>
-        GetCrafterSkill(partyId) is { } skill ? Config.Crafting.GetMaterialLossChance(skill, material.Level) : 0;
+        GetLivingLeader(partyId) is { } crafter
+            ? _skillTests.GetChanceOfMissingBy(crafter, SkillType.Blacksmithing, material.Level, Config.Crafting.MaterialLossMargin)
+            : 0;
 
     /// <summary>
     /// Starts crafting <paramref name="quantity"/> items. Failed attempts are repeated, and the work stops early when
@@ -621,9 +627,7 @@ public sealed class GameApplication
 
     private bool IsKnownOrder(CraftingOrder order) => order.IsValid() && Recipes.Contains(order.Recipe);
 
-    private float? GetCrafterSkill(string partyId) => Parties.Get(partyId).Leader is { IsAlive: true } crafter
-        ? crafter.Skills[SkillType.Blacksmithing].GetValue()
-        : null;
+    private Creature? GetLivingLeader(string partyId) => Parties.Get(partyId).Leader is { IsAlive: true } leader ? leader : null;
 
     private static MaterialItem ToMaterial(Item item) => new(item.Name, item.Level, item.Weight, item.Id, item.Kind);
 
@@ -1376,20 +1380,9 @@ public sealed class GameApplication
             state.SetCautiousSpeed(0.6f);
             return 0.6f;
         }
-        var leader = party.Leader!;
-        var skill = leader.Skills[SkillType.Stealth];
-        var level = zone.Level;
-        var roll = _randomSource.NextInclusive(1, 100);
-        var settings = Config.Cautious;
-        var total = roll + skill.GetValue() * settings.PointsPerLevel;
-        var difficulty = settings.BaseDifficulty + level * settings.PointsPerLevel;
-        var margin = Math.Clamp((total - difficulty) / settings.MarginForMaximum, 0, 1);
+        var test = _skillTests.Roll(party.Leader!, SkillType.Stealth, zone.Level, RollKind.Cautious, CreateRollRecorder(party));
+        var margin = Math.Clamp(test.Margin / Config.Cautious.MarginForMaximum, 0, 1);
         var speed = 0.6f + 0.2f * margin;
-        var record = CreateRollRecorder(party);
-        record?.Invoke(new RollResult(RollKind.Cautious, roll, 1, 100, total, difficulty, total >= difficulty,
-            Actor: leader.Name, Subject: SkillType.Stealth.ToString()));
-        if (StatProgression.TrainSkill(skill, level, _progressionRandomSource) is { } training)
-            record?.Invoke(training with { Actor = leader.Name, Subject = SkillType.Stealth.ToString() });
         state.SetCautiousSpeed(speed);
         return speed;
     }
@@ -1470,7 +1463,6 @@ public sealed class GameApplication
 
         var skillType = requiresMining ? SkillType.Mining : SkillType.Lumberjacking;
         var gatherer = party.Leader!;
-        var skill = gatherer.Skills[skillType];
         var inventoryFull = false;
         var previousCycles = state.ExecutedCount;
         var gathered = 0;
@@ -1497,11 +1489,7 @@ public sealed class GameApplication
                 break;
             }
 
-            var difficulty = Config.Collection.DifficultyBase + material.Level * Config.Collection.DifficultyPerMaterialLevel;
-            var roll = _randomSource.NextInclusive(1, 100);
-            var total = roll + skill.GetValue();
-            var collected = total >= difficulty;
-            recordRoll?.Invoke(new RollResult(RollKind.Collection, roll, 1, 100, total, difficulty, collected, Subject: material.Name));
+            var collected = _skillTests.Roll(gatherer, skillType, material.Level, RollKind.Collection, recordRoll, material.Name).Passed;
             if (collected)
             {
                 gatherer.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, 1, material.Id, material.Kind));
@@ -1514,10 +1502,6 @@ public sealed class GameApplication
                 oreResults[result] = oreResults.GetValueOrDefault(result) + 1;
             }
 
-            if (StatProgression.TrainSkill(skill, material.Level, _progressionRandomSource) is { } training)
-            {
-                recordRoll?.Invoke(training with { Subject = skillType.ToString() });
-            }
             state.MarkExecuted();
             if (hasEncounters)
             {
@@ -1617,20 +1601,8 @@ public sealed class GameApplication
 
     private bool PassesTrainingTest(GameParty party, Creature hero, TrainingLesson lesson)
     {
-        var settings = Config.Training;
-        var lore = hero.Skills[SkillType.Lore];
-        var roll = _randomSource.NextInclusive(TrainingConfig.RollMinimum, TrainingConfig.RollMaximum);
-        var total = settings.GetTestTotal(roll, lore.GetValue());
-        var passed = settings.Passes(total);
-        var record = CreateRollRecorder(party);
-        record?.Invoke(new RollResult(RollKind.Training, roll, TrainingConfig.RollMinimum, TrainingConfig.RollMaximum,
-            total, settings.Difficulty, passed, Actor: hero.Name, Subject: lesson.MasterName));
-        if (StatProgression.TrainSkill(lore, settings.LoreChallengeLevel, _progressionRandomSource) is { } training)
-        {
-            record?.Invoke(training with { Actor = hero.Name, Subject = SkillType.Lore.ToString() });
-        }
-
-        return passed;
+        return _skillTests.Roll(hero, SkillType.Lore, Config.Training.TestLevel, RollKind.Training, CreateRollRecorder(party),
+            lesson.MasterName).Passed;
     }
 
     private void AdvanceCrafting(GameParty party, PartyActionState state, float deltaTime)
@@ -1694,12 +1666,9 @@ public sealed class GameApplication
 
     private CraftingOutcome AttemptCraft(GameParty party, Creature crafter, CraftingOrder order)
     {
-        var settings = Config.Crafting;
-        var level = order.Material.Level;
-        var skill = crafter.Skills[SkillType.Blacksmithing];
-        var roll = _randomSource.NextInclusive(CraftingConfig.RollMinimum, CraftingConfig.RollMaximum);
-        var total = roll + skill.GetValue();
-        var outcome = settings.Resolve(total, level);
+        var test = _skillTests.Roll(crafter, SkillType.Blacksmithing, order.Material.Level, RollKind.Crafting,
+            CreateRollRecorder(party), order.Recipe.EquipmentName);
+        var outcome = Config.Crafting.Resolve(test);
         if (outcome != CraftingOutcome.Failed)
         {
             order.TryConsumeMaterial(crafter.Inventory);
@@ -1707,15 +1676,6 @@ public sealed class GameApplication
         if (outcome == CraftingOutcome.Crafted)
         {
             crafter.Inventory.AddItem(order.CreateItem());
-        }
-
-        var record = CreateRollRecorder(party);
-        record?.Invoke(new RollResult(RollKind.Crafting, roll, CraftingConfig.RollMinimum, CraftingConfig.RollMaximum,
-            total, settings.GetDifficulty(level), outcome == CraftingOutcome.Crafted,
-            Actor: crafter.Name, Subject: order.Recipe.EquipmentName));
-        if (StatProgression.TrainSkill(skill, level, _progressionRandomSource) is { } training)
-        {
-            record?.Invoke(training with { Actor = crafter.Name, Subject = SkillType.Blacksmithing.ToString() });
         }
 
         return outcome;

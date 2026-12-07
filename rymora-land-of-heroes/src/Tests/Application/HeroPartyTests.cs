@@ -183,7 +183,7 @@ public sealed class HeroPartyTests
             [ayla, bram, nara], TestObjectMother.CreateGameConfig(),
             (template, _) => TestObjectMother.CreateCreature(template.CreatureName, new(30, 0)),
             new SequenceRandomSource(Enumerable.Repeat(1, 16).ToArray()),
-            progressionRandomSource: new SequenceRandomSource(1, 1));
+            progressionRandomSource: new SequenceRandomSource(1, 1, 1, 1));
         return (application, ayla, bram, nara);
     }
 }

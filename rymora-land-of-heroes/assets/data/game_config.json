@@ -23,9 +23,18 @@
 	  "2": { "min": 7, "max": 13 }
 	}
   },
+  "skillTests": {
+	"baseDifficulty": 50,
+	"difficultyPerLevel": 10,
+	"attributes": {
+	  "Mining": "Strength",
+	  "Lumberjacking": "Strength",
+	  "Blacksmithing": "Strength",
+	  "Stealth": "Agility",
+	  "Lore": "Wisdom"
+	}
+  },
   "collection": {
-	"difficultyBase": 0,
-	"difficultyPerMaterialLevel": 0,
 	"miningActionTime": 3,
 	"woodcuttingActionTime": 2
   },
@@ -60,14 +69,10 @@
   },
   "training": {
 	"requiredSuccesses": 10,
-	"difficulty": 60,
-	"pointsPerLoreLevel": 5,
-	"loreChallengeLevel": 10
+	"testLevel": 10
   },
   "crafting": {
 	"attemptSeconds": 5,
-	"difficultyBase": 20,
-	"difficultyPerMaterialLevel": 10,
 	"materialLossMargin": 40
   },
   "carrying": {
@@ -77,8 +82,6 @@
 	"slowSpeedMultiplier": 0.5
   },
   "cautious": {
-	"baseDifficulty": 50,
-	"pointsPerLevel": 5,
 	"marginForMaximum": 50
   }
 }

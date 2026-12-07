@@ -140,7 +140,7 @@ public sealed class HeroProgressionTests
     public void Collection_trains_the_used_skill_and_the_points_survive_a_save(
         PartyActionType action, SkillType skill)
     {
-        var application = CreateApplication(action, new SequenceRandomSource(200, 200));
+        var application = CreateApplication(action, new SequenceRandomSource(200, 200, 200, 200));
         var hero = application.Parties.Get("party-1").Leader!;
         Assert.True(application.StartGatheringActivity("party-1", action, new MaterialItem("Material", 1, 3)));
 
@@ -157,7 +157,7 @@ public sealed class HeroProgressionTests
     [Fact]
     public void Level_one_material_stops_training_a_skill_with_ten_points()
     {
-        var application = CreateApplication(PartyActionType.Mine, new SequenceRandomSource());
+        var application = CreateApplication(PartyActionType.Mine, new SequenceRandomSource(10_000));
         var party = application.Parties.Get("party-1");
         party.Leader!.Skills[SkillType.Mining].AddPoints(5);
         application.StartGatheringActivity("party-1", PartyActionType.Mine, new MaterialItem("Iron", 1, 3));
@@ -171,7 +171,7 @@ public sealed class HeroProgressionTests
     [Fact]
     public void Advanced_history_records_real_collection_and_training_rolls_only_while_enabled()
     {
-        var application = CreateApplication(PartyActionType.Mine, new SequenceRandomSource(200, 201));
+        var application = CreateApplication(PartyActionType.Mine, new SequenceRandomSource(200, 10_000, 201, 10_000));
         Assert.False(application.ActivityHistory.AdvancedEnabled);
         application.StartGatheringActivity("party-1", PartyActionType.Mine, new MaterialItem("Iron", 1, 3));
         application.Update(1);
@@ -185,7 +185,7 @@ public sealed class HeroProgressionTests
             entry =>
             {
                 Assert.Equal("party-1", entry.PartyId);
-                Assert.Equal(new RollResult(RollKind.Collection, 1, 1, 100, 2.2f, 0f, true, Subject: "Iron"), entry.Roll);
+                Assert.Equal(new RollResult(RollKind.Collection, 1, 1, 100, 12, 0, true, Actor: "Hero", Subject: "Iron"), entry.Roll);
             },
             entry =>
             {
@@ -195,12 +195,19 @@ public sealed class HeroProgressionTests
                 Assert.Equal(201, roll.Value);
                 Assert.Equal(10000, roll.Max);
                 Assert.False(roll.Success);
+            },
+            entry =>
+            {
+                var roll = entry.Roll!.Value;
+                Assert.Equal(RollKind.AttributeProgression, roll.Kind);
+                Assert.Equal("Strength", roll.Subject);
+                Assert.False(roll.Success);
             });
         Assert.DoesNotContain(application.ActivityHistory.Entries, entry => entry.Roll.HasValue);
 
         var restored = SaveRestorer.Restore(application.CreateSaveData(DateTimeOffset.UnixEpoch),
             application.World, application.Config, TestObjectMother.CreateMonster, new SequenceRandomSource(2),
-            progressionRandomSource: new SequenceRandomSource(1));
+            progressionRandomSource: new SequenceRandomSource(1, 10_000));
         Assert.True(restored.ActivityHistory.AdvancedEnabled);
         Assert.Equal(entries, restored.ActivityHistory.EntriesWithRolls.Where(entry => entry.Roll.HasValue));
         restored.SetAdvancedHistoryEnabled(false);
@@ -213,7 +220,8 @@ public sealed class HeroProgressionTests
     [Fact]
     public void Restored_combat_trains_hero_stats_at_the_location_level_and_updates_max_life()
     {
-        var application = CreateApplication(PartyActionType.Mine, new SequenceRandomSource(), new LifeConfig(100, 20), locationLevel: 2);
+        var application = CreateApplication(PartyActionType.Mine, new SequenceRandomSource(), new LifeConfig(100, 20), locationLevel: 2,
+            hitRoll: 6);
         var hero = application.Parties.Get("party-1").Leader!;
         hero.Attributes[AttributeType.Agility].AddPoints(5);
         application.SetAdvancedHistoryEnabled(true);
@@ -222,7 +230,7 @@ public sealed class HeroProgressionTests
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config,
-            TestObjectMother.CreateMonster, new SequenceRandomSource(2, 1, 2, 1),
+            TestObjectMother.CreateMonster, new SequenceRandomSource(6, 1, 6, 1),
             progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(1, 9).ToArray()));
         var combat = restored.ActiveCombats["party-1"];
         Assert.Equal(original.Heroes[0].MainHandCooldown.Progress, combat.Heroes[0].MainHandCooldown.Progress);
@@ -244,7 +252,8 @@ public sealed class HeroProgressionTests
         Assert.Equal(new[] { RollKind.Hit, RollKind.SkillProgression, RollKind.AttributeProgression, RollKind.Evade },
             rolls.Where(roll => roll.Kind != RollKind.Initiative).Take(4).Select(roll => roll.Kind));
         var hit = Assert.Single(rolls, roll => roll.Kind == RollKind.Hit && roll.Actor == "Hero");
-        Assert.Equal((2, 2, 2), (hit.Value, hit.Min, hit.Max));
+        Assert.Equal((6, 6, 6), (hit.Value, hit.Min, hit.Max));
+        Assert.Equal((16f, 11f), (hit.Total, hit.Threshold));
         Assert.Equal("Goblin", hit.Target);
         Assert.True(hit.Success);
         Assert.Contains(rolls, roll => roll.Kind == RollKind.Evade && roll.Actor == "Goblin" && roll.Value == 1);
@@ -252,7 +261,7 @@ public sealed class HeroProgressionTests
     }
 
     private static GameApplication CreateApplication(
-        PartyActionType action, SequenceRandomSource progression, LifeConfig? life = null, int locationLevel = 1)
+        PartyActionType action, SequenceRandomSource progression, LifeConfig? life = null, int locationLevel = 1, int hitRoll = 2)
     {
         var party = new GameParty("party-1", Site);
         party.AddMember(TestObjectMother.CreateCreature("Hero", life));
@@ -266,7 +275,7 @@ public sealed class HeroProgressionTests
         return new GameApplication(
             world,
             [party],
-            config with { Combat = config.Combat with { HitRollRange = new RollRange(2, 2) } },
+            config with { Combat = config.Combat with { HitRollRange = new RollRange(hitRoll, hitRoll) } },
             (template, level) => TestObjectMother.CreateCreature(template.CreatureName, new LifeConfig(28, 0), level),
             new SequenceRandomSource(1, 1),
             progressionRandomSource: progression,

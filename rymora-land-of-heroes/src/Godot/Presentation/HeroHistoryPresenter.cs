@@ -256,7 +256,7 @@ public partial class HeroHistoryPresenter : PanelContainer
     {
         var (label, comparison) = roll.Kind switch
         {
-            RollKind.Collection => ("Coleta", "≥"),
+            RollKind.Collection => ("Coleta", ">"),
             RollKind.OreSelection => ("Sorteio de minério", ""),
             RollKind.Hit => ("Acerto", "≥"),
             RollKind.Evade => ("Esquiva", ">"),
@@ -269,9 +269,9 @@ public partial class HeroHistoryPresenter : PanelContainer
             RollKind.EncounterSource => ("Origem do encontro", "≤"),
             RollKind.PowerAmount => ("Poder", ""),
             RollKind.Initiative => ("Iniciativa", ""),
-            RollKind.Cautious => ("Furtividade cautelosa", "≥"),
-            RollKind.Training => ("Teste de treino", "≥"),
-            RollKind.Crafting => ("Fabricação", "≥"),
+            RollKind.Cautious => ("Furtividade cautelosa", ">"),
+            RollKind.Training => ("Teste de treino", ">"),
+            RollKind.Crafting => ("Fabricação", ">"),
             _ => throw new ArgumentOutOfRangeException(nameof(roll), roll.Kind, "Unknown roll kind.")
         };
 

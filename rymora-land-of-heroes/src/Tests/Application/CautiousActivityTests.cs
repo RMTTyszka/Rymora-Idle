@@ -2,6 +2,7 @@ using System.Text.Json;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Party;
@@ -15,6 +16,7 @@ public sealed class CautiousActivityTests
     private static readonly TilePosition Mine = new(0, 0);
     private static readonly TilePosition Destination = new(1, 0);
     private static readonly MaterialItem Iron = new("Iron", 1, 3);
+    private const int Collected = 100;
 
     [Fact]
     public void Cautious_gathering_without_danger_level_uses_base_speed_without_stealth_roll()
@@ -58,7 +60,7 @@ public sealed class CautiousActivityTests
         var json = JsonSerializer.Serialize(app.CreateSaveData(DateTimeOffset.UnixEpoch));
         var save = JsonSerializer.Deserialize<SaveData>(json)!;
         var restored = SaveRestorer.Restore(save, app.World, app.Config, TestObjectMother.CreateMonster,
-            randomSource: new SequenceRandomSource(1, 1));
+            randomSource: new SequenceRandomSource(Collected, 1));
         var current = restored.Parties.Get(party.Id).ActionQueue.Current!;
         Assert.True(current.Request.Cautious);
         Assert.Equal(0.7f, current.CautiousSpeed!.Value, 4);
@@ -141,7 +143,7 @@ public sealed class CautiousActivityTests
         var party = new GameParty("hero", Mine);
         party.AddMember(TestObjectMother.CreateCreature("Hero"));
         var app = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster,
-            new SequenceRandomSource(50), progressionRandomSource: new SequenceRandomSource(1));
+            new SequenceRandomSource(50), progressionRandomSource: new SequenceRandomSource(1, 10_000));
         app.StartGatheringActivity(party.Id, PartyActionType.Mine, Iron, cautious: true);
         app.Update(0.1f);
         Assert.Equal(6, party.Leader!.Skills[RymoraLandOfHeroes.Core.Hero.SkillType.Stealth].Points);
@@ -152,8 +154,9 @@ public sealed class CautiousActivityTests
         var world = TestObjectMother.CreateWorld(new SequenceRandomSource(9999), minePositions: [Mine]);
         var party = new GameParty("hero", Mine);
         party.AddMember(TestObjectMother.CreateCreature("Hero"));
-        var app = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(encounterProbability),
-            TestObjectMother.CreateMonster, new SequenceRandomSource(roll, 1, roll, 1),
+        var config = TestObjectMother.CreateGameConfig(encounterProbability) with { SkillTests = SkillTestConfig.Default };
+        var app = new GameApplication(world, [party], config,
+            TestObjectMother.CreateMonster, new SequenceRandomSource(roll, Collected, roll, Collected),
             progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(10000, 20).ToArray()));
         return (app, party);
     }

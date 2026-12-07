@@ -23,7 +23,7 @@ public sealed class HeroTrainingTests
     private static readonly TechniqueDefinition QuarterTechnique =
         new("quarter", TechniqueKind.LifePercent, Price: 500, TrainingSeconds: 5, LifePercent: 25);
     private static readonly TrainingConfig TwoTests =
-        new(RequiredSuccesses: 2, Difficulty: 60, PointsPerLoreLevel: 5, LoreChallengeLevel: 0);
+        new(RequiredSuccesses: 2, TestLevel: 0);
     private const int Pass = 100;
     private const int Fail = 1;
 
@@ -157,9 +157,9 @@ public sealed class HeroTrainingTests
     }
 
     [Theory]
-    [InlineData(54, false)]
-    [InlineData(55, true)]
-    public void Lore_is_added_to_the_test_roll(int roll, bool passes)
+    [InlineData(40, false)]
+    [InlineData(41, true)]
+    public void Lore_and_wisdom_points_are_added_to_the_test_roll(int roll, bool passes)
     {
         var (application, party, _) = CreateApplication(coins: 100, rolls: [roll]);
 
@@ -173,27 +173,28 @@ public sealed class HeroTrainingTests
     public void Higher_lore_raises_the_chance_of_passing_each_test()
     {
         var (application, party, owner) = CreateApplication(coins: 100);
-        Assert.Equal(0.46f, application.GetTrainingSuccessChance(party.Id), 3);
+        Assert.Equal(0.6f, application.GetTrainingSuccessChance(party.Id), 3);
 
         owner.Skills[SkillType.Lore].AddPoints(20);
 
-        Assert.Equal(0.66f, application.GetTrainingSuccessChance(party.Id), 3);
+        Assert.Equal(0.8f, application.GetTrainingSuccessChance(party.Id), 3);
     }
 
-    [Theory]
-    [InlineData(0, 0.41f)]
-    [InlineData(100, 1f)]
-    [InlineData(-100, 0f)]
-    public void Success_chance_stays_between_zero_and_one(float loreLevel, float expected)
+    [Fact]
+    public void Wisdom_raises_the_chance_of_passing_each_test()
     {
-        Assert.Equal(expected, TwoTests.GetSuccessChance(loreLevel), 3);
+        var (application, party, owner) = CreateApplication(coins: 100);
+
+        owner.Attributes[AttributeType.Wisdom].AddPoints(20);
+
+        Assert.Equal(0.8f, application.GetTrainingSuccessChance(party.Id), 3);
     }
 
     [Fact]
     public void Training_tests_can_raise_lore()
     {
-        var config = TwoTests with { LoreChallengeLevel = 10 };
-        var (application, party, owner) = CreateApplication(coins: 100, rolls: [Fail], training: config, progressionRolls: [1]);
+        var config = TwoTests with { TestLevel = 10 };
+        var (application, party, owner) = CreateApplication(coins: 100, rolls: [Fail], training: config, progressionRolls: [1, 10_000]);
 
         application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
         application.Update(5);
@@ -216,9 +217,8 @@ public sealed class HeroTrainingTests
     {
         Assert.True(TwoTests.IsValid());
         Assert.False((TwoTests with { RequiredSuccesses = 0 }).IsValid());
-        Assert.False((TwoTests with { Difficulty = float.NaN }).IsValid());
-        Assert.False((TwoTests with { PointsPerLoreLevel = -1 }).IsValid());
-        Assert.False((TwoTests with { LoreChallengeLevel = -1 }).IsValid());
+        Assert.False((TwoTests with { TestLevel = float.NaN }).IsValid());
+        Assert.False((TwoTests with { TestLevel = -1 }).IsValid());
         var config = TestObjectMother.CreateGameConfig() with { Training = TwoTests with { RequiredSuccesses = 0 } };
         Assert.Throws<ArgumentOutOfRangeException>(config.Validate);
     }
@@ -255,7 +255,8 @@ public sealed class HeroTrainingTests
         var owner = TestObjectMother.CreateCreature("Ayla");
         party.AddMember(owner);
         var application = new GameApplication(world, [party, .. otherParties],
-            TestObjectMother.CreateGameConfig(encounterProbability: encounterProbability) with { Training = training ?? TwoTests },
+            TestObjectMother.CreateGameConfig(encounterProbability: encounterProbability)
+                with { SkillTests = SkillTestConfig.Default, Training = training ?? TwoTests },
             (template, _) => TestObjectMother.CreateMonster(template),
             new SequenceRandomSource(rolls ?? Enumerable.Repeat(Pass, 20).ToArray()),
             progressionRandomSource: new SequenceRandomSource(progressionRolls ?? []));

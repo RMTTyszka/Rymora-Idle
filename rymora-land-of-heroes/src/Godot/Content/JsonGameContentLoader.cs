@@ -215,8 +215,6 @@ internal static class JsonGameContentLoader
                 config.Progression.SkillValueDivisor),
             new LifeConfig(config.Life.BaseLife, config.Life.VitalityLifeMultiplier),
             new CollectionConfig(
-                config.Collection.DifficultyBase,
-                config.Collection.DifficultyPerMaterialLevel,
                 config.Collection.MiningActionTime,
                 config.Collection.WoodcuttingActionTime),
             new TravelConfig(config.Travel.ActionTime, config.Travel.MovementSpeed),
@@ -228,6 +226,7 @@ internal static class JsonGameContentLoader
                     config.Combat.Targeting.RangedThreatModifier, config.Combat.Targeting.ExoticThreatModifier)),
             new SaveConfig(config.Save.AutoSaveIntervalSeconds))
         {
+            SkillTests = config.SkillTests.ToConfig(),
             Cautious = config.Cautious,
             StartingKnowledge = config.StartingKnowledge,
             Training = config.Training,
@@ -691,7 +690,8 @@ internal static class JsonGameContentLoader
         public CombatConfigDto Combat { get; set; } = new();
         public SaveConfigDto Save { get; set; } = new();
         public MonsterProgressionDto MonsterProgression { get; set; } = new();
-        public CautiousConfig Cautious { get; set; } = new(50, 5, 50);
+        public SkillTestConfigDto SkillTests { get; set; } = new();
+        public CautiousConfig Cautious { get; set; } = CautiousConfig.Default;
         public CombatKnowledgeData StartingKnowledge { get; set; } = CombatKnowledgeData.Empty;
         public TrainingConfig Training { get; set; } = TrainingConfig.Default;
         public CraftingConfig Crafting { get; set; } = CraftingConfig.Default;
@@ -732,10 +732,19 @@ internal static class JsonGameContentLoader
         public float VitalityLifeMultiplier { get; set; }
     }
 
+    private sealed class SkillTestConfigDto
+    {
+        public float BaseDifficulty { get; set; } = SkillTestConfig.Default.BaseDifficulty;
+        public float DifficultyPerLevel { get; set; } = SkillTestConfig.Default.DifficultyPerLevel;
+        public Dictionary<string, string>? Attributes { get; set; }
+
+        public SkillTestConfig ToConfig() => new(BaseDifficulty, DifficultyPerLevel, Attributes is null
+            ? SkillTestConfig.Default.Attributes
+            : Attributes.ToDictionary(entry => ParseEnum<SkillType>(entry.Key), entry => ParseEnum<AttributeType>(entry.Value)));
+    }
+
     private sealed class CollectionConfigDto
     {
-        public float DifficultyBase { get; set; }
-        public float DifficultyPerMaterialLevel { get; set; }
         public float MiningActionTime { get; set; }
         public float WoodcuttingActionTime { get; set; }
     }

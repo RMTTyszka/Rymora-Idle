@@ -27,7 +27,7 @@ public sealed class HeroCraftingTests
     private static readonly CraftingOrder SilverDagger = new(Dagger, Silver);
     private static readonly CraftingOrder SilverRing = new(Ring, Silver);
     private static readonly CraftingConfig Crafting =
-        new(AttemptSeconds: 5, DifficultyBase: 20, DifficultyPerMaterialLevel: 10, MaterialLossMargin: 40);
+        new(AttemptSeconds: 5, MaterialLossMargin: 40);
     private const int Pass = 100;
     private const int IronMiss = 28;
     private const int NoSkillGain = 10_000;
@@ -116,8 +116,8 @@ public sealed class HeroCraftingTests
     }
 
     [Theory]
-    [InlineData(18, 0)]
-    [InlineData(19, 1)]
+    [InlineData(39, 0)]
+    [InlineData(40, 1)]
     public void Only_a_drastic_failure_loses_the_material(int roll, int silverLeft)
     {
         var (application, party) = CreateApplication(silver: 1, rolls: [roll]);
@@ -156,8 +156,8 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication();
 
-        Assert.Equal(0.72f, application.GetCraftingSuccessChance(party.Id, Iron), 3);
-        Assert.Equal(0.42f, application.GetCraftingSuccessChance(party.Id, Silver), 3);
+        Assert.Equal(0.5f, application.GetCraftingSuccessChance(party.Id, Iron), 3);
+        Assert.Equal(0.2f, application.GetCraftingSuccessChance(party.Id, Silver), 3);
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public sealed class HeroCraftingTests
 
         party.Leader!.Skills[SkillType.Blacksmithing].AddPoints(50);
 
-        Assert.Equal(0.52f, application.GetCraftingSuccessChance(party.Id, Silver), 3);
+        Assert.Equal(0.7f, application.GetCraftingSuccessChance(party.Id, Silver), 3);
     }
 
     [Fact]
@@ -175,8 +175,8 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication();
 
-        Assert.Equal(0, application.GetCraftingMaterialLossChance(party.Id, Iron));
-        Assert.Equal(0.18f, application.GetCraftingMaterialLossChance(party.Id, Silver), 3);
+        Assert.Equal(0.09f, application.GetCraftingMaterialLossChance(party.Id, Iron), 3);
+        Assert.Equal(0.39f, application.GetCraftingMaterialLossChance(party.Id, Silver), 3);
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public sealed class HeroCraftingTests
         var json = JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch));
         var restored = SaveRestorer.Restore(JsonSerializer.Deserialize<SaveData>(json)!, application.World, application.Config,
             TestObjectMother.CreateMonster, new SequenceRandomSource(Pass),
-            progressionRandomSource: new SequenceRandomSource(NoSkillGain), recipes: application.Recipes);
+            progressionRandomSource: new SequenceRandomSource(NoSkillGain, NoSkillGain), recipes: application.Recipes);
         var restoredParty = restored.Parties.Get(party.Id);
         restored.Update(2);
 
@@ -231,7 +231,6 @@ public sealed class HeroCraftingTests
         Assert.True(Crafting.IsValid());
         Assert.False((Crafting with { AttemptSeconds = 0 }).IsValid());
         Assert.False((Crafting with { MaterialLossMargin = -1 }).IsValid());
-        Assert.False((Crafting with { DifficultyBase = float.NaN }).IsValid());
     }
 
     [Fact]
@@ -252,7 +251,7 @@ public sealed class HeroCraftingTests
         AddMaterial(party, Silver, silver);
         AddMaterial(party, Oak, oak);
         var application = new GameApplication(CreateWorld(), [party],
-            TestObjectMother.CreateGameConfig() with { Crafting = Crafting },
+            TestObjectMother.CreateGameConfig() with { SkillTests = SkillTestConfig.Default, Crafting = Crafting },
             (template, _) => TestObjectMother.CreateMonster(template),
             new SequenceRandomSource(rolls ?? Enumerable.Repeat(Pass, 20).ToArray()),
             progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(NoSkillGain, 20).ToArray()),

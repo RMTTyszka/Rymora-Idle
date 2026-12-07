@@ -54,6 +54,9 @@ internal static class TestObjectMother
 
     public static Creature CreateMonster(CreatureTemplate template, int level) => CreateMonster(template);
 
+    /// <summary>Skill tests without difficulty: every collection and every other test passes.</summary>
+    public static SkillTestConfig EffortlessSkillTests { get; } = SkillTestConfig.Default with { BaseDifficulty = 0, DifficultyPerLevel = 0 };
+
     public static GameConfig CreateGameConfig(
         float encounterProbability = 0,
         float encounterRampPerSecond = 0,
@@ -69,8 +72,6 @@ internal static class TestObjectMother
             Progression: new ProgressionConfig(5, 5, 5, 5),
             Life: new LifeConfig(100, 10),
             Collection: new CollectionConfig(
-                DifficultyBase: 0,
-                DifficultyPerMaterialLevel: 0,
                 MiningActionTime: 1,
                 WoodcuttingActionTime: 1),
             Travel: new TravelConfig(ActionTime: 1),
@@ -79,7 +80,10 @@ internal static class TestObjectMother
                 EvadeRollRange: new RollRange(1, 1),
                 BaseCriticalMultiplier: 1.5f,
                 Targeting: new TargetingConfig(LowLifeWeight: 100, ThreatWeight: 1)),
-            Save: new SaveConfig(AutoSaveIntervalSeconds: 30));
+            Save: new SaveConfig(AutoSaveIntervalSeconds: 30))
+        {
+            SkillTests = EffortlessSkillTests
+        };
     }
 
     public static WorldState CreateWorld(

@@ -19,7 +19,8 @@ public sealed record GameConfig(
     CombatConfig Combat,
     SaveConfig Save)
 {
-    public CautiousConfig Cautious { get; init; } = new(50, 5, 50);
+    public SkillTestConfig SkillTests { get; init; } = SkillTestConfig.Default;
+    public CautiousConfig Cautious { get; init; } = CautiousConfig.Default;
     public CombatKnowledgeData StartingKnowledge { get; init; } = CombatKnowledgeData.Empty;
     public TrainingConfig Training { get; init; } = TrainingConfig.Default;
     public CraftingConfig Crafting { get; init; } = CraftingConfig.Default;
@@ -27,6 +28,9 @@ public sealed record GameConfig(
 
     public void Validate()
     {
+        if (SkillTests is null || !SkillTests.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(SkillTests), "Skill test settings are invalid.");
+
         if (Carrying is null || !Carrying.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Carrying), "Carrying settings are invalid.");
 
@@ -36,8 +40,7 @@ public sealed record GameConfig(
         if (Training is null || !Training.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Training), "Training settings are invalid.");
 
-        if (!float.IsFinite(Cautious.BaseDifficulty) || !float.IsFinite(Cautious.PointsPerLevel) || Cautious.PointsPerLevel <= 0
-            || !float.IsFinite(Cautious.MarginForMaximum) || Cautious.MarginForMaximum <= 0)
+        if (Cautious is null || !Cautious.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Cautious), "Cautious settings are invalid.");
 
         if (StartingKnowledge is null || !StartingKnowledge.IsValid())
@@ -72,78 +75,64 @@ public sealed record GameConfig(
 }
 
 /// <summary>
-/// A lesson with a master is a series of Lore tests. Each test lasts the technique's training time divided by
-/// <see cref="RequiredSuccesses"/> and rolls 1 to 100 plus the trainee's Lore level times <see cref="PointsPerLoreLevel"/>
-/// against <see cref="Difficulty"/>. The technique is learned after <see cref="RequiredSuccesses"/> passed tests, so a
-/// higher Lore gathers them faster. Every test may raise Lore up to <see cref="LoreChallengeLevel"/>.
+/// Every skill test rolls 1 to 100 plus the points of the skill and of the attribute <see cref="Attributes"/> pairs it
+/// with, against <see cref="BaseDifficulty"/> plus the target's level times <see cref="DifficultyPerLevel"/>.
 /// </summary>
-public sealed record TrainingConfig(int RequiredSuccesses, float Difficulty, float PointsPerLoreLevel, float LoreChallengeLevel)
+public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLevel, IReadOnlyDictionary<SkillType, AttributeType> Attributes)
 {
-    public const int RollMinimum = 1;
-    public const int RollMaximum = 100;
-
-    public static TrainingConfig Default { get; } = new(RequiredSuccesses: 10, Difficulty: 60, PointsPerLoreLevel: 5, LoreChallengeLevel: 10);
-
-    public bool IsValid() => RequiredSuccesses > 0 && float.IsFinite(Difficulty)
-        && float.IsFinite(PointsPerLoreLevel) && PointsPerLoreLevel >= 0
-        && float.IsFinite(LoreChallengeLevel) && LoreChallengeLevel >= 0;
-
-    /// <summary>A technique's training time is the time it takes when every test passes.</summary>
-    public float GetTestSeconds(float trainingSeconds) => trainingSeconds / RequiredSuccesses;
-
-    public float GetTestTotal(int roll, float loreLevel) => roll + loreLevel * PointsPerLoreLevel;
-
-    public bool Passes(float total) => total >= Difficulty;
-
-    /// <summary>Chance, from 0 to 1, that a single test passes.</summary>
-    public float GetSuccessChance(float loreLevel)
+    public static SkillTestConfig Default { get; } = new(BaseDifficulty: 50, DifficultyPerLevel: 10, new Dictionary<SkillType, AttributeType>
     {
-        var lowestPassingRoll = Math.Clamp((int)MathF.Ceiling(Difficulty - loreLevel * PointsPerLoreLevel), RollMinimum, RollMaximum + 1);
-        return (RollMaximum - lowestPassingRoll + 1) / (float)RollMaximum;
-    }
+        [SkillType.Mining] = AttributeType.Strength,
+        [SkillType.Lumberjacking] = AttributeType.Strength,
+        [SkillType.Blacksmithing] = AttributeType.Strength,
+        [SkillType.Stealth] = AttributeType.Agility,
+        [SkillType.Lore] = AttributeType.Wisdom
+    });
+
+    public bool IsValid() => float.IsFinite(BaseDifficulty) && float.IsFinite(DifficultyPerLevel) && Attributes is not null;
+
+    public float GetDifficulty(float targetLevel) => BaseDifficulty + targetLevel * DifficultyPerLevel;
+
+    public AttributeType GetAttribute(SkillType skill) => Attributes.TryGetValue(skill, out var attribute)
+        ? attribute
+        : throw new InvalidOperationException($"Skill {skill} has no attribute for its tests.");
 }
 
 /// <summary>
-/// Each crafting attempt lasts <see cref="AttemptSeconds"/> and rolls 1 to 100 plus the crafter's Blacksmithing
-/// against <see cref="DifficultyBase"/> plus the material's level times <see cref="DifficultyPerMaterialLevel"/>.
+/// A lesson with a master is a series of Lore tests against <see cref="TestLevel"/>. Each test lasts the technique's
+/// training time divided by <see cref="RequiredSuccesses"/>, and the technique is learned after that many passed tests,
+/// so a better trainee gathers them faster.
+/// </summary>
+public sealed record TrainingConfig(int RequiredSuccesses, float TestLevel)
+{
+    public static TrainingConfig Default { get; } = new(RequiredSuccesses: 10, TestLevel: 10);
+
+    public bool IsValid() => RequiredSuccesses > 0 && float.IsFinite(TestLevel) && TestLevel >= 0;
+
+    /// <summary>A technique's training time is the time it takes when every test passes.</summary>
+    public float GetTestSeconds(float trainingSeconds) => trainingSeconds / RequiredSuccesses;
+}
+
+/// <summary>
+/// Each crafting attempt lasts <see cref="AttemptSeconds"/> and is a Blacksmithing test against the material's level.
 /// A failure costs only the time, unless the total misses the difficulty by more than <see cref="MaterialLossMargin"/>:
 /// then the material is lost as well.
 /// </summary>
-public sealed record CraftingConfig(float AttemptSeconds, float DifficultyBase, float DifficultyPerMaterialLevel, float MaterialLossMargin)
+public sealed record CraftingConfig(float AttemptSeconds, float MaterialLossMargin)
 {
-    public const int RollMinimum = 1;
-    public const int RollMaximum = 100;
-
-    public static CraftingConfig Default { get; } = new(AttemptSeconds: 5, DifficultyBase: 20, DifficultyPerMaterialLevel: 10, MaterialLossMargin: 40);
+    public static CraftingConfig Default { get; } = new(AttemptSeconds: 5, MaterialLossMargin: 40);
 
     public bool IsValid() => float.IsFinite(AttemptSeconds) && AttemptSeconds > 0
-        && float.IsFinite(DifficultyBase) && float.IsFinite(DifficultyPerMaterialLevel)
         && float.IsFinite(MaterialLossMargin) && MaterialLossMargin >= 0;
 
-    public float GetDifficulty(int materialLevel) => DifficultyBase + materialLevel * DifficultyPerMaterialLevel;
-
-    public CraftingOutcome Resolve(float total, int materialLevel)
+    public CraftingOutcome Resolve(SkillTestResult test)
     {
-        var difficulty = GetDifficulty(materialLevel);
-        if (total >= difficulty)
+        if (test.Passed)
         {
             return CraftingOutcome.Crafted;
         }
 
-        return total < difficulty - MaterialLossMargin ? CraftingOutcome.MaterialLost : CraftingOutcome.Failed;
-    }
-
-    /// <summary>Chance, from 0 to 1, that one attempt crafts the item.</summary>
-    public float GetSuccessChance(float skill, int materialLevel) => ChanceOfTotalAtLeast(GetDifficulty(materialLevel), skill);
-
-    /// <summary>Chance, from 0 to 1, that one attempt fails so badly that the material is lost.</summary>
-    public float GetMaterialLossChance(float skill, int materialLevel) =>
-        1 - ChanceOfTotalAtLeast(GetDifficulty(materialLevel) - MaterialLossMargin, skill);
-
-    private static float ChanceOfTotalAtLeast(float threshold, float skill)
-    {
-        var lowestRoll = Math.Clamp((int)MathF.Ceiling(threshold - skill), RollMinimum, RollMaximum + 1);
-        return (RollMaximum - lowestRoll + 1) / (float)RollMaximum;
+        return test.Margin < -MaterialLossMargin ? CraftingOutcome.MaterialLost : CraftingOutcome.Failed;
     }
 }
 
@@ -188,7 +177,16 @@ public sealed record CarryingConfig(float BaseCapacity, float CapacityPerStrengt
     public bool IsImmobile(IEnumerable<Creature> heroes) => heroes.Any(hero => GetEncumbrance(hero) == Encumbrance.Immobile);
 }
 
-public sealed record CautiousConfig(float BaseDifficulty, float PointsPerLevel, float MarginForMaximum);
+/// <summary>
+/// A cautious group's leader takes a Stealth test against the zone's level. Passing by <see cref="MarginForMaximum"/>
+/// or more moves the group at its best cautious speed.
+/// </summary>
+public sealed record CautiousConfig(float MarginForMaximum)
+{
+    public static CautiousConfig Default { get; } = new(MarginForMaximum: 50);
+
+    public bool IsValid() => float.IsFinite(MarginForMaximum) && MarginForMaximum > 0;
+}
 
 public sealed record ProgressionConfig(
     float InitialAttributePoints,
@@ -208,8 +206,6 @@ public enum EncounterModifierMode
 public sealed record EncounterPolicy(EncounterModifierMode TerrainModifierMode);
 
 public sealed record CollectionConfig(
-    float DifficultyBase,
-    float DifficultyPerMaterialLevel,
     float MiningActionTime,
     float WoodcuttingActionTime)
 {
@@ -242,7 +238,8 @@ public sealed record CombatConfig(
 
 public sealed record RollRange(int Min, int Max)
 {
-    public CautiousConfig Cautious { get; init; } = new(50, 5, 50);
+    public SkillTestConfig SkillTests { get; init; } = SkillTestConfig.Default;
+    public CautiousConfig Cautious { get; init; } = CautiousConfig.Default;
 
     public void Validate()
     {
