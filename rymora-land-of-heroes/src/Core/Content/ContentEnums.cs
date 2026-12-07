@@ -22,7 +22,8 @@ public enum MaterialKind
     Plank,
     Timber,
     Fish,
-    Herb
+    Herb,
+    Gem
 }
 
 [Flags]

@@ -1510,5 +1510,245 @@
     "terrains": [
       "Desert"
     ]
+  },
+  {
+    "name": "Ice Quartz",
+    "kind": "Gem",
+    "level": 2,
+    "weight": 0,
+    "id": "163bc94a-cbf2-42f1-8339-49e41121ce99",
+    "color": "Bluish"
+  },
+  {
+    "name": "Sand Quartz",
+    "kind": "Gem",
+    "level": 3,
+    "weight": 0,
+    "id": "d5ad2e5e-b075-48dc-a055-5dbe1f636fa6",
+    "color": "Yellowish"
+  },
+  {
+    "name": "Lava Agate",
+    "kind": "Gem",
+    "level": 4,
+    "weight": 0,
+    "id": "0d35c4a2-df52-466f-a2c7-1dd78743228d",
+    "color": "Reddish"
+  },
+  {
+    "name": "Feather Agate",
+    "kind": "Gem",
+    "level": 4,
+    "weight": 0,
+    "id": "98f673f1-7450-4ebd-9dbf-74373d655f35",
+    "color": "Whitish"
+  },
+  {
+    "name": "Night Topaz",
+    "kind": "Gem",
+    "level": 5,
+    "weight": 0,
+    "id": "0af9ea3b-b1ab-46d0-8a4d-8d0fa5891d69",
+    "color": "Blackish"
+  },
+  {
+    "name": "Molten Onyx",
+    "kind": "Gem",
+    "level": 6,
+    "weight": 0,
+    "id": "160a26de-1122-456e-b021-deeb50bcf726",
+    "color": "Greenish"
+  },
+  {
+    "name": "Light Amber",
+    "kind": "Gem",
+    "level": 7,
+    "weight": 0,
+    "id": "995eb1a9-ac1d-48e9-a375-aad669dc93da",
+    "color": "Reddish"
+  },
+  {
+    "name": "Wind Hematite",
+    "kind": "Gem",
+    "level": 7,
+    "weight": 0,
+    "id": "bf97bf4f-645d-4c91-9be4-1e317f4afc38",
+    "color": "Greenish"
+  },
+  {
+    "name": "Storm Topaz",
+    "kind": "Gem",
+    "level": 8,
+    "weight": 0,
+    "id": "c5fc7532-f783-4027-8a88-12fccf24191e",
+    "color": "Yellowish"
+  },
+  {
+    "name": "Healing Obsidian",
+    "kind": "Gem",
+    "level": 8,
+    "weight": 0,
+    "id": "2d752713-081a-4787-a813-af73d7ee86d8",
+    "color": "Whitish"
+  },
+  {
+    "name": "Liquid Amethyst",
+    "kind": "Gem",
+    "level": 9,
+    "weight": 0,
+    "id": "6aab5bd1-4afb-481e-860c-b908369b25cb",
+    "color": "Bluish"
+  },
+  {
+    "name": "Dark Jade",
+    "kind": "Gem",
+    "level": 9,
+    "weight": 0,
+    "id": "088dd988-8dad-42f7-9bf7-3d2aedcc68a0",
+    "color": "Blackish"
+  },
+  {
+    "name": "Nocturnal Citrine",
+    "kind": "Gem",
+    "level": 10,
+    "weight": 0,
+    "id": "bb93e245-e8cf-4963-beaf-ad58f733279e",
+    "color": "Bluish"
+  },
+  {
+    "name": "Shadow Hematite",
+    "kind": "Gem",
+    "level": 10,
+    "weight": 0,
+    "id": "d802e04b-7cac-4734-894c-d70d59a43e61",
+    "color": "Blackish"
+  },
+  {
+    "name": "Leaf Pearl",
+    "kind": "Gem",
+    "level": 11,
+    "weight": 0,
+    "id": "675d9f4f-fa8a-4c93-8440-c31660aa0e90",
+    "color": "Greenish"
+  },
+  {
+    "name": "Cloud Opal",
+    "kind": "Gem",
+    "level": 11,
+    "weight": 0,
+    "id": "5c477a62-8f81-4f02-a823-d7ee57ac56af",
+    "color": "Whitish"
+  },
+  {
+    "name": "Blood Opal",
+    "kind": "Gem",
+    "level": 12,
+    "weight": 0,
+    "id": "c5233b22-8cf4-4e07-9a43-a9a7fb2781de",
+    "color": "Reddish"
+  },
+  {
+    "name": "Corrosive Pearl",
+    "kind": "Gem",
+    "level": 12,
+    "weight": 0,
+    "id": "fdaf2c7c-5569-44d2-80a3-0cc7e2c6a773",
+    "color": "Yellowish"
+  },
+  {
+    "name": "Slime Amethyst",
+    "kind": "Gem",
+    "level": 13,
+    "weight": 0,
+    "id": "b76eb3f7-8b10-475e-a3f7-59e3f43372c9",
+    "color": "Greenish"
+  },
+  {
+    "name": "Lightning Garnet",
+    "kind": "Gem",
+    "level": 13,
+    "weight": 0,
+    "id": "adba0c1f-2b1b-47c8-a1b5-eda994fc9c49",
+    "color": "Bluish"
+  },
+  {
+    "name": "Burning Citrine",
+    "kind": "Gem",
+    "level": 14,
+    "weight": 0,
+    "id": "ef29d975-cf4b-4bdd-adb5-fdd37b269a93",
+    "color": "Reddish"
+  },
+  {
+    "name": "Thorn Jade",
+    "kind": "Gem",
+    "level": 14,
+    "weight": 0,
+    "id": "017fc951-551c-44d1-b6b8-84abd2e2e433",
+    "color": "Yellowish"
+  },
+  {
+    "name": "Blessed Onyx",
+    "kind": "Gem",
+    "level": 14,
+    "weight": 0,
+    "id": "1ab928cc-94b7-4066-86d3-0f3eccf540f1",
+    "color": "Whitish"
+  },
+  {
+    "name": "Death Obsidian",
+    "kind": "Gem",
+    "level": 15,
+    "weight": 0,
+    "id": "7f5dd69a-3fa8-4c7f-bbaa-bf6453c7a7ad",
+    "color": "Blackish"
+  },
+  {
+    "name": "Tree Topaz",
+    "kind": "Gem",
+    "level": 16,
+    "weight": 0,
+    "id": "24ad84ff-ef41-47e6-9cfd-084b2f69fe02",
+    "color": "Greenish"
+  },
+  {
+    "name": "Black Amber",
+    "kind": "Gem",
+    "level": 16,
+    "weight": 0,
+    "id": "795e90db-9995-4c12-837d-9f9152a8a47f",
+    "color": "Blackish"
+  },
+  {
+    "name": "Unholy Emerald",
+    "kind": "Gem",
+    "level": 17,
+    "weight": 0,
+    "id": "d15e8a40-2cc8-4be2-8acc-b15aacb19788",
+    "color": "Reddish"
+  },
+  {
+    "name": "Sun Agate",
+    "kind": "Gem",
+    "level": 17,
+    "weight": 0,
+    "id": "d4cb99b0-6908-4165-b880-c5aa8a626d76",
+    "color": "Yellowish"
+  },
+  {
+    "name": "Life Garnet",
+    "kind": "Gem",
+    "level": 18,
+    "weight": 0,
+    "id": "d97a1a8d-8b0e-4958-8742-a09d11c6108b",
+    "color": "Whitish"
+  },
+  {
+    "name": "Tsunami Emerald",
+    "kind": "Gem",
+    "level": 18,
+    "weight": 0,
+    "id": "cc39eaa7-632f-43b0-b9c4-0b67fa573105",
+    "color": "Bluish"
   }
 ]

@@ -7,7 +7,7 @@ signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
-const COLORED_KINDS := ["Wood", "Herb"]
+const COLORED_KINDS := ["Wood", "Herb", "Gem"]
 const ELEMENTAL_KINDS := ["Wood"]
 const TERRAIN_KINDS := ["Herb"]
 const ELEMENTS := {

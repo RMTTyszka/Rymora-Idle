@@ -581,15 +581,21 @@ Confirmed:
 
 Confirmed:
 
-- Material names and levels come from Ramiro's materials spreadsheet (2026-12-07): ores, woods, fish and herbs. Only the
-  names and levels were taken from it; its prices, difficulties and other values are not game rules.
+- Material names and levels come from Ramiro's materials spreadsheet (2026-12-07): ores, woods, fish, herbs and gems.
+  Prices and difficulties stay the game's own (selling curve and skill test difficulty), not the spreadsheet's.
 - The 20 common ores were renamed by level (Iron became Primordial Iron, and so on) and keep their weights. Level 12 has
-  three ores: Scalding Platinum, Snow Mercury and Lightning Iron.
-- Oak became Dire Oak (level 1, weight 4). The other woods go from level 2 to 20, several per level.
-- Fish are species in three stages: Young, Adult and Elder.
-- Herbs belong to an environment in the spreadsheet (mountains, forests, swamps, ice, arid lands, plains, waters, volcanoes,
-  deserts, special); the game does not use it yet.
-- Rare Ore I to IV stay as they were.
+  three ores: Scalding Platinum, Snow Mercury and Lightning Iron, all weighing 3. When a mining table rolls the level 12
+  ore, a second roll picks one of the three evenly. Rare Ore I to IV stay as they were.
+- Oak became Dire Oak. Woods go from level 1 to 20, several per level, and all weigh 4 like the oak. Each wood has a
+  color and an element (Physical, Fire, Ice, Electric, Acid, Sonic, Holy, Unholy, Arcane); the element has no effect yet.
+  Woodcutting will collect the woods of the tile's hazard level (not built yet).
+- Fish are species in three stages: Young, Adult and Elder, from level 1 to 20, weighing 1. Fishing tests Intuition.
+- Herbs have a color and the terrains where they grow, mapped from the spreadsheet's environments: mountains (Mountain,
+  Hills, Peak), forests (Forest, Dense forest, Jungle), swamps (Swamp, Marsh), ice (Snow, Ice), arid lands (Desert,
+  Caatinga), plains (Plain), waters (Water), volcanoes (Volcano) and deserts (Desert). Special herbs, such as Death Oregano
+  (found in cemeteries), have no terrain yet. Herb gathering uses the Gathering skill and tests Wisdom.
+- Gems go from level 2 to 18 and have a color. They are found with the Prospecting skill (Wisdom) and processed with
+  Tinkering.
 
 Prototype inconsistency:
 
@@ -597,9 +603,11 @@ Prototype inconsistency:
 
 Pending decision:
 
-- Define the weight of the new ores, woods, fish and herbs (they are 0 in the catalog for now).
-- Define the levels of Elder Graspo (21) and Elder Puriti (22), above the maximum of 20; they are not in the catalog.
-- Define how woods, fish and herbs are gathered and where, and their prices.
+- Whether woods and fish of the same level are chosen by the player or rolled, and how herbs are chosen.
+- Where fishing and prospecting happen, the cycle time of fishing, herb gathering and prospecting, and which merchants buy
+  fish, herbs and gems.
+- The weight and base price of herbs and gems, and the base price of fish.
+- What gems are found at hazard levels 1, 19 and 20, and what Tinkering makes from a gem (workshop, ratio, attribute).
 - Define the crafting uses of each material.
 
 ## Terrain

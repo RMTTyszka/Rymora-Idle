@@ -18,7 +18,7 @@ const PATHS := [
 	"res://assets/data/content/races.json",
 ]
 const ID_KEYED := [Catalog.ENCOUNTERS, Catalog.ARCHETYPES, Catalog.RACES]
-const MATERIAL_KINDS := {"Ore": "Ore", "Wood": "Wood", "RawLeather": "Raw leather", "Fish": "Fish", "Herb": "Herb"}
+const MATERIAL_KINDS := {"Ore": "Ore", "Wood": "Wood", "RawLeather": "Raw leather", "Fish": "Fish", "Herb": "Herb", "Gem": "Gem"}
 const INT_MAX := 2147483647
 const FLOAT_MAX := 3.4028234663852886e38
 
