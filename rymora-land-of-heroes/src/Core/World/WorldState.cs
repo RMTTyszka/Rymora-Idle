@@ -21,7 +21,7 @@ public sealed class WorldState
 
     private readonly Dictionary<TilePosition, WorldTile> _tiles;
     private readonly IRandomSource _randomSource;
-    private readonly IReadOnlyDictionary<int, MiningTable>? _oreTables;
+    private readonly IReadOnlyDictionary<int, GatheringTable>? _oreTables;
     private readonly IReadOnlyDictionary<PartyActionType, HazardMaterials> _hazardMaterials;
 
     /// <param name="hazardMaterials">
@@ -29,7 +29,7 @@ public sealed class WorldState
     /// </param>
     public WorldState(IEnumerable<WorldTile> tiles, IRandomSource? randomSource = null,
         IReadOnlyDictionary<TilePosition, ZoneData>? zoneOverrides = null,
-        IReadOnlyDictionary<int, MiningTable>? oreTables = null,
+        IReadOnlyDictionary<int, GatheringTable>? oreTables = null,
         IReadOnlyDictionary<PartyActionType, HazardMaterials>? hazardMaterials = null)
     {
         _oreTables = oreTables;
@@ -56,7 +56,7 @@ public sealed class WorldState
 
     /// <summary>The ores that mining tables list in their rare slot.</summary>
     public IReadOnlyList<MaterialItem> RareMaterials => (_oreTables?.Values ?? [])
-        .SelectMany(table => table.Chances).Where(chance => chance.IsRare).SelectMany(chance => chance.Ores).Distinct().ToArray();
+        .SelectMany(table => table.Chances).Where(chance => chance.IsRare).SelectMany(chance => chance.Materials).Distinct().ToArray();
 
     public TerrainData GetTerrain(TilePosition position) => GetTile(position).Terrain;
     public IReadOnlyList<MasterDefinition> GetMasters(TilePosition position) => FindPlace(position)?.Masters ?? [];
@@ -82,7 +82,7 @@ public sealed class WorldState
     public ZoneData? GetZone(TilePosition position) => GetTile(position).Zone;
     public bool UsesOreTables => _oreTables is not null;
 
-    public MiningTable? GetMiningTable(TilePosition position)
+    public GatheringTable? GetMiningTable(TilePosition position)
     {
         var tile = GetTile(position);
         return tile.Terrain.AllowsMining && tile.Zone is { } zone
@@ -101,14 +101,17 @@ public sealed class WorldState
     /// What <paramref name="action"/> collects on a tile by its hazard level, when the action depends on it and the
     /// tile's terrain allows it.
     /// </summary>
-    public IReadOnlyList<MaterialItem> GetHazardMaterials(TilePosition position, PartyActionType action)
+    public GatheringTable? GetHazardTable(TilePosition position, PartyActionType action)
     {
         var tile = GetTile(position);
         return _hazardMaterials.TryGetValue(action, out var materials) && GatheringAction.For(action).IsAllowedOn(tile.Terrain)
             && tile.Zone is { } zone
-            ? materials.GetMaterials(zone.Level)
-            : [];
+            ? materials.GetTable(tile.Terrain.Type, zone.Level)
+            : null;
     }
+
+    public IReadOnlyList<MaterialItem> GetHazardMaterials(TilePosition position, PartyActionType action) =>
+        GetHazardTable(position, action)?.Materials ?? [];
 
     /// <summary>
     /// Whether the tile decides what <paramref name="action"/> collects on every cycle, as mining tables and hazard
@@ -121,15 +124,8 @@ public sealed class WorldState
     public MaterialItem? SelectGatheredMaterial(TilePosition position, PartyActionType action, IRandomSource random,
         Action<RollResult>? recordRoll = null)
     {
-        if (action == PartyActionType.Mine && UsesOreTables)
-        {
-            return GetMiningTable(position)?.Select(random, recordRoll);
-        }
-
-        var tile = GetTile(position);
-        return _hazardMaterials.TryGetValue(action, out var materials) && GetHazardMaterials(position, action).Count > 0
-            ? materials.Select(tile.Zone!.Level, random, recordRoll)
-            : null;
+        var table = action == PartyActionType.Mine && UsesOreTables ? GetMiningTable(position) : GetHazardTable(position, action);
+        return table?.Select(random, recordRoll);
     }
 
     public IReadOnlyList<MaterialItem>? GetGatheringMaterials(TilePosition position, PartyActionType action)

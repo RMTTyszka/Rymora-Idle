@@ -53,6 +53,8 @@ public partial class DashboardMacroRecorder : Label
         GatherMacroAction { Kind: MacroActionKind.Mine } gather => $"Mine · {RepeatPolicyUi.Describe(gather.Repeat)}",
         GatherMacroAction { Kind: MacroActionKind.Hunt } gather => $"Hunt · {RepeatPolicyUi.Describe(gather.Repeat)}",
         GatherMacroAction { Kind: MacroActionKind.Fish } gather => $"Fish · {RepeatPolicyUi.Describe(gather.Repeat)}",
+        GatherMacroAction { Kind: MacroActionKind.GatherHerbs } gather => $"Gather herbs · {RepeatPolicyUi.Describe(gather.Repeat)}",
+        GatherMacroAction { Kind: MacroActionKind.Prospect } gather => $"Prospect · {RepeatPolicyUi.Describe(gather.Repeat)}",
         GatherMacroAction { ItemName: { } wood } gather => $"Cut {HeroDashboardPresenter.MaterialName(wood, MaterialKind.Wood)} · {RepeatPolicyUi.Describe(gather.Repeat)}",
         GatherMacroAction gather => $"Cut wood · {RepeatPolicyUi.Describe(gather.Repeat)}",
         SellMacroAction sell => $"Sell stack of {sell.ItemName}",

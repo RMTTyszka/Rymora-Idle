@@ -25,7 +25,9 @@ public partial class Bootstrap : Node2D
         Mine = 2,
         CutWood = 3,
         Hunt = 4,
-        Fish = 5
+        Fish = 5,
+        GatherHerbs = 6,
+        Prospect = 7
     }
 
     private GameApplication? _application;
@@ -274,19 +276,22 @@ public partial class Bootstrap : Node2D
                 _contextMenu.AddItem("Cut Wood", (int)ContextAction.CutWood);
             }
 
-            if (_application.World.GetHazardMaterials(_contextMenuTarget, PartyActionType.Hunt).Count > 0)
-            {
-                _contextMenu.AddItem("Hunt", (int)ContextAction.Hunt);
-            }
-
-            if (_application.World.GetHazardMaterials(_contextMenuTarget, PartyActionType.Fish).Count > 0)
-            {
-                _contextMenu.AddItem("Fish", (int)ContextAction.Fish);
-            }
+            AddHazardGatheringItem("Hunt", ContextAction.Hunt, PartyActionType.Hunt);
+            AddHazardGatheringItem("Fish", ContextAction.Fish, PartyActionType.Fish);
+            AddHazardGatheringItem("Gather Herbs", ContextAction.GatherHerbs, PartyActionType.GatherHerbs);
+            AddHazardGatheringItem("Prospect", ContextAction.Prospect, PartyActionType.Prospect);
         }
 
         _contextMenu.Position = new Vector2I((int)mouseButton.Position.X, (int)mouseButton.Position.Y);
         _contextMenu.Popup();
+    }
+
+    private void AddHazardGatheringItem(string label, ContextAction contextAction, PartyActionType action)
+    {
+        if (_application!.World.GetHazardMaterials(_contextMenuTarget, action).Count > 0)
+        {
+            _contextMenu!.AddItem(label, (int)contextAction);
+        }
     }
 
     private void OpenMacrosModal()
@@ -314,7 +319,7 @@ public partial class Bootstrap : Node2D
             case ContextAction.Move:
                 EnqueueTravel(_contextMenuTarget, clearQueue: true);
                 break;
-            case ContextAction.Mine or ContextAction.CutWood or ContextAction.Hunt or ContextAction.Fish:
+            case ContextAction.Mine or ContextAction.CutWood or ContextAction.Hunt or ContextAction.Fish or ContextAction.GatherHerbs or ContextAction.Prospect:
                 EnqueueGather(_contextMenuTarget, ToGatheringAction(action).ActionType);
                 break;
         }
@@ -333,7 +338,7 @@ public partial class Bootstrap : Node2D
                 _application.RecordMoveAction(BootstrapCoreFactory.PartyId, _contextMenuTarget);
                 GD.Print($"Recorded MoveTo ({_contextMenuTarget.X}, {_contextMenuTarget.Y}).");
                 break;
-            case ContextAction.Mine or ContextAction.CutWood or ContextAction.Hunt or ContextAction.Fish:
+            case ContextAction.Mine or ContextAction.CutWood or ContextAction.Hunt or ContextAction.Fish or ContextAction.GatherHerbs or ContextAction.Prospect:
                 RecordGatherAction(ToGatheringAction(action));
                 break;
         }
@@ -345,6 +350,8 @@ public partial class Bootstrap : Node2D
         ContextAction.CutWood => GatheringAction.Woodcutting,
         ContextAction.Hunt => GatheringAction.Hunting,
         ContextAction.Fish => GatheringAction.Fishing,
+        ContextAction.GatherHerbs => GatheringAction.HerbGathering,
+        ContextAction.Prospect => GatheringAction.Prospecting,
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Context action does not gather materials.")
     };
 

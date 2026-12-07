@@ -13,7 +13,9 @@ public enum PartyActionType
     Explore,
     Train,
     Craft,
-    Fish
+    Fish,
+    GatherHerbs,
+    Prospect
 }
 
 public enum PartyActionEndType

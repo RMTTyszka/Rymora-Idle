@@ -22,7 +22,12 @@ public sealed record GatheringAction(PartyActionType ActionType, MacroActionKind
     public static GatheringAction Fishing { get; } =
         new(PartyActionType.Fish, MacroActionKind.Fish, SkillType.Fishing, MaterialKind.Fish, "fish");
 
-    public static IReadOnlyList<GatheringAction> All { get; } = [Mining, Woodcutting, Hunting, Fishing];
+    public static GatheringAction HerbGathering { get; } =
+        new(PartyActionType.GatherHerbs, MacroActionKind.GatherHerbs, SkillType.Gathering, MaterialKind.Herb, "gather herbs");
+    public static GatheringAction Prospecting { get; } =
+        new(PartyActionType.Prospect, MacroActionKind.Prospect, SkillType.Prospecting, MaterialKind.Gem, "prospect");
+
+    public static IReadOnlyList<GatheringAction> All { get; } = [Mining, Woodcutting, Hunting, Fishing, HerbGathering, Prospecting];
 
     public static bool IsGathering(PartyActionType action) => All.Any(gathering => gathering.ActionType == action);
 
@@ -40,6 +45,8 @@ public sealed record GatheringAction(PartyActionType ActionType, MacroActionKind
         PartyActionType.CutWood => terrain.AllowsWoodcutting,
         PartyActionType.Hunt => terrain.AllowsHunting,
         PartyActionType.Fish => terrain.AllowsFishing,
+        PartyActionType.GatherHerbs => true,
+        PartyActionType.Prospect => terrain.AllowsProspecting,
         _ => false
     };
 }

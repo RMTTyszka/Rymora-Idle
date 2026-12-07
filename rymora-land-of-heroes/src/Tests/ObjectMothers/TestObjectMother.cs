@@ -74,6 +74,8 @@ internal static class TestObjectMother
                 WoodcuttingActionTime: 1,
                 HuntingActionTime: 1,
                 FishingActionTime: 1,
+                HerbGatheringActionTime: 1,
+                ProspectingActionTime: 1,
                 ProgressionReferenceTime: 1),
             Travel: new TravelConfig(ActionTime: 1),
             Combat: new CombatConfig(
@@ -99,8 +101,10 @@ internal static class TestObjectMother
         IReadOnlyList<EncounterTemplate>? explorationEncounters = null,
         IReadOnlyCollection<TilePosition>? huntingPositions = null,
         IReadOnlyDictionary<PartyActionType, HazardMaterials>? hazardMaterials = null,
-        IReadOnlyCollection<TilePosition>? fishingPositions = null)
+        IReadOnlyCollection<TilePosition>? fishingPositions = null,
+        IReadOnlyCollection<TilePosition>? prospectingPositions = null)
     {
+        var prospectingSet = prospectingPositions?.ToHashSet() ?? new HashSet<TilePosition>();
         var huntingSet = huntingPositions?.ToHashSet() ?? new HashSet<TilePosition>();
         var fishingSet = fishingPositions?.ToHashSet() ?? new HashSet<TilePosition>();
         var wallSet = wallPositions?.ToHashSet() ?? new HashSet<TilePosition>();
@@ -154,7 +158,8 @@ internal static class TestObjectMother
                         allowsMining: isMine,
                         allowsWoodcutting: isForest,
                         allowsHunting: huntingSet.Contains(position),
-                        allowsFishing: fishingSet.Contains(position));
+                        allowsFishing: fishingSet.Contains(position),
+                        allowsProspecting: prospectingSet.Contains(position));
 
                 tiles.Add(new WorldTile(position, isForest ? terrain with { MoveSpeed = forestMoveSpeed } : terrain, isSafe ? safe : wild, zone)
                 {
@@ -180,7 +185,8 @@ internal static class TestObjectMother
         bool allowsMining = false,
         bool allowsWoodcutting = false,
         bool allowsHunting = false,
-        bool allowsFishing = false)
+        bool allowsFishing = false,
+        bool allowsProspecting = false)
     {
         return new TerrainData(
             type,
@@ -192,6 +198,7 @@ internal static class TestObjectMother
             AllowsWoodcutting: allowsWoodcutting,
             IsPlace: isPlace,
             AllowsHunting: allowsHunting,
-            AllowsFishing: allowsFishing);
+            AllowsFishing: allowsFishing,
+            AllowsProspecting: allowsProspecting);
     }
 }

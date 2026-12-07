@@ -301,7 +301,8 @@ public static class SaveRestorer
         return kind switch
         {
             MacroActionKind.MoveTo => new MoveToMacroAction(save.Id, RestorePosition(save.Destination!), save.UseTerrainTiming, save.Cautious),
-            MacroActionKind.Mine or MacroActionKind.CutWood or MacroActionKind.Hunt or MacroActionKind.Fish => new GatherMacroAction(
+            MacroActionKind.Mine or MacroActionKind.CutWood or MacroActionKind.Hunt or MacroActionKind.Fish or MacroActionKind.GatherHerbs
+                or MacroActionKind.Prospect => new GatherMacroAction(
                 save.Id,
                 kind,
                 ResolveMaterialName(save.ItemId, save.ItemName, materials),

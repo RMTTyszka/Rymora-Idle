@@ -18,6 +18,8 @@ public enum ActivityEventKind
     WoodcuttingStarted,
     HuntingStarted,
     FishingStarted,
+    HerbGatheringStarted,
+    ProspectingStarted,
     ItemGathered,
     ItemSold,
     ActivityStopped,

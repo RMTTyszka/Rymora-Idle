@@ -45,7 +45,10 @@
 	"woodcuttingActionTime": 15,
 	"huntingActionTime": 15,
 	"fishingActionTime": 15,
-	"progressionReferenceTime": 3
+	"herbGatheringActionTime": 7.5,
+	"prospectingActionTime": 15,
+	"progressionReferenceTime": 3,
+	"levelChances": [[100], [90, 10], [30, 60, 10]]
   },
   "travel": {
 	"actionTime": 0.2,
@@ -123,7 +126,9 @@
 	  "Leather": 750,
 	  "Plank": 188,
 	  "Timber": 188,
-	  "Fish": 375
+	  "Fish": 375,
+	  "Herb": 188,
+	  "Gem": 375
 	},
 	"levelGrowth": 3.16227766,
 	"rareMultiplier": 5,

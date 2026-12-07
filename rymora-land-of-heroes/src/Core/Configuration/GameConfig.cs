@@ -263,8 +263,19 @@ public sealed record CollectionConfig(
     float WoodcuttingActionTime,
     float HuntingActionTime,
     float FishingActionTime,
+    float HerbGatheringActionTime,
+    float ProspectingActionTime,
     float ProgressionReferenceTime)
 {
+    /// <summary>
+    /// The chances, from the oldest level to the newest, of the one, two or three highest material levels a hazard level
+    /// reaches, for actions that collect materials up to the hazard level.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<int>> LevelChances { get; init; } = [[100], [90, 10], [30, 60, 10]];
+
+    public bool HasValidLevelChances() => LevelChances is { Count: > 0 }
+        && LevelChances.Select((chances, index) => chances.Count == index + 1 && chances.All(chance => chance > 0) && chances.Sum() == 100).All(valid => valid);
+
     public float GetProgressionChanceMultiplier(PartyActionType action)
     {
         if (!float.IsFinite(ProgressionReferenceTime) || ProgressionReferenceTime <= 0)
@@ -283,6 +294,8 @@ public sealed record CollectionConfig(
             PartyActionType.CutWood => WoodcuttingActionTime,
             PartyActionType.Hunt => HuntingActionTime,
             PartyActionType.Fish => FishingActionTime,
+            PartyActionType.GatherHerbs => HerbGatheringActionTime,
+            PartyActionType.Prospect => ProspectingActionTime,
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
         if (!float.IsFinite(duration) || duration <= 0)

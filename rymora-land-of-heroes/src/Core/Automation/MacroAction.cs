@@ -10,7 +10,9 @@ public enum MacroActionKind
     CutWood,
     Hunt,
     Sell,
-    Fish
+    Fish,
+    GatherHerbs,
+    Prospect
 }
 
 public abstract class MacroAction

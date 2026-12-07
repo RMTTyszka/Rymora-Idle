@@ -4,34 +4,67 @@ using RymoraLandOfHeroes.Core.Content;
 namespace RymoraLandOfHeroes.Core.World;
 
 /// <summary>
-/// The materials a gathering action collects by the tile's hazard level. When several materials share that level, each
-/// cycle rolls one of them evenly.
+/// What a gathering action collects by the tile's hazard level, everywhere or only on the terrains each material grows on.
 /// </summary>
 public sealed class HazardMaterials
 {
-    private readonly IReadOnlyDictionary<int, IReadOnlyList<MaterialItem>> _byLevel;
+    private readonly Func<int, IReadOnlyList<MaterialItem>, GatheringTable?> _buildTable;
+    private readonly IReadOnlyList<MaterialItem> _everywhere;
+    private readonly IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>>? _byTerrain;
+    private readonly Dictionary<(TerrainType?, int), GatheringTable?> _tables = new();
 
-    public HazardMaterials(IEnumerable<MaterialItem> materials)
+    private HazardMaterials(Func<int, IReadOnlyList<MaterialItem>, GatheringTable?> buildTable, IReadOnlyList<MaterialItem> everywhere,
+        IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>>? byTerrain = null)
     {
-        _byLevel = materials.GroupBy(material => material.Level)
-            .ToDictionary(group => group.Key, group => (IReadOnlyList<MaterialItem>)group.OrderBy(material => material.Name, StringComparer.Ordinal).ToArray());
+        _buildTable = buildTable;
+        _everywhere = everywhere;
+        _byTerrain = byTerrain;
     }
 
-    public IReadOnlyCollection<int> Levels => _byLevel.Keys.ToArray();
+    /// <summary>Each hazard level collects only the materials of its own level, as hunting does.</summary>
+    public static HazardMaterials OwnLevel(IEnumerable<MaterialItem> materials) =>
+        new((hazard, candidates) => BuildTable(candidates.Where(material => material.Level == hazard), [[100]]), materials.ToArray());
 
-    public IReadOnlyList<MaterialItem> GetMaterials(int level) => _byLevel.GetValueOrDefault(level) ?? [];
+    /// <summary>
+    /// Each hazard level collects the three highest material levels up to it, the newest being the rarest, as
+    /// <paramref name="levelChances"/> sets for one, two or three levels.
+    /// </summary>
+    public static HazardMaterials UpToHazard(IEnumerable<MaterialItem> materials, IReadOnlyList<IReadOnlyList<int>> levelChances) =>
+        new((hazard, candidates) => BuildUpToHazard(hazard, candidates, levelChances), materials.ToArray());
 
-    public MaterialItem? Select(int level, IRandomSource random, Action<RollResult>? recordRoll = null)
+    /// <summary>As <see cref="UpToHazard"/>, choosing only among the materials of the tile's terrain.</summary>
+    public static HazardMaterials UpToHazardByTerrain(IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>> materials,
+        IReadOnlyList<IReadOnlyList<int>> levelChances) =>
+        new((hazard, candidates) => BuildUpToHazard(hazard, candidates, levelChances), [], materials);
+
+    public GatheringTable? GetTable(TerrainType terrain, int hazard)
     {
-        var materials = GetMaterials(level);
-        if (materials.Count <= 1)
+        var key = (_byTerrain is null ? (TerrainType?)null : terrain, hazard);
+        if (!_tables.TryGetValue(key, out var table))
         {
-            return materials.FirstOrDefault();
+            var candidates = _byTerrain is null ? _everywhere : _byTerrain.GetValueOrDefault(terrain) ?? [];
+            table = _buildTable(hazard, candidates);
+            _tables[key] = table;
         }
 
-        var roll = random.NextInclusive(1, materials.Count);
-        var material = materials[roll - 1];
-        recordRoll?.Invoke(new RollResult(RollKind.MaterialSelection, roll, 1, materials.Count, Subject: material.Name));
-        return material;
+        return table;
+    }
+
+    private static GatheringTable? BuildUpToHazard(int hazard, IReadOnlyList<MaterialItem> candidates, IReadOnlyList<IReadOnlyList<int>> levelChances) =>
+        BuildTable(candidates.Where(material => material.Level <= hazard)
+            .GroupBy(material => material.Level).OrderByDescending(level => level.Key).Take(levelChances.Count).SelectMany(level => level),
+            levelChances);
+
+    private static GatheringTable? BuildTable(IEnumerable<MaterialItem> materials, IReadOnlyList<IReadOnlyList<int>> levelChances)
+    {
+        var levels = materials.GroupBy(material => material.Level).OrderBy(level => level.Key)
+            .Select(level => level.OrderBy(material => material.Name, StringComparer.Ordinal).ToArray()).ToArray();
+        if (levels.Length == 0)
+        {
+            return null;
+        }
+
+        var chances = levelChances[levels.Length - 1];
+        return new GatheringTable(levels.Select((level, index) => new MaterialChance(level, chances[index])), RollKind.MaterialSelection);
     }
 }

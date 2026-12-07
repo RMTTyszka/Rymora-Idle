@@ -219,6 +219,8 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.WoodcuttingStarted => $"Started cutting {material} · {location}",
             ActivityEventKind.HuntingStarted => $"Started hunting · {location}",
             ActivityEventKind.FishingStarted => $"Started fishing · {location}",
+            ActivityEventKind.HerbGatheringStarted => $"Started gathering herbs · {location}",
+            ActivityEventKind.ProspectingStarted => $"Started prospecting · {location}",
             ActivityEventKind.ItemGathered => $"Gathered {entry.Quantity:N0} × {material} · {location}",
             ActivityEventKind.CollectionFailed => entry.Quantity == 1
                 ? $"Failed to gather {material} · {location}"

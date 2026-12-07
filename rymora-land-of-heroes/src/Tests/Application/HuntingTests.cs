@@ -21,7 +21,7 @@ public sealed class HuntingTests
     private static readonly int[] PassingRolls = Enumerable.Repeat(100, 50).ToArray();
     private static readonly Dictionary<PartyActionType, HazardMaterials> Leathers = new()
     {
-        [PartyActionType.Hunt] = new HazardMaterials([RawLeatherI, RawLeatherIII])
+        [PartyActionType.Hunt] = HazardMaterials.OwnLevel([RawLeatherI, RawLeatherIII])
     };
 
     [Fact]
@@ -94,10 +94,12 @@ public sealed class HuntingTests
     [InlineData(PartyActionType.CutWood, 5)]
     [InlineData(PartyActionType.Hunt, 5)]
     [InlineData(PartyActionType.Fish, 5)]
+    [InlineData(PartyActionType.GatherHerbs, 2.5f)]
+    [InlineData(PartyActionType.Prospect, 5)]
     public void Gathering_progression_chance_grows_with_the_cycle_duration(PartyActionType action, float multiplier)
     {
         var collection = new CollectionConfig(MiningActionTime: 3, WoodcuttingActionTime: 15, HuntingActionTime: 15, FishingActionTime: 15,
-            ProgressionReferenceTime: 3);
+            HerbGatheringActionTime: 7.5f, ProspectingActionTime: 15, ProgressionReferenceTime: 3);
 
         Assert.Equal(multiplier, collection.GetProgressionChanceMultiplier(action));
     }

@@ -22,7 +22,7 @@ public sealed class MiningTests
     public void Rare_ore_takes_the_last_percentage_point_from_the_current_level_ore()
     {
         var rare = new MaterialItem("Rare Ore I", 1, 3);
-        var table = new MiningTable([new(Iron, 30), new(Bronze, 60), new(Copper, 9), new(rare, 1, isRare: true)]);
+        var table = new GatheringTable([new(Iron, 30), new(Bronze, 60), new(Copper, 9), new(rare, 1, isRare: true)], RollKind.OreSelection);
         var random = new SequenceRandomSource(90, 91, 99, 100);
 
         Assert.Equal(Bronze, table.Select(random));
@@ -37,7 +37,7 @@ public sealed class MiningTests
         var platinum = new MaterialItem("Scalding Platinum", 3, 3);
         var mercury = new MaterialItem("Snow Mercury", 3, 3);
         var lightningIron = new MaterialItem("Lightning Iron", 3, 3);
-        var table = new MiningTable([new(Bronze, 60), new([platinum, mercury, lightningIron], 40)]);
+        var table = new GatheringTable([new(Bronze, 60), new([platinum, mercury, lightningIron], 40)], RollKind.OreSelection);
         var rolls = new List<RollResult>();
         var random = new SequenceRandomSource(61, 2, 100, 3);
 
@@ -50,8 +50,8 @@ public sealed class MiningTests
     }
 
     [Fact]
-    public void Ores_of_one_chance_must_share_its_level() =>
-        Assert.Throws<ArgumentException>(() => new OreChance([Iron, Bronze], 100));
+    public void Materials_of_one_chance_must_share_its_level() =>
+        Assert.Throws<ArgumentException>(() => new MaterialChance([Iron, Bronze], 100));
 
     [Fact]
     public void Mining_uses_painted_hazard_and_rolls_for_each_cycle_after_save_and_during_macro_replay()
@@ -64,9 +64,9 @@ public sealed class MiningTests
         };
         var world = new WorldState([tile],
             zoneOverrides: new Dictionary<TilePosition, ZoneData> { [Mine] = tile.Zone! with { Level = 3 } },
-            oreTables: new Dictionary<int, MiningTable>
+            oreTables: new Dictionary<int, GatheringTable>
             {
-                [3] = new([new(Iron, 30), new(Bronze, 60), new(Copper, 10)])
+                [3] = new([new(Iron, 30), new(Bronze, 60), new(Copper, 10)], RollKind.OreSelection)
             });
         var party = new GameParty("miner", Mine);
         party.AddMember(TestObjectMother.CreateCreature("Miner"));
@@ -113,7 +113,7 @@ public sealed class MiningTests
     {
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource(), minePositions: [Mine]);
         var world = new WorldState(source.Tiles.Select(tile => tile.Position == Mine ? tile with { Zone = null } : tile),
-            oreTables: new Dictionary<int, MiningTable> { [1] = new([new(Iron, 100)]) });
+            oreTables: new Dictionary<int, GatheringTable> { [1] = new([new(Iron, 100)], RollKind.OreSelection) });
         var party = new GameParty("miner", Mine);
         party.AddMember(TestObjectMother.CreateCreature("Miner"));
         var app = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster);
