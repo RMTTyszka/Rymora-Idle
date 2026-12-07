@@ -71,9 +71,10 @@ public sealed class PartyActionState
         float currentTime,
         double passedTime,
         int executedCount,
-        bool started, float? cautiousSpeed = null)
+        bool started, float? cautiousSpeed = null, int consecutiveFailures = 0)
     {
-        if (!float.IsFinite(currentTime) || !double.IsFinite(passedTime) || currentTime < 0 || passedTime < 0 || executedCount < 0)
+        if (!float.IsFinite(currentTime) || !double.IsFinite(passedTime) || currentTime < 0 || passedTime < 0 || executedCount < 0
+            || consecutiveFailures < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(currentTime), "Action state values cannot be negative.");
         }
@@ -84,7 +85,8 @@ public sealed class PartyActionState
             PassedTime = passedTime,
             ExecutedCount = executedCount,
             Started = started,
-            CautiousSpeed = cautiousSpeed
+            CautiousSpeed = cautiousSpeed,
+            ConsecutiveFailures = consecutiveFailures
         };
     }
 
@@ -94,6 +96,9 @@ public sealed class PartyActionState
     public int ExecutedCount { get; private set; }
     public bool Started { get; private set; }
     public float? CautiousSpeed { get; private set; }
+
+    /// <summary>How many attempts at the current item failed in a row.</summary>
+    public int ConsecutiveFailures { get; private set; }
     public void SetCautiousSpeed(float speed) => CautiousSpeed = speed;
     public float CurrentDuration => Request.TravelStepTimes is { } steps && ExecutedCount < steps.Count
         ? steps[ExecutedCount]
@@ -138,6 +143,10 @@ public sealed class PartyActionState
 
     /// <summary>Starts the current cycle over without counting it, as when a crafting attempt fails.</summary>
     public void RestartCycle() => CurrentTime = 0;
+
+    public void RecordFailure() => ConsecutiveFailures++;
+
+    public void ClearFailures() => ConsecutiveFailures = 0;
 
     internal void ResetExecutedCount() => ExecutedCount = 0;
 

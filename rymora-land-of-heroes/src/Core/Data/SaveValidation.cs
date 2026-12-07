@@ -329,7 +329,8 @@ public static class SaveValidation
 
     private static void ValidateState(string partyId, PartyActionStateSaveData state)
     {
-        if (!float.IsFinite(state.CurrentTime) || !double.IsFinite(state.PassedTime) || state.CurrentTime < 0 || state.PassedTime < 0 || state.ExecutedCount < 0)
+        if (!float.IsFinite(state.CurrentTime) || !double.IsFinite(state.PassedTime) || state.CurrentTime < 0 || state.PassedTime < 0 || state.ExecutedCount < 0
+            || state.ConsecutiveFailures < 0)
         {
             throw new InvalidOperationException($"Party {partyId} action state has invalid progress values.");
         }

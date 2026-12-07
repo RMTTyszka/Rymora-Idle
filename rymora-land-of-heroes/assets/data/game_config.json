@@ -74,7 +74,7 @@
   },
   "crafting": {
 	"attemptSeconds": 5,
-	"materialLossMargin": 40
+	"failuresToLoseMaterial": 2
   },
   "carrying": {
 	"baseCapacity": 50,

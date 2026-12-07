@@ -130,25 +130,28 @@ public sealed record TrainingConfig(int TestsPerTraining, int RequiredProgress, 
 
 /// <summary>
 /// Each crafting attempt lasts <see cref="AttemptSeconds"/> and is a Blacksmithing test against the material's level.
-/// A failure costs only the time, unless the total misses the difficulty by more than <see cref="MaterialLossMargin"/>:
-/// then the material is lost as well.
+/// A failure costs only the time, until the same item fails <see cref="FailuresToLoseMaterial"/> times in a row: then its
+/// material is lost as well and the next item starts with no failures.
 /// </summary>
-public sealed record CraftingConfig(float AttemptSeconds, float MaterialLossMargin)
+public sealed record CraftingConfig(float AttemptSeconds, int FailuresToLoseMaterial)
 {
-    public static CraftingConfig Default { get; } = new(AttemptSeconds: 5, MaterialLossMargin: 40);
+    public static CraftingConfig Default { get; } = new(AttemptSeconds: 5, FailuresToLoseMaterial: 2);
 
-    public bool IsValid() => float.IsFinite(AttemptSeconds) && AttemptSeconds > 0
-        && float.IsFinite(MaterialLossMargin) && MaterialLossMargin >= 0;
+    public bool IsValid() => float.IsFinite(AttemptSeconds) && AttemptSeconds > 0 && FailuresToLoseMaterial > 0;
 
-    public CraftingOutcome Resolve(SkillTestResult test)
+    /// <param name="previousFailures">How many attempts at the same item failed in a row before this one.</param>
+    public CraftingOutcome Resolve(SkillTestResult test, int previousFailures)
     {
         if (test.Passed)
         {
             return CraftingOutcome.Crafted;
         }
 
-        return test.Margin < -MaterialLossMargin ? CraftingOutcome.MaterialLost : CraftingOutcome.Failed;
+        return previousFailures + 1 >= FailuresToLoseMaterial ? CraftingOutcome.MaterialLost : CraftingOutcome.Failed;
     }
+
+    /// <summary>Chance that an item loses its material: every attempt allowed before that has to fail.</summary>
+    public float GetMaterialLossChance(float successChance) => MathF.Pow(1 - successChance, FailuresToLoseMaterial);
 }
 
 /// <summary>

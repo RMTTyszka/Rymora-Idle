@@ -236,7 +236,8 @@ public static class SaveRestorer
             save.PassedTime,
             save.ExecutedCount,
             save.Started,
-            save.CautiousSpeed);
+            save.CautiousSpeed,
+            save.ConsecutiveFailures);
     }
 
     private static PartyActionRequest RestoreRequest(PartyActionRequestSaveData save, CollectionConfig collection, IReadOnlyDictionary<string, MaterialItem> materials)

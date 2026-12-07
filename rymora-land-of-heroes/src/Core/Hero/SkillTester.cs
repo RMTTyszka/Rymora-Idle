@@ -62,13 +62,6 @@ public sealed class SkillTester
         return 1 - CountRollsAtMost(MathF.Floor(highestFailingRoll)) / RollMaximum;
     }
 
-    /// <summary>Chance, from 0 to 1, that a test misses the difficulty by more than <paramref name="margin"/>.</summary>
-    public float GetChanceOfMissingBy(Creature hero, SkillType skill, float targetLevel, float margin)
-    {
-        var lowestSafeRoll = _config.GetDifficulty(targetLevel) - margin - GetPoints(hero, skill);
-        return CountRollsAtMost(MathF.Ceiling(lowestSafeRoll) - 1) / RollMaximum;
-    }
-
     /// <summary>Average of how far a test lands above the difficulty, counting every miss as zero.</summary>
     public float GetAverageMargin(Creature hero, SkillType skill, float targetLevel)
     {

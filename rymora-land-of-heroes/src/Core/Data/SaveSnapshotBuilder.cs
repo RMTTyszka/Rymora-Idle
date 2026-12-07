@@ -97,7 +97,8 @@ public static class SaveSnapshotBuilder
             state.PassedTime,
             state.ExecutedCount,
             state.Started,
-            state.CautiousSpeed);
+            state.CautiousSpeed,
+            state.ConsecutiveFailures);
     }
 
     private static PartyActionRequestSaveData CreateRequest(PartyActionRequest request)

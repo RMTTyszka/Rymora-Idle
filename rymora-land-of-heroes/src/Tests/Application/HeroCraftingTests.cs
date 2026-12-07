@@ -27,7 +27,7 @@ public sealed class HeroCraftingTests
     private static readonly CraftingOrder SilverDagger = new(Dagger, Silver);
     private static readonly CraftingOrder SilverRing = new(Ring, Silver);
     private static readonly CraftingConfig Crafting =
-        new(AttemptSeconds: 5, MaterialLossMargin: 40);
+        new(AttemptSeconds: 5, FailuresToLoseMaterial: 2);
     private const int Pass = 100;
     private const int IronMiss = 28;
     private const int NoSkillGain = 10_000;
@@ -115,27 +115,41 @@ public sealed class HeroCraftingTests
         Assert.Equal(1, party.Leader!.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
     }
 
-    [Theory]
-    [InlineData(39, 0)]
-    [InlineData(40, 1)]
-    public void Only_a_drastic_failure_loses_the_material(int roll, int silverLeft)
+    [Fact]
+    public void Only_the_second_failure_in_a_row_loses_the_material()
     {
-        var (application, party) = CreateApplication(silver: 1, rolls: [roll]);
+        var (application, party) = CreateApplication(silver: 1, rolls: [1, 1]);
 
         application.StartCrafting(party.Id, SilverRing, 1);
         application.Update(5);
 
-        Assert.Equal(silverLeft, party.Leader!.Inventory.GetQuantity(Silver.Id, Silver.Level));
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(Silver.Id, Silver.Level));
+
+        application.Update(5);
+
+        Assert.Equal(0, party.Leader!.Inventory.GetQuantity(Silver.Id, Silver.Level));
         Assert.Equal(0, party.Leader!.Inventory.GetQuantity(SilverRing.ItemId, Silver.Level));
+    }
+
+    [Fact]
+    public void Each_item_starts_counting_failures_again()
+    {
+        var (application, party) = CreateApplication(iron: 4, rolls: [IronMiss, Pass, IronMiss, Pass]);
+
+        application.StartCrafting(party.Id, IronDagger, 2);
+        application.Update(20);
+
+        Assert.Equal(2, party.Leader!.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
+        Assert.DoesNotContain(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.CraftingMaterialLost);
     }
 
     [Fact]
     public void Crafting_stops_when_the_material_runs_out()
     {
-        var (application, party) = CreateApplication(silver: 1, rolls: [1]);
+        var (application, party) = CreateApplication(silver: 1, rolls: [1, 1]);
 
         application.StartCrafting(party.Id, SilverRing, 1);
-        application.Update(5);
+        application.Update(10);
 
         Assert.True(party.ActionQueue.IsIdle);
         Assert.Contains(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.CraftingMaterialLost);
@@ -171,12 +185,12 @@ public sealed class HeroCraftingTests
     }
 
     [Fact]
-    public void Material_loss_chance_counts_only_drastic_failures()
+    public void Material_loss_chance_is_the_chance_of_failing_twice_in_a_row()
     {
         var (application, party) = CreateApplication();
 
-        Assert.Equal(0.09f, application.GetCraftingMaterialLossChance(party.Id, Iron), 3);
-        Assert.Equal(0.39f, application.GetCraftingMaterialLossChance(party.Id, Silver), 3);
+        Assert.Equal(0.25f, application.GetCraftingMaterialLossChance(party.Id, Iron), 3);
+        Assert.Equal(0.64f, application.GetCraftingMaterialLossChance(party.Id, Silver), 3);
     }
 
     [Fact]
@@ -226,11 +240,27 @@ public sealed class HeroCraftingTests
     }
 
     [Fact]
-    public void Crafting_settings_need_a_positive_attempt_time_and_a_non_negative_loss_margin()
+    public void A_failure_in_a_row_survives_a_save()
+    {
+        var (application, party) = CreateApplication(silver: 1, rolls: [1]);
+        application.StartCrafting(party.Id, SilverRing, 1);
+        application.Update(5);
+
+        var json = JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch));
+        var restored = SaveRestorer.Restore(JsonSerializer.Deserialize<SaveData>(json)!, application.World, application.Config,
+            TestObjectMother.CreateMonster, new SequenceRandomSource(1),
+            progressionRandomSource: new SequenceRandomSource(NoSkillGain, NoSkillGain), recipes: application.Recipes);
+        restored.Update(5);
+
+        Assert.Equal(0, restored.Parties.Get(party.Id).Leader!.Inventory.GetQuantity(Silver.Id, Silver.Level));
+    }
+
+    [Fact]
+    public void Crafting_settings_need_a_positive_attempt_time_and_at_least_one_failure_to_lose_material()
     {
         Assert.True(Crafting.IsValid());
         Assert.False((Crafting with { AttemptSeconds = 0 }).IsValid());
-        Assert.False((Crafting with { MaterialLossMargin = -1 }).IsValid());
+        Assert.False((Crafting with { FailuresToLoseMaterial = 0 }).IsValid());
     }
 
     [Fact]

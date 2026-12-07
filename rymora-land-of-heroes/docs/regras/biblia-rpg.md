@@ -392,6 +392,29 @@ Decisao pendente:
 
 - Definir limite de espacos.
 
+## Economia
+
+Moedas (confirmado):
+
+- Tres moedas: cobre, prata e ouro. 100 cobre = 1 prata e 100 prata = 1 ouro (`currency` no game_config.json).
+- As moedas sao guardadas em cobre e mostradas como "3 ouro 20 prata 5 cobre".
+
+Preco de venda (confirmado):
+
+- O preco cresce de forma exponencial com o nivel: base do tipo x fator^(nivel - 1) (`selling` no game_config.json).
+- Minerio nivel 1 vale 1 prata e o minerio de Ouro (nivel 5) vale 1 ouro: fator 100^(1/4), cerca de 3,16 por nivel.
+- Madeira nivel 1 vale 1 prata.
+- Materiais raros valem 5x.
+- Equipamento vale o valor do material x quantidade da receita x multiplicador.
+- O mercador pode ser marcado para comprar equipamentos.
+
+Suposicoes aguardando confirmacao:
+
+- Multiplicador de equipamento 1,5.
+- Madeira usa o mesmo fator por nivel do minerio.
+- Raro e o minerio da vaga rara das tabelas de mineracao (Rare Ore I a IV).
+- Moedas de saves antigos passam a contar como cobre; preco de mestre no editor e em cobre.
+
 ## Equipamentos
 
 Confirmado:
@@ -1105,9 +1128,9 @@ Confirmado (ferraria):
 - So se fabrica em lugares com uma forja cadastrada no lugar.
 - Quem fabrica e o lider do grupo, com a pericia Ferraria (Blacksmithing). Armorcrafting foi removida: so existe Blacksmithing.
 - Cada tentativa e um teste de Ferraria (ver Testes de Pericia) contra o nivel do material.
-- Falha comum perde so o tempo e a tentativa se repete. Falha muito drastica (errar a dificuldade por mais que a margem configurada) perde tambem o material.
+- A falha perde so o tempo e a tentativa se repete. A segunda falha seguida no mesmo item perde tambem o material, e o proximo item comeca sem falhas.
 - Cada tentativa pode aumentar Ferraria e Forca.
-- Tempo por tentativa e margem de perda ficam em `crafting` no game_config.json, para balancear depois.
+- Tempo por tentativa e falhas seguidas para perder o material (2) ficam em `crafting` no game_config.json.
 
 Decisao pendente:
 

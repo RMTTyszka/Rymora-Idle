@@ -605,11 +605,9 @@ public sealed class GameApplication
     public float GetCraftingSuccessChance(string partyId, MaterialItem material) =>
         GetLivingLeader(partyId) is { } crafter ? _skillTests.GetSuccessChance(crafter, SkillType.Blacksmithing, material.Level) : 0;
 
-    /// <summary>Chance, from 0 to 1, that one attempt of the group's leader with this material loses it.</summary>
+    /// <summary>Chance, from 0 to 1, that an item the group's leader crafts with this material loses it.</summary>
     public float GetCraftingMaterialLossChance(string partyId, MaterialItem material) =>
-        GetLivingLeader(partyId) is { } crafter
-            ? _skillTests.GetChanceOfMissingBy(crafter, SkillType.Blacksmithing, material.Level, Config.Crafting.MaterialLossMargin)
-            : 0;
+        GetLivingLeader(partyId) is null ? 0 : Config.Crafting.GetMaterialLossChance(GetCraftingSuccessChance(partyId, material));
 
     /// <summary>
     /// Starts crafting <paramref name="quantity"/> items. Failed attempts are repeated, and the work stops early when
@@ -1640,8 +1638,17 @@ public sealed class GameApplication
 
             state.AddProgress(remaining);
             deltaTime -= remaining;
-            var outcome = AttemptCraft(party, crafter, order);
+            var outcome = AttemptCraft(party, crafter, order, state.ConsecutiveFailures);
             outcomes[outcome] = outcomes.GetValueOrDefault(outcome) + 1;
+            if (outcome == CraftingOutcome.Failed)
+            {
+                state.RecordFailure();
+            }
+            else
+            {
+                state.ClearFailures();
+            }
+
             if (outcome != CraftingOutcome.Crafted)
             {
                 state.RestartCycle();
@@ -1667,11 +1674,11 @@ public sealed class GameApplication
         }
     }
 
-    private CraftingOutcome AttemptCraft(GameParty party, Creature crafter, CraftingOrder order)
+    private CraftingOutcome AttemptCraft(GameParty party, Creature crafter, CraftingOrder order, int previousFailures)
     {
         var test = _skillTests.Roll(crafter, SkillType.Blacksmithing, order.Material.Level, RollKind.Crafting,
             CreateRollRecorder(party), order.Recipe.EquipmentName);
-        var outcome = Config.Crafting.Resolve(test);
+        var outcome = Config.Crafting.Resolve(test, previousFailures);
         if (outcome != CraftingOutcome.Failed)
         {
             order.TryConsumeMaterial(crafter.Inventory);

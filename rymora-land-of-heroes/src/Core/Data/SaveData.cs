@@ -81,7 +81,8 @@ public sealed record PartyActionStateSaveData(
     double PassedTime,
     int ExecutedCount,
     bool Started,
-    float? CautiousSpeed = null);
+    float? CautiousSpeed = null,
+    int ConsecutiveFailures = 0);
 
 public sealed record PartyActionRequestSaveData(
     string ActionType,

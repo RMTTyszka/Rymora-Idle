@@ -68,17 +68,6 @@ public sealed class SkillTesterTests
         Assert.Equal(expected, CreateTester([]).GetSuccessChance(hero, SkillType.Stealth, level), 3);
     }
 
-    [Theory]
-    [InlineData(40, 0.09f)]
-    [InlineData(0, 0.49f)]
-    [InlineData(100, 0f)]
-    public void Chance_of_missing_by_a_margin_counts_only_totals_below_it(float margin, float expected)
-    {
-        var hero = CreateHero();
-
-        Assert.Equal(expected, CreateTester([]).GetChanceOfMissingBy(hero, SkillType.Blacksmithing, 1, margin), 3);
-    }
-
     [Fact]
     public void Passed_test_may_raise_both_the_skill_and_its_attribute()
     {
