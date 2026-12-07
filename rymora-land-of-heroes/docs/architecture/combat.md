@@ -1,29 +1,29 @@
-# Combate - Rymora Land of Heroes
+# Combat - Rymora Land of Heroes
 
-Data de criacao: 2026-05-23
-Regras de negocio: `docs/regras/biblia-rpg.md` (secao Combate, Escolha de Alvo, Acerto e Evasao, Dano, Critico, Contra-Ataque)
-Arquitetura geral: `docs/arquitetura/visao-geral.md`
+Created: 2026-05-23
+Business rules: `docs/rules/rpg-bible.md` (sections Combat, Target Selection, Hit and Evasion, Damage, Critical Hits, Counterattack)
+General architecture: `docs/architecture/overview.md`
 
 ---
 
-## 1. Proposito
+## 1. Purpose
 
-O dominio **Combat** cobre instancia de combate, participantes, cooldowns, escolha de alvo, resolucao de ataques, eventos de resultado e condicoes de vitoria/derrota.
+The **Combat** domain covers the combat instance, participants, cooldowns, target selection, attack resolution, result events and victory/defeat conditions.
 
-Combat nao possui:
-- corpos visuais na tela
-- texto flutuante
+Combat does not own:
+- visual bodies on screen
+- floating text
 - cameras
-- botoes ou paineis
+- buttons or panels
 
 ---
 
-## 2. Inicio do combate
+## 2. Combat start
 
-1. Durante viagem, World detecta encontro.
-2. Application cria `CombatInstance` com os participantes (herois da Party + monstros do encontro).
-3. Party marca `IsInCombat = true`.
-4. Adapter Godot instancia corpos visuais se a Party for a selecionada.
+1. While traveling, World detects an encounter.
+2. Application creates a `CombatInstance` with the participants (the Party's heroes + the encounter's monsters).
+3. The Party sets `IsInCombat = true`.
+4. The Godot adapter instantiates visual bodies if the Party is the selected one.
 
 ---
 
@@ -39,7 +39,7 @@ public sealed class CombatInstance
 }
 ```
 
-`Combatant` envolve um heroi ou monstro com estado de combate:
+`Combatant` wraps a hero or monster with combat state:
 
 ```csharp
 public sealed class Combatant
@@ -59,96 +59,96 @@ public sealed class WeaponCooldown
 
 ---
 
-## 4. Turno
+## 4. Turn
 
-Combate automatico por cooldown. `CombatInstance.RunTurn(float deltaTime)`:
+Automatic combat by cooldown. `CombatInstance.RunTurn(float deltaTime)`:
 
-1. Herois: para cada heroi vivo, reduz cooldown de cada arma por `deltaTime`. Se cooldown <= 0, ataca com aquela arma.
-2. Monstros: mesmo processo.
-3. Verifica condicoes de vitoria/derrota.
+1. Heroes: for each living hero, reduce each weapon's cooldown by `deltaTime`. If the cooldown <= 0, attack with that weapon.
+2. Monsters: same process.
+3. Check victory/defeat conditions.
 
-Cada combatente ataca com arma principal. Se houver arma secundaria, ela possui `WeaponCooldown` proprio e resolve ataque independente.
+Each combatant attacks with the main weapon. If there is an off-hand weapon, it has its own `WeaponCooldown` and resolves an independent attack.
 
 ### 4.1 Cooldown
 
 `TotalCooldown = weapon.AttackSpeed / (1 + combatant.Properties.AttackSpeed)`
 
-O cooldown e reduzido a cada tick por `deltaTime`. `AttackSpeed` acelera ataque diminuindo `TotalCooldown`, nao multiplicando duas vezes o avanco do cooldown.
+The cooldown is reduced every tick by `deltaTime`. `AttackSpeed` speeds up attacks by lowering `TotalCooldown`, not by doubling the cooldown's progress.
 
 ---
 
-## 5. Escolha de alvo
+## 5. Target selection
 
-Alvo = inimigo com maior aggro.
+Target = the enemy with the highest aggro.
 
 ```
 aggro = targetingConfig.LowLifeWeight * (1 - currentLife / maxLife)
       + targetingConfig.ThreatWeight * combatant.Properties.Threat
 ```
 
-Quanto menos vida, maior o aggro se `LowLifeWeight` for positivo. Peso final fica em configuracao ate validacao da regra de alvo.
+The less life, the higher the aggro if `LowLifeWeight` is positive. The final weight stays in configuration until the targeting rule is validated.
 
 ---
 
-## 6. Resolucao de ataque
+## 6. Attack resolution
 
-### 6.1 Acerto
+### 6.1 Hit
 
 ```
 hitRoll = combatRandom.Roll(combatConfig.HitRollRange) + weaponSkill + weaponAttribute + Hit + weaponSizeHitMod
 evadeRoll = combatRandom.Roll(combatConfig.EvadeRollRange) + Agility + Tactics + Evasion + armorEvasion
 
-acertou = hitRoll >= evadeRoll
+hit = hitRoll >= evadeRoll
 ```
 
-### 6.2 Dano
+### 6.2 Damage
 
 ```
-danoBase = weaponDamage * weaponSizeMultiplier
-danoSkill = weaponSkillValue + Armslore
-danoAtributo = damageAttributeValue
-danoBonus = AttackDamage
+baseDamage = weaponDamage * weaponSizeMultiplier
+skillDamage = weaponSkillValue + Armslore
+attributeDamage = damageAttributeValue
+bonusDamage = AttackDamage
 
-danoBruto = danoBase + danoSkill + danoAtributo + danoBonus
+rawDamage = baseDamage + skillDamage + attributeDamage + bonusDamage
 
 fortitude = Parry + Vitality + Fortitude
-protecao = Protection + armorProtection
-penetracao = weaponPenetration + ArmorPenetration
-protecaoEfetiva = max(0, protecao - penetracao)
+protection = Protection + armorProtection
+penetration = weaponPenetration + ArmorPenetration
+effectiveProtection = max(0, protection - penetration)
 
-danoFinal = max(0, danoBruto - fortitude - protecaoEfetiva)
+finalDamage = max(0, rawDamage - fortitude - effectiveProtection)
 ```
 
-### 6.3 Critico
+### 6.3 Critical hit
 
 ```
-chanceCritico = Critical - target.Resiliense + armaVsArmorModifier
-se critico: danoFinal *= (combatConfig.BaseCriticalMultiplier + CriticalDamage)
+criticalChance = Critical - target.Resiliense + weaponVsArmorModifier
+if critical: finalDamage *= (combatConfig.BaseCriticalMultiplier + CriticalDamage)
 ```
 
-Modificador arma vs armadura:
+Weapon vs armor modifier:
 - Light vs Light: bonus
 - Heavy vs Heavy: bonus
-- Medium: bonus menor
-- outras combinacoes: penalidade
+- Medium: smaller bonus
+- other combinations: penalty
 
-### 6.4 Contra-ataque
+### 6.4 Counterattack
 
-Se ataque erra e nao foi contra-ataque:
+If the attack misses and wasn't a counterattack:
 
 ```
-chanceContra = Counter + weaponCounterPotential + armaVsArmorCounterMod
-se passar: defensor ataca atacante
+counterChance = Counter + weaponCounterPotential + weaponVsArmorCounterMod
+if it passes: the defender attacks the attacker
 ```
 
-- Light vs Heavy: bonus de contra-ataque
-- Heavy vs Light: bonus de contra-ataque
+- Light vs Heavy: counterattack bonus
+- Heavy vs Light: counterattack bonus
 
 ---
 
-## 7. Eventos de combate
+## 7. Combat events
 
-`CombatEvent` carrega resultado de cada acao:
+`CombatEvent` carries the result of each action:
 
 ```csharp
 public sealed record CombatEvent(
@@ -161,31 +161,31 @@ public sealed record CombatEvent(
 )
 ```
 
-Eventos sao publicados para adaptadores Godot renderizarem (floating text, animacoes).
+Events are published so Godot adapters can render them (floating text, animations).
 
 ---
 
-## 8. Fim do combate
+## 8. Combat end
 
-- Todos monstros mortos -> `HeroesVictory`. Limpa instancia, sem loot implementado ainda.
-- Todos herois mortos -> `MonstersVictory`. Party morre, acao de morte inicia.
+- All monsters dead -> `HeroesVictory`. Clears the instance, no loot implemented yet.
+- All heroes dead -> `MonstersVictory`. The Party dies and the death action starts.
 
-### 8.1 Persistencia atual
+### 8.1 Current persistence
 
-- Combate ativo e salvo por Party.
-- Herois sao referenciados pelo indice do membro na Party.
-- Monstros sao salvos completos, incluindo vida, stats, sprite e equipamento.
-- Cooldowns atuais das armas sao salvos para continuar o combate apos load.
-- Eventos ja publicados e subscribers nao entram no save; presenters reassinam eventos no bootstrap.
+- Active combat is saved per Party.
+- Heroes are referenced by their member index in the Party.
+- Monsters are saved in full, including life, stats, sprite and equipment.
+- Current weapon cooldowns are saved so combat continues after loading.
+- Events already published and subscribers are not part of the save; presenters resubscribe to events in the bootstrap.
 
 ---
 
-## 9. Efeitos e condicoes
+## 9. Effects and conditions
 
-Placeholder na v1. Estrutura prevista:
+Placeholder in v1. Planned structure:
 
 ```csharp
 public enum Condition { Dead, Stunned, Poisoned, Frozen, Scared }
 ```
 
-Efeitos: beneficos ou prejudiciais, acumulaveis, com duracao maxima e contagem regressiva.
+Effects: beneficial or harmful, stackable, with a maximum duration and a countdown.

@@ -1,14 +1,14 @@
-# Heroi - Rymora Land of Heroes
+# Hero - Rymora Land of Heroes
 
-Data de criacao: 2026-05-23
-Regras de negocio: `docs/regras/biblia-rpg.md` (secao Herois, Atributos, Pericias, Propriedades, Equipamentos, Armas, Armaduras, Progressao)
-Arquitetura geral: `docs/arquitetura/visao-geral.md`
+Created: 2026-05-23
+Business rules: `docs/rules/rpg-bible.md` (sections Heroes, Attributes, Skills, Properties, Equipment, Weapons, Armor, Progression)
+General architecture: `docs/architecture/overview.md`
 
 ---
 
-## 1. Proposito
+## 1. Purpose
 
-O dominio **Hero** cobre criaturas (herois e monstros), atributos, pericias, propriedades, equipamentos e progressao por uso.
+The **Hero** domain covers creatures (heroes and monsters), attributes, skills, properties, equipment and progression by use.
 
 ---
 
@@ -18,24 +18,24 @@ O dominio **Hero** cobre criaturas (herois e monstros), atributos, pericias, pro
 public sealed class Creature
 {
     public string Name { get; }
-    public int Level { get; } // calculado de atributos + pericias
+    public int Level { get; } // calculated from attributes + skills
     public float Life { get; set; }
     public float MaxLife { get; }
     public Attributes Attributes { get; }
     public Skills Skills { get; }
     public Properties Properties { get; }
     public Equipment Equipment { get; }
-    public SpriteReference Sprite { get; } // identificador do sprite, nao a texture
+    public SpriteReference Sprite { get; } // sprite identifier, not the texture
 }
 ```
 
 ### 2.1 Level
 
 ```
-Level = totalPontosAtributos + totalPontosPericias / algumDivisor
+Level = totalAttributePoints + totalSkillPoints / someDivisor
 ```
 
-Formula exata: adiada (decisao pendente).
+Exact formula: postponed (pending decision).
 
 ### 2.2 MaxLife
 
@@ -43,11 +43,11 @@ Formula exata: adiada (decisao pendente).
 MaxLife = lifeConfig.BaseLife + Vitality.GetValue(0) * lifeConfig.VitalityLifeMultiplier
 ```
 
-`BaseLife` e `VitalityLifeMultiplier` devem vir de configuracao de balanceamento. Valores como `100` e `10` sao provisorios, nao constantes de regra final.
+`BaseLife` and `VitalityLifeMultiplier` must come from balance configuration. Values such as `100` and `10` are provisional, not final rule constants.
 
 ---
 
-## 3. Atributos
+## 3. Attributes
 
 ```csharp
 public sealed class Attributes
@@ -66,33 +66,33 @@ public sealed class Attributes
 ```csharp
 public sealed class AttributeInstance
 {
-    public float Points { get; } // pontos brutos
-    public float GetValue(int challengeLevel); // valor efetivo
+    public float Points { get; } // raw points
+    public float GetValue(int challengeLevel); // effective value
 
     public void AddBonus(Bonus bonus);
     public void RemoveBonus(Bonus bonus);
-    public bool TryGain(float challengeLevel); // progressao por uso
+    public bool TryGain(float challengeLevel); // progression by use
 }
 ```
 
-- Pontos iniciais vem de `ProgressionConfig.InitialAttributePoints` (valor provisorio: 5).
-- Divisor vem de `ProgressionConfig.AttributeValueDivisor` (valor provisorio: 5).
-- Bonus por tipo: Innate, Magic, Equipment, Food, Furniture.
+- Initial points come from `ProgressionConfig.InitialAttributePoints` (provisional value: 5).
+- The divisor comes from `ProgressionConfig.AttributeValueDivisor` (provisional value: 5).
+- Bonuses by type: Innate, Magic, Equipment, Food, Furniture.
 
-### 3.2 Papeis dos atributos
+### 3.2 Attribute roles
 
-| Atributo | Papel |
+| Attribute | Role |
 |----------|-------|
-| Strength | Dano armas Cutting e Thrown |
-| Agility | Acerto armas Piercing/Ranged/Thrown, evasao |
-| Vitality | MaxLife, acerto armas None e Smashing |
-| Wisdom | Dano Catalyst |
-| Intuition | Acerto Catalyst |
-| Charisma | Mercantilism, futuro bardo |
+| Strength | Damage of Cutting and Thrown weapons |
+| Agility | Hit of Piercing/Ranged/Thrown weapons, evasion |
+| Vitality | MaxLife, hit of None and Smashing weapons |
+| Wisdom | Catalyst damage |
+| Intuition | Catalyst hit |
+| Charisma | Mercantilism, future bard |
 
 ---
 
-## 4. Pericias
+## 4. Skills
 
 ### 4.1 SkillInstance
 
@@ -108,21 +108,21 @@ public sealed class SkillInstance
 }
 ```
 
-- Pontos iniciais vem de `ProgressionConfig.InitialSkillPoints` (valor provisorio: 5).
-- Divisor vem de `ProgressionConfig.SkillValueDivisor` (valor provisorio: 5).
-- Progressao por uso.
+- Initial points come from `ProgressionConfig.InitialSkillPoints` (provisional value: 5).
+- The divisor comes from `ProgressionConfig.SkillValueDivisor` (provisional value: 5).
+- Progression by use.
 
-### 4.2 Lista de pericias (31)
+### 4.2 Skill list (31)
 
 Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Bowcrafting, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
 
-### 4.3 Categorias
+### 4.3 Categories
 
-A definir (adiado): combate, coleta, fabricacao, magia, sobrevivencia, social, conhecimento.
+To be defined (postponed): combat, gathering, crafting, magic, survival, social, knowledge.
 
 ---
 
-## 5. Propriedades
+## 5. Properties
 
 ### 5.1 PropertyInstance
 
@@ -134,35 +134,35 @@ public sealed class PropertyInstance
 }
 ```
 
-- Comeca com 0 pontos.
-- Na v1, propriedades sobem apenas por bonus/equipamentos ate decisao final sobre evolucao natural.
+- Starts with 0 points.
+- In v1, properties only go up through bonuses/equipment until the final decision on natural improvement.
 
-### 5.2 Lista de propriedades
+### 5.2 Property list
 
 Critical, Resiliense, Hit, PowerAttack, Evasion, PowerDefense, SpiritPoints, Life, ValiantPoints, Protection, Fortitude, AttackDamage, PowerDamage, AttackSpeed, CastingSpeed, CriticalDamage, ArmorPenetration, Reaction, Counter, Threat.
 
-Funcoes de PowerAttack, PowerDefense, SpiritPoints, ValiantPoints, Reaction, Life: adiadas.
+Functions of PowerAttack, PowerDefense, SpiritPoints, ValiantPoints, Reaction, Life: postponed.
 
-### 5.3 Papeis confirmados
+### 5.3 Confirmed roles
 
-| Propriedade | Papel |
+| Property | Role |
 |-------------|-------|
-| Critical | Chance de critico |
-| Resiliense | Reduz chance de receber critico |
-| Hit | Chance de acertar |
-| Evasion | Chance de evitar ataques |
-| Protection | Reduz dano |
-| Fortitude | Reduz dano (resistencia fisica) |
-| AttackDamage | Aumenta dano |
-| AttackSpeed | Acelera cooldown |
-| CriticalDamage | Multiplicador de dano critico |
-| ArmorPenetration | Reduz protecao efetiva do alvo |
-| Counter | Chance de contra-ataque |
-| Threat | Aggro (ser alvo) |
+| Critical | Critical chance |
+| Resiliense | Reduces the chance of taking a critical hit |
+| Hit | Chance to hit |
+| Evasion | Chance to avoid attacks |
+| Protection | Reduces damage |
+| Fortitude | Reduces damage (physical toughness) |
+| AttackDamage | Increases damage |
+| AttackSpeed | Speeds up the cooldown |
+| CriticalDamage | Critical damage multiplier |
+| ArmorPenetration | Reduces the target's effective protection |
+| Counter | Counterattack chance |
+| Threat | Aggro (being targeted) |
 
 ---
 
-## 6. Equipamento
+## 6. Equipment
 
 ```csharp
 public sealed class Equipment
@@ -170,11 +170,11 @@ public sealed class Equipment
     public WeaponTemplate MainHand { get; set; }
     public WeaponTemplate Offhand { get; set; }
     public ArmorTemplate Chest { get; set; }
-    // Head, Neck, Wrist, Hand, FingerLeft, FingerRight, Waist, Feet, Extra: adiados
+    // Head, Neck, Wrist, Hand, FingerLeft, FingerRight, Waist, Feet, Extra: postponed
 }
 ```
 
-### 6.1 Armas
+### 6.1 Weapons
 
 ```csharp
 public enum WeaponSize { Light, Medium, Heavy }
@@ -195,9 +195,9 @@ public sealed class WeaponTemplate
 }
 ```
 
-Mapeamento arma -> pericia + atributo:
+Weapon -> skill + attribute mapping:
 
-| Categoria | Pericia acerto | Atributo acerto | Atributo dano |
+| Category | Hit skill | Hit attribute | Damage attribute |
 |-----------|---------------|-----------------|---------------|
 | Cutting | Swordmanship | Strength | Strength |
 | Piercing | Fencing | Agility | Agility |
@@ -207,7 +207,7 @@ Mapeamento arma -> pericia + atributo:
 | None | Wrestling | Vitality | Vitality |
 | Smashing | Heavyweaponship | Vitality | Strength |
 
-### 6.2 Armaduras
+### 6.2 Armor
 
 ```csharp
 public enum ArmorCategory { Light, Medium, Heavy }
@@ -222,40 +222,40 @@ public sealed class ArmorTemplate
 }
 ```
 
-| Categoria | Protecao | Evasao |
+| Category | Protection | Evasion |
 |-----------|----------|--------|
-| Light | Menor | Maior |
-| Medium | Intermediaria | Intermediaria |
-| Heavy | Maior | Menor |
+| Light | Lowest | Highest |
+| Medium | Intermediate | Intermediate |
+| Heavy | Highest | Lowest |
 
 ---
 
-## 7. Progressao por uso
+## 7. Progression by use
 
-Atributos e pericias podem ganhar pontos ao serem usados contra um desafio relevante.
+Attributes and skills can gain points when used against a relevant challenge.
 
 ```
-chanceGanho = f(pontosAtuais, dificuldade)
+gainChance = f(currentPoints, difficulty)
 ```
 
-- Chance maior quando pontos sao baixos (mais facil aprender).
-- Chance menor quando pontos sao altos (mais dificil evoluir).
-- `TryGain(challengeLevel)` e chamado apos cada roll contra desafio.
+- Higher chance when points are low (easier to learn).
+- Lower chance when points are high (harder to improve).
+- `TryGain(challengeLevel)` is called after each roll against a challenge.
 
-Formula exata: adiada.
+Exact formula: postponed.
 
 ---
 
-## 8. Morte e fantasma
+## 8. Death and ghost
 
-1. Heroi morre -> `Creature.Life = 0`.
-2. Party morta -> retorna ao safe spot.
-3. Heroi vira fantasma:
-   - nao pode agir no mapa.
-   - nao pode coletar.
-   - nao pode entrar em combate.
-   - precisa ir ate um lugar com igreja para reviver.
-4. Corpo ou container de loot da party morta fica no local da morte por tempo limitado:
-   - outra party pode ir ate o local para recuperar itens do inventario da party morta.
-   - itens nao recuperados a tempo: definicao adiada.
-5. Ao reviver na igreja, heroi recupera vida e volta ao normal.
+1. The hero dies -> `Creature.Life = 0`.
+2. A dead party -> returns to the safe spot.
+3. The hero becomes a ghost:
+   - can't act on the map.
+   - can't gather.
+   - can't enter combat.
+   - must go to a place with a church to revive.
+4. The dead party's body or loot container stays at the place of death for a limited time:
+   - another party can go to the location to recover items from the dead party's inventory.
+   - items not recovered in time: definition postponed.
+5. When revived at the church, the hero recovers life and goes back to normal.
