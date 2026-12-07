@@ -70,7 +70,7 @@ func serialize() -> Dictionary:
 		for technique_index in master.techniques.size():
 			var technique := _serialize_technique(master.techniques[technique_index])
 			if technique.is_empty():
-				return {"error": "Technique %d of %s is incomplete." % [technique_index + 1, master_name]}
+				return {"error": "Power %d of %s is incomplete." % [technique_index + 1, master_name]}
 			techniques.append(technique)
 		var entry: Dictionary = master.source.duplicate(true)
 		_set_field(entry, "id", master.id)
@@ -97,7 +97,7 @@ func _add_master(original: Dictionary) -> void:
 	var technique_list := VBoxContainer.new()
 	var master := {"panel": panel, "source": original, "name_input": name_input, "techniques": [] as Array[Dictionary],
 		"list": technique_list, "id": str(_field(original, "id", Files.new_guid()))}
-	_button(header, "Add technique", func() -> void:
+	_button(header, "Add power", func() -> void:
 		_add_technique(master, {})
 		edited.emit()
 	)

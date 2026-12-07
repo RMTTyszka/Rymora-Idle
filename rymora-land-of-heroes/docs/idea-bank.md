@@ -52,8 +52,8 @@ After each combat, a skill still to be defined could unlock a custom strategy fo
 - **Conditions:** must be learned at different places in the world, from **Kansatsudō** masters.
 - **Values:** must be learned from **Handandō** masters. The life percentage is one example of a value used today; others may include armor type and weapon type.
 - **Location:** masters can be found at any location; it must be possible to configure which masters are available at each location.
-- **Learning:** the player chooses a technique offered by the master, pays for it and keeps training for the time needed to learn it, in an interaction similar to a shop.
-- **Per-technique settings:** each technique has its own cost and learning time.
+- **Learning:** the player chooses one of the Powers offered by the master, pays for it and keeps training for the time needed to learn it, in an interaction similar to a shop.
+- **Per-power settings:** each of the master's Powers has its own cost and learning time.
 - **Source:** the creator's guidance on strategy conditions.
 
 ## Monsters

@@ -1051,11 +1051,11 @@ Confirmed:
 Masters and training (confirmed):
 
 - Masters are added directly to the place, in the place editor. There is no separate master catalog.
-- Each master has a name and a list of techniques. Each technique teaches a power, a condition or a value and has its own price and training time.
-- Training is a party activity. Only the party owner (the hero the party is named after) trains, one technique at a time. To train another hero, the player splits the parties.
+- Each master has a name and a list of Powers to teach. Each entry is a power, a condition or a value and has its own price and training time.
+- Training is a party activity. Only the party owner (the hero the party is named after) trains, one entry at a time. To train another hero, the player splits the parties.
 - Training is paid with the party's coins when it starts.
-- Training is a series of Lore tests (1 to 100 + Lore points + Wisdom points) against 50. Each test adds to the progress how far the total went past 50 (a failure adds 0). The technique is learned at 500 progress.
-- A test happens every 1/10 of the technique's time. A hero who beats 50 by 50 on average learns in the listed time; any hero can learn, and more Lore makes it faster.
+- Training is a series of Lore tests (1 to 100 + Lore points + Wisdom points) against 50. Each test adds to the progress how far the total went past 50 (a failure adds 0). The entry is learned at 500 progress.
+- A test happens every 1/10 of the entry's time. A hero who beats 50 by 50 on average learns in the listed time; any hero can learn, and more Lore makes it faster.
 - Each passed test can raise Lore and Wisdom as if the target were level 20. Values under `training` in game_config.json.
 - Training can't be interrupted. During training the party is safe, with no encounters.
 - The "Masters" button appears among the local activities when the place has masters.

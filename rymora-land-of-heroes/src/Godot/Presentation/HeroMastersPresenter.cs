@@ -138,7 +138,7 @@ public partial class HeroMastersPresenter : PanelContainer
         rows.AddChild(new Label { Text = master.Name, ThemeTypeVariation = "SectionTitle" });
         if (master.Techniques.Count == 0)
         {
-            rows.AddChild(new Label { Text = "This master doesn't teach any technique yet.", ThemeTypeVariation = "SecondaryLabel" });
+            rows.AddChild(new Label { Text = "This master doesn't teach any power yet.", ThemeTypeVariation = "SecondaryLabel" });
             return panel;
         }
 
