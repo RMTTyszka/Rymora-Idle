@@ -1,144 +1,146 @@
 # UI - Rymora Land of Heroes
 
-Data de criacao: 2026-05-23
-Regras de negocio: `docs/regras/biblia-rpg.md` (secao Interface de Jogo Enquanto Regra de Produto)
-Arquitetura geral: `docs/arquitetura/visao-geral.md`
+Created: 2026-05-23
+Business rules: `docs/rules/rpg-bible.md` (section Game Interface as a Product Rule)
+General architecture: `docs/architecture/overview.md`
 
 ---
 
-## 1. Proposito
+## 1. Purpose
 
-O dominio **UI** cobre apresentacao de estado do jogo e captura de intencao do jogador. UI nao possui regras de jogo - ela exibe o que o Core informa e envia comandos para o Application.
+The **UI** domain covers presenting the game state and capturing the player's intent. UI owns no game rules - it shows what Core reports and sends commands to Application.
+
+The game's UI is in English. Labels for attributes, skills, properties and terrain come from the enum names (`EnumLabels.Words`, for example `AnimalTaming` as "Animal taming"), with explicit labels only where the enum name isn't readable English.
 
 ---
 
-## 2. Telas
+## 2. Screens
 
-Duas telas na v1:
+Two screens in v1:
 
-| Tela | Visivel quando |
+| Screen | Visible when |
 |------|---------------|
-| **Map** | Party selecionada nao esta em combate (ou nenhuma combate ativo) |
-| **Combat** | Party selecionada esta em combate |
+| **Map** | The selected Party isn't in combat (or there is no active combat) |
+| **Combat** | The selected Party is in combat |
 
-A alternancia e controlada pelo Application. UI apenas reage ao estado.
+Switching is controlled by Application. UI only reacts to the state.
 
 ---
 
-## 3. Painels
+## 3. Panels
 
 ### 3.1 Map screen
 
-- Mapa (tilemap Godot com camera).
-- Hero panel: nome, nivel, barra de vida, fila de acoes, progresso da acao atual.
-- Mini inventario: itens agrupados do grupo selecionado.
-- Botao de status (alterna painel de status detalhado).
-- Botao de combate (alterna para tela de combate).
+- Map (Godot tilemap with camera).
+- Hero panel: name, level, life bar, action queue, current action progress.
+- Mini inventory: stacked items of the selected party.
+- Status button (toggles the detailed status panel).
+- Combat button (switches to the combat screen).
 
-Implementacao atual:
-- `HudPresenter` mostra status compacto da party selecionada, tela atual, posicao, acao atual, proxima acao de Macro, erro, fila pendente, inventario e botoes `Play`, `Pause`, `Stop`.
-- `MenuRail` fica no canto esquerdo com botoes compactos de menu. Nesta etapa, existe apenas `Macros`.
-- Clicar `Macros` abre o modal full-screen `MacrosModal` e esconde o HUD/status compacto.
-- Fechar `MacrosModal` mostra o HUD/status compacto novamente.
-- `MacrosModal` possui scroll e concentra gravacao, lista de Macros, Program ativo e editores internos de Macro e Program.
-- HUD fica em `UiLayer/Hud` na cena `scenes/bootstrap.tscn`.
-- `Bootstrap` sincroniza HUD e modal a cada `_Process` usando estado do Core.
+Current implementation:
+- `HudPresenter` shows a compact status of the selected party, current screen, position, current action, next Macro action, error, pending queue, inventory and the `Play`, `Pause`, `Stop` buttons.
+- `MenuRail` sits on the left edge with compact menu buttons. At this stage, there is only `Macros`.
+- Clicking `Macros` opens the full-screen `MacrosModal` and hides the compact HUD/status.
+- Closing `MacrosModal` shows the compact HUD/status again.
+- `MacrosModal` scrolls and holds recording, the Macro list, the active Program and the inner Macro and Program editors.
+- The HUD lives in `UiLayer/Hud` in the `scenes/bootstrap.tscn` scene.
+- `Bootstrap` syncs the HUD and modal on every `_Process` using the Core state.
 
 ### 3.2 Combat screen
 
-- Corpos de herois e monstros.
-- Barras de vida de cada participante.
-- Barras de progresso de ataque (cooldown).
-- Texto flutuante de dano/cura/critico.
+- Bodies of heroes and monsters.
+- Life bars for each participant.
+- Attack progress bars (cooldown).
+- Floating damage/heal/critical text.
 
-Implementacao atual provisoria:
-- `CombatPresenter` desenha overlay com herois, monstros e barras de vida.
-- `CombatPresenter` mostra historico com os ultimos eventos do combate.
-- Encontros de viagem alternam automaticamente para tela de combate quando o Core inicia combate.
-- Eventos de combate sao logados no console Godot.
-- Ao terminar combate, overlay some e party volta ao mapa.
+Current provisional implementation:
+- `CombatPresenter` draws an overlay with heroes, monsters and life bars.
+- `CombatPresenter` shows a history with the latest combat events.
+- Travel encounters switch automatically to the combat screen when Core starts combat.
+- Combat events are logged to the Godot console.
+- When combat ends, the overlay disappears and the party returns to the map.
 
-### 3.3 Status dos herois
+### 3.3 Hero status
 
-- Lista os herois de todos os grupos e mostra a ficha do heroi selecionado.
-- Botao `Estrategia` na ficha abre a estrategia de combate daquele heroi; `Voltar` retorna ao status.
-- Aba `Conhecimentos` lista os poderes, condicoes e valores que o heroi ja aprendeu.
-- O editor de estrategia oferece somente os Conhecimentos do heroi. Sem poder ou condicao conhecida, o editor da lugar a um aviso.
-- Estrategia de combate pertence a cada heroi (`Creature.CombatStrategy`). Macros e Program pertencem ao grupo (`Party.Automation`).
+- Lists the heroes of every party and shows the selected hero's sheet.
+- The `Strategy` button on the sheet opens that hero's combat strategy; `Back` returns to the status.
+- The `Knowledge` tab lists the powers, conditions and values the hero has learned.
+- The strategy editor offers only the hero's Knowledge. With no known power or condition, the editor gives way to a notice.
+- Combat strategy belongs to each hero (`Creature.CombatStrategy`). Macros and Program belong to the party (`Party.Automation`).
 
-### 3.4 Mestres
+### 3.4 Masters
 
-- Nas atividades do local, a linha `Treinamento` lista os mestres do lugar e o botao `Mestres` abre a tela de mestres.
-- A tela mostra quem treina (dono do grupo), as moedas do grupo e, para cada mestre, as tecnicas com preco, tempo e o botao `Treinar`.
-- O botao indica `Aprendido`, `Sem moedas` ou `Grupo ocupado` quando a tecnica nao pode ser treinada.
-- Durante o treino, a tela e a atividade atual mostram a tecnica, o mestre e o tempo restante. O botao de parar atividade fica oculto.
+- Among the local activities, the `Training` row lists the place's masters and the `Masters` button opens the masters screen.
+- The screen shows the trainee (party owner), the party's coins and, for each master, the techniques with price, time and the `Train` button.
+- The button reads `Learned`, `Not enough coins` or `Party busy` when the technique can't be trained.
+- During training, the screen and the current activity show the technique, the master and the remaining time. The stop activity button is hidden.
 
-### 3.5 Menu contextual (Map)
+### 3.5 Context menu (Map)
 
-Ao clicar com botao direito no mapa, mostra acoes disponiveis:
-- Move (sempre disponivel em tile caminhavel).
-- Mine (se terreno permite mineracao).
-- CutWood (se terreno permite corte).
+Right-clicking the map shows the available actions:
+- Move (always available on a walkable tile).
+- Mine (if the terrain allows mining).
+- CutWood (if the terrain allows woodcutting).
 
-Implementacao atual:
-- `PopupMenu` em `scenes/bootstrap.tscn` mostra acoes do tile clicado.
-- `Move` aparece em tile caminhavel.
-- `Mine` aparece em tile com `AllowsMining`.
-- `Cut Wood` aparece em tile com `AllowsWoodcutting`.
-- `Mine` e `Cut Wood` enfileiram travel ate o tile alvo antes da coleta quando a party esta em outro tile.
-- Durante `Record Macro`, cliques no mapa e no menu contextual gravam acoes no Macro em edicao em vez de executa-las na fila da party.
+Current implementation:
+- A `PopupMenu` in `scenes/bootstrap.tscn` shows the clicked tile's actions.
+- `Move` appears on a walkable tile.
+- `Mine` appears on a tile with `AllowsMining`.
+- `Cut Wood` appears on a tile with `AllowsWoodcutting`.
+- `Mine` and `Cut Wood` queue travel to the target tile before gathering when the party is on another tile.
+- During `Record Macro`, clicks on the map and the context menu record actions in the Macro being edited instead of running them in the party's queue.
 
-Fluxo de Macros:
-- `Record Macro` inicia uma sessao de gravacao para a party selecionada.
-- Clique esquerdo no mapa grava `MoveTo` quando a party esta gravando; fora da gravacao, continua enviando movimento imediato.
-- Clique direito abre o menu contextual; durante a gravacao, `Mine` e `Cut Wood` gravam acoes de Macro em vez de enfileirar coleta.
-- Salvar exige nome e cria um Macro da party com as acoes gravadas.
-- O menu esquerdo `Macros` abre o modal full-screen de Macros.
-- O modal lista Macros salvos, adiciona Macros ao Program ativo e mostra editores internos para ordenar/remover acoes e ajustar repeticoes.
-- A UI continua sem regra de jogo: ela mostra opcoes e envia intencoes; Application/Core validam requisitos e execucao.
+Macro flow:
+- `Record Macro` starts a recording session for the selected party.
+- Left-clicking the map records `MoveTo` while the party is recording; outside recording, it keeps sending immediate movement.
+- Right-click opens the context menu; while recording, `Mine` and `Cut Wood` record Macro actions instead of queuing gathering.
+- Saving requires a name and creates a party Macro with the recorded actions.
+- The left `Macros` menu opens the full-screen Macros modal.
+- The modal lists saved Macros, adds Macros to the active Program and shows inner editors to reorder/remove actions and adjust repetitions.
+- The UI still has no game rules: it shows options and sends intents; Application/Core validate requirements and execution.
 
-TODO tardio:
-- `Dungeon`/`EnterDungeon` nao faz parte do foco atual e nao deve aparecer como acao imediata ou acao de Macro nesta etapa.
+Late TODO:
+- `Dungeon`/`EnterDungeon` isn't part of the current focus and must not appear as an immediate action or Macro action at this stage.
 
 ---
 
 ## 4. Input
 
-| Acao | Entrada |
+| Action | Input |
 |------|---------|
-| Selecionar Party 1 | F1 |
-| Selecionar Party 2 | F2 |
-| Selecionar Party 3 | F3 |
-| Mover imediato / gravar `MoveTo` | Clique esquerdo no mapa |
-| Abrir menu contextual | Clique direito no mapa |
-| Alternar para combate | Botao Combat |
-| Alternar status | Botao Status |
+| Select Party 1 | F1 |
+| Select Party 2 | F2 |
+| Select Party 3 | F3 |
+| Immediate move / record `MoveTo` | Left-click on the map |
+| Open context menu | Right-click on the map |
+| Switch to combat | Combat button |
+| Toggle status | Status button |
 
-Toda entrada e capturada por adaptadores Godot e convertida em intencoes para o Application.
+All input is captured by Godot adapters and converted into intents for Application.
 
-Implementacao atual:
-- `Bootstrap._UnhandledInput` captura clique esquerdo.
-- `Bootstrap._UnhandledInput` captura clique direito e abre menu contextual.
-- `WorldTileMapAdapter.ToTilePosition(Vector2 worldPosition)` converte posicao do mouse para `TilePosition`.
-- `GameApplication.EnqueueAction` recebe `PartyActionRequest` de `Travel` com `Destination`.
-- Fora de `Record Macro`, clique esquerdo limpa a fila atual da party para o movimento responder imediatamente ao jogador.
-- Quando a party esta em `Record Macro`, clique esquerdo grava `MoveTo` e o menu contextual grava `Mine`/`CutWood`.
-- Destino invalido imprime log com posicao atual, destino, caminhabilidade e tamanho do path.
-- `PartyPresenter` sincroniza a posicao visual da party apos cada `Update`.
-- `PartyPresenter` interpola entre tile atual e proximo waypoint usando progresso da acao, sem mudar regra tile-based do Core.
+Current implementation:
+- `Bootstrap._UnhandledInput` captures left-click.
+- `Bootstrap._UnhandledInput` captures right-click and opens the context menu.
+- `WorldTileMapAdapter.ToTilePosition(Vector2 worldPosition)` converts the mouse position to `TilePosition`.
+- `GameApplication.EnqueueAction` receives a `Travel` `PartyActionRequest` with `Destination`.
+- Outside `Record Macro`, left-click clears the party's current queue so movement responds immediately to the player.
+- When the party is in `Record Macro`, left-click records `MoveTo` and the context menu records `Mine`/`CutWood`.
+- An invalid destination logs the current position, destination, walkability and path length.
+- `PartyPresenter` syncs the party's visual position after each `Update`.
+- `PartyPresenter` interpolates between the current tile and the next waypoint using the action's progress, without changing Core's tile-based rule.
 
 ---
 
-## 5. Estrutura
+## 5. Structure
 
 ```csharp
-// Intencoes do jogador (enviadas para Application)
+// Player intents (sent to Application)
 public sealed record SelectPartyIntent(string PartyId);
 public sealed record ExecuteMapActionIntent(TilePosition Position, ActionType Action);
 public sealed record ToggleCombatScreenIntent();
 public sealed record ToggleStatusPanelIntent();
 
-// Estado que UI consome do Core
+// State the UI consumes from Core
 public sealed record UIState(
     Screen CurrentScreen, // Map, Combat
     PartyInfo SelectedParty,
@@ -147,4 +149,4 @@ public sealed record UIState(
 );
 ```
 
-UI nunca modifica estado diretamente. UI envia intencoes -> Application processa -> Core atualiza estado -> UI reage.
+UI never changes state directly. UI sends intents -> Application processes them -> Core updates the state -> UI reacts.
