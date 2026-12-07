@@ -399,7 +399,7 @@ public sealed class HeroActivityTests
         application.RecordLocalGatherAction("miner", MacroActionKind.Mine, Iron, RepeatPolicy.Count(10));
         application.RecordMoveAction("miner", Town, useTerrainTiming: true);
         application.RecordSellAction("miner", Iron);
-        var macro = application.SaveRecordingMacro("miner", "Vender ferro");
+        var macro = application.SaveRecordingMacro("miner", "Sell iron");
         application.AddMacroToProgram("miner", macro.Id, RepeatPolicy.Once);
         application.PlayProgram("miner");
         application.Update(0.5f);
@@ -435,7 +435,7 @@ public sealed class HeroActivityTests
         miner.Leader!.Inventory.AddItem(new Item("Iron", 1, 3, 2, Kind: MaterialKind.Ore));
         application.StartRecordingMacro("miner");
         application.RecordSellAction("miner", Iron);
-        var macro = application.SaveRecordingMacro("miner", "Venda");
+        var macro = application.SaveRecordingMacro("miner", "Sale");
         application.AddMacroToProgram("miner", macro.Id, RepeatPolicy.Once);
         application.PlayProgram("miner");
 
@@ -476,7 +476,7 @@ public sealed class HeroActivityTests
         miner = restored.Parties.Get("miner");
         Assert.Equal(4, miner.Coins);
         Assert.Equal(0, miner.Leader!.Inventory.GetQuantity(Iron.Name, Iron.Level));
-        var macro = restored.SaveRecordingMacro("miner", "Mineração e venda");
+        var macro = restored.SaveRecordingMacro("miner", "Mining and selling");
         Assert.Collection(macro.Actions,
             action => Assert.Equal(Mine, Assert.IsType<MoveToMacroAction>(action).Destination),
             action => Assert.Equal(RepeatPolicy.Count(4), Assert.IsType<GatherMacroAction>(action).Repeat),
@@ -622,7 +622,7 @@ public sealed class HeroActivityTests
         miner.Position = Town;
         application.StartRecordingMacro(miner.Id);
         application.RecordMoveAction(miner.Id, Forest, useTerrainTiming: true);
-        var macro = application.SaveRecordingMacro(miner.Id, "Floresta");
+        var macro = application.SaveRecordingMacro(miner.Id, "Forest");
         application.AddMacroToProgram(miner.Id, macro.Id, RepeatPolicy.Once);
 
         Assert.True(application.StartTravelActivity(miner.Id, Mine));

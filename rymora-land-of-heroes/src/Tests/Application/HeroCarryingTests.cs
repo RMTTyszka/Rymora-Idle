@@ -19,7 +19,7 @@ public sealed class HeroCarryingTests
     private static readonly TilePosition Smithy = new(0, 0);
     private static readonly TilePosition Field = new(1, 0);
     private static readonly MaterialItem Iron = new("Iron", Level: 1, Weight: 3, "iron", MaterialKind.Ore);
-    private static readonly CraftingRecipe Dagger = new("dagger", "Adaga", MaterialKind.Ore, MaterialQuantity: 2, Weight: 10);
+    private static readonly CraftingRecipe Dagger = new("dagger", "Dagger", MaterialKind.Ore, MaterialQuantity: 2, Weight: 10);
     private static readonly CraftingOrder IronDagger = new(Dagger, Iron);
     private static readonly CarryingConfig Carrying =
         new(BaseCapacity: 50, CapacityPerStrength: 10, SlowLoadRatio: 0.8f, SlowSpeedMultiplier: 0.5f);
@@ -257,8 +257,8 @@ public sealed class HeroCarryingTests
             .Select(tile => tile.Position == Smithy
                 ? tile with
                 {
-                    Place = new PlaceDefinition("smithy", "Ferraria", Smithy, MiningMaterials: [Iron],
-                        Workshops: [new WorkshopDefinition("forge", "Forja do Bram", Workshop.Forge)]),
+                    Place = new PlaceDefinition("smithy", "Smithy", Smithy, MiningMaterials: [Iron],
+                        Workshops: [new WorkshopDefinition("forge", "Bram's Forge", Workshop.Forge)]),
                     TerrainMiningMaterials = [Iron]
                 }
                 : tile);

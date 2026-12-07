@@ -50,7 +50,7 @@ public sealed class HeroTrainingTests
         Assert.True(owner.Knowledge.KnowsCondition(CombatRuleCondition.Always));
         Assert.False(party.IsTraining);
         Assert.Contains(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.TrainingStarted && entry.Coins == 30);
-        Assert.Contains(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.TrainingCompleted && entry.Subject == "Mestre Kaito");
+        Assert.Contains(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.TrainingCompleted && entry.Subject == "Master Kaito");
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public sealed class HeroTrainingTests
     [Fact]
     public void Master_teaching_an_unknown_power_is_rejected()
     {
-        var master = new MasterDefinition(MasterId, "Mestre Kaito", [HealTechnique with { PowerId = "missing" }]);
+        var master = new MasterDefinition(MasterId, "Master Kaito", [HealTechnique with { PowerId = "missing" }]);
 
         Assert.Throws<InvalidOperationException>(() => master.Validate(PowerCatalog.Default));
     }
@@ -259,7 +259,7 @@ public sealed class HeroTrainingTests
         long coins, float encounterProbability = 0, int[]? rolls = null, TrainingConfig? training = null,
         int[]? progressionRolls = null, params GameParty[] otherParties)
     {
-        var master = new MasterDefinition(MasterId, "Mestre Kaito", [AlwaysTechnique, HealTechnique, QuarterTechnique]);
+        var master = new MasterDefinition(MasterId, "Master Kaito", [AlwaysTechnique, HealTechnique, QuarterTechnique]);
         var tiles = TestObjectMother.CreateWorld(new SequenceRandomSource()).Tiles
             .Select(tile => tile.Position == Origin
                 ? tile with { Place = new PlaceDefinition("dojo", "Dojo", Origin, Masters: [master]) }

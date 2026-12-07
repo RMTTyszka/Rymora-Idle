@@ -26,7 +26,7 @@ public sealed class HeroPartyTests
         follower.Inventory.AddItem(new Item("Iron", 1, 3, 2));
         application.StartRecordingMacro(bram.Id);
         application.RecordMoveAction(bram.Id, Town, useTerrainTiming: true);
-        var macro = application.SaveRecordingMacro(bram.Id, "Voltar");
+        var macro = application.SaveRecordingMacro(bram.Id, "Return");
         Assert.True(application.StartGatheringActivity(bram.Id, PartyActionType.Mine, Iron));
         application.SelectParty(bram.Id);
         application.Update(0.5f);

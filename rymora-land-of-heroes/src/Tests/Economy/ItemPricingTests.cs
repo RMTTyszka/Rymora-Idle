@@ -9,7 +9,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Economy;
 public sealed class ItemPricingTests
 {
     private static readonly MaterialItem RareOre = new("Rare Ore I", 5, 3, "rare-ore", MaterialKind.Ore);
-    private static readonly CraftingRecipe Dagger = new("dagger", "Adaga", MaterialKind.Ingot, MaterialQuantity: 2, Weight: 1);
+    private static readonly CraftingRecipe Dagger = new("dagger", "Dagger", MaterialKind.Ingot, MaterialQuantity: 2, Weight: 1);
 
     private static readonly SellingConfig Selling = new(
         new Dictionary<MaterialKind, long> { [MaterialKind.Ore] = 100, [MaterialKind.Wood] = 50, [MaterialKind.Ingot] = 1000 },
@@ -55,7 +55,7 @@ public sealed class ItemPricingTests
 
         Assert.Equal(0, pricing.GetUnitPrice(new Item("Iron", 1, 7.5f, 1, "ingot:iron", MaterialKind.Ingot)));
         Assert.Equal(0, _pricing.GetUnitPrice(new Item("Relic", 1, 1, 1, "relic")));
-        Assert.Equal(0, _pricing.GetUnitPrice(new Item("Espada", 1, 1, 1, "sword:iron", Material: "Iron")));
+        Assert.Equal(0, _pricing.GetUnitPrice(new Item("Sword", 1, 1, 1, "sword:iron", Material: "Iron")));
     }
 
     [Fact]

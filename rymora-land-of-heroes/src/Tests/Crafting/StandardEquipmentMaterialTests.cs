@@ -9,8 +9,8 @@ namespace RymoraLandOfHeroes.Core.Tests.Crafting;
 public sealed class StandardEquipmentMaterialTests
 {
     private static readonly MaterialItem IronOre = new("Iron", Level: 1, Weight: 3, "iron-ore", MaterialKind.Ore);
-    private static readonly WeaponTemplate LongSword = new("Espada longa", WeaponSize.Medium, WeaponDamageCategory.Cutting, Id: "long-sword");
-    private static readonly WeaponTemplate Club = new("Porrete", WeaponSize.Light, WeaponDamageCategory.Smashing, Id: "club");
+    private static readonly WeaponTemplate LongSword = new("Longsword", WeaponSize.Medium, WeaponDamageCategory.Cutting, Id: "long-sword");
+    private static readonly WeaponTemplate Club = new("Club", WeaponSize.Light, WeaponDamageCategory.Smashing, Id: "club");
 
     private static readonly CraftingRecipe[] Recipes =
     [

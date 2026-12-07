@@ -23,9 +23,9 @@ public sealed class HeroCraftingTests
     private static readonly MaterialItem Oak = new("Oak", Level: 1, Weight: 4, "oak", MaterialKind.Wood);
     private static readonly MaterialItem OakTimber = new("Oak", Level: 1, Weight: 1, "timber:oak", MaterialKind.Timber);
     private static readonly MaterialItem RawLeather = new("Leather I", Level: 1, Weight: 7.5f, "leather-1", MaterialKind.RawLeather);
-    private static readonly CraftingRecipe Dagger = new("dagger", "Adaga", MaterialKind.Ingot, MaterialQuantity: 2);
-    private static readonly CraftingRecipe Ring = new("ring", "Anel", MaterialKind.Ingot, MaterialQuantity: 1);
-    private static readonly CraftingRecipe Bow = CraftingRecipe.Weapon("bow", "Arco", MaterialKind.Timber, WeaponSize.Heavy);
+    private static readonly CraftingRecipe Dagger = new("dagger", "Dagger", MaterialKind.Ingot, MaterialQuantity: 2);
+    private static readonly CraftingRecipe Ring = new("ring", "Ring", MaterialKind.Ingot, MaterialQuantity: 1);
+    private static readonly CraftingRecipe Bow = CraftingRecipe.Weapon("bow", "Bow", MaterialKind.Timber, WeaponSize.Heavy);
     private static readonly CraftingOrder IronDagger = new(Dagger, Iron);
     private static readonly CraftingOrder SilverDagger = new(Dagger, Silver);
     private static readonly CraftingOrder SilverRing = new(Ring, Silver);
@@ -133,9 +133,9 @@ public sealed class HeroCraftingTests
     [Fact]
     public void Equipment_is_crafted_where_its_material_is_worked()
     {
-        Assert.Equal(Workshop.Forge, CraftingRecipe.Weapon("sword", "Espada", MaterialKind.Ingot, WeaponSize.Medium).Workshop);
-        Assert.Equal(Workshop.Tannery, CraftingRecipe.Armor("leather", "Armadura de couro", MaterialKind.Leather, ArmorCategory.Light).Workshop);
-        Assert.Equal(Workshop.Tannery, CraftingRecipe.Equipment("boots", "Bota de couro", MaterialKind.Leather, 1, 0).Workshop);
+        Assert.Equal(Workshop.Forge, CraftingRecipe.Weapon("sword", "Sword", MaterialKind.Ingot, WeaponSize.Medium).Workshop);
+        Assert.Equal(Workshop.Tannery, CraftingRecipe.Armor("leather", "Leather Armor", MaterialKind.Leather, ArmorCategory.Light).Workshop);
+        Assert.Equal(Workshop.Tannery, CraftingRecipe.Equipment("boots", "Leather Boots", MaterialKind.Leather, 1, 0).Workshop);
         Assert.Equal(Workshop.Sawmill, Bow.Workshop);
     }
 
@@ -347,7 +347,7 @@ public sealed class HeroCraftingTests
 
         var options = application.GetCraftingOptions(party.Id, Workshop.Forge).Where(order => order.Material.Kind == MaterialKind.Ingot);
 
-        Assert.Equal(["Adaga", "Anel"], options.Select(order => order.Recipe.EquipmentName).Order());
+        Assert.Equal(["Dagger", "Ring"], options.Select(order => order.Recipe.EquipmentName).Order());
     }
 
     [Fact]
@@ -386,11 +386,11 @@ public sealed class HeroCraftingTests
             .Select(tile => tile.Position == Forge
                 ? tile with
                 {
-                    Place = new PlaceDefinition("smithy", "Ferraria", Forge, Workshops:
+                    Place = new PlaceDefinition("smithy", "Smithy", Forge, Workshops:
                     [
-                        new WorkshopDefinition("forge", "Forja do Bram", Workshop.Forge),
-                        new WorkshopDefinition("tannery", "Curtume da Ilse", Workshop.Tannery),
-                        new WorkshopDefinition("sawmill", "Serraria do Tom", Workshop.Sawmill)
+                        new WorkshopDefinition("forge", "Bram's Forge", Workshop.Forge),
+                        new WorkshopDefinition("tannery", "Ilse's Tannery", Workshop.Tannery),
+                        new WorkshopDefinition("sawmill", "Tom's Sawmill", Workshop.Sawmill)
                     ])
                 }
                 : tile);

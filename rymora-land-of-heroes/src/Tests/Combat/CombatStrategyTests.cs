@@ -24,7 +24,7 @@ public sealed class CombatStrategyTests
         var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0));
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
         monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
-        var power = new PowerDefinition("fire", "Chama", CombatPower.GoblinPunch, 2, 8, 8,
+        var power = new PowerDefinition("fire", "Flame", CombatPower.GoblinPunch, 2, 8, 8,
             [new PowerStatTerm(PowerStatKind.Attribute, "Wisdom", 3)]);
         hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0, "fire")]);
         var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat,
@@ -55,7 +55,7 @@ public sealed class CombatStrategyTests
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
         monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
         monster.TakeDamage(1000 - targetLife * 10);
-        var power = new PowerDefinition("test", "Teste", CombatPower.GoblinPunch, 2, 10, 10,
+        var power = new PowerDefinition("test", "Test", CombatPower.GoblinPunch, 2, 10, 10,
             [new PowerStatTerm(PowerStatKind.Attribute, "Wisdom", 20)]);
         var json = JsonSerializer.SerializeToNode(power)!;
         json["LifeScaling"] = JsonSerializer.SerializeToNode(new { NeutralPercent = 50, Coefficient = coefficient });
@@ -77,7 +77,7 @@ public sealed class CombatStrategyTests
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
         monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
         monster.TakeDamage(750);
-        var power = new PowerDefinition("legacy", "Antigo", CombatPower.GoblinPunch, 2, 10, 10,
+        var power = new PowerDefinition("legacy", "Old", CombatPower.GoblinPunch, 2, 10, 10,
             [new PowerStatTerm(PowerStatKind.Attribute, "Wisdom", 20)], DivideByTargetLife: true);
         hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0, "legacy")]);
         var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat,
@@ -91,7 +91,7 @@ public sealed class CombatStrategyTests
     [Fact]
     public void Catalog_rejects_invalid_life_scaling()
     {
-        var power = new PowerDefinition("test", "Teste", CombatPower.Heal, 2, 1, 5, []);
+        var power = new PowerDefinition("test", "Test", CombatPower.Heal, 2, 1, 5, []);
         Assert.Throws<ArgumentException>(() => new PowerCatalog([power with { LifeScaling = new(-1, 1) }]));
         Assert.Throws<ArgumentException>(() => new PowerCatalog([power with { LifeScaling = new(101, 1) }]));
         Assert.Throws<ArgumentException>(() => new PowerCatalog([power with { LifeScaling = new(50, float.NaN) }]));
@@ -106,7 +106,7 @@ public sealed class CombatStrategyTests
         foreach (var creature in new[] { healer, ally, monster })
             creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", 100);
         ally.TakeDamage(100);
-        var power = new PowerDefinition("mend", "Recuperar", CombatPower.Heal, 2, 12, 12, []);
+        var power = new PowerDefinition("mend", "Mend", CombatPower.Heal, 2, 12, 12, []);
         healer.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 90, "mend")]);
         var combat = new CombatInstance([healer, ally], [monster], TestObjectMother.CreateGameConfig().Combat,
             new SequenceRandomSource(12), initiativeRandomSource: new SequenceRandomSource(100, 50, 1), powers: new PowerCatalog([power]));
@@ -120,7 +120,7 @@ public sealed class CombatStrategyTests
     [Fact]
     public void Catalog_rejects_unknown_stats_duplicate_ids_and_incompatible_effects()
     {
-        var power = new PowerDefinition("test", "Teste", CombatPower.Heal, 2, 1, 5, []);
+        var power = new PowerDefinition("test", "Test", CombatPower.Heal, 2, 1, 5, []);
         Assert.Throws<ArgumentException>(() => new PowerCatalog([power, power with { Id = "TEST" }]));
         Assert.Throws<ArgumentException>(() => new PowerCatalog([power with { Terms = [new(PowerStatKind.Skill, "Missing", 1)] }]));
         var catalog = new PowerCatalog([power]);

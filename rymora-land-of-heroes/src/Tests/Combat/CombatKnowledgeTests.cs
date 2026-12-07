@@ -44,9 +44,9 @@ public sealed class CombatKnowledgeTests
     [Fact]
     public void A_default_power_rule_without_id_matches_the_power_id_it_resolves_to()
     {
-        var powers = new PowerCatalog([new PowerDefinition("cura-guid", "Cura", CombatPower.Heal, 6, 5, 15, [], IsDefault: true)]);
+        var powers = new PowerCatalog([new PowerDefinition("heal-guid", "Heal", CombatPower.Heal, 6, 5, 15, [], IsDefault: true)]);
         var knowledge = new CombatKnowledge();
-        knowledge.LearnAll(StartingKnowledge with { PowerIds = ["cura-guid"] });
+        knowledge.LearnAll(StartingKnowledge with { PowerIds = ["heal-guid"] });
 
         Assert.True(knowledge.Allows(HealBelowHalf, powers));
     }

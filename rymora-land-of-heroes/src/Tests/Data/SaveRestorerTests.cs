@@ -134,12 +134,12 @@ public sealed class SaveRestorerTests
         var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();
         var application = scenario.InputApplication;
         var hero = application.Parties.Get("party-1").Leader!;
-        hero.Equipment.MainHand = new WeaponInstance("Espada longa", 3, WeaponSize.Medium, WeaponDamageCategory.Cutting,
+        hero.Equipment.MainHand = new WeaponInstance("Longsword", 3, WeaponSize.Medium, WeaponDamageCategory.Cutting,
             Id: "long-sword", Weight: 7.5f, Material: "Iron");
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
-            currentWeapons: [new WeaponTemplate("Espada longa", WeaponSize.Heavy, WeaponDamageCategory.Cutting, Id: "long-sword")]);
+            currentWeapons: [new WeaponTemplate("Longsword", WeaponSize.Heavy, WeaponDamageCategory.Cutting, Id: "long-sword")]);
 
         var weapon = restored.Parties.Get("party-1").Leader!.Equipment.MainHand!;
         Assert.Equal((WeaponSize.Heavy, 3, "Iron", 11.25f), (weapon.Size, weapon.Level, weapon.Material, weapon.Weight));

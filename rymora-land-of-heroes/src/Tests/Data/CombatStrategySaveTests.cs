@@ -236,7 +236,7 @@ public sealed class CombatStrategySaveTests
     public void Default_power_with_guid_survives_an_active_cast_save()
     {
         var id = Guid.NewGuid().ToString();
-        var definition = new PowerDefinition(id, "Cura", CombatPower.Heal, 6, 5, 5, [], IsDefault: true);
+        var definition = new PowerDefinition(id, "Heal", CombatPower.Heal, 6, 5, 5, [], IsDefault: true);
         var powers = new PowerCatalog([definition]);
         var application = CreateApplication(weaponAttackTime: 30, powers: powers);
         var caster = application.ActiveCombats["party-1"].Heroes[0];
@@ -253,7 +253,7 @@ public sealed class CombatStrategySaveTests
     [InlineData(true)]
     public void Configured_power_cast_keeps_its_definition_across_a_save(bool monsterCaster)
     {
-        var definition = new PowerDefinition("flame", "Chama", CombatPower.GoblinPunch, 6, 8, 8, [], LifeScaling: new(50, 1));
+        var definition = new PowerDefinition("flame", "Flame", CombatPower.GoblinPunch, 6, 8, 8, [], LifeScaling: new(50, 1));
         var powers = new PowerCatalog(PowerCatalog.Default.All.Append(definition));
         var application = CreateApplication(weaponAttackTime: 30, powers: powers);
         var combat = application.ActiveCombats["party-1"];

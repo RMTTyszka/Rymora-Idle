@@ -98,7 +98,7 @@ public sealed class CautiousActivityTests
         app.StartGatheringActivity(party.Id, PartyActionType.Mine, Iron, cautious: true);
         app.Update(2);
         app.StopActivity(party.Id);
-        app.SaveRecordingMacro(party.Id, "Cautela");
+        app.SaveRecordingMacro(party.Id, "Caution");
         var save = JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(app.CreateSaveData(DateTimeOffset.UnixEpoch)))!;
         var restored = SaveRestorer.Restore(save, app.World, app.Config, TestObjectMother.CreateMonster);
         var gather = Assert.IsType<GatherMacroAction>(restored.Parties.Get(party.Id).Automation.Macros.Single().Actions.Last());
@@ -124,7 +124,7 @@ public sealed class CautiousActivityTests
     public void Cautious_macro_replays_the_recorded_mode()
     {
         var (app, party) = Create(1);
-        var macro = new PartyMacro("cautious", "Cautela");
+        var macro = new PartyMacro("cautious", "Caution");
         macro.AddAction(new GatherMacroAction("gather", MacroActionKind.Mine, "Iron", 1, 3, RepeatPolicy.Once, cautious: true));
         party.Automation.AddMacro(macro);
         party.Automation.Program.AddStep(macro.Id, RepeatPolicy.Once);

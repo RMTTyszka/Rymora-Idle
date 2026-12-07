@@ -120,7 +120,7 @@ public sealed class SkillTesterTests
         var rolls = new List<RollResult>();
 
         CreateTester([70], progression: [NoGain, NoGain])
-            .Roll(hero, SkillType.Mining, targetLevel: 1, RollKind.Collection, rolls.Add, subject: "Ferro");
+            .Roll(hero, SkillType.Mining, targetLevel: 1, RollKind.Collection, rolls.Add, subject: "Iron");
 
         Assert.Collection(rolls,
             test =>
@@ -130,7 +130,7 @@ public sealed class SkillTesterTests
                 Assert.Equal(60, test.Threshold);
                 Assert.True(test.Success);
                 Assert.Equal("Ayla", test.Actor);
-                Assert.Equal("Ferro", test.Subject);
+                Assert.Equal("Iron", test.Subject);
             },
             skill => Assert.Equal((RollKind.SkillProgression, nameof(SkillType.Mining)), (skill.Kind, skill.Subject)),
             attribute => Assert.Equal((RollKind.AttributeProgression, nameof(AttributeType.Strength)), (attribute.Kind, attribute.Subject)));

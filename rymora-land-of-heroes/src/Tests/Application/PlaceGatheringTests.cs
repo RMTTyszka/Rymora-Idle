@@ -33,7 +33,7 @@ public sealed class PlaceGatheringTests
     public void A_recorded_macro_cannot_collect_an_unavailable_material_at_the_same_place()
     {
         var (application, party) = CreateApplication([Copper]);
-        var macro = new PartyMacro("collect-iron", "Minerar ferro");
+        var macro = new PartyMacro("collect-iron", "Mine iron");
         macro.AddAction(new GatherMacroAction("mine", MacroActionKind.Mine, Iron.Name, Iron.Level, Iron.Weight, RepeatPolicy.Once));
         party.Automation.AddMacro(macro);
         party.Automation.Program.AddStep(macro.Id, RepeatPolicy.Once);
@@ -47,7 +47,7 @@ public sealed class PlaceGatheringTests
 
     private static (GameApplication Application, GameParty Party) CreateApplication(IReadOnlyList<MaterialItem> materials)
     {
-        var place = new PlaceDefinition("mine", "Mina", Mine, materials, null, null);
+        var place = new PlaceDefinition("mine", "Mine", Mine, materials, null, null);
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource(), minePositions: [Mine]);
         var world = new WorldState(source.Tiles.Select(tile => tile.Position == Mine ? tile with { Place = place } : tile));
         var party = new GameParty("miner", Mine);

@@ -11,15 +11,15 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 public sealed class CombatStatisticsTests
 {
     private static readonly CreatureTemplate Goblin = new("Goblin", default);
-    private static readonly EncounterTemplate Patrol = new("patrol", "Patrulha", [Goblin, Goblin]);
-    private static readonly EncounterTemplate Solo = new("solo", "Solitário", [Goblin]);
+    private static readonly EncounterTemplate Patrol = new("patrol", "Patrol", [Goblin, Goblin]);
+    private static readonly EncounterTemplate Solo = new("solo", "Lone", [Goblin]);
 
     [Fact]
     public void Counts_survive_loading_during_combat_and_retreat_keeps_the_encounter()
     {
         var world = TestObjectMother.CreateWorld(new SequenceRandomSource());
         var party = new GameParty("group", new TilePosition(0, 0));
-        var hero = TestObjectMother.CreateCreature("Herói");
+        var hero = TestObjectMother.CreateCreature("Hero");
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", 1, baseDamage: 20);
         party.AddMember(hero);
         var app = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster);

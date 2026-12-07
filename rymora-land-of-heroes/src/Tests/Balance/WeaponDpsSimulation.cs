@@ -19,7 +19,7 @@ internal sealed class WeaponDpsSimulation(BalanceSettings settings, int attacksP
     private const float TargetLife = 10_000_000;
 
     /// <summary>A weapon whose attack never comes and that never counterattacks, so the target only defends.</summary>
-    private static readonly WeaponInstance IdleWeapon = new("Sem ataque", Level: 1, WeaponSize.Light, WeaponDamageCategory.None)
+    private static readonly WeaponInstance IdleWeapon = new("No attack", Level: 1, WeaponSize.Light, WeaponDamageCategory.None)
     {
         Stats = new WeaponStats(AttackSpeed: float.MaxValue, BaseDamage: 0, DamageMultiplier: 0, HitModifier: 0, Penetration: 0,
             CounterPotential: 0)
@@ -34,10 +34,10 @@ internal sealed class WeaponDpsSimulation(BalanceSettings settings, int attacksP
 
     public double MeasureDamagePerSecond(int level, WeaponSize weaponSize, ArmorCategory armorCategory)
     {
-        var attacker = CreateFighter("Atacante", level,
-            new Equipment { MainHand = new WeaponInstance("Arma", Level: 1, weaponSize, WeaponDamageCategory.Cutting) });
-        var target = CreateFighter("Alvo", level,
-            new Equipment { MainHand = IdleWeapon, Chest = new ArmorInstance("Armadura", Level: 1, armorCategory) });
+        var attacker = CreateFighter("Attacker", level,
+            new Equipment { MainHand = new WeaponInstance("Weapon", Level: 1, weaponSize, WeaponDamageCategory.Cutting) });
+        var target = CreateFighter("Target", level,
+            new Equipment { MainHand = IdleWeapon, Chest = new ArmorInstance("Armor", Level: 1, armorCategory) });
         var combat = new CombatInstance([attacker], [target], settings.Combat,
             new SystemRandomSource(seed), NoImprovementRandomSource.Instance, new SystemRandomSource(seed));
 
