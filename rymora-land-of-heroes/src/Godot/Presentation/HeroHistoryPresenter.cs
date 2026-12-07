@@ -260,6 +260,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             RollKind.PowerAmount => ("Poder", ""),
             RollKind.Initiative => ("Iniciativa", ""),
             RollKind.Cautious => ("Furtividade cautelosa", "≥"),
+            RollKind.Training => ("Teste de treino", "≥"),
             _ => throw new ArgumentOutOfRangeException(nameof(roll), roll.Kind, "Unknown roll kind.")
         };
 

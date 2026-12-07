@@ -19,12 +19,12 @@ public sealed record GameConfig(
 {
     public CautiousConfig Cautious { get; init; } = new(50, 5, 50);
     public CombatKnowledgeData StartingKnowledge { get; init; } = CombatKnowledgeData.Empty;
-    public TrainingConfig Training { get; init; } = new(0);
+    public TrainingConfig Training { get; init; } = TrainingConfig.Default;
 
     public void Validate()
     {
-        if (Training is null || !float.IsFinite(Training.SpeedPerLoreLevel) || Training.SpeedPerLoreLevel < 0)
-            throw new ArgumentOutOfRangeException(nameof(Training), "Training speed per Lore level must be finite and non-negative.");
+        if (Training is null || !Training.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Training), "Training settings are invalid.");
 
         if (!float.IsFinite(Cautious.BaseDifficulty) || !float.IsFinite(Cautious.PointsPerLevel) || Cautious.PointsPerLevel <= 0
             || !float.IsFinite(Cautious.MarginForMaximum) || Cautious.MarginForMaximum <= 0)
@@ -62,12 +62,35 @@ public sealed record GameConfig(
 }
 
 /// <summary>
-/// Lessons with masters go faster the higher the trainee's Lore: each Lore level adds
-/// <see cref="SpeedPerLoreLevel"/> to the training speed, so the time shrinks but never reaches zero.
+/// A lesson with a master is a series of Lore tests. Each test lasts the technique's training time divided by
+/// <see cref="RequiredSuccesses"/> and rolls 1 to 100 plus the trainee's Lore level times <see cref="PointsPerLoreLevel"/>
+/// against <see cref="Difficulty"/>. The technique is learned after <see cref="RequiredSuccesses"/> passed tests, so a
+/// higher Lore gathers them faster. Every test may raise Lore up to <see cref="LoreChallengeLevel"/>.
 /// </summary>
-public sealed record TrainingConfig(float SpeedPerLoreLevel)
+public sealed record TrainingConfig(int RequiredSuccesses, float Difficulty, float PointsPerLoreLevel, float LoreChallengeLevel)
 {
-    public float GetSpeedMultiplier(float loreLevel) => 1 + Math.Max(0, loreLevel) * SpeedPerLoreLevel;
+    public const int RollMinimum = 1;
+    public const int RollMaximum = 100;
+
+    public static TrainingConfig Default { get; } = new(RequiredSuccesses: 10, Difficulty: 60, PointsPerLoreLevel: 5, LoreChallengeLevel: 10);
+
+    public bool IsValid() => RequiredSuccesses > 0 && float.IsFinite(Difficulty)
+        && float.IsFinite(PointsPerLoreLevel) && PointsPerLoreLevel >= 0
+        && float.IsFinite(LoreChallengeLevel) && LoreChallengeLevel >= 0;
+
+    /// <summary>A technique's training time is the time it takes when every test passes.</summary>
+    public float GetTestSeconds(float trainingSeconds) => trainingSeconds / RequiredSuccesses;
+
+    public float GetTestTotal(int roll, float loreLevel) => roll + loreLevel * PointsPerLoreLevel;
+
+    public bool Passes(float total) => total >= Difficulty;
+
+    /// <summary>Chance, from 0 to 1, that a single test passes.</summary>
+    public float GetSuccessChance(float loreLevel)
+    {
+        var lowestPassingRoll = Math.Clamp((int)MathF.Ceiling(Difficulty - loreLevel * PointsPerLoreLevel), RollMinimum, RollMaximum + 1);
+        return (RollMaximum - lowestPassingRoll + 1) / (float)RollMaximum;
+    }
 }
 
 public sealed record CautiousConfig(float BaseDifficulty, float PointsPerLevel, float MarginForMaximum);

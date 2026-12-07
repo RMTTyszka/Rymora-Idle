@@ -66,10 +66,8 @@ public partial class HeroMastersPresenter : PanelContainer
         _trainee.Text = TraineeText(party);
         _coins.Text = HeroDashboardPresenter.FormatCoins(party.Coins);
         SyncTraining(party);
-        foreach (var (masterId, technique, cost, button) in _techniqueRows)
+        foreach (var (masterId, technique, button) in _techniqueRows)
         {
-            cost.Text = $"{HeroDashboardPresenter.FormatCoins(technique.Price)}  ·  "
-                + $"{TrainingLabels.Duration(_application.GetTrainingSeconds(party.Id, technique))} de treino";
             var availability = _application.GetTrainingAvailability(party.Id, masterId, technique.Id);
             button.Disabled = availability != TrainingAvailability.Available;
             button.Text = availability switch
@@ -89,9 +87,8 @@ public partial class HeroMastersPresenter : PanelContainer
             return "O dono do grupo precisa estar no grupo para treinar.";
         }
 
-        var percentSaved = (int)Math.Round((1 - 1 / _application.GetTrainingSpeed(party.Id)) * 100);
-        var loreBonus = percentSaved > 0 ? $"  ·  Conhecimento reduz o treino em {percentSaved}%" : string.Empty;
-        return $"Quem treina   {owner.Name}{loreBonus}";
+        var chance = (int)Math.Round(_application.GetTrainingSuccessChance(party.Id) * 100);
+        return $"Quem treina   {owner.Name}  ·  {chance}% de chance em cada teste de Conhecimento";
     }
 
     private void SyncTraining(GameParty party)
@@ -105,10 +102,11 @@ public partial class HeroMastersPresenter : PanelContainer
 
         var subject = TrainingLabels.Subject(lesson.Technique, _application.Powers);
         _trainingTitle.Text = $"Em treino · {TrainingLabels.Kind(lesson.Technique.Kind)} {subject}";
-        var remaining = action.Request.TimeToExecute - action.CurrentTime;
-        _trainingDetail.Text = $"Com {lesson.MasterName}  ·  faltam {TrainingLabels.Duration(remaining)}  ·  o treino não pode ser interrompido";
-        _trainingBar.MaxValue = action.Request.TimeToExecute;
-        _trainingBar.Value = action.CurrentTime;
+        var nextTest = action.Request.TimeToExecute - action.CurrentTime;
+        _trainingDetail.Text = $"Com {lesson.MasterName}  ·  {TrainingLabels.Tests(action)}  ·  "
+            + $"próximo teste em {TrainingLabels.Duration(nextTest)}  ·  o treino não pode ser interrompido";
+        _trainingBar.MaxValue = action.Request.LimitCount ?? 1;
+        _trainingBar.Value = action.ExecutedCount;
     }
 
     private void BuildMasters()
@@ -164,14 +162,19 @@ public partial class HeroMastersPresenter : PanelContainer
         {
             Text = $"{TrainingLabels.Kind(technique.Kind)}  ·  {TrainingLabels.Subject(technique, _application.Powers)}"
         });
-        var cost = new Label { ThemeTypeVariation = "SecondaryLabel" };
-        labels.AddChild(cost);
+        var training = _application.Config.Training;
+        labels.AddChild(new Label
+        {
+            Text = $"{HeroDashboardPresenter.FormatCoins(technique.Price)}  ·  {training.RequiredSuccesses} testes "
+                + $"de {TrainingLabels.Duration(training.GetTestSeconds(technique.TrainingSeconds))}",
+            ThemeTypeVariation = "SecondaryLabel"
+        });
         var button = new Button { Text = "Treinar", CustomMinimumSize = new Vector2(120, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         button.Pressed += () => StartTraining(master.Id, technique.Id);
         row.AddChild(labels);
         row.AddChild(button);
         panel.AddChild(row);
-        _techniqueRows.Add(new TechniqueRow(master.Id, technique, cost, button));
+        _techniqueRows.Add(new TechniqueRow(master.Id, technique, button));
         return panel;
     }
 
@@ -183,5 +186,5 @@ public partial class HeroMastersPresenter : PanelContainer
         }
     }
 
-    private sealed record TechniqueRow(string MasterId, TechniqueDefinition Technique, Label Cost, Button Button);
+    private sealed record TechniqueRow(string MasterId, TechniqueDefinition Technique, Button Button);
 }

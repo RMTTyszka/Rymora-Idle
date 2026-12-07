@@ -18,7 +18,8 @@ public enum RollKind
     Initiative,
     Cautious,
     OreSelection,
-    EncounterSource
+    EncounterSource,
+    Training
 }
 
 public readonly record struct RollResult(

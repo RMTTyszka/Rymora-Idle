@@ -130,6 +130,9 @@ public sealed class PartyActionState
         CautiousSpeed = null;
     }
 
+    /// <summary>Starts the current cycle over without counting it, as when a training test fails.</summary>
+    public void RestartCycle() => CurrentTime = 0;
+
     internal void ResetExecutedCount() => ExecutedCount = 0;
 
     public bool IsComplete(int currentItemQuantity = 0)

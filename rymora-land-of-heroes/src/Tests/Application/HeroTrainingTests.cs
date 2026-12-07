@@ -22,21 +22,30 @@ public sealed class HeroTrainingTests
         new("heal", TechniqueKind.Power, Price: 80, TrainingSeconds: 20, PowerId: "Heal");
     private static readonly TechniqueDefinition QuarterTechnique =
         new("quarter", TechniqueKind.LifePercent, Price: 500, TrainingSeconds: 5, LifePercent: 25);
+    private static readonly TrainingConfig TwoTests =
+        new(RequiredSuccesses: 2, Difficulty: 60, PointsPerLoreLevel: 5, LoreChallengeLevel: 0);
+    private const int Pass = 100;
+    private const int Fail = 1;
 
     [Fact]
-    public void Owner_pays_up_front_and_learns_the_technique_when_the_training_time_ends()
+    public void Owner_pays_up_front_and_learns_the_technique_after_enough_passed_tests()
     {
-        var (application, party, owner) = CreateApplication(coins: 100);
+        var (application, party, owner) = CreateApplication(coins: 100, rolls: [Pass, Fail, Pass]);
 
         Assert.True(application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id));
         Assert.Equal(70, party.Coins);
         Assert.True(party.IsTraining);
 
-        application.Update(9);
+        application.Update(5);
+        Assert.Equal(1, party.ActionQueue.Current!.ExecutedCount);
+
+        application.Update(5);
+        Assert.Equal(1, party.ActionQueue.Current!.ExecutedCount);
+
+        application.Update(4);
         Assert.False(owner.Knowledge.KnowsCondition(CombatRuleCondition.Always));
 
         application.Update(1);
-        application.Update(0);
 
         Assert.True(owner.Knowledge.KnowsCondition(CombatRuleCondition.Always));
         Assert.False(party.IsTraining);
@@ -53,7 +62,6 @@ public sealed class HeroTrainingTests
 
         application.StartTraining(party.Id, MasterId, HealTechnique.Id);
         application.Update(20);
-        application.Update(0);
 
         Assert.True(owner.Knowledge.KnowsPower("Heal"));
         Assert.False(companion.Knowledge.KnowsPower("Heal"));
@@ -119,67 +127,99 @@ public sealed class HeroTrainingTests
     [Fact]
     public void Training_in_progress_survives_a_save_and_finishes_after_loading()
     {
-        var (application, party, _) = CreateApplication(coins: 100);
+        var (application, party, _) = CreateApplication(coins: 100, rolls: [Pass]);
         application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
-        application.Update(4);
+        application.Update(7);
 
         var json = JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch));
         var restored = SaveRestorer.Restore(JsonSerializer.Deserialize<SaveData>(json)!, application.World, application.Config,
-            TestObjectMother.CreateMonster);
+            TestObjectMother.CreateMonster, new SequenceRandomSource(Pass));
         var restoredParty = restored.Parties.Get(party.Id);
         Assert.True(restoredParty.IsTraining);
+        Assert.Equal(1, restoredParty.ActionQueue.Current!.ExecutedCount);
 
-        restored.Update(6);
-        restored.Update(0);
+        restored.Update(3);
 
         Assert.True(restoredParty.Owner!.Knowledge.KnowsCondition(CombatRuleCondition.Always));
         Assert.Equal(70, restoredParty.Coins);
     }
 
     [Fact]
-    public void Higher_lore_makes_the_owner_learn_faster()
+    public void Each_test_lasts_the_training_time_split_by_the_required_successes()
     {
-        var (application, party, owner) = CreateApplication(coins: 100, speedPerLoreLevel: 0.25f);
-        owner.Skills[SkillType.Lore].AddPoints(15);
+        var (application, party, _) = CreateApplication(coins: 100);
 
-        Assert.Equal(2, application.GetTrainingSpeed(party.Id));
-        Assert.Equal(5, application.GetTrainingSeconds(party.Id, AlwaysTechnique));
+        application.StartTraining(party.Id, MasterId, HealTechnique.Id);
 
-        application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
-        application.Update(4.9f);
-        Assert.False(owner.Knowledge.KnowsCondition(CombatRuleCondition.Always));
-
-        application.Update(0.1f);
-        application.Update(0);
-        Assert.True(owner.Knowledge.KnowsCondition(CombatRuleCondition.Always));
-    }
-
-    [Fact]
-    public void Training_takes_the_full_time_when_lore_has_no_effect()
-    {
-        var (application, party, _) = CreateApplication(coins: 100, speedPerLoreLevel: 0);
-
-        Assert.Equal(1, application.GetTrainingSpeed(party.Id));
-        Assert.Equal(HealTechnique.TrainingSeconds, application.GetTrainingSeconds(party.Id, HealTechnique));
-    }
-
-    [Fact]
-    public void Group_without_its_owner_trains_at_normal_speed()
-    {
-        var (application, party, owner) = CreateApplication(coins: 100, speedPerLoreLevel: 0.25f);
-        party.AddMember(TestObjectMother.CreateCreature("Bram"));
-        party.RemoveMember(owner);
-
-        Assert.Equal(1, application.GetTrainingSpeed(party.Id));
+        var lesson = party.ActionQueue.CurrentOrNextRequest!;
+        Assert.Equal(10, lesson.TimeToExecute);
+        Assert.Equal(TwoTests.RequiredSuccesses, lesson.LimitCount);
     }
 
     [Theory]
-    [InlineData(-0.1f)]
-    [InlineData(float.NaN)]
-    public void Training_speed_per_lore_level_must_be_non_negative(float speedPerLoreLevel)
+    [InlineData(54, false)]
+    [InlineData(55, true)]
+    public void Lore_is_added_to_the_test_roll(int roll, bool passes)
     {
-        var config = TestObjectMother.CreateGameConfig() with { Training = new TrainingConfig(speedPerLoreLevel) };
+        var (application, party, _) = CreateApplication(coins: 100, rolls: [roll]);
 
+        application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
+        application.Update(5);
+
+        Assert.Equal(passes ? 1 : 0, party.ActionQueue.Current!.ExecutedCount);
+    }
+
+    [Fact]
+    public void Higher_lore_raises_the_chance_of_passing_each_test()
+    {
+        var (application, party, owner) = CreateApplication(coins: 100);
+        Assert.Equal(0.46f, application.GetTrainingSuccessChance(party.Id), 3);
+
+        owner.Skills[SkillType.Lore].AddPoints(20);
+
+        Assert.Equal(0.66f, application.GetTrainingSuccessChance(party.Id), 3);
+    }
+
+    [Theory]
+    [InlineData(0, 0.41f)]
+    [InlineData(100, 1f)]
+    [InlineData(-100, 0f)]
+    public void Success_chance_stays_between_zero_and_one(float loreLevel, float expected)
+    {
+        Assert.Equal(expected, TwoTests.GetSuccessChance(loreLevel), 3);
+    }
+
+    [Fact]
+    public void Training_tests_can_raise_lore()
+    {
+        var config = TwoTests with { LoreChallengeLevel = 10 };
+        var (application, party, owner) = CreateApplication(coins: 100, rolls: [Fail], training: config, progressionRolls: [1]);
+
+        application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
+        application.Update(5);
+
+        Assert.Equal(6, owner.Skills[SkillType.Lore].Points);
+    }
+
+    [Fact]
+    public void Group_without_its_owner_has_no_chance_to_pass_tests()
+    {
+        var (application, party, owner) = CreateApplication(coins: 100);
+        party.AddMember(TestObjectMother.CreateCreature("Bram"));
+        party.RemoveMember(owner);
+
+        Assert.Equal(0, application.GetTrainingSuccessChance(party.Id));
+    }
+
+    [Fact]
+    public void Training_needs_at_least_one_test_and_finite_values()
+    {
+        Assert.True(TwoTests.IsValid());
+        Assert.False((TwoTests with { RequiredSuccesses = 0 }).IsValid());
+        Assert.False((TwoTests with { Difficulty = float.NaN }).IsValid());
+        Assert.False((TwoTests with { PointsPerLoreLevel = -1 }).IsValid());
+        Assert.False((TwoTests with { LoreChallengeLevel = -1 }).IsValid());
+        var config = TestObjectMother.CreateGameConfig() with { Training = TwoTests with { RequiredSuccesses = 0 } };
         Assert.Throws<ArgumentOutOfRangeException>(config.Validate);
     }
 
@@ -202,7 +242,8 @@ public sealed class HeroTrainingTests
     }
 
     private static (GameApplication Application, GameParty Party, Creature Owner) CreateApplication(
-        long coins, float encounterProbability = 0, float speedPerLoreLevel = 0, params GameParty[] otherParties)
+        long coins, float encounterProbability = 0, int[]? rolls = null, TrainingConfig? training = null,
+        int[]? progressionRolls = null, params GameParty[] otherParties)
     {
         var master = new MasterDefinition(MasterId, "Mestre Kaito", [AlwaysTechnique, HealTechnique, QuarterTechnique]);
         var tiles = TestObjectMother.CreateWorld(new SequenceRandomSource()).Tiles
@@ -214,9 +255,10 @@ public sealed class HeroTrainingTests
         var owner = TestObjectMother.CreateCreature("Ayla");
         party.AddMember(owner);
         var application = new GameApplication(world, [party, .. otherParties],
-            TestObjectMother.CreateGameConfig(encounterProbability: encounterProbability)
-                with { Training = new TrainingConfig(speedPerLoreLevel) },
-            (template, _) => TestObjectMother.CreateMonster(template));
+            TestObjectMother.CreateGameConfig(encounterProbability: encounterProbability) with { Training = training ?? TwoTests },
+            (template, _) => TestObjectMother.CreateMonster(template),
+            new SequenceRandomSource(rolls ?? Enumerable.Repeat(Pass, 20).ToArray()),
+            progressionRandomSource: new SequenceRandomSource(progressionRolls ?? []));
         return (application, party, owner);
     }
 }

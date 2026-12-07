@@ -59,7 +59,10 @@
     "lifePercents": [50]
   },
   "training": {
-	"speedPerLoreLevel": 0.1
+	"requiredSuccesses": 10,
+	"difficulty": 60,
+	"pointsPerLoreLevel": 5,
+	"loreChallengeLevel": 10
   },
   "cautious": {
 	"baseDifficulty": 50,

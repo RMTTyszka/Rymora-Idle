@@ -658,7 +658,7 @@ internal static class JsonGameContentLoader
         public MonsterProgressionDto MonsterProgression { get; set; } = new();
         public CautiousConfig Cautious { get; set; } = new(50, 5, 50);
         public CombatKnowledgeData StartingKnowledge { get; set; } = CombatKnowledgeData.Empty;
-        public TrainingConfig Training { get; set; } = new(0);
+        public TrainingConfig Training { get; set; } = TrainingConfig.Default;
     }
 
     private sealed class MonsterProgressionDto

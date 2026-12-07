@@ -469,14 +469,14 @@ public sealed class GameApplication
         return party.Coins < technique.Price ? TrainingAvailability.NotEnoughCoins : TrainingAvailability.Available;
     }
 
-    /// <summary>How much faster the group's owner learns from masters thanks to their Lore; 1 when there is no owner.</summary>
-    public float GetTrainingSpeed(string partyId) =>
-        Parties.Get(partyId).Owner is { } owner ? Config.Training.GetSpeedMultiplier(owner.Skills[SkillType.Lore].GetValue()) : 1;
+    /// <summary>Chance, from 0 to 1, that the group's owner passes one training test; 0 when the owner is absent.</summary>
+    public float GetTrainingSuccessChance(string partyId) =>
+        Parties.Get(partyId).Owner is { IsAlive: true } owner ? Config.Training.GetSuccessChance(owner.Skills[SkillType.Lore].GetValue()) : 0;
 
-    public float GetTrainingSeconds(string partyId, TechniqueDefinition technique) =>
-        technique.TrainingSeconds / GetTrainingSpeed(partyId);
-
-    /// <summary>Starts a lesson that cannot be stopped. The group stays safe from encounters until it ends.</summary>
+    /// <summary>
+    /// Starts a lesson that cannot be stopped: Lore tests repeat until enough of them pass.
+    /// The group stays safe from encounters until it ends.
+    /// </summary>
     public bool StartTraining(string partyId, string masterId, string techniqueId)
     {
         var party = Parties.Get(partyId);
@@ -490,7 +490,8 @@ public sealed class GameApplication
         var owner = party.Owner!;
         ClearActionQueueForManualAction(partyId);
         party.ActionQueue.Enqueue(new PartyActionRequest(
-            PartyActionType.Train, PartyActionEndType.ByCount, GetTrainingSeconds(partyId, technique), LimitCount: 1,
+            PartyActionType.Train, PartyActionEndType.ByCount, Config.Training.GetTestSeconds(technique.TrainingSeconds),
+            LimitCount: Config.Training.RequiredSuccesses,
             Lesson: new TrainingLesson(master.Id, master.Name, technique, owner.Id)));
         RecordActivity(party, ActivityEventKind.TrainingStarted, subject: master.Name, coins: technique.Price, actor: owner);
         return true;
@@ -998,6 +999,12 @@ public sealed class GameApplication
             return;
         }
 
+        if (current.Request.ActionType == PartyActionType.Train)
+        {
+            AdvanceTraining(party, current, deltaTime);
+            return;
+        }
+
         if (current.Request.TravelStepTimes is not null)
         {
             AdvanceTravelActivity(party, current, deltaTime);
@@ -1022,9 +1029,6 @@ public sealed class GameApplication
                 break;
             case PartyActionType.TransferItem:
                 ExecuteTransfer(party, current);
-                break;
-            case PartyActionType.Train:
-                ExecuteTraining(party, current);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(current.Request.ActionType), "Unknown party action type.");
@@ -1445,23 +1449,58 @@ public sealed class GameApplication
         NotifyAutomationActionCompleted(party, completed);
     }
 
-    private void ExecuteTraining(GameParty party, PartyActionState state)
+    private void AdvanceTraining(GameParty party, PartyActionState state, float deltaTime)
     {
-        state.MarkExecuted();
-        party.ActionQueue.CompleteCurrentIfFinished();
-        if (state.Request.Lesson is not { } lesson)
+        if (state.Request.Lesson is not { } lesson
+            || party.Members.FirstOrDefault(member => member.Id == lesson.HeroId) is not { } hero)
         {
+            party.ActionQueue.Clear();
             return;
         }
 
-        var hero = party.Members.FirstOrDefault(member => member.Id == lesson.HeroId);
-        if (hero is null)
+        while (true)
         {
-            return;
+            var remaining = Math.Max(0, state.CurrentDuration - state.CurrentTime);
+            if (deltaTime < remaining)
+            {
+                state.AddProgress(deltaTime);
+                return;
+            }
+
+            state.AddProgress(remaining);
+            deltaTime -= remaining;
+            if (!PassesTrainingTest(party, hero, lesson))
+            {
+                state.RestartCycle();
+                continue;
+            }
+
+            state.MarkExecuted();
+            if (party.ActionQueue.CompleteCurrentIfFinished() is not null)
+            {
+                lesson.Technique.TeachTo(hero.Knowledge);
+                RecordActivity(party, ActivityEventKind.TrainingCompleted, subject: lesson.MasterName, actor: hero);
+                return;
+            }
+        }
+    }
+
+    private bool PassesTrainingTest(GameParty party, Creature hero, TrainingLesson lesson)
+    {
+        var settings = Config.Training;
+        var lore = hero.Skills[SkillType.Lore];
+        var roll = _randomSource.NextInclusive(TrainingConfig.RollMinimum, TrainingConfig.RollMaximum);
+        var total = settings.GetTestTotal(roll, lore.GetValue());
+        var passed = settings.Passes(total);
+        var record = CreateRollRecorder(party);
+        record?.Invoke(new RollResult(RollKind.Training, roll, TrainingConfig.RollMinimum, TrainingConfig.RollMaximum,
+            total, settings.Difficulty, passed, Actor: hero.Name, Subject: lesson.MasterName));
+        if (StatProgression.TrainSkill(lore, settings.LoreChallengeLevel, _progressionRandomSource) is { } training)
+        {
+            record?.Invoke(training with { Actor = hero.Name, Subject = SkillType.Lore.ToString() });
         }
 
-        lesson.Technique.TeachTo(hero.Knowledge);
-        RecordActivity(party, ActivityEventKind.TrainingCompleted, subject: lesson.MasterName, actor: hero);
+        return passed;
     }
 
     private static void NotifyAutomationActionCompleted(GameParty party, PartyActionState? completed)

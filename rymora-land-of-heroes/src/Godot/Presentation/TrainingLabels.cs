@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
@@ -23,6 +24,10 @@ internal static class TrainingLabels
         TechniqueKind.LifePercent => CombatStrategyLabels.LifePercent(technique.LifePercent!.Value),
         _ => throw new ArgumentOutOfRangeException(nameof(technique))
     };
+
+    /// <summary>Passed tests of a lesson in progress, such as "3/10 testes aprovados".</summary>
+    public static string Tests(PartyActionState lesson) =>
+        $"{lesson.ExecutedCount}/{lesson.Request.LimitCount ?? 1} testes aprovados";
 
     public static string Duration(double seconds)
     {

@@ -277,7 +277,7 @@ public static class SaveValidation
         if (isTraining != request.Lesson is not null
             || request.Lesson is { } lesson && (string.IsNullOrWhiteSpace(lesson.MasterId) || string.IsNullOrWhiteSpace(lesson.MasterName)
                 || string.IsNullOrWhiteSpace(lesson.HeroId) || lesson.Technique?.IsValid() != true
-                || request.EndType != nameof(PartyActionEndType.ByCount) || request.LimitCount != 1 || request.TimeToExecute <= 0))
+                || request.EndType != nameof(PartyActionEndType.ByCount) || request.LimitCount is not > 0 || request.TimeToExecute <= 0))
         {
             throw new InvalidOperationException($"Party {partyId} has an invalid training action.");
         }
