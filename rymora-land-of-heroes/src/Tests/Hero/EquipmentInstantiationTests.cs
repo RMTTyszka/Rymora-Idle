@@ -21,6 +21,26 @@ public sealed class EquipmentInstantiationTests
         Assert.Equal(id, instance.Id);
     }
 
+    [Fact]
+    public void Equipment_factory_and_save_serialization_preserve_the_weight()
+    {
+        var factory = new EquipmentFactory();
+        var weapon = factory.Create(TestObjectMother.CreateWeapon("Sword", 1) with { Weight = 3.5f }, 1);
+        var armor = factory.Create(new ArmorTemplate("Plate", ArmorCategory.Heavy, 5, 0, Weight: 12), 1);
+        var ring = factory.Create(new SlottedEquipmentTemplate("Ring", EquipmentSlot.Finger, Weight: 0.5f), 1);
+        var restored = JsonSerializer.Deserialize<WeaponInstance>(JsonSerializer.Serialize((WeaponInstance)weapon))!;
+
+        Assert.Equal([3.5f, 12f, 0.5f], new[] { weapon.Weight, armor.Weight, ring.Weight });
+        Assert.Equal(3.5f, restored.Weight);
+    }
+
+    [Fact]
+    public void Old_equipment_saves_without_a_weight_weigh_nothing()
+    {
+        var item = JsonSerializer.Deserialize<SlottedEquipmentInstance>("{\"Name\":\"Old ring\",\"Level\":1,\"Slot\":\"Finger\"}")!;
+        Assert.Equal(0, item.Weight);
+    }
+
     [Theory]
     [InlineData(EquipmentKind.Shield)]
     [InlineData(EquipmentKind.Catalyst)]

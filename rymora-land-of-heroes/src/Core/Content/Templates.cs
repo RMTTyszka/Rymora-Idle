@@ -8,6 +8,7 @@ public interface IEquipmentTemplate
 {
     string Name { get; }
     string Id { get; }
+    float Weight { get; }
 }
 
 public record WeaponTemplate(
@@ -22,16 +23,19 @@ public record WeaponTemplate(
     float CounterPotential,
     EquipmentSlot Slot = EquipmentSlot.MainHand,
     WeaponTrait Traits = WeaponTrait.None,
-    string Id = "") : IEquipmentTemplate;
+    string Id = "",
+    float Weight = 0) : IEquipmentTemplate;
 
 public record ArmorTemplate(
     string Name,
     ArmorCategory Category,
     float Protection,
     float Evasion,
-    string Id = "") : IEquipmentTemplate;
+    string Id = "",
+    float Weight = 0) : IEquipmentTemplate;
 
-public record SlottedEquipmentTemplate(string Name, EquipmentSlot Slot, EquipmentKind Kind = EquipmentKind.Other, string Id = "") : IEquipmentTemplate;
+public record SlottedEquipmentTemplate(string Name, EquipmentSlot Slot, EquipmentKind Kind = EquipmentKind.Other, string Id = "", float Weight = 0)
+    : IEquipmentTemplate;
 
 public sealed record CreatureTemplate(
     string CreatureName,

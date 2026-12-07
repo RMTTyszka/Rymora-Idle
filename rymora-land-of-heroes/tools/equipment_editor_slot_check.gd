@@ -43,6 +43,7 @@ func _run() -> void:
 	editor._trait_checks["Ranged"].button_pressed = true
 	editor._trait_checks["Exotic"].button_pressed = true
 	var weapon_record := {}
+	editor._weight.text = "1"
 	_assert(editor._apply_fields(weapon_record).is_empty() and weapon_record.get("traits") == ["Ranged", "Exotic"], "Both selected traits are saved on a weapon")
 	catalogs[EquipmentEditorScript.WEAPONS_PATH].data[0]["traits"] = weapon_record.traits
 	editor._display_item(0)
@@ -58,6 +59,7 @@ func _run() -> void:
 		editor._select_option(editor._kind, kind)
 		editor._show_kind()
 		var offhand_record := {}
+		editor._weight.text = "1"
 		_assert(editor._apply_fields(offhand_record).is_empty() and offhand_record.get("slot") == "Offhand" and offhand_record.get("kind") == kind, "Offhand type is preserved when creating %s" % kind)
 		_assert(EquipmentEditorScript._kind_for(EquipmentEditorScript.EQUIPMENT_PATH, offhand_record) == kind, "Saved offhand types are recognized when reopened")
 	_assert(EquipmentEditorScript.DAMAGE_CATEGORIES.size() == 3 and EquipmentEditorScript.DAMAGE_CATEGORIES.has("Cutting") and EquipmentEditorScript.DAMAGE_CATEGORIES.has("Piercing") and EquipmentEditorScript.DAMAGE_CATEGORIES.has("Smashing"), "Weapon damage categories are cutting, piercing and smashing")
@@ -82,6 +84,7 @@ func _run() -> void:
 	editor._set_active_slot("Finger")
 	_assert(editor._list.item_count == 3, "The finger category includes new and legacy rings")
 	var legacy_record: Dictionary = editor._item_at(1).duplicate(true)
+	editor._weight.text = "1"
 	_assert(editor._apply_fields(legacy_record).is_empty() and legacy_record.slot == "Finger", "Editing a legacy ring stores the shared category")
 	var monster = MonsterFields.new()
 	root.add_child(monster)
@@ -102,18 +105,33 @@ func _run() -> void:
 		_assert(editor._active_slot == slot and editor._slot_buttons[slot].button_pressed, "New equipment uses slot %s" % slot)
 		if slot != "MainHand" and slot != "Offhand" and slot != "Chest":
 			var record := {}
+			editor._weight.text = "1"
 			_assert(editor._apply_fields(record).is_empty() and record.get("slot") == slot, "Equipment saves its selected slot")
 	editor._display_item(-1)
 	_assert(editor._option_value(editor._crafting_kind).is_empty() and not editor._crafting_quantity_row.visible, "New equipment is not craftable until a material kind is chosen")
 	var plain_record := {"craftingMaterialKind": "Ore", "craftingMaterialQuantity": 2}
+	editor._weight.text = "1"
 	_assert(editor._apply_fields(plain_record).is_empty() and not plain_record.has("craftingMaterialKind") and not plain_record.has("craftingMaterialQuantity"), "Clearing the material kind makes equipment not craftable")
 	editor._select_option(editor._crafting_kind, "Wood")
 	editor._show_crafting_quantity()
 	editor._crafting_quantity.text = "3"
 	var crafted_record := {}
+	editor._weight.text = "1"
 	_assert(editor._crafting_quantity_row.visible and editor._apply_fields(crafted_record).is_empty() and crafted_record.get("craftingMaterialKind") == "Wood" and crafted_record.get("craftingMaterialQuantity") == 3, "Crafting material kind and quantity are saved")
 	editor._crafting_quantity.text = "0"
 	_assert(not editor._apply_fields({}).is_empty(), "Material quantity must be a positive whole number")
+	editor._crafting_quantity.text = "3"
+	editor._weight.text = "2,5"
+	var weighted_record := {}
+	_assert(editor._apply_fields(weighted_record).is_empty() and is_equal_approx(weighted_record.get("weight"), 2.5), "Equipment weight accepts a decimal comma")
+	editor._weight.text = "-1"
+	_assert(not editor._apply_fields({}).is_empty(), "Equipment weight cannot be negative")
+	editor._weight.text = ""
+	_assert(not editor._apply_fields({}).is_empty(), "Equipment weight is required")
+	catalogs[EquipmentEditorScript.WEAPONS_PATH].data[0]["weight"] = 4.5
+	editor._set_active_slot("MainHand")
+	editor._load_catalogs(catalogs, "Sword")
+	_assert(editor._weight.text == "4.5", "Saved weight reappears when editing")
 	if not _failed:
 		print("Equipment editor slot checks passed")
 	quit(1 if _failed else 0)

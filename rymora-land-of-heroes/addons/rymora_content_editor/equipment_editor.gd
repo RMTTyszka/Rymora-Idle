@@ -5,6 +5,7 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 
 const WEAPONS_PATH := "res://assets/data/content/weapons.json"
 const EQUIPMENT_PATH := "res://assets/data/content/equipment.json"
+const WEIGHT := "weight"
 const CRAFTING_KIND := "craftingMaterialKind"
 const CRAFTING_QUANTITY := "craftingMaterialQuantity"
 const MATERIAL_KINDS := {"": "Não fabricável", "Ore": "Minério", "Wood": "Madeira"}
@@ -42,6 +43,7 @@ var _status := Label.new()
 var _name := LineEdit.new()
 var _kind := OptionButton.new()
 var _kind_row := VBoxContainer.new()
+var _weight := LineEdit.new()
 var _weapon_form := VBoxContainer.new()
 var _armor_form := VBoxContainer.new()
 var _size := OptionButton.new()
@@ -109,6 +111,8 @@ func _ready() -> void:
 	_form.add_child(_kind_row)
 	_add_field(_kind_row, "Tipo", _kind)
 	_kind.item_selected.connect(func(_index: int) -> void: _show_kind())
+	_weight.placeholder_text = "Ex.: 2,5"
+	_add_field(_form, "Peso", _weight)
 
 	_form.add_child(_weapon_form)
 	_add_field(_weapon_form, "Porte", _size)
@@ -224,6 +228,7 @@ func _display_item(index: int) -> void:
 					selected = true
 		_trait_checks[trait_id].set_pressed_no_signal(selected)
 	_select_option(_armor_category, str(_get_field(record, "category", "")))
+	_weight.text = str(_get_field(record, WEIGHT, ""))
 	_select_option(_crafting_kind, str(_get_field(record, CRAFTING_KIND, "")))
 	_crafting_quantity.text = str(_get_field(record, CRAFTING_QUANTITY, 1))
 	_show_crafting_quantity()
@@ -349,6 +354,9 @@ func _apply_fields(record: Dictionary) -> String:
 		return "Selecione a posição do equipamento."
 	record.erase(_field_key(record, "level"))
 	_set_field(record, "slot", slot)
+	var weight_error := _apply_weight(record)
+	if not weight_error.is_empty():
+		return weight_error
 	var crafting_error := _apply_crafting(record)
 	if not crafting_error.is_empty():
 		return crafting_error
@@ -379,6 +387,15 @@ func _apply_fields(record: Dictionary) -> String:
 			_set_field(record, "kind", _option_value(_kind))
 		"Other":
 			record.erase(_field_key(record, "kind"))
+	return ""
+
+
+func _apply_weight(record: Dictionary) -> String:
+	var input := _weight.text.strip_edges().replace(",", ".")
+	var weight := input.to_float() if input.is_valid_float() else NAN
+	if not is_finite(weight) or weight < 0.0 or weight > MAX_FLOAT:
+		return "Informe um peso numérico maior ou igual a zero."
+	_set_field(record, WEIGHT, weight)
 	return ""
 
 

@@ -248,7 +248,8 @@ internal static class JsonGameContentLoader
             if (slot is not (EquipmentSlot.MainHand or EquipmentSlot.Offhand)
                 || weapon.AttackSpeed <= 0 || !float.IsFinite(weapon.AttackSpeed) || !float.IsFinite(weapon.BaseDamage)
                 || !float.IsFinite(weapon.SizeMultiplier) || !float.IsFinite(weapon.HitModifier)
-                || !float.IsFinite(weapon.Penetration) || !float.IsFinite(weapon.CounterPotential))
+                || !float.IsFinite(weapon.Penetration) || !float.IsFinite(weapon.CounterPotential)
+                || !IsValidWeight(weapon.Weight))
             {
                 throw new InvalidOperationException($"Weapon {weapon.Name} has invalid stats or slot.");
             }
@@ -264,7 +265,7 @@ internal static class JsonGameContentLoader
                 weapon.Penetration,
                 weapon.CounterPotential,
                 slot,
-                ParseWeaponTraits(weapon.Traits, weapon.Name), weapon.Id);
+                ParseWeaponTraits(weapon.Traits, weapon.Name), weapon.Id, weapon.Weight);
         });
     }
 
@@ -297,6 +298,11 @@ internal static class JsonGameContentLoader
                 throw new InvalidOperationException($"Equipment {item.Name} is not a weapon and cannot use slot {slot}.");
             }
 
+            if (!IsValidWeight(item.Weight))
+            {
+                throw new InvalidOperationException($"Equipment {item.Name} requires a finite non-negative weight.");
+            }
+
             if (kind != EquipmentKind.Other && slot != EquipmentSlot.Offhand)
             {
                 throw new InvalidOperationException($"Equipment {item.Name} of type {kind} requires the offhand slot.");
@@ -304,7 +310,7 @@ internal static class JsonGameContentLoader
 
             if (slot != EquipmentSlot.Chest)
             {
-                return new SlottedEquipmentTemplate(item.Name, slot, kind, item.Id);
+                return new SlottedEquipmentTemplate(item.Name, slot, kind, item.Id, item.Weight);
             }
 
             if (item.Protection is not { } protection || !float.IsFinite(protection)
@@ -313,9 +319,11 @@ internal static class JsonGameContentLoader
                 throw new InvalidOperationException($"Armor {item.Name} requires finite protection and evasion.");
             }
 
-            return new ArmorTemplate(item.Name, ParseEnum<ArmorCategory>(item.Category), protection, evasion, item.Id);
+            return new ArmorTemplate(item.Name, ParseEnum<ArmorCategory>(item.Category), protection, evasion, item.Id, item.Weight);
         });
     }
+
+    private static bool IsValidWeight(float weight) => float.IsFinite(weight) && weight >= 0;
 
     private static IReadOnlyList<MaterialItem> LoadMaterials(string path)
     {
@@ -775,6 +783,7 @@ internal static class JsonGameContentLoader
         public float CounterPotential { get; set; }
         public string Slot { get; set; } = nameof(EquipmentSlot.MainHand);
         public List<string>? Traits { get; set; }
+        public float Weight { get; set; }
     }
 
     private sealed class EquipmentDto
@@ -786,6 +795,7 @@ internal static class JsonGameContentLoader
         public string Category { get; set; } = string.Empty;
         public float? Protection { get; set; }
         public float? Evasion { get; set; }
+        public float Weight { get; set; }
     }
 
     private sealed class MaterialDto
