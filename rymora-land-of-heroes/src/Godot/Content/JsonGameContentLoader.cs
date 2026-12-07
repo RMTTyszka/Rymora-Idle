@@ -102,18 +102,23 @@ internal static class JsonGameContentLoader
     /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>
     private static IReadOnlyList<CraftingRecipe> LoadRecipes()
     {
-        var equipment = ReadJson<List<CraftingDto>>(WeaponsPath);
-        if (FileAccess.FileExists(EquipmentPath))
-        {
-            equipment.AddRange(ReadJson<List<CraftingDto>>(EquipmentPath));
-        }
+        var weapons = ReadJson<List<CraftingDto>>(WeaponsPath).Where(item => item.CraftingMaterialKind is not null)
+            .Select(item => CraftingRecipe.Weapon(item.Id, item.Name, item.CraftingMaterialKind!.Value, ParseEnum<WeaponSize>(item.Size)));
+        var otherEquipment = FileAccess.FileExists(EquipmentPath)
+            ? ReadJson<List<CraftingDto>>(EquipmentPath).Where(item => item.CraftingMaterialKind is not null).Select(CreateEquipmentRecipe)
+            : [];
 
-        return equipment.Where(item => item.CraftingMaterialKind is not null).Select(item =>
-        {
-            var recipe = new CraftingRecipe(item.Id, item.Name, item.CraftingMaterialKind!.Value, item.CraftingMaterialQuantity,
-                item.Weight);
-            return recipe.IsValid() ? recipe : throw new InvalidOperationException($"Equipment {item.Name} has an invalid crafting material.");
-        }).ToArray();
+        return weapons.Concat(otherEquipment).Select(recipe => recipe.IsValid()
+            ? recipe
+            : throw new InvalidOperationException($"Equipment {recipe.EquipmentName} has an invalid crafting material.")).ToArray();
+    }
+
+    private static CraftingRecipe CreateEquipmentRecipe(CraftingDto item)
+    {
+        var materialKind = item.CraftingMaterialKind!.Value;
+        return ParseEnum<EquipmentSlot>(item.Slot) == EquipmentSlot.Chest
+            ? CraftingRecipe.Armor(item.Id, item.Name, materialKind, ParseEnum<ArmorCategory>(item.Category))
+            : new CraftingRecipe(item.Id, item.Name, materialKind, item.CraftingMaterialQuantity, item.Weight);
     }
 
     private static void ValidateContentIds(IEnumerable<(string Id, string Name)> records)
@@ -706,6 +711,9 @@ internal static class JsonGameContentLoader
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
+        public string Slot { get; set; } = string.Empty;
+        public string Size { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
         public MaterialKind? CraftingMaterialKind { get; set; }
         public int CraftingMaterialQuantity { get; set; } = 1;
         public float Weight { get; set; }

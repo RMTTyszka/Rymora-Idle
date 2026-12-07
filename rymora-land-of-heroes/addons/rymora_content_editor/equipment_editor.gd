@@ -38,6 +38,7 @@ var _status := Label.new()
 var _name := LineEdit.new()
 var _kind := OptionButton.new()
 var _kind_row := VBoxContainer.new()
+var _weight_row := VBoxContainer.new()
 var _weight := LineEdit.new()
 var _weapon_form := VBoxContainer.new()
 var _armor_form := VBoxContainer.new()
@@ -105,7 +106,8 @@ func _ready() -> void:
 	_add_field(_kind_row, "Tipo", _kind)
 	_kind.item_selected.connect(func(_index: int) -> void: _show_kind())
 	_weight.placeholder_text = "Ex.: 2,5"
-	_add_field(_form, "Peso", _weight)
+	_form.add_child(_weight_row)
+	_add_field(_weight_row, "Peso", _weight)
 
 	_form.add_child(_weapon_form)
 	_add_field(_weapon_form, "Porte", _size)
@@ -232,6 +234,12 @@ func _show_kind() -> void:
 	var kind := _option_value(_kind)
 	_weapon_form.visible = kind == "Weapon"
 	_armor_form.visible = kind == "Armor"
+	_weight_row.visible = not _follows_material_rule()
+	_show_crafting_quantity()
+
+
+func _follows_material_rule() -> bool:
+	return _option_value(_kind) in ["Weapon", "Armor"]
 
 
 func _on_slot_button_pressed(slot: String) -> void:
@@ -336,9 +344,12 @@ func _apply_fields(record: Dictionary) -> String:
 		return "Selecione a posição do equipamento."
 	record.erase(_field_key(record, "level"))
 	_set_field(record, "slot", slot)
-	var weight_error := _apply_weight(record)
-	if not weight_error.is_empty():
-		return weight_error
+	if _follows_material_rule():
+		record.erase(_field_key(record, WEIGHT))
+	else:
+		var weight_error := _apply_weight(record)
+		if not weight_error.is_empty():
+			return weight_error
 	var crafting_error := _apply_crafting(record)
 	if not crafting_error.is_empty():
 		return crafting_error
@@ -385,10 +396,13 @@ func _apply_crafting(record: Dictionary) -> String:
 		record.erase(_field_key(record, CRAFTING_KIND))
 		record.erase(_field_key(record, CRAFTING_QUANTITY))
 		return ""
+	_set_field(record, CRAFTING_KIND, kind)
+	if _follows_material_rule():
+		record.erase(_field_key(record, CRAFTING_QUANTITY))
+		return ""
 	var quantity := _crafting_quantity.text.strip_edges()
 	if not quantity.is_valid_int() or quantity.to_int() < 1:
 		return "Informe uma quantidade de material inteira e maior que zero."
-	_set_field(record, CRAFTING_KIND, kind)
 	_set_field(record, CRAFTING_QUANTITY, quantity.to_int())
 	return ""
 
@@ -405,7 +419,7 @@ func _build_crafting_fields() -> void:
 
 
 func _show_crafting_quantity() -> void:
-	_crafting_quantity_row.visible = not _option_value(_crafting_kind).is_empty()
+	_crafting_quantity_row.visible = not _option_value(_crafting_kind).is_empty() and not _follows_material_rule()
 
 
 func _add_field(parent: VBoxContainer, label_text: String, control: Control) -> void:
