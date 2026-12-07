@@ -34,7 +34,10 @@
 	  "Skinning": "Agility",
 	  "Leatherworking": "Agility",
 	  "Stealth": "Agility",
-	  "Lore": "Wisdom"
+	  "Lore": "Wisdom",
+	  "Fishing": "Intuition",
+	  "Gathering": "Wisdom",
+	  "Prospecting": "Wisdom"
 	}
   },
   "collection": {

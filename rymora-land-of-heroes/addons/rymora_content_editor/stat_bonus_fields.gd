@@ -16,13 +16,13 @@ const SKILLS := {
 	"Archery": "Archery", "Armslore": "Arms lore", "Awareness": "Awareness",
 	"Blacksmithing": "Blacksmithing",
 	"Bowcrafting": "Bowcrafting", "Carpentery": "Carpentry", "Fencing": "Fencing",
-	"Gathering": "Gathering", "Healing": "Healing", "Heavyweaponship": "Heavy weapons",
+	"Fishing": "Fishing", "Gathering": "Gathering", "Healing": "Healing", "Heavyweaponship": "Heavy weapons",
 	"Jewelcrafting": "Jewelcrafting", "Leatherworking": "Leatherworking", "Lore": "Lore",
 	"Lumberjacking": "Woodcutting", "Magery": "Magery", "Mercantilism": "Mercantilism",
 	"Military": "Military training", "Mining": "Mining", "Parry": "Parry",
-	"Reflex": "Reflexes", "ResistSpells": "Resist spells", "Skinning": "Skinning",
+	"Prospecting": "Prospecting", "Reflex": "Reflexes", "ResistSpells": "Resist spells", "Skinning": "Skinning",
 	"Stealth": "Stealth", "Swordmanship": "Swordsmanship", "SpiritSpeaking": "Spirit speaking",
-	"Tactics": "Tactics", "Tailoring": "Tailoring", "Wrestling": "Wrestling",
+	"Tactics": "Tactics", "Tailoring": "Tailoring", "Tinkering": "Tinkering", "Wrestling": "Wrestling",
 }
 
 var _labels: Dictionary

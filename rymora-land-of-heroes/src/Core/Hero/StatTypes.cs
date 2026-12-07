@@ -22,6 +22,7 @@ public enum SkillType
     Bowcrafting,
     Carpentery,
     Fencing,
+    Fishing,
     Gathering,
     Healing,
     Heavyweaponship,
@@ -34,6 +35,7 @@ public enum SkillType
     Military,
     Mining,
     Parry,
+    Prospecting,
     Reflex,
     ResistSpells,
     Skinning,
@@ -42,6 +44,7 @@ public enum SkillType
     SpiritSpeaking,
     Tactics,
     Tailoring,
+    Tinkering,
     Wrestling
 }
 

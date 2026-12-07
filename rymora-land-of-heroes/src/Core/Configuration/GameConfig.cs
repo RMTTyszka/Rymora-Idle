@@ -108,7 +108,10 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
         [SkillType.Skinning] = AttributeType.Agility,
         [SkillType.Leatherworking] = AttributeType.Agility,
         [SkillType.Stealth] = AttributeType.Agility,
-        [SkillType.Lore] = AttributeType.Wisdom
+        [SkillType.Lore] = AttributeType.Wisdom,
+        [SkillType.Fishing] = AttributeType.Intuition,
+        [SkillType.Gathering] = AttributeType.Wisdom,
+        [SkillType.Prospecting] = AttributeType.Wisdom
     });
 
     public bool IsValid() => float.IsFinite(BaseDifficulty) && float.IsFinite(DifficultyPerLevel) && Attributes is not null;
