@@ -1083,7 +1083,7 @@ Confirmado (ferraria):
 - O jogador escolhe o material na hora de fabricar, entre os do tipo certo que o grupo carrega. Uma arma de metal pode ser feita de qualquer minerio.
 - A dificuldade vem do material, nao do equipamento: uma adaga de prata e mais dificil de fazer que uma de ferro.
 - O item fabricado tem o nivel do material, o nome no formato "Adaga de prata" e vai para o inventario do grupo.
-- [Pendente de confirmacao] So se fabrica em lugares com uma forja cadastrada no lugar.
+- So se fabrica em lugares com uma forja cadastrada no lugar.
 - [Pendente de confirmacao] Quem fabrica e o lider do grupo, com a pericia Ferraria (Blacksmithing).
 - Cada tentativa rola 1 a 100 + Ferraria contra dificuldade base + nivel do material x dificuldade por nivel.
 - Falha comum perde so o tempo e a tentativa se repete. Falha muito drastica (errar a dificuldade por mais que a margem configurada) perde tambem o material.
