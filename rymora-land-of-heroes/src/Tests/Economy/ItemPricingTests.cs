@@ -72,7 +72,7 @@ public sealed class ItemPricingTests
     public void Rare_materials_are_the_ores_mining_tables_list_in_their_rare_slot()
     {
         var iron = new MaterialItem("Iron", 1, 3, "iron", MaterialKind.Ore);
-        var table = new MiningTable([new OreChance(iron, 99), new OreChance(RareOre, 1, IsRare: true)]);
+        var table = new MiningTable([new OreChance(iron, 99), new OreChance(RareOre, 1, isRare: true)]);
         var world = new WorldState([], oreTables: new Dictionary<int, MiningTable> { [1] = table, [2] = table });
 
         Assert.Equal([RareOre], world.RareMaterials);

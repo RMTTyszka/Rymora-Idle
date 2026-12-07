@@ -318,581 +318,581 @@
     "name": "Snow Mercury",
     "kind": "Ore",
     "level": 12,
-    "weight": 0,
+    "weight": 3,
     "id": "e74dc368-6e43-43a5-89ac-53ab115d3056"
   },
   {
     "name": "Lightning Iron",
     "kind": "Ore",
     "level": 12,
-    "weight": 0,
+    "weight": 3,
     "id": "daf19fcd-cd04-40a8-be33-c86221b962ff"
   },
   {
     "name": "Iron Cedar",
     "kind": "Wood",
     "level": 2,
-    "weight": 0,
+    "weight": 4,
     "id": "94a6e964-7e9b-41bb-bc9c-9c50044ec180"
   },
   {
     "name": "Resonant Mahogany",
     "kind": "Wood",
     "level": 3,
-    "weight": 0,
+    "weight": 4,
     "id": "11d18df2-8422-41c0-b7c5-359a44f8df37"
   },
   {
     "name": "Corrosive Ash",
     "kind": "Wood",
     "level": 3,
-    "weight": 0,
+    "weight": 4,
     "id": "4dc52c57-6376-44b1-9ab1-ab6a2fc1a9f0"
   },
   {
     "name": "Coalwood",
     "kind": "Wood",
     "level": 4,
-    "weight": 0,
+    "weight": 4,
     "id": "0a24e2fa-9065-47b8-a8e1-c2d90d9fdfbf"
   },
   {
     "name": "Sea Pine",
     "kind": "Wood",
     "level": 5,
-    "weight": 0,
+    "weight": 4,
     "id": "d3040bc2-6352-4ef3-8c30-b1e49d24c18f"
   },
   {
     "name": "Flamethrower Imbuia",
     "kind": "Wood",
     "level": 5,
-    "weight": 0,
+    "weight": 4,
     "id": "4ade9f84-fba2-474d-b34d-5fe65e58b2ba"
   },
   {
     "name": "Rotten Ipe",
     "kind": "Wood",
     "level": 6,
-    "weight": 0,
+    "weight": 4,
     "id": "98161644-e30d-423c-b3fa-a84f11d79005"
   },
   {
     "name": "Sharp Jatoba",
     "kind": "Wood",
     "level": 7,
-    "weight": 0,
+    "weight": 4,
     "id": "df0dee77-7022-4b3e-9776-3c3b30af7082"
   },
   {
     "name": "Storm Pine",
     "kind": "Wood",
     "level": 7,
-    "weight": 0,
+    "weight": 4,
     "id": "8b50c997-061a-40e2-b248-acb9dd80f0fd"
   },
   {
     "name": "Wind Sequoia",
     "kind": "Wood",
     "level": 8,
-    "weight": 0,
+    "weight": 4,
     "id": "9d2c4fb6-f9bb-494c-b6f7-b9e1d7249624"
   },
   {
     "name": "Hard Pictus",
     "kind": "Wood",
     "level": 9,
-    "weight": 0,
+    "weight": 4,
     "id": "ed724d90-5f4d-446e-8c1f-9b8763f49575"
   },
   {
     "name": "Burning Oak",
     "kind": "Wood",
     "level": 10,
-    "weight": 0,
+    "weight": 4,
     "id": "7f31bf90-f8bb-4e8c-a4c7-cff210290034"
   },
   {
     "name": "Deadman's Ash",
     "kind": "Wood",
     "level": 10,
-    "weight": 0,
+    "weight": 4,
     "id": "7d21cffa-5127-4448-906c-45cf5e46b377"
   },
   {
     "name": "Enchanted Imbuia",
     "kind": "Wood",
     "level": 10,
-    "weight": 0,
+    "weight": 4,
     "id": "d4b64ab6-c435-43ab-b933-f73f4ebedac5"
   },
   {
     "name": "Bloodwood",
     "kind": "Wood",
     "level": 11,
-    "weight": 0,
+    "weight": 4,
     "id": "0e296c41-d110-46f8-a45a-72e1946da522"
   },
   {
     "name": "Sun Jatoba",
     "kind": "Wood",
     "level": 12,
-    "weight": 0,
+    "weight": 4,
     "id": "bd62ab41-1d4b-4301-9366-5414fa4df1d7"
   },
   {
     "name": "Abyssal Pine",
     "kind": "Wood",
     "level": 13,
-    "weight": 0,
+    "weight": 4,
     "id": "434127d8-82c6-41ee-9270-4fd11213aee1"
   },
   {
     "name": "Molten Mahogany",
     "kind": "Wood",
     "level": 14,
-    "weight": 0,
+    "weight": 4,
     "id": "57c1106b-8cf1-4836-9143-e4dcee080598"
   },
   {
     "name": "Shining Pine",
     "kind": "Wood",
     "level": 14,
-    "weight": 0,
+    "weight": 4,
     "id": "1ed21a8d-fcad-4d9f-8fe3-ebf23d84a54d"
   },
   {
     "name": "Lightning Ipe",
     "kind": "Wood",
     "level": 15,
-    "weight": 0,
+    "weight": 4,
     "id": "a709bb9e-69a7-4d1e-ad19-0db98ab48456"
   },
   {
     "name": "Rocky Imbuia",
     "kind": "Wood",
     "level": 15,
-    "weight": 0,
+    "weight": 4,
     "id": "72296af8-5078-4739-a7b6-a868bf715dc6"
   },
   {
     "name": "Stalactite Cedar",
     "kind": "Wood",
     "level": 16,
-    "weight": 0,
+    "weight": 4,
     "id": "8aa97fc8-9c08-4b55-bde6-d5b50df66b2b"
   },
   {
     "name": "Holywood",
     "kind": "Wood",
     "level": 17,
-    "weight": 0,
+    "weight": 4,
     "id": "151a2c21-1307-4cbd-a7d5-bf61be6a0731"
   },
   {
     "name": "Arcane Ash",
     "kind": "Wood",
     "level": 17,
-    "weight": 0,
+    "weight": 4,
     "id": "a7520967-e8c5-4c2d-8b13-8671d72a8829"
   },
   {
     "name": "Flying Pine",
     "kind": "Wood",
     "level": 17,
-    "weight": 0,
+    "weight": 4,
     "id": "c7143149-e0e2-476e-b240-2fca56467adb"
   },
   {
     "name": "Dark Oak",
     "kind": "Wood",
     "level": 18,
-    "weight": 0,
+    "weight": 4,
     "id": "3feb09b4-799e-436c-8406-70f4d73c8cd3"
   },
   {
     "name": "Beast Sequoia",
     "kind": "Wood",
     "level": 19,
-    "weight": 0,
+    "weight": 4,
     "id": "b17a88e9-5ed1-4a0c-98d2-2f15dd0b3e1d"
   },
   {
     "name": "Divine Pine",
     "kind": "Wood",
     "level": 19,
-    "weight": 0,
+    "weight": 4,
     "id": "a4e11b26-119f-4d4c-81e9-8441d29da7d1"
   },
   {
     "name": "Leaf Pictus",
     "kind": "Wood",
     "level": 20,
-    "weight": 0,
+    "weight": 4,
     "id": "ba90004a-40bc-4234-9872-53b9887ae381"
   },
   {
     "name": "Young Zambara",
     "kind": "Fish",
     "level": 1,
-    "weight": 0,
+    "weight": 1,
     "id": "43232422-04fc-475e-85da-fc765d434be2"
   },
   {
     "name": "Young Butuin",
     "kind": "Fish",
     "level": 2,
-    "weight": 0,
+    "weight": 1,
     "id": "9d78d78f-6b59-4098-9485-86946dbcbbf4"
   },
   {
     "name": "Adult Zambara",
     "kind": "Fish",
     "level": 3,
-    "weight": 0,
+    "weight": 1,
     "id": "e65ec3ce-0eaf-4b39-bf6a-7f9ea0e3f163"
   },
   {
     "name": "Young Uapacip",
     "kind": "Fish",
     "level": 3,
-    "weight": 0,
+    "weight": 1,
     "id": "bf680497-8852-40bf-9b4c-e564ad13e35f"
   },
   {
     "name": "Adult Butuin",
     "kind": "Fish",
     "level": 4,
-    "weight": 0,
+    "weight": 1,
     "id": "d14c01b0-e142-48a4-8588-2eb61b897d88"
   },
   {
     "name": "Young Malpik",
     "kind": "Fish",
     "level": 4,
-    "weight": 0,
+    "weight": 1,
     "id": "004b0827-fcf3-48ab-89c3-736fe0a2c15f"
   },
   {
     "name": "Adult Uapacip",
     "kind": "Fish",
     "level": 5,
-    "weight": 0,
+    "weight": 1,
     "id": "fe99623f-6854-4468-a502-8e381aa7bd7d"
   },
   {
     "name": "Elder Zambara",
     "kind": "Fish",
     "level": 5,
-    "weight": 0,
+    "weight": 1,
     "id": "0172cfee-3a93-421d-a297-d11180ddf37d"
   },
   {
     "name": "Young Dopira",
     "kind": "Fish",
     "level": 5,
-    "weight": 0,
+    "weight": 1,
     "id": "aa49513e-9b77-47ad-8512-0695e053a908"
   },
   {
     "name": "Adult Malpik",
     "kind": "Fish",
     "level": 6,
-    "weight": 0,
+    "weight": 1,
     "id": "ad3cfbde-9676-453b-a662-13c7955ab3ab"
   },
   {
     "name": "Elder Butuin",
     "kind": "Fish",
     "level": 6,
-    "weight": 0,
+    "weight": 1,
     "id": "37deb6b0-a651-4e36-a58c-337b2ed101b3"
   },
   {
     "name": "Young Chachacha",
     "kind": "Fish",
     "level": 6,
-    "weight": 0,
+    "weight": 1,
     "id": "408d4371-ae7f-4874-a186-844b4e5793db"
   },
   {
     "name": "Adult Dopira",
     "kind": "Fish",
     "level": 7,
-    "weight": 0,
+    "weight": 1,
     "id": "ed89fd5a-603d-45ce-8409-00bdcf5217a5"
   },
   {
     "name": "Elder Uapacip",
     "kind": "Fish",
     "level": 7,
-    "weight": 0,
+    "weight": 1,
     "id": "d808eb5f-3b32-43ef-a319-529b9309c559"
   },
   {
     "name": "Young Senak",
     "kind": "Fish",
     "level": 7,
-    "weight": 0,
+    "weight": 1,
     "id": "c9cd57c8-68ed-4b53-89d2-b54e587f6679"
   },
   {
     "name": "Adult Chachacha",
     "kind": "Fish",
     "level": 8,
-    "weight": 0,
+    "weight": 1,
     "id": "873b7264-a15a-4078-9417-10fa0ead629b"
   },
   {
     "name": "Elder Malpik",
     "kind": "Fish",
     "level": 8,
-    "weight": 0,
+    "weight": 1,
     "id": "a0eb24da-cc64-49a2-b14e-a602d884d308"
   },
   {
     "name": "Young Gutupi",
     "kind": "Fish",
     "level": 8,
-    "weight": 0,
+    "weight": 1,
     "id": "686c882a-1b89-4b73-9661-3ca86667a72e"
   },
   {
     "name": "Adult Senak",
     "kind": "Fish",
     "level": 9,
-    "weight": 0,
+    "weight": 1,
     "id": "7b3a440e-0764-4631-a4d6-c65ddede7758"
   },
   {
     "name": "Elder Dopira",
     "kind": "Fish",
     "level": 9,
-    "weight": 0,
+    "weight": 1,
     "id": "b58c43f8-5c82-4e09-8790-bca67aba391e"
   },
   {
     "name": "Young Jancana",
     "kind": "Fish",
     "level": 9,
-    "weight": 0,
+    "weight": 1,
     "id": "48aeb30d-2e3e-49dd-b3bc-872ab731747e"
   },
   {
     "name": "Adult Gutupi",
     "kind": "Fish",
     "level": 10,
-    "weight": 0,
+    "weight": 1,
     "id": "a1a7dfd2-acc6-45b9-a0ac-718994643331"
   },
   {
     "name": "Elder Chachacha",
     "kind": "Fish",
     "level": 10,
-    "weight": 0,
+    "weight": 1,
     "id": "03171443-f319-4536-b5c5-9c6fe0b26f6b"
   },
   {
     "name": "Young Nax",
     "kind": "Fish",
     "level": 10,
-    "weight": 0,
+    "weight": 1,
     "id": "e46656b4-b31c-4c41-bb8b-840edf00bf1b"
   },
   {
     "name": "Adult Jancana",
     "kind": "Fish",
     "level": 11,
-    "weight": 0,
+    "weight": 1,
     "id": "22cd3af9-d661-44eb-9f41-7f479939bd2c"
   },
   {
     "name": "Elder Senak",
     "kind": "Fish",
     "level": 11,
-    "weight": 0,
+    "weight": 1,
     "id": "90699a97-545b-4728-bca1-782ac79c0d12"
   },
   {
     "name": "Young Baiacão",
     "kind": "Fish",
     "level": 11,
-    "weight": 0,
+    "weight": 1,
     "id": "9355b4c2-2b93-41bd-90fa-d8aa03a89d8b"
   },
   {
     "name": "Adult Nax",
     "kind": "Fish",
     "level": 12,
-    "weight": 0,
+    "weight": 1,
     "id": "3c0cec94-a8e8-4667-8c7f-f037827c74c5"
   },
   {
     "name": "Elder Gutupi",
     "kind": "Fish",
     "level": 12,
-    "weight": 0,
+    "weight": 1,
     "id": "6e1c4b44-e072-4f3f-809e-a5c2302261c1"
   },
   {
     "name": "Young Fagaré",
     "kind": "Fish",
     "level": 12,
-    "weight": 0,
+    "weight": 1,
     "id": "273527aa-7f61-49f1-8fe4-f76944b7c9f9"
   },
   {
     "name": "Adult Baiacão",
     "kind": "Fish",
     "level": 13,
-    "weight": 0,
+    "weight": 1,
     "id": "6bd521b1-3416-4ebb-9a3a-4697b9d0075d"
   },
   {
     "name": "Elder Jancana",
     "kind": "Fish",
     "level": 13,
-    "weight": 0,
+    "weight": 1,
     "id": "6bf8962b-07f4-4c63-8180-a81c0ff51911"
   },
   {
     "name": "Young Talrin",
     "kind": "Fish",
     "level": 13,
-    "weight": 0,
+    "weight": 1,
     "id": "5b8c73b5-ccba-47b1-9fa4-4651aab7e383"
   },
   {
     "name": "Adult Fagaré",
     "kind": "Fish",
     "level": 14,
-    "weight": 0,
+    "weight": 1,
     "id": "2bf42ca8-42bb-48c7-848f-321e0d26fea6"
   },
   {
     "name": "Elder Nax",
     "kind": "Fish",
     "level": 14,
-    "weight": 0,
+    "weight": 1,
     "id": "b99d894b-1fb5-41f6-93c1-025edd9827ee"
   },
   {
     "name": "Young Balego",
     "kind": "Fish",
     "level": 14,
-    "weight": 0,
+    "weight": 1,
     "id": "ad7b41be-60fe-46ae-90a8-190db616b2f7"
   },
   {
     "name": "Adult Talrin",
     "kind": "Fish",
     "level": 15,
-    "weight": 0,
+    "weight": 1,
     "id": "5aa5bd44-8890-419a-bae8-0c3dd17cc409"
   },
   {
     "name": "Elder Baiacão",
     "kind": "Fish",
     "level": 15,
-    "weight": 0,
+    "weight": 1,
     "id": "e23eb24e-c661-46b4-937a-f530927a5c52"
   },
   {
     "name": "Young Tuidaran",
     "kind": "Fish",
     "level": 15,
-    "weight": 0,
+    "weight": 1,
     "id": "b99433c2-6824-48cd-a7de-452c488b3f9c"
   },
   {
     "name": "Adult Balego",
     "kind": "Fish",
     "level": 16,
-    "weight": 0,
+    "weight": 1,
     "id": "747a61ac-7b15-4e4a-89a2-a9c6daf43715"
   },
   {
     "name": "Elder Fagaré",
     "kind": "Fish",
     "level": 16,
-    "weight": 0,
+    "weight": 1,
     "id": "3b637502-f869-45e4-8cd7-2bc180ef1571"
   },
   {
     "name": "Young Baca",
     "kind": "Fish",
     "level": 16,
-    "weight": 0,
+    "weight": 1,
     "id": "4b51c5d6-6e55-416e-b3a2-7f272ad95f0f"
   },
   {
     "name": "Adult Tuidaran",
     "kind": "Fish",
     "level": 17,
-    "weight": 0,
+    "weight": 1,
     "id": "72c61088-f216-4553-ac82-2f9b640e390d"
   },
   {
     "name": "Elder Talrin",
     "kind": "Fish",
     "level": 17,
-    "weight": 0,
+    "weight": 1,
     "id": "0bfcdac2-4986-41d1-9386-531b022df88d"
   },
   {
     "name": "Young Graspo",
     "kind": "Fish",
     "level": 17,
-    "weight": 0,
+    "weight": 1,
     "id": "012ec754-a82b-41e0-8a34-510950f4c2af"
   },
   {
     "name": "Adult Baca",
     "kind": "Fish",
     "level": 18,
-    "weight": 0,
+    "weight": 1,
     "id": "39049c92-f2b9-482e-a720-dedf8fa0aa57"
   },
   {
     "name": "Elder Balego",
     "kind": "Fish",
     "level": 18,
-    "weight": 0,
+    "weight": 1,
     "id": "7fd94e74-11fe-4b20-a598-d9bdf5a2465d"
   },
   {
     "name": "Young Puriti",
     "kind": "Fish",
     "level": 18,
-    "weight": 0,
+    "weight": 1,
     "id": "9945d05e-a284-40df-a80e-7acf03c3654e"
   },
   {
     "name": "Adult Graspo",
     "kind": "Fish",
     "level": 19,
-    "weight": 0,
+    "weight": 1,
     "id": "5956d127-5513-46df-afd3-7eef99ddc837"
   },
   {
     "name": "Elder Tuidaran",
     "kind": "Fish",
     "level": 19,
-    "weight": 0,
+    "weight": 1,
     "id": "d6752781-ec55-48b1-ace8-8fc5fa10d651"
   },
   {
     "name": "Adult Puriti",
     "kind": "Fish",
     "level": 20,
-    "weight": 0,
+    "weight": 1,
     "id": "97738527-12b3-4138-bcc5-626eb99f2ffb"
   },
   {
     "name": "Elder Baca",
     "kind": "Fish",
     "level": 20,
-    "weight": 0,
+    "weight": 1,
     "id": "95f05aa1-b3d1-43e5-8d09-7edc0cf1a218"
   },
   {

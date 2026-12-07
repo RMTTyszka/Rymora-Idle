@@ -554,8 +554,8 @@ public partial class HeroDashboardPresenter : Control
 
         if (_application.World.GetMiningTable(position) is { } mining)
         {
-            var chances = string.Join("\n", DisplayOrder.ByLevel(mining.Chances, ore => ore.Material.Level, ore => ore.Material.Name).Select(ore =>
-                $"{ore.Material.Name} · {ore.Percentage}%{(ore.IsRare ? " · rare" : "")}"));
+            var chances = string.Join("\n", DisplayOrder.ByLevel(mining.Chances, ore => ore.Level, ore => ore.Name).Select(ore =>
+                $"{ore.Name} · {ore.Percentage}%{(ore.IsRare ? " · rare" : "")}"));
             var (button, _) = AddRow(_activityList, "Mining", chances, "Mine");
             button.Pressed += () => StartActivity(id =>
                 _application.StartGatheringActivity(id, PartyActionType.Mine, null, _cautious.ButtonPressed));

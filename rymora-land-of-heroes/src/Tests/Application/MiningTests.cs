@@ -22,7 +22,7 @@ public sealed class MiningTests
     public void Rare_ore_takes_the_last_percentage_point_from_the_current_level_ore()
     {
         var rare = new MaterialItem("Rare Ore I", 1, 3);
-        var table = new MiningTable([new(Iron, 30), new(Bronze, 60), new(Copper, 9), new(rare, 1, IsRare: true)]);
+        var table = new MiningTable([new(Iron, 30), new(Bronze, 60), new(Copper, 9), new(rare, 1, isRare: true)]);
         var random = new SequenceRandomSource(90, 91, 99, 100);
 
         Assert.Equal(Bronze, table.Select(random));
@@ -30,6 +30,28 @@ public sealed class MiningTests
         Assert.Equal(Copper, table.Select(random));
         Assert.Equal(rare, table.Select(random));
     }
+
+    [Fact]
+    public void Ores_sharing_a_level_split_its_chance_with_a_second_roll()
+    {
+        var platinum = new MaterialItem("Scalding Platinum", 3, 3);
+        var mercury = new MaterialItem("Snow Mercury", 3, 3);
+        var lightningIron = new MaterialItem("Lightning Iron", 3, 3);
+        var table = new MiningTable([new(Bronze, 60), new([platinum, mercury, lightningIron], 40)]);
+        var rolls = new List<RollResult>();
+        var random = new SequenceRandomSource(61, 2, 100, 3);
+
+        Assert.Equal(mercury, table.Select(random, rolls.Add));
+        Assert.Equal(lightningIron, table.Select(random, rolls.Add));
+        Assert.Equal(
+            [(61, 100, "Scalding Platinum / Snow Mercury / Lightning Iron"), (2, 3, "Snow Mercury"),
+                (100, 100, "Scalding Platinum / Snow Mercury / Lightning Iron"), (3, 3, "Lightning Iron")],
+            rolls.Select(roll => (roll.Value, roll.Max, roll.Subject!)));
+    }
+
+    [Fact]
+    public void Ores_of_one_chance_must_share_its_level() =>
+        Assert.Throws<ArgumentException>(() => new OreChance([Iron, Bronze], 100));
 
     [Fact]
     public void Mining_uses_painted_hazard_and_rolls_for_each_cycle_after_save_and_during_macro_replay()

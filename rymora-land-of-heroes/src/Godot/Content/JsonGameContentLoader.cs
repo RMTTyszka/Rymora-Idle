@@ -59,7 +59,7 @@ internal static class JsonGameContentLoader
 
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
-        var oreTables = LoadMiningTables(materials);
+        var oreTables = LoadMiningTables(materials, materialItems);
         var huntingMaterials = LoadHuntingMaterials(materialItems);
         var recipes = LoadRecipes();
         var encounters = new RuntimeEncounterCatalog(encounterTemplates, regionDefinitions);
@@ -132,25 +132,31 @@ internal static class JsonGameContentLoader
         }
     }
 
-    private static IReadOnlyDictionary<int, MiningTable> LoadMiningTables(IMaterialCatalog materials)
+    /// <summary>
+    /// A common entry of a mining table stands for its ore's level: every common ore of that level in the catalog shares
+    /// the entry's chance. The rare entry yields only its own ore.
+    /// </summary>
+    private static IReadOnlyDictionary<int, MiningTable> LoadMiningTables(IMaterialCatalog materials, IReadOnlyList<MaterialItem> materialItems)
     {
         var rows = ReadJson<List<MiningTableDto>>("res://assets/data/world/mining_tables.json");
         if (!rows.Select(row => row.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
             throw new InvalidOperationException("Mining requires one table for each hazard level from 1 to 20.");
 
-        var introduced = new Dictionary<int, string>();
+        var rareIds = rows.SelectMany(row => row.Ores).Where(ore => ore.Rare).Select(ore => materials.GetMaterial(ore.Material).Id).ToHashSet();
+        var commonOresByLevel = materialItems.Where(material => material.Kind == MaterialKind.Ore && !rareIds.Contains(material.Id))
+            .GroupBy(material => material.Level)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<MaterialItem>)group.OrderBy(ore => ore.Name, StringComparer.Ordinal).ToArray());
         var rareByBand = new Dictionary<int, string>();
         var tables = new Dictionary<int, MiningTable>();
         foreach (var row in rows.OrderBy(row => row.Level))
         {
-            var table = new MiningTable(row.Ores.Select(ore =>
-                new OreChance(materials.GetMaterial(ore.Material), ore.Percentage, ore.Rare)));
-            var common = table.Chances.Where(ore => !ore.IsRare);
-            var current = common.SingleOrDefault(ore => ore.Material.Level == row.Level)
+            var table = new MiningTable(row.Ores.Select(ore => ore.Rare
+                ? new OreChance(materials.GetMaterial(ore.Material), ore.Percentage, isRare: true)
+                : new OreChance(commonOresByLevel[materials.GetMaterial(ore.Material).Level], ore.Percentage)));
+            var common = table.Chances.Where(ore => !ore.IsRare).ToArray();
+            var current = common.SingleOrDefault(ore => ore.Level == row.Level)
                 ?? throw new InvalidOperationException($"Mining table {row.Level} needs an ore of its own level.");
-            introduced.Add(row.Level, current.Material.Name);
-            if (common.Any(ore => !introduced.TryGetValue(ore.Material.Level, out var name) || name != ore.Material.Name)
-                || (row.Level == 20 && current.Percentage > 10))
+            if (common.Any(ore => ore.Level > row.Level) || (row.Level == 20 && current.Percentage > 10))
             {
                 throw new InvalidOperationException($"Invalid mining distribution at hazard level {row.Level}.");
             }
@@ -159,7 +165,7 @@ internal static class JsonGameContentLoader
             var rare = table.Chances.SingleOrDefault(ore => ore.IsRare);
             if (rare is null)
                 throw new InvalidOperationException($"Mining table {row.Level} requires the rare ore for the band starting at level {bandStart}.");
-            if (!rareByBand.TryAdd(bandStart, rare.Material.Name) && rareByBand[bandStart] != rare.Material.Name)
+            if (!rareByBand.TryAdd(bandStart, rare.Name) && rareByBand[bandStart] != rare.Name)
                 throw new InvalidOperationException($"Mining tables in the band starting at level {bandStart} must share the same rare ore.");
 
             tables.Add(row.Level, table);

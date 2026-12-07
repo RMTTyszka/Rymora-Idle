@@ -54,7 +54,7 @@ public sealed class WorldState
 
     /// <summary>The ores that mining tables list in their rare slot.</summary>
     public IReadOnlyList<MaterialItem> RareMaterials => (_oreTables?.Values ?? [])
-        .SelectMany(table => table.Chances).Where(chance => chance.IsRare).Select(chance => chance.Material).Distinct().ToArray();
+        .SelectMany(table => table.Chances).Where(chance => chance.IsRare).SelectMany(chance => chance.Ores).Distinct().ToArray();
 
     public TerrainData GetTerrain(TilePosition position) => GetTile(position).Terrain;
     public IReadOnlyList<MasterDefinition> GetMasters(TilePosition position) => FindPlace(position)?.Masters ?? [];
