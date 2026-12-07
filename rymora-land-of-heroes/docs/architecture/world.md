@@ -1,53 +1,53 @@
-# Mundo - Rymora Land of Heroes
+# World - Rymora Land of Heroes
 
-Data de criacao: 2026-05-23
-Regras de negocio: `docs/regras/biblia-rpg.md` (secao Terrenos, Regioes, Viagem, Encontros)
-Arquitetura geral: `docs/arquitetura/visao-geral.md`
-
----
-
-## 1. Proposito
-
-O dominio **World** cobre tudo relacionado ao mapa, terrenos, regioes, navegacao e encontros no mapa. Sua responsabilidade e fornecer uma abstracao do mundo para o resto do sistema, sem depender de tilemaps Godot.
-
-O World nao possui:
-- renderizacao de tilemap
-- camera
-- input de mouse
-- UI de menu contextual
+Created: 2026-05-23
+Business rules: `docs/rules/rpg-bible.md` (sections Terrain, Regions, Travel, Encounters)
+General architecture: `docs/architecture/overview.md`
 
 ---
 
-## 2. Mapa
+## 1. Purpose
 
-O mapa e uma grade hexagonal 2D topdown. Este e o formato final escolhido para o mapa. Heptagonos nao tessellam o plano sozinhos e octogonos exigem pecas auxiliares; portanto o mapa usa hexagonos.
+The **World** domain covers everything related to the map, terrain, regions, navigation and map encounters. Its job is to provide an abstraction of the world to the rest of the system, without depending on Godot tilemaps.
 
-Cada celula combina tres layers editaveis:
+World does not own:
+- tilemap rendering
+- the camera
+- mouse input
+- context menu UI
 
-| Componente | Descricao |
+---
+
+## 2. Map
+
+The map is a 2D top-down hex grid. This is the final format chosen for the map. Heptagons don't tessellate the plane on their own and octagons need helper pieces; so the map uses hexagons.
+
+Each cell combines three editable layers:
+
+| Component | Description |
 |-----------|-----------|
-| TerrainLayer | Tipo de terreno/bioma visual e regras do tile (Plain, Forest, Mountain, Volcano, Desert, Jungle, Swamp, Snow, Water, Ice, Hills, Road, City, Place, Mine, Wall) |
-| RegionLayer | Regiao geografica do mundo (ex: Montanha do Troll Cinzento), define safe spot, chance local e encontros por bioma |
-| ZoneLayer | Zona/sub-regiao dentro da regiao (ex: Borda, Encosta, Pico), define nivel e modificador local de chance |
+| TerrainLayer | Terrain type/visual biome and tile rules (Plain, Forest, Mountain, Volcano, Desert, Jungle, Swamp, Snow, Water, Ice, Hills, Road, City, Place, Mine, Wall) |
+| RegionLayer | Geographic region of the world (e.g. Grey Troll Mountain), defines safe spot, local chance and encounters by biome |
+| ZoneLayer | Zone/sub-region inside the region (e.g. Edge, Slope, Peak), defines level and local chance modifier |
 
 
-O mapa e carregado a partir de tres `TileMapLayer` Godot configurados com TileSet hexagonal. O World adapter cruza as tres layers por celula e converte para dados do Core na inicializacao.
+The map is loaded from three Godot `TileMapLayer`s configured with a hexagonal TileSet. The World adapter crosses the three layers per cell and converts them to Core data at startup.
 
-Coordenadas do Core usam tipo proprio, sem dependencia Godot:
+Core coordinates use their own type, with no Godot dependency:
 
 ```csharp
 public readonly record struct TilePosition(int X, int Y);
 ```
 
-O adaptador Godot converte `Vector2I` do tilemap para `TilePosition` na entrada e faz o inverso apenas para renderizacao.
+The Godot adapter converts the tilemap's `Vector2I` to `TilePosition` on input and does the reverse only for rendering.
 
-### 2.1 Terrenos
+### 2.1 Terrain
 
-Ver `docs/regras/biblia-rpg.md` para regras de negocio completas.
+See `docs/rules/rpg-bible.md` for the full business rules.
 
-Terrenos tambem sao usados como biomas visuais do mapa. Cada tipo final de terreno/bioma deve possuir pelo menos um tile hexagonal configuravel no catalogo de tiles. Variacoes visuais podem existir por atlas coords diferentes, mas devem apontar para um mesmo `TerrainType` quando tiverem as mesmas regras.
+Terrain is also used as the map's visual biomes. Each final terrain/biome type must have at least one configurable hex tile in the tile catalog. Visual variations can exist through different atlas coords, but must point to the same `TerrainType` when they have the same rules.
 
-Estrutura no Core:
+Core structure:
 
 ```csharp
 public sealed record TerrainData(
@@ -62,14 +62,14 @@ public sealed record TerrainData(
 )
 ```
 
-### 2.2 Regioes
+### 2.2 Regions
 
-Regioes agrupam tiles e definem:
-- lista/tabela de encontros por `TerrainType`
-- modificador local de chance de encontro
-- se e safe spot (sem encontros)
+Regions group tiles and define:
+- a list/table of encounters per `TerrainType`
+- a local encounter chance modifier
+- whether it is a safe spot (no encounters)
 
-Estrutura no Core:
+Core structure:
 
 ```csharp
 public sealed record RegionData(
@@ -81,12 +81,12 @@ public sealed record RegionData(
 )
 ```
 
-Config de regiao fica em JSON dedicado para ser facil balancear sem alterar mapa ou codigo:
+Region config lives in a dedicated JSON so it's easy to balance without changing the map or code:
 
 ```json
 {
   "id": "gray-troll-mountain",
-  "name": "Montanha do Troll Cinzento",
+  "name": "Grey Troll Mountain",
   "isSafeSpot": false,
   "encounterProbabilityModifier": 0,
   "encountersByTerrain": {
@@ -97,11 +97,11 @@ Config de regiao fica em JSON dedicado para ser facil balancear sem alterar mapa
 }
 ```
 
-### 2.3 Zonas
+### 2.3 Zones
 
-Zonas representam profundidade/sub-regiao dentro da regiao. Elas definem nivel e modificador local, sem definir bioma nem lista de encontros.
+Zones represent depth/sub-region inside the region. They define level and a local modifier, without defining a biome or an encounter list.
 
-Estrutura no Core:
+Core structure:
 
 ```csharp
 public sealed record ZoneData(
@@ -112,50 +112,50 @@ public sealed record ZoneData(
 )
 ```
 
-Config de zona fica em JSON dedicado:
+Zone config lives in a dedicated JSON:
 
 ```json
 {
   "id": "deep",
-  "name": "Interior",
+  "name": "Deep",
   "level": 3,
   "encounterProbabilityModifier": 10
 }
 ```
 
-### 2.4 Adapter Godot atual
+### 2.4 Current Godot adapter
 
-Implementacao inicial:
+Initial implementation:
 
-- `src/Godot/World/WorldTileMapAdapter.cs` le `TerrainLayer`, `RegionLayer` e `ZoneLayer` e cria `WorldState`.
-- `WorldTileMapAdapter.ToTilePosition(Vector2 worldPosition)` converte posicao do mouse em coordenada logica do Core.
-- `assets/data/world/terrain_tiles.json` mapeia atlas coords do `TerrainLayer` para `TerrainData`, bioma visual, cor provisoria e material coletavel.
-- `assets/data/world/regions.json` mapeia atlas coords do `RegionLayer` para regiao, safe spot, chance local e encontros por terreno.
-- `assets/data/world/zones.json` mapeia atlas coords do `ZoneLayer` para zona, nivel e chance local.
-- `src/Godot/World/TerrainTileCodes.cs` guarda apenas constantes do TileSet provisorio (`SourceId`, `TileSize`).
-- `assets/art/world/terrain_hex_atlas.png` contem atlas visual provisorio dos tiles hexagonais, sem texto ou labels dentro dos hexagonos.
-- `assets/world/terrain_hex_tileset.tres` e o TileSet editavel usado pelo `TerrainLayer`.
-- `assets/world/region_hex_tileset.tres` e o TileSet editavel usado pelo `RegionLayer`.
-- `assets/world/zone_hex_tileset.tres` e o TileSet editavel usado pelo `ZoneLayer`.
-- `scenes/bootstrap.tscn` liga as tres layers aos TileSets editaveis e possui mapa inicial pintado na cena.
-- `src/Godot/World/DemoTileMapBuilder.cs` preenche um mapa pequeno somente quando o TileMapLayer esta vazio. Se o mapa for pintado e salvo na cena, o fallback nao altera os tiles.
-- O demo usa tiles grandes (`96x96`) e poucas paredes internas para deixar movimento visivel durante validacao.
+- `src/Godot/World/WorldTileMapAdapter.cs` reads `TerrainLayer`, `RegionLayer` and `ZoneLayer` and creates `WorldState`.
+- `WorldTileMapAdapter.ToTilePosition(Vector2 worldPosition)` converts the mouse position into a Core logical coordinate.
+- `assets/data/world/terrain_tiles.json` maps `TerrainLayer` atlas coords to `TerrainData`, visual biome, provisional color and gatherable material.
+- `assets/data/world/regions.json` maps `RegionLayer` atlas coords to region, safe spot, local chance and encounters by terrain.
+- `assets/data/world/zones.json` maps `ZoneLayer` atlas coords to zone, level and local chance.
+- `src/Godot/World/TerrainTileCodes.cs` holds only the provisional TileSet constants (`SourceId`, `TileSize`).
+- `assets/art/world/terrain_hex_atlas.png` holds the provisional visual atlas of the hex tiles, with no text or labels inside the hexes.
+- `assets/world/terrain_hex_tileset.tres` is the editable TileSet used by `TerrainLayer`.
+- `assets/world/region_hex_tileset.tres` is the editable TileSet used by `RegionLayer`.
+- `assets/world/zone_hex_tileset.tres` is the editable TileSet used by `ZoneLayer`.
+- `scenes/bootstrap.tscn` links the three layers to the editable TileSets and has a starting map painted in the scene.
+- `src/Godot/World/DemoTileMapBuilder.cs` fills a small map only when the TileMapLayer is empty. If the map is painted and saved in the scene, the fallback doesn't change the tiles.
+- The demo uses large tiles (`96x96`) and few inner walls to keep movement visible during validation.
 
-Fluxo para editar mapa no Godot:
-- Abrir `scenes/bootstrap.tscn`.
-- Selecionar `TerrainLayer` para pintar biomas/terrenos.
-- Selecionar `RegionLayer` para pintar regioes.
-- Selecionar `ZoneLayer` para pintar zonas/levels.
-- Salvar a cena.
-- Ao rodar o jogo, `WorldTileMapAdapter` cruza as tres layers pintadas e `DemoTileMapBuilder` nao substitui o mapa.
+Flow to edit the map in Godot:
+- Open `scenes/bootstrap.tscn`.
+- Select `TerrainLayer` to paint biomes/terrain.
+- Select `RegionLayer` to paint regions.
+- Select `ZoneLayer` to paint zones/levels.
+- Save the scene.
+- When running the game, `WorldTileMapAdapter` crosses the three painted layers and `DemoTileMapBuilder` doesn't replace the map.
 
-Regra visual dos atlases:
-- Tiles hexagonais do mapa nao devem conter texto, siglas ou labels desenhados no centro.
-- Cada hexagono deve ocupar toda a celula `96x96` do TileSet, encostando nas bordas esperadas do tile para nao deixar espacamento transparente entre tiles vizinhos.
-- A identificacao de terreno, regiao e zona deve vir de `terrain_tiles.json`, `regions.json`, `zones.json` e das ferramentas de edicao/debug, nao da arte do tile.
-- Labels no proprio tile poluem a leitura do mapa jogavel e ficam proibidos mesmo em arte provisoria.
+Visual rule for the atlases:
+- Map hex tiles must not contain text, initials or labels drawn in the center.
+- Each hexagon must fill the whole `96x96` TileSet cell, touching the expected tile edges so no transparent gap is left between neighboring tiles.
+- Terrain, region and zone identification must come from `terrain_tiles.json`, `regions.json`, `zones.json` and the editing/debug tools, not from the tile art.
+- Labels on the tile itself clutter the playable map and are forbidden even in provisional art.
 
-Mapeamento inicial de atlas coords fica em JSON. O proximo passo e cobrir todos os biomas/terrenos do enum, mesmo com arte provisoria:
+The initial atlas coords mapping lives in JSON. The next step is to cover every biome/terrain in the enum, even with provisional art:
 
 | Atlas coords | TerrainType |
 |--------------|-------------|
@@ -176,103 +176,103 @@ Mapeamento inicial de atlas coords fica em JSON. O proximo passo e cobrir todos 
 | `(14, 0)` | Place |
 | `(15, 0)` | Volcano |
 
-Esse mapeamento continua provisorio ate existir tileset final com metadata ou pipeline de mapa definitivo, mas nao fica hardcoded no Core nem no world adapter.
+This mapping stays provisional until there is a final tileset with metadata or a definitive map pipeline, but it isn't hardcoded in Core or in the world adapter.
 
 ---
 
-## 3. Navegacao
+## 3. Navigation
 
 ### 3.1 Pathfinding
 
-O movimento usa pathfinding em grade hexagonal:
+Movement uses pathfinding on the hex grid:
 
-- entrada: `origin (TilePosition)` e `destination (TilePosition)`
-- saida: `IReadOnlyList<TilePosition>` (waypoints ate o destino, sem incluir a origem)
-- respeita `IsWalkable` dos terrenos
-- bloqueios: `Wall` tiles
+- input: `origin (TilePosition)` and `destination (TilePosition)`
+- output: `IReadOnlyList<TilePosition>` (waypoints to the destination, not including the origin)
+- respects the terrain's `IsWalkable`
+- blocks: `Wall` tiles
 
-Implementacao: A* sobre grade hexagonal. Otimizacoes (distancia de Manhattan hexagonal, cache de caminho) adiadas.
+Implementation: A* over the hex grid. Optimizations (hex Manhattan distance, path cache) postponed.
 
-### 3.2 Movimento da Party
+### 3.2 Party movement
 
-A Party segue o caminho tile a tile:
+The Party follows the path tile by tile:
 
-1. Core define o caminho e a velocidade no tile atual.
-2. Adapter Godot sincroniza a posicao visual e interpola entre tiles usando progresso da acao atual.
-3. Ao chegar em cada tile, Core verifica encontro e acoes pendentes.
-4. Se o terreno nao for caminhavel, a fila de viagem e limpa.
+1. Core defines the path and the speed on the current tile.
+2. The Godot adapter syncs the visual position and interpolates between tiles using the current action's progress.
+3. On reaching each tile, Core checks for an encounter and pending actions.
+4. If the terrain isn't walkable, the travel queue is cleared.
 
-Regras de apresentacao:
-- Core mantem movimento logico por tile.
-- Godot interpola visualmente entre tile atual e proximo waypoint.
-- Progresso da acao (`CurrentTime / TimeToExecute`) move sprite aos poucos dentro do mesmo passo logico.
-- Encontros e regras continuam disparando somente quando a party chega ao proximo tile logico.
+Presentation rules:
+- Core keeps logical movement per tile.
+- Godot interpolates visually between the current tile and the next waypoint.
+- The action's progress (`CurrentTime / TimeToExecute`) moves the sprite gradually within the same logical step.
+- Encounters and rules still trigger only when the party reaches the next logical tile.
 
 ### 3.3 Safe spots
 
-Regioes marcadas como `IsSafeSpot` sao usadas como destino quando a Party morre. O Core encontra a regiao safe spot mais proxima da posicao da Party.
+Regions marked `IsSafeSpot` are used as the destination when the Party dies. Core finds the safe spot region nearest to the Party's position.
 
 ---
 
-## 4. Encontros no mapa
+## 4. Map encounters
 
-Durante viagem, a cada tile percorrido:
+While traveling, on each tile covered:
 
-1. Verifica se ja esta em combate -> pula.
-2. Verifica se esta morto -> pula.
-3. Avaliacao continua por tile; ao concluir um passo de viagem, o Application decide naquele tile se ha reset seguro ou check de encontro.
-4. Se o tile atual tiver um lugar `IsSafe` ou pertencer a regiao `IsSafeSpot`, nao ha encontro e o acumulado temporal de viagem e resetado.
-5. Se a regiao nao tiver encounters para o `TerrainType` atual, nao ha encontro nesse tile.
-6. Caso contrario, calcula chance efetiva usando `GameConfig.EncounterProbability` somada ao bonus temporal acumulado de viagem, mais `region.EncounterProbabilityModifier` e `zone.EncounterProbabilityModifier`.
-7. O codigo tambem suporta aplicar `terrain.EncounterRateModifier` via `EncounterPolicy`, mas a configuracao atual enviada usa `EncounterModifierMode.None` e deixa esse modificador desativado em runtime.
-8. Se passar, seleciona um encontro da tabela da regiao filtrada pelo terreno/bioma atual.
-9. Inicia combate via Application e reseta o acumulado temporal de viagem.
+1. Checks whether it is already in combat -> skips.
+2. Checks whether it is dead -> skips.
+3. Evaluation stays per tile; when a travel step completes, Application decides on that tile whether there is a safe reset or an encounter check.
+4. If the current tile has an `IsSafe` place or belongs to an `IsSafeSpot` region, there is no encounter and the accumulated travel time is reset.
+5. If the region has no encounters for the current `TerrainType`, there is no encounter on that tile.
+6. Otherwise, computes the effective chance using `GameConfig.EncounterProbability` plus the accumulated travel time bonus, plus `region.EncounterProbabilityModifier` and `zone.EncounterProbabilityModifier`.
+7. The code also supports applying `terrain.EncounterRateModifier` through `EncounterPolicy`, but the current shipped configuration uses `EncounterModifierMode.None` and leaves that modifier off at runtime.
+8. If it passes, selects an encounter from the region's table filtered by the current terrain/biome.
+9. Starts combat through Application and resets the accumulated travel time.
 
-`GameConfig.EncounterProbability` e a chance base global de encontro durante viagem. `GameApplication` soma um bonus temporal linear baseado no tempo viajado desde o ultimo reset, limitado por `GameConfig.EncounterRampMaxBonus`, antes de chamar `WorldState.ShouldTriggerEncounter`. `RegionData.EncounterProbabilityModifier` ajusta uma regiao especifica e `ZoneData.EncounterProbabilityModifier` ajusta a profundidade/sub-regiao. `TerrainData.EncounterRateModifier` existe no modelo e pode ser aplicado conforme `EncounterModifierMode`, mas o config atualmente enviado usa `None`, entao o modificador de terreno fica desativado em runtime.
+`GameConfig.EncounterProbability` is the global base encounter chance while traveling. `GameApplication` adds a linear time bonus based on the time traveled since the last reset, capped by `GameConfig.EncounterRampMaxBonus`, before calling `WorldState.ShouldTriggerEncounter`. `RegionData.EncounterProbabilityModifier` adjusts a specific region and `ZoneData.EncounterProbabilityModifier` adjusts the depth/sub-region. `TerrainData.EncounterRateModifier` exists in the model and can be applied according to `EncounterModifierMode`, but the config shipped today uses `None`, so the terrain modifier stays off at runtime.
 
 ---
 
-## 5. Acoes do mapa
+## 5. Map actions
 
-O mapa fornece contexto para programar a fila de acoes da party selecionada. A UI pode mostrar acoes disponiveis baseadas no tile alvo, mas a decisao final de execucao pertence ao Application/Core.
+The map provides context for programming the selected party's action queue. The UI can show available actions based on the target tile, but the final execution decision belongs to Application/Core.
 
-| Acao | Requisito de terreno |
+| Action | Terrain requirement |
 |------|---------------------|
-| Move | Qualquer tile caminhavel |
+| Move | Any walkable tile |
 | Mine | `AllowsMining == true` |
 | CutWood | `AllowsWoodcutting == true` (Forest) |
 
-O adapter Godot usa `TerrainData` e metadados de `terrain_tiles.json` para apresentar opcoes e converter o clique em `TilePosition`. A programacao deve produzir `PartyActionRequest` para a fila da party, respeitando os modos confirmados na biblia: uma vez, repetir para sempre, repetir por quantidade definida ou repetir por tempo definido.
+The Godot adapter uses `TerrainData` and `terrain_tiles.json` metadata to present options and convert the click into a `TilePosition`. Programming must produce a `PartyActionRequest` for the party's queue, respecting the modes confirmed in the bible: once, repeat forever, repeat a set number of times or repeat for a set time.
 
-Transferencia de itens entre parties tambem e acao programavel, mas depende de selecao de party alvo e inventario, nao apenas de terreno.
+Transferring items between parties is also a programmable action, but depends on selecting a target party and the inventory, not just the terrain.
 
-Fora do foco atual:
-- `Dungeon`/`EnterDungeon` fica como TODO tardio.
-- `Place` continua sendo terreno/local especial no mapa, mas nao gera acao de dungeon enquanto esse design nao for retomado.
+Outside the current focus:
+- `Dungeon`/`EnterDungeon` stays a late TODO.
+- `Place` remains a special terrain/location on the map, but doesn't create a dungeon action while that design isn't picked up again.
 
 ---
 
-## 6. Dados do Core
+## 6. Core data
 
 ### 6.1 WorldState
 
-Estado central do World no Core:
+Central World state in Core:
 
 ```csharp
 public sealed class WorldState
 {
-    // Mapa: acesso por coordenada
+    // Map: access by coordinate
     public TerrainData GetTerrain(TilePosition position);
     public RegionData GetRegion(TilePosition position);
     public ZoneData GetZone(TilePosition position);
 
-    // Navegacao
+    // Navigation
     public IReadOnlyList<TilePosition> FindPath(TilePosition from, TilePosition to);
     public bool IsWalkable(TilePosition position);
     public RegionData FindNearestSafeSpot(TilePosition position);
     public TilePosition FindNearestSafeSpotPosition(TilePosition position);
 
-    // Encontros
+    // Encounters
     public EncounterTemplate SelectRandomEncounter(TilePosition position);
     public bool ShouldTriggerEncounter(TilePosition position, float baseProbability, EncounterPolicy policy);
 }
@@ -280,35 +280,35 @@ public sealed class WorldState
 
 ---
 
-## 7. Fluxos criticos
+## 7. Critical flows
 
-### 7.1 Programar acao no mapa
+### 7.1 Program a map action
 
-1. Input adapter Godot detecta clique no tilemap conforme o fluxo de programacao aprovado.
-2. Traduz coordenada de pixel para `TilePosition`.
-3. Chama `WorldState.GetTerrain(position)`, `WorldState.GetRegion(position)` e `WorldState.GetZone(position)`.
-4. Application/Core determinam quais acoes sao validas para a party selecionada, tile alvo e estado atual.
-5. UI apresenta opcoes de acao, requisitos, caminho e modo de repeticao sem duplicar regra.
-6. Jogador confirma a programacao.
-7. Application enfileira, substitui ou altera a fila da Party conforme a regra aprovada para esse fluxo.
-8. Party inicia a proxima acao quando o loop do Core avancar e a fila permitir.
+1. The Godot input adapter detects a click on the tilemap according to the approved programming flow.
+2. Translates the pixel coordinate into a `TilePosition`.
+3. Calls `WorldState.GetTerrain(position)`, `WorldState.GetRegion(position)` and `WorldState.GetZone(position)`.
+4. Application/Core determine which actions are valid for the selected party, target tile and current state.
+5. The UI presents action options, requirements, path and repeat mode without duplicating rules.
+6. The player confirms the programming.
+7. Application queues, replaces or changes the Party's queue according to the rule approved for this flow.
+8. The Party starts the next action when the Core loop advances and the queue allows it.
 
-### 7.2 Viajar
+### 7.2 Travel
 
-1. Party tem fila de waypoints.
-2. Core avanca Party para proximo tile no caminho.
-3. A cada tile: cruza terreno + regiao + zona.
-4. Se o tile tiver um lugar `IsSafe` ou for `safe spot`, reseta o acumulado temporal de encontros e nao faz roll.
-5. Se nao houver encounter mapeado para o terreno atual naquela regiao, nao ha encontro nesse tile.
-6. Caso contrario, verifica encontro usando chance combinada por tile e tabela da regiao por terreno, incluindo bonus temporal acumulado de viagem e modificadores ativos de regiao/zona.
-7. O codigo tambem suporta modificador de terreno via `EncounterPolicy`, mas o config enviado o deixa desativado.
-8. Se encontrar: Application inicia combate e reseta o acumulado temporal.
-9. Se chegar ao destino: proxima acao da fila.
+1. The Party has a waypoint queue.
+2. Core advances the Party to the next tile on the path.
+3. On each tile: crosses terrain + region + zone.
+4. If the tile has an `IsSafe` place or is a `safe spot`, resets the encounter time accumulator and doesn't roll.
+5. If there is no encounter mapped for the current terrain in that region, there is no encounter on that tile.
+6. Otherwise, checks for an encounter using the combined per-tile chance and the region's table by terrain, including the accumulated travel time bonus and the active region/zone modifiers.
+7. The code also supports a terrain modifier through `EncounterPolicy`, but the shipped config leaves it off.
+8. If one is found: Application starts combat and resets the time accumulator.
+9. If it reaches the destination: next action in the queue.
 
-### 7.3 Morrer e voltar
+### 7.3 Die and return
 
-1. Party morre em combate.
-2. Core limpa fila de acoes e acao atual.
-3. Core encontra safe spot mais proximo (`FindNearestSafeSpot`).
-4. Na v1, Party e movida diretamente para a posicao do safe spot mais proximo.
-5. (Heroi vira fantasma - ver regras em biblia e heroi.md)
+1. The Party dies in combat.
+2. Core clears the action queue and the current action.
+3. Core finds the nearest safe spot (`FindNearestSafeSpot`).
+4. In v1, the Party is moved straight to the position of the nearest safe spot.
+5. (The hero becomes a ghost - see the rules in the bible and hero.md)
