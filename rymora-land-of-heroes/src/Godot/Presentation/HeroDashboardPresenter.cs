@@ -53,7 +53,7 @@ public partial class HeroDashboardPresenter : Control
     private HeroCombatPresenter _combat = null!;
     private HeroPartyPresenter _party = null!;
     private HeroMastersPresenter _masters = null!;
-    private HeroForgePresenter _forge = null!;
+    private HeroWorkshopPresenter _workshop = null!;
     private TilePosition? _previewPosition;
     private TilePosition? _activityPosition;
     private IReadOnlyList<SaleItem> _displayedSaleItems = Array.Empty<SaleItem>();
@@ -113,7 +113,7 @@ public partial class HeroDashboardPresenter : Control
         ConfigureCombat();
         ConfigureParty();
         ConfigureMasters();
-        ConfigureForge();
+        ConfigureWorkshop();
         ConfigureInventory();
         Sync();
     }
@@ -155,22 +155,22 @@ public partial class HeroDashboardPresenter : Control
         _masters.Open();
     }
 
-    private void ConfigureForge()
+    private void ConfigureWorkshop()
     {
         var scroll = GetNode<ScrollContainer>("Scroll");
-        _forge = GetNode<HeroForgePresenter>("HeroForge");
-        _forge.Bind(_application, LocationName);
-        _forge.Closed += () =>
+        _workshop = GetNode<HeroWorkshopPresenter>("HeroWorkshop");
+        _workshop.Bind(_application, LocationName);
+        _workshop.Closed += () =>
         {
             scroll.Show();
             Sync();
         };
     }
 
-    private void OpenForge()
+    private void OpenWorkshop(Workshop workshop)
     {
         GetNode<ScrollContainer>("Scroll").Hide();
-        _forge.Open();
+        _workshop.Open(workshop);
     }
 
     private void ConfigureParty()
@@ -463,7 +463,7 @@ public partial class HeroDashboardPresenter : Control
         _status.Sync();
         _history.Sync();
         _masters.Sync();
-        _forge.Sync();
+        _workshop.Sync();
     }
 
     private bool SyncProgramControls(GameParty party)
@@ -572,7 +572,7 @@ public partial class HeroDashboardPresenter : Control
 
         if (_application.World.GetHuntingMaterial(position) is { } leather)
         {
-            var (button, _) = AddRow(_activityList, "Caça", $"{MaterialName(leather.Name)}  ·  Nível {leather.Level}", "Caçar");
+            var (button, _) = AddRow(_activityList, "Caça", $"{MaterialName(leather.Name, leather.Kind)}  ·  Nível {leather.Level}", "Caçar");
             button.Pressed += () => StartActivity(id =>
                 _application.StartGatheringActivity(id, PartyActionType.Hunt, null, _cautious.ButtonPressed));
             _gatherButtons.Add((button, PartyActionType.Hunt, null, "Caçar"));
@@ -585,11 +585,9 @@ public partial class HeroDashboardPresenter : Control
             button.Pressed += OpenMasters;
         }
 
-        if (_application.World.GetForges(position) is { Count: > 0 } forges)
+        foreach (var workshop in Enum.GetValues<Workshop>())
         {
-            var names = string.Join(", ", DisplayOrder.ByName(forges, forge => forge.Name).Select(forge => forge.Name));
-            var (button, _) = AddRow(_activityList, "Ferraria", names, "Forja");
-            button.Pressed += OpenForge;
+            AddWorkshopActivity(position, workshop);
         }
 
         if (_application.World.GetEncounters(position, EncounterContext.Exploration).Count > 0)
@@ -605,6 +603,18 @@ public partial class HeroDashboardPresenter : Control
             .ThenBy(row => row.GetMeta("sort_level").AsInt32())
             .ThenBy(row => row.GetMeta("sort_name").AsString(), DisplayOrder.NameComparer).ToArray();
         for (var index = 0; index < rows.Length; index++) _activityList.MoveChild(rows[index], index);
+    }
+
+    private void AddWorkshopActivity(TilePosition position, Workshop workshop)
+    {
+        if (_application.World.GetWorkshops(position, workshop) is not { Count: > 0 } workshops)
+        {
+            return;
+        }
+
+        var names = string.Join(", ", DisplayOrder.ByName(workshops, entry => entry.Name).Select(entry => entry.Name));
+        var (button, _) = AddRow(_activityList, HeroStatusLabels.Skill(workshop.Skill()), names, WorkshopLabels.Name(workshop));
+        button.Pressed += () => OpenWorkshop(workshop);
     }
 
     private void AddSaleActivities(TilePosition position)
@@ -631,9 +641,11 @@ public partial class HeroDashboardPresenter : Control
 
     private void AddGatherActivities(TilePosition position, PartyActionType action, string category, string verb)
     {
-        foreach (var material in DisplayOrder.ByLevel(_application.World.GetGatheringMaterials(position, action) ?? [], material => material.Level, material => MaterialName(material.Name)))
+        foreach (var material in DisplayOrder.ByLevel(_application.World.GetGatheringMaterials(position, action) ?? [], material => material.Level,
+            material => MaterialName(material.Name, material.Kind)))
         {
-            var (button, _) = AddRow(_activityList, $"{MaterialName(material.Name)}  ·  Nível {material.Level}", category, verb, category, material.Level);
+            var (button, _) = AddRow(_activityList, $"{MaterialName(material.Name, material.Kind)}  ·  Nível {material.Level}", category, verb,
+                category, material.Level);
             button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, material, _cautious.ButtonPressed));
             _gatherButtons.Add((button, action, material, verb));
         }
@@ -700,7 +712,7 @@ public partial class HeroDashboardPresenter : Control
         {
             PartyActionType.Mine => "Minerando",
             PartyActionType.Hunt => "Caçando",
-            PartyActionType.CutWood => $"Cortando {MaterialName(request.ItemName!).ToLowerInvariant()}",
+            PartyActionType.CutWood => $"Cortando {MaterialName(request.ItemName!, MaterialKind.Wood).ToLowerInvariant()}",
             PartyActionType.Explore => "Explorando",
             PartyActionType.Train => "Treinando",
             PartyActionType.Craft => $"Fabricando {CraftedName(request.Crafting!)}",
@@ -779,13 +791,26 @@ public partial class HeroDashboardPresenter : Control
         ? CraftedName(item.Name, material)
         : MaterialName(item.Name, item.Kind);
 
-    /// <summary>A material as the player sees it: ingots name their metal, such as "Lingote de ferro".</summary>
-    internal static string MaterialName(string name, MaterialKind? kind) =>
-        kind == MaterialKind.Ingot ? CraftedName(IngotName, name) : MaterialName(name);
+    /// <summary>
+    /// A material as the player sees it: processed materials name what they were made from, such as "Lingote de ferro"
+    /// or "Oak Plank", and raw leather is told apart from tanned leather.
+    /// </summary>
+    internal static string MaterialName(string name, MaterialKind? kind) => kind switch
+    {
+        MaterialKind.Ingot => CraftedName(IngotName, name),
+        MaterialKind.RawLeather => $"Raw {name}",
+        MaterialKind.Wood => $"{name} Log",
+        MaterialKind.Plank => $"{name} Plank",
+        MaterialKind.Timber => $"{name} Timber",
+        _ => MaterialName(name)
+    };
 
     private const string IngotName = "Lingote";
 
-    internal static string CraftedName(CraftingOrder order) => CraftedName(order.Recipe.EquipmentName, order.Material.Name);
+    /// <summary>What an order makes: the processed material, or the equipment named after its material.</summary>
+    internal static string CraftedName(CraftingOrder order) => order.Recipe.Produces is { } product
+        ? MaterialName(order.Material.Name, product)
+        : CraftedName(order.Recipe.EquipmentName, order.Material.Name);
 
     /// <summary>Equipment followed by its material, such as "Adaga de prata".</summary>
     internal static string CraftedName(string equipment, string material) => $"{equipment} de {MaterialNameInSentence(material)}";

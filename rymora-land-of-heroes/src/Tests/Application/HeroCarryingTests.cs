@@ -258,7 +258,7 @@ public sealed class HeroCarryingTests
                 ? tile with
                 {
                     Place = new PlaceDefinition("smithy", "Ferraria", Smithy, MiningMaterials: [Iron],
-                        Forges: [new ForgeDefinition("forge", "Forja do Bram")]),
+                        Workshops: [new WorkshopDefinition("forge", "Forja do Bram", Workshop.Forge)]),
                     TerrainMiningMaterials = [Iron]
                 }
                 : tile);

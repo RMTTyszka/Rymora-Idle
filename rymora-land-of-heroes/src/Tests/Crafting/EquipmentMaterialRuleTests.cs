@@ -6,7 +6,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Crafting;
 public sealed class EquipmentMaterialRuleTests
 {
     private static readonly MaterialItem IronIngot = new("Iron", Level: 1, Weight: 7.5f, "iron", MaterialKind.Ingot);
-    private static readonly MaterialItem Oak = new("Oak", Level: 1, Weight: 4, "oak", MaterialKind.Wood);
+    private static readonly MaterialItem OakTimber = new("Oak", Level: 1, Weight: 1, "timber:oak", MaterialKind.Timber);
 
     [Theory]
     [InlineData(WeaponSize.Light, 1, 3.75f)]
@@ -23,10 +23,10 @@ public sealed class EquipmentMaterialRuleTests
     [Fact]
     public void A_wooden_weapon_follows_the_same_rule()
     {
-        var recipe = CraftingRecipe.Weapon("club", "Club", MaterialKind.Wood, WeaponSize.Medium);
+        var recipe = CraftingRecipe.Weapon("club", "Club", MaterialKind.Timber, WeaponSize.Medium);
 
         Assert.Equal(2, recipe.MaterialQuantity);
-        Assert.Equal(4f, recipe.GetProductWeight(Oak));
+        Assert.Equal(1f, recipe.GetProductWeight(OakTimber));
     }
 
     [Theory]

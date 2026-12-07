@@ -416,9 +416,8 @@ Suposicoes aguardando confirmacao:
 - Raro e o minerio da vaga rara das tabelas de mineracao (Rare Ore I a IV).
 - Moedas de saves antigos passam a contar como cobre; preco de mestre no editor e em cobre.
 
-Decisao pendente:
-
-- Preco do lingote nos niveis acima do 1 (no nivel 1 vale 10 prata). Ate decidir, lingote e equipamento de metal nao tem preco e nao aparecem para venda.
+- Precos no nivel 1, todos com a mesma curva por nivel (2026-12-07): minerio 1 prata; log, couro cru, plank e timber 5 prata; lingote e couro curtido 10 prata. Os precos seguem o tempo de coleta por material pronto (Ramiro autorizou ajustar os precos para equilibrar).
+- Cada marcacao do mercador cobre o material coletado e o processado: minerio e lingote; madeira (log, plank e timber); couro (cru e curtido).
 
 ## Equipamentos
 
@@ -1151,20 +1150,25 @@ Confirmado:
 
 Confirmado (ferraria):
 
-- O equipamento nao define qual material usar. O cadastro informa o tipo de material (Lingote ou Madeira) e a quantidade por item. Equipamento sem tipo de material nao pode ser fabricado.
+- O equipamento nao define qual material usar. O cadastro informa o tipo de material (Lingote, Couro ou Timber) e a quantidade por item. Equipamento sem tipo de material nao pode ser fabricado.
 - O jogador escolhe o material na hora de fabricar, entre os do tipo certo que o grupo carrega. Uma arma de metal pode ser feita de lingote de qualquer metal.
 - Fundicao: na forja, 5 minerios do mesmo metal viram 1 lingote desse metal, que pesa 2,5x um minerio. A fundicao segue as mesmas regras da fabricacao (teste de Ferraria contra o nivel do minerio, tempo por tentativa e perda do material na segunda falha seguida). Valores em `smelting` no game_config.json.
 - O mercador que compra minerio tambem compra lingote.
-- Quantidade e peso pelo porte (Ramiro, 2026-12-07; `EquipmentMaterialRule`): arma de lingote ou madeira usa 1/2/3 unidades (Light/Medium/Heavy); armadura de peito de lingote usa o dobro, 2/4/6 (Light/Medium/Heavy). O equipamento pesa metade do peso do material usado. Quantidade e peso dessas pecas nao sao editaveis no editor; os demais equipamentos continuam com quantidade e peso editaveis.
+- Curtimento (2026-12-07): no curtume, 1 couro cru vira 1 couro curtido do mesmo nivel e peso (7,5), com teste de Trabalho em couro (Agilidade). Valores em `tanning`.
+- Serraria (2026-12-07): 1 log vira 2 planks ou 2 timbers, com teste de Carpintaria (Forca). Plank e para moveis e casas (ainda sem uso); timber e para armas. Valores em `sawing`.
+- Curtir e serrar seguem as regras da fundicao (tempo por tentativa e perda na segunda falha seguida).
+- Cada oficina fabrica o equipamento do seu material: forja (lingote, Ferraria), curtume (couro, Trabalho em couro), serraria (timber, Carpintaria). Lugares cadastram forjas, curtumes e serrarias no editor.
+- Pecas de couro: Armadura de couro e Armadura de couro batido (armaduras de peito, 2/4/6 como as de metal); Bota de couro, Luva, Cinto, Capuz e Bracadeira usam 1 couro. Gibao acolchoado e de tecido (Tailoring, a conversar).
+- Quantidade e peso pelo porte (Ramiro, 2026-12-07; `EquipmentMaterialRule`): arma de lingote ou timber usa 1/2/3 unidades (Light/Medium/Heavy); armadura de peito de lingote ou couro usa o dobro, 2/4/6 (Light/Medium/Heavy). O equipamento pesa metade do peso do material usado. Quantidade e peso dessas pecas nao sao editaveis no editor; os demais equipamentos continuam com quantidade e peso editaveis.
 - Equipamento nao fabricado (arma inicial do heroi, equipamento de monstro) e de ferro (`standardEquipmentOre` no game_config.json) e e instanciado no nivel da criatura, mesmo sendo de ferro (Ramiro, 2026-12-07). Monstros com itens magicos ou de outros materiais virao depois.
-- O heroi comeca com Espada longa de ferro, nivel 1. O goblin usa Lanca de ferro. Porrete e de madeira; as demais armas sao de lingote. Armadura nao pode ser de madeira.
+- O heroi comeca com Espada longa de ferro, nivel 1. O goblin usa Lanca de ferro. Porrete e de timber; as demais armas sao de lingote. Armadura nao pode ser de madeira.
 - A dificuldade vem do material, nao do equipamento: uma adaga de prata e mais dificil de fazer que uma de ferro.
 - O item fabricado tem o nivel do material, o nome no formato "Adaga de prata" e vai para o inventario do grupo.
-- So se fabrica em lugares com uma forja cadastrada no lugar.
-- Quem fabrica e o lider do grupo, com a pericia Ferraria (Blacksmithing). Armorcrafting foi removida: so existe Blacksmithing.
-- Cada tentativa e um teste de Ferraria (ver Testes de Pericia) contra o nivel do material.
+- So se fabrica em lugares com a oficina da receita cadastrada no lugar.
+- Quem fabrica e o lider do grupo, com a pericia da oficina. Armorcrafting foi removida.
+- Cada tentativa e um teste da pericia da oficina (ver Testes de Pericia) contra o nivel do material.
 - A falha perde so o tempo e a tentativa se repete. A segunda falha seguida no mesmo item perde tambem o material, e o proximo item comeca sem falhas.
-- Cada tentativa pode aumentar Ferraria e Forca.
+- Cada tentativa pode aumentar a pericia da oficina e o atributo dela.
 - Tempo por tentativa e falhas seguidas para perder o material (2) ficam em `crafting` no game_config.json.
 
 Decisao pendente:

@@ -82,8 +82,19 @@
 	"failuresToLoseMaterial": 2
   },
   "smelting": {
-	"oresPerIngot": 5,
+	"materialQuantity": 5,
+	"productQuantity": 1,
 	"weightMultiplier": 2.5
+  },
+  "tanning": {
+	"materialQuantity": 1,
+	"productQuantity": 1,
+	"weightMultiplier": 1
+  },
+  "sawing": {
+	"materialQuantity": 1,
+	"productQuantity": 2,
+	"weightMultiplier": 0.25
   },
   "standardEquipmentOre": "27c6282b-19b4-414b-b929-6aaf81f44ab1",
   "carrying": {
@@ -103,7 +114,11 @@
 	"basePrices": {
 	  "Ore": 100,
 	  "Wood": 500,
-	  "RawLeather": 500
+	  "RawLeather": 500,
+	  "Ingot": 1000,
+	  "Leather": 1000,
+	  "Plank": 500,
+	  "Timber": 500
 	},
 	"levelGrowth": 3.16227766,
 	"rareMultiplier": 5,

@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
@@ -51,7 +52,7 @@ public partial class DashboardMacroRecorder : Label
         MoveToMacroAction move => $"Viajar para {_locationName(move.Destination)}",
         GatherMacroAction { Kind: MacroActionKind.Mine } gather => $"Minerar · {RepeatPolicyUi.FormatPortuguese(gather.Repeat)}",
         GatherMacroAction { Kind: MacroActionKind.Hunt } gather => $"Caçar · {RepeatPolicyUi.FormatPortuguese(gather.Repeat)}",
-        GatherMacroAction gather => $"Cortar {HeroDashboardPresenter.MaterialName(gather.ItemName!)} · {RepeatPolicyUi.FormatPortuguese(gather.Repeat)}",
+        GatherMacroAction gather => $"Cortar {HeroDashboardPresenter.MaterialName(gather.ItemName!, MaterialKind.Wood)} · {RepeatPolicyUi.FormatPortuguese(gather.Repeat)}",
         SellMacroAction sell => $"Vender lote de {HeroDashboardPresenter.MaterialName(sell.ItemName)}",
         null => "—",
         _ => action.Kind.ToString()

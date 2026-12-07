@@ -24,13 +24,14 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material)
 
     public bool TryConsumeMaterial(Inventory inventory) => inventory.RemoveItem(MaterialKey, Material.Level, Recipe.MaterialQuantity);
 
-    /// <summary>How much heavier the crafter gets when one item is made from its material.</summary>
-    public float WeightChange => ProductWeight - Material.Weight * Recipe.MaterialQuantity;
+    /// <summary>How much heavier the crafter gets when one attempt succeeds.</summary>
+    public float WeightChange => ProductWeight * Recipe.ProductQuantity - Material.Weight * Recipe.MaterialQuantity;
 
+    /// <summary>What one unit of the product weighs.</summary>
     public float ProductWeight => Recipe.GetProductWeight(Material);
 
     /// <summary>Equipment names the material it was made of; a produced material, such as an ingot, keeps its name.</summary>
     public Item CreateItem() => Recipe.Produces is { } kind
-        ? new Item(Material.Name, Material.Level, ProductWeight, 1, ItemId, kind)
+        ? new Item(Material.Name, Material.Level, ProductWeight, Recipe.ProductQuantity, ItemId, kind)
         : new Item(Recipe.EquipmentName, Material.Level, ProductWeight, 1, ItemId, Material: Material.Name);
 }

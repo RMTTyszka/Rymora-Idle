@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Content;
 using System.Text.Json.Serialization;
 using RymoraLandOfHeroes.Core.Common;
 
@@ -56,7 +57,8 @@ public sealed record ActivityHistoryEntry(
     long Sequence = 0,
     string? ActorName = null,
     IReadOnlyList<string>? HeroIds = null,
-    string? Material = null);
+    string? Material = null,
+    MaterialKind? MaterialKind = null);
 
 public sealed class ActivityHistory
 {

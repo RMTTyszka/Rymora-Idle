@@ -15,10 +15,10 @@ public sealed class StandardEquipmentMaterialTests
     private static readonly CraftingRecipe[] Recipes =
     [
         CraftingRecipe.Weapon(LongSword.Id, LongSword.Name, MaterialKind.Ingot, LongSword.Size),
-        CraftingRecipe.Weapon(Club.Id, Club.Name, MaterialKind.Wood, Club.Size)
+        CraftingRecipe.Weapon(Club.Id, Club.Name, MaterialKind.Timber, Club.Size)
     ];
 
-    private static StandardEquipmentMaterial Standard => new(IronOre, SmeltingConfig.Default, Recipes);
+    private static StandardEquipmentMaterial Standard => new(IronOre, MaterialProcessingConfig.DefaultSmelting, Recipes);
 
     [Fact]
     public void Metal_equipment_is_made_of_ingots_of_the_standard_ore()
@@ -39,7 +39,7 @@ public sealed class StandardEquipmentMaterialTests
     public void The_standard_material_must_be_an_ore()
     {
         Assert.Throws<ArgumentException>(() => new StandardEquipmentMaterial(IronOre with { Kind = MaterialKind.Wood },
-            SmeltingConfig.Default, Recipes));
+            MaterialProcessingConfig.DefaultSmelting, Recipes));
     }
 
     [Fact]

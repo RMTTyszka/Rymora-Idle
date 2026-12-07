@@ -96,12 +96,23 @@ public sealed class ItemPricingTests
         Assert.False(new MerchantDefinition("miner", "Miner", BuysOre: true, BuysWood: true).Buys(dagger));
     }
 
-    [Fact]
-    public void Merchants_buy_raw_leather_only_when_marked_to_buy_leather()
+    [Theory]
+    [InlineData(MaterialKind.Ore, "ore")]
+    [InlineData(MaterialKind.Ingot, "ore")]
+    [InlineData(MaterialKind.Wood, "wood")]
+    [InlineData(MaterialKind.Plank, "wood")]
+    [InlineData(MaterialKind.Timber, "wood")]
+    [InlineData(MaterialKind.RawLeather, "leather")]
+    [InlineData(MaterialKind.Leather, "leather")]
+    public void Each_merchant_mark_covers_a_gathered_material_and_what_it_is_processed_into(MaterialKind kind, string mark)
     {
-        var leather = new Item("Raw Leather I", 1, 7.5f, 1, "raw-leather-1", MaterialKind.RawLeather);
+        var material = new Item("Material", 1, 1, 1, "material", kind);
+        var merchant = new MerchantDefinition("merchant", "Merchant",
+            BuysOre: mark == "ore", BuysWood: mark == "wood", BuysLeather: mark == "leather");
+        var everythingElse = new MerchantDefinition("other", "Other",
+            BuysOre: mark != "ore", BuysWood: mark != "wood", BuysEquipment: true, BuysLeather: mark != "leather");
 
-        Assert.True(new MerchantDefinition("tanner", "Tanner", BuysLeather: true).Buys(leather));
-        Assert.False(new MerchantDefinition("miner", "Miner", BuysOre: true, BuysWood: true, BuysEquipment: true).Buys(leather));
+        Assert.True(merchant.Buys(material));
+        Assert.False(everythingElse.Buys(material));
     }
 }

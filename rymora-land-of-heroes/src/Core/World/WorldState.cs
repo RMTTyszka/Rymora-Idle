@@ -1,6 +1,7 @@
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
 
@@ -63,8 +64,9 @@ public sealed class WorldState
     public MerchantDefinition? FindBuyer(TilePosition position, Item item) =>
         GetMerchants(position).FirstOrDefault(merchant => merchant.Buys(item));
     public bool HasChurch(TilePosition position) => GetChurches(position).Count > 0;
-    public IReadOnlyList<ForgeDefinition> GetForges(TilePosition position) => FindPlace(position)?.Forges ?? [];
-    public bool HasForge(TilePosition position) => GetForges(position).Count > 0;
+    public IReadOnlyList<WorkshopDefinition> GetWorkshops(TilePosition position, Workshop kind) =>
+        FindPlace(position)?.Workshops?.Where(workshop => workshop.Kind == kind).ToArray() ?? [];
+    public bool HasWorkshop(TilePosition position, Workshop kind) => GetWorkshops(position, kind).Count > 0;
 
     /// <summary>Safe tiles never roll encounters: a place marked as safe or a safe-spot region.</summary>
     public bool IsSafe(TilePosition position) => _tiles.TryGetValue(position, out var tile) && IsSafe(tile);

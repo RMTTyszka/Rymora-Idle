@@ -2,7 +2,9 @@
   {
     "name": "Bota de couro",
     "slot": "Feet",
-    "id": "5622057c-5bcd-4ca7-9198-bc1de52fd3db"
+    "id": "5622057c-5bcd-4ca7-9198-bc1de52fd3db",
+    "craftingMaterialKind": "Leather",
+    "craftingMaterialQuantity": 1
   },
   {
     "name": "Elmo",
@@ -17,7 +19,9 @@
   {
     "name": "Capuz",
     "slot": "Head",
-    "id": "b2545c8a-0604-4d8c-b5cd-78dd0473202d"
+    "id": "b2545c8a-0604-4d8c-b5cd-78dd0473202d",
+    "craftingMaterialKind": "Leather",
+    "craftingMaterialQuantity": 1
   },
   {
     "name": "Colar",
@@ -32,7 +36,9 @@
   {
     "name": "Braçadeira",
     "slot": "Wrist",
-    "id": "69fd5c82-c3b1-465c-9cb1-a959a30503e7"
+    "id": "69fd5c82-c3b1-465c-9cb1-a959a30503e7",
+    "craftingMaterialKind": "Leather",
+    "craftingMaterialQuantity": 1
   },
   {
     "name": "Grevas",
@@ -47,7 +53,9 @@
   {
     "name": "Cinto",
     "slot": "Waist",
-    "id": "de969999-38f5-4d48-ad28-3c459c5161a6"
+    "id": "de969999-38f5-4d48-ad28-3c459c5161a6",
+    "craftingMaterialKind": "Leather",
+    "craftingMaterialQuantity": 1
   },
   {
     "name": "Faixa",
@@ -62,7 +70,9 @@
   {
     "name": "Luva",
     "slot": "Hand",
-    "id": "86191245-6008-41a0-93fe-2dfbc06b3f42"
+    "id": "86191245-6008-41a0-93fe-2dfbc06b3f42",
+    "craftingMaterialKind": "Leather",
+    "craftingMaterialQuantity": 1
   },
   {
     "name": "Manopla",
@@ -79,13 +89,15 @@
     "name": "Armadura de couro",
     "slot": "Chest",
     "category": "Light",
-    "id": "9864354c-8913-404d-83d4-c1aae1ef9e38"
+    "id": "9864354c-8913-404d-83d4-c1aae1ef9e38",
+    "craftingMaterialKind": "Leather"
   },
   {
     "name": "Armadura de couro batido",
     "slot": "Chest",
     "category": "Light",
-    "id": "dfc354dd-0aba-4db1-81bb-1ccfec6d192e"
+    "id": "dfc354dd-0aba-4db1-81bb-1ccfec6d192e",
+    "craftingMaterialKind": "Leather"
   },
   {
     "name": "Cota de malha",

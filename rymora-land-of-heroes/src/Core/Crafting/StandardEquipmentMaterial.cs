@@ -12,7 +12,7 @@ public sealed class StandardEquipmentMaterial
     private readonly MaterialItem _ingot;
     private readonly HashSet<string> _metalEquipmentIds;
 
-    public StandardEquipmentMaterial(MaterialItem ore, SmeltingConfig smelting, IEnumerable<CraftingRecipe> recipes)
+    public StandardEquipmentMaterial(MaterialItem ore, MaterialProcessingConfig smelting, IEnumerable<CraftingRecipe> recipes)
     {
         ArgumentNullException.ThrowIfNull(ore);
         if (ore.Kind != MaterialKind.Ore)

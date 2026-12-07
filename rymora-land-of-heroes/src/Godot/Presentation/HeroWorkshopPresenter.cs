@@ -13,10 +13,10 @@ using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
 /// <summary>
-/// Lists, for each material the selected group carries, the equipment it can be made into at the forge of the group's
-/// location, and lets the group's leader craft them.
+/// Lists, for each material the selected group carries, what it can be made into at one kind of workshop of the group's
+/// location, such as its forge, and lets the group's leader craft them.
 /// </summary>
-public partial class HeroForgePresenter : PanelContainer
+public partial class HeroWorkshopPresenter : PanelContainer
 {
     internal event Action? Closed;
 
@@ -26,9 +26,10 @@ public partial class HeroForgePresenter : PanelContainer
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
     private GameParty? _party;
+    private Workshop _workshop;
     private Label _title = null!;
     private Label _crafter = null!;
-    private Label _forges = null!;
+    private Label _workshopNames = null!;
     private PanelContainer _crafting = null!;
     private Label _craftingTitle = null!;
     private Label _craftingDetail = null!;
@@ -40,25 +41,26 @@ public partial class HeroForgePresenter : PanelContainer
     {
         _application = application;
         _locationName = locationName;
-        _title = GetNode<Label>("%ForgeTitle");
-        _crafter = GetNode<Label>("%ForgeCrafter");
-        _forges = GetNode<Label>("%ForgeNames");
-        _crafting = GetNode<PanelContainer>("%ForgeCrafting");
-        _craftingTitle = GetNode<Label>("%ForgeCraftingTitle");
-        _craftingDetail = GetNode<Label>("%ForgeCraftingDetail");
-        _craftingBar = GetNode<ProgressBar>("%ForgeCraftingBar");
-        _list = GetNode<VBoxContainer>("%ForgeList");
-        _empty = GetNode<Label>("%ForgeEmpty");
-        GetNode<Button>("%ForgeStop").Pressed += StopCrafting;
-        GetNode<Button>("%ForgeBack").Pressed += () =>
+        _title = GetNode<Label>("%WorkshopTitle");
+        _crafter = GetNode<Label>("%WorkshopCrafter");
+        _workshopNames = GetNode<Label>("%WorkshopNames");
+        _crafting = GetNode<PanelContainer>("%WorkshopCrafting");
+        _craftingTitle = GetNode<Label>("%WorkshopCraftingTitle");
+        _craftingDetail = GetNode<Label>("%WorkshopCraftingDetail");
+        _craftingBar = GetNode<ProgressBar>("%WorkshopCraftingBar");
+        _list = GetNode<VBoxContainer>("%WorkshopList");
+        _empty = GetNode<Label>("%WorkshopEmpty");
+        GetNode<Button>("%WorkshopStop").Pressed += StopCrafting;
+        GetNode<Button>("%WorkshopBack").Pressed += () =>
         {
             Hide();
             Closed?.Invoke();
         };
     }
 
-    internal void Open()
+    internal void Open(Workshop workshop)
     {
+        _workshop = workshop;
         _party = _application.Parties.Selected;
         BuildOptions();
         Show();
@@ -72,7 +74,7 @@ public partial class HeroForgePresenter : PanelContainer
             return;
         }
 
-        if (!_options.SequenceEqual(_application.GetCraftingOptions(party.Id)))
+        if (!_options.SequenceEqual(_application.GetCraftingOptions(party.Id, _workshop)))
         {
             BuildOptions();
         }
@@ -81,8 +83,8 @@ public partial class HeroForgePresenter : PanelContainer
         SyncCrafting(party);
         foreach (var section in _sections)
         {
-            var success = Percent(_application.GetCraftingSuccessChance(party.Id, section.Order.Material));
-            var loss = Percent(_application.GetCraftingMaterialLossChance(party.Id, section.Order.Material));
+            var success = Percent(_application.GetCraftingSuccessChance(party.Id, _workshop, section.Order.Material));
+            var loss = Percent(_application.GetCraftingMaterialLossChance(party.Id, _workshop, section.Order.Material));
             var carried = party.Leader?.Inventory.GetQuantity(section.Order.MaterialKey, section.Order.Material.Level) ?? 0;
             section.Detail.Text = $"{success}% de sucesso  ·  {loss}% de perder o material  ·  {carried:N0} no inventário";
         }
@@ -94,7 +96,7 @@ public partial class HeroForgePresenter : PanelContainer
     }
 
     private string CrafterText(GameParty party) => party.Leader is { IsAlive: true } crafter
-        ? $"Quem fabrica   {crafter.Name}  ·  {HeroStatusLabels.Skill(SkillType.Blacksmithing)} {crafter.Skills[SkillType.Blacksmithing].Points:0.##}"
+        ? $"Quem fabrica   {crafter.Name}  ·  {HeroStatusLabels.Skill(_workshop.Skill())} {crafter.Skills[_workshop.Skill()].Points:0.##}"
             + $"  ·  Carga {HeroLoadView.Weight(crafter.CarriedWeight)} / {HeroLoadView.Weight(_application.GetCarryingCapacity(crafter))}"
         : "O grupo precisa de um herói vivo para fabricar.";
 
@@ -148,9 +150,10 @@ public partial class HeroForgePresenter : PanelContainer
             return;
         }
 
-        _options = _application.GetCraftingOptions(party.Id);
-        _title.Text = $"Forja · {_locationName(party.Position)}";
-        _forges.Text = string.Join(", ", DisplayOrder.ByName(_application.World.GetForges(party.Position), forge => forge.Name).Select(forge => forge.Name));
+        _options = _application.GetCraftingOptions(party.Id, _workshop);
+        _title.Text = $"{WorkshopLabels.Name(_workshop)} · {_locationName(party.Position)}";
+        _workshopNames.Text = string.Join(", ", DisplayOrder.ByName(_application.World.GetWorkshops(party.Position, _workshop), workshop => workshop.Name)
+            .Select(workshop => workshop.Name));
         var byMaterial = _options
             .GroupBy(order => (order.MaterialKey, order.Material.Level))
             .OrderBy(group => group.Key.Level)
@@ -177,7 +180,7 @@ public partial class HeroForgePresenter : PanelContainer
         var detail = new Label { ThemeTypeVariation = "SecondaryLabel" };
         rows.AddChild(detail);
         _sections.Add(new MaterialSection(orders[0], detail));
-        foreach (var order in DisplayOrder.ByName(orders, order => order.Recipe.EquipmentName))
+        foreach (var order in DisplayOrder.ByName(orders, order => HeroDashboardPresenter.CraftedName(order)))
         {
             rows.AddChild(BuildOrder(order));
         }
@@ -194,7 +197,7 @@ public partial class HeroForgePresenter : PanelContainer
         var material = HeroDashboardPresenter.InSentence(MaterialLabel(order.Material));
         labels.AddChild(new Label
         {
-            Text = $"{order.Recipe.MaterialQuantity:N0} de {material} por item  ·  Peso {HeroLoadView.Weight(order.ProductWeight)}"
+            Text = $"{QuantityText(order, material)}  ·  Peso {HeroLoadView.Weight(order.ProductWeight)}"
                 + $"  ·  {TrainingLabels.Duration(_application.Config.Crafting.AttemptSeconds)} por tentativa",
             ThemeTypeVariation = "SecondaryLabel"
         });
@@ -207,6 +210,10 @@ public partial class HeroForgePresenter : PanelContainer
         _recipeRows.Add(new RecipeRow(order, craftOne, craftAll));
         return panel;
     }
+
+    private static string QuantityText(CraftingOrder order, string material) => order.Recipe.ProductQuantity == 1
+        ? $"{order.Recipe.MaterialQuantity:N0} de {material} por item"
+        : $"{order.Recipe.MaterialQuantity:N0} de {material} para {order.Recipe.ProductQuantity:N0}";
 
     private static Button CreateButton(Action pressed)
     {

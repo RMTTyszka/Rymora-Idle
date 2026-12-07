@@ -4,7 +4,7 @@ public enum CraftingAvailability
 {
     Available,
     Unavailable,
-    NoForge,
+    NoWorkshop,
     CrafterAbsent,
     PartyBusy,
     NotEnoughMaterial,

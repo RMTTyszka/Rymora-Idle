@@ -1,5 +1,6 @@
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
 
@@ -19,7 +20,7 @@ public sealed record PlaceDefinition(
     IReadOnlyList<MasterDefinition>? Masters = null,
     IReadOnlyList<MerchantDefinition>? Merchants = null,
     IReadOnlyList<ChurchDefinition>? Churches = null,
-    IReadOnlyList<ForgeDefinition>? Forges = null)
+    IReadOnlyList<WorkshopDefinition>? Workshops = null)
 {
     public IReadOnlyDictionary<string, double>? TravelEncounterChances { get; init; }
     public IReadOnlyDictionary<string, double>? ExplorationEncounterChances { get; init; }

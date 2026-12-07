@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hero_party.tscn" id="5_party"]
 [ext_resource type="PackedScene" path="res://scenes/hero_combat_strategy.tscn" id="6_combat_strategy"]
 [ext_resource type="PackedScene" path="res://scenes/hero_masters.tscn" id="7_masters"]
-[ext_resource type="PackedScene" path="res://scenes/hero_forge.tscn" id="8_forge"]
+[ext_resource type="PackedScene" path="res://scenes/hero_workshop.tscn" id="8_workshop"]
 [ext_resource type="PackedScene" path="res://scenes/hero_exchange.tscn" id="9_exchange"]
 [ext_resource type="Script" path="res://src/Godot/Presentation/HeroInventoryPresenter.cs" id="10_inventory"]
 
@@ -472,6 +472,6 @@ text = "Ressuscitar na igreja"
 
 [node name="HeroMasters" parent="." instance=ExtResource("7_masters")]
 
-[node name="HeroForge" parent="." instance=ExtResource("8_forge")]
+[node name="HeroWorkshop" parent="." instance=ExtResource("8_workshop")]
 
 [node name="HeroExchange" parent="." instance=ExtResource("9_exchange")]

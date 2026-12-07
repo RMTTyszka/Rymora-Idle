@@ -5,27 +5,43 @@ using RymoraLandOfHeroes.Core.Party;
 namespace RymoraLandOfHeroes.Core.Crafting;
 
 /// <summary>
-/// How one item is crafted: the kind of material it takes and how many units of it. Any material of that kind can be
-/// used; the material chosen when crafting sets how hard it is. The product weighs <see cref="Weight"/> plus
-/// <see cref="MaterialWeightMultiplier"/> times one unit of the material: weapons and chest armors follow
-/// <see cref="EquipmentMaterialRule"/>, other equipment weighs what its record says. A recipe that
-/// <see cref="Produces"/> a material, such as an ingot, makes a material of that kind out of the one it takes.
+/// How one item is crafted: the kind of material it takes, how many units of it and the <see cref="Workshop"/> that
+/// makes it. Any material of that kind can be used; the material chosen when crafting sets how hard it is. The product
+/// weighs <see cref="Weight"/> plus <see cref="MaterialWeightMultiplier"/> times one unit of the material: weapons and
+/// chest armors follow <see cref="EquipmentMaterialRule"/>, other equipment weighs what its record says. A recipe that
+/// <see cref="Produces"/> a material, such as an ingot, makes <see cref="ProductQuantity"/> units of that kind out of
+/// the one it takes.
 /// </summary>
 public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, MaterialKind MaterialKind, int MaterialQuantity,
     float Weight = 0)
 {
     public const string IngotId = "ingot";
+    public const string LeatherId = "leather";
+    public const string PlankId = "plank";
+    public const string TimberId = "timber";
+
+    private static readonly string[] ProcessingIds = [IngotId, LeatherId, PlankId, TimberId];
 
     public MaterialKind? Produces { get; init; }
+    public int ProductQuantity { get; init; } = 1;
     public float MaterialWeightMultiplier { get; init; }
+    public Workshop Workshop { get; init; }
+
+    /// <summary>Every material processing: smelting ingots, tanning leather and sawing logs into planks or timber.</summary>
+    public static IReadOnlyList<CraftingRecipe> Processing(GameConfig config) =>
+    [
+        Ingot(config.Smelting),
+        Process(LeatherId, "Leather", MaterialKind.RawLeather, MaterialKind.Leather, Workshop.Tannery, config.Tanning),
+        Process(PlankId, "Plank", MaterialKind.Wood, MaterialKind.Plank, Workshop.Sawmill, config.Sawing),
+        Process(TimberId, "Timber", MaterialKind.Wood, MaterialKind.Timber, Workshop.Sawmill, config.Sawing)
+    ];
 
     /// <summary>Smelting: ores of one metal become an ingot of the same metal.</summary>
-    public static CraftingRecipe Ingot(SmeltingConfig smelting) =>
-        new(IngotId, "Lingote", MaterialKind.Ore, smelting.OresPerIngot)
-        {
-            Produces = MaterialKind.Ingot,
-            MaterialWeightMultiplier = smelting.WeightMultiplier
-        };
+    public static CraftingRecipe Ingot(MaterialProcessingConfig smelting) =>
+        Process(IngotId, "Lingote", MaterialKind.Ore, MaterialKind.Ingot, Workshop.Forge, smelting);
+
+    /// <summary>Whether <paramref name="equipmentId"/> is reserved for a material processing recipe.</summary>
+    public static bool IsProcessingId(string equipmentId) => ProcessingIds.Contains(equipmentId, StringComparer.OrdinalIgnoreCase);
 
     public static CraftingRecipe Weapon(string id, string name, MaterialKind materialKind, WeaponSize size) =>
         FollowingMaterialRule(id, name, materialKind, EquipmentMaterialRule.MaterialQuantity(size));
@@ -33,19 +49,35 @@ public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, Ma
     public static CraftingRecipe Armor(string id, string name, MaterialKind materialKind, ArmorCategory category) =>
         FollowingMaterialRule(id, name, materialKind, EquipmentMaterialRule.MaterialQuantity(category));
 
+    /// <summary>Equipment whose material quantity and weight come from its record.</summary>
+    public static CraftingRecipe Equipment(string id, string name, MaterialKind materialKind, int materialQuantity, float weight) =>
+        new(id, name, materialKind, materialQuantity, weight) { Workshop = WorkshopRules.ForEquipmentMaterial(materialKind) };
+
     private static CraftingRecipe FollowingMaterialRule(string id, string name, MaterialKind materialKind, int quantity) =>
         new(id, name, materialKind, quantity)
         {
-            MaterialWeightMultiplier = quantity * EquipmentMaterialRule.WeightPerMaterialWeight
+            MaterialWeightMultiplier = quantity * EquipmentMaterialRule.WeightPerMaterialWeight,
+            Workshop = WorkshopRules.ForEquipmentMaterial(materialKind)
+        };
+
+    private static CraftingRecipe Process(string id, string name, MaterialKind from, MaterialKind produces, Workshop workshop,
+        MaterialProcessingConfig processing) =>
+        new(id, name, from, processing.MaterialQuantity)
+        {
+            Produces = produces,
+            ProductQuantity = processing.ProductQuantity,
+            MaterialWeightMultiplier = processing.WeightMultiplier,
+            Workshop = workshop
         };
 
     public bool IsValid() => !string.IsNullOrWhiteSpace(EquipmentId) && !string.IsNullOrWhiteSpace(EquipmentName)
         && Enum.IsDefined(MaterialKind) && MaterialQuantity > 0 && float.IsFinite(Weight) && Weight >= 0
-        && (Produces is null || Enum.IsDefined(Produces.Value))
+        && (Produces is null || Enum.IsDefined(Produces.Value)) && ProductQuantity > 0 && Enum.IsDefined(Workshop)
         && float.IsFinite(MaterialWeightMultiplier) && MaterialWeightMultiplier >= 0;
 
     public bool Accepts(MaterialItem material) => material.Kind == MaterialKind;
 
+    /// <summary>What one unit of the product weighs.</summary>
     public float GetProductWeight(MaterialItem material) => Weight + material.Weight * MaterialWeightMultiplier;
 
     /// <summary>Items crafted from this recipe are stored under this prefix followed by their material.</summary>

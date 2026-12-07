@@ -106,7 +106,7 @@ internal static class JsonGameContentLoader
     private static IReadOnlyList<CraftingRecipe> LoadRecipes()
     {
         var weapons = ReadJson<List<CraftingDto>>(WeaponsPath).Where(item => item.CraftingMaterialKind is not null)
-            .Select(item => CraftingRecipe.Weapon(item.Id, item.Name, item.CraftingMaterialKind!.Value, ParseEnum<WeaponSize>(item.Size)));
+            .Select(item => CraftingRecipe.Weapon(item.Id, item.Name, RequireEquipmentMaterial(item), ParseEnum<WeaponSize>(item.Size)));
         var otherEquipment = FileAccess.FileExists(EquipmentPath)
             ? ReadJson<List<CraftingDto>>(EquipmentPath).Where(item => item.CraftingMaterialKind is not null).Select(CreateEquipmentRecipe)
             : [];
@@ -118,14 +118,20 @@ internal static class JsonGameContentLoader
 
     private static CraftingRecipe CreateEquipmentRecipe(CraftingDto item)
     {
-        var materialKind = item.CraftingMaterialKind!.Value;
+        var materialKind = RequireEquipmentMaterial(item);
         if (ParseEnum<EquipmentSlot>(item.Slot) != EquipmentSlot.Chest)
-            return new CraftingRecipe(item.Id, item.Name, materialKind, item.CraftingMaterialQuantity, item.Weight);
+            return CraftingRecipe.Equipment(item.Id, item.Name, materialKind, item.CraftingMaterialQuantity, item.Weight);
 
-        return materialKind == MaterialKind.Wood
+        return materialKind == MaterialKind.Timber
             ? throw new InvalidOperationException($"Armor {item.Name} cannot be made of wood.")
             : CraftingRecipe.Armor(item.Id, item.Name, materialKind, ParseEnum<ArmorCategory>(item.Category));
     }
+
+    private static readonly MaterialKind[] EquipmentMaterials = [MaterialKind.Ingot, MaterialKind.Leather, MaterialKind.Timber];
+
+    private static MaterialKind RequireEquipmentMaterial(CraftingDto item) => EquipmentMaterials.Contains(item.CraftingMaterialKind!.Value)
+        ? item.CraftingMaterialKind.Value
+        : throw new InvalidOperationException($"Equipment {item.Name} must be crafted from ingots, leather or timber.");
 
     private static void ValidateContentIds(IEnumerable<(string Id, string Name)> records)
     {
@@ -256,6 +262,8 @@ internal static class JsonGameContentLoader
             Training = config.Training,
             Crafting = config.Crafting,
             Smelting = config.Smelting,
+            Tanning = config.Tanning,
+            Sawing = config.Sawing,
             Carrying = config.Carrying,
             Selling = config.Selling.ToConfig(),
             Currency = config.Currency
@@ -487,7 +495,7 @@ internal static class JsonGameContentLoader
         var masterIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var merchantIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var churchIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var forgeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var workshopIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var places = new List<PlaceDefinition>(entries.Count);
         foreach (var entry in entries)
         {
@@ -525,7 +533,10 @@ internal static class JsonGameContentLoader
 
             var merchants = ReadPlaceServices(entry.Merchants, entry.Id, "merchant", merchantIds);
             var churches = ReadPlaceServices(entry.Churches, entry.Id, "church", churchIds);
-            var forges = ReadPlaceServices(entry.Forges, entry.Id, "forge", forgeIds);
+            var workshops = ReadWorkshops(entry.Forges, Workshop.Forge, entry.Id, workshopIds)
+                .Concat(ReadWorkshops(entry.Tanneries, Workshop.Tannery, entry.Id, workshopIds))
+                .Concat(ReadWorkshops(entry.Sawmills, Workshop.Sawmill, entry.Id, workshopIds))
+                .ToArray();
 
             var legacy = entry.EncounterIds is not null
                 && (entry.TravelEncounterIds.ValueKind == JsonValueKind.Undefined || entry.ExplorationEncounterIds.ValueKind == JsonValueKind.Undefined)
@@ -544,7 +555,7 @@ internal static class JsonGameContentLoader
                 ExplorationEncounters: ResolvePlaceReferences(exploration, encounters.GetEncounter, entry.Id, "exploration encounter"),
                 Level: entry.Level, IsSafe: entry.IsSafe, IsStart: entry.IsStart,
                 Masters: entry.Masters?.Cast<MasterDefinition>().ToArray(),
-                Merchants: merchants, Churches: churches, Forges: forges)
+                Merchants: merchants, Churches: churches, Workshops: workshops)
             {
                 TravelEncounterChances = entry.TravelEncounterChances,
                 ExplorationEncounterChances = entry.ExplorationEncounterChances
@@ -561,6 +572,13 @@ internal static class JsonGameContentLoader
 
         return places.AsReadOnly();
     }
+
+    private static IEnumerable<WorkshopDefinition> ReadWorkshops(List<PlaceServiceDto?>? entries, Workshop kind, string placeId,
+        HashSet<string> knownIds) =>
+        ReadPlaceServices(entries, placeId, kind.ToString().ToLowerInvariant(), knownIds)?
+            .Select(entry => new WorkshopDefinition(entry.Id, entry.Name, kind)) ?? [];
+
+    private sealed record PlaceServiceDto(string Id, string Name) : IPlaceService;
 
     private static IReadOnlyList<T>? ReadPlaceServices<T>(
         List<T?>? entries, string placeId, string serviceType, HashSet<string> knownIds)
@@ -684,7 +702,9 @@ internal static class JsonGameContentLoader
         public List<MasterDefinition?>? Masters { get; set; }
         public List<MerchantDefinition?>? Merchants { get; set; }
         public List<ChurchDefinition?>? Churches { get; set; }
-        public List<ForgeDefinition?>? Forges { get; set; }
+        public List<PlaceServiceDto?>? Forges { get; set; }
+        public List<PlaceServiceDto?>? Tanneries { get; set; }
+        public List<PlaceServiceDto?>? Sawmills { get; set; }
     }
 
     private sealed class GameConfigDto
@@ -707,7 +727,9 @@ internal static class JsonGameContentLoader
         public CombatKnowledgeData StartingKnowledge { get; set; } = CombatKnowledgeData.Empty;
         public TrainingConfig Training { get; set; } = TrainingConfig.Default;
         public CraftingConfig Crafting { get; set; } = CraftingConfig.Default;
-        public SmeltingConfig Smelting { get; set; } = SmeltingConfig.Default;
+        public MaterialProcessingConfig Smelting { get; set; } = MaterialProcessingConfig.DefaultSmelting;
+        public MaterialProcessingConfig Tanning { get; set; } = MaterialProcessingConfig.DefaultTanning;
+        public MaterialProcessingConfig Sawing { get; set; } = MaterialProcessingConfig.DefaultSawing;
         public CarryingConfig Carrying { get; set; } = CarryingConfig.Default;
         public SellingConfigDto Selling { get; set; } = new();
         public CurrencyConfig Currency { get; set; } = CurrencyConfig.Default;

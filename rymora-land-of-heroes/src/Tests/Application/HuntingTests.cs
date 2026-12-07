@@ -16,8 +16,8 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 public sealed class HuntingTests
 {
     private static readonly TilePosition HuntingGround = new(0, 0);
-    private static readonly MaterialItem RawLeatherI = new("Raw Leather I", 1, 7.5f, "raw-leather-1", MaterialKind.RawLeather);
-    private static readonly MaterialItem RawLeatherIII = new("Raw Leather III", 3, 7.5f, "raw-leather-3", MaterialKind.RawLeather);
+    private static readonly MaterialItem RawLeatherI = new("Leather I", 1, 7.5f, "raw-leather-1", MaterialKind.RawLeather);
+    private static readonly MaterialItem RawLeatherIII = new("Leather III", 3, 7.5f, "raw-leather-3", MaterialKind.RawLeather);
     private static readonly int[] PassingRolls = Enumerable.Repeat(100, 50).ToArray();
     private static readonly Dictionary<int, MaterialItem> Leathers = new() { [1] = RawLeatherI, [3] = RawLeatherIII };
 
@@ -37,7 +37,7 @@ public sealed class HuntingTests
         var leather = Assert.Single(party.Leader!.Inventory.Items);
         Assert.Equal((RawLeatherIII.Name, RawLeatherIII.Level, MaterialKind.RawLeather, 1), (leather.Name, leather.Level, leather.Kind, leather.Quantity));
         Assert.Contains(app.ActivityHistory.EntriesWithRolls,
-            entry => entry.Roll is { Kind: RollKind.Collection, Subject: "Raw Leather III" });
+            entry => entry.Roll is { Kind: RollKind.Collection, Subject: "Leather III" });
     }
 
     [Fact]

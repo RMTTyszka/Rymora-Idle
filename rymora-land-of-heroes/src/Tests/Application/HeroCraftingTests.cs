@@ -21,9 +21,11 @@ public sealed class HeroCraftingTests
     private static readonly MaterialItem Silver = new("Silver", Level: 4, Weight: 2, "silver", MaterialKind.Ingot);
     private static readonly MaterialItem IronOre = new("Iron", Level: 1, Weight: 3, "iron-ore", MaterialKind.Ore);
     private static readonly MaterialItem Oak = new("Oak", Level: 1, Weight: 4, "oak", MaterialKind.Wood);
+    private static readonly MaterialItem OakTimber = new("Oak", Level: 1, Weight: 1, "timber:oak", MaterialKind.Timber);
+    private static readonly MaterialItem RawLeather = new("Leather I", Level: 1, Weight: 7.5f, "leather-1", MaterialKind.RawLeather);
     private static readonly CraftingRecipe Dagger = new("dagger", "Adaga", MaterialKind.Ingot, MaterialQuantity: 2);
     private static readonly CraftingRecipe Ring = new("ring", "Anel", MaterialKind.Ingot, MaterialQuantity: 1);
-    private static readonly CraftingRecipe Bow = new("bow", "Arco", MaterialKind.Wood, MaterialQuantity: 3);
+    private static readonly CraftingRecipe Bow = CraftingRecipe.Weapon("bow", "Arco", MaterialKind.Timber, WeaponSize.Heavy);
     private static readonly CraftingOrder IronDagger = new(Dagger, Iron);
     private static readonly CraftingOrder SilverDagger = new(Dagger, Silver);
     private static readonly CraftingOrder SilverRing = new(Ring, Silver);
@@ -85,11 +87,56 @@ public sealed class HeroCraftingTests
     [Fact]
     public void Options_pair_each_carried_material_with_the_equipment_of_its_kind()
     {
-        var (application, party) = CreateApplication(iron: 1, oak: 1);
+        var (application, party) = CreateApplication(iron: 1, oakTimber: 1);
 
-        var options = application.GetCraftingOptions(party.Id);
+        var options = application.GetCraftingOptions(party.Id, Workshop.Forge);
 
-        Assert.Equal([IronDagger, new CraftingOrder(Ring, Iron), new CraftingOrder(Bow, Oak)], options.OrderBy(option => option.Recipe.EquipmentName));
+        Assert.Equal([IronDagger, new CraftingOrder(Ring, Iron)], options.OrderBy(option => option.Recipe.EquipmentName));
+        Assert.Equal([new CraftingOrder(Bow, OakTimber)], application.GetCraftingOptions(party.Id, Workshop.Sawmill));
+        Assert.Empty(application.GetCraftingOptions(party.Id, Workshop.Tannery));
+    }
+
+    [Fact]
+    public void Tanning_turns_each_raw_leather_into_a_leather_of_the_same_weight_with_a_leatherworking_test()
+    {
+        var (application, party) = CreateApplication(rawLeather: 1);
+        application.SetAdvancedHistoryEnabled(true);
+        var tanning = Assert.Single(application.GetCraftingOptions(party.Id, Workshop.Tannery));
+
+        Assert.True(application.StartCrafting(party.Id, tanning, 1));
+        application.Update(5);
+
+        var leather = Assert.Single(party.Leader!.Inventory.Items);
+        Assert.Equal((RawLeather.Name, MaterialKind.Leather, 7.5f, 1), (leather.Name, leather.Kind!.Value, leather.Weight, leather.Quantity));
+        Assert.Contains(application.ActivityHistory.EntriesWithRolls, entry => entry.Roll is { Kind: RollKind.Crafting }
+            && entry.Roll.Value.Threshold == SkillTestConfig.Default.GetDifficulty(RawLeather.Level));
+        Assert.Equal(AttributeType.Agility, SkillTestConfig.Default.GetAttribute(Workshop.Tannery.Skill()));
+    }
+
+    [Fact]
+    public void Sawing_turns_each_log_into_two_planks_or_two_timbers_at_the_sawmill()
+    {
+        var (application, party) = CreateApplication(oak: 2);
+        var options = application.GetCraftingOptions(party.Id, Workshop.Sawmill);
+        var sawTimber = options.Single(order => order.Recipe.Produces == MaterialKind.Timber);
+        Assert.Contains(options, order => order.Recipe.Produces == MaterialKind.Plank);
+
+        Assert.True(application.StartCrafting(party.Id, sawTimber, 1));
+        application.Update(5);
+
+        var timber = party.Leader!.Inventory.GetItem(sawTimber.ItemId, Oak.Level);
+        Assert.Equal((2, Oak.Weight * MaterialProcessingConfig.DefaultSawing.WeightMultiplier), (timber!.Quantity, timber.Weight));
+        Assert.Equal(1, party.Leader.Inventory.GetQuantity(Oak.Id, Oak.Level));
+        Assert.Equal(SkillType.Carpentery, Workshop.Sawmill.Skill());
+    }
+
+    [Fact]
+    public void Equipment_is_crafted_where_its_material_is_worked()
+    {
+        Assert.Equal(Workshop.Forge, CraftingRecipe.Weapon("sword", "Espada", MaterialKind.Ingot, WeaponSize.Medium).Workshop);
+        Assert.Equal(Workshop.Tannery, CraftingRecipe.Armor("leather", "Armadura de couro", MaterialKind.Leather, ArmorCategory.Light).Workshop);
+        Assert.Equal(Workshop.Tannery, CraftingRecipe.Equipment("boots", "Bota de couro", MaterialKind.Leather, 1, 0).Workshop);
+        Assert.Equal(Workshop.Sawmill, Bow.Workshop);
     }
 
     [Fact]
@@ -171,8 +218,8 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication();
 
-        Assert.Equal(0.5f, application.GetCraftingSuccessChance(party.Id, Iron), 3);
-        Assert.Equal(0.2f, application.GetCraftingSuccessChance(party.Id, Silver), 3);
+        Assert.Equal(0.5f, application.GetCraftingSuccessChance(party.Id, Workshop.Forge, Iron), 3);
+        Assert.Equal(0.2f, application.GetCraftingSuccessChance(party.Id, Workshop.Forge, Silver), 3);
     }
 
     [Fact]
@@ -182,7 +229,7 @@ public sealed class HeroCraftingTests
 
         party.Leader!.Skills[SkillType.Blacksmithing].AddPoints(50);
 
-        Assert.Equal(0.7f, application.GetCraftingSuccessChance(party.Id, Silver), 3);
+        Assert.Equal(0.7f, application.GetCraftingSuccessChance(party.Id, Workshop.Forge, Silver), 3);
     }
 
     [Fact]
@@ -190,8 +237,8 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication();
 
-        Assert.Equal(0.25f, application.GetCraftingMaterialLossChance(party.Id, Iron), 3);
-        Assert.Equal(0.64f, application.GetCraftingMaterialLossChance(party.Id, Silver), 3);
+        Assert.Equal(0.25f, application.GetCraftingMaterialLossChance(party.Id, Workshop.Forge, Iron), 3);
+        Assert.Equal(0.64f, application.GetCraftingMaterialLossChance(party.Id, Workshop.Forge, Silver), 3);
     }
 
     [Fact]
@@ -199,7 +246,7 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication(iron: 2, position: Field);
 
-        Assert.Equal(CraftingAvailability.NoForge, application.GetCraftingAvailability(party.Id, IronDagger));
+        Assert.Equal(CraftingAvailability.NoWorkshop, application.GetCraftingAvailability(party.Id, IronDagger));
         Assert.False(application.StartCrafting(party.Id, IronDagger, 1));
     }
 
@@ -277,7 +324,7 @@ public sealed class HeroCraftingTests
     public void Smelting_turns_five_ores_into_an_ingot_of_the_same_metal_that_weighs_two_and_a_half_ores()
     {
         var (application, party) = CreateApplication(ironOre: 10);
-        var smelting = Assert.Single(application.GetCraftingOptions(party.Id));
+        var smelting = Assert.Single(application.GetCraftingOptions(party.Id, Workshop.Forge));
 
         Assert.True(application.StartCrafting(party.Id, smelting, 1));
         application.Update(5);
@@ -287,18 +334,18 @@ public sealed class HeroCraftingTests
         Assert.Equal((IronOre.Name, MaterialKind.Ingot, 7.5f, (string?)null), (ingot.Name, ingot.Kind!.Value, ingot.Weight, ingot.Material));
         Assert.Equal(5, party.Leader.Inventory.GetQuantity(IronOre.Id, IronOre.Level));
         Assert.Contains(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.ItemCrafted
-            && entry.Subject == "Lingote" && entry.Material == IronOre.Name);
+            && entry.Subject == IronOre.Name && entry.MaterialKind == MaterialKind.Ingot && entry.Material is null);
     }
 
     [Fact]
     public void Smelted_ingots_are_what_metal_equipment_is_made_of()
     {
         var (application, party) = CreateApplication(ironOre: 10);
-        var smelting = Assert.Single(application.GetCraftingOptions(party.Id));
+        var smelting = Assert.Single(application.GetCraftingOptions(party.Id, Workshop.Forge));
         application.StartCrafting(party.Id, smelting, 2);
         application.Update(10);
 
-        var options = application.GetCraftingOptions(party.Id).Where(order => order.Material.Kind == MaterialKind.Ingot);
+        var options = application.GetCraftingOptions(party.Id, Workshop.Forge).Where(order => order.Material.Kind == MaterialKind.Ingot);
 
         Assert.Equal(["Adaga", "Anel"], options.Select(order => order.Recipe.EquipmentName).Order());
     }
@@ -313,7 +360,8 @@ public sealed class HeroCraftingTests
     }
 
     private static (GameApplication Application, GameParty Party) CreateApplication(
-        int iron = 0, int silver = 0, int oak = 0, int[]? rolls = null, TilePosition? position = null, int ironOre = 0)
+        int iron = 0, int silver = 0, int oak = 0, int[]? rolls = null, TilePosition? position = null, int ironOre = 0,
+        int oakTimber = 0, int rawLeather = 0)
     {
         var party = new GameParty("party-1", position ?? Forge);
         party.AddMember(TestObjectMother.CreateCreature("Ayla"));
@@ -321,6 +369,8 @@ public sealed class HeroCraftingTests
         AddMaterial(party, IronOre, ironOre);
         AddMaterial(party, Silver, silver);
         AddMaterial(party, Oak, oak);
+        AddMaterial(party, OakTimber, oakTimber);
+        AddMaterial(party, RawLeather, rawLeather);
         var application = new GameApplication(CreateWorld(), [party],
             TestObjectMother.CreateGameConfig() with { SkillTests = SkillTestConfig.Default, Crafting = Crafting },
             (template, _) => TestObjectMother.CreateMonster(template),
@@ -334,7 +384,15 @@ public sealed class HeroCraftingTests
     {
         var tiles = TestObjectMother.CreateWorld(new SequenceRandomSource()).Tiles
             .Select(tile => tile.Position == Forge
-                ? tile with { Place = new PlaceDefinition("smithy", "Ferraria", Forge, Forges: [new ForgeDefinition("forge", "Forja do Bram")]) }
+                ? tile with
+                {
+                    Place = new PlaceDefinition("smithy", "Ferraria", Forge, Workshops:
+                    [
+                        new WorkshopDefinition("forge", "Forja do Bram", Workshop.Forge),
+                        new WorkshopDefinition("tannery", "Curtume da Ilse", Workshop.Tannery),
+                        new WorkshopDefinition("sawmill", "Serraria do Tom", Workshop.Sawmill)
+                    ])
+                }
                 : tile);
         return new WorldState(tiles, new SequenceRandomSource());
     }

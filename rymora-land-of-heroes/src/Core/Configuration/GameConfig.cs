@@ -25,7 +25,9 @@ public sealed record GameConfig(
     public CombatKnowledgeData StartingKnowledge { get; init; } = CombatKnowledgeData.Empty;
     public TrainingConfig Training { get; init; } = TrainingConfig.Default;
     public CraftingConfig Crafting { get; init; } = CraftingConfig.Default;
-    public SmeltingConfig Smelting { get; init; } = SmeltingConfig.Default;
+    public MaterialProcessingConfig Smelting { get; init; } = MaterialProcessingConfig.DefaultSmelting;
+    public MaterialProcessingConfig Tanning { get; init; } = MaterialProcessingConfig.DefaultTanning;
+    public MaterialProcessingConfig Sawing { get; init; } = MaterialProcessingConfig.DefaultSawing;
     public CarryingConfig Carrying { get; init; } = CarryingConfig.Default;
     public SellingConfig Selling { get; init; } = SellingConfig.Default;
     public CurrencyConfig Currency { get; init; } = CurrencyConfig.Default;
@@ -49,6 +51,10 @@ public sealed record GameConfig(
 
         if (Smelting is null || !Smelting.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Smelting), "Smelting settings are invalid.");
+        if (Tanning is null || !Tanning.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Tanning), "Tanning settings are invalid.");
+        if (Sawing is null || !Sawing.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Sawing), "Sawing settings are invalid.");
 
         if (Training is null || !Training.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Training), "Training settings are invalid.");
@@ -136,7 +142,7 @@ public sealed record TrainingConfig(int TestsPerTraining, int RequiredProgress, 
 }
 
 /// <summary>
-/// Each crafting attempt lasts <see cref="AttemptSeconds"/> and is a Blacksmithing test against the material's level.
+/// Each crafting attempt lasts <see cref="AttemptSeconds"/> and tests the workshop's skill against the material's level.
 /// A failure costs only the time, until the same item fails <see cref="FailuresToLoseMaterial"/> times in a row: then its
 /// material is lost as well and the next item starts with no failures.
 /// </summary>
@@ -162,14 +168,17 @@ public sealed record CraftingConfig(float AttemptSeconds, int FailuresToLoseMate
 }
 
 /// <summary>
-/// Smelting at a forge turns <see cref="OresPerIngot"/> ores of one metal into an ingot that weighs
-/// <see cref="WeightMultiplier"/> times one of those ores. It is crafted like equipment.
+/// Processing turns <see cref="MaterialQuantity"/> units of a gathered material into <see cref="ProductQuantity"/> units
+/// of a material equipment is made from, each weighing <see cref="WeightMultiplier"/> times one unit used, such as five
+/// ores into an ingot at the forge. It is crafted like equipment.
 /// </summary>
-public sealed record SmeltingConfig(int OresPerIngot, float WeightMultiplier)
+public sealed record MaterialProcessingConfig(int MaterialQuantity, int ProductQuantity, float WeightMultiplier)
 {
-    public static SmeltingConfig Default { get; } = new(OresPerIngot: 5, WeightMultiplier: 2.5f);
+    public static MaterialProcessingConfig DefaultSmelting { get; } = new(MaterialQuantity: 5, ProductQuantity: 1, WeightMultiplier: 2.5f);
+    public static MaterialProcessingConfig DefaultTanning { get; } = new(MaterialQuantity: 1, ProductQuantity: 1, WeightMultiplier: 1);
+    public static MaterialProcessingConfig DefaultSawing { get; } = new(MaterialQuantity: 1, ProductQuantity: 2, WeightMultiplier: 0.25f);
 
-    public bool IsValid() => OresPerIngot > 0 && float.IsFinite(WeightMultiplier) && WeightMultiplier >= 0;
+    public bool IsValid() => MaterialQuantity > 0 && ProductQuantity > 0 && float.IsFinite(WeightMultiplier) && WeightMultiplier >= 0;
 }
 
 /// <summary>

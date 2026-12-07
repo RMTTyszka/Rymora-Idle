@@ -14,9 +14,13 @@ public enum EquipmentKind
 public enum MaterialKind
 {
     Ore,
+    /// <summary>Logs, as cut from trees.</summary>
     Wood,
     Ingot,
-    RawLeather
+    RawLeather,
+    Leather,
+    Plank,
+    Timber
 }
 
 [Flags]
