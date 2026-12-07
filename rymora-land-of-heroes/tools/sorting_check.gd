@@ -29,15 +29,24 @@ func _run() -> void:
 	materials.configure(Records.Catalog.MATERIALS)
 	root.add_child(materials)
 	var snapshot := {"ok": true, "source": "x", "data": [
-		{"id":"a", "name":"Zinco", "level":2, "weight":1},
-		{"id":"b", "name":"Ferro", "level":1, "weight":1},
-		{"id":"c", "name":"Âmbar", "level":2, "weight":1}]}
+		{"id":"a", "name":"Zinco", "kind":"Ore", "level":2, "weight":1},
+		{"id":"b", "name":"Ferro", "kind":"Ore", "level":1, "weight":1},
+		{"id":"c", "name":"Âmbar", "kind":"Ore", "level":2, "weight":1},
+		{"id":"d", "name":"Hide", "kind":"RawLeather", "level":1, "weight":1}]}
 	materials._load_snapshot(snapshot, "a")
 	_check(_texts(materials._list) == ["Ferro", "Âmbar", "Zinco"], "Materials sort by level, then name")
 	_check(materials._selected_key() == "a", "Material selection stays attached to its ID")
 	materials._on_record_selected(0)
 	_check(materials._selected_key() == "b", "Choosing a sorted material selects the correct record")
 	_check(snapshot.data[0].name == "Zinco", "Sorting does not rewrite material order")
+	materials._material_tabs.current_tab = Records.MATERIAL_KINDS.keys().find("RawLeather")
+	_check(_texts(materials._list) == ["Hide"], "A material tab lists only its kind")
+	materials._display_record(-1)
+	materials._key.text = "New hide"
+	materials._level.text = "1"
+	materials._weight.text = "1"
+	var draft := {}
+	_check(materials._apply_fields(draft).is_empty() and draft.kind == "RawLeather", "A new material takes the kind of its tab")
 
 	var powers = Powers.new()
 	root.add_child(powers)
