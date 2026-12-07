@@ -1,56 +1,56 @@
 # Party - Rymora Land of Heroes
 
-Data de criacao: 2026-05-23
-Regras de negocio: `docs/regras/biblia-rpg.md` (secao Herois, Acoes de Heroi, Coleta, Inventario, Viagem)
-Arquitetura geral: `docs/arquitetura/visao-geral.md`
+Created: 2026-05-23
+Business rules: `docs/rules/rpg-bible.md` (sections Heroes, Hero Actions, Gathering, Inventory, Travel)
+General architecture: `docs/architecture/overview.md`
 
 ---
 
-## 1. Proposito
+## 1. Purpose
 
-O dominio **Party** cobre estado do grupo, fila de acoes, inventario, progresso de viagem e coleta, e ciclo fora de combate. Cada Party e uma entidade no Core que evolve independentemente.
+The **Party** domain covers party state, the action queue, inventory, travel and gathering progress, and the out-of-combat cycle. Each Party is a Core entity that evolves independently.
 
-Party nao possui:
-- renderizacao de sprite no mapa
-- camera
+Party does not own:
+- sprite rendering on the map
+- the camera
 - input
 
 ---
 
 ## 2. Party
 
-### 2.1 Estrutura
+### 2.1 Structure
 
 ```csharp
 public sealed class Party
 {
     public string Id { get; }
     public IReadOnlyList<Hero> Members { get; }
-    public Hero? Leader { get; } // null quando party esta vazia
+    public Hero? Leader { get; } // null when the party is empty
     public PartyActionQueue ActionQueue { get; }
     public Inventory Inventory { get; }
-    public TilePosition Position { get; set; } // tile atual no Core
+    public TilePosition Position { get; set; } // current tile in Core
     public bool IsAlive { get; }
     public bool IsInCombat { get; set; }
 }
 ```
 
-- Estado inicial da v1 pode usar 1 heroi por Party.
-- O modelo precisa suportar `0..N` herois por Party, porque herois podem mudar de party e uma party pode ficar sem heroi.
-- `Leader` e atalho para o primeiro membro quando existir.
-- Position e a coordenada do tile onde a party esta.
+- The v1 initial state may use 1 hero per Party.
+- The model must support `0..N` heroes per Party, because heroes can change party and a party can end up without a hero.
+- `Leader` is a shortcut to the first member when there is one.
+- Position is the coordinate of the tile where the party is.
 
-### 2.2 Ciclo de vida
+### 2.2 Life cycle
 
-- Party ativa: executa acoes, viaja, coleta, encontra monstros.
-- Party em combate: pausa acoes de mapa, executa combate.
-- Party morta: limpa fila, retorna ao safe spot, herois mortos viram fantasmas.
+- Active party: runs actions, travels, gathers, meets monsters.
+- Party in combat: pauses map actions, runs combat.
+- Dead party: clears the queue, returns to the safe spot, dead heroes become ghosts.
 
 ---
 
-## 3. Fila de acoes
+## 3. Action queue
 
-### 3.1 Tipos de acao
+### 3.1 Action types
 
 ```csharp
 public enum PartyActionType
@@ -62,49 +62,49 @@ public enum PartyActionType
 }
 ```
 
-### 3.2 Modos de termino
+### 3.2 End modes
 
-A biblia confirma quatro formas de programar acoes da party: executar uma vez, repetir para sempre, repetir por uma quantidade definida ou repetir por tempo definido. A estrutura atual cobre contagem, quantidade de item e tempo; o fluxo final de UI/Application ainda precisa definir como representar repeticao infinita sem criar comportamento ambiguo.
+The bible confirms four ways to program party actions: run once, repeat forever, repeat a set number of times or repeat for a set time. The current structure covers count, item quantity and time; the final UI/Application flow still needs to define how to represent infinite repetition without ambiguous behavior.
 
 ```csharp
 public enum PartyActionEndType
 {
-    ByCount,        // executar N vezes
-    ByItemQuantity, // executar ate ter N do item
-    ByTime          // executar por T segundos
+    ByCount,        // run N times
+    ByItemQuantity, // run until having N of the item
+    ByTime          // run for T seconds
 }
 ```
 
-### 3.3 Estruturas
+### 3.3 Structures
 
-**Request** (intencao, imutavel):
+**Request** (intent, immutable):
 
 ```csharp
 public sealed class PartyActionRequest
 {
     public PartyActionType ActionType { get; }
     public PartyActionEndType EndType { get; }
-    public float TimeToExecute { get; } // tempo entre execucoes
+    public float TimeToExecute { get; } // time between executions
     public int? LimitCount { get; }
     public float? EndTime { get; }
-    public string? ItemName { get; } // coleta, transferencia, ByItemQuantity
+    public string? ItemName { get; } // gathering, transfer, ByItemQuantity
     public int? ItemLevel { get; }
     public float? ItemWeight { get; }
-    public int? Quantity { get; } // transferencia
-    public string? TargetPartyId { get; } // transferencia
+    public int? Quantity { get; } // transfer
+    public string? TargetPartyId { get; } // transfer
     public TilePosition? Destination { get; } // travel
-    public IReadOnlyList<TilePosition>? Path { get; } // preenchido pelo Application
+    public IReadOnlyList<TilePosition>? Path { get; } // filled in by Application
 }
 ```
 
-**State** (runtime, mutavel):
+**State** (runtime, mutable):
 
 ```csharp
 public sealed class PartyActionState
 {
     public PartyActionRequest Request { get; }
-    public float CurrentTime { get; private set; } // progresso ate TimeToExecute
-    public float PassedTime { get; private set; }  // total decorrido
+    public float CurrentTime { get; private set; } // progress up to TimeToExecute
+    public float PassedTime { get; private set; }  // total elapsed
     public int ExecutedCount { get; private set; }
     public bool Started { get; private set; }
     public bool IsComplete { get; }
@@ -127,66 +127,66 @@ public sealed class PartyActionQueue
 }
 ```
 
-### 3.4 Ciclo de execucao
+### 3.4 Execution cycle
 
-O ciclo abaixo descreve a execucao depois que a acao ja foi programada. A UI pode criar acoes imediatas pelo mapa ou gravar Macros que depois emitem `PartyActionRequest` durante a execucao do Program.
+The cycle below describes execution after the action has been programmed. The UI can create immediate actions from the map or record Macros that later emit `PartyActionRequest` while the Program runs.
 
-1. `StartNextIfIdle()` - se nao ha acao atual, pega da fila.
-2. `MarkStarted()` - inicia contagem.
-3. `Application` valida se a acao pode rodar (heroi vivo para travel/coleta; transferencia pode rodar sem heroi se parties estao no mesmo tile).
-4. `AddProgress(deltaTime, performance)` - acumula tempo.
-5. `IsReadyToExecute` - quando `CurrentTime >= TimeToExecute`.
-6. `MarkExecuted()` - executa efeito, incrementa contagem, reseta CurrentTime.
-7. `IsComplete` - verifica se `ExecutedCount >= LimitCount` (ByCount), `PassedTime >= EndTime` (ByTime), ou item quantity atingiu (ByItemQuantity).
-8. `CompleteCurrentIfFinished()` - se completo, avanca pra proxima.
+1. `StartNextIfIdle()` - if there is no current action, takes one from the queue.
+2. `MarkStarted()` - starts counting.
+3. `Application` checks whether the action can run (a living hero for travel/gathering; a transfer can run without a hero if the parties are on the same tile).
+4. `AddProgress(deltaTime, performance)` - accumulates time.
+5. `IsReadyToExecute` - when `CurrentTime >= TimeToExecute`.
+6. `MarkExecuted()` - applies the effect, increments the count, resets CurrentTime.
+7. `IsComplete` - checks whether `ExecutedCount >= LimitCount` (ByCount), `PassedTime >= EndTime` (ByTime), or the item quantity was reached (ByItemQuantity).
+8. `CompleteCurrentIfFinished()` - if complete, moves on to the next one.
 
-Persistencia atual:
+Current persistence:
 
-- `ActionQueue.Current` e acoes pendentes sao salvas.
-- Progresso parcial (`CurrentTime`, `PassedTime`, `ExecutedCount`, `Started`) e salvo.
-- `PartyActionRequest` salva todos os campos, incluindo path calculado e `AutomationActionId`.
+- `ActionQueue.Current` and pending actions are saved.
+- Partial progress (`CurrentTime`, `PassedTime`, `ExecutedCount`, `Started`) is saved.
+- `PartyActionRequest` saves every field, including the computed path and `AutomationActionId`.
 
-### 3.5 Loop da Party
+### 3.5 Party loop
 
-A Party e atualizada pelo Application em intervalos regulares de tempo de jogo:
+The Party is updated by Application at regular intervals of game time:
 
 ```
-se IsInCombat -> nao faz nada (combate gerencia)
-se morta -> retorna ao safe spot
-senao:
-    se ActionQueue.Current == null -> pega proxima
-    se ActionQueue.Current.Started == false -> comeca
-    se ActionQueue.Current.IsReadyToExecute -> executa travel/coleta/transferencia
-    se ActionQueue.Current.IsComplete -> limpa e pega proxima
+if IsInCombat -> do nothing (combat handles it)
+if dead -> return to the safe spot
+otherwise:
+    if ActionQueue.Current == null -> take the next one
+    if ActionQueue.Current.Started == false -> start it
+    if ActionQueue.Current.IsReadyToExecute -> run travel/gathering/transfer
+    if ActionQueue.Current.IsComplete -> clear it and take the next one
 ```
 
 ---
 
-## 4. Macros e Program
+## 4. Macros and Program
 
-Macros sao salvos por Party em `PartyAutomation`.
+Macros are saved per Party in `PartyAutomation`.
 
-- Um `Macro` tem nome e uma lista ordenada de acoes.
-- As acoes gravaveis na v1 sao `MoveTo`, `Mine` e `CutWood`.
-- Cada Party tem um `Program` ativo.
-- O `Program` e uma sequencia linear de usos de Macros.
-- Cada uso referencia um Macro salvo por `id` e define sua propria repeticao.
-- Editar um Macro afeta a proxima vez que esse Macro iniciar durante a execucao do Program.
-- O `ProgramRunner` controla estados `Play`, `Pause`, `Stop` e `Error`.
-- `Pause` e `Stop` sao cooperativos: a acao atual termina antes da mudanca de estado.
+- A `Macro` has a name and an ordered list of actions.
+- The actions that can be recorded in v1 are `MoveTo`, `Mine` and `CutWood`.
+- Each Party has an active `Program`.
+- The `Program` is a linear sequence of Macro uses.
+- Each use references a saved Macro by `id` and defines its own repetition.
+- Editing a Macro affects the next time that Macro starts while the Program runs.
+- `ProgramRunner` controls the states `Play`, `Pause`, `Stop` and `Error`.
+- `Pause` and `Stop` are cooperative: the current action finishes before the state changes.
 
-Persistencia atual:
+Current persistence:
 
-- Automation salva recording ativo, Macros, Program e Runner.
-- Recording salva id, acoes gravadas e contador da proxima acao.
-- Program salva repeticao global, steps e contador do proximo step.
-- Runner salva estado, erro, indices, iteracoes, tempos acumulados, acao atual e execution id.
+- Automation saves the active recording, Macros, Program and Runner.
+- Recording saves the id, the recorded actions and the next action counter.
+- Program saves the global repetition, the steps and the next step counter.
+- Runner saves the state, error, indexes, iterations, accumulated times, current action and execution id.
 
 ---
 
-## 5. Inventario
+## 5. Inventory
 
-### 5.1 Estrutura
+### 5.1 Structure
 
 ```csharp
 public sealed class Inventory
@@ -199,77 +199,77 @@ public sealed class Inventory
 }
 ```
 
-### 5.2 Regras
+### 5.2 Rules
 
-- Itens agrupaveis por `Name` + `Level`.
-- `AddItem` adiciona a instancia.
-- `RemoveItem` remove por nome, nivel e quantidade.
-- Inventario da Party e salvo por itens agrupados com nome, nivel, peso e quantidade.
-- Limite de peso/espacos: adiado.
+- Items stack by `Name` + `Level`.
+- `AddItem` adds the instance.
+- `RemoveItem` removes by name, level and quantity.
+- The Party inventory is saved as stacked items with name, level, weight and quantity.
+- Weight/slot limit: postponed.
 
-### 5.3 Transferencia entre parties
+### 5.3 Transfer between parties
 
-- Exige que ambas parties estejam no mesmo tile.
-- Pode ser programada como acao (`TransferItem`).
-- Parties envolvidas tem seus inventarios modificados atomicamente.
+- Requires both parties to be on the same tile.
+- Can be programmed as an action (`TransferItem`).
+- The inventories of the parties involved are changed atomically.
 
 ---
 
-## 6. Coleta
+## 6. Gathering
 
-### 6.1 Mineracao
+### 6.1 Mining
 
-1. Acao `Mine` enfileirada com `TimeToExecute` e `LimitCount`.
+1. A `Mine` action is queued with `TimeToExecute` and `LimitCount`.
 2. `TryMine()`:
-   - valida terreno atual == Mountain.
-   - seleciona material baseado na qualidade do tile.
-   - faz roll de `Mining` vs dificuldade definida em `CollectionConfig` para o nivel do material.
+   - checks that the current terrain == Mountain.
+   - selects the material based on the tile's quality.
+   - rolls `Mining` against the difficulty defined in `CollectionConfig` for the material's level.
 3. `Mine()`:
-   - se sucesso: adiciona material ao inventario da Party.
-   - incrementa contagem executada.
+   - on success: adds the material to the Party's inventory.
+   - increments the executed count.
 
-### 6.2 Corte de madeira
+### 6.2 Woodcutting
 
-Mesmo fluxo da mineracao, trocando:
+Same flow as mining, replacing:
 - skill: `Lumberjacking`
-- `TimeToExecute`: menor que mineracao
-- material: `Forest.GetMaterial()` (Oak atualmente)
+- `TimeToExecute`: shorter than mining
+- material: `Forest.GetMaterial()` (Oak currently)
 
-### 6.3 Caca
+### 6.3 Hunting
 
-Mesmo fluxo da mineracao, trocando:
+Same flow as mining, replacing:
 - skill: `Skinning`
-- terreno: `AllowsHunting`
-- material: o couro cru do nivel da zona (periculosidade), decidido pelo tile a cada ciclo como nas tabelas de minerio
+- terrain: `AllowsHunting`
+- material: the raw leather of the zone's level (Danger Level), decided by the tile each cycle as in the ore tables
 
-`GatheringAction` (Core/Party) reune, para cada coleta, a acao, a acao de macro, a pericia e o tipo de material.
+`GatheringAction` (Core/Party) gathers, for each kind of gathering, the action, the macro action, the skill and the material kind.
 
 ---
 
-## 7. Viagem
+## 7. Travel
 
 ### 7.1 Waypoints
 
-- Party pode ter multiplos destinos enfileirados.
+- A Party can have several queued destinations.
 - `WayPoints: Queue<TilePosition>`.
-- Ao chegar em um waypoint, remove da fila.
+- On reaching a waypoint, it is removed from the queue.
 
-### 7.2 Movimento
+### 7.2 Movement
 
-1. Core define caminho via World (pathfinding).
-2. Party avanca tile a tile a cada tick.
-3. Velocidade depende do terreno atual: `1 * (moveSpeed / 100)`.
-4. Ao chegar em cada tile:
-   - verifica encontro (se o lugar nao for Seguro).
-   - se houver encontro, Application inicia combate.
-5. Se terreno nao for caminhavel, limpa fila.
+1. Core defines the path through World (pathfinding).
+2. The Party advances tile by tile each tick.
+3. Speed depends on the current terrain: `1 * (moveSpeed / 100)`.
+4. On reaching each tile:
+   - checks for an encounter (if the place isn't Safe).
+   - if there is an encounter, Application starts combat.
+5. If the terrain isn't walkable, clears the queue.
 
 ---
 
-## 8. Morte e retorno
+## 8. Death and return
 
-1. Party morre em combate.
-2. Core limpa `ActionQueue` (Current + pending).
-3. Core encontra safe spot mais proximo via `World.FindNearestSafeSpot()`.
-4. Party enfileira `Travel` ate o safe spot.
-5. Herois mortos viram fantasmas (detalhes em `heroi.md`).
+1. The Party dies in combat.
+2. Core clears `ActionQueue` (Current + pending).
+3. Core finds the nearest safe spot through `World.FindNearestSafeSpot()`.
+4. The Party queues `Travel` to the safe spot.
+5. Dead heroes become ghosts (details in `hero.md`).

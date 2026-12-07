@@ -1,33 +1,33 @@
-# Dados - Rymora Land of Heroes
+# Data - Rymora Land of Heroes
 
-Data de criacao: 2026-05-23
-Regras de negocio: `docs/regras/biblia-rpg.md`
-Arquitetura geral: `docs/arquitetura/visao-geral.md`
+Created: 2026-05-23
+Business rules: `docs/rules/rpg-bible.md`
+General architecture: `docs/architecture/overview.md`
 
 ---
 
-## 1. Proposito
+## 1. Purpose
 
-O dominio **Data** cobre save/load, configuracao do jogo e progressao persistente.
+The **Data** domain covers save/load, game configuration and persistent progression.
 
 ---
 
 ## 2. Save
 
-### 2.1 Formato
+### 2.1 Format
 
-Serializacao em JSON. 1 arquivo de save por jogador na v1.
+JSON serialization. 1 save file per player in v1.
 
-Implementacao atual:
+Current implementation:
 
-- Core define DTOs versionados em `src/Core/Data/SaveData.cs`.
-- Core cria snapshot com `SaveSnapshotBuilder` e restaura com `SaveRestorer`.
-- Godot persiste JSON via `src/Godot/Data/JsonSaveStore.cs`.
-- Caminho default: `user://saves/save-1.json`.
-- Save invalido aborta load com erro claro e nao sobrescreve arquivo existente.
-- O Core nao le arquivo e nao conhece JSON.
+- Core defines versioned DTOs in `src/Core/Data/SaveData.cs`.
+- Core creates a snapshot with `SaveSnapshotBuilder` and restores it with `SaveRestorer`.
+- Godot persists the JSON through `src/Godot/Data/JsonSaveStore.cs`.
+- Default path: `user://saves/save-1.json`.
+- An invalid save aborts the load with a clear error and doesn't overwrite the existing file.
+- Core doesn't read files and doesn't know about JSON.
 
-### 2.2 Conteudo do save
+### 2.2 Save contents
 
 ```csharp
 public sealed record SaveData(
@@ -40,7 +40,7 @@ public sealed record SaveData(
     IReadOnlyList<CombatSaveData> ActiveCombats);
 ```
 
-Versao atual do schema: `SaveData.CurrentVersion = "2"`. O bump aconteceu porque `PartySaveData` ganhou um novo campo persistido para estado de encontros durante viagem.
+Current schema version: `SaveData.CurrentVersion = "2"`. The bump happened because `PartySaveData` gained a new persisted field for the encounter state while traveling.
 
 ```csharp
 public sealed record PartySaveData(
@@ -54,33 +54,35 @@ public sealed record PartySaveData(
     float TravelSecondsSinceEncounterReset = 0);
 ```
 
-`TilePosition` serializa coordenadas logicas do Core. Save nao grava tipos Godot como `Vector2I`.
+`TilePosition` serializes Core logical coordinates. The save doesn't write Godot types such as `Vector2I`.
 
-`TravelSecondsSinceEncounterReset` persiste o acumulado de tempo de viagem usado pelo ramp temporal de encontros. O valor e validado como finito e nao negativo no load.
+`TravelSecondsSinceEncounterReset` persists the accumulated travel time used by the encounter time ramp. The value is validated as finite and non-negative on load.
 
-O save atual cobre parties, membros, vida atual/maxima, stats, equipamento, inventario, fila atual, progresso parcial, acoes pendentes, Macros, Program, Runner e combates ativos. RNG interno, multiplos slots e cloud save ficam fora da v1.
+The current save covers parties, members, current/max life, stats, equipment, inventory, current queue, partial progress, pending actions, Macros, Program, Runner and active combats. Internal RNG, multiple slots and cloud save are outside v1.
 
-### 2.3 Quando salvar
+Names come from the content on load: materials, worn equipment and crafted equipment in inventories are looked up by id, so renaming content (such as the English translation) updates the names in existing saves.
 
-- Automatico: a cada N segundos (configuravel).
-- Manual: adiado.
-- Ao fechar o jogo.
+### 2.3 When to save
+
+- Automatic: every N seconds (configurable).
+- Manual: postponed.
+- When closing the game.
 
 ---
 
 ## 3. Config
 
-### 3.1 Game config (global, nao salva por jogador)
+### 3.1 Game config (global, not saved per player)
 
 ```csharp
 public sealed record GameConfig
 {
-    public float EncounterProbability; // chance base de encontro
-    public float EncounterInterval; // tempo entre checks de encontro
-    public EncounterPolicy EncounterPolicy; // aplica modificador de terreno sem hardcode no World
-    public float EncounterRampPerSecond; // bonus linear por segundo viajado desde o ultimo reset
-    public float EncounterRampMaxBonus; // teto do bonus temporal acumulado
-    public float CorpseDecayTime; // tempo ate corpo desaparecer
+    public float EncounterProbability; // base encounter chance
+    public float EncounterInterval; // time between encounter checks
+    public EncounterPolicy EncounterPolicy; // applies the terrain modifier without hardcoding it in World
+    public float EncounterRampPerSecond; // linear bonus per second traveled since the last reset
+    public float EncounterRampMaxBonus; // cap of the accumulated time bonus
+    public float CorpseDecayTime; // time until the body disappears
     public ProgressionConfig Progression;
     public LifeConfig Life;
     public CollectionConfig Collection;
@@ -105,7 +107,7 @@ public sealed record LifeConfig
 
 public sealed record EncounterPolicy
 {
-    public EncounterModifierMode TerrainModifierMode; // decisao pendente: valor default
+    public EncounterModifierMode TerrainModifierMode; // pending decision: default value
 }
 
 public enum EncounterModifierMode
@@ -154,21 +156,21 @@ public sealed record TargetingConfig
 }
 ```
 
-Carregado de `assets/data/game_config.json` pelo adapter Godot.
+Loaded from `assets/data/game_config.json` by the Godot adapter.
 
-Valores numericos pendentes na biblia entram em `GameConfig` como balanceamento provisorio, nao como regra fixa no Core.
+Numeric values pending in the bible go into `GameConfig` as provisional balancing, not as fixed rules in Core.
 
-Campos de encontro relevantes no config atual:
+Relevant encounter fields in the current config:
 
-- `EncounterProbability`: chance base global, agora balanceada para um valor baixo por tile.
-- `EncounterInterval`: permanece no schema, sem novo comportamento neste slice.
-- `EncounterRampPerSecond`: quanto a chance base sobe por segundo de viagem acumulado desde o ultimo reset.
-- `EncounterRampMaxBonus`: limite maximo do bonus temporal somado a `EncounterProbability` antes de aplicar modificadores de terreno/regiao/zona.
-- `EncounterPolicy`: controla se `TerrainData.EncounterRateModifier` participa ou nao do calculo; o config atualmente enviado usa `EncounterModifierMode.None` e deixa o modificador de terreno desativado em runtime.
+- `EncounterProbability`: global base chance, now balanced to a low value per tile.
+- `EncounterInterval`: stays in the schema, with no new behavior in this slice.
+- `EncounterRampPerSecond`: how much the base chance rises per second of travel accumulated since the last reset.
+- `EncounterRampMaxBonus`: maximum of the time bonus added to `EncounterProbability` before terrain/region/zone modifiers are applied.
+- `EncounterPolicy`: controls whether `TerrainData.EncounterRateModifier` takes part in the calculation; the config shipped today uses `EncounterModifierMode.None` and leaves the terrain modifier off at runtime.
 
-### 3.2 Content runtime
+### 3.2 Runtime content
 
-Conteudo inicial carregado por JSON:
+Initial content loaded from JSON:
 
 - `assets/data/content/weapons.json`
 - `assets/data/content/materials.json`
@@ -178,23 +180,23 @@ Conteudo inicial carregado por JSON:
 - `assets/data/world/zones.json`
 - `assets/data/world/terrain_tiles.json`
 
-O adapter Godot monta catalogos runtime (`IWeaponCatalog`, `IMaterialCatalog`, `IEncounterCatalog`) e injeta factories no `GameApplication`. O Core recebe templates e config ja parseados; nao le arquivo nem referencia Godot.
+The Godot adapter builds the runtime catalogs (`IWeaponCatalog`, `IMaterialCatalog`, `IEncounterCatalog`) and injects factories into `GameApplication`. Core receives templates and config already parsed; it doesn't read files or reference Godot.
 
-Antes de montar os catalogos runtime, o adapter valida referencias cruzadas do conteudo JSON para falhar cedo: weapons usadas por creatures, creatures usadas por encounters, encounters usados por regions, materiais usados por terrain tiles e atlas coords duplicadas em terrain/region/zone.
+Before building the runtime catalogs, the adapter validates the cross references in the JSON content to fail early: weapons used by creatures, creatures used by encounters, encounters used by regions, materials used by terrain tiles and duplicate atlas coords in terrain/region/zone.
 
-`regions.json` define tiles de regiao, safe spot, modificador de chance de encontro e encontros por bioma. `zones.json` define tiles de zona, nivel e modificador de chance. `terrain_tiles.json` mapeia atlas coords para `TerrainData`, bioma visual, cor provisoria do tile e material coletavel por acao.
+`regions.json` defines region tiles, safe spot, encounter chance modifier and encounters by biome. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` maps atlas coords to `TerrainData`, visual biome, provisional tile color and gatherable material per action.
 
-Chance de encontro durante viagem deve ser balanceavel por dados:
-- chance global em `assets/data/game_config.json` (`encounterProbability`).
-- rampa temporal em `assets/data/game_config.json` (`encounterRampPerSecond` e `encounterRampMaxBonus`).
-- modificador por terreno/bioma em `assets/data/world/terrain_tiles.json` (`encounterRateModifier`), aplicado apenas se `EncounterPolicy` habilitar esse uso.
-- modificador por regiao em `assets/data/world/regions.json` (`encounterProbabilityModifier`).
-- modificador por zona em `assets/data/world/zones.json` (`encounterProbabilityModifier`).
+The encounter chance while traveling must be balanceable through data:
+- global chance in `assets/data/game_config.json` (`encounterProbability`).
+- time ramp in `assets/data/game_config.json` (`encounterRampPerSecond` and `encounterRampMaxBonus`).
+- terrain/biome modifier in `assets/data/world/terrain_tiles.json` (`encounterRateModifier`), applied only if `EncounterPolicy` enables it.
+- region modifier in `assets/data/world/regions.json` (`encounterProbabilityModifier`).
+- zone modifier in `assets/data/world/zones.json` (`encounterProbabilityModifier`).
 
-No estado enviado hoje, os modificadores ativos em runtime sao os de regiao e zona. O suporte a modificador de terreno existe no codigo, mas fica desligado pelo config atual com `EncounterModifierMode.None`.
+In the state shipped today, the modifiers active at runtime are the region and zone ones. Support for the terrain modifier exists in the code, but is turned off by the current config with `EncounterModifierMode.None`.
 
-### 3.3 Player settings (preferencias)
+### 3.3 Player settings (preferences)
 
-- Idioma (futuro).
+- Language (future; the game is in English).
 - Volume.
-- Resolucao (futuro).
+- Resolution (future).
