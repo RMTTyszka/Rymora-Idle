@@ -20,7 +20,9 @@ public enum MaterialKind
     RawLeather,
     Leather,
     Plank,
-    Timber
+    Timber,
+    Fish,
+    Herb
 }
 
 [Flags]
