@@ -170,12 +170,12 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Techniques" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
+[node name="Powers" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
 visible = false
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="StatusTechniques" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Techniques"]
+[node name="StatusPowers" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Powers"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

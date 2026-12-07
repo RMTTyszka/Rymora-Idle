@@ -64,8 +64,8 @@ Current provisional implementation:
 
 - Lists the heroes of every party and shows the selected hero's sheet.
 - The `Strategy` button on the sheet opens that hero's combat strategy; `Back` returns to the status.
-- The `Techniques` tab lists the powers, conditions and values the hero has learned.
-- The strategy editor offers only the hero's Techniques. With no known power or condition, the editor gives way to a notice.
+- The `Powers` tab lists the powers, conditions and values the hero has learned.
+- The strategy editor offers only the hero's Powers. With no known power or condition, the editor gives way to a notice.
 - Combat strategy belongs to each hero (`Creature.CombatStrategy`). Macros and Program belong to the party (`Party.Automation`).
 
 ### 3.4 Masters

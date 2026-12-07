@@ -3,7 +3,9 @@ extends VBoxContainer
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
+const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
 const PATH := "res://assets/data/content/powers.json"
+const CATEGORIES := {"Technique": "Techniques", "Spell": "Spells"}
 const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage"}
 const LIFE_DIRECTIONS := {"Lower": "Stronger with less life", "Higher": "Stronger with more life"}
 const KINDS := {"Attribute": "Attribute", "Skill": "Skill", "Property": "Property"}
@@ -23,6 +25,7 @@ var _dirty := false
 var _loading := false
 var _pending := Callable()
 var _rows: Array[Dictionary] = []
+var _categories := CategoryTabs.new(CATEGORIES)
 var _list := ItemList.new()
 var _form := VBoxContainer.new()
 var _title := Label.new()
@@ -43,6 +46,10 @@ var _status := Label.new()
 var _confirm := ConfirmationDialog.new()
 
 func _ready() -> void:
+	add_theme_constant_override("separation", 8)
+	_categories.change_requested.connect(func(category: String) -> void:
+		_discard_or(func() -> void: _select_category(category)))
+	add_child(_categories)
 	var split := HSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(split)
@@ -126,6 +133,10 @@ func reload_data() -> void:
 		return
 	_load(fresh, _selected_id())
 
+func _select_category(category: String) -> void:
+	_categories.select(category)
+	_fill_list("")
+
 func _load(snapshot: Dictionary, selected_id: String) -> void:
 	_snapshot = snapshot
 	_list.clear()
@@ -135,14 +146,20 @@ func _load(snapshot: Dictionary, selected_id: String) -> void:
 	if not snapshot.ok:
 		_status.text = snapshot.error
 		return
+	if _records.any(func(record: Variant) -> bool: return record is not Dictionary):
+		_form.visible = false
+		_save.disabled = true
+		_status.text = "There is an invalid power in the catalog."
+		return
+	_fill_list(selected_id)
+
+func _fill_list(selected_id: String) -> void:
+	_list.clear()
 	var selection := -1
 	var rows: Array[Dictionary] = []
 	for i in _records.size():
-		if _records[i] is not Dictionary:
-			_form.visible = false
-			_save.disabled = true
-			_status.text = "There is an invalid power in the catalog."
-			return
+		if str(_read_field(_records[i], "category", "")) != _categories.selected:
+			continue
 		rows.append({"index": i, "name": str(_read_field(_records[i], "name", ""))})
 		if str(_read_field(_records[i], "id", "")).nocasecmp_to(selected_id) == 0:
 			selection = i
@@ -280,6 +297,7 @@ func _save_power() -> void:
 	var record: Dictionary = _records[_selected].duplicate(true) if _selected >= 0 else {}
 	_write_field(record, "id", id)
 	_write_field(record, "name", title)
+	_write_field(record, "category", _categories.selected)
 	_write_field(record, "behavior", _value(_behavior))
 	_write_field(record, "castingTime", casting)
 	_write_field(record, "minimum", minimum.to_int())

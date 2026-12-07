@@ -5,6 +5,7 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
+const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
 
 enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, CLASSES }
 
@@ -37,8 +38,7 @@ var _key := LineEdit.new()
 var _key_row := VBoxContainer.new()
 var _level: LineEdit
 var _weight: LineEdit
-var _material_kind: String = MATERIAL_KINDS.keys()[0]
-var _material_tabs: TabBar
+var _material_tabs: CategoryTabs
 var _monster_fields: MonsterFields
 var _sprite: LineEdit
 var _monster_class: OptionButton
@@ -59,7 +59,10 @@ func configure(catalog: int) -> void:
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	if _catalog == Catalog.MATERIALS:
-		_build_material_tabs()
+		_material_tabs = CategoryTabs.new(MATERIAL_KINDS)
+		_material_tabs.change_requested.connect(func(kind: String) -> void:
+			_confirm_discard(func() -> void: _select_material_kind(kind)))
+		add_child(_material_tabs)
 	var split := HSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(split)
@@ -106,33 +109,9 @@ func _ready() -> void:
 	add_child(_confirm)
 
 
-func _build_material_tabs() -> void:
-	_material_tabs = TabBar.new()
-	_material_tabs.clip_tabs = false
-	for kind in MATERIAL_KINDS:
-		_material_tabs.add_tab(MATERIAL_KINDS[kind])
-	_material_tabs.tab_changed.connect(_on_material_tab_changed)
-	add_child(_material_tabs)
-
-
-func _on_material_tab_changed(index: int) -> void:
-	var kind: String = MATERIAL_KINDS.keys()[index]
-	if kind == _material_kind:
-		return
-	_show_material_tab(_material_kind)
-	_confirm_discard(func() -> void: _select_material_kind(kind))
-
-
 func _select_material_kind(kind: String) -> void:
-	_material_kind = kind
-	_show_material_tab(kind)
+	_material_tabs.select(kind)
 	_fill_list("")
-
-
-func _show_material_tab(kind: String) -> void:
-	_material_tabs.set_block_signals(true)
-	_material_tabs.current_tab = MATERIAL_KINDS.keys().find(kind)
-	_material_tabs.set_block_signals(false)
 
 
 func reload_data() -> void:
@@ -197,7 +176,7 @@ func _fill_list(key: String) -> void:
 
 
 func _is_listed(record: Dictionary) -> bool:
-	return _catalog != Catalog.MATERIALS or _get_string(record, "kind") == _material_kind
+	return _catalog != Catalog.MATERIALS or _get_string(record, "kind") == _material_tabs.selected
 
 
 func _build_fields() -> void:
@@ -506,7 +485,7 @@ func _apply_fields(record: Dictionary) -> String:
 			if not is_finite(weight) or weight < 0.0 or weight > FLOAT_MAX:
 				return "Enter a numeric weight of zero or more."
 			_set_field(record, "weight", weight)
-			_set_field(record, "kind", _material_kind)
+			_set_field(record, "kind", _material_tabs.selected)
 		Catalog.MONSTERS:
 			var monster_class := _option_value(_monster_class)
 			if not _classes.has(monster_class):

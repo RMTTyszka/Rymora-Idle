@@ -50,9 +50,12 @@ func _run() -> void:
 
 	var powers = Powers.new()
 	root.add_child(powers)
-	powers._load({"ok":true, "source":"x", "data":[{"id":"1", "name":"Zelo"}, {"id":"2", "name":"Água"}]}, "1")
+	powers._load({"ok":true, "source":"x", "data":[{"id":"1", "name":"Zelo", "category":"Technique"},
+		{"id":"2", "name":"Água", "category":"Technique"}, {"id":"3", "name":"Heal", "category":"Spell"}]}, "1")
 	_check(_texts(powers._list) == ["Água", "Zelo"], "Powers sort alphabetically")
 	_check(powers._selected_id() == "1", "Power selection stays attached to its ID")
+	powers._categories.current_tab = Powers.CATEGORIES.keys().find("Spell")
+	_check(_texts(powers._list) == ["Heal"], "A power tab lists only its category")
 
 	var picker = MapPicker.new()
 	var terrain = TerrainConfig.new(picker)

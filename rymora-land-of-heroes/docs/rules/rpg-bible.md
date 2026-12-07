@@ -1024,6 +1024,7 @@ Confirmed:
 - PowerAttack appears as a possible action, but without a defined rule.
 - CastingSpeed exists as a property.
 - Catalyst uses Magery, Intuition and Wisdom.
+- Each power is either a Technique or a Spell. For now the category only organizes the content editor; it has no effect in the game.
 
 Pending decision:
 
@@ -1033,14 +1034,14 @@ Pending decision:
 - Define whether ValiantPoints is a heroic resource, morale, courage or something else.
 - Define whether every hero can use magic.
 
-## Combat Strategy and Techniques
+## Combat Strategy and Powers
 
 Confirmed:
 
 - Combat strategy belongs to each hero. Macros and Program still belong to the party.
 - The strategy is edited from the hero sheet, on the Hero status screen.
 - Each rule has the fields Power, Target, Condition and Value.
-- Power, Condition and Value must be learned by the hero. The list of what each hero has learned is called Techniques. Target doesn't need to be learned.
+- Power, Condition and Value must be learned by the hero. The list of what each hero has learned is called Powers. Target doesn't need to be learned.
 - Values are specific (for example, 50% life), and each one is learned separately.
 - A new hero starts knowing only the conditions "Life at most" and "Life at least" and the value 50%. The starting list is in `assets/data/game_config.json` (`startingKnowledge`).
 - The strategy editor shows only what the hero knows. Rules from old saves that use something the hero doesn't know are removed on load.

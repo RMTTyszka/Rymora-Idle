@@ -48,7 +48,7 @@ After each combat, a skill still to be defined could unlock a custom strategy fo
 
 ### Learn conditions and values from masters
 
-- **Status:** implemented. See the [Rules bible](rules/rpg-bible.md), section "Combat Strategy and Techniques".
+- **Status:** implemented. See the [Rules bible](rules/rpg-bible.md), section "Combat Strategy and Powers".
 - **Conditions:** must be learned at different places in the world, from **Kansatsudō** masters.
 - **Values:** must be learned from **Handandō** masters. The life percentage is one example of a value used today; others may include armor type and weapon type.
 - **Location:** masters can be found at any location; it must be possible to configure which masters are available at each location.
@@ -77,3 +77,10 @@ The skill and the test formula are still to be defined.
 - **Idea:** add options to the power catalog without requiring a script for each power, as new needs are defined.
 - **Pending decisions:** which additional effects and options will be needed.
 - **Source:** conversation about the power editor.
+
+### Interrupt spells
+
+- **Status:** possibility for the future.
+- **Idea:** spells can be interrupted; techniques cannot.
+- **Pending decisions:** what interrupts a spell and what happens to it.
+- **Source:** conversation about splitting powers into techniques and spells.
