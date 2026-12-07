@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implementar encontros de viagem com chance base baixa, modificadores de terreno/regiao/zona e bonus linear por tempo de viagem, com reset apos encontro e ao entrar em safe spot/cidade.
+**Goal:** Implement travel encounters with a low base chance, terrain/region/zone modifiers and a linear bonus per travel time, with a reset after an encounter and on entering a safe spot/town.
 
-**Architecture:** O Core continua tile-based. `GameApplication` acumula tempo de viagem por party e continua fazendo o check por tile em `ExecuteTravel`, enquanto `WorldState` segue como autoridade para combinar modificadores do tile e fazer o roll final. O estado de acumulacao entra no save/load da party e os novos parametros de rampa saem de `game_config.json` sem criar dependencia Godot no Core.
+**Architecture:** Core stays tile-based. `GameApplication` accumulates travel time per party and keeps doing the per-tile check in `ExecuteTravel`, while `WorldState` stays the authority to combine the tile's modifiers and make the final roll. The accumulation state goes into the party's save/load and the new ramp parameters come from `game_config.json` without creating a Godot dependency in Core.
 
 **Tech Stack:** Godot 4.6, C#/.NET, xUnit
 
@@ -12,29 +12,29 @@
 
 ## File Map
 
-- Create: `src/Core/Party/PartyEncounterState.cs` - estado runtime da acumulacao de risco de encontro por party.
-- Modify: `src/Core/Party/Party.cs` - expor `EncounterState` na party.
-- Modify: `src/Core/Configuration/GameConfig.cs` - adicionar `EncounterRampPerSecond` e `EncounterRampMaxBonus`.
-- Modify: `src/Core/Application/GameApplication.cs` - acumular tempo de viagem, resetar em encontro/safe spot/cidade e passar chance base enriquecida para `WorldState`.
-- Modify: `src/Core/Data/SaveData.cs` - persistir `TravelSecondsSinceEncounterReset` e subir `SaveVersion`.
-- Modify: `src/Core/Data/SaveSnapshotBuilder.cs` - salvar acumulacao por party.
-- Modify: `src/Core/Data/SaveRestorer.cs` - restaurar acumulacao por party.
-- Modify: `src/Core/Data/SaveValidation.cs` - rejeitar acumulacao negativa.
-- Modify: `src/Core/World/WorldState.cs` - manter regra do tile e aceitar chance base ja acrescida do bonus temporal.
-- Modify: `src/Godot/Content/JsonGameContentLoader.cs` - ler novos campos de config.
-- Modify: `assets/data/game_config.json` - definir chance base baixa e parametros iniciais da rampa.
-- Modify: `src/Tests/ObjectMothers/TestObjectMother.cs` - suportar config de rampa em testes.
-- Modify: `src/Tests/ObjectMothers/ApplicationObjectMother.cs` - cenarios de travel mais flexiveis para testes de rampa/reset.
-- Create: `src/Tests/Party/PartyEncounterStateTests.cs` - testes unitarios do novo estado.
-- Modify: `src/Tests/Application/GameApplicationTests.cs` - testes de acumulacao, encontro por rampa e reset.
-- Modify: `src/Tests/World/WorldStateTests.cs` - manter cobertura de bloqueio/combinao de chance em tile.
-- Modify: `src/Tests/Data/SaveSnapshotBuilderTests.cs` - garantir que save inclui acumulacao.
-- Modify: `src/Tests/Data/SaveRestorerTests.cs` - garantir que load preserva acumulacao.
-- Modify: `src/Tests/Data/SaveValidationTests.cs` - rejeitar acumulacao negativa.
-- Modify: `docs/proximos-passos.md` - registrar regra final do slice.
-- Modify: `docs/arquitetura/dados.md` - documentar novo campo persistido e novos parametros de config.
-- Modify: `docs/arquitetura/mundo.md` - documentar chance progressiva por tempo com check por tile.
-- Modify: `docs/arquitetura/aplicacao.md` - documentar acumulacao/reset no fluxo de viagem.
+- Create: `src/Core/Party/PartyEncounterState.cs` - runtime state of the per-party encounter risk accumulation.
+- Modify: `src/Core/Party/Party.cs` - expose `EncounterState` on the party.
+- Modify: `src/Core/Configuration/GameConfig.cs` - add `EncounterRampPerSecond` and `EncounterRampMaxBonus`.
+- Modify: `src/Core/Application/GameApplication.cs` - accumulate travel time, reset on encounter/safe spot/town and pass the increased base chance to `WorldState`.
+- Modify: `src/Core/Data/SaveData.cs` - persist `TravelSecondsSinceEncounterReset` and bump `SaveVersion`.
+- Modify: `src/Core/Data/SaveSnapshotBuilder.cs` - save the accumulation per party.
+- Modify: `src/Core/Data/SaveRestorer.cs` - restore the accumulation per party.
+- Modify: `src/Core/Data/SaveValidation.cs` - reject a negative accumulation.
+- Modify: `src/Core/World/WorldState.cs` - keep the tile rule and accept a base chance already increased by the time bonus.
+- Modify: `src/Godot/Content/JsonGameContentLoader.cs` - read the new config fields.
+- Modify: `assets/data/game_config.json` - set a low base chance and the initial ramp parameters.
+- Modify: `src/Tests/ObjectMothers/TestObjectMother.cs` - support ramp config in tests.
+- Modify: `src/Tests/ObjectMothers/ApplicationObjectMother.cs` - more flexible travel scenarios for ramp/reset tests.
+- Create: `src/Tests/Party/PartyEncounterStateTests.cs` - unit tests of the new state.
+- Modify: `src/Tests/Application/GameApplicationTests.cs` - tests for accumulation, ramp encounters and reset.
+- Modify: `src/Tests/World/WorldStateTests.cs` - keep coverage of tile chance blocking/combination.
+- Modify: `src/Tests/Data/SaveSnapshotBuilderTests.cs` - ensure the save includes the accumulation.
+- Modify: `src/Tests/Data/SaveRestorerTests.cs` - ensure the load keeps the accumulation.
+- Modify: `src/Tests/Data/SaveValidationTests.cs` - reject a negative accumulation.
+- Modify: `docs/next-steps.md` - record the final rule of the slice.
+- Modify: `docs/architecture/data.md` - document the new persisted field and the new config parameters.
+- Modify: `docs/architecture/world.md` - document the chance growing over time with a per-tile check.
+- Modify: `docs/architecture/application.md` - document accumulation/reset in the travel flow.
 
 ### Task 1: Add party encounter state in the Core
 
@@ -567,18 +567,18 @@ git commit -m "feat: add progressive travel encounters"
 ### Task 4: Update docs and run full verification
 
 **Files:**
-- Modify: `docs/proximos-passos.md`
-- Modify: `docs/arquitetura/dados.md`
-- Modify: `docs/arquitetura/mundo.md`
-- Modify: `docs/arquitetura/aplicacao.md`
+- Modify: `docs/next-steps.md`
+- Modify: `docs/architecture/data.md`
+- Modify: `docs/architecture/world.md`
+- Modify: `docs/architecture/application.md`
 
 - [ ] **Step 1: Update the docs to match the implemented behavior**
 
 ```md
-- `docs/proximos-passos.md`: trocar a nota de encontro generico por regra fechada de chance base baixa + rampa temporal linear com teto + reset em encontro/safe spot/cidade.
-- `docs/arquitetura/dados.md`: adicionar `EncounterRampPerSecond`, `EncounterRampMaxBonus` e `TravelSecondsSinceEncounterReset` no save/config.
-- `docs/arquitetura/mundo.md`: registrar que o roll continua por tile, mas a chance efetiva inclui bonus por tempo de viagem.
-- `docs/arquitetura/aplicacao.md`: documentar que `GameApplication` acumula tempo de viagem e reseta risco em encontro e entrada em area segura.
+- `docs/next-steps.md`: replace the generic encounter note with the closed rule of low base chance + linear time ramp with a cap + reset on encounter/safe spot/town.
+- `docs/architecture/data.md`: add `EncounterRampPerSecond`, `EncounterRampMaxBonus` and `TravelSecondsSinceEncounterReset` to the save/config.
+- `docs/architecture/world.md`: record that the roll stays per tile, but the effective chance includes a bonus for travel time.
+- `docs/architecture/application.md`: document that `GameApplication` accumulates travel time and resets the risk on an encounter and on entering a safe area.
 ```
 
 - [ ] **Step 2: Run the full automated verification**
@@ -597,14 +597,14 @@ Expected: no output.
 
 - [ ] **Step 3: Inspect the final diff before handing back**
 
-Run: `git diff -- docs/proximos-passos.md docs/arquitetura/dados.md docs/arquitetura/mundo.md docs/arquitetura/aplicacao.md src/Core/Party/PartyEncounterState.cs src/Core/Party/Party.cs src/Core/Configuration/GameConfig.cs src/Core/Application/GameApplication.cs src/Core/World/WorldState.cs src/Core/Data/SaveData.cs src/Core/Data/SaveSnapshotBuilder.cs src/Core/Data/SaveRestorer.cs src/Core/Data/SaveValidation.cs src/Godot/Content/JsonGameContentLoader.cs assets/data/game_config.json src/Tests/Party/PartyEncounterStateTests.cs src/Tests/Application/GameApplicationTests.cs src/Tests/World/WorldStateTests.cs src/Tests/Data/SaveSnapshotBuilderTests.cs src/Tests/Data/SaveRestorerTests.cs src/Tests/Data/SaveValidationTests.cs src/Tests/ObjectMothers/TestObjectMother.cs src/Tests/ObjectMothers/ApplicationObjectMother.cs`
+Run: `git diff -- docs/next-steps.md docs/architecture/data.md docs/architecture/world.md docs/architecture/application.md src/Core/Party/PartyEncounterState.cs src/Core/Party/Party.cs src/Core/Configuration/GameConfig.cs src/Core/Application/GameApplication.cs src/Core/World/WorldState.cs src/Core/Data/SaveData.cs src/Core/Data/SaveSnapshotBuilder.cs src/Core/Data/SaveRestorer.cs src/Core/Data/SaveValidation.cs src/Godot/Content/JsonGameContentLoader.cs assets/data/game_config.json src/Tests/Party/PartyEncounterStateTests.cs src/Tests/Application/GameApplicationTests.cs src/Tests/World/WorldStateTests.cs src/Tests/Data/SaveSnapshotBuilderTests.cs src/Tests/Data/SaveRestorerTests.cs src/Tests/Data/SaveValidationTests.cs src/Tests/ObjectMothers/TestObjectMother.cs src/Tests/ObjectMothers/ApplicationObjectMother.cs`
 
 Expected: only intended encounter-ramp changes.
 
 - [ ] **Step 4: Commit checkpoint if commits are enabled for this execution**
 
 ```bash
-git add docs/proximos-passos.md docs/arquitetura/dados.md docs/arquitetura/mundo.md docs/arquitetura/aplicacao.md
+git add docs/next-steps.md docs/architecture/data.md docs/architecture/world.md docs/architecture/application.md
 git commit -m "docs: document progressive travel encounters"
 ```
 

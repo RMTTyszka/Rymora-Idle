@@ -1,119 +1,119 @@
 # Macro Full-Screen UI Design
 
-Data: 2026-05-27
-Status: aprovado em conversa; aguardando revisao do arquivo antes do plano de implementacao.
+Date: 2026-05-27
+Status: approved in conversation; waiting for review of this file before the implementation plan.
 
-## 1. Objetivo
+## 1. Goal
 
-Corrigir a UI de Macros para que ela nao fique espremida no HUD lateral, nao corte controles e possa crescer sem quebrar a tela.
+Fix the Macros UI so it is not squeezed into the side HUD, does not cut off controls and can grow without breaking the screen.
 
-## 2. Problema Atual
+## 2. Current Problem
 
-A aba `Macros` esta dentro de `UiLayer/Hud/Margin/Tabs`. O HUD tem largura e altura fixas. A lista de controles cresceu, nao ha scroll geral e parte da interface fica fora da area visivel.
+The `Macros` tab is inside `UiLayer/Hud/Margin/Tabs`. The HUD has a fixed width and height. The control list grew, there is no overall scroll and part of the interface falls outside the visible area.
 
-Tambem existem janelas separadas para editor de Macro e editor de Program. Isso deixa a experiencia fragmentada e nao corresponde ao fluxo desejado de abrir uma tela grande de Macros.
+There are also separate windows for the Macro editor and the Program editor. This makes the experience fragmented and does not match the desired flow of opening one large Macros screen.
 
-## 3. Novo Fluxo
+## 3. New Flow
 
-Na esquerda da tela existe uma barra estreita de menu com icones. Na v1 desta mudanca, ela tera somente o item `Macros`.
+On the left of the screen there is a narrow menu bar with icons. In v1 of this change, it has only the `Macros` item.
 
-Fluxo:
+Flow:
 
-1. Jogo abre mostrando o HUD/status compacto.
-2. Jogador clica no icone `Macros` no canto esquerdo.
-3. O HUD/status compacto fica escondido.
-4. Abre um modal full-screen de Macros.
-5. Jogador edita Macros e Program dentro desse modal.
-6. Jogador fecha o modal.
-7. O HUD/status compacto volta a aparecer.
+1. The game opens showing the compact HUD/status.
+2. The player clicks the `Macros` icon on the left edge.
+3. The compact HUD/status is hidden.
+4. A full-screen Macros modal opens.
+5. The player edits Macros and the Program inside that modal.
+6. The player closes the modal.
+7. The compact HUD/status shows again.
 
-## 4. Estrutura Visual
+## 4. Visual Structure
 
-### 4.1 Barra Esquerda
+### 4.1 Left Bar
 
-Barra fixa no canto esquerdo da tela.
+A bar fixed to the left edge of the screen.
 
-Regras:
+Rules:
 
-- mostra apenas icones ou botoes compactos;
-- nesta etapa tera somente `Macros`;
-- nao deve conter a UI de edicao;
-- clicar `Macros` abre o modal full-screen.
+- shows only icons or compact buttons;
+- at this stage it has only `Macros`;
+- must not contain the editing UI;
+- clicking `Macros` opens the full-screen modal.
 
-### 4.2 HUD/Status Compacto
+### 4.2 Compact HUD/Status
 
-O HUD/status compacto fica separado do menu de Macros.
+The compact HUD/status stays separate from the Macros menu.
 
-Regras:
+Rules:
 
-- mostra estado da party, acao atual, proxima acao, erro e botoes `Play`, `Pause`, `Stop`;
-- fica visivel no jogo normal;
-- fica escondido quando o modal de Macros esta aberto;
-- volta ao fechar o modal.
+- shows the party state, current action, next action, error and the `Play`, `Pause`, `Stop` buttons;
+- is visible in the normal game;
+- is hidden while the Macros modal is open;
+- comes back when the modal closes.
 
-### 4.3 Modal Full-Screen De Macros
+### 4.3 Full-Screen Macros Modal
 
-O modal ocupa praticamente a tela inteira e fica acima do mapa.
+The modal covers almost the whole screen and sits above the map.
 
-Regras:
+Rules:
 
-- possui botao `Close`;
-- bloqueia visualmente a tela de status enquanto aberto;
-- possui `ScrollContainer` para nao cortar conteudo;
-- contem lista de Macros, controles de gravacao, Program ativo e editores internos;
-- nao depende de janelas pequenas separadas para editar Macro ou Program.
+- has a `Close` button;
+- visually blocks the status screen while open;
+- has a `ScrollContainer` so content is not cut off;
+- contains the Macro list, recording controls, active Program and inner editors;
+- does not depend on small separate windows to edit a Macro or the Program.
 
-## 5. Conteudo Do Modal
+## 5. Modal Content
 
-O modal de Macros deve conter:
+The Macros modal must contain:
 
-- controles de `Record Macro`, `Save Recording` e `Cancel Recording`;
-- campo de nome da Macro;
-- lista de Macros salvas da party;
-- painel/editor da Macro selecionada com rename, lista de acoes, mover/remover acao, editar `MoveTo`, editar repeticao de `Mine`/`CutWood`;
-- lista do Program ativo;
-- painel/editor do Program com adicionar Macro selecionada, mover/remover steps, editar repeticao do step e repeticao do Program inteiro;
-- todos os controles de repeticao: `Once`, `Forever`, `Count`, `Duration`.
+- the `Record Macro`, `Save Recording` and `Cancel Recording` controls;
+- the Macro name field;
+- the party's saved Macro list;
+- a panel/editor for the selected Macro with rename, action list, move/remove action, edit `MoveTo`, edit `Mine`/`CutWood` repetition;
+- the active Program list;
+- a Program panel/editor with add selected Macro, move/remove steps, edit step repetition and whole-Program repetition;
+- all repetition controls: `Once`, `Forever`, `Count`, `Duration`.
 
-## 6. Arquitetura
+## 6. Architecture
 
-Godot continua sendo adaptador de UI.
+Godot stays a UI adapter.
 
-Regras:
+Rules:
 
-- Core nao referencia Godot;
-- UI nao decide regra de validade de jogo;
-- UI chama `GameApplication` para gravar, editar e executar;
-- validacoes de texto da UI podem existir apenas para evitar crash de parse;
-- estado do modal e visibilidade do HUD ficam no adapter Godot.
+- Core does not reference Godot;
+- the UI does not decide game validity rules;
+- the UI calls `GameApplication` to record, edit and run;
+- UI text validation may exist only to avoid parse crashes;
+- modal state and HUD visibility live in the Godot adapter.
 
-## 7. Documentacao
+## 7. Documentation
 
-Atualizar `docs/arquitetura/ui.md` apos implementar:
+Update `docs/architecture/ui.md` after implementing:
 
-- documentar barra esquerda de menus;
-- documentar que `Macros` abre modal full-screen;
-- documentar que o HUD/status some enquanto o modal esta aberto;
-- documentar que editores de Macro e Program vivem dentro do modal;
-- remover ou ajustar notas antigas sobre aba `Macros` dentro do HUD.
+- document the left menu bar;
+- document that `Macros` opens a full-screen modal;
+- document that the HUD/status disappears while the modal is open;
+- document that the Macro and Program editors live inside the modal;
+- remove or adjust old notes about the `Macros` tab inside the HUD.
 
-## 8. Testes E Verificacao
+## 8. Tests And Verification
 
-Verificar:
+Check:
 
-- build .NET sem erros;
-- testes Core continuam passando;
-- cena Godot compila;
-- quando possivel, smoke Godot headless;
-- se o executavel Godot documentado continuar ausente, registrar a limitacao.
+- .NET build without errors;
+- Core tests keep passing;
+- the Godot scene compiles;
+- when possible, a headless Godot smoke run;
+- if the documented Godot executable is still missing, record the limitation.
 
-## 9. Fora Do Escopo
+## 9. Out Of Scope
 
-Nao implementar agora:
+Do not implement now:
 
-- novos menus alem de `Macros`;
-- persistencia save/load;
-- `TransferItem` em Macro;
-- condicoes avancadas;
-- grupos/sub-blocos;
+- menus other than `Macros`;
+- save/load persistence;
+- `TransferItem` in Macros;
+- advanced conditions;
+- groups/sub-blocks;
 - Dungeon/EnterDungeon.

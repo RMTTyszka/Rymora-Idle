@@ -18,7 +18,7 @@
 - Modify `src/Godot/Presentation/MacrosPresenter.cs`: become the modal presenter, handle `CloseButton`, use nested node paths, bind embedded editors.
 - Modify `src/Godot/Presentation/MacroEditorPresenter.cs`: convert from `Window` to embedded `PanelContainer`; `Open` shows the panel instead of popping a window.
 - Modify `src/Godot/Presentation/ProgramEditorPresenter.cs`: convert from `Window` to embedded `PanelContainer`; `Open` shows the panel instead of popping a window.
-- Modify `docs/arquitetura/ui.md`: document left icon menu, full-screen Macro modal, HUD hide/show behavior, and embedded editors.
+- Modify `docs/architecture/ui.md`: document left icon menu, full-screen Macro modal, HUD hide/show behavior, and embedded editors.
 
 ---
 
@@ -355,27 +355,27 @@ git commit -m "feat: embed macro editors in fullscreen modal"
 ## Task 3: Documentation And Final Verification
 
 **Files:**
-- Modify: `docs/arquitetura/ui.md`
+- Modify: `docs/architecture/ui.md`
 
 - [ ] **Step 1: Update UI architecture docs**
 
-In `docs/arquitetura/ui.md`, update `## 3. Painels` implementation notes to say:
+In `docs/architecture/ui.md`, update `## 3. Panels` implementation notes to say:
 
 ```markdown
-Implementacao atual:
-- `HudPresenter` mostra status compacto da party selecionada, tela atual, posicao, acao atual, proxima acao de Macro, erro, fila pendente, inventario e botoes `Play`, `Pause`, `Stop`.
-- `MenuRail` fica no canto esquerdo com botoes compactos de menu. Nesta etapa, existe apenas `Macros`.
-- Clicar `Macros` abre o modal full-screen `MacrosModal` e esconde o HUD/status compacto.
-- Fechar `MacrosModal` mostra o HUD/status compacto novamente.
-- `MacrosModal` possui scroll e concentra gravacao, lista de Macros, Program ativo e editores internos de Macro e Program.
-- `Bootstrap` sincroniza HUD e modal a cada `_Process` usando estado do Core.
+Current implementation:
+- `HudPresenter` shows the compact status of the selected party, current screen, position, current action, next Macro action, error, pending queue, inventory and the `Play`, `Pause`, `Stop` buttons.
+- `MenuRail` sits on the left edge with compact menu buttons. At this stage, only `Macros` exists.
+- Clicking `Macros` opens the full-screen `MacrosModal` and hides the compact HUD/status.
+- Closing `MacrosModal` shows the compact HUD/status again.
+- `MacrosModal` scrolls and holds recording, the Macro list, the active Program and the inner Macro and Program editors.
+- `Bootstrap` syncs the HUD and the modal on every `_Process` using Core state.
 ```
 
-Update `Fluxo de Macros` to remove old references to a HUD tab and say:
+Update `Macro flow` to remove old references to a HUD tab and say:
 
 ```markdown
-- O menu esquerdo `Macros` abre o modal full-screen de Macros.
-- O modal lista Macros salvos, adiciona Macros ao Program ativo e mostra editores internos para ordenar/remover acoes e ajustar repeticoes.
+- The left `Macros` menu opens the full-screen Macros modal.
+- The modal lists saved Macros, adds Macros to the active Program and shows inner editors to order/remove actions and adjust repetitions.
 ```
 
 - [ ] **Step 2: Run full verification**
@@ -415,7 +415,7 @@ Expected output includes `Rymora Godot bootstrap ready`. If `False`, report smok
 - [ ] **Step 4: Commit**
 
 ```powershell
-git add docs/arquitetura/ui.md
+git add docs/architecture/ui.md
 git commit -m "docs: update fullscreen macro ui"
 ```
 

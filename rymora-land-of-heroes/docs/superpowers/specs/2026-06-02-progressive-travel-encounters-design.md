@@ -1,76 +1,76 @@
 # Design - Progressive Travel Encounters
 
-Data: 2026-06-02
+Date: 2026-06-02
 Status: draft
 
-## 1. Objetivo
+## 1. Goal
 
-Ajustar encontros de viagem para a v1 do prototipo com estas regras:
+Adjust travel encounters for the prototype v1 with these rules:
 
-- chance base baixa e configuravel;
-- modificadores de terreno, regiao e zona continuam afetando a chance;
-- chance cresce com o tempo continuo de viagem da party;
-- acumulacao reseta apos um encontro;
-- acumulacao reseta ao entrar em safe spot ou cidade.
+- a low, configurable base chance;
+- terrain, region and zone modifiers keep affecting the chance;
+- the chance grows with the party's continuous travel time;
+- the accumulation resets after an encounter;
+- the accumulation resets on entering a safe spot or town.
 
-O fluxo continua tile-based no Core. A verificacao de encontro continua acontecendo quando a party avanca para o proximo tile logico.
+The flow stays tile-based in Core. The encounter check still happens when the party moves to the next logical tile.
 
-## 2. Fora de escopo
+## 2. Out of scope
 
-- mudar combate;
-- mudar UI de combate;
-- adicionar dungeons;
-- adicionar tela/config de balanceamento in-game;
-- reabrir `EncounterInterval` como sistema separado nesta mudanca.
+- changing combat;
+- changing the combat UI;
+- adding dungeons;
+- adding an in-game balance screen/config;
+- reopening `EncounterInterval` as a separate system in this change.
 
-## 3. Comportamento proposto
+## 3. Proposed behavior
 
-Cada party passa a manter um estado de risco acumulado de viagem.
+Each party keeps an accumulated travel risk state.
 
-- enquanto a party executa `Travel` fora de safe spot/cidade, o tempo de viagem acumulado aumenta;
-- ao entrar em um novo tile valido de viagem, o jogo calcula a chance efetiva de encontro;
-- a chance efetiva soma:
-  - chance base global;
-  - modificador do terreno, conforme politica atual;
-  - modificador da regiao;
-  - modificador da zona;
-  - bonus temporal acumulado;
-- o bonus temporal cresce linearmente por segundo de viagem;
-- o bonus temporal possui teto configuravel;
-- se a chance efetiva ficar menor que zero, ela e truncada para zero;
-- se a chance efetiva passar do teto maximo permitido, ela e truncada para cem.
+- while the party runs `Travel` outside a safe spot/town, the accumulated travel time grows;
+- on entering a new valid travel tile, the game computes the effective encounter chance;
+- the effective chance adds up:
+  - the global base chance;
+  - the terrain modifier, following the current policy;
+  - the region modifier;
+  - the zone modifier;
+  - the accumulated time bonus;
+- the time bonus grows linearly per second of travel;
+- the time bonus has a configurable cap;
+- if the effective chance is below zero, it is clamped to zero;
+- if the effective chance goes past the maximum allowed, it is clamped to one hundred.
 
-Formula v1:
+v1 formula:
 
 ```text
 temporalBonus = min(travelSecondsSinceReset * encounterRampPerSecond, encounterRampMaxBonus)
 effectiveChance = clamp(baseEncounterProbability + terrainModifierAppliedByPolicy + regionModifier + zoneModifier + temporalBonus, 0, 100)
 ```
 
-## 4. Reset da acumulacao
+## 4. Accumulation reset
 
-O acumulador de risco deve resetar nestes casos:
+The risk accumulator must reset in these cases:
 
-1. quando um encontro inicia;
-2. quando a party entra em tile de safe spot;
-3. quando a party entra em tile de cidade.
+1. when an encounter starts;
+2. when the party enters a safe spot tile;
+3. when the party enters a town tile.
 
-O acumulador nao reseta:
+The accumulator does not reset:
 
-- ao terminar uma acao de travel sem encontro;
-- ao mudar de terreno;
-- ao mudar de regiao;
-- ao mudar de zona.
+- when a travel action ends without an encounter;
+- when the terrain changes;
+- when the region changes;
+- when the zone changes.
 
-Isso preserva a ideia de perigo crescente ao ficar muito tempo viajando fora de areas seguras.
+This keeps the idea of growing danger when traveling a long time outside safe areas.
 
-## 5. Estrutura tecnica
+## 5. Technical structure
 
 ### 5.1 Core
 
-Adicionar estado de risco de encontro por party no Core.
+Add a per-party encounter risk state in Core.
 
-Proposta minima:
+Minimal proposal:
 
 ```csharp
 public sealed class PartyEncounterState
@@ -82,13 +82,13 @@ public sealed class PartyEncounterState
 }
 ```
 
-`Party` passa a possuir esse estado como parte do runtime persistente.
+`Party` owns this state as part of the persistent runtime.
 
 ### 5.2 Config
 
-Para manter mudanca pequena, este slice nao refatora a estrutura do config para um bloco novo.
+To keep the change small, this slice does not refactor the config structure into a new block.
 
-`GameConfig` continua com os campos atuais e ganha mais dois valores flat:
+`GameConfig` keeps the current fields and gets two more flat values:
 
 ```csharp
 public sealed record GameConfig(
@@ -100,102 +100,102 @@ public sealed record GameConfig(
     ...);
 ```
 
-Regras deste slice:
+Rules of this slice:
 
-- `EncounterProbability` continua sendo a chance base global;
-- `EncounterRampPerSecond` define quanto a chance sobe por segundo de viagem acumulada;
-- `EncounterRampMaxBonus` define o teto do bonus temporal;
-- `EncounterInterval` permanece no modelo atual, sem ganhar papel novo nesta mudanca.
+- `EncounterProbability` stays the global base chance;
+- `EncounterRampPerSecond` sets how much the chance rises per second of accumulated travel;
+- `EncounterRampMaxBonus` sets the cap of the time bonus;
+- `EncounterInterval` stays in the current model, with no new role in this change.
 
 ### 5.3 Application
 
-`GameApplication` continua fazendo o check em `ExecuteTravel`.
+`GameApplication` keeps doing the check in `ExecuteTravel`.
 
-Fluxo:
+Flow:
 
-1. party avanca um tile;
-2. se tile atual e safe spot/cidade, resetar acumulacao e nao iniciar encontro;
-3. caso contrario, calcular chance efetiva com bonus temporal;
-4. rolar encontro;
-5. se encontro iniciou, resetar acumulacao;
-6. se nao iniciou, manter acumulacao para proximos tiles;
-7. em cada update enquanto `Travel` esta em andamento e party esta viajando fora de combate, somar tempo ao acumulador.
+1. the party moves one tile;
+2. if the current tile is a safe spot/town, reset the accumulation and do not start an encounter;
+3. otherwise, compute the effective chance with the time bonus;
+4. roll the encounter;
+5. if an encounter started, reset the accumulation;
+6. if it did not start, keep the accumulation for the next tiles;
+7. on each update while `Travel` is running and the party is traveling out of combat, add time to the accumulator.
 
-Requisito importante: acumulacao de tempo deve refletir tempo real de viagem, nao quantidade de tiles. Se `Travel.ActionTime` mudar, o risco por segundo continua coerente.
+Important requirement: time accumulation must reflect real travel time, not the number of tiles. If `Travel.ActionTime` changes, the risk per second stays consistent.
 
 ### 5.4 World
 
-`WorldState` continua responsavel por combinar modificadores do tile atual e avaliar se area pode gerar encontro.
+`WorldState` stays responsible for combining the current tile's modifiers and checking whether the area can create an encounter.
 
-Decisao deste slice:
+Decision of this slice:
 
-- `WorldState.ShouldTriggerEncounter(...)` continua existindo;
-- o metodo passa a receber a chance base ja acrescida do bonus temporal acumulado;
-- `WorldState` continua aplicando modificador de terreno pela `EncounterPolicy`, somando regiao e zona, bloqueando safe spot/cidade e fazendo o roll final.
+- `WorldState.ShouldTriggerEncounter(...)` keeps existing;
+- the method now receives the base chance already increased by the accumulated time bonus;
+- `WorldState` keeps applying the terrain modifier through `EncounterPolicy`, adding region and zone, blocking safe spot/town and making the final roll.
 
-## 6. Persistencia
+## 6. Persistence
 
-O save deve incluir estado de acumulacao de encontro por party.
+The save must include the per-party encounter accumulation state.
 
-Mudancas:
+Changes:
 
-- `PartySaveData` ganha um campo numerico `TravelSecondsSinceEncounterReset`;
-- `SaveData.CurrentVersion` deve ser incrementado, porque o formato persistido mudou.
+- `PartySaveData` gets a numeric field `TravelSecondsSinceEncounterReset`;
+- `SaveData.CurrentVersion` must be incremented, because the persisted format changed.
 
-Salvar:
+Save:
 
-- `TravelSecondsSinceEncounterReset` por party.
+- `TravelSecondsSinceEncounterReset` per party.
 
-Restaurar:
+Restore:
 
-- ao carregar save, a party retoma o mesmo risco acumulado que tinha antes.
+- on loading a save, the party resumes the same accumulated risk it had before.
 
-Validacao:
+Validation:
 
-- nao permitir valor negativo.
+- do not allow a negative value.
 
-## 7. Balanceamento inicial
+## 7. Initial balance
 
-Diretriz de balanceamento da v1:
+v1 balance guideline:
 
-- chance base deve ser baixa;
-- modificadores existentes continuam relevantes;
-- rampa temporal deve aumentar o risco de forma perceptivel, mas nao imediata;
-- teto deve impedir escalada explosiva.
+- the base chance must be low;
+- existing modifiers stay relevant;
+- the time ramp must raise the risk noticeably, but not immediately;
+- the cap must prevent explosive escalation.
 
-Este slice nao fixa numeros finais na documentacao. Os valores ficam em `assets/data/game_config.json` e podem ser ajustados depois.
+This slice does not set final numbers in the documentation. The values live in `assets/data/game_config.json` and can be adjusted later.
 
-## 8. Testes
+## 8. Tests
 
-Adicionar ou ajustar testes para cobrir:
+Add or adjust tests to cover:
 
-1. chance efetiva cresce com tempo acumulado de viagem;
-2. bonus temporal respeita teto;
-3. modificador de terreno continua aplicado conforme `EncounterPolicy`;
-4. modificadores de regiao e zona continuam somando;
-5. safe spot bloqueia encontro e reseta acumulacao;
-6. cidade bloqueia encontro e reseta acumulacao;
-7. encontro iniciado reseta acumulacao;
-8. estado de acumulacao entra no save/load;
-9. validacao de save falha para acumulacao negativa.
+1. the effective chance grows with accumulated travel time;
+2. the time bonus respects the cap;
+3. the terrain modifier is still applied following `EncounterPolicy`;
+4. region and zone modifiers still add up;
+5. a safe spot blocks encounters and resets the accumulation;
+6. a town blocks encounters and resets the accumulation;
+7. a started encounter resets the accumulation;
+8. the accumulation state goes into save/load;
+9. save validation fails for a negative accumulation.
 
-## 9. Impacto em docs existentes
+## 9. Impact on existing docs
 
-Atualizar depois da implementacao:
+Update after implementation:
 
-- `docs/proximos-passos.md`;
-- `docs/arquitetura/dados.md`;
-- `docs/arquitetura/mundo.md`;
-- `docs/arquitetura/aplicacao.md`.
+- `docs/next-steps.md`;
+- `docs/architecture/data.md`;
+- `docs/architecture/world.md`;
+- `docs/architecture/application.md`.
 
-Tambem registrar que a prioridade antiga sobre `EncounterInterval` ficou adiada enquanto a v1 usa check por tile com risco crescente por tempo.
+Also record that the old priority on `EncounterInterval` was postponed while v1 uses a per-tile check with risk growing over time.
 
-## 10. Decisoes fechadas neste design
+## 10. Decisions closed in this design
 
-- check de encontro continua por tile;
-- chance base deve ser baixa;
-- terreno, regiao e zona continuam afetando a chance;
-- acumulacao cresce com tempo, nao por tile;
-- curva da v1 e linear com teto;
-- reset acontece apos encontro;
-- reset acontece ao entrar em safe spot/cidade.
+- the encounter check stays per tile;
+- the base chance must be low;
+- terrain, region and zone keep affecting the chance;
+- accumulation grows with time, not per tile;
+- the v1 curve is linear with a cap;
+- reset happens after an encounter;
+- reset happens on entering a safe spot/town.

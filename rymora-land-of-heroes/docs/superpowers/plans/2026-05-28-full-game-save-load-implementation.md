@@ -57,11 +57,11 @@ Modify:
 - `assets/data/game_config.json`: add `save` section.
 - `src/Godot/Bootstrap/Bootstrap.cs`: load on start, autosave, save on exit.
 - `src/Godot/Bootstrap/BootstrapCoreFactory.cs`: expose game-new creation separate from save restore.
-- `docs/arquitetura/dados.md`: document actual save format/flow.
-- `docs/arquitetura/aplicacao.md`: document bootstrap load/save.
-- `docs/arquitetura/party.md`: document queue/automation persistence.
-- `docs/arquitetura/combate.md`: document combat persistence.
-- `docs/proximos-passos.md`: mark full save/load implemented and list limits.
+- `docs/architecture/data.md`: document actual save format/flow.
+- `docs/architecture/application.md`: document bootstrap load/save.
+- `docs/architecture/party.md`: document queue/automation persistence.
+- `docs/architecture/combat.md`: document combat persistence.
+- `docs/next-steps.md`: mark full save/load implemented and list limits.
 
 ---
 
@@ -1339,64 +1339,64 @@ Expected: build succeeds.
 ### Task 7: Documentation Update
 
 **Files:**
-- Modify: `docs/arquitetura/dados.md`
-- Modify: `docs/arquitetura/aplicacao.md`
-- Modify: `docs/arquitetura/party.md`
-- Modify: `docs/arquitetura/combate.md`
-- Modify: `docs/proximos-passos.md`
+- Modify: `docs/architecture/data.md`
+- Modify: `docs/architecture/application.md`
+- Modify: `docs/architecture/party.md`
+- Modify: `docs/architecture/combat.md`
+- Modify: `docs/next-steps.md`
 
 - [ ] **Step 1: Update data architecture doc**
 
-In `docs/arquitetura/dados.md`, update save section to state:
+In `docs/architecture/data.md`, update save section to state:
 
 ```markdown
-Implementacao atual:
+Current implementation:
 
-- Core define DTOs versionados em `src/Core/Data/SaveData.cs`.
-- Core cria snapshot com `SaveSnapshotBuilder` e restaura com `SaveRestorer`.
-- Godot persiste JSON via `src/Godot/Data/JsonSaveStore.cs`.
-- Caminho default: `user://saves/save-1.json`.
-- Save invalido aborta load com erro claro e nao sobrescreve arquivo existente.
+- Core defines versioned DTOs in `src/Core/Data/SaveData.cs`.
+- Core creates the snapshot with `SaveSnapshotBuilder` and restores with `SaveRestorer`.
+- Godot persists JSON through `src/Godot/Data/JsonSaveStore.cs`.
+- Default path: `user://saves/save-1.json`.
+- An invalid save aborts the load with a clear error and does not overwrite the existing file.
 ```
 
 - [ ] **Step 2: Update application doc**
 
-In `docs/arquitetura/aplicacao.md`, update bootstrap flow:
+In `docs/architecture/application.md`, update bootstrap flow:
 
 ```markdown
-Bootstrap tenta carregar `user://saves/save-1.json` depois de carregar config/conteudo e criar `WorldState`. Se save existe e valida, `SaveRestorer` cria `GameApplication`. Se save nao existe, fluxo de jogo novo cria party inicial. Autosave usa `GameConfig.Save.AutoSaveIntervalSeconds` e tambem salva ao fechar.
+Bootstrap tries to load `user://saves/save-1.json` after loading config/content and creating `WorldState`. If the save exists and is valid, `SaveRestorer` creates `GameApplication`. If there is no save, the new game flow creates the starting party. Autosave uses `GameConfig.Save.AutoSaveIntervalSeconds` and also saves on close.
 ```
 
-- [ ] **Step 3: Update party/combat/proximos docs**
+- [ ] **Step 3: Update party/combat/next-steps docs**
 
-Add to `docs/arquitetura/party.md`:
+Add to `docs/architecture/party.md`:
 
 ```markdown
-Persistencia atual:
+Current persistence:
 
-- Position, membros, inventario, fila atual, progresso parcial, pendentes e automacao da party sao salvos.
-- Automation salva recording, Macros, Program e Runner.
+- The party's position, members, inventory, current queue, partial progress, pending actions and automation are saved.
+- Automation saves recording, Macros, Program and Runner.
 ```
 
-Add to `docs/arquitetura/combate.md`:
+Add to `docs/architecture/combat.md`:
 
 ```markdown
-Persistencia atual:
+Current persistence:
 
-- Combate ativo e salvo por Party.
-- Herois sao referenciados pelo indice do membro na Party.
-- Monstros sao salvos completos.
-- Cooldowns atuais das armas sao salvos para continuar o combate apos load.
+- Active combat is saved per Party.
+- Heroes are referenced by the member's index in the Party.
+- Monsters are saved in full.
+- Current weapon cooldowns are saved to continue the combat after load.
 ```
 
-Update `docs/proximos-passos.md`:
+Update `docs/next-steps.md`:
 
 - Move save/load from pending list to current implementation.
 - Keep limitations: no multiple slots, no cloud save, no RNG state serialization.
 
 - [ ] **Step 4: Check docs diff**
 
-Run: `git diff -- docs/arquitetura/dados.md docs/arquitetura/aplicacao.md docs/arquitetura/party.md docs/arquitetura/combate.md docs/proximos-passos.md`
+Run: `git diff -- docs/architecture/data.md docs/architecture/application.md docs/architecture/party.md docs/architecture/combat.md docs/next-steps.md`
 
 Expected: docs match implemented behavior.
 

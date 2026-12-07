@@ -1,87 +1,87 @@
 # Map Macros Design
 
-Data: 2026-05-26
-Status: aprovado para especificacao; aguardando revisao do arquivo pelo criador antes do plano de implementacao.
+Date: 2026-05-26
+Status: approved for specification; waiting for the creator to review this file before the implementation plan.
 
-## 1. Objetivo
+## 1. Goal
 
-Criar o fluxo final de programacao de acoes no mapa para uma party, usando Macros reutilizaveis e um Program ativo por party.
+Build the final flow for programming map actions for a party, using reusable Macros and one active Program per party.
 
-O jogador deve poder:
+The player must be able to:
 
-- gravar uma Macro sem mover a party;
-- salvar a Macro com nome na lista da party;
-- editar Macros depois;
-- montar o Program ativo arrastando Macros salvas para uma sequencia linear;
-- configurar repeticao no uso de cada Macro dentro do Program;
-- controlar execucao com Play, Pause e Stop;
-- ver status, acao atual, proxima acao e erros no painel da party.
+- record a Macro without moving the party;
+- save the Macro with a name in the party's list;
+- edit Macros later;
+- build the active Program by dragging saved Macros into a linear sequence;
+- configure repetition for each use of a Macro inside the Program;
+- control execution with Play, Pause and Stop;
+- see the status, current action, next action and errors in the party panel.
 
-## 2. Escopo v1
+## 2. Scope v1
 
-Incluido:
+Included:
 
-- Macros especificas da party selecionada.
-- Um Program ativo por party.
-- Macros e Program em memoria durante a sessao.
-- Record Macro pelo menu/clique normal do mapa.
-- Acoes de Macro: `MoveTo`, `Mine`, `CutWood`.
-- Repeticoes v1: uma vez, infinito, X vezes, por tempo.
-- Program linear, sem grupos ou sub-blocos.
-- Drag-and-drop para ordenar Macros no Program.
-- Edicao de Macro em tela maior.
-- Falha de requisito para o Program e mostra erro visivel.
+- Macros specific to the selected party.
+- One active Program per party.
+- Macros and Program kept in memory during the session.
+- Record Macro through the normal map menu/click.
+- Macro actions: `MoveTo`, `Mine`, `CutWood`.
+- v1 repetitions: once, forever, X times, by time.
+- Linear Program, with no groups or sub-blocks.
+- Drag-and-drop to order Macros in the Program.
+- Macro editing on a larger screen.
+- A requirement failure stops the Program and shows a visible error.
 
-Fora da v1, mas documentado como TODO:
+Out of v1, but documented as TODO:
 
-- Persistir Macros e Program no save/load.
-- `TransferItem` dentro de Macros.
-- Condicoes avancadas, como executar ate ter X itens.
-- Grupos/sub-blocos dentro do Program.
-- `Dungeon`/`EnterDungeon`, que permanece TODO tardio.
+- Persist Macros and Program in save/load.
+- `TransferItem` inside Macros.
+- Advanced conditions, such as running until holding X items.
+- Groups/sub-blocks inside the Program.
+- `Dungeon`/`EnterDungeon`, which stays a late TODO.
 
-## 3. Conceitos
+## 3. Concepts
 
 ### 3.1 Macro
 
-Uma Macro e um bloco salvo da party. Ela possui nome e lista ordenada de acoes.
+A Macro is a saved block of the party. It has a name and an ordered list of actions.
 
-A Macro nao define repeticao propria. Repeticao existe em dois lugares:
+The Macro does not define its own repetition. Repetition exists in two places:
 
-- na acao produtiva dentro da Macro;
-- no uso da Macro dentro do Program.
+- on the productive action inside the Macro;
+- on the use of the Macro inside the Program.
 
 ### 3.2 Program
 
-O Program e o "pai de todos" da party. Ele define a sequencia linear de Macros que a party executa.
+The Program is the party's "parent of all". It defines the linear sequence of Macros the party runs.
 
-Cada party tem somente um Program ativo na v1.
+Each party has only one active Program in v1.
 
-O Program possui configuracao propria de repeticao:
+The Program has its own repetition setting:
 
-- uma vez;
-- infinito;
-- X vezes;
-- por tempo.
+- once;
+- forever;
+- X times;
+- by time.
 
 ### 3.3 Program Step
 
-Um Program Step e um uso de uma Macro dentro do Program.
+A Program Step is one use of a Macro inside the Program.
 
-Ele referencia a Macro salva por id, nao por snapshot. Isso permite que editar a Macro atualize seus usos no Program. Se uma Macro for editada enquanto esta em execucao, a mudanca vale somente na proxima vez que essa Macro comecar.
+It references the saved Macro by id, not by snapshot. This lets an edit to the Macro update its uses in the Program. If a Macro is edited while it is running, the change applies only the next time that Macro starts.
 
-Cada Program Step possui sua propria repeticao:
+Each Program Step has its own repetition:
 
-- uma vez;
-- infinito;
-- X vezes;
-- por tempo.
+- once;
+- forever;
+- X times;
+- by time.
 
-## 4. Modelo De Dominio
+## 4. Domain Model
 
-O modelo deve ficar no Core, sem referencias a Godot.
+The model must live in Core, with no references to Godot.
 
-Tipos previstos:
+Planned types:
 
 ```csharp
 public sealed class PartyMacro
@@ -109,243 +109,243 @@ public abstract class MacroAction
 }
 ```
 
-A estrutura exata pode mudar durante a implementacao, mas as fronteiras devem permanecer:
+The exact structure may change during implementation, but the boundaries must stay:
 
-- Core guarda Macros, Program e estado de execucao.
-- Godot apresenta e converte input.
-- UI nao decide regra de validade nem execucao.
+- Core holds Macros, Program and execution state.
+- Godot presents and converts input.
+- The UI does not decide validity or execution rules.
 
-## 5. Acoes Da Macro
+## 5. Macro Actions
 
 ### 5.1 MoveTo
 
-`MoveTo` recebe uma `TilePosition` absoluta.
+`MoveTo` takes an absolute `TilePosition`.
 
-Regras:
+Rules:
 
-- sempre executa uma vez;
-- nao possui repeticao ou condicao propria;
-- aparece como acao separada no editor;
-- pode ser editado, reordenado ou removido;
-- se o destino ja for o tile atual, termina praticamente instantaneo;
-- usa o mesmo pathfinding e fluxo de viagem ja existente.
+- always runs once;
+- has no repetition or condition of its own;
+- shows as a separate action in the editor;
+- can be edited, reordered or removed;
+- if the destination is already the current tile, it finishes almost instantly;
+- uses the existing pathfinding and travel flow.
 
 ### 5.2 Mine
 
-`Mine` executa mineracao no tile atual quando a acao roda.
+`Mine` mines the current tile when the action runs.
 
-Regras:
+Rules:
 
-- possui repeticao propria;
-- usa regras existentes de terreno, skill e coleta;
-- falha por requisito para o Program na v1.
+- has its own repetition;
+- uses the existing terrain, skill and gathering rules;
+- a requirement failure stops the Program in v1.
 
 ### 5.3 CutWood
 
-`CutWood` executa corte de madeira no tile atual quando a acao roda.
+`CutWood` cuts wood on the current tile when the action runs.
 
-Regras:
+Rules:
 
-- possui repeticao propria;
-- usa regras existentes de terreno, skill e coleta;
-- falha por requisito para o Program na v1.
+- has its own repetition;
+- uses the existing terrain, skill and gathering rules;
+- a requirement failure stops the Program in v1.
 
 ## 6. Record Macro
 
-O jogador inicia gravacao pelo botao `Record Macro` na area `Macros`.
+The player starts recording with the `Record Macro` button in the `Macros` area.
 
-Fluxo:
+Flow:
 
-1. Jogador seleciona uma party.
-2. Jogador abre a aba lateral `Macros`.
-3. Jogador clica `Record Macro`.
-4. O jogo entra em modo record para aquela party.
-5. A party nao se move enquanto o modo record estiver ativo.
-6. O jogador clica no mapa e escolhe acoes pelo menu normal.
-7. Em vez de executar, o sistema adiciona acoes na Macro em gravacao.
-8. Para `Mine` e `CutWood`, o sistema sempre adiciona `MoveTo X,Y` antes da acao produtiva.
-9. Jogador salva com nome ou cancela.
-10. `Save Macro` exige nome e salva a Macro na lista da party.
-11. `Cancel` descarta a gravacao.
+1. The player selects a party.
+2. The player opens the `Macros` side tab.
+3. The player clicks `Record Macro`.
+4. The game enters record mode for that party.
+5. The party does not move while record mode is active.
+6. The player clicks the map and picks actions from the normal menu.
+7. Instead of running them, the system adds the actions to the Macro being recorded.
+8. For `Mine` and `CutWood`, the system always adds `MoveTo X,Y` before the productive action.
+9. The player saves with a name or cancels.
+10. `Save Macro` requires a name and saves the Macro in the party's list.
+11. `Cancel` discards the recording.
 
-Exemplo de gravacao:
+Recording example:
 
-1. Jogador esta gravando.
-2. Clica em uma montanha e escolhe `Mine`.
-3. Macro recebe `MoveTo (10, 4)`.
-4. Macro recebe `Mine`.
-5. Clica em uma floresta e escolhe `CutWood`.
-6. Macro recebe `MoveTo (13, 6)`.
-7. Macro recebe `CutWood`.
+1. The player is recording.
+2. Clicks a mountain and picks `Mine`.
+3. The Macro gets `MoveTo (10, 4)`.
+4. The Macro gets `Mine`.
+5. Clicks a forest and picks `CutWood`.
+6. The Macro gets `MoveTo (13, 6)`.
+7. The Macro gets `CutWood`.
 
-O sistema sempre grava o `MoveTo`, mesmo se o destino for igual a posicao atual, para evitar comportamento implicito fragil.
+The system always records the `MoveTo`, even if the destination equals the current position, to avoid fragile implicit behavior.
 
 ## 7. Interface
 
-### 7.1 Painel Principal Da Party
+### 7.1 Main Party Panel
 
-O painel principal deve ficar compacto e sempre mostrar:
+The main panel must stay compact and always show:
 
-- status da party;
-- acao atual;
-- proxima acao;
-- controles `Play`, `Pause`, `Stop`.
+- party status;
+- current action;
+- next action;
+- `Play`, `Pause`, `Stop` controls.
 
-### 7.2 Abas Laterais
+### 7.2 Side Tabs
 
-O painel lateral possui abas:
+The side panel has tabs:
 
 - `Status`;
 - `Macros`.
 
-A aba `Macros` concentra a lista de Macros da party e o Program ativo.
+The `Macros` tab holds the party's Macro list and the active Program.
 
-### 7.3 Aba Macros
+### 7.3 Macros Tab
 
-A aba `Macros` mostra:
+The `Macros` tab shows:
 
-- lista de Macros salvas da party;
-- botao `Record Macro`;
-- Program ativo da party;
-- sequencia linear de Program Steps;
-- repeticao configurada em cada Program Step.
+- the party's saved Macros;
+- the `Record Macro` button;
+- the party's active Program;
+- the linear sequence of Program Steps;
+- the repetition set on each Program Step.
 
-O jogador pode:
+The player can:
 
-- arrastar uma Macro salva para o Program;
-- reordenar Program Steps por drag-and-drop;
-- remover Program Steps;
-- abrir editor grande para configuracoes complexas.
+- drag a saved Macro into the Program;
+- reorder Program Steps with drag-and-drop;
+- remove Program Steps;
+- open a large editor for complex settings.
 
 ### 7.4 Macro Editor
 
-O editor grande de Macro permite:
+The large Macro editor lets the player:
 
-- renomear a Macro;
-- ver a lista de acoes;
-- reordenar acoes;
-- remover uma acao inteira;
-- editar destino de `MoveTo`;
-- editar repeticao de `Mine` e `CutWood`.
+- rename the Macro;
+- see the action list;
+- reorder actions;
+- remove a whole action;
+- edit the `MoveTo` destination;
+- edit the repetition of `Mine` and `CutWood`.
 
-`MoveTo` aparece como acao separada, mas nao possui repeticao.
+`MoveTo` shows as a separate action, but has no repetition.
 
 ### 7.5 Program Editor
 
-O editor grande de Program permite:
+The large Program editor lets the player:
 
-- ver a sequencia completa;
-- arrastar Macros para o Program;
-- reordenar Program Steps;
-- remover Program Steps;
-- configurar repeticao de cada Program Step;
-- configurar repeticao do Program inteiro.
+- see the whole sequence;
+- drag Macros into the Program;
+- reorder Program Steps;
+- remove Program Steps;
+- configure the repetition of each Program Step;
+- configure the repetition of the whole Program.
 
-O Program referencia as Macros salvas. Ele nao copia a lista de acoes da Macro.
+The Program references the saved Macros. It does not copy the Macro's action list.
 
-## 8. Execucao
+## 8. Execution
 
-O `ProgramRunner` controla o Program ativo da party.
+The `ProgramRunner` controls the party's active Program.
 
-Estados:
+States:
 
-- `Idle`: nada rodando.
-- `Running`: executando Program.
-- `PauseRequested`: pause solicitado; termina a acao atual antes de pausar.
-- `Paused`: mantem posicao no Program para `Resume`.
-- `StopRequested`: stop solicitado; termina a acao atual antes de parar.
-- `Error`: execucao parada por falha de requisito, com mensagem visivel.
+- `Idle`: nothing running.
+- `Running`: running the Program.
+- `PauseRequested`: pause requested; finishes the current action before pausing.
+- `Paused`: keeps the position in the Program for `Resume`.
+- `StopRequested`: stop requested; finishes the current action before stopping.
+- `Error`: execution stopped by a requirement failure, with a visible message.
 
-Controles:
+Controls:
 
-- `Play`: inicia do comeco quando esta `Idle` ou `Error`.
-- `Play` em `Paused`: funciona como `Resume`.
-- `Pause`: solicita pausa cooperativa; nao corta acao no meio.
-- `Stop`: solicita parada cooperativa; termina a acao atual, encerra o Program e volta o ponteiro para o comeco.
+- `Play`: starts from the beginning when `Idle` or `Error`.
+- `Play` while `Paused`: works as `Resume`.
+- `Pause`: requests a cooperative pause; does not cut an action in the middle.
+- `Stop`: requests a cooperative stop; finishes the current action, ends the Program and moves the pointer back to the beginning.
 
-Execucao normal:
+Normal execution:
 
-1. Program inicia no primeiro Program Step.
-2. Program Step resolve a Macro pelo id.
-3. Runner captura a versao da Macro no momento em que ela comeca.
-4. Acoes da Macro executam em ordem.
-5. Repeticao da acao produtiva e aplicada dentro da Macro.
-6. Repeticao do Program Step e aplicada ao uso da Macro.
-7. Ao terminar o Program Step, avanca para o proximo.
-8. Ao terminar o ultimo Program Step, aplica repeticao do Program inteiro.
-9. Se nao houver repeticao restante, volta para `Idle`.
+1. The Program starts at the first Program Step.
+2. The Program Step resolves the Macro by id.
+3. The runner captures the Macro version at the moment it starts.
+4. The Macro's actions run in order.
+5. The productive action's repetition is applied inside the Macro.
+6. The Program Step's repetition is applied to the use of the Macro.
+7. When the Program Step finishes, it moves to the next one.
+8. When the last Program Step finishes, the whole Program's repetition applies.
+9. If no repetition is left, it goes back to `Idle`.
 
-Regra de edicao durante execucao:
+Editing rule during execution:
 
-- O Program Step referencia a Macro salva.
-- A Macro em execucao usa a versao capturada quando ela comecou.
-- Edicoes feitas durante a execucao valem na proxima vez que essa Macro comecar.
+- The Program Step references the saved Macro.
+- The running Macro uses the version captured when it started.
+- Edits made during execution apply the next time that Macro starts.
 
-## 9. Falhas
+## 9. Failures
 
-Na v1, qualquer falha de requisito interrompe a execucao do Program.
+In v1, any requirement failure stops the Program's execution.
 
-Exemplos:
+Examples:
 
-- caminho invalido;
-- destino inexistente;
-- terreno nao mineravel para `Mine`;
-- terreno sem madeira para `CutWood`;
-- Macro referenciada nao existe;
-- Program vazio ao apertar `Play`.
+- invalid path;
+- missing destination;
+- terrain that cannot be mined for `Mine`;
+- terrain without wood for `CutWood`;
+- referenced Macro does not exist;
+- empty Program when pressing `Play`.
 
-Resultado:
+Result:
 
-- Runner entra em `Error`;
-- party fica idle;
-- erro fica visivel na UI;
-- fila atual nao continua automaticamente.
+- the runner enters `Error`;
+- the party stays idle;
+- the error is visible in the UI;
+- the current queue does not continue automatically.
 
-Esse comportamento e intencional para ajudar a debugar erros de codigo e configuracao durante o prototipo.
+This behavior is intentional, to help debug code and configuration errors during the prototype.
 
 ## 10. Data Flow
 
-1. UI captura intencao do jogador.
-2. Godot converte coordenadas do mapa para `TilePosition`.
-3. Application recebe comandos de automacao.
-4. Core altera Macros, Program ou Runner.
-5. Runner executa usando sistemas existentes de viagem e coleta.
-6. HUD le estado atual e apresenta status, acao atual, proxima acao e erro.
+1. The UI captures the player's intent.
+2. Godot converts map coordinates to `TilePosition`.
+3. Application receives automation commands.
+4. Core changes Macros, Program or Runner.
+5. The runner executes using the existing travel and gathering systems.
+6. The HUD reads the current state and shows status, current action, next action and error.
 
-Comandos esperados no Application:
+Expected Application commands:
 
-- iniciar/cancelar/salvar Record Macro;
-- adicionar acao de mapa na Macro em gravacao;
-- renomear Macro;
-- remover/reordenar/editar acao de Macro;
-- adicionar/remover/reordenar Program Step;
-- configurar repeticao de Program Step;
-- configurar repeticao do Program;
+- start/cancel/save Record Macro;
+- add a map action to the Macro being recorded;
+- rename Macro;
+- remove/reorder/edit a Macro action;
+- add/remove/reorder Program Step;
+- configure Program Step repetition;
+- configure Program repetition;
 - Play/Pause/Stop.
 
-## 11. Testes Do Core
+## 11. Core Tests
 
-Testes principais:
+Main tests:
 
-- gravar `Mine` adiciona `MoveTo` antes de `Mine`;
-- gravar `CutWood` adiciona `MoveTo` antes de `CutWood`;
-- `MoveTo` nao aceita repeticao;
-- Macros pertencem a party especifica;
-- Program possui somente uma sequencia linear;
-- Program Step referencia Macro por id, nao por snapshot permanente;
-- edicao de Macro vale na proxima entrada da Macro, nao no meio da execucao atual;
-- Program executa Program Steps em ordem;
-- Program Step respeita repeticao uma vez, infinito, X vezes e por tempo;
-- Program inteiro respeita repeticao uma vez, infinito, X vezes e por tempo;
-- fim do Program fica `Idle` por padrao;
-- `Pause` espera acao atual terminar e preserva posicao para `Resume`;
-- `Stop` espera acao atual terminar e volta ponteiro para o comeco;
-- falha de requisito coloca Runner em `Error` e expoe mensagem.
+- recording `Mine` adds `MoveTo` before `Mine`;
+- recording `CutWood` adds `MoveTo` before `CutWood`;
+- `MoveTo` does not accept repetition;
+- Macros belong to a specific party;
+- the Program has only one linear sequence;
+- a Program Step references a Macro by id, not by a permanent snapshot;
+- a Macro edit applies the next time the Macro starts, not in the middle of the current run;
+- the Program runs Program Steps in order;
+- a Program Step respects once, forever, X times and by time repetition;
+- the whole Program respects once, forever, X times and by time repetition;
+- the end of the Program is `Idle` by default;
+- `Pause` waits for the current action to finish and keeps the position for `Resume`;
+- `Stop` waits for the current action to finish and moves the pointer back to the beginning;
+- a requirement failure puts the Runner in `Error` and exposes a message.
 
-## 12. TODOs Registrados
+## 12. Recorded TODOs
 
-- Persistir Macros, Program e estado relevante no save/load.
-- Adicionar `TransferItem` ao Record Macro e ao editor.
-- Adicionar condicoes avancadas de parada, como ate ter X itens.
-- Avaliar grupos/sub-blocos dentro do Program quando a sequencia linear nao for suficiente.
-- Reabrir design de `Dungeon`/`EnterDungeon` somente depois que automacao de mapa, viagem, coleta, encontros e HUD estiverem mais proximos do resultado final.
+- Persist Macros, Program and relevant state in save/load.
+- Add `TransferItem` to Record Macro and the editor.
+- Add advanced stop conditions, such as until holding X items.
+- Consider groups/sub-blocks inside the Program when a linear sequence is not enough.
+- Reopen the `Dungeon`/`EnterDungeon` design only after map automation, travel, gathering, encounters and HUD are closer to the final result.

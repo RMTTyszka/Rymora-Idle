@@ -58,9 +58,9 @@ Modify Godot files:
 
 Documentation updates after code:
 
-- `docs/arquitetura/party.md`: add final Macro/Program model summary.
-- `docs/arquitetura/ui.md`: replace provisional notes with implemented UI flow.
-- `docs/proximos-passos.md`: mark Macro design as current implementation and keep save/load, TransferItem and Dungeon outside this slice.
+- `docs/architecture/party.md`: add final Macro/Program model summary.
+- `docs/architecture/ui.md`: replace provisional notes with implemented UI flow.
+- `docs/next-steps.md`: mark Macro design as current implementation and keep save/load, TransferItem and Dungeon outside this slice.
 
 ---
 
@@ -2751,31 +2751,31 @@ git commit -m "feat: add macro automation panel"
 ### Task 9: Documentation And Full Verification
 
 **Files:**
-- Modify: `docs/arquitetura/party.md`
-- Modify: `docs/arquitetura/ui.md`
-- Modify: `docs/proximos-passos.md`
+- Modify: `docs/architecture/party.md`
+- Modify: `docs/architecture/ui.md`
+- Modify: `docs/next-steps.md`
 
 - [ ] **Step 1: Update architecture docs**
 
-In `docs/arquitetura/party.md`, add a section after `## 3. Fila de acoes`:
+In `docs/architecture/party.md`, add a section after `## 3. Action queue`:
 
 ```markdown
-### 3.x Macros e Program
+### 3.x Macros and Program
 
-Macros sao blocos salvos por party. Uma Macro possui nome e acoes ordenadas. Na v1, as acoes gravaveis sao `MoveTo`, `Mine` e `CutWood`.
+Macros are blocks saved per party. A Macro has a name and ordered actions. In v1, the recordable actions are `MoveTo`, `Mine` and `CutWood`.
 
-Cada party possui um Program ativo. O Program e uma sequencia linear de usos de Macro. Cada uso referencia a Macro salva por id e define sua propria repeticao. Editar uma Macro afeta o proximo inicio dessa Macro durante a execucao do Program.
+Each party has one active Program. The Program is a linear sequence of Macro uses. Each use references the saved Macro by id and defines its own repetition. Editing a Macro affects the next start of that Macro while the Program runs.
 
-O Runner do Program controla Play, Pause, Stop e Error. Pause e Stop sao cooperativos: a acao atual termina antes do estado mudar.
+The Program Runner controls Play, Pause, Stop and Error. Pause and Stop are cooperative: the current action finishes before the state changes.
 ```
 
-In `docs/arquitetura/ui.md`, replace the provisional click notes with:
+In `docs/architecture/ui.md`, replace the provisional click notes with:
 
 ```markdown
-Na aba `Macros`, o jogador pode iniciar `Record Macro`, salvar a Macro com nome, ver Macros da party e montar o Program ativo. Durante Record Macro, o clique no mapa usa o menu contextual, mas grava acoes em vez de executar.
+In the `Macros` tab, the player can start `Record Macro`, save the Macro with a name, see the party's Macros and build the active Program. During Record Macro, a map click uses the context menu, but records actions instead of running them.
 ```
 
-In `docs/proximos-passos.md`, keep save/load, TransferItem and Dungeon out of immediate scope.
+In `docs/next-steps.md`, keep save/load, TransferItem and Dungeon out of immediate scope.
 
 - [ ] **Step 2: Run full tests**
 
@@ -2810,7 +2810,7 @@ Expected: no output.
 - [ ] **Step 5: Commit docs and final polish**
 
 ```powershell
-git add docs/arquitetura/party.md docs/arquitetura/ui.md docs/proximos-passos.md
+git add docs/architecture/party.md docs/architecture/ui.md docs/next-steps.md
 git commit -m "docs: update macro automation architecture"
 ```
 
