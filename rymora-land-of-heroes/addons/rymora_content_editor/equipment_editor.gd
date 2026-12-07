@@ -8,19 +8,19 @@ const EQUIPMENT_PATH := "res://assets/data/content/equipment.json"
 const WEIGHT := "weight"
 const CRAFTING_KIND := "craftingMaterialKind"
 const CRAFTING_QUANTITY := "craftingMaterialQuantity"
-const MATERIAL_KINDS := {"": "Não fabricável", "Ingot": "Lingote", "Leather": "Couro", "Timber": "Timber"}
-const ARMOR_MATERIAL_KINDS := {"": "Não fabricável", "Ingot": "Lingote", "Leather": "Couro"}
-const KINDS := {"Weapon": "Arma", "Shield": "Escudo", "Catalyst": "Catalisador", "Armor": "Armadura de peito", "Other": "Outro equipamento"}
+const MATERIAL_KINDS := {"": "Not craftable", "Ingot": "Ingot", "Leather": "Leather", "Timber": "Timber"}
+const ARMOR_MATERIAL_KINDS := {"": "Not craftable", "Ingot": "Ingot", "Leather": "Leather"}
+const KINDS := {"Weapon": "Weapon", "Shield": "Shield", "Catalyst": "Catalyst", "Armor": "Chest armor", "Other": "Other equipment"}
 const ALL_SLOTS := {
-	"MainHand": "Mão principal", "Offhand": "Mão secundária", "Head": "Cabeça", "Neck": "Pescoço",
-	"Chest": "Peito", "Wrist": "Pulso", "Hand": "Mãos", "Finger": "Dedo",
-	"Waist": "Cintura", "Feet": "Pés",
+	"MainHand": "Main hand", "Offhand": "Off hand", "Head": "Head", "Neck": "Neck",
+	"Chest": "Chest", "Wrist": "Wrist", "Hand": "Hands", "Finger": "Finger",
+	"Waist": "Waist", "Feet": "Feet",
 }
-const SIZES := {"Light": "Leve", "Medium": "Médio", "Heavy": "Pesado"}
+const SIZES := {"Light": "Light", "Medium": "Medium", "Heavy": "Heavy"}
 const DAMAGE_CATEGORIES := {
-	"Smashing": "Concussão", "Piercing": "Perfuração", "Cutting": "Corte",
+	"Smashing": "Smashing", "Piercing": "Piercing", "Cutting": "Cutting",
 }
-const WEAPON_TRAITS := {"Ranged": "À distância", "Exotic": "Exótica"}
+const WEAPON_TRAITS := {"Ranged": "Ranged", "Exotic": "Exotic"}
 const MAX_FLOAT := 3.4028234663852886e38
 
 var _catalogs: Dictionary = {}
@@ -62,7 +62,7 @@ func _ready() -> void:
 	browser.custom_minimum_size.x = 300
 	split.add_child(browser)
 	var slot_label := Label.new()
-	slot_label.text = "Slot de equipamento"
+	slot_label.text = "Equipment slot"
 	browser.add_child(slot_label)
 	var slot_grid := GridContainer.new()
 	slot_grid.columns = 2
@@ -78,13 +78,13 @@ func _ready() -> void:
 	_update_slot_buttons()
 	var actions := HBoxContainer.new()
 	browser.add_child(actions)
-	_add_button(actions, "Novo", func() -> void: _confirm_discard(func() -> void: _display_item(-1)))
-	_add_button(actions, "Recarregar", func() -> void: _confirm_discard(func() -> void: _load_catalogs(_read_catalogs(), _selected_name())))
+	_add_button(actions, "New", func() -> void: _confirm_discard(func() -> void: _display_item(-1)))
+	_add_button(actions, "Reload", func() -> void: _confirm_discard(func() -> void: _load_catalogs(_read_catalogs(), _selected_name())))
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_list.item_selected.connect(_on_item_selected)
 	browser.add_child(_list)
-	_empty.text = "Nenhum equipamento cadastrado."
+	_empty.text = "No equipment yet."
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_empty.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	browser.add_child(_empty)
@@ -102,21 +102,21 @@ func _ready() -> void:
 	scroll.add_child(_form)
 	_title.add_theme_font_size_override("font_size", 19)
 	_form.add_child(_title)
-	_add_field(_form, "Nome", _name)
+	_add_field(_form, "Name", _name)
 	_form.add_child(_kind_row)
-	_add_field(_kind_row, "Tipo", _kind)
+	_add_field(_kind_row, "Type", _kind)
 	_kind.item_selected.connect(func(_index: int) -> void: _show_kind())
-	_weight.placeholder_text = "Ex.: 2,5"
+	_weight.placeholder_text = "E.g. 2.5"
 	_form.add_child(_weight_row)
-	_add_field(_weight_row, "Peso", _weight)
+	_add_field(_weight_row, "Weight", _weight)
 
 	_form.add_child(_weapon_form)
-	_add_field(_weapon_form, "Porte", _size)
-	_add_field(_weapon_form, "Categoria de dano", _damage_category)
+	_add_field(_weapon_form, "Size", _size)
+	_add_field(_weapon_form, "Damage category", _damage_category)
 	_fill_options(_size, SIZES, "")
 	_fill_options(_damage_category, DAMAGE_CATEGORIES, "")
 	var traits_label := Label.new()
-	traits_label.text = "Características"
+	traits_label.text = "Traits"
 	_weapon_form.add_child(traits_label)
 	for trait_id in WEAPON_TRAITS:
 		var check := CheckBox.new()
@@ -125,20 +125,20 @@ func _ready() -> void:
 		_weapon_form.add_child(check)
 		_trait_checks[trait_id] = check
 	_form.add_child(_armor_form)
-	_add_field(_armor_form, "Categoria da armadura", _armor_category)
+	_add_field(_armor_form, "Armor category", _armor_category)
 	_fill_options(_armor_category, SIZES, "")
 	_build_crafting_fields()
 
-	_save.text = "Salvar equipamento"
+	_save.text = "Save equipment"
 	_save.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_save.pressed.connect(_save_item)
 	detail.add_child(_save)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(_status)
-	_confirm.title = "Alterações pendentes"
-	_confirm.dialog_text = "Descartar as alterações deste formulário?"
-	_confirm.get_ok_button().text = "Descartar"
-	_confirm.get_cancel_button().text = "Continuar editando"
+	_confirm.title = "Unsaved changes"
+	_confirm.dialog_text = "Discard the changes in this form?"
+	_confirm.get_ok_button().text = "Discard"
+	_confirm.get_cancel_button().text = "Keep editing"
 	_confirm.confirmed.connect(_discard_changes)
 	add_child(_confirm)
 	reload_data()
@@ -149,7 +149,7 @@ func reload_data() -> void:
 	if _same_catalogs(catalogs):
 		return
 	if _dirty:
-		_status.text = "Os catálogos mudaram no disco. O formulário foi mantido."
+		_status.text = "The catalogs changed on disk. The form was kept."
 		return
 	_load_catalogs(catalogs, _selected_name())
 
@@ -197,7 +197,7 @@ func _display_item(index: int) -> void:
 	_restore_list_selection()
 	var record := _item_at(index)
 	var path: String = _items[index].path if index >= 0 else WEAPONS_PATH
-	_title.text = "Novo equipamento" if index < 0 else "Editar equipamento"
+	_title.text = "New equipment" if index < 0 else "Edit equipment"
 	_name.editable = true
 	_name.text = str(_get_field(record, "name", ""))
 	var allowed_kinds := _kinds_for_slot(_active_slot)
@@ -293,13 +293,13 @@ func _discard_changes() -> void:
 func _mark_dirty() -> void:
 	_dirty = true
 	_save.disabled = false
-	_status.text = "Alterações ainda não salvas."
+	_status.text = "Changes not saved yet."
 
 
 func _save_item() -> void:
 	var item_name := _name.text.strip_edges()
 	if item_name.is_empty():
-		_status.text = "Informe o nome do equipamento."
+		_status.text = "Enter the equipment name."
 		return
 	for path in _catalogs:
 		var records: Array = _catalogs[path].data
@@ -307,7 +307,7 @@ func _save_item() -> void:
 			if _selected >= 0 and _items[_selected].path == path and _items[_selected].index == index:
 				continue
 			if item_name.nocasecmp_to(str(_get_field(records[index], "name", ""))) == 0:
-				_status.text = "Já existe um equipamento com esse nome."
+				_status.text = "Equipment with this name already exists."
 				return
 	var fresh := _read_catalogs()
 	var message := _catalog_error(fresh)
@@ -315,7 +315,7 @@ func _save_item() -> void:
 		_status.text = message
 		return
 	if not _same_catalogs(fresh):
-		_status.text = "Os catálogos mudaram no disco. Recarregue antes de salvar."
+		_status.text = "The catalogs changed on disk. Reload before saving."
 		return
 	var record := _item_at(_selected).duplicate(true)
 	if str(_get_field(record, "id", "")).is_empty():
@@ -337,13 +337,13 @@ func _save_item() -> void:
 		return
 	_load_catalogs(_read_catalogs(), item_name)
 	if _form.visible:
-		_status.text = "Equipamento salvo."
+		_status.text = "Equipment saved."
 
 
 func _apply_fields(record: Dictionary) -> String:
 	var slot := _active_slot
 	if slot.is_empty():
-		return "Selecione a posição do equipamento."
+		return "Select the equipment slot."
 	record.erase(_field_key(record, "level"))
 	_set_field(record, "slot", slot)
 	if _follows_material_rule():
@@ -360,7 +360,7 @@ func _apply_fields(record: Dictionary) -> String:
 			var size := _option_value(_size)
 			var category := _option_value(_damage_category)
 			if size.is_empty() or category.is_empty():
-				return "Selecione o porte e a categoria de dano da arma."
+				return "Select the weapon's size and damage category."
 			_set_field(record, "size", size)
 			_set_field(record, "damageCategory", category)
 			var traits: Array[String] = []
@@ -374,7 +374,7 @@ func _apply_fields(record: Dictionary) -> String:
 		"Armor":
 			var category := _option_value(_armor_category)
 			if category.is_empty():
-				return "Selecione a categoria da armadura."
+				return "Select the armor category."
 			_set_field(record, "category", category)
 		"Shield", "Catalyst":
 			_set_field(record, "kind", _option_value(_kind))
@@ -387,7 +387,7 @@ func _apply_weight(record: Dictionary) -> String:
 	var input := _weight.text.strip_edges().replace(",", ".")
 	var weight := input.to_float() if input.is_valid_float() else NAN
 	if not is_finite(weight) or weight < 0.0 or weight > MAX_FLOAT:
-		return "Informe um peso numérico maior ou igual a zero."
+		return "Enter a numeric weight of zero or more."
 	_set_field(record, WEIGHT, weight)
 	return ""
 
@@ -404,18 +404,18 @@ func _apply_crafting(record: Dictionary) -> String:
 		return ""
 	var quantity := _crafting_quantity.text.strip_edges()
 	if not quantity.is_valid_int() or quantity.to_int() < 1:
-		return "Informe uma quantidade de material inteira e maior que zero."
+		return "Enter a whole material quantity greater than zero."
 	_set_field(record, CRAFTING_QUANTITY, quantity.to_int())
 	return ""
 
 
 func _build_crafting_fields() -> void:
 	_form.add_child(HSeparator.new())
-	_add_field(_form, "Material de fabricação", _crafting_kind)
+	_add_field(_form, "Crafting material", _crafting_kind)
 	_refresh_crafting_kinds()
 	_crafting_kind.item_selected.connect(func(_index: int) -> void: _show_crafting_quantity())
 	_form.add_child(_crafting_quantity_row)
-	_add_field(_crafting_quantity_row, "Quantidade de material", _crafting_quantity)
+	_add_field(_crafting_quantity_row, "Material quantity", _crafting_quantity)
 
 
 func _refresh_crafting_kinds() -> void:
@@ -471,7 +471,7 @@ static func _catalog_error(catalogs: Dictionary) -> String:
 			return catalogs[path].error
 		for record in catalogs[path].data:
 			if not record is Dictionary:
-				return "Há um equipamento inválido em %s." % path.get_file()
+				return "There is invalid equipment in %s." % path.get_file()
 	return ""
 
 

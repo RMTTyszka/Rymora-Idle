@@ -3,11 +3,11 @@ extends "res://addons/rymora_content_editor/place_service_fields.gd"
 
 ## Edits the merchants of a place and what each of them buys.
 
-const FLAGS := {"buysOre": "Compra minério", "buysWood": "Compra madeira", "buysLeather": "Compra couro", "buysEquipment": "Compra equipamentos"}
+const FLAGS := {"buysOre": "Buys ore", "buysWood": "Buys wood", "buysLeather": "Buys leather", "buysEquipment": "Buys equipment"}
 
 
 func _init() -> void:
-	super("Mercadores", "Mercador", "Nenhum mercador neste lugar.")
+	super("Merchants", "Merchant", "No merchants at this place.")
 
 
 func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -> void:

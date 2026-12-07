@@ -4,15 +4,15 @@ extends VBoxContainer
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const PATH := "res://assets/data/content/powers.json"
-const BEHAVIORS := {"Heal": "Cura", "GoblinPunch": "Dano"}
-const LIFE_DIRECTIONS := {"Lower": "Mais forte com menos vida", "Higher": "Mais forte com mais vida"}
-const KINDS := {"Attribute": "Atributo", "Skill": "Perícia", "Property": "Propriedade"}
+const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage"}
+const LIFE_DIRECTIONS := {"Lower": "Stronger with less life", "Higher": "Stronger with more life"}
+const KINDS := {"Attribute": "Attribute", "Skill": "Skill", "Property": "Property"}
 const PROPERTIES := {
-	"Critical": "Crítico", "Resiliense": "Resiliência", "Hit": "Acerto", "PowerAttack": "Ataque de poder",
-	"Evasion": "Evasão", "PowerDefense": "Defesa de poder", "SpiritPoints": "Pontos de espírito", "Life": "Vida",
-	"ValiantPoints": "Pontos de bravura", "Protection": "Proteção", "Fortitude": "Fortitude", "AttackDamage": "Dano de ataque",
-	"PowerDamage": "Dano de poder", "AttackSpeed": "Velocidade de ataque", "CastingSpeed": "Velocidade de conjuração",
-	"CriticalDamage": "Dano crítico", "ArmorPenetration": "Penetração de armadura", "Reaction": "Reação", "Counter": "Contra-ataque", "Threat": "Ameaça"
+	"Critical": "Critical", "Resiliense": "Resilience", "Hit": "Hit", "PowerAttack": "Power attack",
+	"Evasion": "Evasion", "PowerDefense": "Power defense", "SpiritPoints": "Spirit points", "Life": "Life",
+	"ValiantPoints": "Valiant points", "Protection": "Protection", "Fortitude": "Fortitude", "AttackDamage": "Attack damage",
+	"PowerDamage": "Power damage", "AttackSpeed": "Attack speed", "CastingSpeed": "Casting speed",
+	"CriticalDamage": "Critical damage", "ArmorPenetration": "Armor penetration", "Reaction": "Reaction", "Counter": "Counterattack", "Threat": "Threat"
 }
 const MAX_FLOAT := 3.4028234663852886e38
 
@@ -51,8 +51,8 @@ func _ready() -> void:
 	split.add_child(browser)
 	var actions := HBoxContainer.new()
 	browser.add_child(actions)
-	_button(actions, "Novo", func() -> void: _discard_or(func() -> void: _display(-1)))
-	_button(actions, "Recarregar", func() -> void: _discard_or(func() -> void: _load(Files.read_array(PATH), _selected_id())))
+	_button(actions, "New", func() -> void: _discard_or(func() -> void: _display(-1)))
+	_button(actions, "Reload", func() -> void: _discard_or(func() -> void: _load(Files.read_array(PATH), _selected_id())))
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.item_selected.connect(func(index: int) -> void:
 		var record_index: int = _list.get_item_metadata(index)
@@ -76,38 +76,38 @@ func _ready() -> void:
 	var id_row := VBoxContainer.new()
 	id_row.visible = false
 	_form.add_child(id_row)
-	_field("Identificador", _id, id_row)
-	_field("Nome", _name)
+	_field("Identifier", _id, id_row)
+	_field("Name", _name)
 	_fill(_behavior, BEHAVIORS, "Heal")
-	_field("Efeito", _behavior)
-	_field("Tempo de conjuração (segundos)", _casting)
-	_field("Valor aleatório mínimo", _minimum)
-	_field("Valor aleatório máximo", _maximum)
-	_life_enabled.text = "Ajustar contribuições pela vida do alvo"
+	_field("Effect", _behavior)
+	_field("Casting time (seconds)", _casting)
+	_field("Minimum random value", _minimum)
+	_field("Maximum random value", _maximum)
+	_life_enabled.text = "Scale contributions by target life"
 	_life_enabled.toggled.connect(func(enabled: bool) -> void:
 		_life_fields.visible = enabled
 		_mark_dirty()
 	)
 	_form.add_child(_life_enabled)
 	_form.add_child(_life_fields)
-	_field("Vida neutra do alvo (%)", _life_neutral, _life_fields)
-	_field("Coeficiente da vida", _life_coefficient, _life_fields)
+	_field("Target neutral life (%)", _life_neutral, _life_fields)
+	_field("Life coefficient", _life_coefficient, _life_fields)
 	_fill(_life_direction, LIFE_DIRECTIONS, "Lower")
-	_field("Direção do ajuste", _life_direction, _life_fields)
+	_field("Scaling direction", _life_direction, _life_fields)
 	var terms_title := Label.new()
-	terms_title.text = "Contribuições"
+	terms_title.text = "Contributions"
 	_form.add_child(terms_title)
 	_form.add_child(_terms)
-	_button(_form, "Adicionar contribuição", func() -> void: _add_term({}); _mark_dirty())
-	_save.text = "Salvar poder"
+	_button(_form, "Add contribution", func() -> void: _add_term({}); _mark_dirty())
+	_save.text = "Save power"
 	_save.pressed.connect(_save_power)
 	detail.add_child(_save)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(_status)
-	_confirm.title = "Alterações pendentes"
-	_confirm.dialog_text = "Descartar as alterações deste formulário?"
-	_confirm.get_ok_button().text = "Descartar"
-	_confirm.get_cancel_button().text = "Continuar editando"
+	_confirm.title = "Unsaved changes"
+	_confirm.dialog_text = "Discard the changes in this form?"
+	_confirm.get_ok_button().text = "Discard"
+	_confirm.get_cancel_button().text = "Keep editing"
 	_confirm.confirmed.connect(func() -> void:
 		_dirty = false
 		var action := _pending
@@ -122,7 +122,7 @@ func reload_data() -> void:
 	if _snapshot.has("source") and fresh.ok and fresh.source == _snapshot.source:
 		return
 	if _dirty:
-		_status.text = "O catálogo mudou no disco. O formulário foi mantido."
+		_status.text = "The catalog changed on disk. The form was kept."
 		return
 	_load(fresh, _selected_id())
 
@@ -141,7 +141,7 @@ func _load(snapshot: Dictionary, selected_id: String) -> void:
 		if _records[i] is not Dictionary:
 			_form.visible = false
 			_save.disabled = true
-			_status.text = "Há um poder inválido no catálogo."
+			_status.text = "There is an invalid power in the catalog."
 			return
 		rows.append({"index": i, "name": str(_read_field(_records[i], "name", ""))})
 		if str(_read_field(_records[i], "id", "")).nocasecmp_to(selected_id) == 0:
@@ -159,7 +159,7 @@ func _display(index: int) -> void:
 	_selected = index
 	_restore_selection()
 	var record: Dictionary = _records[index] if index >= 0 else {}
-	_title.text = "Novo poder" if index < 0 else "Editar poder"
+	_title.text = "New power" if index < 0 else "Edit power"
 	_id.editable = index < 0
 	_behavior.disabled = index >= 0
 	_id.text = str(_read_field(record, "id", ""))
@@ -212,7 +212,7 @@ func _add_term(original: Dictionary) -> void:
 	panel.add_child(kind)
 	panel.add_child(stat)
 	panel.add_child(multiplier)
-	_button(panel, "Remover", func() -> void:
+	_button(panel, "Remove", func() -> void:
 		for i in _rows.size():
 			if _rows[i].panel == panel:
 				_rows.remove_at(i)
@@ -234,33 +234,33 @@ func _save_power() -> void:
 	var id := _id.text.strip_edges()
 	var title := _name.text.strip_edges()
 	if id.is_empty() or title.is_empty():
-		_status.text = "Informe o identificador e o nome do poder."
+		_status.text = "Enter the power's identifier and name."
 		return
 	for i in _records.size():
 		if i != _selected and str(_read_field(_records[i], "id", "")).nocasecmp_to(id) == 0:
-			_status.text = "Já existe um poder com esse identificador."
+			_status.text = "A power with this identifier already exists."
 			return
 	var casting := _number(_casting.text)
 	var minimum := _minimum.text.strip_edges()
 	var maximum := _maximum.text.strip_edges()
 	if not is_finite(casting) or casting <= 0 or casting > MAX_FLOAT:
-		_status.text = "Informe um tempo de conjuração maior que zero."
+		_status.text = "Enter a casting time greater than zero."
 		return
 	if not minimum.is_valid_int() or not maximum.is_valid_int() or minimum.to_int() < 0 or maximum.to_int() < minimum.to_int() or maximum.to_int() > 2147483647:
-		_status.text = "Informe valores inteiros não negativos, com máximo maior ou igual ao mínimo."
+		_status.text = "Enter non-negative whole values, with the maximum greater than or equal to the minimum."
 		return
 	if _value(_behavior).is_empty():
-		_status.text = "Selecione o efeito."
+		_status.text = "Select the effect."
 		return
 	var life_scaling: Variant = null
 	if _life_enabled.button_pressed:
 		var neutral := _number(_life_neutral.text)
 		var coefficient := _number(_life_coefficient.text)
 		if not is_finite(neutral) or neutral < 0 or neutral > 100:
-			_status.text = "Informe uma vida neutra entre 0 e 100%."
+			_status.text = "Enter a neutral life between 0 and 100%."
 			return
 		if not is_finite(coefficient) or coefficient < 0 or coefficient > MAX_FLOAT or _value(_life_direction).is_empty():
-			_status.text = "Informe um coeficiente não negativo e selecione a direção do ajuste."
+			_status.text = "Enter a non-negative coefficient and select the scaling direction."
 			return
 		var previous: Variant = _read_field(_records[_selected], "lifeScaling", null) if _selected >= 0 else null
 		life_scaling = previous.duplicate(true) if previous is Dictionary else {}
@@ -270,7 +270,7 @@ func _save_power() -> void:
 	for row in _rows:
 		var multiplier := _number(row.multiplier.text)
 		if _value(row.kind).is_empty() or _value(row.stat).is_empty() or not is_finite(multiplier) or absf(multiplier) > MAX_FLOAT:
-			_status.text = "Revise o tipo, a característica e o coeficiente das contribuições."
+			_status.text = "Check the type, stat and coefficient of the contributions."
 			return
 		var term: Dictionary = row.source.duplicate(true)
 		_write_field(term, "kind", _value(row.kind))
@@ -295,7 +295,7 @@ func _save_power() -> void:
 		_status.text = error
 		return
 	_load(Files.read_array(PATH), id)
-	_status.text = "Poder salvo. Reinicie o jogo para carregar as alterações."
+	_status.text = "Power saved. Restart the game to load the changes."
 
 func _field(title: String, control: Control, parent: Control = _form) -> void:
 	var label := Label.new()
@@ -309,7 +309,7 @@ func _mark_dirty() -> void:
 	if _loading: return
 	_dirty = true
 	_save.disabled = false
-	_status.text = "Alterações ainda não salvas."
+	_status.text = "Changes not saved yet."
 
 func _discard_or(action: Callable) -> void:
 	if _dirty:

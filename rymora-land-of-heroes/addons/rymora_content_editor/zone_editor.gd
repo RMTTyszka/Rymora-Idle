@@ -43,8 +43,8 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	var toolbar := HBoxContainer.new()
 	add_child(toolbar)
-	_button(toolbar, "Recarregar", func() -> void: _confirm_discard(_reload))
-	_save = _button(toolbar, "Salvar", _save_zone)
+	_button(toolbar, "Reload", func() -> void: _confirm_discard(_reload))
+	_save = _button(toolbar, "Save", _save_zone)
 	_save.disabled = true
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_status)
@@ -57,18 +57,18 @@ func _ready() -> void:
 	add_child(_list)
 	_form.add_theme_constant_override("separation", 6)
 	add_child(_form)
-	_add_input("Modificador da chance de encontro", _modifier)
+	_add_input("Encounter chance modifier", _modifier)
 	var color_label := Label.new()
-	color_label.text = "Cor no mapa"
+	color_label.text = "Map color"
 	_form.add_child(color_label)
 	_color.custom_minimum_size.y = 32
 	_color.color_changed.connect(func(_value: Color) -> void: _form_changed())
 	_form.add_child(_color)
 	_ores.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_form.add_child(_ores)
-	_confirm.title = "Alterações pendentes"
-	_confirm.dialog_text = "Descartar as alterações da periculosidade?"
-	_confirm.ok_button_text = "Descartar"
+	_confirm.title = "Unsaved changes"
+	_confirm.dialog_text = "Discard the danger level changes?"
+	_confirm.ok_button_text = "Discard"
 	_confirm.confirmed.connect(_discard_changes)
 	add_child(_confirm)
 	reload_data()
@@ -80,7 +80,7 @@ func reload_data() -> void:
 	var snapshot := Files.read_array(ZONES)
 	if _dirty:
 		if not snapshot.ok or snapshot.source != _source:
-			_status.text = "As periculosidades mudaram no disco. O formulário foi mantido."
+			_status.text = "Danger levels changed on disk. The form was kept."
 		return
 	_reload()
 
@@ -95,20 +95,20 @@ func _reload() -> void:
 			return
 	var zones: Array = snapshot.data
 	if zones.size() != 20:
-		_set_error("O mapa precisa ter os 20 níveis de periculosidade.")
+		_set_error("The map must have all 20 danger levels.")
 		return
 	var ids: Dictionary = {}
 	var coords: Dictionary = {}
 	var levels: Dictionary = {}
 	for zone in zones:
 		if zone is not Dictionary or not zone.get("id") is String or not zone.get("name") is String:
-			_set_error("Há uma zona inválida no catálogo.")
+			_set_error("There is an invalid zone in the catalog.")
 			return
 		var id: String = zone.id.strip_edges().to_lower()
 		var atlas := Vector2i(int(zone.get("atlasX", -1)), int(zone.get("atlasY", -1)))
 		var level: int = int(zone.get("level", 0))
 		if id.is_empty() or ids.has(id) or coords.has(atlas) or level < 1 or level > 20 or levels.has(level):
-			_set_error("Há periculosidade inválida ou repetida no catálogo.")
+			_set_error("The catalog has an invalid or repeated danger level.")
 			return
 		ids[id] = true
 		coords[atlas] = true
@@ -153,10 +153,10 @@ func _reload() -> void:
 	_save.disabled = true
 	if _zones.is_empty():
 		_selected = -1
-		_status.text = "Cadastre uma zona."
+		_status.text = "Add a zone."
 	else:
 		_display_zone(clampi(_selected, 0, _zones.size() - 1))
-		_status.text = "Periculosidades carregadas."
+		_status.text = "Danger levels loaded."
 	map_changed.emit()
 
 
@@ -174,7 +174,7 @@ func _select_zone(index: int) -> void:
 		var modifier := _modifier.text.strip_edges().replace(",", ".")
 		if not modifier.is_valid_float() or not is_finite(modifier.to_float()) or absf(modifier.to_float()) > 3.4028234663852886e38:
 			_restore_selection()
-			_status.text = "Informe um modificador numérico válido."
+			_status.text = "Enter a valid numeric modifier."
 			return
 	_display_zone(index)
 
@@ -203,9 +203,9 @@ func _display_zone(index: int) -> void:
 	)
 	for ore in ores:
 		if ore is Dictionary and ore.get("material") is String and ore.get("percentage") is float:
-			var rarity := " (raro)" if ore.get("rare", false) else ""
+			var rarity := " (rare)" if ore.get("rare", false) else ""
 			ore_labels.append("%s %d%%%s" % [_material_names.get(ore.material.to_lower(), ore.material), int(ore.percentage), rarity])
-	_ores.text = "Minérios · %s" % "  |  ".join(ore_labels)
+	_ores.text = "Ores · %s" % "  |  ".join(ore_labels)
 	_ores.visible = not ore_labels.is_empty()
 	_form.visible = true
 	_restore_selection()
@@ -249,7 +249,7 @@ func _save_zone() -> void:
 		return
 	var modifier_text := _modifier.text.strip_edges().replace(",", ".")
 	if not modifier_text.is_valid_float() or not is_finite(modifier_text.to_float()) or absf(modifier_text.to_float()) > 3.4028234663852886e38:
-		_status.text = "Informe um modificador numérico válido."
+		_status.text = "Enter a valid numeric modifier."
 		return
 	var zone: Dictionary = _zones[_selected]
 	zone["encounterProbabilityModifier"] = modifier_text.to_float()
@@ -271,13 +271,13 @@ func _save_zone() -> void:
 	_dirty = false
 	_reload()
 	if _available:
-		_status.text = "Periculosidade salva."
+		_status.text = "Danger level saved."
 
 
 func _mark_dirty() -> void:
 	_dirty = true
 	_save.disabled = false
-	_status.text = "Alterações ainda não salvas."
+	_status.text = "Changes not saved yet."
 
 
 func _confirm_discard(action: Callable) -> void:

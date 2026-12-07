@@ -31,7 +31,7 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
 	var add := Button.new()
-	add.text = "Adicionar %s" % _entry_label.to_lower()
+	add.text = "Add %s" % _entry_label.to_lower()
 	add.pressed.connect(func() -> void:
 		_add_entry({})
 		edited.emit()
@@ -50,7 +50,7 @@ func load_entries(value: Variant) -> void:
 	_entries.clear()
 	_load_error = ""
 	if value != null and value is not Array:
-		_load_error = "A lista de %s é inválida." % _title.to_lower()
+		_load_error = "The %s list is invalid." % _title.to_lower()
 	elif value != null:
 		for entry in value:
 			_add_entry(entry if entry is Dictionary else {})
@@ -66,7 +66,7 @@ func serialize() -> Dictionary:
 		var entry := _entries[index]
 		var entry_name: String = entry.name_input.text.strip_edges()
 		if entry_name.is_empty():
-			return {"error": "%s %d precisa de um nome." % [_entry_label, index + 1]}
+			return {"error": "%s %d needs a name." % [_entry_label, index + 1]}
 		var record: Dictionary = entry.source.duplicate(true)
 		record[_field_key(record, "id")] = entry.id
 		record[_field_key(record, "name")] = entry_name
@@ -81,7 +81,7 @@ func _add_entry(original: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	_list.add_child(row)
 	var name_input := LineEdit.new()
-	name_input.placeholder_text = "Nome"
+	name_input.placeholder_text = "Name"
 	name_input.text = str(original.get(_field_key(original, "name"), ""))
 	name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_input.text_changed.connect(func(_value: String) -> void: edited.emit())
@@ -90,7 +90,7 @@ func _add_entry(original: Dictionary) -> void:
 		"id": str(original.get(_field_key(original, "id"), Files.new_guid()))}
 	_add_details(row, original, entry)
 	var remove := Button.new()
-	remove.text = "Remover"
+	remove.text = "Remove"
 	remove.pressed.connect(func() -> void: _remove_entry(entry))
 	row.add_child(remove)
 	_entries.append(entry)

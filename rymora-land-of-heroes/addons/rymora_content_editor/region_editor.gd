@@ -70,7 +70,7 @@ func paint_cell(cell: Vector2i) -> void:
 	if str(info.region.get("id", "")).nocasecmp_to(str(region.id)) == 0: return
 	var place: Dictionary = info.place
 	if region.get("isSafeSpot", false) and MapPicker.has_custom_entries(place, ["travelEncounterIds", "explorationEncounterIds", "encounterIds"]):
-		_status.text = "O lugar tem encontros próprios. Remova-os antes de definir uma região segura."
+		_status.text = "The place has its own encounters. Remove them before setting a safe region."
 		return
 	var updated: Array = _snapshot.data.duplicate(true)
 	for index in range(updated.size() - 1, -1, -1):
@@ -82,7 +82,7 @@ func paint_cell(cell: Vector2i) -> void:
 		return
 	_snapshot = Files.read_array(OVERRIDES)
 	_map.set_cell_region(cell, region)
-	_status.text = "Região aplicada em (%d, %d)." % [cell.x, cell.y]
+	_status.text = "Region applied at (%d, %d)." % [cell.x, cell.y]
 	region_changed.emit()
 
 

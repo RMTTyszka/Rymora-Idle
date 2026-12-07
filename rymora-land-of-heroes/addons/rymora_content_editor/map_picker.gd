@@ -9,11 +9,11 @@ const SELECTED := Color(0.99, 0.81, 0.42)
 const WORLD_NEIGHBORS := [Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1),
 	Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)]
 const TERRAIN_LABELS := {
-	"Plain": "Planície", "Forest": "Floresta", "Mountain": "Montanha", "Mine": "Mina",
-	"City": "Cidade", "Wall": "Muralha", "Desert": "Deserto", "Jungle": "Selva",
-	"Swamp": "Pântano", "Snow": "Neve", "Water": "Água", "Ice": "Gelo",
-	"Hills": "Colinas", "Road": "Estrada", "Place": "Lugar", "Volcano": "Vulcão",
-	"Peak": "Pico", "DenseForest": "Floresta Densa", "Marsh": "Charco", "Trail": "Trilha",
+	"Plain": "Plain", "Forest": "Forest", "Mountain": "Mountain", "Mine": "Mine",
+	"City": "City", "Wall": "Wall", "Desert": "Desert", "Jungle": "Jungle",
+	"Swamp": "Swamp", "Snow": "Snow", "Water": "Water", "Ice": "Ice",
+	"Hills": "Hills", "Road": "Road", "Place": "Place", "Volcano": "Volcano",
+	"Peak": "Peak", "DenseForest": "Dense forest", "Marsh": "Marsh", "Trail": "Trail",
 	"Caatinga": "Caatinga",
 }
 
@@ -43,16 +43,16 @@ func _ready() -> void:
 func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array) -> String:
 	var scene := ResourceLoader.load(MAP_SCENE, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 	if scene == null:
-		return "Não foi possível carregar o mapa salvo."
+		return "Couldn't load the saved map."
 	var world := scene.instantiate()
 	if world == null:
-		return "Não foi possível ler as camadas do mapa salvo."
+		return "Couldn't read the saved map's layers."
 	var terrain_layer := world.get_node_or_null("TerrainLayer") as TileMapLayer
 	var region_layer := world.get_node_or_null("RegionLayer") as TileMapLayer
 	var zone_layer := world.get_node_or_null("ZoneLayer") as TileMapLayer
 	if terrain_layer == null or terrain_layer.tile_set == null or region_layer == null:
 		world.free()
-		return "O mapa salvo precisa das camadas TerrainLayer e RegionLayer."
+		return "The saved map needs the TerrainLayer and RegionLayer layers."
 
 	var terrain_atlas := _index_atlas(terrain_entries)
 	var region_atlas := _index_atlas(region_entries)
@@ -62,11 +62,11 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 	var additional_cells: Dictionary = {}
 	if not additional.ok or zone_layer == null:
 		world.free()
-		return additional.error if not additional.ok else "O mapa precisa da camada ZoneLayer."
+		return additional.error if not additional.ok else "The map needs the ZoneLayer layer."
 	for tile in additional.data:
 		if tile is not Dictionary or not tile.has("x") or not tile.has("y"):
 			world.free()
-			return "Há um hexágono adicional inválido."
+			return "There is an invalid additional hex."
 		var cell := Vector2i(int(tile.x), int(tile.y))
 		var terrain := _find_entry(terrain_entries, "type", str(tile.get("terrain", "")))
 		var region_id := str(tile.get("region", "")) if tile.get("region") != null else ""
@@ -75,7 +75,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 		var zone := _find_entry(zone_entries, "id", zone_id)
 		if terrain_layer.get_cell_source_id(cell) != -1 or terrain.is_empty() or (not region_id.is_empty() and region.is_empty()) or (not zone_id.is_empty() and zone.is_empty()):
 			world.free()
-			return "Hexágono adicional inválido ou duplicado em (%d, %d)." % [cell.x, cell.y]
+			return "Invalid or duplicate additional hex at (%d, %d)." % [cell.x, cell.y]
 		terrain_layer.set_cell(cell, int(terrain.get("sourceId", 0)), Vector2i(int(terrain.atlasX), int(terrain.atlasY)))
 		additional_cells[cell] = true
 		if not region.is_empty():
@@ -93,27 +93,27 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 		for override in snapshot.data:
 			if override is not Dictionary or not override.has("x") or not override.has("y"):
 				world.free()
-				return "Há um hexágono inválido em %s." % spec.path.get_file()
+				return "There is an invalid hex in %s." % spec.path.get_file()
 			var position := Vector2i(int(override.x), int(override.y))
 			var definition := _find_entry(spec.entries, spec.key, str(override.get(spec.field, "")))
 			if terrain_layer.get_cell_source_id(position) == -1 or seen.has(position) or definition.is_empty():
 				world.free()
-				return "Hexágono inválido ou duplicado em %s." % spec.path.get_file()
+				return "Invalid or duplicate hex in %s." % spec.path.get_file()
 			seen[position] = true
 			spec.layer.set_cell(position, int(definition.get("sourceId", 0)), Vector2i(int(definition.atlasX), int(definition.atlasY)))
 	var painted: Dictionary = {}
 	for zone in zone_entries:
 		if zone is not Dictionary or zone.get("cells", []) is not Array:
 			world.free()
-			return "A lista de células de uma zona é inválida."
+			return "A zone's cell list is invalid."
 		for position in zone.get("cells", []):
 			if position is not Dictionary or not position.has("x") or not position.has("y"):
 				world.free()
-				return "Uma zona contém uma célula inválida."
+				return "A zone has an invalid cell."
 			var painted_cell := Vector2i(int(position.x), int(position.y))
 			if painted.has(painted_cell):
 				world.free()
-				return "Mais de uma zona está atribuída ao mesmo hexágono."
+				return "More than one zone is assigned to the same hex."
 			painted[painted_cell] = zone
 	var half_tile := Vector2(terrain_layer.tile_set.tile_size) / 2.0
 	var blocked_snapshot := preload("res://addons/rymora_content_editor/content_files.gd").read_array("res://assets/data/world/blocked_tiles.json")
@@ -124,11 +124,11 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 	for entry in blocked_snapshot.data:
 		if entry is not Dictionary or not entry.has("x") or not entry.has("y"):
 			world.free()
-			return "Há um bloqueio inválido."
+			return "There is an invalid block."
 		var position := Vector2i(int(entry.x), int(entry.y))
 		if blocked.has(position) or terrain_layer.get_cell_source_id(position) == -1:
 			world.free()
-			return "Há um bloqueio duplicado ou fora do mapa."
+			return "There is a duplicate block or one outside the map."
 		blocked[position] = true
 	var cells: Dictionary = {}
 	var bounds := Rect2()
@@ -137,7 +137,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 		var region: Dictionary = region_atlas.get(region_layer.get_cell_atlas_coords(cell), {})
 		if terrain.is_empty() or (region.is_empty() and not additional_cells.has(cell)):
 			world.free()
-			return "Terreno ou região sem definição no hexágono (%d, %d)." % [cell.x, cell.y]
+			return "Terrain or region not set on hex (%d, %d)." % [cell.x, cell.y]
 		var center := terrain_layer.map_to_local(cell)
 		var area := Rect2(center - half_tile, half_tile * 2.0)
 		bounds = area if cells.is_empty() else bounds.merge(area)
@@ -145,16 +145,16 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 		if not zone_entries.is_empty():
 			if zone_layer == null:
 				world.free()
-				return "O mapa salvo precisa da camada ZoneLayer."
+				return "The saved map needs the ZoneLayer layer."
 			zone = painted.get(cell, extra_zones.get(cell, zone_atlas.get(zone_layer.get_cell_atlas_coords(cell), {})))
 			if zone.is_empty() and not additional_cells.has(cell):
 				world.free()
-				return "Zona sem definição no hexágono (%d, %d)." % [cell.x, cell.y]
+				return "Zone not set on hex (%d, %d)." % [cell.x, cell.y]
 		cells[cell] = {"center": center, "terrain": terrain, "region": region, "zone": zone, "blocked": blocked.has(cell)}
 	for cell in painted:
 		if not cells.has(cell):
 			world.free()
-			return "Uma zona contém hexágono fora do mapa (%d, %d)." % [cell.x, cell.y]
+			return "A zone has a hex outside the map (%d, %d)." % [cell.x, cell.y]
 	var candidates: Dictionary = {}
 	var expanded := bounds
 	for cell in cells:
@@ -165,7 +165,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 				expanded = expanded.merge(Rect2(center - half_tile, half_tile * 2.0))
 	world.free()
 	if cells.is_empty():
-		return "TerrainLayer não contém hexágonos no mapa salvo."
+		return "TerrainLayer has no hexes in the saved map."
 
 	_cells = cells
 	_candidates = candidates
@@ -369,18 +369,18 @@ func describe_cell(cell: Vector2i) -> String:
 		return ""
 	var parts := PackedStringArray()
 	if info.get("blocked", false):
-		parts.append("Bloqueado")
+		parts.append("Blocked")
 	var place: Dictionary = info.place
 	if not place.is_empty():
 		var level: Variant = place.get("level")
-		var suffix := " (nível próprio %d)" % int(level) if level is int or level is float else ""
+		var suffix := " (own level %d)" % int(level) if level is int or level is float else ""
 		parts.append(str(place.name) + suffix)
 	var zone: Dictionary = info.zone
 	if not zone.is_empty():
-		parts.append("Periculosidade %d" % int(zone.get("level", 1)))
+		parts.append("Danger Level %d" % int(zone.get("level", 1)))
 	else:
-		parts.append("Periculosidade não definida")
-	parts.append("Região %s" % info.region.name if not info.region.is_empty() else "Região não definida")
+		parts.append("Danger level not set")
+	parts.append("Region %s" % info.region.name if not info.region.is_empty() else "Region not set")
 	parts.append(terrain_label(str(info.terrain.get("type", ""))))
 	parts.append("(%d, %d)" % [cell.x, cell.y])
 	return " · ".join(parts)

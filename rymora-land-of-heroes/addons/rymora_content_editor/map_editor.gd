@@ -28,7 +28,7 @@ func _ready() -> void:
 	left.add_child(header)
 	header.add_child(_opacity_controls)
 	var opacity_title := Label.new()
-	opacity_title.text = "Opacidade da camada"
+	opacity_title.text = "Layer opacity"
 	_opacity_controls.add_child(opacity_title)
 	var opacity_row := HBoxContainer.new()
 	_opacity_controls.add_child(opacity_row)
@@ -49,7 +49,7 @@ func _ready() -> void:
 		percentage.text = "%d%%" % int(value)
 	)
 	left.add_child(_legend)
-	_map.name = "MapaHexagonal"
+	_map.name = "HexMap"
 	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map.cell_selected.connect(_on_cell_selected)
 	left.add_child(_map)
@@ -58,16 +58,16 @@ func _ready() -> void:
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(_details)
-	_edit_place.text = "Editar lugar"
+	_edit_place.text = "Edit place"
 	_edit_place.pressed.connect(_open_selected_place)
 	footer.add_child(_edit_place)
 
 	_editors.custom_minimum_size.x = 440
 	add_child(_editors)
-	_places.name = "Lugares"
-	_zones.name = "Periculosidade"
-	_regions.name = "Regiões"
-	_tiles.name = "Hexágonos"
+	_places.name = "Places"
+	_zones.name = "Danger Level"
+	_regions.name = "Regions"
+	_tiles.name = "Hexes"
 	_zones.map_changed.connect(_refresh_zones)
 	_places.places_changed.connect(_refresh_details)
 	_tiles.map_changed.connect(func() -> void:
@@ -90,11 +90,11 @@ func _ready() -> void:
 		if not _editing_zones():
 			_inspect_cell(cell)
 	)
+	_editors.add_child(_zones)
 	_editors.add_child(_tiles)
 	_editors.add_child(_places)
-	_editors.add_child(_zones)
 	_editors.add_child(_regions)
-	_editors.current_tab = 1
+	_editors.current_tab = _editors.get_tab_idx_from_control(_places)
 	_editors.tab_changed.connect(_on_editor_changed)
 	_refresh_details()
 

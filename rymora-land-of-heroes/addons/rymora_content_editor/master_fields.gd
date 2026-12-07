@@ -7,8 +7,8 @@ signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const POWERS_PATH := "res://assets/data/content/powers.json"
-const KINDS := {"Power": "Poder", "Condition": "Condição", "LifePercent": "Valor"}
-const CONDITIONS := {"Always": "Sempre", "LifeAtMost": "Vida de até", "LifeAtLeast": "Vida a partir de"}
+const KINDS := {"Power": "Power", "Condition": "Condition", "LifePercent": "Value"}
+const CONDITIONS := {"Always": "Always", "LifeAtMost": "Life at most", "LifeAtLeast": "Life at least"}
 const MAX_PRICE := 999999999
 const MAX_TRAINING_SECONDS := 2592000
 const KIND_WIDTH := 120
@@ -27,14 +27,14 @@ func _ready() -> void:
 	var heading := HBoxContainer.new()
 	add_child(heading)
 	var title := Label.new()
-	title.text = "Mestres"
+	title.text = "Masters"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
-	_button(heading, "Adicionar mestre", func() -> void:
+	_button(heading, "Add master", func() -> void:
 		_add_master({})
 		edited.emit()
 	)
-	_empty.text = "Nenhum mestre neste lugar."
+	_empty.text = "No masters at this place."
 	add_child(_empty)
 	_master_list.add_theme_constant_override("separation", 10)
 	add_child(_master_list)
@@ -48,7 +48,7 @@ func load_masters(value: Variant) -> void:
 	_masters.clear()
 	_load_error = ""
 	if value != null and value is not Array:
-		_load_error = "A lista de mestres é inválida."
+		_load_error = "The master list is invalid."
 	elif value != null:
 		for master in value:
 			_add_master(master if master is Dictionary else {})
@@ -65,12 +65,12 @@ func serialize() -> Dictionary:
 		var master := _masters[master_index]
 		var master_name: String = master.name_input.text.strip_edges()
 		if master_name.is_empty():
-			return {"error": "O mestre %d precisa de um nome." % (master_index + 1)}
+			return {"error": "Master %d needs a name." % (master_index + 1)}
 		var techniques: Array = []
 		for technique_index in master.techniques.size():
 			var technique := _serialize_technique(master.techniques[technique_index])
 			if technique.is_empty():
-				return {"error": "A técnica %d de %s está incompleta." % [technique_index + 1, master_name]}
+				return {"error": "Technique %d of %s is incomplete." % [technique_index + 1, master_name]}
 			techniques.append(technique)
 		var entry: Dictionary = master.source.duplicate(true)
 		_set_field(entry, "id", master.id)
@@ -89,7 +89,7 @@ func _add_master(original: Dictionary) -> void:
 	var header := HBoxContainer.new()
 	rows.add_child(header)
 	var name_input := LineEdit.new()
-	name_input.placeholder_text = "Nome do mestre"
+	name_input.placeholder_text = "Master name"
 	name_input.text = str(_field(original, "name", ""))
 	name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_input.text_changed.connect(func(_value: String) -> void: edited.emit())
@@ -97,11 +97,11 @@ func _add_master(original: Dictionary) -> void:
 	var technique_list := VBoxContainer.new()
 	var master := {"panel": panel, "source": original, "name_input": name_input, "techniques": [] as Array[Dictionary],
 		"list": technique_list, "id": str(_field(original, "id", Files.new_guid()))}
-	_button(header, "Adicionar técnica", func() -> void:
+	_button(header, "Add technique", func() -> void:
 		_add_technique(master, {})
 		edited.emit()
 	)
-	_button(header, "Remover mestre", func() -> void: _remove_master(master))
+	_button(header, "Remove master", func() -> void: _remove_master(master))
 	rows.add_child(technique_list)
 	var techniques: Variant = _field(original, "techniques", [])
 	if techniques is Array:
@@ -131,16 +131,16 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	life.value = _number(_field(original, "lifePercent", 50), 50)
 	price.value = _number(_field(original, "price", 0), 0)
 	time.value = _number(_field(original, "trainingSeconds", 60), 60)
-	_field_control(fields, "Tipo", kind)
-	var power_field := _field_control(fields, "Poder", power)
-	var condition_field := _field_control(fields, "Condição", condition)
-	var life_field := _field_control(fields, "Valor", life)
-	_field_control(fields, "Preço", price)
-	_field_control(fields, "Tempo total", time)
+	_field_control(fields, "Type", kind)
+	var power_field := _field_control(fields, "Power", power)
+	var condition_field := _field_control(fields, "Condition", condition)
+	var life_field := _field_control(fields, "Value", life)
+	_field_control(fields, "Price", price)
+	_field_control(fields, "Total time", time)
 	var technique := {"row": fields, "source": original, "id": str(_field(original, "id", Files.new_guid())),
 		"kind": kind, "power": power, "condition": condition, "life": life, "price": price, "time": time,
 		"power_field": power_field, "condition_field": condition_field, "life_field": life_field}
-	_button(fields, "Remover", func() -> void: _remove_technique(master, technique))
+	_button(fields, "Remove", func() -> void: _remove_technique(master, technique))
 	master.techniques.append(technique)
 	_sync_kind(technique)
 	kind.item_selected.connect(func(_index: int) -> void:
@@ -225,7 +225,7 @@ func _reload_powers() -> void:
 	for entry in snapshot.data:
 		var id := str(_field(entry, "id", "")) if entry is Dictionary else ""
 		if id.is_empty() or _powers.has(id):
-			_power_error = "Catálogo de poderes inválido."
+			_power_error = "Invalid power catalog."
 			return
 		_powers[id] = str(_field(entry, "name", id))
 

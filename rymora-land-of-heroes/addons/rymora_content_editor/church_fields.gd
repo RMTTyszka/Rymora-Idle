@@ -8,12 +8,12 @@ const GOD_WIDTH := 180
 
 
 func _init() -> void:
-	super("Igrejas", "Igreja", "Nenhuma igreja neste lugar.")
+	super("Churches", "Church", "No churches at this place.")
 
 
 func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -> void:
 	var god := LineEdit.new()
-	god.placeholder_text = "Deus"
+	god.placeholder_text = "God"
 	god.custom_minimum_size.x = GOD_WIDTH
 	god.text = str(original.get(_field_key(original, GOD), ""))
 	god.text_changed.connect(func(_value: String) -> void: edited.emit())

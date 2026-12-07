@@ -5,9 +5,9 @@ signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const POWERS_PATH := "res://assets/data/content/powers.json"
-const CONDITIONS := {"Always": "Sempre", "LifeAtMost": "Vida de até", "LifeAtLeast": "Vida a partir de"}
-const HEAL_TARGETS := {"Self": "Próprio monstro", "Allies": "Aliados"}
-const ATTACK_TARGETS := {"Enemies": "Inimigos"}
+const CONDITIONS := {"Always": "Always", "LifeAtMost": "Life at most", "LifeAtLeast": "Life at least"}
+const HEAL_TARGETS := {"Self": "Self", "Allies": "Allies"}
+const ATTACK_TARGETS := {"Enemies": "Enemies"}
 
 var _powers: Dictionary = {}
 var _power_behaviors: Dictionary = {}
@@ -22,10 +22,10 @@ func _ready() -> void:
 	var heading := HBoxContainer.new()
 	add_child(heading)
 	var label := Label.new()
-	label.text = "Estratégia"
+	label.text = "Strategy"
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(label)
-	_button(heading, "Adicionar regra", func() -> void:
+	_button(heading, "Add rule", func() -> void:
 		_add_rule({})
 		edited.emit()
 	)
@@ -42,7 +42,7 @@ func load_rules(value: Variant) -> void:
 	if value == null:
 		return
 	if value is not Array:
-		_load_error = "A estratégia precisa ser uma lista de regras."
+		_load_error = "The strategy must be a list of rules."
 		return
 	for rule in value:
 		_add_rule(rule if rule is Dictionary else {"invalid": true})
@@ -60,7 +60,7 @@ func serialize() -> Dictionary:
 		var target := _option_value(row.target)
 		var condition := _option_value(row.condition)
 		if not _powers.has(power) or not CONDITIONS.has(condition) or not _targets_for(power).has(target):
-			return {"error": "Regra %d contém poder, alvo ou condição inválidos." % (index + 1)}
+			return {"error": "Rule %d has an invalid power, target or condition." % (index + 1)}
 		row.life.apply()
 		var rule: Dictionary = row.source.duplicate(true)
 		rule.erase("invalid")
@@ -106,15 +106,15 @@ func _add_rule(original: Dictionary) -> void:
 		condition.select(-1)
 	if original.has("invalid"):
 		power.select(-1)
-	var life_field := _field_control(fields, "Vida", life)
+	var life_field := _field_control(fields, "Life", life)
 	life_field.visible = _option_value(condition) != "Always"
-	_field_control(fields, "Poder", power)
-	_field_control(fields, "Alvo", target)
-	_field_control(fields, "Condição", condition)
+	_field_control(fields, "Power", power)
+	_field_control(fields, "Target", target)
+	_field_control(fields, "Condition", condition)
 	fields.move_child(life_field, fields.get_child_count() - 1)
-	var up := _button(fields, "Subir", func() -> void: _move_rule(panel, -1))
-	var down := _button(fields, "Descer", func() -> void: _move_rule(panel, 1))
-	_button(fields, "Remover", func() -> void: _remove_rule(panel))
+	var up := _button(fields, "Move up", func() -> void: _move_rule(panel, -1))
+	var down := _button(fields, "Move down", func() -> void: _move_rule(panel, 1))
+	_button(fields, "Remove", func() -> void: _remove_rule(panel))
 	_rules.append({"panel": panel, "source": original, "power": power, "target": target,
 		"condition": condition, "life": life, "up": up, "down": down})
 	power.item_selected.connect(func(_index: int) -> void:
@@ -176,12 +176,12 @@ func reload_powers() -> void:
 	if snapshot.ok:
 		for entry in snapshot.data:
 			if entry is not Dictionary:
-				_power_error = "Catálogo de poderes inválido."
+				_power_error = "Invalid power catalog."
 				break
 			var id := str(_field(entry, "id", ""))
 			var behavior := str(_field(entry, "behavior", ""))
 			if id.is_empty() or _powers.has(id) or behavior not in ["Heal", "GoblinPunch"]:
-				_power_error = "Catálogo de poderes inválido."
+				_power_error = "Invalid power catalog."
 				break
 			_powers[id] = str(_field(entry, "name", id))
 			_power_behaviors[id] = behavior

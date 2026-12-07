@@ -27,7 +27,7 @@ func _run() -> void:
 	weapon._name.text = "Renamed test weapon"
 	weapon._mark_dirty()
 	weapon._save_item()
-	_check(weapon._status.text == "Equipamento salvo.", "Equipment rename must save")
+	_check(weapon._status.text == "Equipment saved.", "Equipment rename must save")
 	var new_weapon: Array = Files.read_array(weapon.WEAPONS_PATH).data
 	_check(new_weapon.any(func(row: Dictionary) -> bool: return row.id == weapon_id and row.name == "Renamed test weapon"), "Equipment GUID remains unchanged")
 	_check(Files.read_array("res://assets/data/content/creatures.json").data == creatures_before, "Equipment rename must not rewrite references")

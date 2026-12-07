@@ -14,17 +14,17 @@ func _ready() -> void:
 		add_theme_constant_override("margin_" + side, 12)
 	add_child(_tabs)
 	_add_catalog("Classes", RecordEditor.Catalog.CLASSES)
-	_add_catalog("Encontros", RecordEditor.Catalog.ENCOUNTERS)
+	_add_catalog("Encounters", RecordEditor.Catalog.ENCOUNTERS)
 	var equipment = EquipmentEditor.new()
-	equipment.name = "Equipamentos"
+	equipment.name = "Equipment"
 	_tabs.add_child(equipment)
 	var map_editor := MapEditor.new()
-	map_editor.name = "Mapa"
+	map_editor.name = "Map"
 	_tabs.add_child(map_editor)
-	_add_catalog("Materiais", RecordEditor.Catalog.MATERIALS)
-	_add_catalog("Monstros", RecordEditor.Catalog.MONSTERS)
+	_add_catalog("Materials", RecordEditor.Catalog.MATERIALS)
+	_add_catalog("Monsters", RecordEditor.Catalog.MONSTERS)
 	var powers = PowerEditor.new()
-	powers.name = "Poderes"
+	powers.name = "Powers"
 	_tabs.add_child(powers)
 	_tabs.current_tab = 4
 	_tabs.tab_changed.connect(func(_index: int) -> void: reload_current_tab())

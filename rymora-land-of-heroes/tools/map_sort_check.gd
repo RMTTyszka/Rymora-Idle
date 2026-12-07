@@ -14,7 +14,7 @@ func _run() -> void:
 	var tabs: Array[String] = []
 	for child in editor._editors.get_children():
 		tabs.append(child.name)
-	_check(tabs == ["Hexágonos", "Lugares", "Periculosidade", "Regiões"], "Map editor tabs are alphabetical")
+	_check(tabs == ["Danger Level", "Hexes", "Places", "Regions"], "Map editor tabs are alphabetical")
 	var regions = editor._regions._regions
 	for i in range(1, regions.size()):
 		_check(not Files.name_before(str(regions[i].name), str(regions[i - 1].name)), "Regions appear alphabetically")
@@ -36,8 +36,8 @@ func _run() -> void:
 	var content_tabs: Array[String] = []
 	for child in content._tabs.get_children():
 		content_tabs.append(child.name)
-	_check(content_tabs == ["Classes", "Encontros", "Equipamentos", "Mapa", "Materiais", "Monstros", "Poderes"], "Content editor tabs are alphabetical")
-	_check(content._tabs.get_current_tab_control().name == "Materiais", "The initial tab stays the same")
+	_check(content_tabs == ["Classes", "Encounters", "Equipment", "Map", "Materials", "Monsters", "Powers"], "Content editor tabs are alphabetical")
+	_check(content._tabs.get_current_tab_control().name == "Materials", "The initial tab stays the same")
 	quit(1 if failed else 0)
 
 func _check(condition: bool, message: String) -> void:

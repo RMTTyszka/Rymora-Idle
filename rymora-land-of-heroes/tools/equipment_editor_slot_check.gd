@@ -70,7 +70,7 @@ func _run() -> void:
 	_assert(not editor._kind_row.visible, "Feet hides the fixed equipment type")
 	editor._name.text = "Sword"
 	editor._save_item()
-	_assert(editor._status.text.contains("Já existe"), "Names must be unique across all slots")
+	_assert(editor._status.text.contains("already exists"), "Names must be unique across all slots")
 	editor._mark_dirty()
 	editor._slot_buttons["Offhand"].button_pressed = true
 	editor._slot_buttons["Offhand"].pressed.emit()

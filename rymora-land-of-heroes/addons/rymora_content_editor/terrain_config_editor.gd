@@ -58,42 +58,42 @@ func _ready() -> void:
 	form.add_child(_terrain_select)
 	_terrain_select.hide()
 	_terrain_select.item_selected.connect(_on_terrain_selected)
-	_add_label(form, "Velocidade de movimento (%)")
+	_add_label(form, "Movement speed (%)")
 	form.add_child(_speed)
 	_speed.text_changed.connect(func(_text: String) -> void: _mark_terrain_dirty())
-	_add_label(form, "Modificador da chance de encontro")
+	_add_label(form, "Encounter chance modifier")
 	form.add_child(_modifier)
 	_modifier.text_changed.connect(func(_text: String) -> void: _mark_terrain_dirty())
-	_add_label(form, "Cor no mapa")
+	_add_label(form, "Map color")
 	form.add_child(_color)
 	_color.color_changed.connect(func(_value: Color) -> void: _mark_terrain_dirty())
-	_walkable.text = "Permite movimentação"
+	_walkable.text = "Allows movement"
 	form.add_child(_walkable)
 	_walkable.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
-	_mining.text = "Permite mineração"
+	_mining.text = "Allows mining"
 	form.add_child(_mining)
 	_mining.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
-	_woodcutting.text = "Permite corte de madeira"
+	_woodcutting.text = "Allows woodcutting"
 	form.add_child(_woodcutting)
 	_woodcutting.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
-	_add_label(form, "Material padrão de corte")
+	_add_label(form, "Default woodcutting material")
 	form.add_child(_woodcutting_material)
 	_woodcutting_material.item_selected.connect(func(_index: int) -> void: _mark_terrain_dirty())
-	_hunting.text = "Permite caça"
+	_hunting.text = "Allows hunting"
 	form.add_child(_hunting)
 	_hunting.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
-	_add_button(form, "Salvar terreno", _save_terrain)
-	_add_button(form, "Descartar alterações do terreno", _discard_terrain)
+	_add_button(form, "Save terrain", _save_terrain)
+	_add_button(form, "Discard terrain changes", _discard_terrain)
 	form.add_child(HSeparator.new())
-	_add_label(form, "Encontros de viagem e coleta")
+	_add_label(form, "Travel and gathering encounters")
 	form.add_child(_region_select)
 	_region_select.item_selected.connect(_on_region_selected)
 	_configure_encounter_list(_travel)
 	form.add_child(_travel)
 	form.add_child(_chance_rows)
-	_add_button(form, "Salvar encontros", _save_region)
-	_add_button(form, "Descartar alterações dos encontros", _discard_region)
-	_add_button(form, "Recarregar catálogos", reload_data)
+	_add_button(form, "Save encounters", _save_region)
+	_add_button(form, "Discard encounter changes", _discard_region)
+	_add_button(form, "Reload catalogs", reload_data)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	form.add_child(_status)
 	reload_data()
@@ -112,7 +112,7 @@ func _configure_encounter_list(list: ItemList) -> void:
 func reload_data() -> void:
 	if not is_node_ready(): return
 	if _terrain_dirty or _region_dirty:
-		_status.text = "Há alterações pendentes. Salve antes de recarregar ou trocar o terreno."
+		_status.text = "There are unsaved changes. Save before reloading or switching terrain."
 		return
 	var catalogs: Dictionary = {}
 	for path in [TERRAIN, REGIONS, MATERIALS, ENCOUNTERS]:
@@ -137,7 +137,7 @@ func reload_data() -> void:
 		var entry: Dictionary = _terrain_snapshot.data[index]
 		_add_choice(_terrain_select, MapPicker.terrain_label(str(entry.type)), str(entry.type), previous_terrain)
 	_region_select.clear()
-	_add_choice(_region_select, "Padrão do terreno", "", previous_region)
+	_add_choice(_region_select, "Terrain default", "", previous_region)
 	_region_order.clear()
 	for index in _region_snapshot.data.size():
 		_region_order.append(index)
@@ -151,7 +151,7 @@ func reload_data() -> void:
 	_loading = false
 	_show_terrain()
 	_show_region()
-	_status.text = "Configurações carregadas."
+	_status.text = "Settings loaded."
 
 
 func _add_choice(option: OptionButton, title: String, id: String, selected: String) -> void:
@@ -166,7 +166,7 @@ func _selected_id(option: OptionButton) -> String:
 
 func _fill_material(option: OptionButton, value: String) -> void:
 	option.clear()
-	_add_choice(option, "Nenhum", "", value)
+	_add_choice(option, "None", "", value)
 	var materials := _materials.filter(func(item: Variant) -> bool: return item is Dictionary)
 	materials.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a.get("level", 0)) != int(b.get("level", 0)):
@@ -175,15 +175,15 @@ func _fill_material(option: OptionButton, value: String) -> void:
 	)
 	for material in materials:
 		if material is Dictionary and material.get("name") is String:
-			_add_choice(option, "%s · nível %s" % [material.name, material.get("level", 1)], str(material.get("id", material.name)), value)
+			_add_choice(option, "%s · level %s" % [material.name, material.get("level", 1)], str(material.get("id", material.name)), value)
 	if not value.is_empty() and _selected_id(option) != value:
-		_add_choice(option, "%s · fora do catálogo" % value, value, value)
+		_add_choice(option, "%s · not in catalog" % value, value, value)
 
 
 func _on_terrain_selected(index: int) -> void:
 	if _terrain_dirty or _region_dirty:
 		_terrain_select.select(_terrain_order.find(_terrain_index))
-		_status.text = "Salve as alterações pendentes antes de trocar o terreno."
+		_status.text = "Save the pending changes before switching terrain."
 		return
 	_terrain_index = _terrain_order[index]
 	_show_terrain()
@@ -193,7 +193,7 @@ func _on_terrain_selected(index: int) -> void:
 func select_terrain(id: String) -> bool:
 	if _selected_id(_terrain_select) == id: return true
 	if _terrain_dirty or _region_dirty:
-		_status.text = "Salve ou descarte as alterações antes de trocar o terreno."
+		_status.text = "Save or discard the changes before switching terrain."
 		return false
 	for index in _terrain_select.item_count:
 		if str(_terrain_select.get_item_metadata(index)) == id:
@@ -210,7 +210,7 @@ func selected_terrain_id() -> String:
 func _on_region_selected(index: int) -> void:
 	if _region_dirty:
 		_region_select.select(_region_order.find(_region_index) + 1)
-		_status.text = "Salve os encontros antes de trocar a região."
+		_status.text = "Save the encounters before switching region."
 		return
 	_region_index = _region_order[index - 1] if index > 0 else -1
 	_show_region()
@@ -220,7 +220,7 @@ func _show_terrain() -> void:
 	if _terrain_index < 0 or _terrain_index >= _terrain_snapshot.data.size(): return
 	var entry: Dictionary = _terrain_snapshot.data[_terrain_index]
 	_loading = true
-	_terrain_title.text = "Configurações · %s" % MapPicker.terrain_label(str(entry.type))
+	_terrain_title.text = "Settings · %s" % MapPicker.terrain_label(str(entry.type))
 	_speed.text = str(entry.get("moveSpeed", 0))
 	_modifier.text = str(int(entry.get("encounterRateModifier", 0)))
 	_color.color = Color.from_string(str(entry.get("color", "")), Color.DIM_GRAY)
@@ -289,7 +289,7 @@ func _refresh_chance_rows() -> void:
 		row.add_child(label)
 		var input := LineEdit.new()
 		input.custom_minimum_size.x = 105
-		input.placeholder_text = "Automático"
+		input.placeholder_text = "Automatic"
 		input.text = str(_chance_values.get(id, ""))
 		input.text_changed.connect(func(value: String) -> void:
 			_chance_values[id] = value
@@ -314,7 +314,7 @@ func _fill_encounters(list: ItemList, selected: Array) -> void:
 		if _contains_id(selected, id): list.select(list.item_count - 1, false)
 	for id in selected:
 		if not known.has(str(id).to_lower()):
-			list.add_item("%s · fora do catálogo" % id)
+			list.add_item("%s · not in catalog" % id)
 			list.set_item_metadata(list.item_count - 1, id)
 			list.select(list.item_count - 1, false)
 
@@ -326,25 +326,25 @@ func _contains_id(values: Array, id: String) -> bool:
 func _mark_terrain_dirty() -> void:
 	if not _loading:
 		_terrain_dirty = true
-		_status.text = "Terreno com alterações não salvas."
+		_status.text = "Terrain has unsaved changes."
 
 
 func _mark_region_dirty() -> void:
 	if not _loading:
 		_region_dirty = true
-		_status.text = "Encontros com alterações não salvas."
+		_status.text = "Encounters have unsaved changes."
 
 
 func _discard_terrain() -> void:
 	_terrain_dirty = false
 	_show_terrain()
-	_status.text = "Alterações do terreno descartadas."
+	_status.text = "Terrain changes discarded."
 
 
 func _discard_region() -> void:
 	_region_dirty = false
 	_show_region()
-	_status.text = "Alterações dos encontros descartadas."
+	_status.text = "Encounter changes discarded."
 
 
 func _save_terrain() -> void:
@@ -352,10 +352,10 @@ func _save_terrain() -> void:
 	var speed := _speed.text.strip_edges().replace(",", ".")
 	var modifier := _modifier.text.strip_edges()
 	if not speed.is_valid_float() or not is_finite(speed.to_float()) or speed.to_float() < 0 or speed.to_float() > 3.4e38 or (_walkable.button_pressed and speed.to_float() < 1.4e-45):
-		_status.text = "Informe uma velocidade válida; terrenos caminháveis precisam de velocidade maior que zero."
+		_status.text = "Enter a valid speed; walkable terrain needs a speed greater than zero."
 		return
 	if not modifier.is_valid_int() or modifier.to_int() < -2147483648 or modifier.to_int() > 2147483647:
-		_status.text = "Informe um modificador inteiro válido."
+		_status.text = "Enter a valid whole-number modifier."
 		return
 	var material_catalog := Files.read_array(MATERIALS)
 	if not material_catalog.ok:
@@ -363,14 +363,14 @@ func _save_terrain() -> void:
 		return
 	var wood := _selected_id(_woodcutting_material)
 	if not wood.is_empty() and not material_catalog.data.any(func(material: Variant) -> bool: return material is Dictionary and str(material.get("id", material.get("name", ""))).nocasecmp_to(wood) == 0):
-		_status.text = "O material %s não está mais no catálogo. Recarregue e escolha outro." % wood
+		_status.text = "Material %s is no longer in the catalog. Reload and choose another." % wood
 		return
 	var terrain: Dictionary = _terrain_snapshot.data[_terrain_index]
 	for cell in _map.used_cells():
 		var info: Dictionary = _map.cell_info(cell)
 		if str(info.terrain.get("type", "")) != str(terrain.type) or info.place.is_empty(): continue
 		if not _walkable.button_pressed or (not _woodcutting.button_pressed and MapPicker.has_custom_entries(info.place, ["woodcuttingMaterials"])):
-			_status.text = "O lugar %s em (%d, %d) usa este terreno e ficaria incompatível." % [info.place.name, cell.x, cell.y]
+			_status.text = "Place %s at (%d, %d) uses this terrain and would become incompatible." % [info.place.name, cell.x, cell.y]
 			return
 	var updated: Array = _terrain_snapshot.data.duplicate(true)
 	var entry: Dictionary = updated[_terrain_index]
@@ -388,7 +388,7 @@ func _save_terrain() -> void:
 		return
 	_terrain_snapshot = Files.read_array(TERRAIN)
 	_terrain_dirty = false
-	_status.text = "Terreno salvo."
+	_status.text = "Terrain saved."
 	terrain_saved.emit(_terrain_snapshot.data[_terrain_index])
 
 
@@ -410,7 +410,7 @@ func _save_region() -> void:
 		return
 	for id in _selected_encounters(_travel):
 		if not catalog.data.any(func(encounter: Variant) -> bool: return encounter is Dictionary and str(encounter.get("id", "")).nocasecmp_to(str(id)) == 0):
-			_status.text = "O encontro %s não está mais no catálogo. Recarregue e ajuste a seleção." % id
+			_status.text = "Encounter %s is no longer in the catalog. Reload and adjust the selection." % id
 			return
 	if _region_index < 0:
 		var updated_terrain: Array = _terrain_snapshot.data.duplicate(true)
@@ -423,7 +423,7 @@ func _save_region() -> void:
 			return
 		_terrain_snapshot = Files.read_array(TERRAIN)
 		_region_dirty = false
-		_status.text = "Encontros do terreno salvos."
+		_status.text = "Terrain encounters saved."
 		terrain_saved.emit(_terrain_snapshot.data[_terrain_index])
 		return
 	var updated: Array = _region_snapshot.data.duplicate(true)
@@ -443,7 +443,7 @@ func _save_region() -> void:
 		return
 	_region_snapshot = Files.read_array(REGIONS)
 	_region_dirty = false
-	_status.text = "Encontros da região salvos."
+	_status.text = "Region encounters saved."
 	region_saved.emit(_region_snapshot.data[_region_index])
 
 

@@ -20,9 +20,9 @@ const MASTERS := "masters"
 const MERCHANTS := "merchants"
 const CHURCHES := "churches"
 const WORKSHOPS := {
-	"forges": ["Forjas", "Forja", "Nenhuma forja neste lugar."],
-	"tanneries": ["Curtumes", "Curtume", "Nenhum curtume neste lugar."],
-	"sawmills": ["Serrarias", "Serraria", "Nenhuma serraria neste lugar."],
+	"forges": ["Forges", "Forge", "No forges at this place."],
+	"tanneries": ["Tanneries", "Tannery", "No tanneries at this place."],
+	"sawmills": ["Sawmills", "Sawmill", "No sawmills at this place."],
 }
 const IS_SAFE := "isSafe"
 const IS_START := "isStart"
@@ -33,9 +33,9 @@ const TRAVEL_ENCOUNTER_IDS := "travelEncounterIds"
 const ENCOUNTER_FIELDS := {EXPLORATION_ENCOUNTER_IDS: "exploration", TRAVEL_ENCOUNTER_IDS: "travel"}
 const CHANCE_FIELDS := {EXPLORATION_ENCOUNTER_IDS: "explorationEncounterChances", TRAVEL_ENCOUNTER_IDS: "travelEncounterChances"}
 const FIELDS := {
-	WOODCUTTING: "Corte de madeira",
-	EXPLORATION_ENCOUNTER_IDS: "Encontros de exploração",
-	TRAVEL_ENCOUNTER_IDS: "Encontros de viagem",
+	WOODCUTTING: "Woodcutting",
+	EXPLORATION_ENCOUNTER_IDS: "Exploration encounters",
+	TRAVEL_ENCOUNTER_IDS: "Travel encounters",
 }
 
 var _places: Array = []
@@ -83,8 +83,8 @@ func _ready() -> void:
 	_place_list.fit_to_longest_item = false
 	_place_list.item_selected.connect(_on_place_selected)
 	toolbar.add_child(_place_list)
-	_add_button(toolbar, "Recarregar", func(): _after_unsaved(_reload.bind(true)))
-	_save_button = _add_button(toolbar, "Salvar lugar", _save_place)
+	_add_button(toolbar, "Reload", func(): _after_unsaved(_reload.bind(true)))
+	_save_button = _add_button(toolbar, "Save place", _save_place)
 	_save_button.disabled = true
 	_status = _add_label(self, "")
 
@@ -97,23 +97,23 @@ func _ready() -> void:
 	var form := VBoxContainer.new()
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(form)
-	_id_input = _add_input(form, "ID estável")
+	_id_input = _add_input(form, "Stable ID")
 	_id_input.get_parent().visible = false
-	_name_input = _add_input(form, "Nome do lugar")
+	_name_input = _add_input(form, "Place name")
 	var flags := HBoxContainer.new()
 	flags.add_theme_constant_override("separation", 16)
 	form.add_child(flags)
-	_is_safe.text = "Seguro"
+	_is_safe.text = "Safe"
 	_is_safe.toggled.connect(func(_value: bool) -> void:
 		_mark_dirty()
 		_refresh_cell(false)
 	)
 	flags.add_child(_is_safe)
-	_is_start.text = "Lugar inicial"
+	_is_start.text = "Starting place"
 	_is_start.toggled.connect(func(_value: bool) -> void: _mark_dirty())
 	flags.add_child(_is_start)
-	_level_input = _add_input(form, "Nível do lugar")
-	_choose_position.text = "Escolher posição no mapa"
+	_level_input = _add_input(form, "Place level")
+	_choose_position.text = "Pick position on map"
 	form.add_child(_choose_position)
 	var coordinates := HBoxContainer.new()
 	form.add_child(coordinates)
@@ -133,9 +133,9 @@ func _ready() -> void:
 		form.add_child(fields)
 
 	_discard = ConfirmationDialog.new()
-	_discard.title = "Alterações pendentes"
-	_discard.dialog_text = "Descartar as alterações deste lugar?"
-	_discard.ok_button_text = "Descartar"
+	_discard.title = "Unsaved changes"
+	_discard.dialog_text = "Discard the changes to this place?"
+	_discard.ok_button_text = "Discard"
 	_discard.confirmed.connect(_discard_changes)
 	add_child(_discard)
 	_open_place("")
@@ -157,7 +157,7 @@ func _reload(discard_changes: bool) -> void:
 		return
 	if _read_places():
 		_open_place(_editing_id)
-		_status.text = "Lugares carregados."
+		_status.text = "Places loaded."
 
 
 func _read_places() -> bool:
@@ -170,7 +170,7 @@ func _read_places() -> bool:
 	_places = result.data
 	_expected_source = result.source
 	_place_list.clear()
-	_place_list.add_item("Selecionar lugar")
+	_place_list.add_item("Select place")
 	_place_list.set_item_disabled(0, true)
 	var sorted_places := _places.duplicate()
 	sorted_places.sort_custom(func(a: Variant, b: Variant) -> bool: return ContentFiles.name_before(str(a.get("name", "")) if a is Dictionary else "", str(b.get("name", "")) if b is Dictionary else ""))
@@ -243,7 +243,7 @@ func _add_input(parent: Control, title: String) -> LineEdit:
 func _add_override_section(form: Control, field: String) -> void:
 	form.add_child(HSeparator.new())
 	var mode := CheckBox.new()
-	mode.text = "Personalizar %s" % str(FIELDS[field]).to_lower()
+	mode.text = "Customize %s" % str(FIELDS[field]).to_lower()
 	mode.toggled.connect(_on_override_toggled.bind(field))
 	form.add_child(mode)
 	var hint := _add_label(form, "")
@@ -299,7 +299,7 @@ func _open_place(id: String) -> void:
 
 func _open_draft(cell: Vector2i) -> void:
 	_load_form({"x": cell.x, "y": cell.y})
-	_status.text = "Novo lugar em (%d, %d)." % [cell.x, cell.y]
+	_status.text = "New place at (%d, %d)." % [cell.x, cell.y]
 
 
 func _load_form(place: Dictionary) -> void:
@@ -374,7 +374,7 @@ func _open_draft_at(cell: Vector2i, info: Dictionary) -> void:
 	if _editing_id.is_empty() and _current_cell() == cell:
 		return
 	if not _is_walkable(info):
-		_status.text = "Este hexágono não é caminhável e não pode ter lugar."
+		_status.text = "This hex isn't walkable and can't have a place."
 		return
 	_after_unsaved(_open_draft.bind(cell))
 
@@ -382,10 +382,10 @@ func _open_draft_at(cell: Vector2i, info: Dictionary) -> void:
 func _move_to_cell(cell: Vector2i, info: Dictionary) -> void:
 	var place: Dictionary = info.place
 	if not place.is_empty() and place.id != _editing_id:
-		_status.text = "Já existe um lugar nesse hexágono."
+		_status.text = "A place already exists on this hex."
 		return
 	if not _is_walkable(info):
-		_status.text = "Escolha um hexágono caminhável."
+		_status.text = "Choose a walkable hex."
 		return
 	_choose_position.button_pressed = false
 	if _current_cell() == cell:
@@ -412,11 +412,11 @@ func _refresh_cell(focus_map := true) -> void:
 	if info.is_empty():
 		_cell_status.text = ""
 	elif not _is_walkable(info):
-		_cell_status.text = "Este hexágono não é caminhável."
+		_cell_status.text = "This hex isn't walkable."
 	else:
 		var zone: Dictionary = info.zone
-		var danger_text := "Periculosidade %s" % _coordinate_text(zone.get("level")) if not zone.is_empty() else "Periculosidade não definida"
-		var region_text := "Região %s" % info.region.get("name", "") if not info.region.is_empty() else "Região não definida"
+		var danger_text := "Danger Level %s" % _coordinate_text(zone.get("level")) if not zone.is_empty() else "Danger level not set"
+		var region_text := "Region %s" % info.region.get("name", "") if not info.region.is_empty() else "Region not set"
 		_cell_status.text = "%s · %s" % [danger_text, region_text]
 	for field in FIELDS:
 		_refresh_override(field, info)
@@ -450,13 +450,13 @@ func _refresh_override(field: String, info: Dictionary) -> void:
 		options.remove_child(child)
 		child.queue_free()
 	if not allowed:
-		_set_hint(hint, "Indisponível neste hexágono.")
+		_set_hint(hint, "Unavailable on this hex.")
 		return
 	if values == null:
 		_set_hint(hint, _inherited_description(field, info))
 		return
 	if not values is Array:
-		_set_hint(hint, "Lista inválida.")
+		_set_hint(hint, "Invalid list.")
 		return
 
 	_set_hint(hint, "")
@@ -476,7 +476,7 @@ func _refresh_override(field: String, info: Dictionary) -> void:
 		_add_option(options, field, id, label, _includes(values, id))
 	for value in values:
 		if value is String and not catalog.has(value.to_lower()):
-			_add_option(options, field, value, "%s · Fora do catálogo" % value, true)
+			_add_option(options, field, value, "%s · Not in catalog" % value, true)
 
 
 func _catalog_for(field: String) -> Dictionary:
@@ -486,7 +486,7 @@ func _catalog_for(field: String) -> Dictionary:
 func _option_label(field: String, entry: Dictionary) -> String:
 	if ENCOUNTER_FIELDS.has(field):
 		return str(entry.get("name", entry.id))
-	return "%s · Nível %s" % [entry.name, entry.get("level", 1)]
+	return "%s · Level %s" % [entry.name, entry.get("level", 1)]
 
 
 func _set_hint(hint: Label, text: String) -> void:
@@ -498,7 +498,7 @@ func _inherited_description(field: String, info: Dictionary) -> String:
 	if ENCOUNTER_FIELDS.has(field):
 		return ""
 	var material_id := str(info.terrain.get("woodcuttingMaterial", ""))
-	return "Herda do terreno · %s" % _catalog_materials.get(material_id.to_lower(), {}).get("name", "Nenhum material")
+	return "Inherited from terrain · %s" % _catalog_materials.get(material_id.to_lower(), {}).get("name", "No material")
 
 
 func _legacy_encounters(ids: Array, field: String) -> Array:
@@ -536,7 +536,7 @@ func _add_option(options: VBoxContainer, field: String, id: String, label: Strin
 		row.add_child(option)
 		var input := LineEdit.new()
 		input.custom_minimum_size.x = 105
-		input.placeholder_text = "Automático"
+		input.placeholder_text = "Automatic"
 		input.text = str(_chance_values[field].get(id, ""))
 		input.editable = selected
 		input.text_changed.connect(func(value: String) -> void:
@@ -578,7 +578,7 @@ func _on_option_toggled(enabled: bool, field: String, id: String) -> void:
 
 func _mark_dirty() -> void:
 	_dirty = true
-	_status.text = "Alterações ainda não salvas."
+	_status.text = "Changes not saved yet."
 
 
 func _save_place() -> void:
@@ -592,25 +592,25 @@ func _save_place() -> void:
 	var place_name := _name_input.text.strip_edges()
 	var level_text := _level_input.text.strip_edges()
 	if not level_text.is_empty() and (not level_text.is_valid_int() or level_text.to_int() < 1 or level_text.to_int() > 2147483647):
-		_status.text = "Informe um nível inteiro positivo."
+		_status.text = "Enter a positive whole-number level."
 		return
 	var cell: Variant = _current_cell()
 	var info := _map.cell_info(cell) if cell is Vector2i else {}
 	var current_index := _find_place_index(_editing_id)
 	if id.is_empty() or place_name.is_empty():
-		_status.text = "Preencha o ID e o nome do lugar."
+		_status.text = "Fill in the place's ID and name."
 		return
 	if not _is_walkable(info):
-		_status.text = "Escolha coordenadas de um hexágono caminhável."
+		_status.text = "Choose the coordinates of a walkable hex."
 		return
 	var id_index := _find_place_index(id)
 	if id_index >= 0 and id_index != current_index:
-		_status.text = "Já existe um lugar com esse ID."
+		_status.text = "A place with this ID already exists."
 		return
 	for index in _places.size():
 		var entry: Variant = _places[index]
 		if index != current_index and entry is Dictionary and entry.get("x") == cell.x and entry.get("y") == cell.y:
-			_status.text = "Já existe um lugar nessas coordenadas."
+			_status.text = "A place already exists at these coordinates."
 			return
 
 	var masters := _master_fields.serialize()
@@ -647,12 +647,12 @@ func _save_place() -> void:
 			if CHANCE_FIELDS.has(field): place.erase(_field_key(place, CHANCE_FIELDS[field]))
 			continue
 		if not values is Array or (not values.is_empty() and not _allows_override(info, field)):
-			_status.text = "%s tem uma lista incompatível com o hexágono." % FIELDS[field]
+			_status.text = "%s has a list incompatible with the hex." % FIELDS[field]
 			_refresh_cell()
 			return
 		var canonical := _validate_options(field, values)
 		if canonical.size() != values.size():
-			_status.text = "%s contém opções inválidas ou repetidas." % FIELDS[field]
+			_status.text = "%s has invalid or repeated options." % FIELDS[field]
 			_refresh_cell()
 			return
 		place[key] = canonical
@@ -678,7 +678,7 @@ func _save_place() -> void:
 		return
 	if _read_places():
 		_open_place(id)
-		_status.text = "Lugar salvo."
+		_status.text = "Place saved."
 
 
 static func _set_list(place: Dictionary, key: String, values: Array) -> void:

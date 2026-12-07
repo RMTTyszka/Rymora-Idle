@@ -35,7 +35,7 @@ func _init(map: MapPicker, zones_editor: Control) -> void:
 
 func _ready() -> void:
 	var terrain_label := Label.new()
-	terrain_label.text = "Terreno"
+	terrain_label.text = "Terrain"
 	add_child(terrain_label)
 	_terrain.icon_mode = ItemList.ICON_MODE_TOP
 	_terrain.max_columns = 4
@@ -44,12 +44,12 @@ func _ready() -> void:
 	_terrain.custom_minimum_size.y = 210
 	_terrain.item_selected.connect(_on_terrain_selected)
 	add_child(_terrain)
-	_operation.add_item("Bloquear hexágonos", 1)
-	_operation.add_item("Liberar hexágonos", 2)
-	_operation.add_item("Pintar terreno", 0)
+	_operation.add_item("Block hexes", 1)
+	_operation.add_item("Unblock hexes", 2)
+	_operation.add_item("Paint terrain", 0)
 	_operation.select(_operation.get_item_index(0))
 	add_child(_operation)
-	_add_mode.text = "Adicionar hexágonos"
+	_add_mode.text = "Add hexes"
 	_add_mode.toggled.connect(func(enabled: bool) -> void:
 		adding_changed.emit(enabled)
 	)
@@ -84,7 +84,7 @@ func add_cell(cell: Vector2i) -> void:
 	if not _add_mode.button_pressed or not _map.is_candidate(cell):
 		return
 	if _zones_editor.has_pending_changes():
-		_status.text = "Salve ou descarte as alterações da periculosidade antes de adicionar hexágonos."
+		_status.text = "Save or discard the danger level changes before adding hexes."
 		return
 	var updated: Array = _tiles.data.duplicate(true)
 	updated.append({"x": cell.x, "y": cell.y, "terrain": _selected_terrain().get("type", "")})
@@ -94,7 +94,7 @@ func add_cell(cell: Vector2i) -> void:
 		return
 	_tiles = Files.read_array(TILES)
 	map_changed.emit()
-	_status.text = "Hexágono (%d, %d) adicionado." % [cell.x, cell.y]
+	_status.text = "Hex (%d, %d) added." % [cell.x, cell.y]
 
 
 func stop_adding() -> void:
@@ -112,10 +112,10 @@ func paint_cell(cell: Vector2i) -> void:
 	var place: Dictionary = info.place
 	if not place.is_empty():
 		if not terrain.get("isWalkable", false):
-			_status.text = "O lugar precisa permanecer em terreno caminhável."
+			_status.text = "The place must stay on walkable terrain."
 			return
 		if not terrain.get("allowsWoodcutting", false) and MapPicker.has_custom_entries(place, ["woodcuttingMaterials"]):
-			_status.text = "O lugar tem materiais incompatíveis com este terreno."
+			_status.text = "The place has materials incompatible with this terrain."
 			return
 	var updated: Array = _terrain_snapshot.data.duplicate(true)
 	for index in range(updated.size() - 1, -1, -1):
@@ -127,7 +127,7 @@ func paint_cell(cell: Vector2i) -> void:
 		return
 	_terrain_snapshot = Files.read_array(TERRAIN_OVERRIDES)
 	_map.set_cell_terrain(cell, terrain)
-	_status.text = "Terreno aplicado em (%d, %d)." % [cell.x, cell.y]
+	_status.text = "Terrain applied at (%d, %d)." % [cell.x, cell.y]
 	terrain_changed.emit()
 
 
@@ -135,7 +135,7 @@ func _paint_blocked(cell: Vector2i, info: Dictionary, blocked: bool) -> void:
 	if info.is_empty() or info.get("blocked", false) == blocked:
 		return
 	if blocked and not info.place.is_empty():
-		_status.text = "Não é possível bloquear um hexágono com lugar."
+		_status.text = "A hex with a place can't be blocked."
 		return
 	var updated: Array = _blocked_snapshot.data.duplicate(true)
 	for index in range(updated.size() - 1, -1, -1):
@@ -175,7 +175,7 @@ func _on_terrain_selected(index: int) -> void:
 	var entry: Dictionary = _terrain.get_item_metadata(index)
 	if not _config.select_terrain(str(entry.type)):
 		_select_palette(_config.selected_terrain_id())
-		_status.text = "Salve ou descarte as alterações antes de trocar o terreno."
+		_status.text = "Save or discard the changes before switching terrain."
 	else:
 		_status.text = ""
 

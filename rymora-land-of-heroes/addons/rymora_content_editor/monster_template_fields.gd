@@ -9,34 +9,34 @@ const EQUIPMENT_PATH := "res://assets/data/content/equipment.json"
 const FLOAT_MAX := 3.4028234663852886e38
 
 const SLOTS := {
-	"MainHand": "Mão principal",
-	"Offhand": "Mão secundária",
-	"Head": "Cabeça",
-	"Neck": "Pescoço",
-	"Chest": "Peito",
-	"Wrist": "Pulso",
-	"Hand": "Mãos",
-	"FingerLeft": "Dedo esquerdo",
-	"FingerRight": "Dedo direito",
-	"Waist": "Cintura",
-	"Feet": "Pés",
+	"MainHand": "Main hand",
+	"Offhand": "Off hand",
+	"Head": "Head",
+	"Neck": "Neck",
+	"Chest": "Chest",
+	"Wrist": "Wrist",
+	"Hand": "Hands",
+	"FingerLeft": "Left finger",
+	"FingerRight": "Right finger",
+	"Waist": "Waist",
+	"Feet": "Feet",
 }
 const ATTRIBUTES := {
-	"Strength": "Força", "Agility": "Agilidade", "Vitality": "Vitalidade",
-	"Wisdom": "Sabedoria", "Intuition": "Intuição", "Charisma": "Carisma",
+	"Strength": "Strength", "Agility": "Agility", "Vitality": "Vitality",
+	"Wisdom": "Wisdom", "Intuition": "Intuition", "Charisma": "Charisma",
 }
 const SKILLS := {
-	"Alchemy": "Alquimia", "Anatomy": "Anatomia", "AnimalTaming": "Domar animais",
-	"Archery": "Arquearia", "Armslore": "Conhecimento de armas", "Awareness": "Percepção",
-	"Blacksmithing": "Ferraria",
-	"Bowcrafting": "Fabricação de arcos", "Carpentery": "Carpintaria", "Fencing": "Esgrima",
-	"Gathering": "Coleta", "Healing": "Cura", "Heavyweaponship": "Armas pesadas",
-	"Jewelcrafting": "Joalheria", "Leatherworking": "Trabalho em couro", "Lore": "Conhecimento",
-	"Lumberjacking": "Corte de madeira", "Magery": "Magia", "Mercantilism": "Mercantilismo",
-	"Military": "Treinamento militar", "Mining": "Mineração", "Parry": "Aparar golpes",
-	"Reflex": "Reflexos", "ResistSpells": "Resistência a feitiços", "Skinning": "Esfolamento",
-	"Stealth": "Furtividade", "Swordmanship": "Espadas", "SpiritSpeaking": "Comunicação com espíritos",
-	"Tactics": "Tática", "Tailoring": "Alfaiataria", "Wrestling": "Luta desarmada",
+	"Alchemy": "Alchemy", "Anatomy": "Anatomy", "AnimalTaming": "Animal taming",
+	"Archery": "Archery", "Armslore": "Arms lore", "Awareness": "Awareness",
+	"Blacksmithing": "Blacksmithing",
+	"Bowcrafting": "Bowcrafting", "Carpentery": "Carpentry", "Fencing": "Fencing",
+	"Gathering": "Gathering", "Healing": "Healing", "Heavyweaponship": "Heavy weapons",
+	"Jewelcrafting": "Jewelcrafting", "Leatherworking": "Leatherworking", "Lore": "Lore",
+	"Lumberjacking": "Woodcutting", "Magery": "Magery", "Mercantilism": "Mercantilism",
+	"Military": "Military training", "Mining": "Mining", "Parry": "Parry",
+	"Reflex": "Reflexes", "ResistSpells": "Resist spells", "Skinning": "Skinning",
+	"Stealth": "Stealth", "Swordmanship": "Swordsmanship", "SpiritSpeaking": "Spirit speaking",
+	"Tactics": "Tactics", "Tailoring": "Tailoring", "Wrestling": "Wrestling",
 }
 
 var _pool_slot := OptionButton.new()
@@ -51,7 +51,7 @@ var _skill_inputs: Dictionary = {}
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	var equipment_title := Label.new()
-	equipment_title.text = "Equipamento por slot"
+	equipment_title.text = "Equipment by slot"
 	add_child(equipment_title)
 	for slot in Files.keys_by_label(SLOTS):
 		_pool_slot.add_item(SLOTS[slot])
@@ -59,8 +59,8 @@ func _ready() -> void:
 	_pool_slot.item_selected.connect(func(_index: int) -> void: _render_pool())
 	add_child(_pool_slot)
 	add_child(_pool_choices)
-	_attribute_inputs = _add_stat_section("Atributos", ATTRIBUTES, true)
-	_skill_inputs = _add_stat_section("Perícias", SKILLS, false)
+	_attribute_inputs = _add_stat_section("Attributes", ATTRIBUTES, true)
+	_skill_inputs = _add_stat_section("Skills", SKILLS, false)
 
 
 func reload_equipment() -> String:
@@ -121,11 +121,11 @@ func serialize() -> Dictionary:
 		var names: Array[String] = []
 		for name in selected:
 			if not name is String or not compatible.has(name.to_lower()):
-				return {"error": "%s contém um equipamento ausente ou incompatível." % SLOTS[slot]}
+				return {"error": "%s has missing or incompatible equipment." % SLOTS[slot]}
 			names.append(compatible[name.to_lower()])
 		pools[slot] = names
 	if not pools.has("MainHand"):
-		return {"error": "Selecione pelo menos uma arma para a mão principal."}
+		return {"error": "Select at least one main hand weapon."}
 	var attributes := _parse_stats(_attribute_inputs, ATTRIBUTES)
 	if not attributes.error.is_empty():
 		return attributes
@@ -212,12 +212,12 @@ func _render_pool() -> void:
 	names.sort_custom(func(a: String, b: String) -> bool: return Files.name_before(str(_candidate_labels.get(a.to_lower(), a)), str(_candidate_labels.get(b.to_lower(), b))))
 	if names.is_empty():
 		var empty_label := Label.new()
-		empty_label.text = "Nenhum equipamento cadastrado para este slot."
+		empty_label.text = "No equipment for this slot."
 		_pool_choices.add_child(empty_label)
 	for name: String in names:
 		var check := CheckBox.new()
 		var key := name.to_lower()
-		check.text = str(_candidate_labels.get(key, name)) if compatible.has(key) else "%s (ausente ou incompatível)" % name
+		check.text = str(_candidate_labels.get(key, name)) if compatible.has(key) else "%s (missing or incompatible)" % name
 		check.set_meta("item", name)
 		check.set_pressed_no_signal(selected_keys.has(key))
 		check.toggled.connect(_toggle_pool_item.bind(slot, name))
@@ -280,7 +280,7 @@ static func _parse_stats(inputs: Dictionary, labels: Dictionary) -> Dictionary:
 			continue
 		var value := number.to_float()
 		if not number.is_valid_float() or not is_finite(value) or absf(value) > FLOAT_MAX:
-			return {"error": "Informe um número válido para os pontos de %s." % labels[key]}
+			return {"error": "Enter a valid number for %s points." % labels[key]}
 		if value != 0.0:
 			values[key] = value
 	return {"error": "", "values": values}
