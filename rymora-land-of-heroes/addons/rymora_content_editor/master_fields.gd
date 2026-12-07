@@ -120,7 +120,7 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	var power := OptionButton.new()
 	var condition := OptionButton.new()
 	var life := _spin(0, 100, "%", ITEM_WIDTH)
-	var price := _spin(0, MAX_PRICE, "moedas", 140)
+	var price := _spin(0, MAX_PRICE, "cobre", 140)
 	var time := _spin(1, MAX_TRAINING_SECONDS, "s", 120)
 	kind.custom_minimum_size.x = KIND_WIDTH
 	power.custom_minimum_size.x = ITEM_WIDTH

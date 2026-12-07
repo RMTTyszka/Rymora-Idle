@@ -614,7 +614,7 @@ public partial class HeroDashboardPresenter : Control
             var price = _application.Pricing.GetPrice(item, item.Quantity);
             var title = $"{ItemName(item)}  ×{item.Quantity:N0}";
             var buyer = _application.FindBuyer(position, item)!.Name;
-            var description = $"{FormatCoins(price)} pelo lote · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
+            var description = $"{CoinLabels.Format(price, _application.Config.Currency)} pelo lote · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
             var (button, _) = AddRow(_activityList, title, description, "Vender", "Venda de itens", item.Level);
             button.Pressed += () => StartActivity(id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity));
             _saleButtons.Add(button);
@@ -765,8 +765,6 @@ public partial class HeroDashboardPresenter : Control
     }
 
     private static string FormatTime(double seconds) => $"{seconds:0.#} s";
-
-    internal static string FormatCoins(long coins) => coins == 1 ? "1 moeda" : $"{coins:N0} moedas";
 
     internal static string ItemName(Item item) => item.Material is { } material ? CraftedName(item.Name, material) : MaterialName(item.Name);
 

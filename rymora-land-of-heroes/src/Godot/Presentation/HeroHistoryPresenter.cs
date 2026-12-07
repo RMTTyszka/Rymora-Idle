@@ -221,7 +221,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.CollectionFailed => entry.Quantity == 1
                 ? $"Não conseguiu coletar {material} · {location}"
                 : $"Teve {entry.Quantity:N0} tentativas sem coletar {material} · {location}",
-            ActivityEventKind.ItemSold => $"Vendeu {entry.Quantity:N0} × {(entry.Material is null ? material : crafted)} por {HeroDashboardPresenter.FormatCoins(entry.Coins)} · {location}",
+            ActivityEventKind.ItemSold => $"Vendeu {entry.Quantity:N0} × {(entry.Material is null ? material : crafted)} por {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
             ActivityEventKind.ActivityStopped => $"Parou a atividade · {location}",
             ActivityEventKind.ExplorationStarted => $"Começou a explorar · {location}",
             ActivityEventKind.CombatStarted => $"Entrou em combate contra {entry.Subject} · {location}",
@@ -237,7 +237,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.HeroJoinedParty => $"Entrou no grupo {entry.Subject}",
             ActivityEventKind.HeroLeftParty => $"Saiu do grupo {entry.Subject}",
             ActivityEventKind.PartyLeaderChanged => $"Assumiu a liderança do grupo {entry.Subject}",
-            ActivityEventKind.TrainingStarted => $"Começou a treinar com {entry.Subject} por {HeroDashboardPresenter.FormatCoins(entry.Coins)} · {location}",
+            ActivityEventKind.TrainingStarted => $"Começou a treinar com {entry.Subject} por {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
             ActivityEventKind.TrainingCompleted => $"Concluiu o treino com {entry.Subject} · {location}",
             ActivityEventKind.CraftingStarted => $"Começou a fabricar {crafted} · {location}",
             ActivityEventKind.ItemCrafted => $"Fabricou {entry.Quantity:N0} × {crafted} · {location}",

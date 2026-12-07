@@ -27,9 +27,13 @@ public sealed record GameConfig(
     public CraftingConfig Crafting { get; init; } = CraftingConfig.Default;
     public CarryingConfig Carrying { get; init; } = CarryingConfig.Default;
     public SellingConfig Selling { get; init; } = SellingConfig.Default;
+    public CurrencyConfig Currency { get; init; } = CurrencyConfig.Default;
 
     public void Validate()
     {
+        if (Currency is null || !Currency.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Currency), "Currency settings are invalid.");
+
         if (Selling is null || !Selling.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Selling), "Selling settings are invalid.");
 

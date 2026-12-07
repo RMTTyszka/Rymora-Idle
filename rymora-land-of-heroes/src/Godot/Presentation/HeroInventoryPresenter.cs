@@ -31,7 +31,7 @@ public partial class HeroInventoryPresenter : PanelContainer
 
     internal void Sync(GameParty party)
     {
-        _coins.Text = HeroDashboardPresenter.FormatCoins(party.Coins);
+        _coins.Text = CoinLabels.Format(party.Coins, _application.Config.Currency);
         if (!_bags.Select(bag => bag.Hero).SequenceEqual(party.Members))
         {
             BuildBags(party.Members);

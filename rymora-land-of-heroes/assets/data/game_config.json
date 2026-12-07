@@ -84,5 +84,18 @@
   },
   "cautious": {
 	"marginForMaximum": 50
+  },
+  "currency": {
+	"copperPerSilver": 100,
+	"silverPerGold": 100
+  },
+  "selling": {
+	"basePrices": {
+	  "Ore": 100,
+	  "Wood": 100
+	},
+	"levelGrowth": 3.16227766,
+	"rareMultiplier": 5,
+	"equipmentMultiplier": 1.5
   }
 }

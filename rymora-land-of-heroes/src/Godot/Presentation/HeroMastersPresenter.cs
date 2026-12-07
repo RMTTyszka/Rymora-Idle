@@ -64,7 +64,7 @@ public partial class HeroMastersPresenter : PanelContainer
         }
 
         _trainee.Text = TraineeText(party);
-        _coins.Text = HeroDashboardPresenter.FormatCoins(party.Coins);
+        _coins.Text = CoinLabels.Format(party.Coins, _application.Config.Currency);
         SyncTraining(party);
         foreach (var (masterId, technique, button) in _techniqueRows)
         {
@@ -165,7 +165,7 @@ public partial class HeroMastersPresenter : PanelContainer
         var training = _application.Config.Training;
         labels.AddChild(new Label
         {
-            Text = $"{HeroDashboardPresenter.FormatCoins(technique.Price)}  ·  {training.RequiredProgress} de progresso  ·  "
+            Text = $"{CoinLabels.Format(technique.Price, _application.Config.Currency)}  ·  {training.RequiredProgress} de progresso  ·  "
                 + $"teste a cada {TrainingLabels.Duration(training.GetTestSeconds(technique.TrainingSeconds))}",
             ThemeTypeVariation = "SecondaryLabel"
         });

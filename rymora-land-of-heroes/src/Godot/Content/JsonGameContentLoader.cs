@@ -233,7 +233,8 @@ internal static class JsonGameContentLoader
             Training = config.Training,
             Crafting = config.Crafting,
             Carrying = config.Carrying,
-            Selling = config.Selling.ToConfig()
+            Selling = config.Selling.ToConfig(),
+            Currency = config.Currency
         };
 
         gameConfig.Validate();
@@ -699,6 +700,7 @@ internal static class JsonGameContentLoader
         public CraftingConfig Crafting { get; set; } = CraftingConfig.Default;
         public CarryingConfig Carrying { get; set; } = CarryingConfig.Default;
         public SellingConfigDto Selling { get; set; } = new();
+        public CurrencyConfig Currency { get; set; } = CurrencyConfig.Default;
     }
 
     private sealed class SellingConfigDto
