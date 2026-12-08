@@ -173,6 +173,7 @@ Confirmed:
 - SpiritSpeaking.
 - Tactics.
 - Tailoring.
+- Vigor.
 - Wrestling.
 
 Confirmed:
@@ -199,7 +200,7 @@ Prototype inconsistency:
 
 Confirmed:
 
-- Final English names: Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
+- Final English names: Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling.
 
 Confirmed:
 
@@ -1069,15 +1070,11 @@ Conditions (confirmed):
 - "Armor is": value is an armor category (Light, Medium or Heavy). Only the chest piece has a category, so a target without chest armor never matches.
 - "Weapon size is": value is a weapon size (Light, Medium or Heavy). It looks at the main-hand weapon, so a target without a main-hand weapon never matches.
 - "Weapon type is": value is a weapon damage type (Smashing, Piercing or Cutting, the types the weapon editor offers). It looks at the main-hand weapon, so a target without a main-hand weapon never matches.
-- "Has effect" and "Lacks effect": value is an effect (Stunned, Poisoned, Frozen or Scared). Creatures have no effects yet, so "Has effect" never matches and "Lacks effect" always matches a living candidate.
+- "Has effect" and "Lacks effect": value is an effect from the Effects catalog (see "Effects and Conditions"). New effects become teachable values automatically. The former values Stunned, Poisoned, Frozen and Scared were removed; they will be created in the catalog when designed.
 - "Highest aggro" and "Lowest aggro": no value. Among the living candidates of the target side, they pick the one with the highest or lowest aggro (the aggro that decides who monsters attack). A tie goes to the first name in ordinal order. They can't be used with the target Self.
 - "Archetype is": value is a monster archetype from `assets/data/content/monster_archetypes.json`. Only monsters have archetypes, so it can only be used with the target Enemies. New archetypes become teachable values automatically.
 - Every condition and every value is learned from masters like the first two conditions; none of the new ones is part of the starting knowledge.
 - Saves from before typed values still load: a saved life percent becomes a life value.
-
-Pending decision:
-
-- Buffs (beneficial effects) for "Has effect" and "Lacks effect" are still to be designed.
 
 - A new hero starts without any power.
 
@@ -1095,34 +1092,38 @@ Masters and training (confirmed):
 
 ## Effects and Conditions
 
-Confirmed:
+Confirmed (2026-12-08):
 
-- Effects can be beneficial or harmful.
-- Effects can stack.
-- Effects have a maximum duration.
-- Effects have a countdown.
-- Effects can affect a character.
-- Effects can affect a weapon.
+- Effects are registered in their own catalog (Effects tab in the content editor). Each effect has a name, is beneficial or harmful, and has tiers I to IV (for example Slow I, Slow II, Slow III, Slow IV).
+- Each tier is a list of parts, which can be mixed:
+  - Property bonus or penalty: a fixed value per tier, in the property's own unit (Hit adds to the roll, Critical is a percent, Protection is damage).
+  - Damage on attack (for example Poison): the bearer takes a fixed damage every time it makes a weapon attack.
+  - Damage over time (for example Burn): the bearer takes a percent of its maximum life every X seconds; the percent and X are set per tier.
+- Effect damage ignores Protection and Fortitude and can kill.
+- Each tier has a reference duration in seconds. Effects end when the combat ends.
+- Any power can carry effects besides its damage or healing; a power can also only apply effects. The power sets the tier it applies. Effects land on the power's target.
+- The value of an effect is fixed by its tier. The caster's stats only decide whether it lands and how long it lasts.
+- A higher tier of the same effect replaces the current one, the same tier refreshes the duration, and a lower tier does nothing.
+- When different effects change the same property, only the highest bonus and the worst penalty count.
+- "Has effect" and "Lacks effect" match an effect at any tier; each effect is one value to learn.
+- The properties Life, SpiritPoints, ValiantPoints and Reaction have no function yet and are not offered in the Effects editor.
 
-Confirmed:
+Power test (2026-12-08):
 
-- Confirmed conditions:
-  - Dead.
-  - Stunned.
-  - Poisoned.
-  - Frozen.
-  - Scared.
-
-Prototype inconsistency:
-
-- Poison appears as Poison in one list and Poisoned in another.
+- A harmful power (damage or harmful effect) makes one opposed test: 1 to 100 + the caster's test skill points + test attribute points + PowerAttack against 1 to 100 + the target's resistance skill points + its attribute points + PowerDefense. If the caster wins, the damage and the effects land.
+- The test skill and test attribute are chosen per power in the editor.
+- Resistance: Spells are resisted with ResistSpells + Wisdom. Each Technique chooses its resistance in the editor: Reflex + Agility, Military + Strength, Vigor + Vitality or Awareness + Intuition.
+- A beneficial effect also makes a test: 1 to 100 + test skill points + test attribute points against 50 + 10 x the average level of the enemies.
+- Duration = the tier's reference duration x margin / 50, where the margin is how far the total went past the opposing total or difficulty. Passing by exactly 50 gives the reference duration. There is no maximum duration.
+- Only the winner of the test rolls progression, as in the weapon hit test: the caster when the power lands, the target (resistance skill and attribute) when it resists.
+- Vigor is a new skill.
+- Goblin Punch is resisted with Military + Strength.
+- The combat screen shows the active effects under each combatant (name and seconds left; green for beneficial, red for harmful), and the combat log records when an effect is applied or resisted.
 
 Pending decision:
 
-- Define the final list of conditions.
-- Define stacking rules.
-- Define whether Dead is a condition or a separate state.
-- Define whether effects persist after combat.
+- Whether Dead is a condition or a separate state.
+- Effects on weapons (listed in the original notes) are not designed yet.
 
 ## Dungeons
 
