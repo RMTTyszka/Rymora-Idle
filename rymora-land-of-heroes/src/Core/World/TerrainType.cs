@@ -7,7 +7,7 @@ public enum TerrainType
     Mountain,
     Volcano,
     Road,
-    City,
+    Building,
     Place,
     Mine,
     Wall,

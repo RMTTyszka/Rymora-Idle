@@ -159,7 +159,7 @@ internal static class TestObjectMother
                 var terrain = isWall
                     ? CreateTerrain(TerrainType.Wall, isWalkable: false, encounterModifier: 0, isPlace: false)
                     : CreateTerrain(
-                        isSafe ? TerrainType.City : isMine ? TerrainType.Mine : isForest ? TerrainType.Forest : TerrainType.Plain,
+                        isSafe ? TerrainType.Building : isMine ? TerrainType.Mine : isForest ? TerrainType.Forest : TerrainType.Plain,
                         isWalkable: true,
                         encounterModifier: 15,
                         isPlace: isSafe,

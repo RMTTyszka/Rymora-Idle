@@ -26,7 +26,7 @@ Each cell combines three editable layers:
 
 | Component | Description |
 |-----------|-----------|
-| TerrainLayer | Terrain type/visual biome and tile rules (Plain, Forest, Mountain, Volcano, Desert, Jungle, Swamp, Snow, Water, Ice, Hills, Road, City, Place, Mine, Wall) |
+| TerrainLayer | Terrain type/visual biome and tile rules (Plain, Forest, Mountain, Volcano, Desert, Jungle, Swamp, Snow, Water, Ice, Hills, Road, Building, Place, Mine, Wall) |
 | RegionLayer | Geographic region of the world (e.g. Grey Troll Mountain), defines safe spot, local chance and encounters by biome |
 | ZoneLayer | Zone/sub-region inside the region (e.g. Edge, Slope, Peak), defines level and local chance modifier |
 
@@ -163,7 +163,7 @@ The initial atlas coords mapping lives in JSON. The next step is to cover every 
 | `(1, 0)` | Forest |
 | `(2, 0)` | Mountain |
 | `(3, 0)` | Mine |
-| `(4, 0)` | City |
+| `(4, 0)` | Building |
 | `(5, 0)` | Wall |
 | `(6, 0)` | Desert |
 | `(7, 0)` | Jungle |

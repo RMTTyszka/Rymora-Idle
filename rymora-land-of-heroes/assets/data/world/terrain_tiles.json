@@ -42,6 +42,20 @@
     "color": "#736E61"
   },
   {
+    "atlasX": 4,
+    "atlasY": 0,
+    "type": "Building",
+    "isWalkable": true,
+    "moveSpeed": 110,
+    "quality": 1,
+    "encounterRateModifier": 0,
+    "allowsMining": false,
+    "allowsWoodcutting": false,
+    "allowsHunting": false,
+    "isPlace": false,
+    "color": "#9E854F"
+  },
+  {
     "atlasX": 6,
     "atlasY": 0,
     "type": "Desert",

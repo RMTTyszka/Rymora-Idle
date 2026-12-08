@@ -10,7 +10,7 @@ const WORLD_NEIGHBORS := [Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1),
 	Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)]
 const TERRAIN_LABELS := {
 	"Plain": "Plain", "Forest": "Forest", "Mountain": "Mountain", "Mine": "Mine",
-	"City": "City", "Wall": "Wall", "Desert": "Desert", "Jungle": "Jungle",
+	"Building": "Building", "Wall": "Wall", "Desert": "Desert", "Jungle": "Jungle",
 	"Swamp": "Swamp", "Snow": "Snow", "Water": "Water", "Ice": "Ice",
 	"Hills": "Hills", "Road": "Road", "Place": "Place", "Volcano": "Volcano",
 	"Peak": "Peak", "DenseForest": "Dense forest", "Marsh": "Marsh", "Trail": "Trail",
