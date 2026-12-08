@@ -151,7 +151,6 @@ Confirmed:
 - Armslore.
 - Awareness.
 - Blacksmithing.
-- Bowcrafting.
 - Carpentery.
 - Fencing.
 - Gathering.
@@ -181,6 +180,7 @@ Confirmed:
 - Mining is used to mine.
 - Lumberjacking is used to cut wood.
 - Blacksmithing is used to craft equipment at the forge.
+- Carpentery covers all wood crafting at the sawmill; there is no Bowcrafting (Ramiro, 2026-12-08).
 - Swordmanship is used by cutting weapons.
 - Fencing is used by piercing weapons.
 - Archery is used by ranged and thrown weapons.
@@ -199,7 +199,7 @@ Prototype inconsistency:
 
 Confirmed:
 
-- Final English names: Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Bowcrafting, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
+- Final English names: Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
 
 Confirmed:
 
@@ -1151,8 +1151,7 @@ Confirmed:
 
 - There are crafting skills:
   - Blacksmithing, for weapons and armor.
-  - Bowcrafting.
-  - Carpentery.
+    - Carpentery.
   - Jewelcrafting.
   - Leatherworking.
   - Tailoring.
@@ -1180,7 +1179,7 @@ Confirmed (blacksmithing):
 - Difficulty comes from the material, not the equipment: a silver dagger is harder to make than an iron one.
 - A crafted item has the material's level, a name in the format "Silver Dagger" and goes into the party's inventory.
 - Crafting only happens at places with the recipe's workshop listed on the place.
-- The crafter is the party leader, using the workshop's skill. Armorcrafting was removed.
+- The crafter is the party leader, using the workshop's skill. Armorcrafting and Bowcrafting were removed.
 - Each attempt is a test of the workshop's skill (see Skill Tests) against the material's level.
 - A failure loses only the time and the attempt repeats. The second failure in a row on the same item also loses the material, and the next item starts with no failures.
 - Each attempt can raise the workshop's skill and its attribute.

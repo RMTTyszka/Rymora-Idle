@@ -112,9 +112,9 @@ public sealed class SkillInstance
 - The divisor comes from `ProgressionConfig.SkillValueDivisor` (provisional value: 5).
 - Progression by use.
 
-### 4.2 Skill list (31)
+### 4.2 Skill list (30)
 
-Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Bowcrafting, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
+Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
 
 ### 4.3 Categories
 

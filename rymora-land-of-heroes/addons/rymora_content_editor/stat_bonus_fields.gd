@@ -14,8 +14,7 @@ const ATTRIBUTES := {
 const SKILLS := {
 	"Alchemy": "Alchemy", "Anatomy": "Anatomy", "AnimalTaming": "Animal taming",
 	"Archery": "Archery", "Armslore": "Arms lore", "Awareness": "Awareness",
-	"Blacksmithing": "Blacksmithing",
-	"Bowcrafting": "Bowcrafting", "Carpentery": "Carpentry", "Fencing": "Fencing",
+	"Blacksmithing": "Blacksmithing", "Carpentery": "Carpentry", "Fencing": "Fencing",
 	"Fishing": "Fishing", "Gathering": "Gathering", "Healing": "Healing", "Heavyweaponship": "Heavy weapons",
 	"Jewelcrafting": "Jewelcrafting", "Leatherworking": "Leatherworking", "Lore": "Lore",
 	"Lumberjacking": "Woodcutting", "Magery": "Magery", "Mercantilism": "Mercantilism",

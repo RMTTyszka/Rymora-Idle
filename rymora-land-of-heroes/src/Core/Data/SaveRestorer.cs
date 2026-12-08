@@ -14,7 +14,7 @@ namespace RymoraLandOfHeroes.Core.Data;
 
 public static class SaveRestorer
 {
-    private static readonly HashSet<string> RemovedSkills = ["Armorcrafting"];
+    private static readonly HashSet<string> RemovedSkills = ["Armorcrafting", "Bowcrafting"];
 
     public static GameApplication Restore(
         SaveData save,

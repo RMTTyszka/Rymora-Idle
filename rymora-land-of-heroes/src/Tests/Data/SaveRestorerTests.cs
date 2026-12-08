@@ -10,15 +10,17 @@ namespace RymoraLandOfHeroes.Core.Tests.Data;
 
 public sealed class SaveRestorerTests
 {
-    [Fact]
-    public void Skill_removed_from_the_game_is_dropped_from_an_older_save()
+    [Theory]
+    [InlineData("Armorcrafting")]
+    [InlineData("Bowcrafting")]
+    public void Skill_removed_from_the_game_is_dropped_from_an_older_save(string removedSkill)
     {
         var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();
         var save = scenario.InputApplication.CreateSaveData(DateTimeOffset.UnixEpoch);
         var party = save.Parties.Single(entry => entry.PartyId == "party-1");
         var hero = party.Members[0];
         var skills = hero.Skills.ToDictionary();
-        skills["Armorcrafting"] = new StatSaveData(12, 5);
+        skills[removedSkill] = new StatSaveData(12, 5);
         var olderSave = save with { Parties = save.Parties.Select(entry => entry == party ? entry with { Members = [hero with { Skills = skills }] } : entry).ToArray() };
 
         var restored = SaveRestorer.Restore(olderSave, scenario.InputApplication.World, scenario.InputApplication.Config,
