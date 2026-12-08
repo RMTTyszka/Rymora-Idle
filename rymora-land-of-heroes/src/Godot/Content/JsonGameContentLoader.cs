@@ -239,7 +239,7 @@ internal static class JsonGameContentLoader
             new TravelConfig(config.Travel.ActionTime, config.Travel.MovementSpeed),
             new CombatConfig(
                 new RollRange(config.Combat.HitRollRange.Min, config.Combat.HitRollRange.Max),
-                new RollRange(config.Combat.EvadeRollRange.Min, config.Combat.EvadeRollRange.Max),
+                config.Combat.DefenseBase,
                 config.Combat.BaseCriticalMultiplier,
                 new TargetingConfig(config.Combat.Targeting.LowLifeWeight, config.Combat.Targeting.ThreatWeight,
                     config.Combat.Targeting.RangedThreatModifier, config.Combat.Targeting.ExoticThreatModifier))
@@ -828,7 +828,7 @@ internal static class JsonGameContentLoader
     private sealed class CombatConfigDto
     {
         public RollRangeDto HitRollRange { get; set; } = new();
-        public RollRangeDto EvadeRollRange { get; set; } = new();
+        public int DefenseBase { get; set; }
         public float BaseCriticalMultiplier { get; set; }
         public TargetingConfigDto Targeting { get; set; } = new();
         public PowerTestConfig PowerTests { get; set; } = PowerTestConfig.Default;

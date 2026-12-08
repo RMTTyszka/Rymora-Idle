@@ -23,10 +23,10 @@ public sealed class SkillTesterTests
     }
 
     [Theory]
-    [InlineData(1, 60)]
-    [InlineData(10, 150)]
-    [InlineData(20, 250)]
-    public void Difficulty_grows_ten_points_per_target_level(int level, float difficulty)
+    [InlineData(1, 50)]
+    [InlineData(10, 140)]
+    [InlineData(20, 240)]
+    public void Difficulty_grows_ten_points_per_target_level_above_the_first(int level, float difficulty)
     {
         var result = CreateTester([50]).Roll(CreateHero(), SkillType.Mining, level, RollKind.Collection);
 
@@ -34,28 +34,28 @@ public sealed class SkillTesterTests
     }
 
     [Theory]
-    [InlineData(50, false)]
-    [InlineData(51, true)]
-    public void Hero_of_the_target_level_needs_more_than_half_of_the_die(int roll, bool passed)
+    [InlineData(40, false)]
+    [InlineData(41, true)]
+    public void Hero_of_the_target_level_needs_more_than_forty_on_the_die(int roll, bool passed)
     {
         var hero = CreateHero(mining: 50, strength: 50);
 
         var result = CreateTester([roll]).Roll(hero, SkillType.Mining, targetLevel: 10, RollKind.Collection);
 
         Assert.Equal(passed, result.Passed);
-        Assert.Equal(roll - 50, result.Margin);
+        Assert.Equal(roll - 40, result.Margin);
     }
 
     [Theory]
     [InlineData(1)]
     [InlineData(10)]
     [InlineData(20)]
-    public void Hero_of_the_target_level_always_has_half_a_chance(int level)
+    public void Hero_of_the_target_level_always_has_sixty_percent_chance(int level)
     {
         var points = level * 5;
         var hero = CreateHero(lore: points, wisdom: points);
 
-        Assert.Equal(0.5f, CreateTester([]).GetSuccessChance(hero, SkillType.Lore, level), 3);
+        Assert.Equal(0.6f, CreateTester([]).GetSuccessChance(hero, SkillType.Lore, level), 3);
     }
 
     [Theory]
@@ -85,7 +85,7 @@ public sealed class SkillTesterTests
         var hero = CreateHero();
         var rolls = new List<RollResult>();
 
-        CreateTester([50], progression: []).Roll(hero, SkillType.Stealth, targetLevel: 1, RollKind.Cautious, rolls.Add);
+        CreateTester([40], progression: []).Roll(hero, SkillType.Stealth, targetLevel: 1, RollKind.Cautious, rolls.Add);
 
         Assert.Equal(RollKind.Cautious, Assert.Single(rolls).Kind);
         Assert.Equal(5, hero.Skills[SkillType.Stealth].Points);
@@ -96,7 +96,7 @@ public sealed class SkillTesterTests
     {
         var hero = CreateHero(lore: 50);
 
-        CreateTester([100], progression: [Gain, Gain]).Roll(hero, SkillType.Lore, targetLevel: 0, RollKind.Training,
+        CreateTester([100], progression: [Gain, Gain]).Roll(hero, SkillType.Lore, TrainingConfig.TestLevel, RollKind.Training,
             progressionLevel: 20);
 
         Assert.Equal(51, hero.Skills[SkillType.Lore].Points);
@@ -110,7 +110,7 @@ public sealed class SkillTesterTests
     {
         var hero = CreateHero(lore: points, wisdom: points);
 
-        Assert.Equal(expected, CreateTester([]).GetAverageMargin(hero, SkillType.Lore, targetLevel: 0), 3);
+        Assert.Equal(expected, CreateTester([]).GetAverageMargin(hero, SkillType.Lore, TrainingConfig.TestLevel), 3);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class SkillTesterTests
             {
                 Assert.Equal(RollKind.Collection, test.Kind);
                 Assert.Equal(80, test.Total);
-                Assert.Equal(60, test.Threshold);
+                Assert.Equal(50, test.Threshold);
                 Assert.True(test.Success);
                 Assert.Equal("Ayla", test.Actor);
                 Assert.Equal("Iron", test.Subject);

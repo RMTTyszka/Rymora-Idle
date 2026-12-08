@@ -20,7 +20,7 @@ internal sealed record BalanceSettings(CombatConfig Combat, ProgressionConfig Pr
         return new BalanceSettings(
             new CombatConfig(
                 ReadRange(combat.GetProperty("hitRollRange")),
-                ReadRange(combat.GetProperty("evadeRollRange")),
+                combat.GetProperty("defenseBase").GetInt32(),
                 combat.GetProperty("baseCriticalMultiplier").GetSingle(),
                 new TargetingConfig(
                     targeting.GetProperty("lowLifeWeight").GetSingle(),

@@ -328,13 +328,15 @@ Pending decision:
 Confirmed (2026-12-07):
 
 - Every skill test uses the same roll: 1 to 100 + skill points + points of the skill's attribute.
-- It passes when the total is greater than the difficulty: 50 + 10 x the target's level (material, zone or other target of the test).
-- Every 5 points equal 1 level, so a hero of the same level as the target always has a 50% chance.
+- It passes when the total is greater than the difficulty: 50 + 10 x (the target's level - 1) (material, zone or other target of the test). A first level target has difficulty 50.
+- Every 5 points equal 1 level, so a hero of the same level as the target always has a 60% chance.
+- Lore tests of a lesson with a master use the difficulty of a first level target (50).
 - Tests use the points directly. Damage, powers, life, carrying and initiative still use the level (points / 5).
 - Only a successful test tries to raise the skill and attribute used. A failure doesn't roll progression.
 - Attribute of each skill (in `skillTests.attributes` in game_config.json): Mining, Lumberjacking, Blacksmithing and Carpentry use Strength; Stealth, Skinning and Leatherworking use Agility; Lore uses Wisdom.
 - Gathering with a longer cycle has a higher chance to improve: the progression chance of the gathering test is multiplied by cycle duration / `collection.progressionReferenceTime` (3 s). This way every kind of gathering improves equally per second.
-- Hit and evasion in combat also add the points (not the level) of skill and attribute, rolling against each other. Only the winning side (whoever hits or whoever evades) tries to raise what it used.
+- Hit and evasion in combat also add the points (not the level) of skill and attribute. The attacker rolls 1 to 100; the defender does not roll: its total is always 50 + its points (`combat.defenseBase` in game_config.json). Only the winning side (whoever hits or whoever evades) tries to raise what it used.
+- The same rule holds for every resisted test: the one who acts rolls the die, the one who resists has a fixed total of 50 + points.
 
 ## Life
 
@@ -904,8 +906,8 @@ Pending decision:
 Confirmed:
 
 - An attack makes a hit roll.
-- The target makes an evasion roll.
-- The attack hits when the hit roll is greater than or equal to the evasion.
+- The target does not roll: its evasion total is always 50 + its points (see Skill Tests).
+- The attack hits when the hit roll is greater than or equal to the evasion total.
 
 Confirmed:
 
@@ -919,7 +921,7 @@ Confirmed:
 Confirmed:
 
 - Evasion takes into account:
-  - base roll;
+  - the fixed base of 50 (no die);
   - Agility;
   - Tactics;
   - Evasion;
@@ -967,7 +969,7 @@ Confirmed:
 
 Confirmed:
 
-- The legacy combat structure is kept: hitRoll vs evadeRoll, damage combining skill + attribute + weapon, critical hits by chance with Critical/Resiliense, counterattack through Counter.
+- The legacy combat structure is kept: hitRoll vs evadeRoll (fixed 50 + points), damage combining skill + attribute + weapon, critical hits by chance with Critical/Resiliense, counterattack through Counter.
 - Numeric values will be adjusted later (balancing).
 
 Pending decision:
@@ -1113,10 +1115,10 @@ Confirmed (2026-12-08):
 
 Power test (2026-12-08):
 
-- A harmful power (damage or harmful effect) makes one opposed test: 1 to 100 + the caster's test skill points + test attribute points + PowerAttack against 1 to 100 + the target's resistance skill points + its attribute points + PowerDefense. If the caster wins, the damage and the effects land.
+- A harmful power (damage or harmful effect) makes one opposed test: 1 to 100 + the caster's test skill points + test attribute points + PowerAttack against 50 + the target's resistance skill points + its attribute points + PowerDefense (the target does not roll). If the caster wins, the damage and the effects land.
 - The test skill and test attribute are chosen per power in the editor.
 - Resistance: Spells are resisted with ResistSpells + Wisdom. Each Technique chooses its resistance in the editor: Reflex + Agility, Military + Strength, Vigor + Vitality or Awareness + Intuition.
-- A beneficial effect also makes a test: 1 to 100 + test skill points + test attribute points against 50 + 10 x the average level of the enemies.
+- A beneficial effect also makes a test: 1 to 100 + test skill points + test attribute points against 50 + 10 x (the average level of the enemies - 1).
 - Duration = the tier's minimum duration + 0.2 seconds for each point of margin (`secondsPerMarginPoint` in game_config.json), where the margin is how far the total went past the opposing total or difficulty.
 - Only the winner of the test rolls progression, as in the weapon hit test: the caster when the power lands, the target (resistance skill and attribute) when it resists.
 - Vigor is a new skill.

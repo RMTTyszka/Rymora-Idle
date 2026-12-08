@@ -111,9 +111,9 @@ public sealed partial class CombatInstance
     }
 
     /// <summary>
-    /// Opposed test of the caster's test skill and attribute plus power attack against the target's resistance skill and
-    /// attribute plus power defense, all skill and attribute values in points. The caster wins a tie, as in the hit test,
-    /// and only the winner may improve the stats it used.
+    /// Opposed test of the caster's die plus test skill and attribute plus power attack against the target's resistance skill
+    /// and attribute plus power defense, all skill and attribute values in points. The target does not roll: its total is the
+    /// defense base plus those points. The caster wins a tie, as in the hit test, and only the winner may improve the stats it used.
     /// </summary>
     private PowerTestResult RollPowerTest(Combatant caster, Combatant target, PowerDefinition definition)
     {
@@ -128,8 +128,8 @@ public sealed partial class CombatInstance
             + caster.Creature.Skills[skill].Points
             + caster.Creature.Attributes[attribute].Points
             + caster.GetProperty(PropertyType.PowerAttack);
-        var targetRoll = RollTestDie();
-        var targetTotal = targetRoll
+        var defenseBase = _config.DefenseBase;
+        var targetTotal = defenseBase
             + target.Creature.Skills[resistSkill].Points
             + target.Creature.Attributes[resistAttribute].Points
             + target.GetProperty(PropertyType.PowerDefense);
@@ -144,7 +144,7 @@ public sealed partial class CombatInstance
             TrainAttribute(caster, attribute, target.Creature.Level, recordRoll);
         }
 
-        recordRoll?.Invoke(new(RollKind.PowerResistance, targetRoll, SkillTester.RollMinimum, SkillTester.RollMaximum, targetTotal,
+        recordRoll?.Invoke(new(RollKind.PowerResistance, defenseBase, defenseBase, defenseBase, targetTotal,
             casterTotal, !landed, target.Creature.Name, caster.Creature.Name, subject));
         if (!landed)
         {

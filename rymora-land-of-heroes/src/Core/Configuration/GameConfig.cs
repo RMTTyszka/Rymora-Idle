@@ -116,10 +116,13 @@ public sealed record CombatStrategyConfig(IReadOnlyList<int> LifePercents)
 
 /// <summary>
 /// Every skill test rolls 1 to 100 plus the points of the skill and of the attribute <see cref="Attributes"/> pairs it
-/// with, against <see cref="BaseDifficulty"/> plus the target's level times <see cref="DifficultyPerLevel"/>.
+/// with, against <see cref="BaseDifficulty"/> plus <see cref="DifficultyPerLevel"/> for each level of the target above the
+/// first.
 /// </summary>
 public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLevel, IReadOnlyDictionary<SkillType, AttributeType> Attributes)
 {
+    public const float FirstLevel = 1;
+
     public static SkillTestConfig Default { get; } = new(BaseDifficulty: 50, DifficultyPerLevel: 10, new Dictionary<SkillType, AttributeType>
     {
         [SkillType.Mining] = AttributeType.Strength,
@@ -138,7 +141,7 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
 
     public bool IsValid() => float.IsFinite(BaseDifficulty) && float.IsFinite(DifficultyPerLevel) && Attributes is not null;
 
-    public float GetDifficulty(float targetLevel) => BaseDifficulty + targetLevel * DifficultyPerLevel;
+    public float GetDifficulty(float targetLevel) => BaseDifficulty + (targetLevel - FirstLevel) * DifficultyPerLevel;
 
     public AttributeType GetAttribute(SkillType skill) => Attributes.TryGetValue(skill, out var attribute)
         ? attribute
@@ -146,7 +149,7 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
 }
 
 /// <summary>
-/// A lesson with a master is a series of Lore tests against the base difficulty of every skill test. Each test adds to
+/// A lesson with a master is a series of Lore tests against the difficulty of a first level target. Each test adds to
 /// the lesson what its total exceeded that difficulty by, and the technique is learned once the lesson gathers
 /// <see cref="RequiredProgress"/>: anyone can learn, and a better trainee learns faster. A technique's training time is
 /// split into <see cref="TestsPerTraining"/> tests, the time a trainee making the average progress needs. A passed test may
@@ -154,7 +157,7 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
 /// </summary>
 public sealed record TrainingConfig(int TestsPerTraining, int RequiredProgress, float ProgressionLevel)
 {
-    public const float TestLevel = 0;
+    public const float TestLevel = SkillTestConfig.FirstLevel;
 
     public static TrainingConfig Default { get; } = new(TestsPerTraining: 10, RequiredProgress: 500, ProgressionLevel: 20);
 
@@ -327,9 +330,13 @@ public sealed record TravelConfig(float ActionTime, float MovementSpeed = 1);
 
 public sealed record SaveConfig(float AutoSaveIntervalSeconds);
 
+/// <summary>
+/// In a resisted test the attacker rolls <see cref="HitRollRange"/> and the defender does not roll: its total is
+/// <see cref="DefenseBase"/> plus its points.
+/// </summary>
 public sealed record CombatConfig(
     RollRange HitRollRange,
-    RollRange EvadeRollRange,
+    int DefenseBase,
     float BaseCriticalMultiplier,
     TargetingConfig Targeting)
 {

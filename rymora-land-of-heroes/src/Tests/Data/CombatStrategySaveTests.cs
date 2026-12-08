@@ -266,7 +266,7 @@ public sealed class CombatStrategySaveTests
         var changed = new PowerCatalog(PowerCatalog.Default.All.Append(definition with { Minimum = 40, Maximum = 40, LifeScaling = new(70, -2) }));
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
-            new SequenceRandomSource(50, 1, 8), powers: changed);
+            new SequenceRandomSource(50, 8), powers: changed);
         var restoredCombat = restored.ActiveCombats["party-1"];
         var restoredCaster = monsterCaster ? restoredCombat.Monsters[0] : restoredCombat.Heroes[0];
         Assert.Equal("flame", restoredCaster.ActiveCast!.PowerId);

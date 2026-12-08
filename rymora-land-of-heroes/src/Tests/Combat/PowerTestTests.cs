@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
@@ -8,23 +9,25 @@ namespace RymoraLandOfHeroes.Core.Tests.Combat;
 
 /// <summary>
 /// Every hero and monster here has 5 points in each skill and attribute, so a test skill with its attribute is worth 10
-/// points on each side and the dice decide: the caster rolls first, then the target.
+/// points on each side. Only the caster rolls, so the die decides against the target's fixed 60 (50 + 10 points).
 /// </summary>
 public sealed class PowerTestTests
 {
+    private static readonly CombatConfig PowerRules = TestObjectMother.CreateGameConfig().Combat with { DefenseBase = 50 };
+
     private static IEnumerable<CombatEvent> Of(CombatInstance combat, CombatEventType type) =>
         combat.RecentEvents.Where(entry => entry.Type == type);
 
     private static PowerDefinition Punch(int damage = 10) =>
         new PowerDefinition("punch", "Punch", CombatPower.GoblinPunch, 2, damage, damage, []).WithTest();
 
-    private static CastingScenario HeroPunching(int casterRoll, int targetRoll, PowerDefinition? power = null) =>
-        HeroCasting(power ?? Punch(), CombatRuleTarget.Enemies, new SequenceRandomSource(casterRoll, targetRoll, 10));
+    private static CastingScenario HeroPunching(int casterRoll, PowerDefinition? power = null) =>
+        HeroCasting(power ?? Punch(), CombatRuleTarget.Enemies, new SequenceRandomSource(casterRoll, 10), combat: PowerRules);
 
     [Fact]
     public void A_harmful_power_lands_when_the_caster_total_equals_the_targets()
     {
-        var scenario = HeroPunching(casterRoll: 50, targetRoll: 50);
+        var scenario = HeroPunching(casterRoll: 50);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
@@ -34,7 +37,7 @@ public sealed class PowerTestTests
     [Fact]
     public void A_harmful_power_is_resisted_when_the_target_total_is_higher_and_nothing_lands()
     {
-        var scenario = HeroPunching(casterRoll: 49, targetRoll: 50);
+        var scenario = HeroPunching(casterRoll: 49);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
@@ -47,7 +50,7 @@ public sealed class PowerTestTests
     public void The_test_uses_the_skill_and_attribute_the_power_chooses()
     {
         var archery = Punch() with { TestSkill = SkillType.Archery, TestAttribute = AttributeType.Agility };
-        var scenario = HeroPunching(casterRoll: 1, targetRoll: 30, archery);
+        var scenario = HeroPunching(casterRoll: 20, archery);
         scenario.InputHero.Creature.Skills[SkillType.Archery].AddPoints(25);
         scenario.InputHero.Creature.Attributes[AttributeType.Agility].AddPoints(5);
 
@@ -57,13 +60,13 @@ public sealed class PowerTestTests
     }
 
     [Theory]
-    [InlineData(29, 0, true)]
-    [InlineData(28, 0, false)]
-    [InlineData(39, 10, true)]
-    [InlineData(38, 10, false)]
+    [InlineData(49, 0, true)]
+    [InlineData(48, 0, false)]
+    [InlineData(59, 10, true)]
+    [InlineData(58, 10, false)]
     public void Power_attack_and_power_defense_count_in_the_test(float powerAttack, float powerDefense, bool lands)
     {
-        var scenario = HeroPunching(casterRoll: 1, targetRoll: 30);
+        var scenario = HeroPunching(casterRoll: 1);
         scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(powerAttack);
         scenario.InputMonster.Creature.Properties[PropertyType.PowerDefense].AddPoints(powerDefense);
 
@@ -75,8 +78,8 @@ public sealed class PowerTestTests
     [Fact]
     public void An_effect_on_the_target_that_raises_power_defense_makes_it_resist()
     {
-        var scenario = HeroPunching(casterRoll: 1, targetRoll: 30);
-        scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(30);
+        var scenario = HeroPunching(casterRoll: 1);
+        scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(49);
         scenario.InputMonster.TryApplyEffect(Active(PropertyEffect("ward", PropertyType.PowerDefense, 5), 1, 10, scenario.InputMonster));
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
@@ -91,7 +94,7 @@ public sealed class PowerTestTests
     [InlineData(SkillType.Awareness, AttributeType.Intuition)]
     public void A_technique_is_resisted_with_the_skill_it_chooses_and_the_attribute_paired_with_it(SkillType resistance, AttributeType attribute)
     {
-        var scenario = HeroPunching(casterRoll: 50, targetRoll: 1, Punch() with { Resistance = resistance });
+        var scenario = HeroPunching(casterRoll: 50, Punch() with { Resistance = resistance });
         scenario.InputMonster.Creature.Skills[resistance].AddPoints(100);
         scenario.InputMonster.Creature.Attributes[attribute].AddPoints(100);
 
@@ -108,7 +111,7 @@ public sealed class PowerTestTests
     public void A_technique_is_not_resisted_with_another_skill(SkillType resistance, AttributeType attribute)
     {
         var other = SkillType.Reflex == resistance ? SkillType.Vigor : SkillType.Reflex;
-        var scenario = HeroPunching(casterRoll: 50, targetRoll: 1, Punch() with { Resistance = other });
+        var scenario = HeroPunching(casterRoll: 50, Punch() with { Resistance = other });
         scenario.InputMonster.Creature.Skills[resistance].AddPoints(100);
         scenario.InputMonster.Creature.Attributes[attribute].AddPoints(100);
 
@@ -121,10 +124,10 @@ public sealed class PowerTestTests
     public void A_spell_is_always_resisted_with_resist_spells_and_wisdom()
     {
         var spell = Punch() with { Category = PowerCategory.Spell, Resistance = null };
-        var resisted = HeroPunching(casterRoll: 50, targetRoll: 1, spell);
+        var resisted = HeroPunching(casterRoll: 50, spell);
         resisted.InputMonster.Creature.Skills[SkillType.ResistSpells].AddPoints(100);
         resisted.InputMonster.Creature.Attributes[AttributeType.Wisdom].AddPoints(100);
-        var notResisted = HeroPunching(casterRoll: 50, targetRoll: 1, spell);
+        var notResisted = HeroPunching(casterRoll: 50, spell);
         notResisted.InputMonster.Creature.Skills[SkillType.Military].AddPoints(1000);
         notResisted.InputMonster.Creature.Attributes[AttributeType.Strength].AddPoints(1000);
 
@@ -138,7 +141,7 @@ public sealed class PowerTestTests
     [Fact]
     public void A_resisted_power_applies_none_of_its_harmful_effects()
     {
-        var scenario = HeroPunching(casterRoll: 1, targetRoll: 100, Strike("strike", 10, SlowId));
+        var scenario = HeroPunching(casterRoll: 1, Strike("strike", 10, SlowId));
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
@@ -150,7 +153,7 @@ public sealed class PowerTestTests
     [Fact]
     public void A_landed_power_deals_its_damage_and_applies_its_effect_to_its_target()
     {
-        var scenario = HeroPunching(casterRoll: 60, targetRoll: 10, Strike("strike", 10, SlowId));
+        var scenario = HeroPunching(casterRoll: 60, Strike("strike", 10, SlowId));
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
@@ -162,7 +165,7 @@ public sealed class PowerTestTests
     [Fact]
     public void A_power_that_only_applies_effects_does_no_damage()
     {
-        var scenario = HeroCasting(Hex("hex", SlowId), CombatRuleTarget.Enemies, new SequenceRandomSource(60, 10));
+        var scenario = HeroCasting(Hex("hex", SlowId), CombatRuleTarget.Enemies, new SequenceRandomSource(60), combat: PowerRules);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
@@ -172,13 +175,13 @@ public sealed class PowerTestTests
     }
 
     [Theory]
-    [InlineData(60, 10, 20)]
-    [InlineData(35, 10, 15)]
-    [InlineData(90, 10, 26)]
-    [InlineData(100, 1, 29.8f)]
-    public void A_harmful_effect_lasts_its_minimum_duration_plus_a_fifth_of_a_second_per_point_of_margin(int casterRoll, int targetRoll, float seconds)
+    [InlineData(50, 10)]
+    [InlineData(60, 12)]
+    [InlineData(90, 18)]
+    [InlineData(100, 20)]
+    public void A_harmful_effect_lasts_its_minimum_duration_plus_a_fifth_of_a_second_per_point_of_margin(int casterRoll, float seconds)
     {
-        var scenario = HeroCasting(Hex("hex", SlowId), CombatRuleTarget.Enemies, new SequenceRandomSource(casterRoll, targetRoll));
+        var scenario = HeroCasting(Hex("hex", SlowId), CombatRuleTarget.Enemies, new SequenceRandomSource(casterRoll), combat: PowerRules);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
@@ -188,18 +191,18 @@ public sealed class PowerTestTests
     [Fact]
     public void The_duration_has_no_maximum_and_follows_the_tier()
     {
-        var scenario = HeroCasting(Hex("hex", SlowId, tier: 2), CombatRuleTarget.Enemies, new SequenceRandomSource(100, 1));
+        var scenario = HeroCasting(Hex("hex", SlowId, tier: 2), CombatRuleTarget.Enemies, new SequenceRandomSource(100), combat: PowerRules);
         scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(1000);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
-        Assert.Equal(20 + (1000 + 99) * 0.2f, Assert.Single(scenario.InputMonster.ActiveEffects).RemainingSeconds, 3);
+        Assert.Equal(20 + (1000 + 50) * 0.2f, Assert.Single(scenario.InputMonster.ActiveEffects).RemainingSeconds, 3);
     }
 
     [Fact]
     public void A_tie_won_by_the_caster_gives_exactly_the_minimum_duration()
     {
-        var scenario = HeroCasting(Hex("hex", SlowId), CombatRuleTarget.Enemies, new SequenceRandomSource(50, 50));
+        var scenario = HeroCasting(Hex("hex", SlowId), CombatRuleTarget.Enemies, new SequenceRandomSource(50), combat: PowerRules);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
@@ -207,10 +210,10 @@ public sealed class PowerTestTests
     }
 
     [Theory]
-    [InlineData(51, true, 10.2f)]
-    [InlineData(50, false, 0f)]
-    [InlineData(100, true, 20f)]
-    public void A_beneficial_effect_needs_a_test_above_fifty_plus_ten_per_enemy_level(int roll, bool applied, float seconds)
+    [InlineData(41, true, 10.2f)]
+    [InlineData(40, false, 0f)]
+    [InlineData(100, true, 22f)]
+    public void A_beneficial_effect_needs_a_test_above_fifty_plus_ten_per_enemy_level_above_the_first(int roll, bool applied, float seconds)
     {
         var haste = Hex("haste", HasteId) with { TestSkill = SkillType.Healing, TestAttribute = AttributeType.Wisdom };
         var scenario = HeroCasting(haste, CombatRuleTarget.Self, new SequenceRandomSource(roll));
@@ -237,7 +240,7 @@ public sealed class PowerTestTests
         var haste = Hex("haste", HasteId) with { TestSkill = SkillType.Healing, TestAttribute = AttributeType.Wisdom };
         hero.Creature.SetCombatStrategy([new(CombatPower.ApplyEffects, CombatRuleTarget.Self, CombatRuleCondition.Always, PowerId: "haste")]);
         var combat = CombatInstance.Restore([hero], [first, second], TestObjectMother.CreateGameConfig().Combat,
-            new SequenceRandomSource(80), NoProgress, new PowerCatalog([haste]), effects: Catalog);
+            new SequenceRandomSource(70), NoProgress, new PowerCatalog([haste]), effects: Catalog);
 
         combat.RunTurn(2);
 
@@ -277,7 +280,7 @@ public sealed class PowerTestTests
     [Fact]
     public void The_caster_improves_its_test_skill_and_attribute_when_the_power_lands()
     {
-        var scenario = HeroCasting(Punch(), CombatRuleTarget.Enemies, new SequenceRandomSource(60, 10, 10), new FixedRandomSource(1));
+        var scenario = HeroCasting(Punch(), CombatRuleTarget.Enemies, new SequenceRandomSource(60, 10), new FixedRandomSource(1), combat: PowerRules);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
@@ -288,7 +291,7 @@ public sealed class PowerTestTests
     [Fact]
     public void The_caster_does_not_improve_when_the_target_resists()
     {
-        var scenario = HeroCasting(Punch(), CombatRuleTarget.Enemies, new SequenceRandomSource(10, 60), new SequenceRandomSource());
+        var scenario = HeroCasting(Punch(), CombatRuleTarget.Enemies, new SequenceRandomSource(10), new SequenceRandomSource(), combat: PowerRules);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
@@ -299,7 +302,7 @@ public sealed class PowerTestTests
     [Fact]
     public void A_hero_that_resists_improves_its_resistance_skill_and_attribute()
     {
-        var scenario = MonsterCasting(Punch(), new SequenceRandomSource(10, 60), new FixedRandomSource(1));
+        var scenario = MonsterCasting(Punch(), new SequenceRandomSource(10), new FixedRandomSource(1), combat: PowerRules);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
@@ -310,7 +313,7 @@ public sealed class PowerTestTests
     [Fact]
     public void A_hero_that_fails_to_resist_does_not_improve()
     {
-        var scenario = MonsterCasting(Punch(), new SequenceRandomSource(60, 10, 10), new SequenceRandomSource());
+        var scenario = MonsterCasting(Punch(), new SequenceRandomSource(60, 10), new SequenceRandomSource(), combat: PowerRules);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 

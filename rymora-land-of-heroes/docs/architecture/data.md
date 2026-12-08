@@ -138,7 +138,7 @@ public sealed record SaveConfig
 public sealed record CombatConfig
 {
     public RollRange HitRollRange;
-    public RollRange EvadeRollRange;
+    public int DefenseBase;
     public float BaseCriticalMultiplier;
     public TargetingConfig Targeting;
 }

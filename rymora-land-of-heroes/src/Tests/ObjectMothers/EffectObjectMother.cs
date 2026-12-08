@@ -67,27 +67,29 @@ internal static class EffectObjectMother
     public static IRandomSource NoProgress { get; } = new FixedRandomSource(10_000);
 
     public static CombatInstance CombatBetween(Combatant hero, Combatant monster, IRandomSource? random = null,
-        IRandomSource? progression = null, PowerCatalog? powers = null) =>
-        CombatInstance.Restore([hero], [monster], TestObjectMother.CreateGameConfig().Combat, random, progression ?? NoProgress, powers,
+        IRandomSource? progression = null, PowerCatalog? powers = null, CombatConfig? combat = null) =>
+        CombatInstance.Restore([hero], [monster], combat ?? TestObjectMother.CreateGameConfig().Combat, random, progression ?? NoProgress, powers,
             effects: Catalog);
 
     /// <summary>A hero that follows one rule, in a quiet combat with a monster, set to cast on the first turn.</summary>
     public static CastingScenario HeroCasting(PowerDefinition power, CombatRuleTarget target, IRandomSource random,
-        IRandomSource? progression = null, CombatRuleCondition condition = CombatRuleCondition.Always, CombatRuleValue? value = null)
+        IRandomSource? progression = null, CombatRuleCondition condition = CombatRuleCondition.Always, CombatRuleValue? value = null,
+        CombatConfig? combat = null)
     {
         var hero = QuietFighter("Hero");
         var monster = QuietFighter("Monster");
         hero.Creature.SetCombatStrategy([new(power.Behavior, target, condition, value, power.Id)]);
-        return new CastingScenario(hero, monster, CombatBetween(hero, monster, random, progression, new PowerCatalog([power])), power.CastingTime);
+        return new CastingScenario(hero, monster, CombatBetween(hero, monster, random, progression, new PowerCatalog([power]), combat), power.CastingTime);
     }
 
     /// <summary>A monster that follows one rule against a hero, in a quiet combat.</summary>
-    public static CastingScenario MonsterCasting(PowerDefinition power, IRandomSource random, IRandomSource? progression = null)
+    public static CastingScenario MonsterCasting(PowerDefinition power, IRandomSource random, IRandomSource? progression = null,
+        CombatConfig? combat = null)
     {
         var hero = QuietFighter("Hero");
         var monster = QuietFighter("Monster");
         monster.Creature.SetCombatStrategy([new(power.Behavior, CombatRuleTarget.Enemies, CombatRuleCondition.Always, PowerId: power.Id)]);
-        return new CastingScenario(hero, monster, CombatBetween(hero, monster, random, progression, new PowerCatalog([power])), power.CastingTime);
+        return new CastingScenario(hero, monster, CombatBetween(hero, monster, random, progression, new PowerCatalog([power]), combat), power.CastingTime);
     }
 
     /// <summary>What a master can teach once the effects are in the game: the life percents and one value per effect.</summary>

@@ -59,7 +59,6 @@ public sealed partial class CombatInstance
     {
         _config = config;
         _config.HitRollRange.Validate();
-        _config.EvadeRollRange.Validate();
         _randomSource = randomSource ?? new SystemRandomSource();
         _progressionRandomSource = progressionRandomSource ?? new SystemRandomSource();
         _powers = powers ?? PowerCatalog.Default;
@@ -356,8 +355,9 @@ public sealed partial class CombatInstance
     }
 
     /// <summary>
-    /// Opposed test of the attacker's weapon skill and hit attribute against the target's Agility and Tactics, both in
-    /// points. Only the side that wins the test may improve the stats it used.
+    /// Opposed test of the attacker's weapon skill and hit attribute, rolled on a die, against the target's Agility and
+    /// Tactics, both in points, which do not roll: the target's total is the defense base plus its points. Only the side
+    /// that wins the test may improve the stats it used.
     /// </summary>
     private bool RollHit(Combatant source, Combatant target, WeaponTemplate weapon)
     {
@@ -371,9 +371,8 @@ public sealed partial class CombatInstance
             + source.GetProperty(PropertyType.Hit)
             + weapon.Stats.HitModifier;
 
-        var evadeRange = _config.EvadeRollRange;
-        var evadeValue = Roll(evadeRange);
-        var evadeRoll = evadeValue
+        var evadeBase = _config.DefenseBase;
+        var evadeRoll = evadeBase
             + target.Creature.Attributes[AttributeType.Agility].Points
             + target.Creature.Skills[SkillType.Tactics].Points
             + target.GetProperty(PropertyType.Evasion)
@@ -389,7 +388,7 @@ public sealed partial class CombatInstance
             TrainAttribute(source, hitAttribute, target.Creature.Level, recordRoll);
         }
 
-        recordRoll?.Invoke(new RollResult(RollKind.Evade, evadeValue, evadeRange.Min, evadeRange.Max, evadeRoll, hitRoll, !hit,
+        recordRoll?.Invoke(new RollResult(RollKind.Evade, evadeBase, evadeBase, evadeBase, evadeRoll, hitRoll, !hit,
             target.Creature.Name, source.Creature.Name));
         if (!hit)
         {

@@ -38,8 +38,8 @@ public sealed class CautiousActivityTests
 
     [Theory]
     [InlineData(1, 0.6f)]
-    [InlineData(60, 0.64f)]
-    [InlineData(75, 0.70f)]
+    [InlineData(60, 0.68f)]
+    [InlineData(75, 0.74f)]
     [InlineData(100, 0.80f)]
     public void Gathering_roll_controls_speed(int roll, float expectedSpeed)
     {
@@ -63,7 +63,7 @@ public sealed class CautiousActivityTests
             randomSource: new SequenceRandomSource(Collected, 1));
         var current = restored.Parties.Get(party.Id).ActionQueue.Current!;
         Assert.True(current.Request.Cautious);
-        Assert.Equal(0.7f, current.CautiousSpeed!.Value, 4);
+        Assert.Equal(0.74f, current.CautiousSpeed!.Value, 4);
         restored.Update(1);
         var check = Assert.Single(restored.ActivityHistory.EntriesWithRolls,
             entry => entry.Roll?.Kind == RollKind.EncounterCheck);

@@ -61,10 +61,7 @@
 	  "min": 1,
 	  "max": 100
 	},
-	"evadeRollRange": {
-	  "min": 1,
-	  "max": 100
-	},
+	"defenseBase": 50,
 	"baseCriticalMultiplier": 1.5,
 	"powerTests": {
 	  "resistanceAttributes": {

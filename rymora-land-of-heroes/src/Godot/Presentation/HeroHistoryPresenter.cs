@@ -304,7 +304,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             parts.Add($"Target {targetOnly}");
         }
 
-        parts.Add($"Roll {roll.Value:N0} ({roll.Min:N0} to {roll.Max:N0})");
+        parts.Add(roll.Min == roll.Max ? $"Base {roll.Value:N0}" : $"Roll {roll.Value:N0} ({roll.Min:N0} to {roll.Max:N0})");
         if (roll.Total is { } total)
         {
             parts.Add($"Total {total:G}");

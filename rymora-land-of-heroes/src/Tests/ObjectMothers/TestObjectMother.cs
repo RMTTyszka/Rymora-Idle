@@ -88,7 +88,7 @@ internal static class TestObjectMother
             Travel: new TravelConfig(ActionTime: 1),
             Combat: new CombatConfig(
                 HitRollRange: new RollRange(1, 1),
-                EvadeRollRange: new RollRange(1, 1),
+                DefenseBase: 0,
                 BaseCriticalMultiplier: 1.5f,
                 Targeting: new TargetingConfig(LowLifeWeight: 100, ThreatWeight: 1)),
             Save: new SaveConfig(AutoSaveIntervalSeconds: 30))

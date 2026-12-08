@@ -101,7 +101,7 @@ public sealed class HeroProgressionTests
         other.Properties[PropertyType.Threat].AddPoints(100);
         other.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
         var combat = new CombatInstance([hero], [target, other], TestObjectMother.CreateGameConfig().Combat,
-            new SequenceRandomSource(50, 1, 7), progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(1, 10).ToArray()),
+            new SequenceRandomSource(50, 7), progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(1, 10).ToArray()),
             initiativeRandomSource: new SequenceRandomSource(100, 50, 1));
 
         combat.RunTurn(6);
@@ -125,7 +125,7 @@ public sealed class HeroProgressionTests
         combat["Monsters"]![0]!["Creature"]!["Level"] = 1;
         var save = payload.Deserialize<SaveData>()!;
         var restored = SaveRestorer.Restore(save, application.World, application.Config,
-            TestObjectMother.CreateMonster, new SequenceRandomSource(2, 1, 2, 1),
+            TestObjectMother.CreateMonster, new SequenceRandomSource(2, 2),
             progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(1, 10).ToArray()));
 
         restored.Update(1);
@@ -230,7 +230,7 @@ public sealed class HeroProgressionTests
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config,
-            TestObjectMother.CreateMonster, new SequenceRandomSource(6, 1, 6, 1),
+            TestObjectMother.CreateMonster, new SequenceRandomSource(6, 6),
             progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(1, 9).ToArray()));
         var combat = restored.ActiveCombats["party-1"];
         Assert.Equal(original.Heroes[0].MainHandCooldown.Progress, combat.Heroes[0].MainHandCooldown.Progress);
@@ -253,10 +253,10 @@ public sealed class HeroProgressionTests
             rolls.Where(roll => roll.Kind != RollKind.Initiative).Take(4).Select(roll => roll.Kind));
         var hit = Assert.Single(rolls, roll => roll.Kind == RollKind.Hit && roll.Actor == "Hero");
         Assert.Equal((6, 6, 6), (hit.Value, hit.Min, hit.Max));
-        Assert.Equal((16f, 11f), (hit.Total, hit.Threshold));
+        Assert.Equal((16f, 10f), (hit.Total, hit.Threshold));
         Assert.Equal("Goblin", hit.Target);
         Assert.True(hit.Success);
-        Assert.Contains(rolls, roll => roll.Kind == RollKind.Evade && roll.Actor == "Goblin" && roll.Value == 1);
+        Assert.Contains(rolls, roll => roll.Kind == RollKind.Evade && roll.Actor == "Goblin" && roll.Value == 0);
         Assert.Contains(rolls, roll => roll.Kind == RollKind.AttributeProgression && roll.Subject == "Vitality" && roll.Value == 1);
     }
 

@@ -28,7 +28,7 @@ public sealed class CombatStrategyTests
             [new PowerStatTerm(PowerStatKind.Attribute, "Wisdom", 3)]).WithTest();
         hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, PowerId: "fire")]);
         var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat,
-            new SequenceRandomSource(50, 1, 8), progressionRandomSource: new SequenceRandomSource(1, 1, 1),
+            new SequenceRandomSource(50, 8), progressionRandomSource: new SequenceRandomSource(1, 1, 1),
             initiativeRandomSource: new SequenceRandomSource(100, 1), powers: new PowerCatalog([power]));
 
         combat.RunTurn(1);
@@ -62,7 +62,7 @@ public sealed class CombatStrategyTests
         power = JsonSerializer.Deserialize<PowerDefinition>(json.ToJsonString())!;
         hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, PowerId: "test")]);
         var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat,
-            new SequenceRandomSource(50, 1, 10), initiativeRandomSource: new SequenceRandomSource(100, 1), powers: new PowerCatalog([power]));
+            new SequenceRandomSource(50, 10), initiativeRandomSource: new SequenceRandomSource(100, 1), powers: new PowerCatalog([power]));
 
         combat.RunTurn(2);
 
@@ -81,7 +81,7 @@ public sealed class CombatStrategyTests
             [new PowerStatTerm(PowerStatKind.Attribute, "Wisdom", 20)], DivideByTargetLife: true).WithTest();
         hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, PowerId: "legacy")]);
         var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat,
-            new SequenceRandomSource(50, 1, 10), initiativeRandomSource: new SequenceRandomSource(100, 1), powers: new PowerCatalog([power]));
+            new SequenceRandomSource(50, 10), initiativeRandomSource: new SequenceRandomSource(100, 1), powers: new PowerCatalog([power]));
 
         combat.RunTurn(2);
 
@@ -141,7 +141,7 @@ public sealed class CombatStrategyTests
         healer.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(50))]);
         attacker.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always)]);
         var combat = new CombatInstance([hero], [healer, attacker], TestObjectMother.CreateGameConfig().Combat,
-            new SequenceRandomSource(5, 50, 1, 7), initiativeRandomSource: new SequenceRandomSource(100, 50, 1));
+            new SequenceRandomSource(5, 50, 7), initiativeRandomSource: new SequenceRandomSource(100, 50, 1));
 
         combat.RunTurn(1);
 

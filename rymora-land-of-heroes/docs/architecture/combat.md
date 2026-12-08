@@ -96,7 +96,7 @@ The less life, the higher the aggro if `LowLifeWeight` is positive. The final we
 
 ```
 hitRoll = combatRandom.Roll(combatConfig.HitRollRange) + weaponSkill + weaponAttribute + Hit + weaponSizeHitMod
-evadeRoll = combatRandom.Roll(combatConfig.EvadeRollRange) + Agility + Tactics + Evasion + armorEvasion
+evadeRoll = combatConfig.DefenseBase + Agility + Tactics + Evasion + armorEvasion   // the defender does not roll
 
 hit = hitRoll >= evadeRoll
 ```
@@ -208,8 +208,8 @@ Durations count down inside `RunTurn`. Expiry and damage over time are `TimedAct
 
 A power that deals damage or applies effects makes a test (`CombatInstance.Powers.cs`). A plain heal makes none.
 
-- Harmful part: one opposed test, `d100 + test skill + test attribute + PowerAttack` against `d100 + resistance skill + resistance attribute + PowerDefense`. The caster wins on a tie. Damage and effects both land when it wins.
-- Beneficial effects: `d100 + test skill + test attribute` against `baseDifficulty + difficultyPerLevel x average enemy level`.
+- Harmful part: one opposed test, `d100 + test skill + test attribute + PowerAttack` against `combat.defenseBase + resistance skill + resistance attribute + PowerDefense` (the target does not roll). The caster wins on a tie. Damage and effects both land when it wins.
+- Beneficial effects: `d100 + test skill + test attribute` against `baseDifficulty + difficultyPerLevel x (average enemy level - 1)`.
 - Resistance: spells use ResistSpells, techniques use the `Resistance` skill of the power. The attribute of each resistance skill is set in `powerTests.resistanceAttributes` of `game_config.json`.
 - Duration = tier minimum duration + margin x `powerTests.secondsPerMarginPoint` (0.2), with no maximum. A landed effect always lasts at least its minimum, including a tied test the caster wins (margin 0).
 - Only the winner rolls progression.
