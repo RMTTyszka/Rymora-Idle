@@ -93,6 +93,10 @@ public sealed record GameConfig(
         {
             throw new ArgumentOutOfRangeException(nameof(Travel), "Base movement speed must be finite and positive.");
         }
+        if (Combat.PowerTests is null || !Combat.PowerTests.IsValid())
+        {
+            throw new ArgumentOutOfRangeException(nameof(Combat), "Power test settings are invalid.");
+        }
         if (!float.IsFinite(Combat.Targeting.RangedThreatModifier) || !float.IsFinite(Combat.Targeting.ExoticThreatModifier))
         {
             throw new ArgumentOutOfRangeException(nameof(Combat), "Weapon trait threat modifiers must be finite.");
@@ -327,7 +331,35 @@ public sealed record CombatConfig(
     RollRange HitRollRange,
     RollRange EvadeRollRange,
     float BaseCriticalMultiplier,
-    TargetingConfig Targeting);
+    TargetingConfig Targeting)
+{
+    public PowerTestConfig PowerTests { get; init; } = PowerTestConfig.Default;
+}
+
+/// <summary>
+/// The skill that resists powers is paired with <see cref="ResistanceAttributes"/> like in any other test. An effect a
+/// power applies lasts its tier's reference duration times the margin of the test over <see cref="ReferenceMargin"/>.
+/// </summary>
+public sealed record PowerTestConfig(IReadOnlyDictionary<SkillType, AttributeType> ResistanceAttributes, float ReferenceMargin)
+{
+    public static PowerTestConfig Default { get; } = new(new Dictionary<SkillType, AttributeType>
+    {
+        [SkillType.ResistSpells] = AttributeType.Wisdom,
+        [SkillType.Reflex] = AttributeType.Agility,
+        [SkillType.Military] = AttributeType.Strength,
+        [SkillType.Vigor] = AttributeType.Vitality,
+        [SkillType.Awareness] = AttributeType.Intuition
+    }, ReferenceMargin: 50);
+
+    public bool IsValid() => float.IsFinite(ReferenceMargin) && ReferenceMargin > 0 && ResistanceAttributes is not null
+        && PowerDefinition.TechniqueResistances.Append(SkillType.ResistSpells).All(ResistanceAttributes.ContainsKey);
+
+    public AttributeType GetResistanceAttribute(SkillType resistance) => ResistanceAttributes.TryGetValue(resistance, out var attribute)
+        ? attribute
+        : throw new InvalidOperationException($"Skill {resistance} has no attribute to resist powers.");
+
+    public float GetDuration(float referenceDuration, float margin) => referenceDuration * margin / ReferenceMargin;
+}
 
 public sealed record RollRange(int Min, int Max)
 {

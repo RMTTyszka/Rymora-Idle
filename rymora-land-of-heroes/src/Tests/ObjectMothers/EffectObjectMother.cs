@@ -1,0 +1,119 @@
+using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Effects;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Party;
+using GameParty = RymoraLandOfHeroes.Core.Party.Party;
+
+namespace RymoraLandOfHeroes.Core.Tests.ObjectMothers;
+
+internal static class EffectObjectMother
+{
+    public const string SlowId = "slow-id";
+    public const string PoisonId = "poison-id";
+    public const string BurnId = "burn-id";
+    public const string HasteId = "haste-id";
+
+    /// <summary>Slows attacks by half at tier I and by four fifths at tier II.</summary>
+    public static EffectDefinition Slow { get; } = new(SlowId, "Slow", EffectNature.Harmful,
+    [
+        new(10, [new PropertyModifierPart(PropertyType.AttackSpeed, -0.5f)]),
+        new(20, [new PropertyModifierPart(PropertyType.AttackSpeed, -0.8f)])
+    ]);
+
+    public static EffectDefinition Poison { get; } = new(PoisonId, "Poison", EffectNature.Harmful,
+        [new(10, [new DamageOnAttackPart(3)])]);
+
+    /// <summary>Takes a tenth of the bearer's maximum life every two seconds for ten seconds.</summary>
+    public static EffectDefinition Burn { get; } = new(BurnId, "Burn", EffectNature.Harmful,
+        [new(10, [new DamageOverTimePart(10, 2)])]);
+
+    public static EffectDefinition Haste { get; } = new(HasteId, "Haste", EffectNature.Beneficial,
+        [new(10, [new PropertyModifierPart(PropertyType.AttackSpeed, 1)])]);
+
+    public static EffectDefinition Focus { get; } = HitModifier("focus-id", "Focus", EffectNature.Beneficial, 10);
+    public static EffectDefinition Blessing { get; } = HitModifier("blessing-id", "Blessing", EffectNature.Beneficial, 4);
+    public static EffectDefinition Curse { get; } = HitModifier("curse-id", "Curse", EffectNature.Harmful, -3);
+    public static EffectDefinition Dread { get; } = HitModifier("dread-id", "Dread", EffectNature.Harmful, -8);
+
+    public static EffectCatalog Catalog { get; } = new([Slow, Poison, Burn, Haste, Focus, Blessing, Curse, Dread]);
+
+    public static EffectDefinition PropertyEffect(string id, PropertyType property, float value) =>
+        new(id, id, EffectNature.Harmful, [new(10, [new PropertyModifierPart(property, value)])]);
+
+    /// <summary>A technique that only applies one effect, tested with Wrestling and Strength and resisted with Military.</summary>
+    public static PowerDefinition Hex(string id, string effectId, int tier = 1) =>
+        new PowerDefinition(id, id, CombatPower.ApplyEffects, 2, 0, 0, []) { Effects = [new(effectId, tier)] }.WithTest();
+
+    /// <summary>A power that damages for a fixed amount and applies one effect with it.</summary>
+    public static PowerDefinition Strike(string id, int damage, string effectId, int tier = 1) =>
+        new PowerDefinition(id, id, CombatPower.GoblinPunch, 2, damage, damage, []) { Effects = [new(effectId, tier)] }.WithTest();
+
+    public static ActiveEffect Active(EffectDefinition definition, int tier, float seconds, Combatant source) =>
+        new(definition, tier, seconds, source);
+
+    /// <summary>A fighter with 1000 life whose only weapon needs 100 seconds per attack, so combats stay quiet.</summary>
+    public static Combatant QuietFighter(string name, int level = 1)
+    {
+        var creature = TestObjectMother.CreateCreature(name, new LifeConfig(1000, 0), level);
+        creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", 100);
+        return new Combatant(creature);
+    }
+
+    /// <summary>A progression roll that never gains a point: what the hero improves is not what the test is about.</summary>
+    public static IRandomSource NoProgress { get; } = new FixedRandomSource(10_000);
+
+    public static CombatInstance CombatBetween(Combatant hero, Combatant monster, IRandomSource? random = null,
+        IRandomSource? progression = null, PowerCatalog? powers = null) =>
+        CombatInstance.Restore([hero], [monster], TestObjectMother.CreateGameConfig().Combat, random, progression ?? NoProgress, powers,
+            effects: Catalog);
+
+    /// <summary>A hero that follows one rule, in a quiet combat with a monster, set to cast on the first turn.</summary>
+    public static CastingScenario HeroCasting(PowerDefinition power, CombatRuleTarget target, IRandomSource random,
+        IRandomSource? progression = null, CombatRuleCondition condition = CombatRuleCondition.Always, CombatRuleValue? value = null)
+    {
+        var hero = QuietFighter("Hero");
+        var monster = QuietFighter("Monster");
+        hero.Creature.SetCombatStrategy([new(power.Behavior, target, condition, value, power.Id)]);
+        return new CastingScenario(hero, monster, CombatBetween(hero, monster, random, progression, new PowerCatalog([power])), power.CastingTime);
+    }
+
+    /// <summary>A monster that follows one rule against a hero, in a quiet combat.</summary>
+    public static CastingScenario MonsterCasting(PowerDefinition power, IRandomSource random, IRandomSource? progression = null)
+    {
+        var hero = QuietFighter("Hero");
+        var monster = QuietFighter("Monster");
+        monster.Creature.SetCombatStrategy([new(power.Behavior, CombatRuleTarget.Enemies, CombatRuleCondition.Always, PowerId: power.Id)]);
+        return new CastingScenario(hero, monster, CombatBetween(hero, monster, random, progression, new PowerCatalog([power])), power.CastingTime);
+    }
+
+    /// <summary>What a master can teach once the effects are in the game: the life percents and one value per effect.</summary>
+    public static CombatValueCatalog CombatValues { get; } = new([50], [], Catalog.All);
+
+    /// <summary>An application with a hero in a quiet combat against a goblin, with the effects of the catalog in the game.</summary>
+    public static GameApplication ApplicationInCombat()
+    {
+        var party = new GameParty("party-1", new TilePosition(0, 0));
+        var hero = TestObjectMother.CreateCreature("Ayla");
+        hero.Equipment.MainHand = hero.Equipment.MainHand!.WithAttackSpeed(30);
+        party.AddMember(hero);
+        var application = new GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource()), [party],
+            TestObjectMother.CreateGameConfig(), (template, _) =>
+            {
+                var monster = TestObjectMother.CreateMonster(template);
+                monster.Equipment.MainHand = monster.Equipment.MainHand!.WithAttackSpeed(30);
+                return monster;
+            }, combatValues: CombatValues, effects: Catalog);
+        application.StartCombat(party.Id, new EncounterTemplate("goblin", "Goblin",
+            [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]));
+        return application;
+    }
+
+    private static EffectDefinition HitModifier(string id, string name, EffectNature nature, float value) =>
+        new(id, name, nature, [new(10, [new PropertyModifierPart(PropertyType.Hit, value)])]);
+}
+
+internal sealed record CastingScenario(Combatant InputHero, Combatant InputMonster, CombatInstance InputCombat, float InputCastingTime);

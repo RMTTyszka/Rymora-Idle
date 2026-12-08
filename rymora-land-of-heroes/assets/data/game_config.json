@@ -66,6 +66,16 @@
 	  "max": 100
 	},
 	"baseCriticalMultiplier": 1.5,
+	"powerTests": {
+	  "resistanceAttributes": {
+		"ResistSpells": "Wisdom",
+		"Reflex": "Agility",
+		"Military": "Strength",
+		"Vigor": "Vitality",
+		"Awareness": "Intuition"
+	  },
+	  "referenceMargin": 50
+	},
 	"targeting": {
 	  "lowLifeWeight": 100,
 	  "threatWeight": 1,

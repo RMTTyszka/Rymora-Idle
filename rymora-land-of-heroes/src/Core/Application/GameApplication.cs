@@ -6,6 +6,7 @@ using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Economy;
+using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
@@ -37,7 +38,8 @@ public sealed class GameApplication
         IRandomSource? initiativeRandomSource = null,
         PowerCatalog? powers = null,
         IReadOnlyList<CraftingRecipe>? recipes = null,
-        CombatValueCatalog? combatValues = null)
+        CombatValueCatalog? combatValues = null,
+        EffectCatalog? effects = null)
     {
         if (!double.IsFinite(playTimeSeconds) || playTimeSeconds < 0)
         {
@@ -51,7 +53,9 @@ public sealed class GameApplication
             throw new ArgumentException($"Starting knowledge uses an unknown power: {unknownPower}.", nameof(config));
         }
 
-        combatValues ??= new CombatValueCatalog(config.CombatStrategy.LifePercents, []);
+        effects ??= EffectCatalog.Empty;
+        powers.ValidateEffects(effects);
+        combatValues ??= new CombatValueCatalog(config.CombatStrategy.LifePercents, [], effects.All);
         if (config.StartingKnowledge.Values?.FirstOrDefault(value => !combatValues.Contains(value)) is { } unknownValue)
         {
             throw new ArgumentException($"Starting knowledge uses an unknown value: {unknownValue.Key}.", nameof(config));
@@ -75,6 +79,7 @@ public sealed class GameApplication
         Parties = new PartyRegistry(parties);
         Config = config;
         Powers = powers;
+        Effects = effects;
         CombatValues = combatValues;
         UI = new UIState();
         _monsterFactory = monsterFactory;
@@ -91,6 +96,7 @@ public sealed class GameApplication
     public UIState UI { get; }
     public GameConfig Config { get; }
     public PowerCatalog Powers { get; }
+    public EffectCatalog Effects { get; }
     public CombatValueCatalog CombatValues { get; }
     /// <summary>The equipment recipes from the content.</summary>
     public IReadOnlyList<CraftingRecipe> Recipes { get; }
@@ -984,7 +990,9 @@ public sealed class GameApplication
             _progressionRandomSource,
             _initiativeRandomSource,
             Powers,
-            Config.Carrying) { EncounterId = encounter.Id };
+            Config.Carrying,
+            Effects,
+            Config.SkillTests) { EncounterId = encounter.Id };
         for (var index = 0; index < combat.Monsters.Count; index++)
         {
             combat.Monsters[index].MonsterTemplateName = encounter.Monsters[index].CreatureName;

@@ -42,6 +42,14 @@ internal static class TestObjectMother
         };
     }
 
+    /// <summary>Gives a damaging or effect power the test and resistance the game's Goblin Punch uses.</summary>
+    public static PowerDefinition WithTest(this PowerDefinition power, SkillType skill = SkillType.Wrestling,
+        AttributeType attribute = AttributeType.Strength, SkillType resistance = SkillType.Military) =>
+        power with { TestSkill = skill, TestAttribute = attribute, Resistance = resistance };
+
+    /// <summary>Makes the creature win every power test against creatures that have not trained.</summary>
+    public static void MakePowersUnresistible(Creature creature) => creature.Properties[PropertyType.PowerAttack].AddPoints(1000);
+
     public static WeaponInstance WithAttackSpeed(this WeaponInstance weapon, float attackSpeed) =>
         weapon with { Stats = weapon.Stats with { AttackSpeed = attackSpeed } };
 

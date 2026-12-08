@@ -35,6 +35,7 @@ internal static class CombatStrategyLabels
     {
         CombatValueKind.LifePercent => $"{value.LifePercent.ToString(CultureInfo.InvariantCulture)}%",
         CombatValueKind.Archetype => values.ArchetypeName(value.Key),
+        CombatValueKind.Effect => values.EffectName(value.Key),
         _ => value.Key
     };
 

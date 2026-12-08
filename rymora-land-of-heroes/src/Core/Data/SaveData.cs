@@ -203,21 +203,34 @@ public sealed record CombatSaveData(
 public sealed record HeroCombatantSaveData(
     int MemberIndex,
     IReadOnlyList<WeaponCooldownSaveData> Cooldowns,
-    CombatPowerCastSaveData? ActiveCast = null);
+    CombatPowerCastSaveData? ActiveCast = null,
+    IReadOnlyList<ActiveEffectSaveData>? ActiveEffects = null);
+
+public sealed record ActiveEffectSaveData(
+    string EffectId,
+    int Tier,
+    float RemainingSeconds,
+    float ElapsedSeconds,
+    string? SourceCreatureId = null);
 
 public sealed record CombatPowerCastSaveData(
     CombatPower Power,
     string TargetCreatureId,
     float RemainingSeconds,
     string? PowerId = null,
-    PowerDefinition? Definition = null);
+    PowerDefinition? Definition = null)
+{
+    /// <summary>The saved power, unless it was saved before powers had a test and has to be read from the catalog again.</summary>
+    public PowerDefinition? CurrentDefinition => Definition is { IsComplete: true } ? Definition : null;
+}
 
 public sealed record MonsterCombatantSaveData(
     CreatureSaveData Creature,
     IReadOnlyList<WeaponCooldownSaveData> Cooldowns,
     CombatPowerCastSaveData? ActiveCast = null,
     string? TemplateName = null,
-    string? TemplateId = null);
+    string? TemplateId = null,
+    IReadOnlyList<ActiveEffectSaveData>? ActiveEffects = null);
 
 public sealed record WeaponCooldownSaveData(
     string Slot,

@@ -180,6 +180,8 @@ public static class SaveValidation
             ValidateCreature(monster.Creature, powers);
         }
 
+        ValidateCombatEffects(party, combat);
+
         if (!combat.Heroes.Any(hero => hero.ActiveCast is not null)
             && !combat.Monsters.Any(monster => monster.ActiveCast is not null))
         {
@@ -202,7 +204,7 @@ public static class SaveValidation
                 throw new InvalidOperationException($"Party {party.PartyId} has an invalid active combat cast.");
             }
 
-            if (cast.Definition is { } definition)
+            if (cast.CurrentDefinition is { } definition)
             {
                 try
                 {
@@ -229,6 +231,18 @@ public static class SaveValidation
             {
                 throw new InvalidOperationException($"Party {party.PartyId} has an invalid active combat cast target.");
             }
+        }
+    }
+
+    private static void ValidateCombatEffects(PartySaveData party, CombatSaveData combat)
+    {
+        var effects = combat.Heroes.SelectMany(hero => hero.ActiveEffects ?? [])
+            .Concat(combat.Monsters.SelectMany(monster => monster.ActiveEffects ?? []));
+        if (effects.Any(effect => effect is null || string.IsNullOrWhiteSpace(effect.EffectId) || effect.Tier < 1
+            || !float.IsFinite(effect.RemainingSeconds) || effect.RemainingSeconds <= 0
+            || !float.IsFinite(effect.ElapsedSeconds) || effect.ElapsedSeconds < 0))
+        {
+            throw new InvalidOperationException($"Party {party.PartyId} has an invalid active effect in combat.");
         }
     }
 

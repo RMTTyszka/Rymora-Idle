@@ -15,7 +15,13 @@ public partial class HeroCombatPresenter : PanelContainer
     private readonly List<(string Id, int HeroCount)> _partyOptions = new();
     private readonly Dictionary<string, ActivityHistoryEntry> _lastResults = new();
     private readonly Dictionary<string, CombatInstance> _latestCombats = new();
-    private readonly List<(Combatant Combatant, Label Label, ProgressBar Life, ProgressBar MainHand, ProgressBar? Offhand)> _combatantRows = new();
+    private static readonly Color BeneficialEffectColor = new(0.35f, 0.80f, 0.40f);
+    private static readonly Color HarmfulEffectColor = new(0.90f, 0.35f, 0.30f);
+
+    private readonly List<CombatantRow> _combatantRows = new();
+
+    private sealed record CombatantRow(
+        Combatant Combatant, Label Label, ProgressBar Life, ProgressBar MainHand, ProgressBar? Offhand, RichTextLabel Effects);
 
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
@@ -228,6 +234,12 @@ public partial class HeroCombatPresenter : PanelContainer
             CombatEventType.PowerCastCancelled => $"{source} lost the target of {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)}.",
             CombatEventType.PowerHit => $"{source} used {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} on {target} for {combatEvent.Damage:0.##} damage.",
             CombatEventType.Healed => $"{source} used {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} on {target} and restored {combatEvent.HealedAmount:0.##} life.",
+            CombatEventType.PowerResisted => $"{target} resisted {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)}.",
+            CombatEventType.EffectApplied => $"{source} applied {combatEvent.EffectLabel} to {target}.",
+            CombatEventType.EffectResisted => $"{target} resisted {combatEvent.EffectLabel}.",
+            CombatEventType.EffectFailed => $"{source} failed to apply {combatEvent.EffectLabel} to {target}.",
+            CombatEventType.EffectExpired => $"{combatEvent.EffectLabel} expired on {target}.",
+            CombatEventType.EffectDamage => $"{target} takes {combatEvent.Damage:0.##} damage from {combatEvent.EffectName}.",
             _ => throw new ArgumentOutOfRangeException(nameof(combatEvent), combatEvent.Type, "Unknown combat log event.")
         };
     }
@@ -258,7 +270,7 @@ public partial class HeroCombatPresenter : PanelContainer
             }
         }
 
-        foreach (var (combatant, label, lifeBar, mainHandBar, offhandBar) in _combatantRows)
+        foreach (var (combatant, label, lifeBar, mainHandBar, offhandBar, effects) in _combatantRows)
         {
             var creature = combatant.Creature;
             var life = $"{creature.Name}   {creature.Life:0.#} / {creature.MaxLife:0.#}";
@@ -272,8 +284,18 @@ public partial class HeroCombatPresenter : PanelContainer
             {
                 offhandBar.Value = creature.IsAlive ? offhand.Progress : 0;
             }
+
+            effects.Text = DescribeEffects(combatant);
+            effects.Visible = combatant.ActiveEffects.Count > 0;
         }
     }
+
+    /// <summary>One line per active effect, such as "Slow II 12s", green when it helps its bearer and red when it harms.</summary>
+    private static string DescribeEffects(Combatant combatant) => string.Join("\n", combatant.ActiveEffects.Select(effect =>
+    {
+        var color = (effect.IsBeneficial ? BeneficialEffectColor : HarmfulEffectColor).ToHtml(includeAlpha: false);
+        return $"[color=#{color}]{effect.Label} {Math.Ceiling(effect.RemainingSeconds):0}s[/color]";
+    }));
 
     private void AddCombatantRows(HBoxContainer container, IReadOnlyList<Combatant> combatants)
     {
@@ -293,9 +315,11 @@ public partial class HeroCombatPresenter : PanelContainer
             row.AddChild(life);
             var mainHand = AddAttackBar(row, combatant.MainHandCooldown);
             var offhand = combatant.OffhandCooldown is { } cooldown ? AddAttackBar(row, cooldown) : null;
+            var effects = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, Visible = false };
+            row.AddChild(effects);
             panel.AddChild(row);
             container.AddChild(panel);
-            _combatantRows.Add((combatant, label, life, mainHand, offhand));
+            _combatantRows.Add(new CombatantRow(combatant, label, life, mainHand, offhand, effects));
         }
     }
 

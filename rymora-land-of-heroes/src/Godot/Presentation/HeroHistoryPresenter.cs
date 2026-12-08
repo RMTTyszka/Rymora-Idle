@@ -276,6 +276,9 @@ public partial class HeroHistoryPresenter : PanelContainer
             RollKind.Cautious => ("Cautious stealth", ">"),
             RollKind.Training => ("Training test", ">"),
             RollKind.Crafting => ("Crafting", ">"),
+            RollKind.PowerTest => ("Power test", "≥"),
+            RollKind.PowerResistance => ("Power resistance", ">"),
+            RollKind.EffectTest => ("Effect test", ">"),
             _ => throw new ArgumentOutOfRangeException(nameof(roll), roll.Kind, "Unknown roll kind.")
         };
 
@@ -286,7 +289,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             {
                 RollKind.SkillProgression when Enum.TryParse<SkillType>(roll.Subject, out var skill) => HeroStatusLabels.Skill(skill),
                 RollKind.AttributeProgression when Enum.TryParse<AttributeType>(roll.Subject, out var attribute) => HeroStatusLabels.Attribute(attribute),
-                RollKind.PowerAmount => _application.Powers.All.FirstOrDefault(power => string.Equals(power.Id, roll.Subject, StringComparison.OrdinalIgnoreCase))?.Name ?? roll.Subject,
+                RollKind.PowerAmount or RollKind.PowerTest or RollKind.PowerResistance or RollKind.EffectTest => _application.Powers.All.FirstOrDefault(power => string.Equals(power.Id, roll.Subject, StringComparison.OrdinalIgnoreCase))?.Name ?? roll.Subject,
                 _ => roll.Subject
             };
             parts.Add(subject);

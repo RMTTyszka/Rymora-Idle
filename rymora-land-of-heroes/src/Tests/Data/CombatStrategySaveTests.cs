@@ -23,6 +23,7 @@ public sealed class CombatStrategySaveTests
             ? new CombatStrategyRule(power, CombatRuleTarget.Self, CombatRuleCondition.Always)
             : new CombatStrategyRule(power, CombatRuleTarget.Enemies, CombatRuleCondition.Always);
         monster.Creature.SetCombatStrategy([rule]);
+        TestObjectMother.MakePowersUnresistible(monster.Creature);
         application.Update(2);
         var originalCast = Assert.IsType<CombatPowerCast>(monster.ActiveCast);
 
@@ -253,7 +254,7 @@ public sealed class CombatStrategySaveTests
     [InlineData(true)]
     public void Configured_power_cast_keeps_its_definition_across_a_save(bool monsterCaster)
     {
-        var definition = new PowerDefinition("flame", "Flame", CombatPower.GoblinPunch, 6, 8, 8, [], LifeScaling: new(50, 1));
+        var definition = new PowerDefinition("flame", "Flame", CombatPower.GoblinPunch, 6, 8, 8, [], LifeScaling: new(50, 1)).WithTest();
         var powers = new PowerCatalog(PowerCatalog.Default.All.Append(definition));
         var application = CreateApplication(weaponAttackTime: 30, powers: powers);
         var combat = application.ActiveCombats["party-1"];
@@ -264,7 +265,8 @@ public sealed class CombatStrategySaveTests
         var save = RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch));
         var changed = new PowerCatalog(PowerCatalog.Default.All.Append(definition with { Minimum = 40, Maximum = 40, LifeScaling = new(70, -2) }));
 
-        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster, powers: changed);
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
+            new SequenceRandomSource(50, 1, 8), powers: changed);
         var restoredCombat = restored.ActiveCombats["party-1"];
         var restoredCaster = monsterCaster ? restoredCombat.Monsters[0] : restoredCombat.Heroes[0];
         Assert.Equal("flame", restoredCaster.ActiveCast!.PowerId);

@@ -8,7 +8,22 @@ namespace RymoraLandOfHeroes.Core.Combat;
 public enum CombatPower
 {
     Heal,
-    GoblinPunch
+    GoblinPunch,
+    ApplyEffects
+}
+
+public static class CombatPowerExtensions
+{
+    public static bool DealsDamage(this CombatPower power) => power == CombatPower.GoblinPunch;
+
+    /// <summary>Who a rule using the power can aim it at. A power that only applies effects can go to anybody.</summary>
+    public static IReadOnlyList<CombatRuleTarget> AllowedTargets(this CombatPower power) => power switch
+    {
+        CombatPower.Heal => [CombatRuleTarget.Self, CombatRuleTarget.Allies],
+        CombatPower.GoblinPunch => [CombatRuleTarget.Enemies],
+        CombatPower.ApplyEffects => [CombatRuleTarget.Self, CombatRuleTarget.Allies, CombatRuleTarget.Enemies],
+        _ => []
+    };
 }
 
 [JsonConverter(typeof(CombatRuleTargetJsonConverter))]
@@ -66,12 +81,8 @@ public sealed record CombatStrategyRule(CombatPower Power, CombatRuleTarget Targ
     CombatRuleValue? Value = null, string? PowerId = null)
 {
     public bool IsValid() => (PowerId is null || !string.IsNullOrWhiteSpace(PowerId))
-        && Enum.IsDefined(Condition) && Condition.AllowsTarget(Target) && HasValueForCondition && Power switch
-    {
-        CombatPower.Heal => Target is CombatRuleTarget.Self or CombatRuleTarget.Allies,
-        CombatPower.GoblinPunch => Target == CombatRuleTarget.Enemies,
-        _ => false
-    };
+        && Enum.IsDefined(Condition) && Condition.AllowsTarget(Target) && HasValueForCondition
+        && Power.AllowedTargets().Contains(Target);
 
     private bool HasValueForCondition => Condition.ValueKind() is { } kind
         ? Value is { } value && value.Kind == kind && value.IsValid()

@@ -1,19 +1,25 @@
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.Core.Combat;
 
 public sealed class Combatant
 {
+	/// <summary>Like the casting speed, the attack speed can slow a combatant down to a hundredth of its pace and no further.</summary>
+	private const float MinimumAttackSpeedBonus = -0.99f;
+
+	private readonly ActiveEffectSet _effects = new();
+	private float _appliedAttackSpeed;
+
 	public Combatant(Creature creature)
 	{
 		Creature = creature;
-
-		var attackSpeed = creature.Properties[PropertyType.AttackSpeed].GetValue();
-		MainHandCooldown = CreateCooldown(creature.Equipment.MainHand, attackSpeed, nameof(creature.Equipment.MainHand));
+		_appliedAttackSpeed = AttackSpeedBonus;
+		MainHandCooldown = CreateCooldown(creature.Equipment.MainHand, _appliedAttackSpeed, nameof(creature.Equipment.MainHand));
 		OffhandCooldown = creature.Equipment.Offhand is null
 			? null
-			: new WeaponCooldown(creature.Equipment.Offhand, attackSpeed);
+			: new WeaponCooldown(creature.Equipment.Offhand, _appliedAttackSpeed);
 	}
 
 	private Combatant(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown)
@@ -21,9 +27,13 @@ public sealed class Combatant
 		Creature = creature;
 		MainHandCooldown = mainHandCooldown;
 		OffhandCooldown = offhandCooldown;
+		_appliedAttackSpeed = AttackSpeedBonus;
 	}
 
 	public Creature Creature { get; }
+
+	/// <summary>The effects acting on this combatant. They end with the combat.</summary>
+	public IReadOnlyList<ActiveEffect> ActiveEffects => _effects.All;
 	public string? MonsterTemplateName { get; internal set; }
 	public string? MonsterTemplateId { get; internal set; }
 	public CombatPowerCast? ActiveCast { get; internal set; }
@@ -43,6 +53,61 @@ public sealed class Combatant
 				yield return OffhandCooldown;
 			}
 		}
+	}
+
+	/// <summary>
+	/// The one place combat reads a property from: the creature's own value plus what its active effects add. Reading
+	/// <see cref="Creature.Properties"/> directly would ignore the effects.
+	/// </summary>
+	public float GetProperty(PropertyType property) => Creature.Properties[property].GetValue() + _effects.Modifier(property);
+
+	public bool HasEffect(string effectId) => _effects.Has(effectId);
+
+	private float AttackSpeedBonus => Math.Max(MinimumAttackSpeedBonus, GetProperty(PropertyType.AttackSpeed));
+
+	public bool TryApplyEffect(ActiveEffect effect)
+	{
+		var applied = _effects.TryApply(effect);
+		FollowAttackSpeed();
+		return applied;
+	}
+
+	internal bool IsAffectedBy(ActiveEffect effect) => _effects.Contains(effect);
+
+	public void RemoveEffect(ActiveEffect effect)
+	{
+		_effects.Remove(effect);
+		FollowAttackSpeed();
+	}
+
+	public void ClearEffects()
+	{
+		_effects.Clear();
+		FollowAttackSpeed();
+	}
+
+	/// <summary>Puts back the effects of a saved combat. The saved cooldowns already follow them.</summary>
+	internal void RestoreEffects(IEnumerable<ActiveEffect> effects)
+	{
+		_effects.Restore(effects);
+		_appliedAttackSpeed = AttackSpeedBonus;
+	}
+
+	/// <summary>Keeps the progress of the weapon cooldowns while effects speed them up or slow them down.</summary>
+	private void FollowAttackSpeed()
+	{
+		var attackSpeed = AttackSpeedBonus;
+		if (attackSpeed == _appliedAttackSpeed)
+		{
+			return;
+		}
+
+		foreach (var cooldown in Cooldowns)
+		{
+			cooldown.ChangeAttackSpeed(_appliedAttackSpeed, attackSpeed);
+		}
+
+		_appliedAttackSpeed = attackSpeed;
 	}
 
 	public static Combatant Restore(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown)

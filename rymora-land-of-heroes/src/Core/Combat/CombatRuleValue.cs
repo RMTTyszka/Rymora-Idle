@@ -25,7 +25,7 @@ public sealed record CombatRuleValue(CombatValueKind Kind, string Key)
     public static CombatRuleValue Armor(ArmorCategory category) => Named(CombatValueKind.Armor, category);
     public static CombatRuleValue WeaponSize(WeaponSize size) => Named(CombatValueKind.WeaponSize, size);
     public static CombatRuleValue WeaponType(WeaponDamageCategory type) => Named(CombatValueKind.WeaponType, type);
-    public static CombatRuleValue Effect(StatusEffect effect) => Named(CombatValueKind.Effect, effect);
+    public static CombatRuleValue Effect(string effectId) => new(CombatValueKind.Effect, effectId);
     public static CombatRuleValue Archetype(string archetypeId) => new(CombatValueKind.Archetype, archetypeId);
 
     public static bool IsValidLifePercent(int lifePercent) => lifePercent is >= 0 and <= 100;
@@ -43,7 +43,7 @@ public sealed record CombatRuleValue(CombatValueKind Kind, string Key)
         CombatValueKind.Armor => IsEnumName<ArmorCategory>(Key),
         CombatValueKind.WeaponSize => IsEnumName<WeaponSize>(Key),
         CombatValueKind.WeaponType => IsEnumName<WeaponDamageCategory>(Key),
-        CombatValueKind.Effect => IsEnumName<StatusEffect>(Key),
+        CombatValueKind.Effect => !string.IsNullOrWhiteSpace(Key),
         CombatValueKind.Archetype => !string.IsNullOrWhiteSpace(Key),
         _ => false
     };

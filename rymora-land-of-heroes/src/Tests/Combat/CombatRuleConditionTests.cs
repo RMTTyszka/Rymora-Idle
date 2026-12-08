@@ -3,6 +3,7 @@ using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
+using static RymoraLandOfHeroes.Core.Tests.ObjectMothers.EffectObjectMother;
 
 namespace RymoraLandOfHeroes.Core.Tests.Combat;
 
@@ -54,18 +55,63 @@ public sealed class CombatRuleConditionTests
         Assert.Null(CastTarget(hero, Punch(CombatRuleCondition.WeaponTypeIs, CombatRuleValue.WeaponType(WeaponDamageCategory.Cutting)), spear, hammer));
     }
 
-    [Theory]
-    [InlineData(StatusEffect.Stunned)]
-    [InlineData(StatusEffect.Poisoned)]
-    [InlineData(StatusEffect.Frozen)]
-    [InlineData(StatusEffect.Scared)]
-    public void Without_an_effect_system_nobody_has_an_effect_and_everybody_lacks_it(StatusEffect effect)
+    [Fact]
+    public void Nobody_has_an_effect_that_was_never_applied_and_everybody_lacks_it()
     {
         var monster = Monster("Monster");
         var hero = TestObjectMother.CreateCreature("Hero");
 
-        Assert.Null(CastTarget(hero, Punch(CombatRuleCondition.HasEffect, CombatRuleValue.Effect(effect)), monster));
-        Assert.Same(monster, CastTarget(hero, Punch(CombatRuleCondition.LacksEffect, CombatRuleValue.Effect(effect)), monster));
+        Assert.Null(CastTarget(hero, Punch(CombatRuleCondition.HasEffect, CombatRuleValue.Effect("slow")), monster));
+        Assert.Same(monster, CastTarget(hero, Punch(CombatRuleCondition.LacksEffect, CombatRuleValue.Effect("slow")), monster));
+    }
+
+    private static Combatant? CastTargetAmong(Combatant hero, CombatStrategyRule rule, params Combatant[] monsters)
+    {
+        hero.Creature.SetCombatStrategy([rule]);
+        var combat = CombatInstance.Restore([hero], monsters, TestObjectMother.CreateGameConfig().Combat, effects: Catalog);
+        combat.RunTurn(1);
+        return combat.RecentEvents.SingleOrDefault(entry => entry.Type == CombatEventType.PowerCastStarted)?.Target;
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Has_effect_matches_the_effect_at_any_tier(int tier)
+    {
+        var hero = QuietFighter("Hero");
+        var slowed = QuietFighter("Slowed");
+        var other = QuietFighter("Other");
+        slowed.TryApplyEffect(Active(Slow, tier, 10, hero));
+        other.TryApplyEffect(Active(Burn, 1, 10, hero));
+        var rule = Punch(CombatRuleCondition.HasEffect, CombatRuleValue.Effect(SlowId));
+
+        Assert.Same(slowed, CastTargetAmong(hero, rule, other, slowed));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Lacks_effect_skips_a_target_that_has_the_effect_at_any_tier(int tier)
+    {
+        var hero = QuietFighter("Hero");
+        var slowed = QuietFighter("Slowed");
+        var free = QuietFighter("Free");
+        slowed.TryApplyEffect(Active(Slow, tier, 10, hero));
+        var rule = Punch(CombatRuleCondition.LacksEffect, CombatRuleValue.Effect(SlowId));
+
+        Assert.Same(free, CastTargetAmong(hero, rule, slowed, free));
+    }
+
+    [Fact]
+    public void An_effect_that_expired_is_no_longer_had()
+    {
+        var hero = QuietFighter("Hero");
+        var monster = QuietFighter("Monster");
+        var slow = Active(Slow, 1, 10, hero);
+        monster.TryApplyEffect(slow);
+        monster.RemoveEffect(slow);
+
+        Assert.Null(CastTargetAmong(hero, Punch(CombatRuleCondition.HasEffect, CombatRuleValue.Effect(SlowId)), monster));
     }
 
     [Fact]
@@ -73,10 +119,19 @@ public sealed class CombatRuleConditionTests
     {
         var hero = TestObjectMother.CreateCreature("Hero");
         var heal = (CombatRuleCondition condition) =>
-            new CombatStrategyRule(CombatPower.Heal, CombatRuleTarget.Self, condition, CombatRuleValue.Effect(StatusEffect.Stunned));
+            new CombatStrategyRule(CombatPower.Heal, CombatRuleTarget.Self, condition, CombatRuleValue.Effect("slow"));
 
         Assert.Null(CastTarget(hero, heal(CombatRuleCondition.HasEffect), Monster("Monster")));
         Assert.Same(hero, CastTarget(hero, heal(CombatRuleCondition.LacksEffect), Monster("Monster")));
+    }
+
+    [Fact]
+    public void A_power_that_only_applies_effects_can_target_anybody()
+    {
+        foreach (var target in Enum.GetValues<CombatRuleTarget>())
+        {
+            Assert.True(new CombatStrategyRule(CombatPower.ApplyEffects, target, CombatRuleCondition.Always).IsValid());
+        }
     }
 
     [Fact]
@@ -160,8 +215,8 @@ public sealed class CombatRuleConditionTests
         new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.ArmorIs, CombatRuleValue.Armor(ArmorCategory.Heavy)),
         new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.WeaponSizeIs, CombatRuleValue.WeaponSize(WeaponSize.Light)),
         new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.WeaponTypeIs, CombatRuleValue.WeaponType(WeaponDamageCategory.Cutting)),
-        new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.HasEffect, CombatRuleValue.Effect(StatusEffect.Poisoned)),
-        new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LacksEffect, CombatRuleValue.Effect(StatusEffect.Scared)),
+        new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.HasEffect, CombatRuleValue.Effect("poison")),
+        new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LacksEffect, CombatRuleValue.Effect("burn")),
         new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.HighestAggro),
         new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LowestAggro),
         new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.ArchetypeIs, CombatRuleValue.Archetype("fighter-id"))

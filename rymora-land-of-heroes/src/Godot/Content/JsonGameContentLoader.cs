@@ -9,6 +9,7 @@ using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Economy;
+using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
@@ -20,7 +21,8 @@ internal static class JsonGameContentLoader
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        AllowOutOfOrderMetadataProperties = true
     };
 
     private const string WeaponsPath = "res://assets/data/content/weapons.json";
@@ -32,6 +34,8 @@ internal static class JsonGameContentLoader
         var powers = new PowerCatalog(ReadJson<List<PowerDefinition>>("res://assets/data/content/powers.json"));
         powers.Get(CombatPower.Heal);
         powers.Get(CombatPower.GoblinPunch);
+        var effects = new EffectCatalog(ReadJson<List<EffectDefinition>>("res://assets/data/content/effects.json"));
+        powers.ValidateEffects(effects);
         var weaponTemplates = LoadWeapons(WeaponsPath);
         var otherEquipment = LoadEquipment(EquipmentPath);
         var materialRecords = ReadJson<List<MaterialDto>>("res://assets/data/content/materials.json");
@@ -78,7 +82,7 @@ internal static class JsonGameContentLoader
             standardMaterial.For);
         creatures.ValidateEncounters(encounterTemplates);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
-        var combatValues = new CombatValueCatalog(config.CombatStrategy.LifePercents, archetypes);
+        var combatValues = new CombatValueCatalog(config.CombatStrategy.LifePercents, archetypes, effects.All);
         var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds, powers, combatValues);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
@@ -88,11 +92,12 @@ internal static class JsonGameContentLoader
             .Concat(archetypes.Select(item => (item.Id, item.Name)))
             .Concat(races.Select(item => (item.Id, item.Name)))
             .Concat(powers.All.Select(item => (item.Id, item.Name)))
+            .Concat(effects.All.Select(item => (item.Id, item.Name)))
             .Concat(regionDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, combatValues, hazardMaterials, otherEquipment, recipes);
+        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, effects, combatValues, hazardMaterials, otherEquipment, recipes);
     }
 
     /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>
@@ -237,7 +242,10 @@ internal static class JsonGameContentLoader
                 new RollRange(config.Combat.EvadeRollRange.Min, config.Combat.EvadeRollRange.Max),
                 config.Combat.BaseCriticalMultiplier,
                 new TargetingConfig(config.Combat.Targeting.LowLifeWeight, config.Combat.Targeting.ThreatWeight,
-                    config.Combat.Targeting.RangedThreatModifier, config.Combat.Targeting.ExoticThreatModifier)),
+                    config.Combat.Targeting.RangedThreatModifier, config.Combat.Targeting.ExoticThreatModifier))
+            {
+                PowerTests = config.Combat.PowerTests
+            },
             new SaveConfig(config.Save.AutoSaveIntervalSeconds))
         {
             SkillTests = config.SkillTests.ToConfig(),
@@ -823,6 +831,7 @@ internal static class JsonGameContentLoader
         public RollRangeDto EvadeRollRange { get; set; } = new();
         public float BaseCriticalMultiplier { get; set; }
         public TargetingConfigDto Targeting { get; set; } = new();
+        public PowerTestConfig PowerTests { get; set; } = PowerTestConfig.Default;
     }
 
     private sealed class SaveConfigDto

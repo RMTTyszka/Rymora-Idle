@@ -29,21 +29,23 @@ public sealed class SaveRestorerTests
         Assert.Equal(Enum.GetValues<SkillType>().Length, restored.Parties.Get("party-1").Members[0].Skills.All.Count);
     }
 
-    [Fact]
-    public void Skill_missing_from_an_older_save_starts_with_the_initial_skill_points()
+    [Theory]
+    [InlineData(SkillType.Blacksmithing)]
+    [InlineData(SkillType.Vigor)]
+    public void Skill_missing_from_an_older_save_starts_with_the_initial_skill_points(SkillType missing)
     {
         var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();
         var save = scenario.InputApplication.CreateSaveData(DateTimeOffset.UnixEpoch);
         var party = save.Parties.Single(entry => entry.PartyId == "party-1");
         var hero = party.Members[0];
-        var olderHero = hero with { Skills = hero.Skills.Where(skill => skill.Key != nameof(SkillType.Blacksmithing)).ToDictionary() };
+        var olderHero = hero with { Skills = hero.Skills.Where(skill => skill.Key != missing.ToString()).ToDictionary() };
         var olderSave = save with { Parties = save.Parties.Select(entry => entry == party ? entry with { Members = [olderHero] } : entry).ToArray() };
 
         var restored = SaveRestorer.Restore(olderSave, scenario.InputApplication.World, scenario.InputApplication.Config,
             TestObjectMother.CreateMonster, new SequenceRandomSource(1));
 
-        var blacksmithing = restored.Parties.Get("party-1").Members[0].Skills[SkillType.Blacksmithing];
-        Assert.Equal(scenario.InputApplication.Config.Progression.InitialSkillPoints, blacksmithing.Points);
+        var restoredSkill = restored.Parties.Get("party-1").Members[0].Skills[missing];
+        Assert.Equal(scenario.InputApplication.Config.Progression.InitialSkillPoints, restoredSkill.Points);
     }
 
     [Fact]

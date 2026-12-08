@@ -20,7 +20,10 @@ public enum RollKind
     EncounterSource,
     Training,
     Crafting,
-    MaterialSelection
+    MaterialSelection,
+    PowerTest,
+    PowerResistance,
+    EffectTest
 }
 
 public readonly record struct RollResult(

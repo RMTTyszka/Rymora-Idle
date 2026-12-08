@@ -98,8 +98,6 @@ public sealed class Creature
     public bool IsAlive => Life > 0;
     public double LifePercent => (double)Life * 100 / MaxLife;
 
-    /// <summary>The status effects acting on this creature. There is no effect system yet, so none are ever active.</summary>
-    public IReadOnlyCollection<StatusEffect> ActiveEffects { get; } = [];
     public CombatKnowledge Knowledge { get; } = new();
     public IReadOnlyList<CombatStrategyRule> CombatStrategy { get; private set; } = [];
 

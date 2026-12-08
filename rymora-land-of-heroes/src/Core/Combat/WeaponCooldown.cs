@@ -19,7 +19,7 @@ public sealed class WeaponCooldown
 
     public WeaponInstance Weapon { get; }
     public float CurrentCooldown { get; private set; }
-    public float TotalCooldown { get; }
+    public float TotalCooldown { get; private set; }
     public float Progress => TotalCooldown <= 0 ? 1 : Math.Clamp(1 - CurrentCooldown / TotalCooldown, 0, 1);
     public bool IsReady => CurrentCooldown <= 0;
 
@@ -36,6 +36,14 @@ public sealed class WeaponCooldown
     public void Reset()
     {
         CurrentCooldown = TotalCooldown;
+    }
+
+    /// <summary>Changes the attack speed bonus the cooldown follows, keeping how far along the cooldown is.</summary>
+    internal void ChangeAttackSpeed(float fromBonus, float toBonus)
+    {
+        var factor = (1 + fromBonus) / (1 + toBonus);
+        TotalCooldown *= factor;
+        CurrentCooldown *= factor;
     }
 
     internal void StartWithProgress(float progress) => CurrentCooldown = TotalCooldown * (1 - progress);

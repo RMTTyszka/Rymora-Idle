@@ -195,7 +195,7 @@ public sealed class CombatKnowledgeTests
     [Fact]
     public void Learning_an_invalid_value_is_rejected()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CombatKnowledge().LearnValue(new(CombatValueKind.Effect, "Sleepy")));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CombatKnowledge().LearnValue(new(CombatValueKind.Effect, " ")));
     }
 
     [Fact]

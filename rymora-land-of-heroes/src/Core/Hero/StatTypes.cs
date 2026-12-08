@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace RymoraLandOfHeroes.Core.Hero;
 
+[JsonConverter(typeof(JsonStringEnumConverter<AttributeType>))]
 public enum AttributeType
 {
     Strength,
@@ -10,6 +13,7 @@ public enum AttributeType
     Charisma
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<SkillType>))]
 public enum SkillType
 {
     Alchemy,
@@ -44,9 +48,11 @@ public enum SkillType
     Tactics,
     Tailoring,
     Tinkering,
+    Vigor,
     Wrestling
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<PropertyType>))]
 public enum PropertyType
 {
     Critical,

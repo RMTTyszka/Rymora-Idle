@@ -8,6 +8,7 @@ using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
 
@@ -24,7 +25,7 @@ internal sealed class GameContent
         RuntimeZoneCatalog zones,
         CreatureCatalog creatures,
         TerrainTileCatalog terrainTiles,
-        IReadOnlyList<PlaceDefinition> places, PowerCatalog powers, CombatValueCatalog combatValues,
+        IReadOnlyList<PlaceDefinition> places, PowerCatalog powers, EffectCatalog effects, CombatValueCatalog combatValues,
         IReadOnlyDictionary<PartyActionType, HazardMaterials> hazardMaterials,
         IReadOnlyList<IEquipmentTemplate> otherEquipment,
         IReadOnlyList<CraftingRecipe> recipes)
@@ -40,12 +41,14 @@ internal sealed class GameContent
         TerrainTiles = terrainTiles;
         Places = places;
         Powers = powers;
+        Effects = effects;
         CombatValues = combatValues;
         HazardMaterials = hazardMaterials;
         OtherEquipment = otherEquipment;
     }
 
     public PowerCatalog Powers { get; }
+    public EffectCatalog Effects { get; }
     public CombatValueCatalog CombatValues { get; }
     public IReadOnlyDictionary<PartyActionType, HazardMaterials> HazardMaterials { get; }
     public IReadOnlyList<IEquipmentTemplate> OtherEquipment { get; }

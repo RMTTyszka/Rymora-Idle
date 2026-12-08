@@ -16,11 +16,6 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
 {
     internal event Action? Closed;
 
-    private static readonly CombatRuleTarget[] HealTargets =
-        [CombatRuleTarget.Self, CombatRuleTarget.Allies];
-    private static readonly CombatRuleTarget[] PunchTargets =
-        [CombatRuleTarget.Enemies];
-
     private GameApplication _application = null!;
     private Creature[] _heroes = [];
     private PowerDefinition[] _knownPowers = [];
@@ -221,8 +216,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
 
     private void PopulateTargets(CombatRuleTarget? selectedTarget = null)
     {
-        var heal = _power.Selected >= 0 && _knownPowers[_power.Selected].Behavior == CombatPower.Heal;
-        var targets = DisplayOrder.ByName(heal ? HealTargets : PunchTargets, CombatStrategyLabels.Target).ToArray();
+        var allowed = _power.Selected >= 0 ? _knownPowers[_power.Selected].Behavior.AllowedTargets() : [];
+        var targets = DisplayOrder.ByName(allowed, CombatStrategyLabels.Target).ToArray();
         selectedTarget ??= _target.Selected >= 0 ? (CombatRuleTarget)_target.GetSelectedId() : null;
         _target.Clear();
         foreach (var target in targets)

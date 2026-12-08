@@ -1,0 +1,221 @@
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Effects;
+using RymoraLandOfHeroes.Core.Hero;
+
+namespace RymoraLandOfHeroes.Core.Combat;
+
+/// <summary>
+/// Resolving a power: the heal or damage it rolls, and the tests that decide whether its damage and effects land.
+/// </summary>
+public sealed partial class CombatInstance
+{
+    private readonly record struct AppliedEffect(EffectDefinition Definition, int Tier);
+
+    /// <summary>How a test turned out and by how much the winner won, which sets how long an effect lasts.</summary>
+    private readonly record struct PowerTestResult(bool Landed, float Margin);
+
+    private void ResolvePower(Combatant caster, CombatPowerCast cast)
+    {
+        var definition = cast.Definition ?? _powers.Get(cast.Power, cast.PowerId);
+        var effects = definition.Effects.Select(effect => new AppliedEffect(_effects.Get(effect.EffectId), effect.Tier)).ToArray();
+        var harmfulEffects = effects.Where(effect => effect.Definition.Nature == EffectNature.Harmful).ToArray();
+        var beneficialEffects = effects.Where(effect => effect.Definition.Nature == EffectNature.Beneficial).ToArray();
+
+        if (cast.Power == CombatPower.Heal)
+        {
+            Heal(caster, cast, definition);
+        }
+
+        if (cast.Power.DealsDamage() || harmfulEffects.Length > 0)
+        {
+            ResolveHarmfulPart(caster, cast, definition, harmfulEffects);
+        }
+
+        if (beneficialEffects.Length > 0 && cast.Target.Creature.IsAlive)
+        {
+            ResolveBeneficialEffects(caster, cast, definition, beneficialEffects);
+        }
+    }
+
+    private void Heal(Combatant caster, CombatPowerCast cast, PowerDefinition definition)
+    {
+        var target = cast.Target;
+        var amount = RollPowerAmount(caster, cast, definition, AverageEnemyLevel(caster));
+        var lifeBefore = target.Creature.Life;
+        target.Creature.Heal(amount);
+        var healed = target.Creature.Life - lifeBefore;
+        Publish(new(caster, target, CombatEventType.Healed, 0, false, false, cast.Power, HealedAmount: healed, PowerId: cast.PowerId));
+    }
+
+    /// <summary>The damage and the harmful effects of a power land only when the caster wins the opposed test against the target.</summary>
+    private void ResolveHarmfulPart(Combatant caster, CombatPowerCast cast, PowerDefinition definition, AppliedEffect[] harmfulEffects)
+    {
+        var target = cast.Target;
+        var test = RollPowerTest(caster, target, definition);
+        if (!test.Landed)
+        {
+            if (cast.Power.DealsDamage())
+            {
+                Publish(new(caster, target, CombatEventType.PowerResisted, 0, false, false, cast.Power, PowerId: cast.PowerId));
+            }
+
+            foreach (var effect in harmfulEffects)
+            {
+                PublishEffect(CombatEventType.EffectResisted, caster, target, effect);
+            }
+
+            return;
+        }
+
+        if (cast.Power.DealsDamage())
+        {
+            var amount = RollPowerAmount(caster, cast, definition, target.Creature.Level);
+            target.Creature.TakeDamage(amount);
+            Publish(new(caster, target, CombatEventType.PowerHit, amount, false, false, cast.Power, PowerId: cast.PowerId));
+            PublishDeathIfNeeded(caster, target, isCounter: false);
+        }
+
+        if (target.Creature.IsAlive)
+        {
+            ApplyEffects(caster, target, harmfulEffects, test.Margin);
+        }
+    }
+
+    /// <summary>
+    /// A beneficial effect lands when the caster's test passes the difficulty of the enemies' average level, like a skill test.
+    /// </summary>
+    private void ResolveBeneficialEffects(Combatant caster, CombatPowerCast cast, PowerDefinition definition, AppliedEffect[] effects)
+    {
+        var skill = definition.TestSkill!.Value;
+        var attribute = definition.TestAttribute!.Value;
+        var enemyLevel = AverageEnemyLevel(caster);
+        var difficulty = _skillTests.GetDifficulty(enemyLevel);
+        var roll = RollTestDie();
+        var total = roll + caster.Creature.Skills[skill].Points + caster.Creature.Attributes[attribute].Points;
+        var passed = total > difficulty;
+        RollObserver?.Invoke(new(RollKind.EffectTest, roll, SkillTester.RollMinimum, SkillTester.RollMaximum, total, difficulty, passed,
+            caster.Creature.Name, cast.Target.Creature.Name, cast.PowerId ?? cast.Power.ToString()));
+        if (!passed)
+        {
+            foreach (var effect in effects)
+            {
+                PublishEffect(CombatEventType.EffectFailed, caster, cast.Target, effect);
+            }
+
+            return;
+        }
+
+        TrainSkill(caster, skill, enemyLevel, RollObserver);
+        TrainAttribute(caster, attribute, enemyLevel, RollObserver);
+        ApplyEffects(caster, cast.Target, effects, total - difficulty);
+    }
+
+    /// <summary>
+    /// Opposed test of the caster's test skill and attribute plus power attack against the target's resistance skill and
+    /// attribute plus power defense, all skill and attribute values in points. The caster wins a tie, as in the hit test,
+    /// and only the winner may improve the stats it used.
+    /// </summary>
+    private PowerTestResult RollPowerTest(Combatant caster, Combatant target, PowerDefinition definition)
+    {
+        var skill = definition.TestSkill!.Value;
+        var attribute = definition.TestAttribute!.Value;
+        var resistSkill = definition.ResistanceSkill;
+        var resistAttribute = _config.PowerTests.GetResistanceAttribute(resistSkill);
+        var subject = definition.Id;
+
+        var casterRoll = RollTestDie();
+        var casterTotal = casterRoll
+            + caster.Creature.Skills[skill].Points
+            + caster.Creature.Attributes[attribute].Points
+            + caster.GetProperty(PropertyType.PowerAttack);
+        var targetRoll = RollTestDie();
+        var targetTotal = targetRoll
+            + target.Creature.Skills[resistSkill].Points
+            + target.Creature.Attributes[resistAttribute].Points
+            + target.GetProperty(PropertyType.PowerDefense);
+
+        var landed = casterTotal >= targetTotal;
+        var recordRoll = RollObserver;
+        recordRoll?.Invoke(new(RollKind.PowerTest, casterRoll, SkillTester.RollMinimum, SkillTester.RollMaximum, casterTotal, targetTotal,
+            landed, caster.Creature.Name, target.Creature.Name, subject));
+        if (landed)
+        {
+            TrainSkill(caster, skill, target.Creature.Level, recordRoll);
+            TrainAttribute(caster, attribute, target.Creature.Level, recordRoll);
+        }
+
+        recordRoll?.Invoke(new(RollKind.PowerResistance, targetRoll, SkillTester.RollMinimum, SkillTester.RollMaximum, targetTotal,
+            casterTotal, !landed, target.Creature.Name, caster.Creature.Name, subject));
+        if (!landed)
+        {
+            TrainSkill(target, resistSkill, caster.Creature.Level, recordRoll);
+            TrainAttribute(target, resistAttribute, caster.Creature.Level, recordRoll);
+        }
+
+        return new(landed, casterTotal - targetTotal);
+    }
+
+    private int RollTestDie() => _randomSource.NextInclusive(SkillTester.RollMinimum, SkillTester.RollMaximum);
+
+    /// <summary>The effect lasts its tier's reference duration scaled by the margin of the test; with no margin it does not land.</summary>
+    private void ApplyEffects(Combatant caster, Combatant target, IEnumerable<AppliedEffect> effects, float margin)
+    {
+        foreach (var effect in effects)
+        {
+            var duration = _config.PowerTests.GetDuration(effect.Definition.GetTier(effect.Tier).Duration, margin);
+            if (duration <= 0)
+            {
+                PublishEffect(CombatEventType.EffectResisted, caster, target, effect);
+            }
+            else if (target.TryApplyEffect(new ActiveEffect(effect.Definition, effect.Tier, duration, caster)))
+            {
+                PublishEffect(CombatEventType.EffectApplied, caster, target, effect);
+            }
+        }
+    }
+
+    private void PublishEffect(CombatEventType type, Combatant source, Combatant target, AppliedEffect effect) =>
+        Publish(new(source, target, type, 0, false, false, EffectName: effect.Definition.Name, EffectTier: effect.Tier));
+
+    private float AverageEnemyLevel(Combatant caster)
+    {
+        var enemies = Heroes.Contains(caster) ? Monsters : Heroes;
+        return enemies.Count == 0 ? 0 : enemies.Average(enemy => (float)enemy.Creature.Level);
+    }
+
+    /// <summary>Rolls what the power heals or damages: the random value plus its stat contributions, which the caster may improve by using.</summary>
+    private float RollPowerAmount(Combatant caster, CombatPowerCast cast, PowerDefinition definition, float challengeLevel)
+    {
+        var recordRoll = RollObserver;
+        var bonus = 0f;
+        foreach (var term in definition.Terms)
+        {
+            if (term.Multiplier == 0)
+            {
+                continue;
+            }
+            var value = term.Kind switch
+            {
+                PowerStatKind.Attribute => UseAttribute(caster, Enum.Parse<AttributeType>(term.Stat, true), challengeLevel, recordRoll),
+                PowerStatKind.Skill => UseSkill(caster, Enum.Parse<SkillType>(term.Stat, true), challengeLevel, recordRoll),
+                PowerStatKind.Property => caster.GetProperty(Enum.Parse<PropertyType>(term.Stat, true)),
+                _ => throw new InvalidOperationException("Invalid power contribution.")
+            };
+            bonus += value * term.Multiplier;
+        }
+        // Old saves may contain the previous flag; migrate those casts to the bounded linear formula.
+        var scaling = definition.LifeScaling ?? (definition.DivideByTargetLife ? new PowerLifeScaling(50, 1) : null);
+        if (scaling is not null)
+        {
+            var difference = (scaling.NeutralPercent - cast.Target.Creature.LifePercent) / 100;
+            var multiplier = Math.Max(0, 1 + scaling.Coefficient * difference);
+            bonus = (float)(bonus * multiplier);
+        }
+
+        var roll = _randomSource.NextInclusive(definition.Minimum, definition.Maximum);
+        var total = Math.Max(0, roll + bonus);
+        recordRoll?.Invoke(new(RollKind.PowerAmount, roll, definition.Minimum, definition.Maximum, total,
+            Actor: caster.Creature.Name, Target: cast.Target.Creature.Name, Subject: cast.PowerId ?? cast.Power.ToString()));
+        return total;
+    }
+}

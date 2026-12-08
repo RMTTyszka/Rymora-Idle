@@ -87,7 +87,7 @@ public sealed class HeroProgressionTests
 
     [Theory]
     [InlineData(1, 10)]
-    [InlineData(2, 11)]
+    [InlineData(2, 12)]
     public void Offensive_power_uses_the_level_of_its_actual_target(int targetLevel, int expectedPoints)
     {
         var hero = TestObjectMother.CreateCreature("Hero");
@@ -101,7 +101,7 @@ public sealed class HeroProgressionTests
         other.Properties[PropertyType.Threat].AddPoints(100);
         other.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
         var combat = new CombatInstance([hero], [target, other], TestObjectMother.CreateGameConfig().Combat,
-            new SequenceRandomSource(7), progressionRandomSource: new SequenceRandomSource(1, 1, 1),
+            new SequenceRandomSource(50, 1, 7), progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(1, 10).ToArray()),
             initiativeRandomSource: new SequenceRandomSource(100, 50, 1));
 
         combat.RunTurn(6);

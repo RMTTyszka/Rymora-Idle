@@ -2,6 +2,7 @@ using System.Text.Json;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 using RymoraLandOfHeroes.Core.Training;
 
@@ -11,15 +12,17 @@ public sealed class CombatValueCatalogTests
 {
     private static readonly MonsterArchetype Fighter = new("fighter-id", "Fighter");
     private static readonly MonsterArchetype Caster = new("caster-id", "Caster");
-    private static readonly CombatValueCatalog Catalog = new([10, 20, 30], [Fighter, Caster]);
+    private static readonly EffectDefinition Slow = new("slow-id", "Slow", EffectNature.Harmful, [new(10, [])]);
+    private static readonly EffectDefinition Burn = new("burn-id", "Burn", EffectNature.Harmful, [new(10, [])]);
+    private static readonly CombatValueCatalog Catalog = new([10, 20, 30], [Fighter, Caster], [Slow, Burn]);
 
     [Fact]
-    public void The_catalog_lists_configured_life_percents_enums_and_archetypes()
+    public void The_catalog_lists_configured_life_percents_enums_effects_and_archetypes()
     {
         Assert.Equal([10, 20, 30], Catalog.Of(CombatValueKind.LifePercent).Select(value => value.LifePercent));
         Assert.Equal(["Light", "Medium", "Heavy"], Catalog.Of(CombatValueKind.Armor).Select(value => value.Key));
         Assert.Equal(["Light", "Medium", "Heavy"], Catalog.Of(CombatValueKind.WeaponSize).Select(value => value.Key));
-        Assert.Equal(["Stunned", "Poisoned", "Frozen", "Scared"], Catalog.Of(CombatValueKind.Effect).Select(value => value.Key));
+        Assert.Equal(["slow-id", "burn-id"], Catalog.Of(CombatValueKind.Effect).Select(value => value.Key));
         Assert.Equal(["fighter-id", "caster-id"], Catalog.Of(CombatValueKind.Archetype).Select(value => value.Key));
     }
 
@@ -38,6 +41,16 @@ public sealed class CombatValueCatalogTests
         Assert.True(catalog.Contains(CombatRuleValue.Archetype("agile-id")));
         Assert.Equal("Agile", catalog.ArchetypeName("agile-id"));
         Assert.False(Catalog.Contains(CombatRuleValue.Archetype("agile-id")));
+    }
+
+    [Fact]
+    public void New_effects_appear_without_code_changes()
+    {
+        var catalog = new CombatValueCatalog([50], [], [Slow]);
+
+        Assert.True(catalog.Contains(CombatRuleValue.Effect("slow-id")));
+        Assert.Equal("Slow", catalog.EffectName("slow-id"));
+        Assert.False(Catalog.Contains(CombatRuleValue.Effect("poison-id")));
     }
 
     [Fact]
@@ -81,7 +94,7 @@ public sealed class CombatValueCatalogTests
         foreach (var value in new[]
                  {
                      CombatRuleValue.Life(30), CombatRuleValue.Armor(ArmorCategory.Medium), CombatRuleValue.WeaponSize(WeaponSize.Heavy),
-                     CombatRuleValue.WeaponType(WeaponDamageCategory.Piercing), CombatRuleValue.Effect(StatusEffect.Frozen),
+                     CombatRuleValue.WeaponType(WeaponDamageCategory.Piercing), CombatRuleValue.Effect("frozen-id"),
                      CombatRuleValue.Archetype("caster-id")
                  })
         {

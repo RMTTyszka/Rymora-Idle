@@ -5,6 +5,7 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
@@ -28,9 +29,11 @@ public static class SaveRestorer
         IReadOnlyList<MaterialItem>? currentMaterials = null,
         IReadOnlyList<IEquipmentTemplate>? currentEquipment = null,
         IReadOnlyList<CraftingRecipe>? recipes = null,
-        CombatValueCatalog? combatValues = null)
+        CombatValueCatalog? combatValues = null,
+        EffectCatalog? effects = null)
     {
         powers ??= PowerCatalog.Default;
+        effects ??= EffectCatalog.Empty;
         SaveValidation.Validate(save, powers);
         progressionRandomSource ??= new SystemRandomSource();
 
@@ -57,7 +60,7 @@ public static class SaveRestorer
         var materialsById = (currentMaterials ?? []).Where(item => !string.IsNullOrWhiteSpace(item.Id))
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
         var equipmentNamesById = CurrentEquipmentNames(equipmentById.Values, currentWeapons ?? []);
-        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById, equipmentNamesById, powers)).ToArray();
+        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById, equipmentNamesById, powers, combatValues)).ToArray();
         var application = new GameApplication(
             world,
             parties,
@@ -68,7 +71,8 @@ public static class SaveRestorer
             progressionRandomSource,
             powers: powers,
             recipes: recipes,
-            combatValues: combatValues);
+            combatValues: combatValues,
+            effects: effects);
         application.ActivityHistory.Restore(save.ActivityHistory ?? []);
         if (save.CombatStatistics is { } statistics)
         {
@@ -85,7 +89,7 @@ public static class SaveRestorer
         {
             var party = application.Parties.Get(combat.PartyId);
             application.RestoreActiveCombat(combat.PartyId,
-                RestoreCombat(combat, party, config, randomSource, progressionRandomSource, weaponsByName, powers));
+                RestoreCombat(combat, party, config, randomSource, progressionRandomSource, weaponsByName, powers, effects));
         }
 
         application.UI.CurrentScreen = ParseEnum<Screen>(save.CurrentScreen);
@@ -112,7 +116,8 @@ public static class SaveRestorer
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
         IReadOnlyDictionary<string, MaterialItem> materialsById,
         IReadOnlyDictionary<string, string> equipmentNamesById,
-        PowerCatalog powers)
+        PowerCatalog powers,
+        CombatValueCatalog? combatValues)
     {
         var party = new GameParty(save.PartyId, RestorePosition(save.Position), save.Coins,
             save.Name, save.OriginalHeroId)
@@ -123,7 +128,7 @@ public static class SaveRestorer
         foreach (var member in save.Members)
         {
             var hero = RestoreCreature(member, weaponsByName, config.Progression, config.Life.VitalityLifeMultiplier);
-            RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers);
+            RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers, combatValues);
             RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById);
             party.AddMember(hero);
         }
@@ -209,13 +214,18 @@ public static class SaveRestorer
     }
 
     /// <summary>
-    /// Saves made before heroes learned knowledge get the starting knowledge. Rules that use something the hero
-    /// does not know are dropped, because a hero can only follow a strategy built from what it has learned.
+    /// Saves made before heroes learned knowledge get the starting knowledge. Values that no longer exist, such as
+    /// the status effects that were removed, are forgotten. Rules that use something the hero does not know are
+    /// dropped, because a hero can only follow a strategy built from what it has learned.
     /// </summary>
     private static void RestoreHeroKnowledge(
-        Creature hero, CombatKnowledgeData? savedKnowledge, CombatKnowledgeData startingKnowledge, PowerCatalog powers)
+        Creature hero, CombatKnowledgeData? savedKnowledge, CombatKnowledgeData startingKnowledge, PowerCatalog powers,
+        CombatValueCatalog? combatValues)
     {
-        hero.Knowledge.LearnAll(savedKnowledge ?? startingKnowledge);
+        var knowledge = savedKnowledge ?? startingKnowledge;
+        hero.Knowledge.LearnAll(combatValues is null
+            ? knowledge
+            : knowledge with { Values = knowledge.Values?.Where(combatValues.Contains).ToArray() });
         hero.SetCombatStrategy(hero.CombatStrategy.Where(rule => hero.Knowledge.Allows(rule, powers)));
     }
 
@@ -350,7 +360,8 @@ public static class SaveRestorer
         IRandomSource? randomSource,
         IRandomSource progressionRandomSource,
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
-        PowerCatalog powers)
+        PowerCatalog powers,
+        EffectCatalog effects)
     {
         var heroes = save.Heroes.Select(hero => RestoreHeroCombatant(hero, party, weaponsByName)).ToArray();
         var monsters = save.Monsters.Select(monster => RestoreMonsterCombatant(monster, weaponsByName, config.Progression)).ToArray();
@@ -359,7 +370,7 @@ public static class SaveRestorer
             if (save.Heroes[index].ActiveCast is { } cast)
             {
                 var target = heroes.Concat(monsters).Single(combatant => combatant.Creature.Id == cast.TargetCreatureId);
-                heroes[index].ActiveCast = new CombatPowerCast(cast.Power, target, cast.RemainingSeconds, cast.PowerId, cast.Definition);
+                heroes[index].ActiveCast = new CombatPowerCast(cast.Power, target, cast.RemainingSeconds, cast.PowerId, cast.CurrentDefinition);
             }
         }
 
@@ -368,13 +379,32 @@ public static class SaveRestorer
             if (save.Monsters[index].ActiveCast is { } cast)
             {
                 var target = heroes.Concat(monsters).Single(combatant => combatant.Creature.Id == cast.TargetCreatureId);
-                monsters[index].ActiveCast = new CombatPowerCast(cast.Power, target, cast.RemainingSeconds, cast.PowerId, cast.Definition);
+                monsters[index].ActiveCast = new CombatPowerCast(cast.Power, target, cast.RemainingSeconds, cast.PowerId, cast.CurrentDefinition);
             }
         }
 
-        var combat = CombatInstance.Restore(heroes, monsters, config.Combat, randomSource, progressionRandomSource, powers, config.Carrying);
+        RestoreEffects(heroes, save.Heroes.Select(hero => hero.ActiveEffects), heroes.Concat(monsters).ToArray(), effects);
+        RestoreEffects(monsters, save.Monsters.Select(monster => monster.ActiveEffects), heroes.Concat(monsters).ToArray(), effects);
+        var combat = CombatInstance.Restore(heroes, monsters, config.Combat, randomSource, progressionRandomSource, powers, config.Carrying,
+            effects, config.SkillTests);
         combat.EncounterId = save.EncounterId;
         return combat;
+    }
+
+    /// <summary>Effects that are no longer in the catalog are dropped. A source that is gone is the bearer itself.</summary>
+    private static void RestoreEffects(
+        IReadOnlyList<Combatant> bearers, IEnumerable<IReadOnlyList<ActiveEffectSaveData>?> saved, IReadOnlyList<Combatant> everybody,
+        EffectCatalog catalog)
+    {
+        foreach (var (bearer, savedEffects) in bearers.Zip(saved))
+        {
+            bearer.RestoreEffects((savedEffects ?? [])
+                .Select(effect => (Save: effect, Definition: catalog.Find(effect.EffectId)))
+                .Where(effect => effect.Definition?.HasTier(effect.Save.Tier) == true)
+                .Select(effect => new ActiveEffect(effect.Definition!, effect.Save.Tier, effect.Save.RemainingSeconds,
+                    everybody.FirstOrDefault(source => source.Creature.Id == effect.Save.SourceCreatureId) ?? bearer,
+                    effect.Save.ElapsedSeconds)));
+        }
     }
 
     private static Combatant RestoreHeroCombatant(
