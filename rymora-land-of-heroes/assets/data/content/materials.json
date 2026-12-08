@@ -1396,16 +1396,6 @@
     ]
   },
   {
-    "name": "Boiling Mushroom",
-    "kind": "Herb",
-    "weight": 0.5,
-    "id": "665c0074-bfc9-4c6b-a7dc-c11a04f1f01c",
-    "color": "Yellow",
-    "terrains": [
-      "Water"
-    ]
-  },
-  {
     "name": "Floating Mushroom",
     "kind": "Herb",
     "weight": 0.5,
