@@ -158,7 +158,7 @@ rymora-land-of-heroes/
 1. Godot loads the main scene.
 2. Bootstrap (Godot adapter) creates and configures the Core services.
 3. Content loaders load the catalogs of items, weapons, armor, monsters, encounters and terrain.
-4. The World adapter reads the tilemap and registers cities/regions.
+4. The World adapter reads the tilemap and registers places/regions.
 5. The party registry is initialized with the scene's parties (or the save's).
 6. The initial screen state is set to `Map`.
 7. Presenters (camera, HUD, mini-map) sync with the Core state.

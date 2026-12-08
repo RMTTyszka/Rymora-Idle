@@ -242,7 +242,7 @@ The map provides context for programming the selected party's action queue. The 
 
 The Godot adapter uses `TerrainData` and `terrain_tiles.json` metadata to present options and convert the click into a `TilePosition`. Programming must produce a `PartyActionRequest` for the party's queue, respecting the modes confirmed in the bible: once, repeat forever, repeat a set number of times or repeat for a set time.
 
-Transferring items between parties is also a programmable action, but depends on selecting a target party and the inventory, not just the terrain.
+Items passing between heroes is a manual action, not a programmable one.
 
 Outside the current focus:
 - `Dungeon`/`EnterDungeon` stays a late TODO.

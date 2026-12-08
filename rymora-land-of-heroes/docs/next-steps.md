@@ -18,10 +18,10 @@ Last published commit: `45b377e feat: add macro automation panel`
 - `TerrainLayer`, `RegionLayer` and `ZoneLayer` use editable TileSets and have a starting map painted in the scene; `DemoTileMapBuilder` is only a fallback when no tiles are painted.
 - The visual atlas of the hex tiles was cleaned up: no text/labels inside the hexes and with filled cells to reduce visual spacing.
 - Initial JSON content validation was implemented in the Godot loader and fails early for invalid references and duplicate atlas coords.
-- Party already has an action queue with `Travel`, `Mine`, `CutWood` and `TransferItem`.
+- Party already has an action queue with `Travel`, `Mine`, `CutWood`, `Hunt`, `Fish`, `GatherHerbs`, `Prospect`, `Explore`, `Train` and `Craft`.
 - Actions can already end by count, item quantity or time.
 - Macro automation is implemented: each Party has saved Macros, an active Program and Play/Pause/Stop controls.
-- Full save/load is implemented in JSON: parties, heroes, inventory, queue, partial progress, automation, active combat, screen and selected party.
+- Full save/load is implemented in JSON: parties, heroes (each with their own inventory), queue, partial progress, automation, active combat, screen and selected party.
 - The left `Macros` menu opens the full-screen modal to record a Macro, save it with a name, list the Party's Macros and build the active Program.
 - During `Record Macro`, clicks on the map/context menu record `MoveTo`, `Mine` and `CutWood` instead of running actions immediately.
 - xUnit tests in `src/Tests` with ObjectMother.
@@ -72,7 +72,6 @@ Main files:
 
 Outside this slice / TODO:
 
-- `TransferItem` action inside a Macro.
 - Advanced run conditions.
 - Groups/sub-blocks in the Program.
 - `Dungeon`/`EnterDungeon`.

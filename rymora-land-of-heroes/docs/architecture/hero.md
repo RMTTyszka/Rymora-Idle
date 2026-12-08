@@ -112,9 +112,9 @@ public sealed class SkillInstance
 - The divisor comes from `ProgressionConfig.SkillValueDivisor` (provisional value: 5).
 - Progression by use.
 
-### 4.2 Skill list (31)
+### 4.2 Skill list (34)
 
-Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling.
+Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling, Fishing, Prospecting, Tinkering.
 
 Vigor is a resistance skill: techniques can be resisted with it (see `combat.md`, power test). Saves from before it existed load with Vigor at the initial points.
 
@@ -257,7 +257,5 @@ Exact formula: postponed.
    - can't gather.
    - can't enter combat.
    - must go to a place with a church to revive.
-4. The dead party's body or loot container stays at the place of death for a limited time:
-   - another party can go to the location to recover items from the dead party's inventory.
-   - items not recovered in time: definition postponed.
+4. There is no body: the hero keeps the items they carry, and they travel with the spirit.
 5. When revived at the church, the hero recovers life and goes back to normal.

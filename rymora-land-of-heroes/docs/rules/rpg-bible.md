@@ -46,17 +46,13 @@ Confirmed:
 - A hero can join another hero's party.
 - A party can have zero, one or more heroes.
 - If a party has no hero, it stays idle.
-- A party without a hero can only be used to check its inventory and adjust its action programming.
+- A party without a hero has no inventory (items belong to the heroes) and can only have its action programming adjusted.
 - A hero can only leave a party when at the same location as the other party they will join.
-- When a hero joins another hero's party, they take only their equipment.
-- Inventory items do not automatically follow a hero who joins another party.
-- Inventory items must be transferred manually from one party to another.
-- Transferring items between parties requires both parties to be at the same location.
-- A party without a hero can transfer items if another party is at the same location.
+- When a hero joins another hero's party, they take their equipment and the items they carry.
+- Items pass from one hero to another by hand, in the same party or another, when both parties are at the same location and neither is in combat or traveling.
 - Map actions are programmed per party.
 - Combat actions are programmed per hero.
-- Manually transferring items between parties can also be programmed as an action.
-- The inventory belongs to the party.
+- Each hero carries their own inventory; coins belong to the party. Items passing between heroes is a manual action only (it can't be programmed).
 - The party can travel.
 - The party can run queued actions.
 - Party actions can be programmed to run once, repeat forever, repeat a set number of times or repeat for a set time.
@@ -76,14 +72,13 @@ Confirmed:
 - A hero has attributes.
 - A hero has skills.
 - A hero has combat properties.
-- A hero doesn't have their own inventory; the inventory belongs to the party.
+- A hero has their own inventory (see Inventory).
 - A hero has equipment.
 - A hero can be alive or dead.
 - A hero can make basic attacks.
 - A hero can use a main weapon.
 - A hero can use an off-hand weapon when a weapon is equipped in the off hand.
-- At the start of the game, the player creates the three heroes.
-- When creating the heroes, the player distributes points among attributes and skills.
+- The game starts with three heroes already created (Ayla, Bram and Nara), each in its own party, born Human, with the starting weapon and the initial points. The character-creation screen (name, race, point distribution) is not implemented yet.
 - Heroes have a race.
 - Heroes don't have a vocation, profession or archetype.
 - Heroes don't have an origin, personality or alignment as a character rule.
@@ -92,7 +87,7 @@ Confirmed:
 - When a hero dies, they become a ghost.
 - A ghost hero must go to a church to be resurrected at the cross.
 - When a hero dies, nothing happens automatically: the player chooses where the spirit goes.
-- When a hero dies, the body stays available for a while so the items can be recovered.
+- A dead hero keeps the items they carry; they travel with the spirit. There is no body to recover.
 
 Prototype inconsistency:
 
@@ -100,12 +95,7 @@ Prototype inconsistency:
 
 Confirmed:
 
-- Full death system kept: a dead party stays where it died and the player moves the spirit, the hero becomes a ghost and must go to a church to revive, and the body stays temporarily at the place of death so items can be recovered.
-
-Pending decision:
-
-- Define how long the body stays available for recovering items.
-- Define what happens to items not recovered in time.
+- Death system: a dead party stays where it died and the player moves the spirit to a place with a church. The hero becomes a ghost and revives at the church. The items the hero carries stay with the hero.
 
 ## Attributes
 
@@ -175,6 +165,9 @@ Confirmed:
 - Tailoring.
 - Vigor.
 - Wrestling.
+- Fishing.
+- Prospecting.
+- Tinkering.
 
 Confirmed:
 
@@ -188,28 +181,28 @@ Confirmed:
 - Magery is used by catalysts.
 - Wrestling is used by weapons without a damage category.
 - Heavyweaponship is used by smashing weapons.
+- Fishing is used to fish.
+- Prospecting is used to prospect for gems.
+- Tinkering is used to make rings and necklaces at the jeweler.
 - Tactics contributes to evasion.
 - Parry contributes to fortitude.
 - Armslore contributes to weapon damage.
 
-Prototype inconsistency:
+Confirmed:
 
-- Carpentery probably needs its spelling validated.
-- Swordmanship probably needs its spelling validated.
-- Heavyweaponship probably needs its spelling validated.
+- The skill identifiers keep the prototype spelling (Carpentery, Swordmanship, Heavyweaponship, Armslore) and the screens show the corrected labels: Carpentry, Swordsmanship, Heavy weapons, Arms lore.
 
 Confirmed:
 
-- Final English names: Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling.
+- Final English names: Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling, Fishing, Prospecting, Tinkering.
 
 Confirmed:
 
-- All 31 skills are in the first version of the game.
+- All 34 skills are in the first version of the game.
 - Progression by use (confirmed earlier).
 
 Pending decision:
 
-- Validate the spelling of Carpentery, Swordmanship, Heavyweaponship.
 - Define which skills are combat, gathering, crafting, magic, survival, social or knowledge skills.
 - Define the starting value of each skill.
 
@@ -253,9 +246,9 @@ Confirmed:
 - Counter increases the chance of a counterattack.
 - Threat affects the chance of being chosen as a target.
 
-Prototype inconsistency:
+Confirmed:
 
-- Resiliense probably needs its spelling validated.
+- The identifier keeps the prototype spelling (Resiliense) and the screens show "Resilience".
 
 Pending decision:
 
@@ -333,7 +326,7 @@ Confirmed (2026-12-07):
 - Lore tests of a lesson with a master use the difficulty of a first level target (50).
 - Tests use the points directly. Damage, powers, life, carrying and initiative still use the level (points / 5).
 - Only a successful test tries to raise the skill and attribute used. A failure doesn't roll progression.
-- Attribute of each skill (in `skillTests.attributes` in game_config.json): Mining, Lumberjacking, Blacksmithing and Carpentry use Strength; Stealth, Skinning and Leatherworking use Agility; Lore uses Wisdom.
+- Attribute of each skill (in `skillTests.attributes` in game_config.json): Mining, Lumberjacking, Blacksmithing and Carpentery use Strength; Stealth, Skinning, Leatherworking and Tinkering use Agility; Lore, Gathering and Prospecting use Wisdom; Fishing uses Intuition.
 - Gathering with a longer cycle has a higher chance to improve: the progression chance of the gathering test is multiplied by cycle duration / `collection.progressionReferenceTime` (3 s). This way every kind of gathering improves equally per second.
 - Hit and evasion in combat also add the points (not the level) of skill and attribute. The attacker rolls 1 to 100; the defender does not roll: its total is always 50 + its points (`combat.defenseBase` in game_config.json). Only the winning side (whoever hits or whoever evades) tries to raise what it used.
 - The same rule holds for every resisted test: the one who acts rolls the die, the one who resists has a fixed total of 50 + points.
@@ -374,6 +367,9 @@ Confirmed:
 - Heroes at the same location can pass items to each other, in the same party or another, when neither party is in combat or traveling.
 - Coins still belong to the party.
 - Identical items stack by name and level.
+- Loot (combat drops) goes to the living heroes in order, each taking units until the next one would slow them down. What nobody can carry stays on the ground at that place for 600 seconds of play time and can be collected by a party standing there.
+- Gathered items and crafted items go to the party leader.
+- A hero can discard items from their inventory, except locked ones.
 
 Weight limit (confirmed):
 
@@ -385,10 +381,10 @@ Weight limit (confirmed):
 - Gathering and crafting stop when the next item would take the hero above 100%.
 - The weight of each weapon and piece of equipment comes from its catalog entry; a crafted item weighs what the equipment's entry says.
 
-Implementation choices (awaiting confirmation):
+Implemented and kept (Ramiro, 2026-12-08: the code is right):
 
 - If a hero in the party is slowed, the whole party moves and acts at that hero's pace; if a hero can't move, the party can't travel or explore.
-- Slowed makes everything take twice as long (`slowSpeedMultiplier` 0.5); a provisional value for balancing.
+- Slowed makes everything take twice as long (`slowSpeedMultiplier` 0.5).
 - When selling, each hero sells the items they carry; a programmed sale sells the item from every hero in the party.
 - The game was reset: saves from before per-hero inventory are discarded.
 
@@ -412,11 +408,11 @@ Sell price (confirmed):
 - Equipment is worth the material value x recipe quantity x multiplier.
 - A merchant can be marked to buy equipment.
 
-Assumptions awaiting confirmation:
+Implemented and kept (Ramiro, 2026-12-08: the code is right):
 
 - Equipment multiplier 1.5.
 - Wood uses the same per-level factor as ore.
-- Coins from old saves now count as copper; master prices in the editor are in copper.
+- Master prices in the editor are in copper.
 
 - Level 1 prices, all on the same per-level curve (2026-12-07): ore 1 silver (100 copper); log and raw leather 375 copper; plank and timber 188 copper; tanned leather 750 copper; ingot 10 silver. A gathered material is worth 25 copper per second of gathering and a processed one is worth twice what it consumed (Ramiro authorized adjusting prices for balance).
 - Each merchant mark covers the gathered material and the processed one: ore and ingot; wood (log, plank and timber); leather (raw and tanned).
@@ -627,10 +623,6 @@ Confirmed (gathering):
 - Merchants can buy fish, herbs and gems.
 - Rings (Finger) and necklaces (Neck) are made from 3 gems at the Jeweler, testing Tinkering with Agility.
 
-Prototype inconsistency:
-
-- Wood appears grouped with the metals in the old prototype.
-
 Pending decision:
 
 - Define the crafting uses of each material.
@@ -670,7 +662,6 @@ Confirmed:
 - Forest allows woodcutting.
 - Mountain allows mining.
 - Place may allow entering a dungeon in the future; `Dungeon`/`EnterDungeon` is postponed as a late TODO.
-- City is a type of Place.
 - Road uses Road speed.
 - Plain uses Plain speed.
 - Mine uses Mountain speed.
@@ -691,6 +682,7 @@ Confirmed:
 - Regions have a configurable encounter chance modifier.
 - Regions can have encounters.
 - Regions configure encounters by biome/terrain.
+- Region colors are automatic: the editor assigns a distinct color to each region and has no color field.
 
 Confirmed:
 
@@ -702,7 +694,7 @@ Confirmed:
 Pending decision:
 
 - Define what a region represents in the world.
-- Define whether regions have factions, events, cities or special resources.
+- Define whether regions have factions, events or special resources.
 
 ## Travel
 
@@ -742,7 +734,14 @@ Confirmed:
   - Travel.
   - Mine.
   - CutWood.
-  - Transfer items between parties.
+  - Hunt.
+  - Fish.
+  - GatherHerbs.
+  - Prospect.
+  - Explore (at a place with exploration encounters).
+  - Train (with a master).
+  - Craft (at a workshop).
+- Programs (macros) can also use the steps Move to, the gathering actions, Sell and Empty backpack.
 
 Confirmed:
 
@@ -756,7 +755,6 @@ Confirmed:
 - A party runs one action at a time.
 - Map actions are programmed per party.
 - Combat actions are programmed per hero.
-- Transferring items between parties can be programmed as an action.
 - An action can be set to run once.
 - An action can be set to repeat forever.
 - An action can be set to repeat a set number of times.
@@ -766,7 +764,7 @@ Confirmed:
 Current detailing focus:
 
 - Define the flow for programming map actions, from clicking the map until the party starts running.
-- The flow must cover the existing actions: Travel, Mine, CutWood and Transfer items between parties.
+- The flow must cover the existing actions: Travel and the gathering actions.
 - `Dungeon`/`EnterDungeon` is not part of this focus and stays a late TODO.
 
 Confirmed:
@@ -788,7 +786,6 @@ Hunting (confirmed 2026-12-07):
 Pending decision:
 
 - Define whether actions can be canceled manually.
-- Define whether actions continue while the game is closed.
 - Define whether a gathering failure consumes the full time.
 - Define whether a gathering success always produces an item.
 
@@ -802,22 +799,15 @@ Confirmed:
 - The success chance uses the skill test (see Skill Tests) against the material's level.
 - Mining gathers metals.
 - Lumberjacking gathers wood.
-- When an item is obtained, it goes into the party's inventory.
+- When an item is gathered, it goes into the party leader's inventory.
 
 Confirmed:
 
-- The material found depends on the terrain level and a random variation.
-- Higher-quality terrain tends to give access to higher-level materials.
-
-Prototype inconsistency:
-
-- Material selection has duplicate ranges and must be validated before becoming a final rule.
-- The wood list has only Oak, repeated.
+- The material found depends on the hazard level of the tile and a random roll among the three highest levels up to it (see Materials).
+- A higher hazard level gives access to higher-level materials.
 
 Pending decision:
 
-- Define the final material chances.
-- Define the final material progression by terrain.
 - Define whether a failed gathering can give experience even without an item.
 - Define whether gathering wears out tools.
 
@@ -835,7 +825,7 @@ Confirmed:
 Pending decision:
 
 - Define whether encounters are random, fixed, from a weighted table or from events.
-- Define whether encounters scale by terrain, region, party, distance from the city or another criterion.
+- Define whether encounters scale by terrain, region, party or another criterion.
 - Define whether encounters can hold rewards beyond monster loot.
 
 ## Monsters
@@ -1200,7 +1190,7 @@ Confirmed:
 Confirmed (blacksmithing):
 
 - Equipment doesn't define which material to use. The catalog entry gives the material kind (Ingot, Leather or Timber) and the quantity per item. Equipment without a material kind can't be crafted.
-- The player chooses the material when crafting, among the ones of the right kind the party carries. A metal weapon can be made from an ingot of any metal.
+- The player chooses the material when crafting, among the ones of the right kind the party leader carries. A metal weapon can be made from an ingot of any metal.
 - Smelting: at the forge, 5 ores of the same metal become 1 ingot of that metal, which weighs 2.5x one ore. Smelting follows the same rules as crafting (Blacksmithing test against the ore's level, time per attempt and loss of the material on the second failure in a row). Values under `smelting` in game_config.json.
 - A merchant who buys ore also buys ingots.
 - Tanning (2026-12-07): at the tannery, 1 raw leather becomes 1 tanned leather of the same level and weight (7.5), with a Leatherworking (Agility) test. Values under `tanning`.
@@ -1212,7 +1202,7 @@ Confirmed (blacksmithing):
 - Non-crafted equipment (the hero's starting weapon, monster equipment) is iron (`standardEquipmentOre` in game_config.json) and is instanced at the creature's level, even though it's iron (Ramiro, 2026-12-07). Monsters with magic items or other materials will come later.
 - The hero starts with an iron Longsword, level 1. The goblin uses an iron Spear. Club is timber; the other weapons are ingot. Armor can't be wood.
 - Difficulty comes from the material, not the equipment: a silver dagger is harder to make than an iron one.
-- A crafted item has the material's level, a name in the format "Silver Dagger" and goes into the party's inventory.
+- A crafted item has the material's level, a name in the format "Silver Dagger" and goes into the party leader's inventory.
 - Crafting only happens at places with the recipe's workshop listed on the place.
 - The crafter is the party leader, using the workshop's skill. Armorcrafting and Bowcrafting were removed.
 - Each attempt is a test of the workshop's skill (see Skill Tests) against the material's level.
@@ -1248,16 +1238,8 @@ Pending decision:
 
 This information exists in the old prototype, but must not become a final rule without an explicit decision:
 
-- Resiliense probably needs its spelling corrected.
-- Carpentery probably needs its spelling corrected.
-- Swordmanship probably needs its spelling corrected.
-- Heavyweaponship probably needs its spelling corrected.
 - CbtTriggerType uses the same value for CriticalDamage and SpellName.
-- Wood appears grouped with the metals.
-- The wood list has only Oak, repeated.
-- Material selection in Forest and Mountain has duplicate chance ranges.
 - The aggro formula needs to be validated against the design intent.
-- Bronze appears as a mineable raw material, but may need to become a crafting result.
 
 ## Decisions Made
 
@@ -1265,18 +1247,18 @@ This information exists in the old prototype, but must not become a final rule w
 2. [Postponed] Properties (PowerAttack, SpiritPoints, etc.): keep them all, define their function later.
 3. [Confirmed] Progression: by use (attributes and skills).
 4. [Confirmed] Combat: automatic by cooldown, legacy formulas kept (values adjustable later).
-5. [Confirmed] Death: full system (ghost, church, body recovery).
-6. [Confirmed] Inventory: per party; a hero doesn't have their own inventory and takes only equipment when changing party.
-7. [Confirmed] Materials: current list kept provisionally.
+5. [Confirmed] Death: ghost, spirit moved by the player to a church, revival there. No body recovery; items stay with the hero.
+6. [Confirmed] Inventory: per hero; a hero takes equipment and carried items when changing party. Coins belong to the party.
+7. [Confirmed] Materials: the list comes from Ramiro's materials spreadsheet (see Materials).
 8. [Confirmed] Cities replaced by Safe places, merchants and churches configured on each place. [Postponed] Dungeon/EnterDungeon: late TODO, don't implement now.
-9. [Confirmed] Crafting: blacksmithing implemented (material kind and quantity per equipment, material chosen when crafting, difficulty from the material). Other crafts are still only planned.
+9. [Confirmed] Crafting: forge, tannery and sawmill implemented (material kind and quantity per equipment, material chosen when crafting, difficulty from the material). Tailoring, Alchemy and Jewelcrafting beyond rings and necklaces are still only planned.
 10. [Confirmed] Pure idle in v1. ValiantPoints as a player resource (details postponed).
+11. [Confirmed] No offline progress: the game only advances while it is open.
 
 ## Pending Decisions Still Valid
 
 - Define the function of PowerAttack, PowerDefense, SpiritPoints, ValiantPoints, Reaction, Life.
 - Define starting values and limits of attributes.
-- Validate the spelling of Carpentery, Swordmanship, Heavyweaponship.
 - Define skill categories (combat, gathering, crafting, magic, survival, social, knowledge).
 - Define the starting value of each skill.
 - Define the exact social interaction rules (Charisma + Mercantilism).
@@ -1286,8 +1268,6 @@ This information exists in the old prototype, but must not become a final rule w
 - Define whether there is a progression limit.
 - Define whether damage is an integer or a decimal.
 - Define whether zero damage counts as a hit.
-- Define how long the body stays available after death.
-- Define what happens to items not recovered from the body.
 - Define the inventory slot limit.
 - Define final material values.
 - Define the crafting uses of each material.
@@ -1301,6 +1281,7 @@ This information exists in the old prototype, but must not become a final rule w
 Confirmed:
 
 - First version: pure idle. The player programs actions and switches between parties.
+- There is no offline progress: actions only run while the game is open (Ramiro, 2026-12-06).
 - Possible future: player interaction while professions run could speed up the action (not decided).
 
 ## Valiant Points

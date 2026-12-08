@@ -33,7 +33,7 @@ Switching is controlled by Application. UI only reacts to the state.
 
 - Map (Godot tilemap with camera).
 - Hero panel: name, level, life bar, action queue, current action progress.
-- Mini inventory: stacked items of the selected party.
+- Mini inventory: stacked items of the selected party's leader.
 - Status button (toggles the detailed status panel).
 - Combat button (switches to the combat screen).
 

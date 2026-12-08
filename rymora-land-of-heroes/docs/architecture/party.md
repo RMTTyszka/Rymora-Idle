@@ -28,7 +28,6 @@ public sealed class Party
     public IReadOnlyList<Hero> Members { get; }
     public Hero? Leader { get; } // null when the party is empty
     public PartyActionQueue ActionQueue { get; }
-    public Inventory Inventory { get; }
     public TilePosition Position { get; set; } // current tile in Core
     public bool IsAlive { get; }
     public bool IsInCombat { get; set; }
@@ -39,6 +38,7 @@ public sealed class Party
 - The model must support `0..N` heroes per Party, because heroes can change party and a party can end up without a hero.
 - `Leader` is a shortcut to the first member when there is one.
 - Position is the coordinate of the tile where the party is.
+- The party has no inventory: each hero carries their own (`Creature.Inventory`). Coins belong to the party.
 
 ### 2.2 Life cycle
 
@@ -58,7 +58,13 @@ public enum PartyActionType
     Travel,
     Mine,
     CutWood,
-    TransferItem
+    Hunt,
+    Explore,
+    Train,
+    Craft,
+    Fish,
+    GatherHerbs,
+    Prospect
 }
 ```
 
@@ -188,6 +194,8 @@ Current persistence:
 
 ### 5.1 Structure
 
+Each hero owns an `Inventory`; the party only holds the coins.
+
 ```csharp
 public sealed class Inventory
 {
@@ -204,14 +212,21 @@ public sealed class Inventory
 - Items stack by `Name` + `Level`.
 - `AddItem` adds the instance.
 - `RemoveItem` removes by name, level and quantity.
-- The Party inventory is saved as stacked items with name, level, weight and quantity.
+- Each hero's inventory is saved with the hero as stacked items with name, level, weight and quantity.
+- Weight limit: carrying capacity comes from Strength (`CarryingConfig`); see the Inventory section of the bible.
 - Weight/slot limit: postponed.
 
-### 5.3 Transfer between parties
+### 5.3 Transfer between heroes
 
-- Requires both parties to be on the same tile.
-- Can be programmed as an action (`TransferItem`).
-- The inventories of the parties involved are changed atomically.
+- `GameApplication.TransferItem` moves items from one hero to another, in the same party or another.
+- Requires both parties to be on the same tile and neither to be in combat or traveling.
+- It is a manual action only; there is no programmable transfer action.
+
+### 5.4 Loot
+
+- Combat loot is handed to the living heroes in order (`LootDistributor`) until the next unit would slow a hero down.
+- What nobody can carry stays on the ground at that tile for 600 seconds of play time (`LootGround`) and can be collected by a party standing there.
+- Gathered and crafted items go to the party leader.
 
 ---
 
@@ -225,7 +240,7 @@ public sealed class Inventory
    - selects the material based on the tile's quality.
    - rolls `Mining` against the difficulty defined in `CollectionConfig` for the material's level.
 3. `Mine()`:
-   - on success: adds the material to the Party's inventory.
+   - on success: adds the material to the leader's inventory.
    - increments the executed count.
 
 ### 6.2 Woodcutting
