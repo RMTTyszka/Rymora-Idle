@@ -1119,7 +1119,7 @@ Power test (2026-12-08):
 - The test skill and test attribute are chosen per power in the editor.
 - Resistance: Spells are resisted with ResistSpells + Wisdom. Each Technique chooses its resistance in the editor: Reflex + Agility, Military + Strength, Vigor + Vitality or Awareness + Intuition.
 - A beneficial effect also makes a test: 1 to 100 + test skill points + test attribute points against 50 + 10 x (the average level of the enemies - 1).
-- Duration = the tier's minimum duration + 0.2 seconds for each point of margin (`secondsPerMarginPoint` in game_config.json), where the margin is how far the total went past the opposing total or difficulty.
+- Duration = the tier's minimum duration + 0.2 seconds for each point of margin (`secondsPerMarginPoint` in game_config.json), where the margin is how far the total went past the opposing total or difficulty. There is no maximum duration, and a landed effect always lasts at least its minimum (a tie the caster wins has margin 0).
 - Only the winner of the test rolls progression, as in the weapon hit test: the caster when the power lands, the target (resistance skill and attribute) when it resists.
 - Vigor is a new skill.
 - Goblin Punch tests Wrestling + Strength and is resisted with Military + Strength.
