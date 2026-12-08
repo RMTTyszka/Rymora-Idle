@@ -385,7 +385,9 @@ public static class SaveValidation
     {
         foreach (var item in items)
         {
-            if (item.Quantity <= 0 || !float.IsFinite(item.Weight) || item.Weight < 0 || item.Uses is { } uses && !uses.IsValid())
+            if (item.Quantity <= 0 || !float.IsFinite(item.Weight) || item.Weight < 0 || item.Uses is { } uses && !uses.IsValid()
+                || item.Batches is { Count: > 0 } batches && (batches.Sum(batch => batch.Quantity) != item.Quantity
+                    || batches.Any(batch => batch.Quantity <= 0 || !double.IsFinite(batch.AcquiredAtSeconds) || batch.AcquiredAtSeconds < 0)))
             {
                 throw new InvalidOperationException($"Hero {heroName} carries an invalid item: {item.Name}.");
             }

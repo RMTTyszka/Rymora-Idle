@@ -483,6 +483,15 @@ public sealed class GameApplication
         return true;
     }
 
+    private void DiscardBatches(GameParty party, Creature hero, BackpackDiscard discard)
+    {
+        var item = discard.Item;
+        if (hero.Inventory.RemoveBatches(string.IsNullOrEmpty(item.Id) ? item.Name : item.Id, item.Level, discard.Batches))
+        {
+            RecordActivity(party, ActivityEventKind.ItemDiscarded, subject: item.Name, quantity: discard.Quantity, actor: hero);
+        }
+    }
+
     /// <summary>
     /// Throws away, from every hero of the group, the stacks that satisfy all the conditions. Locked stacks stay. Records the
     /// step when a macro is being recorded.
@@ -505,9 +514,9 @@ public sealed class GameApplication
     {
         foreach (var hero in party.Members)
         {
-            foreach (var (item, quantity) in BackpackEmptying.Plan(hero.Inventory.Items, conditions))
+            foreach (var discard in BackpackEmptying.Plan(hero.Inventory, conditions, PlayTimeSeconds))
             {
-                DiscardItem(party.Id, hero, string.IsNullOrEmpty(item.Id) ? item.Name : item.Id, item.Level, quantity);
+                DiscardBatches(party, hero, discard);
             }
         }
     }
@@ -524,12 +533,12 @@ public sealed class GameApplication
     public bool TransferItem(Creature giver, Creature receiver, string itemName, int itemLevel, int quantity)
     {
         if (quantity <= 0 || !CanTransferItems(giver, receiver) || giver.Inventory.GetItem(itemName, itemLevel) is not { } item
-            || !giver.Inventory.RemoveItem(itemName, itemLevel, quantity))
+            || giver.Inventory.TakeItem(itemName, itemLevel, quantity) is not { } taken)
         {
             return false;
         }
 
-        receiver.Inventory.AddItem(item.WithQuantity(quantity));
+        receiver.Inventory.AddItem(item.WithQuantity(quantity), taken);
         SyncScreen();
         return true;
     }
@@ -1612,7 +1621,7 @@ public sealed class GameApplication
 
             if (collected)
             {
-                gatherer.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, 1, material.Id, material.Kind));
+                gatherer.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, 1, material.Id, material.Kind), PlayTimeSeconds);
                 gathered++;
             }
 
@@ -1828,7 +1837,7 @@ public sealed class GameApplication
         }
         if (outcome == CraftingOutcome.Crafted)
         {
-            crafter.Inventory.AddItem(order.CreateItem());
+            crafter.Inventory.AddItem(order.CreateItem(), PlayTimeSeconds);
         }
 
         return outcome;
@@ -1953,7 +1962,7 @@ public sealed class GameApplication
     /// <summary>Gives a stack to the living heroes in order and returns how many units nobody could take.</summary>
     private int GiveLoot(GameParty party, Item stack)
     {
-        var distribution = _lootDistributor.Give(party.Members.Where(member => member.IsAlive), stack);
+        var distribution = _lootDistributor.Give(party.Members.Where(member => member.IsAlive), stack, PlayTimeSeconds);
         foreach (var (hero, quantity) in distribution.Shares)
         {
             RecordActivity(party, ActivityEventKind.ItemLooted, subject: stack.Name, quantity: quantity, actor: hero);

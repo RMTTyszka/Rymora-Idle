@@ -74,7 +74,9 @@ public sealed record EquipmentSaveData(
 }
 
 public sealed record ItemSaveData(string Name, int Level, float Weight, int Quantity, string Id = "", MaterialKind? Kind = null, string? Material = null,
-    ItemUses? Uses = null, bool Locked = false);
+    ItemUses? Uses = null, bool Locked = false, IReadOnlyList<ItemBatchSaveData>? Batches = null);
+
+public sealed record ItemBatchSaveData(int Quantity, double AcquiredAtSeconds);
 
 public sealed record ActionQueueSaveData(
     PartyActionStateSaveData? Current,

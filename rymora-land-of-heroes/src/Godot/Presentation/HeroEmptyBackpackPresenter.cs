@@ -61,16 +61,16 @@ public partial class HeroEmptyBackpackPresenter : PanelContainer
         }
 
         var conditions = Conditions();
-        var plan = conditions.Count == 0 ? [] : PlanFor(party, conditions);
+        var plan = conditions.Count == 0 ? [] : PlanFor(party, conditions, _application.PlayTimeSeconds);
         _preview.Text = conditions.Count == 0
             ? "Mark at least one condition."
             : plan.Count == 0 ? "Nothing matches." : string.Join("\n", plan);
         _confirm.Disabled = plan.Count == 0 || party.IsInCombat || party.IsTraveling;
     }
 
-    private static IReadOnlyList<string> PlanFor(GameParty party, IReadOnlyList<BackpackCondition> conditions) =>
+    private static IReadOnlyList<string> PlanFor(GameParty party, IReadOnlyList<BackpackCondition> conditions, double playTimeSeconds) =>
         party.Members
-            .SelectMany(hero => BackpackEmptying.Plan(hero.Inventory.Items, conditions)
+            .SelectMany(hero => BackpackEmptying.Plan(hero.Inventory, conditions, playTimeSeconds)
                 .Select(discard => $"{hero.Name}  ·  {HeroDashboardPresenter.ItemName(discard.Item)}  ×{discard.Quantity:N0}"))
             .ToArray();
 

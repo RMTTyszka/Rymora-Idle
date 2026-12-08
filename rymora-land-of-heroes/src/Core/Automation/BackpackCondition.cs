@@ -9,6 +9,10 @@ public enum BackpackConditionKind
     WeightAbove,
     WeightBelow,
 
+    /// <summary>Minutes since each unit entered the backpack: units that entered more or less minutes ago than the value.</summary>
+    MinutesMoreThan,
+    MinutesLessThan,
+
     /// <summary>More units than the value; only the units above it are thrown away.</summary>
     UnitsAbove
 }

@@ -23,8 +23,11 @@ public sealed class LootDistributor
         _carrying = carrying;
     }
 
-    /// <summary>Puts as much of <paramref name="stack"/> as fits into the inventories of <paramref name="heroes"/>.</summary>
-    public LootDistribution Give(IEnumerable<Creature> heroes, Item stack)
+    /// <summary>
+    /// Puts as much of <paramref name="stack"/> as fits into the inventories of <paramref name="heroes"/>, which get the
+    /// units at <paramref name="nowSeconds"/> of play time.
+    /// </summary>
+    public LootDistribution Give(IEnumerable<Creature> heroes, Item stack, double nowSeconds)
     {
         var left = stack.Quantity;
         var shares = new List<LootShare>();
@@ -41,7 +44,7 @@ public sealed class LootDistributor
                 continue;
             }
 
-            hero.Inventory.AddItem(stack.WithQuantity(quantity));
+            hero.Inventory.AddItem(stack.WithQuantity(quantity), nowSeconds);
             shares.Add(new LootShare(hero, quantity));
             left -= quantity;
         }

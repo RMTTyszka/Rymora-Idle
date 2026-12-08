@@ -69,7 +69,7 @@ public static class SaveSnapshotBuilder
             creature.CombatStrategy.ToArray(),
             creature.Level,
             creature.Knowledge.ToData(),
-            creature.Inventory.Items.Select(CreateItem).ToArray(),
+            creature.Inventory.Items.Select(item => CreateItem(item, creature.Inventory)).ToArray(),
             creature.ArchetypeId);
     }
 
@@ -80,6 +80,13 @@ public static class SaveSnapshotBuilder
             pair => pair.Key.ToString(),
             pair => new StatSaveData(pair.Value.Points, pair.Value.ValueDivisor));
     }
+
+    private static ItemSaveData CreateItem(Item item, Inventory inventory) =>
+        CreateItem(item) with
+        {
+            Batches = inventory.GetBatches(string.IsNullOrEmpty(item.Id) ? item.Name : item.Id, item.Level)
+                .Select(batch => new ItemBatchSaveData(batch.Quantity, batch.AcquiredAtSeconds)).ToArray()
+        };
 
     private static ItemSaveData CreateItem(Item item)
     {

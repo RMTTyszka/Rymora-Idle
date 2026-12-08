@@ -11,6 +11,8 @@ internal static class BackpackLabels
     {
         BackpackConditionKind.WeightAbove => "Stack weight above",
         BackpackConditionKind.WeightBelow => "Stack weight below",
+        BackpackConditionKind.MinutesMoreThan => "In backpack more than (min)",
+        BackpackConditionKind.MinutesLessThan => "In backpack less than (min)",
         _ => EnumLabels.Words(kind)
     };
 

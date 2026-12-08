@@ -23,6 +23,7 @@ public sealed class CombatLootTests
         WinCombat(application, party);
 
         Assert.Equal(3, party.Leader!.Inventory.GetQuantity("fang-id", 1));
+        Assert.Equal(application.PlayTimeSeconds, Assert.Single(party.Leader.Inventory.GetBatches("fang-id", 1)).AcquiredAtSeconds);
         Assert.Empty(application.Ground.All);
         Assert.Contains(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.ItemLooted && entry.Quantity == 3);
     }
