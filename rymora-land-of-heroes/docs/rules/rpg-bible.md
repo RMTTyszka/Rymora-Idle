@@ -606,6 +606,7 @@ Confirmed (gathering):
   Wisdom, 7.5 s) and prospecting (Prospecting, Wisdom, 15 s) roll among the three highest common material levels of their
   kind up to the tile's hazard level, 30% / 60% / 10% from the oldest to the newest (90% / 10% with two levels, 100% with
   one). Materials that share a level split its chance evenly.
+- A failed collection test gets a second chance (Ramiro, 2026-12-08): the material is rolled again and a new test is made against the new material. Only when both fail does the hero get nothing for that cycle.
 - When the kind has a rare material for the hazard level, it takes 1% from the newest level. A rare material covers the
   hazard levels from the previous rare level up to its own (Rare Ore I, level 5, covers hazards 1 to 5). The percentages
   and the rare chance are in `collection` in game_config.json.

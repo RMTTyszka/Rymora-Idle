@@ -1507,6 +1507,10 @@ public sealed class GameApplication
         var recordRoll = CreateRollRecorder(party);
         var hasEncounters = World.GetEncounters(party.Position, EncounterContext.Travel).Count > 0;
         EncounterTemplate? ambush = null;
+        MaterialItem SelectGatheredMaterial() =>
+            fixedMaterial ?? World.SelectGatheredMaterial(party.Position, request.ActionType, _randomSource, recordRoll)!;
+        bool TryCollect(MaterialItem material) => _skillTests.Roll(gatherer, gathering.Skill, material.Level, RollKind.Collection,
+            recordRoll, material.Name, progressionChanceMultiplier: progressionChanceMultiplier).Passed;
         do
         {
             var speed = GetCautiousSpeed(party, state, party.Position);
@@ -1519,15 +1523,26 @@ public sealed class GameApplication
                 break;
             }
 
-            var material = fixedMaterial ?? World.SelectGatheredMaterial(party.Position, request.ActionType, _randomSource, recordRoll)!;
+            var material = SelectGatheredMaterial();
             if (!Config.Carrying.CanCarry(gatherer, material.Weight))
             {
                 inventoryFull = true;
                 break;
             }
 
-            var collected = _skillTests.Roll(gatherer, gathering.Skill, material.Level, RollKind.Collection, recordRoll, material.Name,
-                progressionChanceMultiplier: progressionChanceMultiplier).Passed;
+            var collected = TryCollect(material);
+            if (!collected)
+            {
+                material = SelectGatheredMaterial();
+                if (!Config.Carrying.CanCarry(gatherer, material.Weight))
+                {
+                    inventoryFull = true;
+                    break;
+                }
+
+                collected = TryCollect(material);
+            }
+
             if (collected)
             {
                 gatherer.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, 1, material.Id, material.Kind));

@@ -88,6 +88,33 @@ public sealed class HazardGatheringTests
     }
 
     [Fact]
+    public void A_failed_collection_gets_a_second_chance_with_the_material_rolled_again()
+    {
+        var world = CreateWorld(hazard: 10, forestPositions: [Ground]);
+        var (app, party) = CreateApplication(world, HardToCollect, 95, 1, 1, 31, 100);
+
+        Assert.True(app.StartGatheringActivity(party.Id, PartyActionType.CutWood, null));
+        app.Update(1);
+
+        var inventory = party.Leader!.Inventory;
+        Assert.Equal((0, 1), (inventory.GetQuantity(BurningOak.Id, 10), inventory.GetQuantity(HardPictus.Id, 9)));
+        Assert.Equal(1, party.ActionQueue.Current!.ExecutedCount);
+    }
+
+    [Fact]
+    public void Nothing_is_collected_when_both_chances_fail()
+    {
+        var world = CreateWorld(hazard: 10, forestPositions: [Ground]);
+        var (app, party) = CreateApplication(world, HardToCollect, 95, 1, 1, 31, 1);
+
+        Assert.True(app.StartGatheringActivity(party.Id, PartyActionType.CutWood, null));
+        app.Update(1);
+
+        Assert.Empty(party.Leader!.Inventory.Items);
+        Assert.Equal(1, party.ActionQueue.Current!.ExecutedCount);
+    }
+
+    [Fact]
     public void Fishing_needs_a_terrain_that_allows_it()
     {
         var world = CreateWorld(hazard: 1, fishingPositions: [Ground]);
@@ -149,12 +176,18 @@ public sealed class HazardGatheringTests
             hazardMaterials: Materials);
     }
 
-    private static (GameApplication App, GameParty Party) CreateApplication(WorldState world, params int[] rolls)
+    private static (GameApplication App, GameParty Party) CreateApplication(WorldState world, params int[] rolls) =>
+        CreateApplication(world, TestObjectMother.EffortlessSkillTests, rolls);
+
+    /// <summary>Only a roll of 100 passes a collection test.</summary>
+    private static readonly SkillTestConfig HardToCollect = TestObjectMother.EffortlessSkillTests with { BaseDifficulty = 100 };
+
+    private static (GameApplication App, GameParty Party) CreateApplication(WorldState world, SkillTestConfig skillTests, params int[] rolls)
     {
         var party = new GameParty("gatherers", Ground);
         party.AddMember(TestObjectMother.CreateCreature("Gatherer"));
-        var app = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster,
-            new SequenceRandomSource(rolls));
+        var app = new GameApplication(world, [party], TestObjectMother.CreateGameConfig() with { SkillTests = skillTests },
+            TestObjectMother.CreateMonster, new SequenceRandomSource(rolls));
         return (app, party);
     }
 }
