@@ -13,7 +13,6 @@ func _initialize() -> void:
 func _run() -> void:
 	var creatures_before: Array = Files.read_array("res://assets/data/content/creatures.json").data
 	var encounters_before: Array = Files.read_array("res://assets/data/content/encounters.json").data
-	var tables_before: Array = Files.read_array("res://assets/data/world/mining_tables.json").data
 	var weapon = EquipmentEditor.new()
 	root.add_child(weapon)
 	var chosen := -1
@@ -43,7 +42,6 @@ func _run() -> void:
 	material._save_record()
 	var new_materials: Array = Files.read_array(RecordEditor.PATHS[RecordEditor.Catalog.MATERIALS]).data
 	_check(new_materials[0].id == material_id and new_materials[0].name == "Renamed test material", "Material rename preserves GUID")
-	_check(Files.read_array("res://assets/data/world/mining_tables.json").data == tables_before, "Material rename preserves world references")
 
 	var monster = RecordEditor.new()
 	monster.configure(RecordEditor.Catalog.MONSTERS)

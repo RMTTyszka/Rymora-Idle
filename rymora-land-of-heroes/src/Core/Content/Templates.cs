@@ -56,4 +56,4 @@ public sealed record EncounterTemplate(
     string Name,
     IReadOnlyList<CreatureTemplate> Monsters);
 
-public sealed record MaterialItem(string Name, int Level, float Weight, string Id = "", MaterialKind? Kind = null);
+public sealed record MaterialItem(string Name, int Level, float Weight, string Id = "", MaterialKind? Kind = null, bool IsRare = false);

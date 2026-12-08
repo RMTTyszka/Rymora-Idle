@@ -144,28 +144,32 @@
     "kind": "Ore",
     "level": 5,
     "weight": 3,
-    "id": "e1556264-e767-407c-baaf-3f20aa9e235a"
+    "id": "e1556264-e767-407c-baaf-3f20aa9e235a",
+    "rare": true
   },
   {
     "name": "Rare Ore II",
     "kind": "Ore",
     "level": 10,
     "weight": 3,
-    "id": "d1834b45-cfaf-417a-aa0a-51c3f6ae80cf"
+    "id": "d1834b45-cfaf-417a-aa0a-51c3f6ae80cf",
+    "rare": true
   },
   {
     "name": "Rare Ore III",
     "kind": "Ore",
     "level": 15,
     "weight": 3,
-    "id": "2adda6e1-852d-42a0-b1ca-fe074bf94e34"
+    "id": "2adda6e1-852d-42a0-b1ca-fe074bf94e34",
+    "rare": true
   },
   {
     "name": "Rare Ore IV",
     "kind": "Ore",
     "level": 20,
     "weight": 3,
-    "id": "b28bcc2d-6423-4df2-bf28-f3ab952cda70"
+    "id": "b28bcc2d-6423-4df2-bf28-f3ab952cda70",
+    "rare": true
   },
   {
     "name": "Dire Oak",

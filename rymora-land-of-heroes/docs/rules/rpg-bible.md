@@ -413,7 +413,6 @@ Assumptions awaiting confirmation:
 
 - Equipment multiplier 1.5.
 - Wood uses the same per-level factor as ore.
-- Rare is the ore in the rare slot of the mining tables (Rare Ore I to IV).
 - Coins from old saves now count as copper; master prices in the editor are in copper.
 
 - Level 1 prices, all on the same per-level curve (2026-12-07): ore 1 silver (100 copper); log and raw leather 375 copper; plank and timber 188 copper; tanned leather 750 copper; ingot 10 silver. A gathered material is worth 25 copper per second of gathering and a processed one is worth twice what it consumed (Ramiro authorized adjusting prices for balance).
@@ -581,11 +580,13 @@ Confirmed:
 
 Confirmed:
 
+- Rare materials are the ones marked "Rare" in the material editor (Rare Ore I to IV for now; other kinds will get rare
+  materials too).
 - Material names and levels come from Ramiro's materials spreadsheet (2026-12-07): ores, woods, fish, herbs and gems.
   Prices and difficulties stay the game's own (selling curve and skill test difficulty), not the spreadsheet's.
 - The 20 common ores were renamed by level (Iron became Primordial Iron, and so on) and keep their weights. Level 12 has
-  three ores: Scalding Platinum, Snow Mercury and Lightning Iron, all weighing 3. When a mining table rolls the level 12
-  ore, a second roll picks one of the three evenly. Rare Ore I to IV stay as they were.
+  three ores: Scalding Platinum, Snow Mercury and Lightning Iron, all weighing 3. When mining rolls the level 12 ore, a
+  second roll picks one of the three evenly. Rare Ore I to IV stay as they were.
 - Oak became Dire Oak. Woods go from level 1 to 20, several per level, and all weigh 4 like the oak. Each wood has a
   color and an element (Physical, Fire, Ice, Electric, Acid, Sonic, Holy, Unholy, Arcane); the element has no effect yet.
 - Fish are species in three stages: Young, Adult and Elder, from level 1 to 20, weighing 1.
@@ -599,10 +600,14 @@ Confirmed (gathering):
 
 - Every terrain is configured in the editor: Allows mining, woodcutting, hunting, fishing and prospecting. Herbs grow on
   the terrains each herb lists.
-- Woodcutting (Lumberjacking, Strength, 15 s), fishing (Fishing, Intuition, 15 s), herb gathering (Gathering, Wisdom,
-  7.5 s) and prospecting (Prospecting, Wisdom, 15 s) roll among the three highest material levels up to the tile's hazard
-  level, 30% / 60% / 10% from the oldest to the newest like the mining tables (90% / 10% with two levels, 100% with one).
-  Materials that share a level split its chance evenly. Hunting keeps the raw leather of the hazard's own level.
+- Every gathering action uses the same logic (2026-12-08): mining (Mining, Strength, 4 s), woodcutting (Lumberjacking,
+  Strength, 15 s), hunting (Skinning, Agility, 15 s), fishing (Fishing, Intuition, 15 s), herb gathering (Gathering,
+  Wisdom, 7.5 s) and prospecting (Prospecting, Wisdom, 15 s) roll among the three highest common material levels of their
+  kind up to the tile's hazard level, 30% / 60% / 10% from the oldest to the newest (90% / 10% with two levels, 100% with
+  one). Materials that share a level split its chance evenly.
+- When the kind has a rare material for the hazard level, it takes 1% from the newest level. A rare material covers the
+  hazard levels from the previous rare level up to its own (Rare Ore I, level 5, covers hazards 1 to 5). The percentages
+  and the rare chance are in `collection` in game_config.json.
 - Sell price follows gathering time: 25 copper per second of a cycle at level 1, then the selling curve. Fish and gems
   375, herbs 188.
 - Merchants can buy fish, herbs and gems.
@@ -762,7 +767,8 @@ Confirmed:
 Hunting (confirmed 2026-12-07):
 
 - New map action, enabled by terrain with "Allows hunting" (initially Plain, Forest, Dense forest and Hills).
-- The leather gathered is the one for the hex's Hazard: `Raw Leather` + the level in Roman numerals (I to XX), weight 7.5.
+- Leathers are `Raw Leather` + the level in Roman numerals (I to XX), weight 7.5, rolled like every other gathering action
+  from the hex's Hazard (since 2026-12-08; before, only the leather of the Hazard's own level).
 - 1 unit per successful test. It follows the same rules as mining (encounters, cautious mode, failures).
 - No monster drops leather for now; in the future there will be monsters with special leather.
 - A merchant with "Buys leather" buys raw and tanned leather.

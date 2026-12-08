@@ -21,18 +21,13 @@ public sealed class WorldState
 
     private readonly Dictionary<TilePosition, WorldTile> _tiles;
     private readonly IRandomSource _randomSource;
-    private readonly IReadOnlyDictionary<int, GatheringTable>? _oreTables;
     private readonly IReadOnlyDictionary<PartyActionType, HazardMaterials> _hazardMaterials;
 
-    /// <param name="hazardMaterials">
-    /// What each gathering action that depends on the hazard level collects, such as raw leather for hunting.
-    /// </param>
+    /// <param name="hazardMaterials">What each gathering action collects by the tile's hazard level.</param>
     public WorldState(IEnumerable<WorldTile> tiles, IRandomSource? randomSource = null,
         IReadOnlyDictionary<TilePosition, ZoneData>? zoneOverrides = null,
-        IReadOnlyDictionary<int, GatheringTable>? oreTables = null,
         IReadOnlyDictionary<PartyActionType, HazardMaterials>? hazardMaterials = null)
     {
-        _oreTables = oreTables;
         _hazardMaterials = hazardMaterials ?? new Dictionary<PartyActionType, HazardMaterials>();
         _tiles = new Dictionary<TilePosition, WorldTile>();
         foreach (var tile in tiles)
@@ -54,9 +49,9 @@ public sealed class WorldState
 
     public IReadOnlyCollection<WorldTile> Tiles => _tiles.Values;
 
-    /// <summary>The ores that mining tables list in their rare slot.</summary>
-    public IReadOnlyList<MaterialItem> RareMaterials => (_oreTables?.Values ?? [])
-        .SelectMany(table => table.Chances).Where(chance => chance.IsRare).SelectMany(chance => chance.Materials).Distinct().ToArray();
+    /// <summary>The materials marked as rare that gathering can collect.</summary>
+    public IReadOnlyList<MaterialItem> RareMaterials => _hazardMaterials.Values.SelectMany(materials => materials.Materials)
+        .Where(material => material.IsRare).Distinct().ToArray();
 
     public TerrainData GetTerrain(TilePosition position) => GetTile(position).Terrain;
     public IReadOnlyList<MasterDefinition> GetMasters(TilePosition position) => FindPlace(position)?.Masters ?? [];
@@ -80,15 +75,6 @@ public sealed class WorldState
     public RegionData? GetRegion(TilePosition position) => GetTile(position).Region;
 
     public ZoneData? GetZone(TilePosition position) => GetTile(position).Zone;
-    public bool UsesOreTables => _oreTables is not null;
-
-    public GatheringTable? GetMiningTable(TilePosition position)
-    {
-        var tile = GetTile(position);
-        return tile.Terrain.AllowsMining && tile.Zone is { } zone
-            ? _oreTables?.GetValueOrDefault(zone.Level)
-            : null;
-    }
 
     public int GetLocationLevel(TilePosition position)
     {
@@ -97,10 +83,7 @@ public sealed class WorldState
         return level is > 0 ? level.Value : throw new InvalidOperationException($"Location {position} has no valid level.");
     }
 
-    /// <summary>
-    /// What <paramref name="action"/> collects on a tile by its hazard level, when the action depends on it and the
-    /// tile's terrain allows it.
-    /// </summary>
+    /// <summary>What <paramref name="action"/> collects on a tile by its hazard level, when the tile's terrain allows it.</summary>
     public GatheringTable? GetHazardTable(TilePosition position, PartyActionType action)
     {
         var tile = GetTile(position);
@@ -114,39 +97,21 @@ public sealed class WorldState
         GetHazardTable(position, action)?.Materials ?? [];
 
     /// <summary>
-    /// Whether the tile decides what <paramref name="action"/> collects on every cycle, as mining tables and hazard
-    /// materials do, instead of the player choosing one of the tile's materials.
+    /// Whether the tile decides what <paramref name="action"/> collects on every cycle by its hazard level, instead of
+    /// the player choosing one of the tile's materials.
     /// </summary>
-    public bool DecidesGatheredMaterial(PartyActionType action) =>
-        _hazardMaterials.ContainsKey(action) || (action == PartyActionType.Mine && UsesOreTables);
+    public bool DecidesGatheredMaterial(PartyActionType action) => _hazardMaterials.ContainsKey(action);
 
     /// <summary>The material one cycle of <paramref name="action"/> collects on a tile that decides it.</summary>
     public MaterialItem? SelectGatheredMaterial(TilePosition position, PartyActionType action, IRandomSource random,
         Action<RollResult>? recordRoll = null)
     {
-        var table = action == PartyActionType.Mine && UsesOreTables ? GetMiningTable(position) : GetHazardTable(position, action);
-        return table?.Select(random, recordRoll);
+        return GetHazardTable(position, action)?.Select(random, recordRoll);
     }
 
     public IReadOnlyList<MaterialItem>? GetGatheringMaterials(TilePosition position, PartyActionType action)
     {
-        if (action == PartyActionType.Mine && UsesOreTables)
-        {
-            return GetMiningTable(position)?.Materials ?? [];
-        }
-
-        if (_hazardMaterials.ContainsKey(action))
-        {
-            return GetHazardMaterials(position, action);
-        }
-
-        var tile = GetTile(position);
-        return tile.Place?.GetGatheringMaterials(action) ?? (action switch
-        {
-            PartyActionType.Mine => tile.TerrainMiningMaterials,
-            PartyActionType.CutWood => tile.TerrainWoodcuttingMaterials,
-            _ => null
-        });
+        return DecidesGatheredMaterial(action) ? GetHazardMaterials(position, action) : null;
     }
 
     public IReadOnlyList<EncounterTemplate> GetEncounters(TilePosition position, EncounterContext? context = null)

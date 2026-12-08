@@ -257,12 +257,14 @@ public sealed class HeroCarryingTests
             .Select(tile => tile.Position == Smithy
                 ? tile with
                 {
-                    Place = new PlaceDefinition("smithy", "Smithy", Smithy, MiningMaterials: [Iron],
-                        Workshops: [new WorkshopDefinition("forge", "Bram's Forge", Workshop.Forge)]),
-                    TerrainMiningMaterials = [Iron]
+                    Place = new PlaceDefinition("smithy", "Smithy", Smithy,
+                        Workshops: [new WorkshopDefinition("forge", "Bram's Forge", Workshop.Forge)])
                 }
                 : tile);
-        return new WorldState(tiles, new SequenceRandomSource());
+        return new WorldState(tiles, new SequenceRandomSource(), hazardMaterials: new Dictionary<PartyActionType, HazardMaterials>
+        {
+            [PartyActionType.Mine] = HazardMaterials.Everywhere([Iron], GatheringChances.Default)
+        });
     }
 
     private static void Carry(Creature hero, float weight)

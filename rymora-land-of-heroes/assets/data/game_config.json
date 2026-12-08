@@ -49,7 +49,8 @@
 	"herbGatheringActionTime": 7.5,
 	"prospectingActionTime": 15,
 	"progressionReferenceTime": 3,
-	"levelChances": [[100], [90, 10], [30, 60, 10]]
+	"levelChances": [[100], [90, 10], [30, 60, 10]],
+	"rareChance": 1
   },
   "travel": {
 	"actionTime": 0.2,

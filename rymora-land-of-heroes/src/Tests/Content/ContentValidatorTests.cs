@@ -84,27 +84,14 @@ public sealed class ContentValidatorTests
     }
 
     [Fact]
-    public void Validate_throws_when_terrain_material_is_missing()
-    {
-        var data = ValidData() with
-        {
-            TerrainTiles = new[] { new ContentTerrainTileData(0, 0, "Plain", "Missing Ore", null) }
-        };
-
-        var exception = Assert.Throws<InvalidOperationException>(() => ContentValidator.Validate(data));
-
-        Assert.Contains("Terrain tile (0, 0) references unknown mining material Missing Ore.", exception.Message);
-    }
-
-    [Fact]
     public void Validate_throws_when_terrain_atlas_coords_are_duplicated()
     {
         var data = ValidData() with
         {
             TerrainTiles = new[]
             {
-                new ContentTerrainTileData(0, 0, "Plain", null, null),
-                new ContentTerrainTileData(0, 0, "Forest", null, "Oak")
+                new ContentTerrainTileData(0, 0, "Plain"),
+                new ContentTerrainTileData(0, 0, "Forest")
             }
         };
 
@@ -117,7 +104,6 @@ public sealed class ContentValidatorTests
     {
         return new ContentValidationData(
             Weapons: new[] { new ContentWeaponData("Training Sword") },
-            Materials: new[] { new ContentMaterialData("Iron"), new ContentMaterialData("Oak") },
             Creatures: new[]
             {
                 new ContentCreatureData("Hero", "Training Sword"),
@@ -137,6 +123,6 @@ public sealed class ContentValidatorTests
                     })
             },
             Zones: new[] { new ContentZoneData("edge", 0, 0) },
-            TerrainTiles: new[] { new ContentTerrainTileData(0, 0, "Plain", "Iron", null) });
+            TerrainTiles: new[] { new ContentTerrainTileData(0, 0, "Plain") });
     }
 }

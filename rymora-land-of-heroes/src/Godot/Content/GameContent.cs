@@ -25,7 +25,7 @@ internal sealed class GameContent
         CreatureCatalog creatures,
         TerrainTileCatalog terrainTiles,
         IReadOnlyList<PlaceDefinition> places, PowerCatalog powers,
-        IReadOnlyDictionary<int, GatheringTable> oreTables, IReadOnlyDictionary<PartyActionType, HazardMaterials> hazardMaterials,
+        IReadOnlyDictionary<PartyActionType, HazardMaterials> hazardMaterials,
         IReadOnlyList<IEquipmentTemplate> otherEquipment,
         IReadOnlyList<CraftingRecipe> recipes)
     {
@@ -40,13 +40,11 @@ internal sealed class GameContent
         TerrainTiles = terrainTiles;
         Places = places;
         Powers = powers;
-        OreTables = oreTables;
         HazardMaterials = hazardMaterials;
         OtherEquipment = otherEquipment;
     }
 
     public PowerCatalog Powers { get; }
-    public IReadOnlyDictionary<int, GatheringTable> OreTables { get; }
     public IReadOnlyDictionary<PartyActionType, HazardMaterials> HazardMaterials { get; }
     public IReadOnlyList<IEquipmentTemplate> OtherEquipment { get; }
     public IReadOnlyList<CraftingRecipe> Recipes { get; }
@@ -299,27 +297,10 @@ internal sealed class TerrainTileCatalog
 internal sealed record TerrainTileDefinition(
     Vector2I AtlasCoords,
     TerrainData Terrain,
-    string? MiningMaterial,
-    string? WoodcuttingMaterial,
     Color Color,
     int SourceId,
     IReadOnlyList<EncounterTemplate> TravelEncounters,
-    IReadOnlyDictionary<string, double>? TravelEncounterChances)
-{
-    public MaterialItem? GetMaterialForAction(PartyActionType actionType, IMaterialCatalog materials)
-    {
-        var materialName = actionType switch
-        {
-            PartyActionType.Mine => MiningMaterial,
-            PartyActionType.CutWood => WoodcuttingMaterial,
-            _ => null
-        };
-
-        return string.IsNullOrWhiteSpace(materialName)
-            ? null
-            : materials.GetMaterial(materialName);
-    }
-}
+    IReadOnlyDictionary<string, double>? TravelEncounterChances);
 
 internal static class GodotColorParser
 {

@@ -8,14 +8,9 @@ const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const ZONES := "res://assets/data/world/zones.json"
 const TERRAIN := "res://assets/data/world/terrain_tiles.json"
 const REGIONS := "res://assets/data/world/regions.json"
-const ORE_TABLES := "res://assets/data/world/mining_tables.json"
-const MATERIALS := "res://assets/data/content/materials.json"
 
 var _zones: Array = []
 var _painted: Dictionary = {}
-var _ore_tables: Dictionary = {}
-var _material_names: Dictionary = {}
-var _material_levels: Dictionary = {}
 var _zone_source_order: Dictionary = {}
 var _source := ""
 var _selected := -1
@@ -27,7 +22,6 @@ var _pending_action := Callable()
 var _list := ItemList.new()
 var _modifier := LineEdit.new()
 var _color := ColorPickerButton.new()
-var _ores := Label.new()
 var _map: MapPicker
 var _status := Label.new()
 var _save: Button
@@ -64,8 +58,6 @@ func _ready() -> void:
 	_color.custom_minimum_size.y = 32
 	_color.color_changed.connect(func(_value: Color) -> void: _form_changed())
 	_form.add_child(_color)
-	_ores.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_form.add_child(_ores)
 	_confirm.title = "Unsaved changes"
 	_confirm.dialog_text = "Discard the hazard changes?"
 	_confirm.ok_button_text = "Discard"
@@ -123,21 +115,6 @@ func _reload() -> void:
 		_zone_source_order[str(zones[index].id)] = index
 	_zones = zones.duplicate()
 	_zones.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.level) < int(b.level))
-	_ore_tables.clear()
-	_material_names.clear()
-	_material_levels.clear()
-	var material_catalog := Files.read_array(MATERIALS)
-	if material_catalog.ok:
-		for material in material_catalog.data:
-			if material is Dictionary:
-				var key := str(material.get("id", material.get("name", ""))).to_lower()
-				_material_names[key] = str(material.get("name", ""))
-				_material_levels[key] = int(material.get("level", 0))
-	var ore_catalog := Files.read_array(ORE_TABLES)
-	if ore_catalog.ok:
-		for row in ore_catalog.data:
-			if row is Dictionary and row.get("level") is float and row.get("ores") is Array:
-				_ore_tables[int(row.level)] = row.ores
 	_painted.clear()
 	_list.clear()
 	for index in _zones.size():
@@ -191,22 +168,6 @@ func _display_zone(index: int) -> void:
 	var zone: Dictionary = _zones[index]
 	_modifier.text = str(zone.get("encounterProbabilityModifier", 0))
 	_color.color = Color.from_string(str(zone.get("color", "#808080")), Color.GRAY)
-	var ore_labels := PackedStringArray()
-	var ores: Array = _ore_tables.get(int(zone.level), []).filter(func(ore: Variant) -> bool: return ore is Dictionary)
-	ores.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var a_key := str(a.get("material", "")).to_lower()
-		var b_key := str(b.get("material", "")).to_lower()
-		var a_level: int = _material_levels.get(a_key, 0)
-		var b_level: int = _material_levels.get(b_key, 0)
-		if a_level != b_level: return a_level < b_level
-		return Files.name_before(str(_material_names.get(a_key, a_key)), str(_material_names.get(b_key, b_key)))
-	)
-	for ore in ores:
-		if ore is Dictionary and ore.get("material") is String and ore.get("percentage") is float:
-			var rarity := " (rare)" if ore.get("rare", false) else ""
-			ore_labels.append("%s %d%%%s" % [_material_names.get(ore.material.to_lower(), ore.material), int(ore.percentage), rarity])
-	_ores.text = "Ores · %s" % "  |  ".join(ore_labels)
-	_ores.visible = not ore_labels.is_empty()
 	_form.visible = true
 	_restore_selection()
 	_loading = false

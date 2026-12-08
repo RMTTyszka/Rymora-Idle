@@ -17,7 +17,6 @@ public enum RollKind
     PowerAmount,
     Initiative,
     Cautious,
-    OreSelection,
     EncounterSource,
     Training,
     Crafting,

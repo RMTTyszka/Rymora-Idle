@@ -1,7 +1,7 @@
 @tool
 extends VBoxContainer
 
-## Material fields that only some kinds carry: color, element and the terrains where an herb grows.
+## Material fields beyond name, level and weight: rarity for every kind, and the color, element and terrains only some kinds carry.
 
 signal edited
 
@@ -15,6 +15,7 @@ const ELEMENTS := {
 	"Sonic": "Sonic", "Holy": "Holy", "Unholy": "Unholy", "Arcane": "Arcane",
 }
 
+var _rare := CheckBox.new()
 var _color := LineEdit.new()
 var _element := OptionButton.new()
 var _terrains: Dictionary = {}
@@ -25,6 +26,9 @@ var _terrain_row := VBoxContainer.new()
 
 func _init() -> void:
 	add_theme_constant_override("separation", 8)
+	_rare.text = "Rare"
+	_rare.toggled.connect(func(_pressed: bool) -> void: edited.emit())
+	add_child(_rare)
 	_color.text_changed.connect(func(_text: String) -> void: edited.emit())
 	_add_row(_color_row, "Color", _color)
 	_element.add_item("None")
@@ -52,6 +56,7 @@ func show_kind(kind: String) -> void:
 
 
 func display(record: Dictionary) -> void:
+	_rare.button_pressed = record.get("rare", false) == true
 	var color: Variant = record.get("color")
 	_color.text = color if color is String else ""
 	_element.select(0)
@@ -65,6 +70,7 @@ func display(record: Dictionary) -> void:
 
 ## Writes the fields of [param kind] into [param record] and removes the ones that kind does not carry.
 func apply(record: Dictionary, kind: String) -> void:
+	_store(record, "rare", true, _rare.button_pressed)
 	_store(record, "color", _color.text.strip_edges(), kind in COLORED_KINDS)
 	_store(record, "element", str(_element.get_item_metadata(_element.selected)), kind in ELEMENTAL_KINDS)
 	var terrains: Array = []

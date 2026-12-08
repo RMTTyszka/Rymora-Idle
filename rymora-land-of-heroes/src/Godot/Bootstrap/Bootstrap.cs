@@ -41,12 +41,9 @@ public partial class Bootstrap : Node2D
     private Button? _macrosButton;
     private PopupMenu? _contextMenu;
     private GameContent? _content;
-    private MaterialItem? _startupMineMaterial;
     private TilePosition _contextMenuTarget;
     private CombatInstance? _observedCombat;
-    private bool _miningLogged;
     private bool _wasInCombat;
-    private float _elapsed;
     private float _saveElapsed;
 
     public override void _Ready()
@@ -88,7 +85,7 @@ public partial class Bootstrap : Node2D
         demoMapBuilder.ZoneLayer = zoneLayer;
         demoMapBuilder.BuildIfEmpty();
 
-        _worldAdapter.Configure(_content.TerrainTiles, _content.Regions, _content.Zones, _content.Places, _content.Materials, _content.OreTables,
+        _worldAdapter.Configure(_content.TerrainTiles, _content.Regions, _content.Zones, _content.Places, _content.Materials,
             _content.HazardMaterials);
         _worldAdapter.TerrainLayer = terrainLayer;
         _worldAdapter.RegionLayer = regionLayer;
@@ -126,27 +123,10 @@ public partial class Bootstrap : Node2D
             return;
         }
 
-        var queued = false;
-        if (!saveLoaded && _worldAdapter.GetMaterialForAction(
-            startPosition, PartyActionType.Mine, _content.Materials) is { } material)
-        {
-            _startupMineMaterial = material;
-            queued = _application.EnqueueAction(
-                BootstrapCoreFactory.PartyId,
-                new PartyActionRequest(
-                    PartyActionType.Mine,
-                    PartyActionEndType.ByCount,
-                    _application.Config.Collection.MiningActionTime,
-                    LimitCount: 1,
-                    ItemName: material.Name,
-                    ItemLevel: material.Level,
-                    ItemWeight: material.Weight));
-        }
-
         _partyPresenter.Sync(_application.Parties.Get(BootstrapCoreFactory.PartyId), _worldAdapter);
         _macrosPresenter?.Bind(_application, _application.Parties.Get(BootstrapCoreFactory.PartyId));
 
-        GD.Print($"Rymora Godot bootstrap ready. World from TileMapLayer. Save loaded: {saveLoaded}. Mine queued: {queued}.");
+        GD.Print($"Rymora Godot bootstrap ready. World from TileMapLayer. Save loaded: {saveLoaded}.");
     }
 
     public override void _Process(double delta)
@@ -156,7 +136,6 @@ public partial class Bootstrap : Node2D
             return;
         }
 
-        _elapsed += (float)delta;
         _application.Update((float)delta);
         _saveElapsed += (float)delta;
         if (_application.Config.Save.AutoSaveIntervalSeconds > 0
@@ -177,20 +156,6 @@ public partial class Bootstrap : Node2D
         _hudPresenter.Sync(_application, party);
         _macrosPresenter?.Bind(_application, party);
         SyncCombatOverlay(party.IsInCombat);
-
-        if (_startupMineMaterial is null)
-        {
-            return;
-        }
-
-        var quantity = party.Members.Sum(hero => hero.Inventory.GetQuantity(_startupMineMaterial.Name, _startupMineMaterial.Level));
-        if (_miningLogged || quantity <= 0)
-        {
-            return;
-        }
-
-        _miningLogged = true;
-        GD.Print($"Rymora Core loop OK. {_startupMineMaterial.Name}={quantity}. Elapsed={_elapsed:0.00}s.");
     }
 
     public override void _Notification(int what)
@@ -260,33 +225,24 @@ public partial class Bootstrap : Node2D
 
         if (_worldAdapter.HasTile(_contextMenuTarget))
         {
-            var terrain = _application.World.GetTerrain(_contextMenuTarget);
-            if (terrain.IsWalkable)
+            if (_application.World.GetTerrain(_contextMenuTarget).IsWalkable)
             {
                 _contextMenu.AddItem("Move", (int)ContextAction.Move);
             }
 
-            if (_application.World.GetMiningTable(_contextMenuTarget) is not null)
-            {
-                _contextMenu.AddItem("Mine", (int)ContextAction.Mine);
-            }
-
-            if (terrain.AllowsWoodcutting)
-            {
-                _contextMenu.AddItem("Cut Wood", (int)ContextAction.CutWood);
-            }
-
-            AddHazardGatheringItem("Hunt", ContextAction.Hunt, PartyActionType.Hunt);
-            AddHazardGatheringItem("Fish", ContextAction.Fish, PartyActionType.Fish);
-            AddHazardGatheringItem("Gather Herbs", ContextAction.GatherHerbs, PartyActionType.GatherHerbs);
-            AddHazardGatheringItem("Prospect", ContextAction.Prospect, PartyActionType.Prospect);
+            AddGatheringItem("Mine", ContextAction.Mine, PartyActionType.Mine);
+            AddGatheringItem("Cut Wood", ContextAction.CutWood, PartyActionType.CutWood);
+            AddGatheringItem("Hunt", ContextAction.Hunt, PartyActionType.Hunt);
+            AddGatheringItem("Fish", ContextAction.Fish, PartyActionType.Fish);
+            AddGatheringItem("Gather Herbs", ContextAction.GatherHerbs, PartyActionType.GatherHerbs);
+            AddGatheringItem("Prospect", ContextAction.Prospect, PartyActionType.Prospect);
         }
 
         _contextMenu.Position = new Vector2I((int)mouseButton.Position.X, (int)mouseButton.Position.Y);
         _contextMenu.Popup();
     }
 
-    private void AddHazardGatheringItem(string label, ContextAction contextAction, PartyActionType action)
+    private void AddGatheringItem(string label, ContextAction contextAction, PartyActionType action)
     {
         if (_application!.World.GetHazardMaterials(_contextMenuTarget, action).Count > 0)
         {
@@ -355,43 +311,20 @@ public partial class Bootstrap : Node2D
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Context action does not gather materials.")
     };
 
-    /// <summary>
-    /// Whether <paramref name="action"/> can collect on <paramref name="target"/>, and the material the player collects
-    /// there when the tile does not decide it on every cycle.
-    /// </summary>
-    private bool TryGetGatheringTarget(TilePosition target, PartyActionType action, out MaterialItem? material)
-    {
-        material = null;
-        if (_application!.World.DecidesGatheredMaterial(action))
-        {
-            return _application.World.GetGatheringMaterials(target, action) is { Count: > 0 };
-        }
-
-        material = _worldAdapter!.GetMaterialForAction(target, action, _content!.Materials);
-        return material is not null;
-    }
-
     private void RecordGatherAction(GatheringAction gathering)
     {
-        if (_application is null || _worldAdapter is null || _content is null)
+        if (_application is null)
         {
             return;
         }
 
-        if (!TryGetGatheringTarget(_contextMenuTarget, gathering.ActionType, out var material))
+        if (_application.World.GetHazardMaterials(_contextMenuTarget, gathering.ActionType).Count == 0)
         {
             GD.Print($"Cannot record {gathering.MacroKind}. Tile has no material.");
             return;
         }
 
-        _application.RecordGatherAction(
-            BootstrapCoreFactory.PartyId,
-            _contextMenuTarget,
-            gathering.MacroKind,
-            material?.Name,
-            material?.Level,
-            material?.Weight,
-            material?.Id);
+        _application.RecordGatherAction(BootstrapCoreFactory.PartyId, _contextMenuTarget, gathering.MacroKind, null, null, null);
         GD.Print($"Recorded {gathering.MacroKind} at ({_contextMenuTarget.X}, {_contextMenuTarget.Y}).");
     }
 
@@ -433,18 +366,12 @@ public partial class Bootstrap : Node2D
         TilePosition target,
         PartyActionType actionType)
     {
-        if (_application is null || _worldAdapter is null || _content is null || !_worldAdapter.HasTile(target))
+        if (_application is null || _worldAdapter is null || !_worldAdapter.HasTile(target))
         {
             return;
         }
 
-        if (!GatheringAction.For(actionType).IsAllowedOn(_application.World.GetTerrain(target)))
-        {
-            GD.Print($"{actionType} rejected. Tile=({target.X}, {target.Y}).");
-            return;
-        }
-
-        if (!TryGetGatheringTarget(target, actionType, out var material))
+        if (_application.World.GetHazardMaterials(target, actionType).Count == 0)
         {
             GD.Print($"{actionType} rejected. Tile has no material. Tile=({target.X}, {target.Y}).");
             return;
@@ -470,10 +397,7 @@ public partial class Bootstrap : Node2D
                 actionType,
                 PartyActionEndType.ByCount,
                 _application.Config.Collection.GetGatheringActionTime(actionType),
-                LimitCount: 1,
-                ItemName: material?.Name,
-                ItemLevel: material?.Level,
-                ItemWeight: material?.Weight));
+                LimitCount: 1));
 
         var status = queued ? "queued" : "rejected";
         GD.Print($"{actionType} {status}. Target=({target.X}, {target.Y}).");

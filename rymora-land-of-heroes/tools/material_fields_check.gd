@@ -12,12 +12,25 @@ func _run() -> void:
 	root.add_child(materials)
 	materials._load_snapshot({"ok": true, "source": "x", "data": [
 		{"id": "a", "name": "Primordial Iron", "kind": "Ore", "level": 1, "weight": 3},
+		{"id": "r", "name": "Rare Ore I", "kind": "Ore", "level": 5, "weight": 3, "rare": true},
 		{"id": "b", "name": "Dire Oak", "kind": "Wood", "level": 1, "weight": 4, "color": "Dark Brown", "element": "Physical"},
 		{"id": "c", "name": "Wild Fern", "kind": "Herb", "level": 3, "weight": 0, "color": "Light Green",
 			"terrains": ["DenseForest", "Forest"]}]}, "a")
 	var fields = materials._material_fields
 	_check(not fields._color_row.visible and not fields._element_row.visible and not fields._terrain_row.visible,
 		"Ores show no color, element or terrains")
+	_check(not fields._rare.button_pressed, "A common ore is not marked rare")
+	fields._rare.button_pressed = true
+	var ore := {}
+	materials._key.text = "Primordial Iron"
+	_check(materials._apply_fields(ore).is_empty() and ore.rare == true, "Saving a material marked rare stores the flag")
+	materials._dirty = false
+	materials._on_record_selected(1)
+	_check(fields._rare.button_pressed, "A rare ore displays its flag")
+	fields._rare.button_pressed = false
+	var rare := {"rare": true}
+	materials._key.text = "Rare Ore I"
+	_check(materials._apply_fields(rare).is_empty() and not rare.has("rare"), "Unmarking rare removes the flag")
 
 	_select_tab(materials, "Wood")
 	_check(fields._color_row.visible and fields._element_row.visible and not fields._terrain_row.visible,

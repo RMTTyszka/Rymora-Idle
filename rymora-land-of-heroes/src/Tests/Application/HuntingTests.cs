@@ -21,11 +21,11 @@ public sealed class HuntingTests
     private static readonly int[] PassingRolls = Enumerable.Repeat(100, 50).ToArray();
     private static readonly Dictionary<PartyActionType, HazardMaterials> Leathers = new()
     {
-        [PartyActionType.Hunt] = HazardMaterials.OwnLevel([RawLeatherI, RawLeatherIII])
+        [PartyActionType.Hunt] = HazardMaterials.Everywhere([RawLeatherI, RawLeatherIII], GatheringChances.Default)
     };
 
     [Fact]
-    public void Hunting_collects_the_raw_leather_of_the_tile_hazard_with_a_skinning_test()
+    public void Hunting_rolls_the_raw_leather_levels_up_to_the_tile_hazard_with_a_skinning_test()
     {
         var source = CreateWorld();
         var world = new WorldState(source.Tiles,
@@ -44,13 +44,11 @@ public sealed class HuntingTests
     }
 
     [Fact]
-    public void Hunting_is_unavailable_where_the_terrain_does_not_allow_it_or_the_hazard_has_no_leather()
+    public void Hunting_is_unavailable_where_the_terrain_does_not_allow_it_or_the_tile_has_no_hazard()
     {
-        var source = CreateWorld();
-        var withoutLeather = new WorldState(source.Tiles,
-            zoneOverrides: new Dictionary<TilePosition, ZoneData> { [HuntingGround] = source.GetZone(HuntingGround)! with { Level = 2 } },
+        var withoutHazard = new WorldState(CreateWorld().Tiles.Select(tile => tile.Position == HuntingGround ? tile with { Zone = null } : tile),
             hazardMaterials: Leathers);
-        var (app, party) = CreateApplication(withoutLeather);
+        var (app, party) = CreateApplication(withoutHazard);
 
         Assert.False(app.StartGatheringActivity(party.Id, PartyActionType.Hunt, null));
         party.Position = new TilePosition(1, 0);

@@ -6,7 +6,6 @@ namespace RymoraLandOfHeroes.GodotAdapter.Content;
 
 public sealed record ContentValidationData(
     IReadOnlyList<ContentWeaponData> Weapons,
-    IReadOnlyList<ContentMaterialData> Materials,
     IReadOnlyList<ContentCreatureData> Creatures,
     IReadOnlyList<ContentEncounterData> Encounters,
     IReadOnlyList<ContentRegionData> Regions,
@@ -14,8 +13,6 @@ public sealed record ContentValidationData(
     IReadOnlyList<ContentTerrainTileData> TerrainTiles);
 
 public sealed record ContentWeaponData(string Name);
-
-public sealed record ContentMaterialData(string Name);
 
 public sealed record ContentCreatureData(string Name, string? MainHandWeapon);
 
@@ -39,16 +36,13 @@ public sealed record ContentZoneData(string Id, int AtlasX, int AtlasY);
 public sealed record ContentTerrainTileData(
     int AtlasX,
     int AtlasY,
-    string Type,
-    string? MiningMaterial,
-    string? WoodcuttingMaterial);
+    string Type);
 
 public static class ContentValidator
 {
     public static void Validate(ContentValidationData data)
     {
         var weaponNames = ToNameSet(data.Weapons.Select(weapon => weapon.Name));
-        var materialNames = ToNameSet(data.Materials.Select(material => material.Name));
         var creatureNames = ToNameSet(data.Creatures.Select(creature => creature.Name));
         var encounterIds = ToNameSet(data.Encounters.Select(encounter => encounter.Id));
 
@@ -58,7 +52,6 @@ public static class ContentValidator
         ValidateCreatureWeapons(data.Creatures, weaponNames);
         ValidateEncounterCreatures(data.Encounters, creatureNames);
         ValidateRegionEncounters(data.Regions, encounterIds);
-        ValidateTerrainMaterials(data.TerrainTiles, materialNames);
     }
 
     private static HashSet<string> ToNameSet(IEnumerable<string> names)
@@ -135,28 +128,5 @@ public static class ContentValidator
                     $"Region {regionId} references unknown encounter {encounterId} for terrain {terrain} in the {context} table.");
             }
         }
-    }
-
-    private static void ValidateTerrainMaterials(IReadOnlyList<ContentTerrainTileData> terrainTiles, HashSet<string> materialNames)
-    {
-        foreach (var tile in terrainTiles)
-        {
-            ValidateTerrainMaterial(tile, tile.MiningMaterial, materialNames, "mining");
-            ValidateTerrainMaterial(tile, tile.WoodcuttingMaterial, materialNames, "woodcutting");
-        }
-    }
-
-    private static void ValidateTerrainMaterial(
-        ContentTerrainTileData tile,
-        string? materialName,
-        HashSet<string> materialNames,
-        string actionName)
-    {
-        if (string.IsNullOrWhiteSpace(materialName) || materialNames.Contains(materialName))
-        {
-            return;
-        }
-
-        throw new InvalidOperationException($"Terrain tile ({tile.AtlasX}, {tile.AtlasY}) references unknown {actionName} material {materialName}.");
     }
 }

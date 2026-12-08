@@ -17,12 +17,16 @@ public sealed class MiningTests
     private static readonly MaterialItem Iron = new("Iron", 1, 3);
     private static readonly MaterialItem Bronze = new("Bronze", 2, 4);
     private static readonly MaterialItem Copper = new("Copper", 3, 2);
+    private static readonly Dictionary<PartyActionType, HazardMaterials> Ores = new()
+    {
+        [PartyActionType.Mine] = HazardMaterials.Everywhere([Iron, Bronze, Copper], GatheringChances.Default)
+    };
 
     [Fact]
     public void Rare_ore_takes_the_last_percentage_point_from_the_current_level_ore()
     {
-        var rare = new MaterialItem("Rare Ore I", 1, 3);
-        var table = new GatheringTable([new(Iron, 30), new(Bronze, 60), new(Copper, 9), new(rare, 1, isRare: true)], RollKind.OreSelection);
+        var rare = new MaterialItem("Rare Ore I", 1, 3, IsRare: true);
+        var table = new GatheringTable([new(Iron, 30), new(Bronze, 60), new(Copper, 9), new(rare, 1)]);
         var random = new SequenceRandomSource(90, 91, 99, 100);
 
         Assert.Equal(Bronze, table.Select(random));
@@ -37,7 +41,7 @@ public sealed class MiningTests
         var platinum = new MaterialItem("Scalding Platinum", 3, 3);
         var mercury = new MaterialItem("Snow Mercury", 3, 3);
         var lightningIron = new MaterialItem("Lightning Iron", 3, 3);
-        var table = new GatheringTable([new(Bronze, 60), new([platinum, mercury, lightningIron], 40)], RollKind.OreSelection);
+        var table = new GatheringTable([new(Bronze, 60), new([platinum, mercury, lightningIron], 40)]);
         var rolls = new List<RollResult>();
         var random = new SequenceRandomSource(61, 2, 100, 3);
 
@@ -57,17 +61,10 @@ public sealed class MiningTests
     public void Mining_uses_painted_hazard_and_rolls_for_each_cycle_after_save_and_during_macro_replay()
     {
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource(), minePositions: [Mine]);
-        var tile = source.Tiles.Single(tile => tile.Position == Mine) with
-        {
-            Place = new PlaceDefinition("mine", "Mine", Mine, MiningMaterials: [Iron], Level: 1),
-            TerrainMiningMaterials = [Iron]
-        };
+        var tile = source.Tiles.Single(tile => tile.Position == Mine);
         var world = new WorldState([tile],
             zoneOverrides: new Dictionary<TilePosition, ZoneData> { [Mine] = tile.Zone! with { Level = 3 } },
-            oreTables: new Dictionary<int, GatheringTable>
-            {
-                [3] = new([new(Iron, 30), new(Bronze, 60), new(Copper, 10)], RollKind.OreSelection)
-            });
+            hazardMaterials: Ores);
         var party = new GameParty("miner", Mine);
         party.AddMember(TestObjectMother.CreateCreature("Miner"));
         var config = TestObjectMother.CreateGameConfig();
@@ -87,7 +84,7 @@ public sealed class MiningTests
         var miner = restored.Parties.Get(party.Id);
         Assert.Equal(1, miner.Leader!.Inventory.GetQuantity(Copper.Name, Copper.Level));
         Assert.Contains(restored.ActivityHistory.EntriesWithRolls,
-            entry => entry.Roll is { Kind: RollKind.OreSelection, Value: 91, Subject: "Copper" });
+            entry => entry.Roll is { Kind: RollKind.MaterialSelection, Value: 91, Subject: "Copper" });
 
         restored.StopActivity(miner.Id);
         var macro = restored.SaveRecordingMacro(miner.Id, "Mine");
@@ -113,12 +110,12 @@ public sealed class MiningTests
     {
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource(), minePositions: [Mine]);
         var world = new WorldState(source.Tiles.Select(tile => tile.Position == Mine ? tile with { Zone = null } : tile),
-            oreTables: new Dictionary<int, GatheringTable> { [1] = new([new(Iron, 100)], RollKind.OreSelection) });
+            hazardMaterials: Ores);
         var party = new GameParty("miner", Mine);
         party.AddMember(TestObjectMother.CreateCreature("Miner"));
         var app = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster);
 
-        Assert.False(app.StartGatheringActivity(party.Id, PartyActionType.Mine, Iron));
+        Assert.False(app.StartGatheringActivity(party.Id, PartyActionType.Mine, null));
         party.Position = new TilePosition(1, 0);
         Assert.False(app.StartGatheringActivity(party.Id, PartyActionType.Mine, null));
     }

@@ -168,36 +168,6 @@ public sealed class WorldPlaceTests
     }
 
     [Fact]
-    public void Local_materials_keep_order_and_distinguish_disabled_from_inherited()
-    {
-        MaterialItem[] mining = [new("Copper", 1, 2), new("Iron", 1, 3)];
-        var place = new PlaceDefinition("quarry", "Quarry", Origin, MiningMaterials: mining, WoodcuttingMaterials: []);
-        var inherited = new WorldState([BaseTile]);
-        var overridden = new WorldState([BaseTile with { Place = place }]);
-
-        Assert.Null(inherited.GetGatheringMaterials(Origin, PartyActionType.Mine));
-        Assert.Equal(mining, overridden.GetGatheringMaterials(Origin, PartyActionType.Mine));
-        Assert.Empty(overridden.GetGatheringMaterials(Origin, PartyActionType.CutWood)!);
-    }
-
-    [Fact]
-    public void Per_action_terrain_materials_apply_only_when_the_place_inherits()
-    {
-        var iron = new MaterialItem("Iron", 1, 3);
-        var copper = new MaterialItem("Copper", 1, 2);
-        var tile = BaseTile with { TerrainMiningMaterials = [iron], TerrainWoodcuttingMaterials = [] };
-        var place = new PlaceDefinition("quarry", "Quarry", Origin);
-        var inherited = new WorldState([tile with { Place = place }]);
-        var overridden = new WorldState([tile with { Place = place with { MiningMaterials = [copper] } }]);
-        var disabled = new WorldState([tile with { Place = place with { MiningMaterials = [] } }]);
-
-        Assert.Equal(iron, Assert.Single(inherited.GetGatheringMaterials(Origin, PartyActionType.Mine)!));
-        Assert.Empty(inherited.GetGatheringMaterials(Origin, PartyActionType.CutWood)!);
-        Assert.Equal(copper, Assert.Single(overridden.GetGatheringMaterials(Origin, PartyActionType.Mine)!));
-        Assert.Empty(disabled.GetGatheringMaterials(Origin, PartyActionType.Mine)!);
-    }
-
-    [Fact]
     public void Local_encounters_replace_the_region_for_lookup_probability_and_selection()
     {
         var exploration = LocalEncounter with { Id = "exploration" };

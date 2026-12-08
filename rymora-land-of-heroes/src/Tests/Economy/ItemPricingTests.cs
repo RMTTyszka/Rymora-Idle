@@ -9,7 +9,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Economy;
 
 public sealed class ItemPricingTests
 {
-    private static readonly MaterialItem RareOre = new("Rare Ore I", 5, 3, "rare-ore", MaterialKind.Ore);
+    private static readonly MaterialItem RareOre = new("Rare Ore I", 5, 3, "rare-ore", MaterialKind.Ore, IsRare: true);
     private static readonly CraftingRecipe Dagger = new("dagger", "Dagger", MaterialKind.Ingot, MaterialQuantity: 2, Weight: 1);
 
     private static readonly SellingConfig Selling = new(
@@ -70,11 +70,13 @@ public sealed class ItemPricingTests
     }
 
     [Fact]
-    public void Rare_materials_are_the_ores_mining_tables_list_in_their_rare_slot()
+    public void Rare_materials_are_the_gathered_materials_marked_as_rare()
     {
         var iron = new MaterialItem("Iron", 1, 3, "iron", MaterialKind.Ore);
-        var table = new GatheringTable([new MaterialChance(iron, 99), new MaterialChance(RareOre, 1, isRare: true)], RollKind.OreSelection);
-        var world = new WorldState([], oreTables: new Dictionary<int, GatheringTable> { [1] = table, [2] = table });
+        var world = new WorldState([], hazardMaterials: new Dictionary<PartyActionType, HazardMaterials>
+        {
+            [PartyActionType.Mine] = HazardMaterials.Everywhere([iron, RareOre], GatheringChances.Default)
+        });
 
         Assert.Equal([RareOre], world.RareMaterials);
     }

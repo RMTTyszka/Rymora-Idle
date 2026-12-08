@@ -53,7 +53,6 @@ internal static class JsonGameContentLoader
 
         ContentValidator.Validate(CreateValidationData(
             weaponTemplates,
-            materialItems,
             creatureDefinitions,
             encounterTemplates,
             regionDefinitions,
@@ -62,8 +61,7 @@ internal static class JsonGameContentLoader
 
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
-        var oreTables = LoadMiningTables(materials, materialItems);
-        var hazardMaterials = LoadHazardMaterials(materialItems, GroupHerbsByTerrain(materialRecords, materialItems), config.Collection);
+        var hazardMaterials = LoadHazardMaterials(materialItems, GroupHerbsByTerrain(materialRecords, materialItems), config.Collection.Chances);
         var recipes = LoadRecipes();
         var encounters = new RuntimeEncounterCatalog(encounterTemplates, regionDefinitions);
         var regions = new RuntimeRegionCatalog(regionDefinitions, encounters);
@@ -93,7 +91,7 @@ internal static class JsonGameContentLoader
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, oreTables, hazardMaterials, otherEquipment, recipes);
+        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, hazardMaterials, otherEquipment, recipes);
     }
 
     /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>
@@ -141,75 +139,30 @@ internal static class JsonGameContentLoader
     }
 
     /// <summary>
-    /// A common entry of a mining table stands for its ore's level: every common ore of that level in the catalog shares
-    /// the entry's chance. The rare entry yields only its own ore.
-    /// </summary>
-    private static IReadOnlyDictionary<int, GatheringTable> LoadMiningTables(IMaterialCatalog materials, IReadOnlyList<MaterialItem> materialItems)
-    {
-        var rows = ReadJson<List<MiningTableDto>>("res://assets/data/world/mining_tables.json");
-        if (!rows.Select(row => row.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
-            throw new InvalidOperationException("Mining requires one table for each hazard level from 1 to 20.");
-
-        var rareIds = rows.SelectMany(row => row.Ores).Where(ore => ore.Rare).Select(ore => materials.GetMaterial(ore.Material).Id).ToHashSet();
-        var commonOresByLevel = materialItems.Where(material => material.Kind == MaterialKind.Ore && !rareIds.Contains(material.Id))
-            .GroupBy(material => material.Level)
-            .ToDictionary(group => group.Key, group => (IReadOnlyList<MaterialItem>)group.OrderBy(ore => ore.Name, StringComparer.Ordinal).ToArray());
-        var rareByBand = new Dictionary<int, string>();
-        var tables = new Dictionary<int, GatheringTable>();
-        foreach (var row in rows.OrderBy(row => row.Level))
-        {
-            var table = new GatheringTable(row.Ores.Select(ore => ore.Rare
-                ? new MaterialChance(materials.GetMaterial(ore.Material), ore.Percentage, isRare: true)
-                : new MaterialChance(commonOresByLevel[materials.GetMaterial(ore.Material).Level], ore.Percentage)), RollKind.OreSelection);
-            var common = table.Chances.Where(ore => !ore.IsRare).ToArray();
-            var current = common.SingleOrDefault(ore => ore.Level == row.Level)
-                ?? throw new InvalidOperationException($"Mining table {row.Level} needs an ore of its own level.");
-            if (common.Any(ore => ore.Level > row.Level) || (row.Level == 20 && current.Percentage > 10))
-            {
-                throw new InvalidOperationException($"Invalid mining distribution at hazard level {row.Level}.");
-            }
-
-            var bandStart = ((row.Level - 1) / 5) * 5 + 1;
-            var rare = table.Chances.SingleOrDefault(ore => ore.IsRare);
-            if (rare is null)
-                throw new InvalidOperationException($"Mining table {row.Level} requires the rare ore for the band starting at level {bandStart}.");
-            if (!rareByBand.TryAdd(bandStart, rare.Name) && rareByBand[bandStart] != rare.Name)
-                throw new InvalidOperationException($"Mining tables in the band starting at level {bandStart} must share the same rare ore.");
-
-            tables.Add(row.Level, table);
-        }
-
-        return tables;
-    }
-
-    /// <summary>
-    /// Hunting collects the raw leather of the tile's hazard level, so each level from 1 to 20 needs exactly one. Woodcutting,
-    /// fishing, herb gathering and prospecting collect the three highest material levels up to the hazard level; woods and
-    /// fish start at every level from 1 to 20, and herbs only grow on the terrains they list.
+    /// Every gathering action builds its tables the same way from the materials of its kind. Ores, woods, fish and raw
+    /// leather need a common material for each hazard level from 1 to 20; herbs only grow on the terrains they list.
     /// </summary>
     private static IReadOnlyDictionary<PartyActionType, HazardMaterials> LoadHazardMaterials(IReadOnlyList<MaterialItem> materials,
-        IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>> herbsByTerrain, CollectionConfig collection)
+        IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>> herbsByTerrain, GatheringChances chances)
     {
-        if (!collection.HasValidLevelChances())
-            throw new InvalidOperationException("Gathering level chances need one list per level count, each totalling 100.");
+        IEnumerable<MaterialItem> OfKind(MaterialKind kind) => materials.Where(material => material.Kind == kind);
 
-        MaterialItem[] OfKind(MaterialKind kind, string action, bool onePerLevel)
+        HazardMaterials EveryLevel(MaterialKind kind, string action)
         {
-            var ofKind = materials.Where(material => material.Kind == kind).ToArray();
-            var levels = ofKind.Select(material => material.Level).ToArray();
-            var coversEveryLevel = levels.Distinct().Order().SequenceEqual(Enumerable.Range(1, 20));
-            if (!coversEveryLevel || (onePerLevel && levels.Length != 20))
-                throw new InvalidOperationException($"{action} requires {(onePerLevel ? "exactly" : "at least")} one {kind} for each hazard level from 1 to 20.");
-            return ofKind;
+            var ofKind = OfKind(kind).ToArray();
+            if (!ofKind.Where(material => !material.IsRare).Select(material => material.Level).Distinct().Order().SequenceEqual(Enumerable.Range(1, 20)))
+                throw new InvalidOperationException($"{action} requires at least one common {kind} for each hazard level from 1 to 20.");
+            return HazardMaterials.Everywhere(ofKind, chances);
         }
 
         return new Dictionary<PartyActionType, HazardMaterials>
         {
-            [PartyActionType.Hunt] = HazardMaterials.OwnLevel(OfKind(MaterialKind.RawLeather, "Hunting", onePerLevel: true)),
-            [PartyActionType.CutWood] = HazardMaterials.UpToHazard(OfKind(MaterialKind.Wood, "Woodcutting", onePerLevel: false), collection.LevelChances),
-            [PartyActionType.Fish] = HazardMaterials.UpToHazard(OfKind(MaterialKind.Fish, "Fishing", onePerLevel: false), collection.LevelChances),
-            [PartyActionType.GatherHerbs] = HazardMaterials.UpToHazardByTerrain(herbsByTerrain, collection.LevelChances),
-            [PartyActionType.Prospect] = HazardMaterials.UpToHazard(materials.Where(material => material.Kind == MaterialKind.Gem), collection.LevelChances)
+            [PartyActionType.Mine] = EveryLevel(MaterialKind.Ore, "Mining"),
+            [PartyActionType.CutWood] = EveryLevel(MaterialKind.Wood, "Woodcutting"),
+            [PartyActionType.Hunt] = EveryLevel(MaterialKind.RawLeather, "Hunting"),
+            [PartyActionType.Fish] = EveryLevel(MaterialKind.Fish, "Fishing"),
+            [PartyActionType.GatherHerbs] = HazardMaterials.ByTerrain(herbsByTerrain, chances),
+            [PartyActionType.Prospect] = HazardMaterials.Everywhere(OfKind(MaterialKind.Gem), chances)
         };
     }
 
@@ -220,12 +173,8 @@ internal static class JsonGameContentLoader
             .GroupBy(entry => entry.Terrain)
             .ToDictionary(group => group.Key, group => (IReadOnlyList<MaterialItem>)group.Select(entry => entry.Herb).ToArray());
 
-    private sealed record MiningTableDto(int Level, List<OreChanceDto> Ores);
-    private sealed record OreChanceDto(string Material, int Percentage, bool Rare = false);
-
     private static ContentValidationData CreateValidationData(
         IReadOnlyList<WeaponTemplate> weapons,
-        IReadOnlyList<MaterialItem> materials,
         IReadOnlyList<CreatureDefinition> creatures,
         IReadOnlyList<EncounterTemplate> encounters,
         IReadOnlyList<RegionDefinition> regions,
@@ -234,7 +183,6 @@ internal static class JsonGameContentLoader
     {
         return new ContentValidationData(
             Weapons: weapons.Select(weapon => new ContentWeaponData(string.IsNullOrEmpty(weapon.Id) ? weapon.Name : weapon.Id)).ToArray(),
-            Materials: materials.Select(material => new ContentMaterialData(string.IsNullOrEmpty(material.Id) ? material.Name : material.Id)).ToArray(),
             Creatures: creatures.Select(creature => new ContentCreatureData(string.IsNullOrEmpty(creature.Id) ? creature.Name : creature.Id,
                 creature.EquipmentPools.ContainsKey(EquipmentSlot.MainHand) ? null : creature.MainHandWeapon)).ToArray(),
             Encounters: encounters.Select(encounter => new ContentEncounterData(
@@ -252,9 +200,7 @@ internal static class JsonGameContentLoader
             TerrainTiles: terrainTiles.Select(tile => new ContentTerrainTileData(
                 tile.AtlasCoords.X,
                 tile.AtlasCoords.Y,
-                tile.Terrain.Type.ToString(),
-                tile.MiningMaterial,
-                tile.WoodcuttingMaterial)).ToArray());
+                tile.Terrain.Type.ToString())).ToArray());
     }
 
     private static (GameConfig Config, MonsterStatProgression MonsterPoints, string StandardEquipmentOre) LoadConfig(string path)
@@ -282,7 +228,7 @@ internal static class JsonGameContentLoader
                 config.Collection.ProspectingActionTime,
                 config.Collection.ProgressionReferenceTime)
             {
-                LevelChances = config.Collection.LevelChances
+                Chances = new GatheringChances(config.Collection.LevelChances, config.Collection.RareChance)
             },
             new TravelConfig(config.Travel.ActionTime, config.Travel.MovementSpeed),
             new CombatConfig(
@@ -384,7 +330,7 @@ internal static class JsonGameContentLoader
 
     private static IReadOnlyList<MaterialItem> ToMaterials(List<MaterialDto> materials) =>
         materials.ConvertAll(material => new MaterialItem(material.Name, material.Level, material.Weight, material.Id,
-            material.Kind ?? throw new InvalidOperationException($"Material {material.Name} has no kind.")));
+            material.Kind ?? throw new InvalidOperationException($"Material {material.Name} has no kind."), material.Rare));
 
     private static ItemCatalog LoadItems(string path) =>
         new(ReadJson<List<ItemDto>>(path).ConvertAll(item => new ItemTemplate(item.Id, item.Name, item.Level, item.Weight,
@@ -603,7 +549,6 @@ internal static class JsonGameContentLoader
                 : ReadEncounterIds(entry.ExplorationEncounterIds, $"Place {entry.Id} exploration table");
             var place = new PlaceDefinition(
                 entry.Id, entry.Name, position,
-                WoodcuttingMaterials: ResolvePlaceReferences(entry.WoodcuttingMaterials, materials.GetMaterial, entry.Id, "woodcutting material"),
                 TravelEncounters: ResolvePlaceReferences(travel, encounters.GetEncounter, entry.Id, "travel encounter"),
                 ExplorationEncounters: ResolvePlaceReferences(exploration, encounters.GetEncounter, entry.Id, "exploration encounter"),
                 Level: entry.Level, IsSafe: entry.IsSafe, IsStart: entry.IsStart,
@@ -710,8 +655,6 @@ internal static class JsonGameContentLoader
                 tile.AllowsHunting,
                 tile.AllowsFishing,
                 tile.AllowsProspecting),
-            tile.MiningMaterial,
-            tile.WoodcuttingMaterial,
             GodotColorParser.ParseHex(tile.Color),
             tile.SourceId,
             travelEncounters, tile.TravelEncounterChances);
@@ -749,7 +692,6 @@ internal static class JsonGameContentLoader
         public required int X { get; set; }
         public required int Y { get; set; }
         public int? Level { get; set; }
-        public List<string?>? WoodcuttingMaterials { get; set; }
         public JsonElement TravelEncounterIds { get; set; }
         public JsonElement ExplorationEncounterIds { get; set; }
         // Older places used a single list that depended on each encounter's global kind.
@@ -862,7 +804,8 @@ internal static class JsonGameContentLoader
         public float HerbGatheringActionTime { get; set; }
         public float ProspectingActionTime { get; set; }
         public float ProgressionReferenceTime { get; set; }
-        public List<List<int>> LevelChances { get; set; } = [[100], [90, 10], [30, 60, 10]];
+        public List<List<int>> LevelChances { get; set; } = [];
+        public int RareChance { get; set; }
     }
 
     private sealed class TravelConfigDto
@@ -926,6 +869,7 @@ internal static class JsonGameContentLoader
         public int Level { get; set; }
         public float Weight { get; set; }
         public MaterialKind? Kind { get; set; }
+        public bool Rare { get; set; }
         public List<string>? Terrains { get; set; }
     }
 
@@ -1055,8 +999,6 @@ internal static class JsonGameContentLoader
         public bool AllowsFishing { get; set; }
         public bool AllowsProspecting { get; set; }
         public bool IsPlace { get; set; }
-        public string? MiningMaterial { get; set; }
-        public string? WoodcuttingMaterial { get; set; }
         public string Color { get; set; } = "#FFFFFF";
     }
 }

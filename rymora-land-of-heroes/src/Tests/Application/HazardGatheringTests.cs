@@ -12,7 +12,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 
 public sealed class HazardGatheringTests
 {
-    private static readonly IReadOnlyList<IReadOnlyList<int>> LevelChances = [[100], [90, 10], [30, 60, 10]];
+    private static readonly GatheringChances Chances = GatheringChances.Default;
     private static readonly TilePosition Ground = new(0, 0);
     private static readonly MaterialItem DireOak = new("Dire Oak", 1, 4, "dire-oak", MaterialKind.Wood);
     private static readonly MaterialItem HardPictus = new("Hard Pictus", 9, 4, "hard-pictus", MaterialKind.Wood);
@@ -24,11 +24,11 @@ public sealed class HazardGatheringTests
 
     private static readonly Dictionary<PartyActionType, HazardMaterials> Materials = new()
     {
-        [PartyActionType.CutWood] = HazardMaterials.UpToHazard([DireOak, HardPictus, BurningOak, DeadmansAsh], LevelChances),
-        [PartyActionType.Fish] = HazardMaterials.UpToHazard([YoungZambara], LevelChances),
-        [PartyActionType.GatherHerbs] = HazardMaterials.UpToHazardByTerrain(
-            new Dictionary<TerrainType, IReadOnlyList<MaterialItem>> { [TerrainType.Forest] = [WildFern] }, LevelChances),
-        [PartyActionType.Prospect] = HazardMaterials.UpToHazard([IceQuartz], LevelChances)
+        [PartyActionType.CutWood] = HazardMaterials.Everywhere([DireOak, HardPictus, BurningOak, DeadmansAsh], Chances),
+        [PartyActionType.Fish] = HazardMaterials.Everywhere([YoungZambara], Chances),
+        [PartyActionType.GatherHerbs] = HazardMaterials.ByTerrain(
+            new Dictionary<TerrainType, IReadOnlyList<MaterialItem>> { [TerrainType.Forest] = [WildFern] }, Chances),
+        [PartyActionType.Prospect] = HazardMaterials.Everywhere([IceQuartz], Chances)
     };
 
     [Fact]
@@ -36,10 +36,39 @@ public sealed class HazardGatheringTests
     {
         var woods = Materials[PartyActionType.CutWood];
 
-        Assert.Equal([(1, 100)], Chances(woods.GetTable(TerrainType.Forest, 8)!));
-        Assert.Equal([(1, 90), (9, 10)], Chances(woods.GetTable(TerrainType.Forest, 9)!));
-        Assert.Equal([(1, 30), (9, 60), (10, 10)], Chances(woods.GetTable(TerrainType.Forest, 20)!));
+        Assert.Equal([(1, 100)], Percentages(woods.GetTable(TerrainType.Forest, 8)!));
+        Assert.Equal([(1, 90), (9, 10)], Percentages(woods.GetTable(TerrainType.Forest, 9)!));
+        Assert.Equal([(1, 30), (9, 60), (10, 10)], Percentages(woods.GetTable(TerrainType.Forest, 20)!));
         Assert.Null(Materials[PartyActionType.Prospect].GetTable(TerrainType.Mountain, 1));
+    }
+
+    [Fact]
+    public void A_rare_material_takes_its_chance_from_the_newest_level_for_the_hazard_levels_up_to_its_own()
+    {
+        var iron = new MaterialItem("Iron", 1, 3, Kind: MaterialKind.Ore);
+        var bronze = new MaterialItem("Bronze", 2, 3, Kind: MaterialKind.Ore);
+        var copper = new MaterialItem("Copper", 3, 3, Kind: MaterialKind.Ore);
+        var silver = new MaterialItem("Silver", 4, 3, Kind: MaterialKind.Ore);
+        var rareI = new MaterialItem("Rare Ore I", 2, 3, Kind: MaterialKind.Ore, IsRare: true);
+        var rareII = new MaterialItem("Rare Ore II", 4, 3, Kind: MaterialKind.Ore, IsRare: true);
+        var ores = HazardMaterials.Everywhere([iron, bronze, copper, silver, rareI, rareII], Chances);
+
+        Assert.Equal([(1, 99), (2, 1)], Percentages(ores.GetTable(TerrainType.Mine, 1)!));
+        Assert.Equal([(1, 90), (2, 9), (2, 1)], Percentages(ores.GetTable(TerrainType.Mine, 2)!));
+        Assert.Equal([(1, 30), (2, 60), (3, 9), (4, 1)], Percentages(ores.GetTable(TerrainType.Mine, 3)!));
+        Assert.Equal([rareII], ores.GetTable(TerrainType.Mine, 4)!.Chances.Single(chance => chance.IsRare).Materials);
+    }
+
+    [Fact]
+    public void Past_the_last_rare_level_the_newest_level_keeps_its_whole_chance()
+    {
+        var iron = new MaterialItem("Iron", 1, 3, Kind: MaterialKind.Ore);
+        var bronze = new MaterialItem("Bronze", 2, 3, Kind: MaterialKind.Ore);
+        var rare = new MaterialItem("Rare Ore I", 1, 3, Kind: MaterialKind.Ore, IsRare: true);
+
+        var table = HazardMaterials.Everywhere([iron, bronze, rare], Chances).GetTable(TerrainType.Mine, 2)!;
+
+        Assert.Equal([(1, 90), (2, 10)], Percentages(table));
     }
 
     [Fact]
@@ -107,7 +136,7 @@ public sealed class HazardGatheringTests
         Assert.Equal(attribute, SkillTestConfig.Default.GetAttribute(skill));
     }
 
-    private static (int Level, int Percentage)[] Chances(GatheringTable table) =>
+    private static (int Level, int Percentage)[] Percentages(GatheringTable table) =>
         table.Chances.Select(chance => (chance.Level, chance.Percentage)).ToArray();
 
     private static WorldState CreateWorld(int hazard, IReadOnlyCollection<TilePosition>? forestPositions = null,

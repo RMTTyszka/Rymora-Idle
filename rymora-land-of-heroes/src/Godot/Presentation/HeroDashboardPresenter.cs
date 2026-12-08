@@ -20,7 +20,7 @@ public partial class HeroDashboardPresenter : Control
     private readonly Dictionary<string, Button> _heroButtons = new();
     private readonly Dictionary<TilePosition, (string Name, Label Summary, Button Button)> _destinations = new();
     private readonly HashSet<TilePosition> _reachableDestinations = new();
-    private readonly List<(Button Button, PartyActionType Action, MaterialItem? Material, string Verb)> _gatherButtons = new();
+    private readonly List<(Button Button, PartyActionType Action, string Verb)> _gatherButtons = new();
     private Button? _exploreButton;
     private CheckBox _cautious = null!;
     private readonly List<Button> _saleButtons = new();
@@ -366,13 +366,12 @@ public partial class HeroDashboardPresenter : Control
             .SelectMany(member => DisplayOrder.ByLevel(member.Inventory.Items, item => item.Level, ItemName).Select(item => new SaleItem(member, item)))
             .Where(sale => _application.FindBuyer(selected.Position, sale.Item) is not null)
             .ToArray();
-        var terrain = _application.World.GetTerrain(selected.Position);
         var hasMerchant = _application.World.HasMerchant(selected.Position);
         if (!isTraveling && (_activityPosition != selected.Position || (hasMerchant && !_displayedSaleItems.SequenceEqual(saleItems))))
         {
             _activityPosition = selected.Position;
             _displayedSaleItems = saleItems;
-            PopulateLocalActivities(selected.Position, terrain);
+            PopulateLocalActivities(selected.Position);
         }
 
         _activityList.Visible = selected.HasHero && !isTraveling && !selected.IsDefeated;
@@ -384,12 +383,10 @@ public partial class HeroDashboardPresenter : Control
             _ => "No activities available here."
         };
 
-        foreach (var (button, actionType, material, verb) in _gatherButtons)
+        foreach (var (button, actionType, verb) in _gatherButtons)
         {
-            var canCarry = material is null || hero is null || _application.CanCarry(hero, material.Weight);
-            button.Text = canCarry ? verb : "Backpack full";
-            button.Disabled = !canChoose || !canCarry
-                || (request?.ActionType == actionType && (material is null || request.ItemName == material.Name));
+            button.Text = verb;
+            button.Disabled = !canChoose || request?.ActionType == actionType;
         }
 
         if (_exploreButton is not null)
@@ -536,7 +533,7 @@ public partial class HeroDashboardPresenter : Control
         }
     }
 
-    private void PopulateLocalActivities(TilePosition position, TerrainData terrain)
+    private void PopulateLocalActivities(TilePosition position)
     {
         foreach (var child in _activityList.GetChildren())
         {
@@ -552,27 +549,12 @@ public partial class HeroDashboardPresenter : Control
             AddSaleActivities(position);
         }
 
-        if (_application.World.GetMiningTable(position) is { } mining)
-        {
-            AddTableGathering(mining, PartyActionType.Mine, "Mining", "Mine");
-        }
-        else if (terrain.AllowsMining && !_application.World.UsesOreTables)
-        {
-            AddGatherActivities(position, PartyActionType.Mine, "Mining", "Mine");
-        }
-        if (_application.World.DecidesGatheredMaterial(PartyActionType.CutWood))
-        {
-            AddHazardGathering(position, PartyActionType.CutWood, "Woodcutting", "Cut");
-        }
-        else if (terrain.AllowsWoodcutting)
-        {
-            AddGatherActivities(position, PartyActionType.CutWood, "Woodcutting", "Cut");
-        }
-
-        AddHazardGathering(position, PartyActionType.Hunt, "Hunting", "Hunt");
-        AddHazardGathering(position, PartyActionType.Fish, "Fishing", "Fish");
-        AddHazardGathering(position, PartyActionType.GatherHerbs, "Herb gathering", "Gather");
-        AddHazardGathering(position, PartyActionType.Prospect, "Prospecting", "Prospect");
+        AddGathering(position, PartyActionType.Mine, "Mining", "Mine");
+        AddGathering(position, PartyActionType.CutWood, "Woodcutting", "Cut");
+        AddGathering(position, PartyActionType.Hunt, "Hunting", "Hunt");
+        AddGathering(position, PartyActionType.Fish, "Fishing", "Fish");
+        AddGathering(position, PartyActionType.GatherHerbs, "Herb gathering", "Gather");
+        AddGathering(position, PartyActionType.Prospect, "Prospecting", "Prospect");
 
         if (_application.World.GetMasters(position) is { Count: > 0 } masters)
         {
@@ -635,34 +617,19 @@ public partial class HeroDashboardPresenter : Control
         }
     }
 
-    private void AddHazardGathering(TilePosition position, PartyActionType action, string title, string verb)
+    /// <summary>One row for a gathering action, listing every material level its table rolls and the level's chance.</summary>
+    private void AddGathering(TilePosition position, PartyActionType action, string title, string verb)
     {
-        if (_application.World.GetHazardTable(position, action) is { } table)
+        if (_application.World.GetHazardTable(position, action) is not { } table)
         {
-            AddTableGathering(table, action, title, verb);
+            return;
         }
-    }
 
-    /// <summary>One row for an action whose table rolls what each cycle collects, listing every material level and its chance.</summary>
-    private void AddTableGathering(GatheringTable table, PartyActionType action, string title, string verb)
-    {
         var chances = string.Join("\n", DisplayOrder.ByLevel(table.Chances, chance => chance.Level, chance => chance.Name).Select(chance =>
             $"{string.Join(" / ", chance.Materials.Select(material => MaterialName(material.Name, material.Kind)))} · {chance.Percentage}%{(chance.IsRare ? " · rare" : "")}"));
         var (button, _) = AddRow(_activityList, title, chances, verb);
         button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, null, _cautious.ButtonPressed));
-        _gatherButtons.Add((button, action, null, verb));
-    }
-
-    private void AddGatherActivities(TilePosition position, PartyActionType action, string category, string verb)
-    {
-        foreach (var material in DisplayOrder.ByLevel(_application.World.GetGatheringMaterials(position, action) ?? [], material => material.Level,
-            material => MaterialName(material.Name, material.Kind)))
-        {
-            var (button, _) = AddRow(_activityList, $"{MaterialName(material.Name, material.Kind)}  ·  Level {material.Level}", category, verb,
-                category, material.Level);
-            button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, material, _cautious.ButtonPressed));
-            _gatherButtons.Add((button, action, material, verb));
-        }
+        _gatherButtons.Add((button, action, verb));
     }
 
     private static (Button Button, Label Description) AddRow(VBoxContainer list, string title, string description, string verb, string? category = null, int level = 0)

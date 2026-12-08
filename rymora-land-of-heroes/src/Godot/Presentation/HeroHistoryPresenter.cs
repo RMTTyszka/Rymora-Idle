@@ -261,7 +261,6 @@ public partial class HeroHistoryPresenter : PanelContainer
         var (label, comparison) = roll.Kind switch
         {
             RollKind.Collection => ("Gathering", ">"),
-            RollKind.OreSelection => ("Ore draw", ""),
             RollKind.MaterialSelection => ("Material draw", ""),
             RollKind.Hit => ("Hit", "≥"),
             RollKind.Evade => ("Evasion", ">"),
