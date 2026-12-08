@@ -115,7 +115,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
         }
     }
 
-    public Creature CreateCreature(string name, string? displayName = null)
+    public Creature CreateHero(string name, string? displayName = null)
     {
         var template = GetCreature(name);
         return new Creature(displayName ?? template.Name,

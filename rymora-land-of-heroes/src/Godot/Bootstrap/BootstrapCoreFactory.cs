@@ -42,7 +42,7 @@ internal static class BootstrapCoreFactory
 
     private static Creature CreateHero(GameContent content, string? name = null)
     {
-        var hero = content.Creatures.CreateCreature(StartingHeroId, name);
+        var hero = content.Creatures.CreateHero(StartingHeroId, name);
         hero.Knowledge.LearnAll(content.Config.StartingKnowledge);
         return hero;
     }

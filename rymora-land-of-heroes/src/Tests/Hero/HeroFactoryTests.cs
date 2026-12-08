@@ -20,7 +20,7 @@ public sealed class HeroFactoryTests
     public void Race_attribute_points_are_added_to_the_initial_points_including_penalties()
     {
         var elf = new Race("elf-id", "Elf",
-            new Dictionary<AttributeType, float> { [AttributeType.Agility] = 3, [AttributeType.Strength] = -2 });
+            new Dictionary<AttributeType, float> { [AttributeType.Agility] = 3, [AttributeType.Strength] = -2 }, isHeroRace: true);
 
         var attributes = _factory.CreateAttributes(elf);
 
@@ -30,9 +30,19 @@ public sealed class HeroFactoryTests
     }
 
     [Fact]
+    public void A_race_that_is_not_a_hero_race_is_rejected()
+    {
+        var orc = new Race("orc-id", "Orc");
+
+        var error = Assert.Throws<InvalidOperationException>(() => _factory.CreateAttributes(orc));
+
+        Assert.Contains("Orc", error.Message);
+    }
+
+    [Fact]
     public void Hero_attribute_points_never_start_below_the_minimum()
     {
-        var frail = new Race("frail-id", "Frail", new Dictionary<AttributeType, float> { [AttributeType.Vitality] = -9 });
+        var frail = new Race("frail-id", "Frail", new Dictionary<AttributeType, float> { [AttributeType.Vitality] = -9 }, isHeroRace: true);
 
         var attributes = _factory.CreateAttributes(frail);
 
