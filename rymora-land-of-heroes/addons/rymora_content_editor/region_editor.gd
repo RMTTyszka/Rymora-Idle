@@ -5,6 +5,7 @@ signal region_changed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const RegionAtlas = preload("res://addons/rymora_content_editor/region_atlas.gd")
+const RegionEncounterFields = preload("res://addons/rymora_content_editor/region_encounter_fields.gd")
 const RegionPalette = preload("res://addons/rymora_content_editor/region_palette.gd")
 const REGIONS := "res://assets/data/world/regions.json"
 const OVERRIDES := "res://assets/data/world/region_overrides.json"
@@ -17,6 +18,8 @@ var _drafting := false
 var _rng := RandomNumberGenerator.new()
 var _list := ItemList.new()
 var _name := LineEdit.new()
+var _modifier := LineEdit.new()
+var _encounters := RegionEncounterFields.new()
 var _save := Button.new()
 var _status := Label.new()
 
@@ -38,10 +41,17 @@ func _ready() -> void:
 	_list.custom_minimum_size.y = 150
 	_list.item_selected.connect(_on_region_selected)
 	add_child(_list)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
 	var form := VBoxContainer.new()
+	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	form.add_theme_constant_override("separation", 6)
-	add_child(form)
+	scroll.add_child(form)
 	_add_field(form, "Name", _name)
+	_add_field(form, "Encounter chance modifier", _modifier)
+	form.add_child(_encounters)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_status)
 	reload_data()
@@ -51,9 +61,10 @@ func reload_data(keep_id := "") -> void:
 	var catalog := Files.read_array(REGIONS)
 	_snapshot = Files.read_array(OVERRIDES)
 	_regions_snapshot = catalog
+	var encounter_error := _encounters.reload_catalogs()
 	_save.disabled = true
-	if not catalog.ok or not _snapshot.ok:
-		_status.text = catalog.error if not catalog.ok else _snapshot.error
+	if not catalog.ok or not _snapshot.ok or not encounter_error.is_empty():
+		_status.text = catalog.error if not catalog.ok else _snapshot.error if not _snapshot.ok else encounter_error
 		_map.set_highlighted_region("")
 		return
 	var previous := keep_id if not keep_id.is_empty() else selected_region_id()
@@ -94,6 +105,8 @@ func _on_region_selected(index: int) -> void:
 		return
 	var region: Dictionary = _regions[index]
 	_name.text = str(region.get("name", ""))
+	_modifier.text = str(region.get("encounterProbabilityModifier", 0))
+	_encounters.show_region(region.get("encountersByTerrain", {}))
 	_map.set_highlighted_region(str(region.get("id", "")))
 
 
@@ -102,6 +115,8 @@ func _start_draft() -> void:
 	_list.deselect_all()
 	_map.set_highlighted_region("")
 	_name.text = ""
+	_modifier.text = ""
+	_encounters.show_region({})
 	_save.disabled = false
 	_status.text = ""
 	_name.grab_focus()
@@ -114,13 +129,19 @@ func _save_region() -> void:
 	if not name_error.is_empty():
 		_status.text = name_error
 		return
+	if not _modifier.text.strip_edges().replace(",", ".").is_valid_float():
+		_status.text = "Enter the encounter chance modifier."
+		return
 	var updated: Array = _regions_snapshot.data.duplicate(true)
 	var region_id := selected_region_id()
 	if _drafting:
 		region_id = Files.new_guid()
 		updated.append(_new_region(region_id, updated))
 	else:
-		updated[_catalog_index(updated, region_id)].name = _name.text.strip_edges()
+		var region: Dictionary = updated[_catalog_index(updated, region_id)]
+		region.name = _name.text.strip_edges()
+		region.encounterProbabilityModifier = _modifier_value()
+		region.encountersByTerrain = _encounters.encounters_by_terrain()
 	var error := _write_catalog(updated)
 	if not error.is_empty():
 		_status.text = error
@@ -172,8 +193,12 @@ func _name_error() -> String:
 func _new_region(region_id: String, catalog: Array) -> Dictionary:
 	return {
 		"atlasX": _free_atlas_x(catalog), "atlasY": 0, "id": region_id, "name": _name.text.strip_edges(),
-		"encounterProbabilityModifier": 0, "encountersByTerrain": {},
+		"encounterProbabilityModifier": _modifier_value(), "encountersByTerrain": _encounters.encounters_by_terrain(),
 		"color": _color_html(RegionPalette.distinct_color(_catalog_colors(catalog), _rng))}
+
+
+func _modifier_value() -> float:
+	return _modifier.text.strip_edges().replace(",", ".").to_float()
 
 
 func _catalog_colors(catalog: Array) -> Array:
