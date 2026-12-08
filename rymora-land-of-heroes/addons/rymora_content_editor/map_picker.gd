@@ -32,6 +32,8 @@ var _hovered_cell: Variant = null
 var _opacities := DEFAULT_OPACITIES.duplicate()
 var _region_highlight_enabled := false
 var _highlighted_region := ""
+var _region_labels: Array = []
+var _region_labels_stale := true
 var drag_paint_enabled := false
 
 
@@ -171,6 +173,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 		return "TerrainLayer has no terrain in the saved map."
 
 	_cells = cells
+	_region_labels_stale = true
 	_candidates = candidates
 	_expanded_bounds = expanded
 	_bounds = bounds
@@ -232,7 +235,86 @@ func set_cell_zone(cell: Vector2i, zone: Dictionary) -> void:
 func set_cell_region(cell: Vector2i, region: Dictionary) -> void:
 	if _cells.has(cell):
 		_cells[cell].region = region
+		_region_labels_stale = true
 		queue_redraw()
+
+
+## Replaces the stored copy of every region with its current catalog entry.
+func refresh_regions(entries: Array) -> void:
+	var by_id := {}
+	for entry in entries:
+		by_id[str(entry.id).to_lower()] = entry
+	for cell in _cells:
+		var current: Dictionary = _cells[cell].region
+		if by_id.has(str(current.get("id", "")).to_lower()):
+			_cells[cell].region = by_id[str(current.id).to_lower()]
+	_region_labels_stale = true
+	queue_redraw()
+
+
+## Maps each region id to the ids of the regions that touch it.
+func region_adjacency() -> Dictionary:
+	var touching := {}
+	for cell in _cells:
+		var id := _region_id(cell)
+		for offset in WORLD_NEIGHBORS:
+			var neighbor_id := _region_id(cell + offset)
+			if not id.is_empty() and not neighbor_id.is_empty() and neighbor_id != id:
+				touching[id] = touching.get(id, {})
+				touching[id][neighbor_id] = true
+	var adjacency := {}
+	for id in touching:
+		adjacency[id] = touching[id].keys()
+	return adjacency
+
+
+func _region_id(cell: Vector2i) -> String:
+	return str(_cells.get(cell, {}).get("region", {}).get("id", ""))
+
+
+## One entry per connected stretch of a region: its name and the cell nearest to its middle.
+func _region_label_anchors() -> Array:
+	if not _region_labels_stale:
+		return _region_labels
+	_region_labels = []
+	var visited := {}
+	for start in _cells:
+		if visited.has(start) or _region_id(start).is_empty():
+			continue
+		var stretch := _connected_stretch(start)
+		for cell in stretch:
+			visited[cell] = true
+		_region_labels.append({"name": str(_cells[start].region.get("name", "")), "center": _middle_cell_center(stretch)})
+	_region_labels_stale = false
+	return _region_labels
+
+
+func _connected_stretch(start: Vector2i) -> Array:
+	var id := _region_id(start)
+	var stretch: Array = [start]
+	var seen := {start: true}
+	var index := 0
+	while index < stretch.size():
+		for offset in WORLD_NEIGHBORS:
+			var neighbor: Vector2i = stretch[index] + offset
+			if not seen.has(neighbor) and _region_id(neighbor) == id:
+				seen[neighbor] = true
+				stretch.append(neighbor)
+		index += 1
+	return stretch
+
+
+func _middle_cell_center(stretch: Array) -> Vector2:
+	var sum := Vector2.ZERO
+	for cell in stretch:
+		sum += _cells[cell].center
+	var average := sum / stretch.size()
+	var nearest: Vector2 = _cells[stretch[0]].center
+	for cell in stretch:
+		var center: Vector2 = _cells[cell].center
+		if center.distance_squared_to(average) < nearest.distance_squared_to(average):
+			nearest = center
+	return nearest
 
 
 func set_cell_terrain(cell: Vector2i, terrain: Dictionary) -> void:
@@ -328,6 +410,8 @@ func _draw() -> void:
 
 	var font := get_theme_default_font()
 	var font_size := get_theme_default_font_size()
+	if _opacities.region > 0.0:
+		_draw_region_names(map_transform, font, font_size)
 	var label_rects: Array[Rect2] = []
 	var markers := PackedVector2Array()
 	for cell in _places:
@@ -351,6 +435,18 @@ func _draw() -> void:
 	for center in markers:
 		draw_circle(center, 5.0, BACKGROUND, true, -1.0, true)
 		draw_circle(center, 3.0, SELECTED, true, -1.0, true)
+
+
+func _draw_region_names(map_transform: Transform2D, font: Font, font_size: int) -> void:
+	var text_color := Color(Color.WHITE, _opacities.region)
+	var outline_color := Color(BACKGROUND, _opacities.region)
+	var half_line := (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0
+	for label in _region_label_anchors():
+		var width := font.get_string_size(label.name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var middle: Vector2 = map_transform * label.center
+		var origin := Vector2(clampf(middle.x - width / 2.0, 0.0, maxf(size.x - width, 0.0)), middle.y + half_line)
+		draw_string_outline(font, origin, label.name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4, outline_color)
+		draw_string(font, origin, label.name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_color)
 
 
 func _gui_input(event: InputEvent) -> void:

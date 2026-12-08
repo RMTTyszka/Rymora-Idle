@@ -64,7 +64,7 @@ func _ready() -> void:
 	)
 	_regions.region_changed.connect(func() -> void:
 		_places.refresh_map_details()
-		_refresh_details()
+		_refresh_zones()
 	)
 	_places.place_position_selected.connect(func(cell: Vector2i) -> void:
 		if not _editing_zones():

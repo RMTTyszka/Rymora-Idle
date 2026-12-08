@@ -66,7 +66,7 @@ static func save_array(path: String, entries: Array, expected_source: String) ->
 	if current.source != expected_source:
 		return _conflict_message(path)
 
-	var source := JSON.stringify(_json_numbers(entries), "  ", false, true) + "\n"
+	var source := _compact_empty_containers(JSON.stringify(_json_numbers(entries), "  ", false, true)) + "\n"
 	if "\r\n" in expected_source:
 		source = source.replace("\n", "\r\n")
 	var temp_path := "%s.%d.rymora-tmp" % [path, Time.get_ticks_usec()]
@@ -91,6 +91,11 @@ static func save_array(path: String, entries: Array, expected_source: String) ->
 		DirAccess.remove_absolute(temp_absolute)
 		return "Couldn't update %s (%s)." % [path.get_file(), error_string(replace_error)]
 	return ""
+
+
+## Godot writes an empty object or list across several lines; the catalogs keep them as {} and [].
+static func _compact_empty_containers(json: String) -> String:
+	return RegEx.create_from_string("([\\[{])\\n\\s*\\n\\s*([\\]}])").sub(json, "$1$2", true)
 
 
 static func _read_error(message: String) -> Dictionary:

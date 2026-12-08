@@ -1,0 +1,133 @@
+extends SceneTree
+
+const MapEditor = preload("res://addons/rymora_content_editor/map_editor.gd")
+const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
+const RegionAtlas = preload("res://addons/rymora_content_editor/region_atlas.gd")
+const RegionPalette = preload("res://addons/rymora_content_editor/region_palette.gd")
+const PNG_COPY := "user://region_atlas_check.png"
+const TILESET_COPY := "user://region_tileset_check.tres"
+const EDITED_FILES := ["res://assets/data/world/regions.json", RegionAtlas.PNG_PATH, RegionAtlas.TILESET_PATH]
+var failed := false
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	_check_palette()
+	_check_atlas()
+	_check_map_geometry()
+	await _check_editor()
+	print("region_editor_check ", "FAILED" if failed else "OK")
+	quit(1 if failed else 0)
+
+
+func _check_palette() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var ids := ["a", "b", "c", "d", "e", "f"]
+	var adjacency := {"a": ["b", "c"], "b": ["a", "c", "d"], "c": ["a", "b", "e"], "d": ["b", "e", "f"], "e": ["c", "d", "f"], "f": ["d", "e"]}
+	var colors := RegionPalette.assign(ids, adjacency, rng)
+	_check(colors.size() == ids.size(), "Every region gets a color")
+	var closest := 1.0
+	for id in ids:
+		for neighbor in adjacency[id]:
+			var gap := absf(colors[id].h - colors[neighbor].h)
+			closest = minf(closest, minf(gap, 1.0 - gap))
+	_check(closest >= 1.0 / 6.0 - 0.001, "Neighbors keep a wide hue gap (%.3f)" % closest)
+	var existing := [Color.from_hsv(0.0, 0.5, 0.8), Color.from_hsv(0.5, 0.5, 0.8)]
+	var fresh := RegionPalette.distinct_color(existing, rng)
+	var gap := minf(absf(fresh.h - 0.0), 1.0 - absf(fresh.h - 0.0))
+	_check(gap > 0.1 and absf(fresh.h - 0.5) > 0.1, "A new color avoids the existing hues")
+
+
+func _check_atlas() -> void:
+	DirAccess.copy_absolute(RegionAtlas.PNG_PATH, PNG_COPY)
+	DirAccess.copy_absolute(RegionAtlas.TILESET_PATH, TILESET_COPY)
+	var entries: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/world/regions.json"))
+	var untouched := _tile_pixels(Vector2i(1, 0))
+	_check(RegionAtlas.sync(entries, PNG_COPY, TILESET_COPY).is_empty(), "Syncing the saved catalog succeeds")
+	_check(_tile_pixels(Vector2i(1, 0)) == untouched, "Matching colors leave the atlas untouched")
+	entries.append({"atlasX": 10, "atlasY": 0, "color": "#123456"})
+	_check(RegionAtlas.sync(entries, PNG_COPY, TILESET_COPY).is_empty(), "Syncing a new region succeeds")
+	var image := Image.load_from_file(ProjectSettings.globalize_path(PNG_COPY))
+	_check(image.get_width() == 11 * 96, "The atlas grows to hold the new tile")
+	_check(image.get_pixel(10 * 96 + 48, 48).to_html(false) == "123456", "The new tile has the region color")
+	_check(image.get_pixel(10 * 96, 0).a == 0.0, "The new tile keeps the hex shape")
+	_check(_tile_pixels(Vector2i(1, 0)) == untouched, "Existing tiles stay as they were")
+	var tileset := FileAccess.get_file_as_string(TILESET_COPY)
+	_check(tileset.contains("\n10:0/0 = 0"), "The tile set gets the new tile")
+	entries.append({"atlasX": 0, "atlasY": 1, "color": "#654321"})
+	RegionAtlas.sync(entries, PNG_COPY, TILESET_COPY)
+	_check(RegionAtlas.sync(entries, PNG_COPY, TILESET_COPY).is_empty(), "Syncing again succeeds")
+	tileset = FileAccess.get_file_as_string(TILESET_COPY)
+	_check(tileset.count("10:0/0 = 0") == 1, "A tile is never added twice")
+
+
+func _check_map_geometry() -> void:
+	var map := MapPicker.new()
+	var west := {"id": "w", "name": "West"}
+	var east := {"id": "e", "name": "East"}
+	for x in range(0, 5):
+		map._cells[Vector2i(x, 0)] = {"center": Vector2(x * 10, 0), "region": west if x < 3 else east}
+	map._cells[Vector2i(9, 9)] = {"center": Vector2(90, 90), "region": west}
+	var adjacency := map.region_adjacency()
+	_check(adjacency.get("w", []) == ["e"] and adjacency.get("e", []) == ["w"], "Touching regions are neighbors")
+	var anchors := map._region_label_anchors()
+	_check(anchors.size() == 3, "Each separate stretch of a region gets a label")
+	var west_anchor: Dictionary = anchors.filter(func(anchor: Dictionary) -> bool: return anchor.name == "West" and anchor.center.x < 50)[0]
+	_check(west_anchor.center == Vector2(10, 0), "The label sits on the middle cell of the stretch")
+	map.refresh_regions([{"id": "w", "name": "Renamed"}])
+	_check(map._cells[Vector2i(0, 0)].region.name == "Renamed" and map._cells[Vector2i(4, 0)].region.name == "East", "Refreshing replaces only the matching region")
+	map.free()
+
+
+func _check_editor() -> void:
+	var originals := {}
+	for path in EDITED_FILES:
+		originals[path] = FileAccess.get_file_as_bytes(path)
+	var editor := MapEditor.new()
+	root.add_child(editor)
+	await process_frame
+	var regions = editor._regions
+	var count: int = regions._regions.size()
+	regions._start_draft()
+	regions._save_region()
+	_check(regions._regions.size() == count and regions._status.text == "Enter a name for the region.", "A region needs a name")
+	regions._name.text = "wild"
+	regions._save_region()
+	_check(regions._regions.size() == count and regions._status.text == "Another region already has this name.", "Region names are unique")
+	regions._name.text = "Test Coast"
+	regions._color.color = Color("#336699")
+	regions._safe.button_pressed = true
+	regions._save_region()
+	_check(regions._regions.size() == count + 1 and regions._status.text == "Region saved.", "A new region is saved")
+	var saved: Dictionary = regions._regions[regions._list.get_selected_items()[0]]
+	_check(saved.name == "Test Coast" and saved.isSafeSpot and saved.color == "#336699", "The new region keeps what was typed")
+	_check(not regions._drafting and not regions._save.disabled, "The saved region stays selected")
+	regions._start_draft()
+	regions._name.text = "Test Peaks"
+	regions._save_region()
+	var atlas := {}
+	for region in regions._regions:
+		_check(not atlas.has(Vector2i(int(region.atlasX), int(region.atlasY))), "Atlas coordinates stay unique")
+		atlas[Vector2i(int(region.atlasX), int(region.atlasY))] = true
+	regions._randomize_colors()
+	_check(regions._status.text == "Region colors randomized.", "Colors can be randomized")
+	for path in EDITED_FILES:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_buffer(originals[path])
+		file.close()
+
+
+func _tile_pixels(coords: Vector2i) -> PackedByteArray:
+	var image := Image.load_from_file(ProjectSettings.globalize_path(PNG_COPY))
+	return image.get_region(Rect2i(coords * 96, Vector2i.ONE * 96)).get_data()
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		failed = true
+		push_error("FAIL: " + message)
+		print("FAIL: ", message)

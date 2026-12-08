@@ -30,14 +30,14 @@ static func _sync_png(entries: Array, path: String) -> String:
 		var origin := Vector2i(int(entry.atlasX), int(entry.atlasY)) * TILE_SIZE
 		if not Rect2i(Vector2i.ZERO, image.get_size()).encloses(Rect2i(origin, Vector2i.ONE * TILE_SIZE)):
 			return "%s is outside the terrain atlas image." % entry.type
-		changed = _repaint_tile(image, origin, _entry_color(entry)) or changed
+		changed = repaint_tile(image, origin, entry_color(entry)) or changed
 	if not changed:
 		return ""
 	return "" if image.save_png(ProjectSettings.globalize_path(path)) == OK else "Couldn't save the terrain atlas image."
 
 
 ## Recolors the fill and the outline of one tile, keeping its shape and shadow.
-static func _repaint_tile(image: Image, origin: Vector2i, fill: Color) -> bool:
+static func repaint_tile(image: Image, origin: Vector2i, fill: Color) -> bool:
 	var old_fill := image.get_pixelv(origin + Vector2i(TILE_SIZE, TILE_SIZE) / 2)
 	if old_fill.to_rgba32() == fill.to_rgba32():
 		return false
@@ -73,7 +73,7 @@ static func _sync_svg(entries: Array, path: String) -> String:
 		var match := polygon.search(updated)
 		if match == null:
 			return "%s is missing from the extra terrain atlas image." % entry.type
-		updated = updated.replace(match.get_string(), match.get_string(1) + "#" + _entry_color(entry).to_html(false).to_upper())
+		updated = updated.replace(match.get_string(), match.get_string(1) + "#" + entry_color(entry).to_html(false).to_upper())
 	if updated == source:
 		return ""
 	var output := FileAccess.open(path, FileAccess.WRITE)
@@ -88,5 +88,5 @@ static func _source_id(entry: Variant) -> int:
 	return int(entry.get("sourceId", PNG_SOURCE_ID)) if entry is Dictionary else -1
 
 
-static func _entry_color(entry: Dictionary) -> Color:
+static func entry_color(entry: Dictionary) -> Color:
 	return Color.from_string(str(entry.get("color", "")), Color.DIM_GRAY)
