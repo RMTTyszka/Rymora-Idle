@@ -97,7 +97,7 @@ internal static class JsonGameContentLoader
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, effects, combatValues, hazardMaterials, otherEquipment, recipes);
+        return new GameContent(config, weapons, materials, items, encounters, regions, zones, creatures, terrainTiles, places, powers, effects, combatValues, hazardMaterials, otherEquipment, recipes);
     }
 
     /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>

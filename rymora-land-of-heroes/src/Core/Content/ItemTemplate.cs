@@ -10,6 +10,14 @@ public enum ItemUses
     Consumable = 4
 }
 
+public static class ItemUsesExtensions
+{
+    private const ItemUses AllUses = ItemUses.Ingredient | ItemUses.Sellable | ItemUses.Consumable;
+
+    /// <summary>Whether <paramref name="uses"/> only combines known uses.</summary>
+    public static bool IsValid(this ItemUses uses) => (uses & ~AllUses) == 0;
+}
+
 /// <summary>
 /// An item from the items catalog: anything a hero can carry that is neither equipment nor a material, such as what
 /// monsters drop. <see cref="Icon"/> is the resource path of its picture, or empty when it has none.
@@ -26,7 +34,7 @@ public sealed record ItemTemplate
             throw new ArgumentOutOfRangeException(nameof(weight), "Item weight must be finite and non-negative.");
         }
 
-        if ((uses & ~(ItemUses.Ingredient | ItemUses.Sellable | ItemUses.Consumable)) != 0)
+        if (!uses.IsValid())
         {
             throw new ArgumentOutOfRangeException(nameof(uses), "Item uses has an unknown flag.");
         }

@@ -30,9 +30,11 @@ public static class SaveRestorer
         IReadOnlyList<IEquipmentTemplate>? currentEquipment = null,
         IReadOnlyList<CraftingRecipe>? recipes = null,
         CombatValueCatalog? combatValues = null,
-        EffectCatalog? effects = null)
+        EffectCatalog? effects = null,
+        ItemCatalog? currentItems = null)
     {
         powers ??= PowerCatalog.Default;
+        currentItems ??= ItemCatalog.Empty;
         effects ??= EffectCatalog.Empty;
         SaveValidation.Validate(save, powers);
         progressionRandomSource ??= new SystemRandomSource();
@@ -60,7 +62,7 @@ public static class SaveRestorer
         var materialsById = (currentMaterials ?? []).Where(item => !string.IsNullOrWhiteSpace(item.Id))
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
         var equipmentNamesById = CurrentEquipmentNames(equipmentById.Values, currentWeapons ?? []);
-        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById, equipmentNamesById, powers, combatValues)).ToArray();
+        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById, equipmentNamesById, currentItems, powers, combatValues)).ToArray();
         var application = new GameApplication(
             world,
             parties,
@@ -116,6 +118,7 @@ public static class SaveRestorer
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
         IReadOnlyDictionary<string, MaterialItem> materialsById,
         IReadOnlyDictionary<string, string> equipmentNamesById,
+        ItemCatalog items,
         PowerCatalog powers,
         CombatValueCatalog? combatValues)
     {
@@ -129,7 +132,7 @@ public static class SaveRestorer
         {
             var hero = RestoreCreature(member, weaponsByName, config.Progression, config.Life.VitalityLifeMultiplier);
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers, combatValues);
-            RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById);
+            RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById, items);
             party.AddMember(hero);
         }
 
@@ -167,15 +170,18 @@ public static class SaveRestorer
         Inventory inventory,
         IEnumerable<ItemSaveData> items,
         IReadOnlyDictionary<string, MaterialItem> materialsById,
-        IReadOnlyDictionary<string, string> equipmentNamesById)
+        IReadOnlyDictionary<string, string> equipmentNamesById,
+        ItemCatalog catalog)
     {
         foreach (var item in items)
         {
             var hasId = !string.IsNullOrWhiteSpace(item.Id);
             var material = hasId ? materialsById.GetValueOrDefault(item.Id) : null;
             var equipmentName = hasId && item.Material is not null ? equipmentNamesById.GetValueOrDefault(item.Id) : null;
-            var name = material?.Name ?? equipmentName ?? item.Name;
-            inventory.AddItem(new Item(name, item.Level, item.Weight, item.Quantity, item.Id, material?.Kind ?? item.Kind, item.Material));
+            var catalogItem = hasId && catalog.TryGet(item.Id, out var found) ? found : null;
+            var name = material?.Name ?? equipmentName ?? catalogItem?.Name ?? item.Name;
+            inventory.AddItem(new Item(name, item.Level, item.Weight, item.Quantity, item.Id, material?.Kind ?? item.Kind, item.Material,
+                catalogItem?.Uses ?? item.Uses));
         }
     }
 

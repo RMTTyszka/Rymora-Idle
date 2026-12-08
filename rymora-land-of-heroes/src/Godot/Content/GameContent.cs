@@ -20,6 +20,7 @@ internal sealed class GameContent
         GameConfig config,
         RuntimeWeaponCatalog weapons,
         RuntimeMaterialCatalog materials,
+        ItemCatalog items,
         RuntimeEncounterCatalog encounters,
         RuntimeRegionCatalog regions,
         RuntimeZoneCatalog zones,
@@ -34,6 +35,7 @@ internal sealed class GameContent
         Config = config;
         Weapons = weapons;
         Materials = materials;
+        Items = items;
         Encounters = encounters;
         Regions = regions;
         Zones = zones;
@@ -56,6 +58,7 @@ internal sealed class GameContent
     public GameConfig Config { get; }
     public RuntimeWeaponCatalog Weapons { get; }
     public RuntimeMaterialCatalog Materials { get; }
+    public ItemCatalog Items { get; }
     public RuntimeEncounterCatalog Encounters { get; }
     public RuntimeRegionCatalog Regions { get; }
     public RuntimeZoneCatalog Zones { get; }

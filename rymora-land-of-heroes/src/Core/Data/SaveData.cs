@@ -70,7 +70,8 @@ public sealed record EquipmentSaveData(
     public static EquipmentSaveData Empty { get; } = new(null, null, null);
 }
 
-public sealed record ItemSaveData(string Name, int Level, float Weight, int Quantity, string Id = "", MaterialKind? Kind = null, string? Material = null);
+public sealed record ItemSaveData(string Name, int Level, float Weight, int Quantity, string Id = "", MaterialKind? Kind = null, string? Material = null,
+    ItemUses? Uses = null);
 
 public sealed record ActionQueueSaveData(
     PartyActionStateSaveData? Current,

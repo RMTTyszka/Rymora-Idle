@@ -209,6 +209,26 @@ public sealed class SaveRestorerTests
     }
 
     [Fact]
+    public void Restore_keeps_item_uses_and_follows_catalog_renames()
+    {
+        var application = ApplicationObjectMother.ApplicationWithMineActionQueued().InputApplication;
+        var item = new ItemTemplate("fang-id", "Old Fang", 2, 0.5f, ItemUses.Ingredient | ItemUses.Sellable);
+        application.Parties.Get("party-1").Leader!.Inventory.AddItem(Item.FromTemplate(item, 4));
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+
+        var kept = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster);
+        var renamed = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
+            currentItems: new ItemCatalog([new ItemTemplate("fang-id", "Fang", 2, 0.5f, ItemUses.Consumable)]));
+
+        var saved = kept.Parties.Get("party-1").Leader!.Inventory.GetItem("fang-id", 2)!;
+        Assert.Equal(ItemUses.Ingredient | ItemUses.Sellable, saved.Uses);
+        Assert.Equal(4, saved.Quantity);
+        var current = renamed.Parties.Get("party-1").Leader!.Inventory.GetItem("fang-id", 2)!;
+        Assert.Equal("Fang", current.Name);
+        Assert.Equal(ItemUses.Consumable, current.Uses);
+    }
+
+    [Fact]
     public void Restore_resolves_renamed_materials_and_equipment_by_guid()
     {
         var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();
