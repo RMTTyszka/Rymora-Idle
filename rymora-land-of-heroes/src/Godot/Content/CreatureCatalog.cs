@@ -15,6 +15,7 @@ internal sealed class CreatureCatalog
     private readonly ProgressionConfig _progression;
     private readonly IRandomSource _random = new SystemRandomSource();
     private readonly MonsterFactory _monsterFactory;
+    private readonly HeroFactory _heroFactory;
     private readonly Func<int, RollRange> _monsterPoints;
     private readonly Dictionary<string, MonsterTemplate> _creatures;
 
@@ -25,6 +26,7 @@ internal sealed class CreatureCatalog
     {
         _progression = config.Progression;
         _monsterFactory = new MonsterFactory(_progression, _random);
+        _heroFactory = new HeroFactory(_progression);
         _monsterPoints = monsterPoints;
         var gear = new Dictionary<string, IEquipmentTemplate>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in equipment)
@@ -114,7 +116,7 @@ internal sealed class CreatureCatalog
     {
         var template = GetCreature(name);
         return new Creature(displayName ?? template.Name,
-            StatBlock<AttributeType>.Create(_progression.InitialAttributePoints, _progression.AttributeValueDivisor),
+            _heroFactory.CreateAttributes(template.Race),
             StatBlock<SkillType>.Create(_progression.InitialSkillPoints, _progression.SkillValueDivisor),
             StatBlock<PropertyType>.Create(0, 1), template.Equipment.CreateEquipment(_random, 1), template.Life, template.Sprite);
     }

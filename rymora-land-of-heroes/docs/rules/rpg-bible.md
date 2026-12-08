@@ -842,7 +842,8 @@ Confirmed:
 
 Pending decision:
 
-- Heroes also have a race (Ramiro, 2026-12-07). Define how a hero gets its race, how the race attribute points combine with the hero's points, and whether the 1-point attribute minimum applies to heroes.
+- Heroes also have a race (Ramiro, 2026-12-07). For now a hero is born with its race already set (the starting hero is Human); a start screen to create characters and pick the race will come later.
+- A hero's starting attribute points are the initial points plus the race attribute points, and the 1-point minimum applies to heroes too.
 - Define whether monsters use the same attributes, skills and properties as heroes.
 - Define whether monsters use real equipment or abstract values.
 - Define whether monsters can drop loot by type, by region or by material.

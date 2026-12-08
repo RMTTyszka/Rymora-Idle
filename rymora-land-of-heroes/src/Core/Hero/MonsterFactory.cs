@@ -6,14 +6,11 @@ namespace RymoraLandOfHeroes.Core.Hero;
 
 public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource random)
 {
-    /// <summary>Negative attribute points never take a monster attribute below this; skills have no minimum.</summary>
-    public const float MinimumAttributePoints = 1;
-
     public Creature Create(MonsterTemplate template, int level, RollRange points, SpriteReference encounterSprite = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
         Validate(template, points);
-        var attributes = RollStats(points, progression.AttributeValueDivisor, template.AttributeBonuses, MinimumAttributePoints);
+        var attributes = RollStats(points, progression.AttributeValueDivisor, template.AttributeBonuses, AttributeLimits.MinimumPoints);
         var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses, float.NegativeInfinity);
         var sprite = string.IsNullOrWhiteSpace(encounterSprite.Id) ? template.Sprite : encounterSprite;
         return new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
@@ -65,7 +62,7 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
         }
     }
 
-    private static float AttributePoints(float roll, float bonus) => Math.Max(MinimumAttributePoints, roll + bonus);
+    private static float AttributePoints(float roll, float bonus) => Math.Max(AttributeLimits.MinimumPoints, roll + bonus);
 
     private StatBlock<TStat> RollStats<TStat>(RollRange points, float divisor, IReadOnlyDictionary<TStat, float> bonuses, float minimum)
         where TStat : struct, Enum
