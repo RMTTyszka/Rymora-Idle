@@ -84,3 +84,12 @@ The skill and the test formula are still to be defined.
 - **Idea:** spells can be interrupted; techniques cannot.
 - **Pending decisions:** what interrupts a spell and what happens to it.
 - **Source:** conversation about splitting powers into techniques and spells.
+
+## Professions
+
+### Herbs in Alchemy and Tailoring
+
+- **Status:** possibility for the future.
+- **Idea:** Alchemy uses herbs. Tailoring also uses herbs: it takes cloth and dyes it with herbs.
+- **Pending decisions:** recipes, which herbs give which dyes/effects, and what dyeing changes.
+- **Source:** conversation about the herbs from the materials spreadsheet.
