@@ -94,7 +94,6 @@ public partial class Bootstrap : Node2D
         _content.Creatures.ValidateEncounterLevels(world);
         var startPosition = _content.Places.FirstOrDefault(place => place.IsStart)?.Position
             ?? _worldAdapter.FindFirstPosition(TerrainType.Plain);
-        var dashboardHome = _heroDashboard is null ? startPosition : world.FindNearestSafeSpotPosition(startPosition);
         var content = _content;
         var restored = _saveStore.TryLoad(save => SaveRestorer.Restore(
             save, world, content.Config, content.Creatures.CreateCreature, currentWeapons: content.Weapons.GetAllWeapons(), powers: content.Powers,
@@ -108,7 +107,7 @@ public partial class Bootstrap : Node2D
         var saveLoaded = restored is not null;
         _application = restored
             ?? (_heroDashboard is not null
-                ? BootstrapCoreFactory.CreateHeroDashboardGame(world, dashboardHome, _content)
+                ? BootstrapCoreFactory.CreateHeroDashboardGame(world, startPosition, _content)
                 : BootstrapCoreFactory.CreateApplication(world, startPosition, _content));
         if (_application.UI.SelectedPartyId is null)
         {

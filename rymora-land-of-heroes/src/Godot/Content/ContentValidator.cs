@@ -28,7 +28,6 @@ public sealed record ContentRegionData(
     string Id,
     int AtlasX,
     int AtlasY,
-    bool IsSafeSpot,
     IReadOnlyDictionary<string, ContentEncounterTable> EncounterIdsByTerrain);
 
 public sealed record ContentZoneData(string Id, int AtlasX, int AtlasY);

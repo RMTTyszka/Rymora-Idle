@@ -95,7 +95,7 @@ Use cases are methods in `GameApplication` that coordinate several domains.
 
 ```
 1. On victory: clears the instance, the Party returns to the map.
-2. On defeat: the Party dies and `HandlePartyDeath` moves the Party straight to the nearest safe spot in v1.
+2. On defeat: the Party dies and `HandlePartyDeath` clears the queue and the encounter state; the player moves the spirit.
 3. Updates the UI.
 ```
 
@@ -103,9 +103,9 @@ Use cases are methods in `GameApplication` that coordinate several domains.
 
 ```
 1. Clears the Party's action queue.
-2. World.FindNearestSafeSpotPosition(Position).
+2. Resets the encounter state.
 3. Clears the active combat.
-4. Moves the Party straight to that safe spot in v1, without queuing a return trip.
+4. Does not move the Party: the player moves the spirit.
 5. The ghost/church state is left for refinement in the Hero domain.
 ```
 
@@ -131,7 +131,7 @@ In the current `RunPartyActions` flow, when the current action is `Travel`, `Gam
 When `ExecuteTravel` completes a step:
 
 - moves the Party to the next logical tile;
-- if it enters an `IsSafe` place or an `IsSafeSpot` region, resets `EncounterState` and ends that step's encounter evaluation;
+- if it enters an `IsSafe` place, resets `EncounterState` and ends that step's encounter evaluation;
 - if the region has no encounter for the current `TerrainType`, there is no encounter on that tile;
 - otherwise, computes the enriched base chance as `EncounterProbability + min(TravelSecondsSinceReset * EncounterRampPerSecond, EncounterRampMaxBonus)`;
 - passes that enriched base chance to `World.ShouldTriggerEncounter`, which applies the active region/zone modifiers and can apply a terrain modifier according to `EncounterPolicy`;

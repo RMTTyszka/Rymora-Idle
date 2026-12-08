@@ -4,7 +4,6 @@ extends VBoxContainer
 signal region_changed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
-const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const RegionAtlas = preload("res://addons/rymora_content_editor/region_atlas.gd")
 const RegionPalette = preload("res://addons/rymora_content_editor/region_palette.gd")
 const REGIONS := "res://assets/data/world/regions.json"
@@ -173,7 +172,7 @@ func _name_error() -> String:
 func _new_region(region_id: String, catalog: Array) -> Dictionary:
 	return {
 		"atlasX": _free_atlas_x(catalog), "atlasY": 0, "id": region_id, "name": _name.text.strip_edges(),
-		"isSafeSpot": false, "encounterProbabilityModifier": 0, "encountersByTerrain": {},
+		"encounterProbabilityModifier": 0, "encountersByTerrain": {},
 		"color": _color_html(RegionPalette.distinct_color(_catalog_colors(catalog), _rng))}
 
 
@@ -222,10 +221,6 @@ func paint_cell(cell: Vector2i) -> void:
 	var info: Dictionary = _map.cell_info(cell)
 	if info.is_empty(): return
 	if str(info.region.get("id", "")).nocasecmp_to(str(region.id)) == 0: return
-	var place: Dictionary = info.place
-	if region.get("isSafeSpot", false) and MapPicker.has_custom_entries(place, ["travelEncounterIds", "explorationEncounterIds", "encounterIds"]):
-		_status.text = "The place has its own encounters. Remove them before setting a safe region."
-		return
 	var updated: Array = _snapshot.data.duplicate(true)
 	for index in range(updated.size() - 1, -1, -1):
 		if int(updated[index].x) == cell.x and int(updated[index].y) == cell.y: updated.remove_at(index)

@@ -135,13 +135,11 @@ internal static class TestObjectMother
         var wild = new RegionData(
             "wild",
             "Wild",
-            IsSafeSpot: false,
             EncounterProbabilityModifier: regionEncounterModifier,
             EncountersByTerrain: encountersByTerrain);
         var safe = new RegionData(
-            "safe",
-            "Safe",
-            IsSafeSpot: true,
+            "haven",
+            "Haven",
             EncounterProbabilityModifier: 0,
             EncountersByTerrain: new Dictionary<TerrainType, EncounterTable>());
         var zone = new ZoneData("edge", "Edge", Level: 1, EncounterProbabilityModifier: zoneEncounterModifier);

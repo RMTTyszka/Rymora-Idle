@@ -20,14 +20,6 @@ internal static class WorldObjectMother
             ExpectedDestination: new TilePosition(2, 0));
     }
 
-    public static FindNearestSafeSpotScenario WorldWithSafeSpot()
-    {
-        return new FindNearestSafeSpotScenario(
-            InputWorld: TestObjectMother.CreateWorld(random: new SequenceRandomSource(1)),
-            InputPosition: new TilePosition(0, 0),
-            ExpectedRegionName: "Safe");
-    }
-
     public static EncounterModifierScenario WorldWithEncounterModifier()
     {
         return new EncounterModifierScenario(
@@ -87,8 +79,6 @@ internal sealed record FindPathScenario(
     TilePosition InputTo,
     TilePosition ExpectedMissingTile,
     TilePosition ExpectedDestination);
-
-internal sealed record FindNearestSafeSpotScenario(WorldState InputWorld, TilePosition InputPosition, string ExpectedRegionName);
 
 internal sealed record EncounterModifierScenario(
     WorldState InputWorld,

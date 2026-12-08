@@ -64,7 +64,7 @@ Confirmed:
 - The idle part of the game consists of programming actions and letting the game run them.
 - The party can enter combat while traveling.
 - The party can gather resources from the terrain.
-- A dead party loses its current actions and must return to a safe point.
+- A dead party loses its current actions. Nothing moves it automatically: the player moves the spirit.
 
 ## Heroes
 
@@ -91,7 +91,7 @@ Confirmed:
 - A hero's level is calculated from the total points in attributes and skills.
 - When a hero dies, they become a ghost.
 - A ghost hero must go to a church to be resurrected at the cross.
-- When a hero dies, they return to the safe point.
+- When a hero dies, nothing happens automatically: the player chooses where the spirit goes.
 - When a hero dies, the body stays available for a while so the items can be recovered.
 
 Prototype inconsistency:
@@ -100,7 +100,7 @@ Prototype inconsistency:
 
 Confirmed:
 
-- Full death system kept: a dead party returns to the safe spot, the hero becomes a ghost and must go to a church to revive, and the body stays temporarily at the place of death so items can be recovered.
+- Full death system kept: a dead party stays where it died and the player moves the spirit, the hero becomes a ghost and must go to a church to revive, and the body stays temporarily at the place of death so items can be recovered.
 
 Pending decision:
 
@@ -691,7 +691,6 @@ Confirmed:
 - Regions have a configurable encounter chance modifier.
 - Regions can have encounters.
 - Regions configure encounters by biome/terrain.
-- Regions can be a safe point.
 
 Confirmed:
 
@@ -704,7 +703,6 @@ Pending decision:
 
 - Define what a region represents in the world.
 - Define whether regions have factions, events, cities or special resources.
-- Define whether a safe point prevents encounters, allows healing, allows returning or has another function.
 
 ## Travel
 
@@ -723,7 +721,7 @@ Confirmed:
 - Encounters don't happen when the party is already in combat.
 - Encounters don't happen when the party is dead.
 - Encounters happen during the travel action.
-- Encounters don't happen at a Safe place or in a safe spot region.
+- Encounters don't happen at a Safe place.
 - The encounter chance uses a base probability and the terrain modifier.
 - The encounter chance can also be modified by the region.
 - The encounter chance can also be modified by the zone.
@@ -1170,7 +1168,7 @@ Confirmed:
 
 - The concept of a city no longer exists. What a place offers is added directly to it, at any place (for example, a merchant or a church inside a cave).
 - A place can be marked as Safe: no encounters happen there.
-- Regions can be safe spots (no encounters).
+- Regions have no Safe flag: only places do.
 - A place can have several merchants. Each merchant has a name and marks whether it buys ore and whether it buys wood. An item can only be sold where there is a merchant who buys its kind.
 - A place can have several churches, including churches of different gods. Each church has a name and, optionally, the name of its god. For now the god is only descriptive.
 - Heroes are only resurrected at a place with a church. The spirit doesn't travel by itself: the player has to make the spirit travel to a place with a church.
@@ -1294,7 +1292,6 @@ This information exists in the old prototype, but must not become a final rule w
 - Define final material values.
 - Define the crafting uses of each material.
 - Define detailed shop rules.
-- Define whether the safe point is fixed or the nearest one.
 - Define crafting recipes.
 - Define whether material quality affects item quality.
 - Define the function of Mercantilism.

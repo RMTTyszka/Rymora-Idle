@@ -209,7 +209,7 @@ public partial class WorldTileMapAdapter : Node
             var place = _places.GetValueOrDefault(position);
             if (place is not null)
             {
-                ValidatePlace(place, definition.Terrain, region);
+                ValidatePlace(place, definition.Terrain);
             }
 
             tiles.Add(new WorldTile(position, definition.Terrain, region, zone)
@@ -224,16 +224,16 @@ public partial class WorldTileMapAdapter : Node
         return tiles;
     }
 
-    private static void ValidatePlace(PlaceDefinition place, TerrainData terrain, RegionData? region)
+    private static void ValidatePlace(PlaceDefinition place, TerrainData terrain)
     {
         if (!terrain.IsWalkable)
         {
             throw new InvalidOperationException($"Place {place.Id} is on unwalkable terrain at {place.Position}.");
         }
-        if ((place.IsSafe || region?.IsSafeSpot == true)
+        if (place.IsSafe
             && (place.TravelEncounters is { Count: > 0 } || place.ExplorationEncounters is { Count: > 0 }))
         {
-            throw new InvalidOperationException($"Place {place.Id} assigns encounters to a safe place or region.");
+            throw new InvalidOperationException($"Place {place.Id} assigns encounters to a safe place.");
         }
     }
 

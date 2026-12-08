@@ -4,7 +4,6 @@
     "atlasY": 0,
     "id": "9a420ac8-f42f-4706-bf0f-8fbf2bfb858a",
     "name": "Wild",
-    "isSafeSpot": false,
     "encounterProbabilityModifier": 0,
     "encountersByTerrain": {
       "Plain": {
@@ -157,7 +156,6 @@
     "atlasY": 0,
     "id": "8fb0ee6f-27f2-4860-a391-a390f22ce403",
     "name": "Rymora Crossing",
-    "isSafeSpot": true,
     "encounterProbabilityModifier": 0,
     "encountersByTerrain": {},
     "color": "#D8B45B"
@@ -167,7 +165,6 @@
     "atlasY": 0,
     "id": "8f27daa7-59c5-4f57-a8b9-350d100ede38",
     "name": "Grey Troll Mountain",
-    "isSafeSpot": false,
     "encounterProbabilityModifier": 5,
     "encountersByTerrain": {
       "Hills": {

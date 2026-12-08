@@ -425,7 +425,7 @@ func _allows_override(info: Dictionary, field: String) -> bool:
 		return false
 	match field:
 		EXPLORATION_ENCOUNTER_IDS, TRAVEL_ENCOUNTER_IDS:
-			return not _is_safe.button_pressed and not info.region.get("isSafeSpot", false)
+			return not _is_safe.button_pressed
 	return false
 
 

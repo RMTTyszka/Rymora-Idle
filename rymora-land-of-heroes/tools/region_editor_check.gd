@@ -102,7 +102,7 @@ func _check_editor() -> void:
 	regions._save_region()
 	_check(regions._regions.size() == count + 1 and regions._status.text == "Region saved.", "A new region is saved")
 	var saved: Dictionary = regions._regions[regions._list.get_selected_items()[0]]
-	_check(saved.name == "Test Coast" and not saved.isSafeSpot and saved.color.begins_with("#"), "The new region gets the typed name and an automatic color")
+	_check(saved.name == "Test Coast" and saved.color.begins_with("#"), "The new region gets the typed name and an automatic color")
 	_check(not regions._drafting and not regions._save.disabled, "The saved region stays selected")
 	regions._start_draft()
 	regions._name.text = "Test Peaks"

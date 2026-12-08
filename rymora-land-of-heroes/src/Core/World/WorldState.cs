@@ -65,10 +65,10 @@ public sealed class WorldState
         FindPlace(position)?.Workshops?.Where(workshop => workshop.Kind == kind).ToArray() ?? [];
     public bool HasWorkshop(TilePosition position, Workshop kind) => GetWorkshops(position, kind).Count > 0;
 
-    /// <summary>Safe tiles never roll encounters: a place marked as safe or a safe-spot region.</summary>
+    /// <summary>Safe tiles never roll encounters: only a place can be marked as safe.</summary>
     public bool IsSafe(TilePosition position) => _tiles.TryGetValue(position, out var tile) && IsSafe(tile);
 
-    private static bool IsSafe(WorldTile tile) => tile.Place?.IsSafe == true || tile.Region?.IsSafeSpot == true;
+    private static bool IsSafe(WorldTile tile) => tile.Place?.IsSafe == true;
 
     private PlaceDefinition? FindPlace(TilePosition position) => _tiles.TryGetValue(position, out var tile) ? tile.Place : null;
 
@@ -177,26 +177,6 @@ public sealed class WorldState
         }
 
         return Array.Empty<TilePosition>();
-    }
-
-    public RegionData FindNearestSafeSpot(TilePosition position)
-    {
-        return GetNearestSafeSpotTile(position).Region!;
-    }
-
-    public TilePosition FindNearestSafeSpotPosition(TilePosition position)
-    {
-        return GetNearestSafeSpotTile(position).Position;
-    }
-
-    private WorldTile GetNearestSafeSpotTile(TilePosition position)
-    {
-        return _tiles.Values
-            .Where(tile => tile.Region?.IsSafeSpot == true)
-            .OrderBy(tile => HexDistance(position, tile.Position))
-            .ThenBy(tile => tile.Position.X)
-            .ThenBy(tile => tile.Position.Y)
-            .FirstOrDefault() ?? throw new InvalidOperationException("World has no safe spot region.");
     }
 
     public EncounterTemplate? SelectRandomEncounter(TilePosition position, Action<RollResult>? recordRoll = null,

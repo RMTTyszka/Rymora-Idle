@@ -251,7 +251,7 @@ Exact formula: postponed.
 ## 8. Death and ghost
 
 1. The hero dies -> `Creature.Life = 0`.
-2. A dead party -> returns to the safe spot.
+2. A dead party stays where it died; the player moves the spirit.
 3. The hero becomes a ghost:
    - can't act on the map.
    - can't gather.

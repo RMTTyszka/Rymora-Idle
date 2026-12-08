@@ -207,15 +207,12 @@ public sealed class WorldPlaceTests
         Assert.False(overridden.ShouldTriggerEncounter(Origin, 100, EncounterPolicy));
     }
 
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void Safe_place_and_safe_region_rules_take_precedence_over_local_encounters(bool safePlace, bool safeRegion)
+    [Fact]
+    public void Safe_place_rules_take_precedence_over_local_encounters()
     {
         var tile = BaseTile with
         {
-            Region = BaseTile.Region! with { IsSafeSpot = safeRegion },
-            Place = new PlaceDefinition("haven", "Haven", Origin, IsSafe: safePlace,
+            Place = new PlaceDefinition("haven", "Haven", Origin, IsSafe: true,
                 TravelEncounters: [LocalEncounter], ExplorationEncounters: [LocalEncounter])
         };
         var world = new WorldState([tile], new SequenceRandomSource());

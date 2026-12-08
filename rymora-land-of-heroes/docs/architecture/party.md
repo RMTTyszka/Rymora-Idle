@@ -44,7 +44,7 @@ public sealed class Party
 
 - Active party: runs actions, travels, gathers, meets monsters.
 - Party in combat: pauses map actions, runs combat.
-- Dead party: clears the queue, returns to the safe spot, dead heroes become ghosts.
+- Dead party: clears the queue, dead heroes become ghosts.
 
 ---
 
@@ -152,7 +152,7 @@ The Party is updated by Application at regular intervals of game time:
 
 ```
 if IsInCombat -> do nothing (combat handles it)
-if dead -> return to the safe spot
+if dead -> do nothing (the player moves the spirit)
 otherwise:
     if ActionQueue.Current == null -> take the next one
     if ActionQueue.Current.Started == false -> start it
@@ -270,6 +270,5 @@ Same flow as mining, replacing:
 
 1. The Party dies in combat.
 2. Core clears `ActionQueue` (Current + pending).
-3. Core finds the nearest safe spot through `World.FindNearestSafeSpot()`.
-4. The Party queues `Travel` to the safe spot.
-5. Dead heroes become ghosts (details in `hero.md`).
+3. The Party stays where it died; the player moves the spirit.
+4. Dead heroes become ghosts (details in `hero.md`).

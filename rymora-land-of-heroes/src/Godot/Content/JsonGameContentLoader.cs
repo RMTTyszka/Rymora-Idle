@@ -199,7 +199,6 @@ internal static class JsonGameContentLoader
                 region.Id,
                 region.AtlasCoords.X,
                 region.AtlasCoords.Y,
-                region.IsSafeSpot,
                 region.EncounterIdsByTerrain.ToDictionary(
                     pair => pair.Key.ToString(),
                     pair => pair.Value))).ToArray(),
@@ -414,7 +413,6 @@ internal static class JsonGameContentLoader
             new Vector2I(region.AtlasX, region.AtlasY),
             region.Id,
             region.Name,
-            region.IsSafeSpot,
             region.EncounterProbabilityModifier,
             region.EncountersByTerrain.ToDictionary(
                 pair => ParseEnum<TerrainType>(pair.Key),
@@ -954,7 +952,6 @@ internal static class JsonGameContentLoader
         public int AtlasY { get; set; }
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
-        public bool IsSafeSpot { get; set; }
         public float EncounterProbabilityModifier { get; set; }
         public Dictionary<string, JsonElement> EncountersByTerrain { get; set; } = new();
         public string Color { get; set; } = "#FFFFFF";

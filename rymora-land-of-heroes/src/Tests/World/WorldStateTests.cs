@@ -27,16 +27,6 @@ public sealed class WorldStateTests
     }
 
     [Fact]
-    public void FindNearestSafeSpot_returns_nearest_safe_region()
-    {
-        var scenario = WorldObjectMother.WorldWithSafeSpot();
-
-        var safeSpot = scenario.InputWorld.FindNearestSafeSpot(scenario.InputPosition);
-
-        Assert.Equal(scenario.ExpectedRegionName, safeSpot.Name);
-    }
-
-    [Fact]
     public void ShouldTriggerEncounter_uses_additive_terrain_modifier()
     {
         var scenario = WorldObjectMother.WorldWithEncounterModifier();

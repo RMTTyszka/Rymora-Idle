@@ -209,7 +209,7 @@ Content files used in the Godot prototype:
 - `assets/data/world/zones.json`
 - `assets/data/world/terrain_tiles.json`
 
-`regions.json` defines region tiles, safe spot, encounter chance modifier and encounters by biome. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` defines tiles/biomes, terrain rules and gatherable materials.
+`regions.json` defines region tiles, encounter chance modifier and encounters by biome. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` defines tiles/biomes, terrain rules and gatherable materials.
 
 The equipment, material, creature, encounter, archetype, race, effect, power, region, zone and place catalogs use a GUID in `id`. The name is display only and can be changed without changing that identifier. The editor generates GUIDs for new records; references between catalogs store the GUID, not the name. In encounters, `creatureId` points to the creature; equipment pools and material references also store GUIDs. Default powers have `isDefault`, which ties a behavior to the respective GUID.
 

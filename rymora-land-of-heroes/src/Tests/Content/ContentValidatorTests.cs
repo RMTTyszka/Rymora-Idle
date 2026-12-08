@@ -68,7 +68,6 @@ public sealed class ContentValidatorTests
                     "wild",
                     0,
                     0,
-                    IsSafeSpot: false,
                     new Dictionary<string, ContentEncounterTable>
                     {
                         ["Plain"] = travel
@@ -116,7 +115,6 @@ public sealed class ContentValidatorTests
                     "wild",
                     0,
                     0,
-                    IsSafeSpot: false,
                     new Dictionary<string, ContentEncounterTable>
                     {
                         ["Plain"] = new ContentEncounterTable(["demo-goblin"], ["demo-goblin"])

@@ -27,7 +27,7 @@ Each cell combines three editable layers:
 | Component | Description |
 |-----------|-----------|
 | TerrainLayer | Terrain type/visual biome and tile rules (Plain, Forest, Mountain, Volcano, Desert, Jungle, Swamp, Snow, Water, Ice, Hills, Road, Building, Place, Mine, Wall) |
-| RegionLayer | Geographic region of the world (e.g. Grey Troll Mountain), defines safe spot, local chance and encounters by biome |
+| RegionLayer | Geographic region of the world (e.g. Grey Troll Mountain), defines the local chance and encounters by biome |
 | ZoneLayer | Zone/sub-region inside the region (e.g. Edge, Slope, Peak), defines level and local chance modifier |
 
 
@@ -67,7 +67,6 @@ public sealed record TerrainData(
 Regions group tiles and define:
 - a list/table of encounters per `TerrainType`
 - a local encounter chance modifier
-- whether it is a safe spot (no encounters)
 
 Core structure:
 
@@ -75,7 +74,6 @@ Core structure:
 public sealed record RegionData(
     string Id,
     string Name,
-    bool IsSafeSpot,
     float EncounterProbabilityModifier,
     IReadOnlyDictionary<TerrainType, IReadOnlyList<EncounterTemplate>> EncountersByTerrain
 )
@@ -87,7 +85,6 @@ Region config lives in a dedicated JSON so it's easy to balance without changing
 {
   "id": "gray-troll-mountain",
   "name": "Grey Troll Mountain",
-  "isSafeSpot": false,
   "encounterProbabilityModifier": 0,
   "encountersByTerrain": {
     "Hills": ["young-troll"],
@@ -130,7 +127,7 @@ Initial implementation:
 - `src/Godot/World/WorldTileMapAdapter.cs` reads `TerrainLayer`, `RegionLayer` and `ZoneLayer` and creates `WorldState`.
 - `WorldTileMapAdapter.ToTilePosition(Vector2 worldPosition)` converts the mouse position into a Core logical coordinate.
 - `assets/data/world/terrain_tiles.json` maps `TerrainLayer` atlas coords to `TerrainData`, visual biome, provisional color and gatherable material.
-- `assets/data/world/regions.json` maps `RegionLayer` atlas coords to region, safe spot, local chance and encounters by terrain.
+- `assets/data/world/regions.json` maps `RegionLayer` atlas coords to region, local chance and encounters by terrain.
 - `assets/data/world/zones.json` maps `ZoneLayer` atlas coords to zone, level and local chance.
 - `src/Godot/World/TerrainTileCodes.cs` holds only the provisional TileSet constants (`SourceId`, `TileSize`).
 - `assets/art/world/terrain_hex_atlas.png` holds the provisional visual atlas of the hex tiles, with no text or labels inside the hexes.
@@ -209,9 +206,9 @@ Presentation rules:
 - The action's progress (`CurrentTime / TimeToExecute`) moves the sprite gradually within the same logical step.
 - Encounters and rules still trigger only when the party reaches the next logical tile.
 
-### 3.3 Safe spots
+### 3.3 Safe places
 
-Regions marked `IsSafeSpot` are used as the destination when the Party dies. Core finds the safe spot region nearest to the Party's position.
+Only places can be marked as Safe (no encounters). Regions have no Safe flag. The Party never moves by itself when it dies: the player moves the spirit.
 
 ---
 
@@ -222,7 +219,7 @@ While traveling, on each tile covered:
 1. Checks whether it is already in combat -> skips.
 2. Checks whether it is dead -> skips.
 3. Evaluation stays per tile; when a travel step completes, Application decides on that tile whether there is a safe reset or an encounter check.
-4. If the current tile has an `IsSafe` place or belongs to an `IsSafeSpot` region, there is no encounter and the accumulated travel time is reset.
+4. If the current tile has an `IsSafe` place, there is no encounter and the accumulated travel time is reset.
 5. If the region has no encounters for the current `TerrainType`, there is no encounter on that tile.
 6. Otherwise, computes the effective chance using `GameConfig.EncounterProbability` plus the accumulated travel time bonus, plus `region.EncounterProbabilityModifier` and `zone.EncounterProbabilityModifier`.
 7. The code also supports applying `terrain.EncounterRateModifier` through `EncounterPolicy`, but the current shipped configuration uses `EncounterModifierMode.None` and leaves that modifier off at runtime.
@@ -270,8 +267,6 @@ public sealed class WorldState
     // Navigation
     public IReadOnlyList<TilePosition> FindPath(TilePosition from, TilePosition to);
     public bool IsWalkable(TilePosition position);
-    public RegionData FindNearestSafeSpot(TilePosition position);
-    public TilePosition FindNearestSafeSpotPosition(TilePosition position);
 
     // Encounters
     public EncounterTemplate SelectRandomEncounter(TilePosition position);
@@ -299,7 +294,7 @@ public sealed class WorldState
 1. The Party has a waypoint queue.
 2. Core advances the Party to the next tile on the path.
 3. On each tile: crosses terrain + region + zone.
-4. If the tile has an `IsSafe` place or is a `safe spot`, resets the encounter time accumulator and doesn't roll.
+4. If the tile has an `IsSafe` place, resets the encounter time accumulator and doesn't roll.
 5. If there is no encounter mapped for the current terrain in that region, there is no encounter on that tile.
 6. Otherwise, checks for an encounter using the combined per-tile chance and the region's table by terrain, including the accumulated travel time bonus and the active region/zone modifiers.
 7. The code also supports a terrain modifier through `EncounterPolicy`, but the shipped config leaves it off.
@@ -310,6 +305,5 @@ public sealed class WorldState
 
 1. The Party dies in combat.
 2. Core clears the action queue and the current action.
-3. Core finds the nearest safe spot (`FindNearestSafeSpot`).
-4. In v1, the Party is moved straight to the position of the nearest safe spot.
-5. (The hero becomes a ghost - see the rules in the bible and hero.md)
+3. Nothing else happens automatically: the Party stays where it died and the player moves the spirit.
+4. (The hero becomes a ghost - see the rules in the bible and hero.md)

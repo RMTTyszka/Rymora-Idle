@@ -196,7 +196,6 @@ internal sealed class RuntimeRegionCatalog
         return new RegionData(
             definition.Id,
             definition.Name,
-            definition.IsSafeSpot,
             definition.EncounterProbabilityModifier,
             encountersByTerrain);
     }
@@ -213,7 +212,6 @@ internal sealed record RegionDefinition(
     Vector2I AtlasCoords,
     string Id,
     string Name,
-    bool IsSafeSpot,
     float EncounterProbabilityModifier,
     IReadOnlyDictionary<TerrainType, ContentEncounterTable> EncounterIdsByTerrain,
     Color Color);
