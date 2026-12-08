@@ -1039,8 +1039,7 @@
     "color": "Lime Green",
     "terrains": [
       "DenseForest",
-      "Forest",
-      "Jungle"
+      "Forest"
     ]
   },
   {
@@ -1051,8 +1050,7 @@
     "color": "Light Green",
     "terrains": [
       "DenseForest",
-      "Forest",
-      "Jungle"
+      "Forest"
     ]
   },
   {
@@ -1063,8 +1061,7 @@
     "color": "Green",
     "terrains": [
       "DenseForest",
-      "Forest",
-      "Jungle"
+      "Forest"
     ]
   },
   {
@@ -1075,8 +1072,7 @@
     "color": "Golden",
     "terrains": [
       "DenseForest",
-      "Forest",
-      "Jungle"
+      "Forest"
     ]
   },
   {
@@ -1087,8 +1083,7 @@
     "color": "Light Brown",
     "terrains": [
       "DenseForest",
-      "Forest",
-      "Jungle"
+      "Forest"
     ]
   },
   {
@@ -1099,8 +1094,7 @@
     "color": "Brown",
     "terrains": [
       "DenseForest",
-      "Forest",
-      "Jungle"
+      "Forest"
     ]
   },
   {
@@ -1454,9 +1448,7 @@
     "weight": 0.5,
     "id": "4c7f646c-56f0-420a-bd74-ba888acb7592",
     "color": "Red",
-    "terrains": [
-      "Volcano"
-    ]
+    "terrains": []
   },
   {
     "name": "Living Cactus",
