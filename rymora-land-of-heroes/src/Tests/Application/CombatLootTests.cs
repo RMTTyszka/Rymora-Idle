@@ -12,6 +12,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 public sealed class CombatLootTests
 {
     private const string MonsterId = "goblin-id";
+    private const int NoProgressionRoll = 10_000;
     private static readonly TilePosition Place = new(0, 0);
     private static readonly ItemTemplate Fang = new("fang-id", "Wolf Fang", 1, 2, ItemUses.Ingredient | ItemUses.Sellable);
 
@@ -130,6 +131,7 @@ public sealed class CombatLootTests
         var monsterDrops = new TestMonsterDrops(drops == 0 ? [] : [new ItemDrop(Fang, 100, drops)]);
         var application = new GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource()), [party],
             TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster, randomSource: new FixedRandomSource(1),
+            progressionRandomSource: new FixedRandomSource(NoProgressionRoll), initiativeRandomSource: new FixedRandomSource(1),
             items: new ItemCatalog([Fang]), monsterDrops: monsterDrops);
         return (application, party);
     }
