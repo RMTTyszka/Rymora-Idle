@@ -112,9 +112,11 @@ public sealed class SkillInstance
 - The divisor comes from `ProgressionConfig.SkillValueDivisor` (provisional value: 5).
 - Progression by use.
 
-### 4.2 Skill list (30)
+### 4.2 Skill list (31)
 
-Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Wrestling.
+Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling.
+
+Vigor is a resistance skill: techniques can be resisted with it (see `combat.md`, power test). Saves from before it existed load with Vigor at the initial points.
 
 ### 4.3 Categories
 

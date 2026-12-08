@@ -180,14 +180,50 @@ Events are published so Godot adapters can render them (floating text, animation
 
 ---
 
-## 9. Effects and conditions
+## 9. Effects
 
-Placeholder in v1. Planned structure:
+Effects are defined in `assets/data/content/effects.json` (see `content.md`) and exist only during combat. They are cleared when the combat ends and saved with it.
 
-```csharp
-public enum Condition { Dead, Stunned, Poisoned, Frozen, Scared }
-```
+### 9.1 Definition
 
-Effects: beneficial or harmful, stackable, with a maximum duration and a countdown.
+An `EffectDefinition` has an id, a name, a nature (`Beneficial` or `Harmful`) and one to four tiers (I to IV). Each `EffectTier` has a reference duration in seconds and a list of parts:
 
-Until effects exist, the strategy conditions "Has effect" and "Lacks effect" read `Creature.ActiveEffects`, which is always empty. The `StatusEffect` enum (Stunned, Poisoned, Frozen, Scared) lists the effects a strategy can refer to.
+| Part | Behavior |
+|---|---|
+| `PropertyModifier` | Adds a fixed value to a property while the effect lasts. |
+| `DamageOnAttack` | The bearer takes a fixed damage each time it makes a weapon attack. Powers do not trigger it. |
+| `DamageOverTime` | The bearer takes a percent of its maximum life every `IntervalSeconds`. |
+
+Effect damage ignores Protection and Fortitude and can kill. Life, SpiritPoints, ValiantPoints and Reaction cannot be modified because they have no function yet.
+
+### 9.2 Active effects
+
+`ActiveEffectSet` (one per `Combatant`) holds the `ActiveEffect` instances (effect id, tier, remaining seconds). Applying an effect follows the tier rules: a higher tier replaces the current one, the same tier refreshes the duration and a lower tier is ignored.
+
+All combat properties are read through `Combatant.GetProperty`, which adds the effect modifiers to the equipment and attribute value. When several effects change the same property, only the highest bonus and the worst penalty count. A change to AttackSpeed rescales the weapon cooldown and keeps its progress (`WeaponCooldown.ChangeAttackSpeed`).
+
+Durations count down inside `RunTurn`. Expiry and damage over time are `TimedAction`s ordered with the other actions of the turn; a large delta applies every tick that fell inside it.
+
+### 9.3 Power test
+
+A power that deals damage or applies effects makes a test (`CombatInstance.Powers.cs`). A plain heal makes none.
+
+- Harmful part: one opposed test, `d100 + test skill + test attribute + PowerAttack` against `d100 + resistance skill + resistance attribute + PowerDefense`. The caster wins on a tie. Damage and effects both land when it wins.
+- Beneficial effects: `d100 + test skill + test attribute` against `baseDifficulty + difficultyPerLevel x average enemy level`.
+- Resistance: spells use ResistSpells, techniques use the `Resistance` skill of the power. The attribute of each resistance skill is set in `powerTests.resistanceAttributes` of `game_config.json`.
+- Duration = tier reference duration x margin / `powerTests.referenceMargin`, with no maximum.
+- Only the winner rolls progression.
+
+### 9.4 Events and strategy
+
+`CombatEvent` carries `EffectApplied`, `EffectResisted`, `EffectFailed`, `EffectExpired` and `EffectDamage`, with `EffectName` and `EffectTier`. The log writes them in English ("Goblin applied Slow II to Aria").
+
+The strategy conditions "Has effect" and "Lacks effect" use an effect id from the catalog and match any tier. The old `StatusEffect` enum was removed: when an old save is loaded, values that no longer exist are dropped together with the rules that used them.
+
+### 9.5 Persistence
+
+Each combatant saves its active effects (`ActiveEffectSaveData`). Saves without the field load with no effects. Effects whose id or tier no longer exists in the catalog are dropped on restore.
+
+### 9.6 Presentation
+
+The combat screen shows the active effects under each combatant with the remaining seconds ("Slow II 12s"), in green when beneficial and red when harmful.

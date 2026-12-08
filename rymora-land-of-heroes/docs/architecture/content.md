@@ -201,6 +201,8 @@ Content files used in the Godot prototype:
 - `assets/data/content/creatures.json`
 - `assets/data/content/monster_archetypes.json`
 - `assets/data/content/races.json`
+- `assets/data/content/effects.json`
+- `assets/data/content/powers.json`
 - `assets/data/content/encounters.json`
 - `assets/data/world/regions.json`
 - `assets/data/world/zones.json`
@@ -208,7 +210,7 @@ Content files used in the Godot prototype:
 
 `regions.json` defines region tiles, safe spot, encounter chance modifier and encounters by biome. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` defines tiles/biomes, terrain rules and gatherable materials.
 
-The equipment, material, creature, encounter, archetype, race, power, region, zone and place catalogs use a GUID in `id`. The name is display only and can be changed without changing that identifier. The editor generates GUIDs for new records; references between catalogs store the GUID, not the name. In encounters, `creatureId` points to the creature; equipment pools and material references also store GUIDs. Default powers have `isDefault`, which ties a behavior to the respective GUID.
+The equipment, material, creature, encounter, archetype, race, effect, power, region, zone and place catalogs use a GUID in `id`. The name is display only and can be changed without changing that identifier. The editor generates GUIDs for new records; references between catalogs store the GUID, not the name. In encounters, `creatureId` points to the creature; equipment pools and material references also store GUIDs. Default powers have `isDefault`, which ties a behavior to the respective GUID.
 
 Because references use GUIDs, renaming content (for example, translating names to English) keeps saves working: on load, `SaveRestorer` takes the current names of materials, worn equipment and crafted equipment in inventories from the catalogs by id.
 
@@ -224,3 +226,40 @@ Current validations:
 - an encounter referenced by a region exists in `encounters.json`.
 - a material referenced by a terrain tile exists in `materials.json`.
 - terrain, region and zone atlas coords don't repeat.
+- an effect a power applies exists in `effects.json` and has the tier the power asks for.
+- a technique that applies a harmful effect has a resistance.
+- effect ids are unique, every tier has a positive duration, and no effect has more than four tiers. The editor also keeps names unique.
+
+### 5.2 Effects catalog
+
+`effects.json` is an array of effects. It ships empty: effects are created in the Effects tab of the content editor.
+
+```json
+{
+  "id": "guid",
+  "name": "Slow",
+  "nature": "Harmful",
+  "tiers": [
+    { "duration": 30, "parts": [ { "kind": "PropertyModifier", "property": "AttackSpeed", "value": -10 } ] }
+  ]
+}
+```
+
+- `nature` is `Beneficial` or `Harmful`. `tiers` has one to four entries; the first is tier I.
+- A part has a `kind`: `PropertyModifier` (`property`, `value`), `DamageOnAttack` (`damage`) or `DamageOverTime` (`percentOfMaxLife`, `intervalSeconds`).
+- `Life`, `SpiritPoints`, `ValiantPoints` and `Reaction` are rejected as modified properties.
+- Strategy rules refer to an effect by its id.
+
+### 5.3 Power fields
+
+Besides the fields that existed before, a power has:
+
+| Field | Meaning |
+|---|---|
+| `category` | `Technique` or `Spell`. |
+| `behavior` | `Heal`, `GoblinPunch` (damage) or `ApplyEffects` (only applies effects). |
+| `testSkill`, `testAttribute` | The skill and attribute of the caster's test. Required when the power deals damage or applies effects. |
+| `resistance` | The skill a technique is resisted with: Reflex, Military, Vigor or Awareness. Required for a technique that deals damage or applies a harmful effect; spells always use ResistSpells. |
+| `effects` | List of `{ "effectId", "tier" }` the power applies. |
+
+A power in the catalog that needs a test but lacks the test fields is rejected on load. A cast saved in progress by an older version, whose power lacks them, is dropped when the save is restored.
