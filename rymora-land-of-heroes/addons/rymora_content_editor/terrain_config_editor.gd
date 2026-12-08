@@ -2,6 +2,7 @@
 extends VBoxContainer
 
 signal terrain_saved(terrain: Dictionary)
+signal terrain_previewed(terrain: Dictionary)
 signal region_saved(region: Dictionary)
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
@@ -65,7 +66,7 @@ func _ready() -> void:
 	_modifier.text_changed.connect(func(_text: String) -> void: _mark_terrain_dirty())
 	_add_label(form, "Map color")
 	form.add_child(_color)
-	_color.color_changed.connect(func(_value: Color) -> void: _mark_terrain_dirty())
+	_color.color_changed.connect(_on_color_changed)
 	_walkable.text = "Allows movement"
 	form.add_child(_walkable)
 	_walkable.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
@@ -308,6 +309,14 @@ func _contains_id(values: Array, id: String) -> bool:
 	return values.any(func(value: Variant) -> bool: return str(value).nocasecmp_to(id) == 0)
 
 
+func _on_color_changed(value: Color) -> void:
+	if _loading or _terrain_index < 0: return
+	_mark_terrain_dirty()
+	var preview: Dictionary = _terrain_snapshot.data[_terrain_index].duplicate()
+	preview.color = "#" + value.to_html(false)
+	terrain_previewed.emit(preview)
+
+
 func _mark_terrain_dirty() -> void:
 	if not _loading:
 		_terrain_dirty = true
@@ -323,6 +332,7 @@ func _mark_region_dirty() -> void:
 func _discard_terrain() -> void:
 	_terrain_dirty = false
 	_show_terrain()
+	if _terrain_index >= 0: terrain_previewed.emit(_terrain_snapshot.data[_terrain_index])
 	_status.text = "Terrain changes discarded."
 
 

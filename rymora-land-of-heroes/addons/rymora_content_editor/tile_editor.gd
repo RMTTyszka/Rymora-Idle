@@ -58,6 +58,7 @@ func _ready() -> void:
 	add_child(_status)
 	_config.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_config.terrain_saved.connect(_on_terrain_saved)
+	_config.terrain_previewed.connect(_show_terrain_on_map)
 	_config.region_saved.connect(_on_region_saved)
 	add_child(_config)
 	reload_data()
@@ -191,6 +192,13 @@ func _on_terrain_saved(entry: Dictionary) -> void:
 	for index in _terrain.item_count:
 		if str(_terrain.get_item_metadata(index).get("type", "")) == str(entry.type):
 			_terrain.set_item_metadata(index, entry)
+	_show_terrain_on_map(entry)
+
+
+## Shows the terrain's current appearance in the palette and on the map, saved or not.
+func _show_terrain_on_map(entry: Dictionary) -> void:
+	for index in _terrain.item_count:
+		if str(_terrain.get_item_metadata(index).get("type", "")) == str(entry.type):
 			_terrain.set_item_icon(index, ZoneEditor._tile_icon(Color.from_string(str(entry.get("color", "")), Color.DIM_GRAY)))
 	for cell in _map.used_cells():
 		if str(_map.cell_info(cell).terrain.get("type", "")) == str(entry.type):
