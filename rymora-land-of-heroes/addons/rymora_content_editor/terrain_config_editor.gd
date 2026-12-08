@@ -7,6 +7,7 @@ signal region_saved(region: Dictionary)
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
+const TerrainAtlas = preload("res://addons/rymora_content_editor/terrain_atlas.gd")
 const EncounterChances = preload("res://addons/rymora_content_editor/encounter_chances.gd")
 const TERRAIN := "res://assets/data/world/terrain_tiles.json"
 const REGIONS := "res://assets/data/world/regions.json"
@@ -377,7 +378,8 @@ func _save_terrain() -> void:
 		return
 	_terrain_snapshot = Files.read_array(TERRAIN)
 	_terrain_dirty = false
-	_status.text = "Terrain saved."
+	var atlas_error := TerrainAtlas.sync(_terrain_snapshot.data)
+	_status.text = "Terrain saved." if atlas_error.is_empty() else "Terrain saved, but the atlas wasn't updated: " + atlas_error
 	terrain_saved.emit(_terrain_snapshot.data[_terrain_index])
 
 

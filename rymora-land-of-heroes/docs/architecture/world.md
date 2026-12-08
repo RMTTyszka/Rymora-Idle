@@ -134,6 +134,7 @@ Initial implementation:
 - `assets/data/world/zones.json` maps `ZoneLayer` atlas coords to zone, level and local chance.
 - `src/Godot/World/TerrainTileCodes.cs` holds only the provisional TileSet constants (`SourceId`, `TileSize`).
 - `assets/art/world/terrain_hex_atlas.png` holds the provisional visual atlas of the hex tiles, with no text or labels inside the hexes.
+- The `color` of each terrain in `terrain_tiles.json` is the source of the tile colors: saving a terrain in the map editor repaints its tile in `terrain_hex_atlas.png` (and in `extra_terrain_hex_atlas.svg` for source 1) through `addons/rymora_content_editor/terrain_atlas.gd`. Do not recolor those tiles by hand.
 - `assets/world/terrain_hex_tileset.tres` is the editable TileSet used by `TerrainLayer`.
 - `assets/world/region_hex_tileset.tres` is the editable TileSet used by `RegionLayer`.
 - `assets/world/zone_hex_tileset.tres` is the editable TileSet used by `ZoneLayer`.
