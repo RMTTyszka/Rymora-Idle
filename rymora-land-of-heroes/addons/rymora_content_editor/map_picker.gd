@@ -6,6 +6,7 @@ signal cell_selected(cell: Vector2i)
 const MAP_SCENE := "res://scenes/bootstrap.tscn"
 const BACKGROUND := Color(0.10, 0.11, 0.12)
 const SELECTED := Color(0.99, 0.81, 0.42)
+const HAZARD_MARKER_RATIO := 0.5
 const WORLD_NEIGHBORS := [Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1),
 	Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)]
 const TERRAIN_LABELS := {
@@ -286,15 +287,16 @@ func _draw() -> void:
 			draw_colored_polygon(border, Color(0.28, 0.3, 0.32, 0.7))
 			border.append(border[0])
 			draw_polyline(border, Color(0.6, 0.62, 0.64), 1.0, true)
+	var marker_radius := _hazard_marker_radius(map_transform)
 	for cell in _cells:
 		var info: Dictionary = _cells[cell]
 		var terrain: Dictionary = info.terrain
 		var center: Vector2 = info.center
 		var fill := Color.from_string(str(terrain.get("color", "")), Color.DIM_GRAY)
 		var overlay: Dictionary = info.get(_overlay, {})
-		if not overlay.is_empty():
-			var zone_color := Color.from_string(str(overlay.get("color", "")), Color.DIM_GRAY)
-			fill = fill.lerp(zone_color, _zone_opacity)
+		var overlay_color := Color.from_string(str(overlay.get("color", "")), Color.DIM_GRAY)
+		if not overlay.is_empty() and _overlay != "zone":
+			fill = fill.lerp(overlay_color, _zone_opacity)
 		var highlighted := _is_highlighted_region(info)
 		if _overlay == "region" and not _highlighted_region.is_empty() and not highlighted:
 			fill = fill.darkened(0.35)
@@ -304,6 +306,9 @@ func _draw() -> void:
 		draw_colored_polygon(polygon, fill)
 		polygon.append(polygon[0])
 		draw_polyline(polygon, Color.WHITE if highlighted else BACKGROUND, 2.0 if highlighted else 1.0, true)
+		if not overlay.is_empty() and _overlay == "zone":
+			overlay_color.a = _zone_opacity
+			draw_circle(map_transform * center, marker_radius, overlay_color, true, -1.0, true)
 		if info.get("blocked", false):
 			var middle := map_transform * center
 			draw_line(middle + Vector2(-7, -7), middle + Vector2(7, 7), Color.BLACK, 3.0, true)
@@ -413,6 +418,14 @@ func _map_transform() -> Transform2D:
 	var fit := minf(room.x / bounds.size.x, room.y / bounds.size.y)
 	var origin := size / 2 - bounds.get_center() * fit
 	return Transform2D(Vector2(fit, 0), Vector2(0, fit), origin)
+
+
+func _hazard_marker_radius(map_transform: Transform2D) -> float:
+	var inradius := INF
+	for index in _outline.size():
+		var edge_middle := (_outline[index] + _outline[(index + 1) % _outline.size()]) / 2
+		inradius = minf(inradius, edge_middle.length())
+	return inradius * map_transform.get_scale().x * HAZARD_MARKER_RATIO
 
 
 func _tile_polygon(center: Vector2, map_transform: Transform2D) -> PackedVector2Array:
