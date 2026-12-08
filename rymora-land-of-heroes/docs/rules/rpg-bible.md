@@ -1117,7 +1117,7 @@ Power test (2026-12-08):
 - Duration = the tier's reference duration x margin / 50, where the margin is how far the total went past the opposing total or difficulty. Passing by exactly 50 gives the reference duration. There is no maximum duration.
 - Only the winner of the test rolls progression, as in the weapon hit test: the caster when the power lands, the target (resistance skill and attribute) when it resists.
 - Vigor is a new skill.
-- Goblin Punch is resisted with Military + Strength.
+- Goblin Punch tests Wrestling + Strength and is resisted with Military + Strength.
 - The combat screen shows the active effects under each combatant (name and seconds left; green for beneficial, red for harmful), and the combat log records when an effect is applied or resisted.
 
 Pending decision:
