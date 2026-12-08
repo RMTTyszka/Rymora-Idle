@@ -23,7 +23,7 @@ internal static class BootstrapCoreFactory
             new[] { party },
             content.Config,
             content.Creatures.CreateCreature, powers: content.Powers, recipes: content.Recipes,
-            combatValues: content.CombatValues, effects: content.Effects);
+            combatValues: content.CombatValues, effects: content.Effects, items: content.Items, monsterDrops: content.Creatures);
     }
 
     public static GameApplication CreateHeroDashboardGame(WorldState world, TilePosition startPosition, GameContent content)
@@ -37,7 +37,7 @@ internal static class BootstrapCoreFactory
         });
 
         return new GameApplication(world, parties, content.Config, content.Creatures.CreateCreature, powers: content.Powers, recipes: content.Recipes,
-            combatValues: content.CombatValues, effects: content.Effects);
+            combatValues: content.CombatValues, effects: content.Effects, items: content.Items, monsterDrops: content.Creatures);
     }
 
     private static Creature CreateHero(GameContent content, string? name = null)

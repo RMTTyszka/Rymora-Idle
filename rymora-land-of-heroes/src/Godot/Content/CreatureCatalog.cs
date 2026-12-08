@@ -10,7 +10,7 @@ using RymoraLandOfHeroes.Core.World;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Content;
 
-internal sealed class CreatureCatalog
+internal sealed class CreatureCatalog : IMonsterDrops
 {
     private readonly ProgressionConfig _progression;
     private readonly IRandomSource _random = new SystemRandomSource();
@@ -79,6 +79,9 @@ internal sealed class CreatureCatalog
             ? race
             : throw new InvalidOperationException($"Creature {creature.Name} references unknown race {creature.Race}.");
     }
+
+    public IReadOnlyList<ItemDrop> DropsOf(string monsterTemplateId) =>
+        _creatures.TryGetValue(monsterTemplateId, out var creature) ? creature.Drops : [];
 
     private static IReadOnlyList<ItemDrop> ResolveDrops(CreatureDefinition creature, ItemCatalog items) =>
         creature.Drops.Select(drop => items.TryGet(drop.Item, out var item)

@@ -1,7 +1,7 @@
 @tool
 extends VBoxContainer
 
-## Item fields besides name, level and weight: the icon and what the item can be used for.
+## Item fields besides name, level and weight: the icon, the base price and what the item can be used for.
 
 signal edited
 
@@ -16,12 +16,15 @@ var _icon_name := Label.new()
 var _icon_clear := Button.new()
 var _icon_dialog := FileDialog.new()
 var _icon_path := ""
+var _price := LineEdit.new()
 var _uses: Dictionary = {}
 
 
 func _init() -> void:
 	add_theme_constant_override("separation", 8)
 	_add_row("Icon", _build_icon_row())
+	_price.text_changed.connect(func(_text: String) -> void: edited.emit())
+	_add_row("Base price (copper)", _price)
 	var flags := HBoxContainer.new()
 	flags.add_theme_constant_override("separation", 16)
 	for key in Files.keys_by_label(USES):
@@ -36,17 +39,25 @@ func _init() -> void:
 func display(record: Dictionary) -> void:
 	var icon: Variant = record.get("icon")
 	_show_icon(icon if icon is String else "")
+	var price: Variant = record.get("basePrice", 0)
+	_price.text = str(int(price)) if price is int or price is float else ""
 	for key in _uses:
 		_uses[key].set_pressed_no_signal(record.get(key, false) == true)
 
 
-func apply(record: Dictionary) -> void:
+## Writes the fields into [param record] and returns an error text, or an empty text when they are valid.
+func apply(record: Dictionary) -> String:
+	var price := _price.text.strip_edges()
+	if not price.is_valid_int() or price.to_int() < 0:
+		return "Enter a base price of zero or more."
+	record["basePrice"] = price.to_int()
 	if _icon_path.is_empty():
 		record.erase("icon")
 	else:
 		record["icon"] = _icon_path
 	for key in _uses:
 		record[key] = _uses[key].button_pressed
+	return ""
 
 
 func _build_icon_row() -> HBoxContainer:

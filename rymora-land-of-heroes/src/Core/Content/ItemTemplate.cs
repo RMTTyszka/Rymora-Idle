@@ -24,7 +24,7 @@ public static class ItemUsesExtensions
 /// </summary>
 public sealed record ItemTemplate
 {
-    public ItemTemplate(string id, string name, int level, float weight, ItemUses uses, string icon = "")
+    public ItemTemplate(string id, string name, int level, float weight, ItemUses uses, long basePrice = 0, string icon = "")
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -39,11 +39,13 @@ public sealed record ItemTemplate
             throw new ArgumentOutOfRangeException(nameof(uses), "Item uses has an unknown flag.");
         }
 
+        ArgumentOutOfRangeException.ThrowIfNegative(basePrice);
         Id = id;
         Name = name;
         Level = level;
         Weight = weight;
         Uses = uses;
+        BasePrice = basePrice;
         Icon = icon ?? string.Empty;
     }
 
@@ -52,6 +54,9 @@ public sealed record ItemTemplate
     public int Level { get; }
     public float Weight { get; }
     public ItemUses Uses { get; }
+
+    /// <summary>What a merchant pays for one unit at level 1, in the smallest coin. Higher levels follow the selling curve.</summary>
+    public long BasePrice { get; }
     public string Icon { get; }
 
     public bool Has(ItemUses use) => (Uses & use) == use;

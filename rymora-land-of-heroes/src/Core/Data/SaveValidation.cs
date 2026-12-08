@@ -71,6 +71,16 @@ public static class SaveValidation
             throw new InvalidOperationException($"SelectedPartyId not found in save: {save.SelectedPartyId}.");
         }
 
+        foreach (var loot in save.GroundLoot ?? [])
+        {
+            if (loot is null || loot.Item is null || loot.Position is null || loot.Item.Quantity <= 0 || !float.IsFinite(loot.Item.Weight)
+                || loot.Item.Weight < 0 || !double.IsFinite(loot.ExpiresAtSeconds) || loot.ExpiresAtSeconds < 0
+                || loot.Item.Uses is { } uses && !uses.IsValid())
+            {
+                throw new InvalidOperationException("The save has invalid loot on the ground.");
+            }
+        }
+
         foreach (var entry in save.ActivityHistory ?? [])
         {
             if (entry is null || !partyIds.Contains(entry.PartyId) || !Enum.IsDefined(entry.Kind)

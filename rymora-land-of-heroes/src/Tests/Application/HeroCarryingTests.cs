@@ -50,6 +50,29 @@ public sealed class HeroCarryingTests
         Assert.Equal(expected, Carrying.GetEncumbrance(hero));
     }
 
+    [Theory]
+    [InlineData(0, 3, 15)]
+    [InlineData(40, 3, 2)]
+    [InlineData(40, 2, 3)]
+    [InlineData(48, 1, 0)]
+    [InlineData(55, 1, 0)]
+    [InlineData(40, 0, int.MaxValue)]
+    public void Units_without_slowing_stop_before_the_weight_that_slows_the_hero(float carried, float unitWeight, int expected)
+    {
+        var hero = TestObjectMother.CreateCreature("Ayla");
+        Carry(hero, carried);
+
+        var units = Carrying.GetUnitsWithoutSlowing(hero, unitWeight);
+
+        Assert.Equal(expected, units);
+        if (units is > 0 and < int.MaxValue)
+        {
+            var loaded = TestObjectMother.CreateCreature("Bram");
+            Carry(loaded, carried + units * unitWeight);
+            Assert.Equal(Encumbrance.Normal, Carrying.GetEncumbrance(loaded));
+        }
+    }
+
     [Fact]
     public void Worn_equipment_counts_toward_the_weight()
     {

@@ -228,6 +228,24 @@ public sealed record CarryingConfig(float BaseCapacity, float CapacityPerStrengt
     public float GetCapacity(Creature hero) =>
         BaseCapacity + hero.Attributes[AttributeType.Strength].GetValue() * CapacityPerStrength;
 
+    /// <summary>How many units of <paramref name="unitWeight"/> a hero can take on and still not be slowed.</summary>
+    public int GetUnitsWithoutSlowing(Creature hero, float unitWeight)
+    {
+        var room = GetCapacity(hero) * SlowLoadRatio - WeightTolerance - hero.CarriedWeight;
+        if (room <= 0)
+        {
+            return 0;
+        }
+
+        if (unitWeight <= 0)
+        {
+            return int.MaxValue;
+        }
+
+        var units = (int)Math.Min(int.MaxValue, Math.Floor(room / unitWeight));
+        return units > 0 && units * unitWeight >= room ? units - 1 : units;
+    }
+
     public Encumbrance GetEncumbrance(Creature hero)
     {
         var weight = hero.CarriedWeight;

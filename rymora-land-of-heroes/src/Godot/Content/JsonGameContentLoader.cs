@@ -347,7 +347,7 @@ internal static class JsonGameContentLoader
             (item.Ingredient ? ItemUses.Ingredient : ItemUses.None)
             | (item.Sellable ? ItemUses.Sellable : ItemUses.None)
             | (item.Consumable ? ItemUses.Consumable : ItemUses.None),
-            item.Icon)));
+            item.BasePrice, item.Icon)));
 
     private static IReadOnlyList<MonsterArchetype> LoadMonsterArchetypes(string path) =>
         ReadJson<List<MonsterArchetypeDto>>(path).ConvertAll(archetype => new MonsterArchetype(archetype.Id, archetype.Name,
@@ -915,6 +915,7 @@ internal static class JsonGameContentLoader
         public int Level { get; set; }
         public float Weight { get; set; }
         public string Icon { get; set; } = string.Empty;
+        public long BasePrice { get; set; }
         public bool Ingredient { get; set; }
         public bool Sellable { get; set; }
         public bool Consumable { get; set; }

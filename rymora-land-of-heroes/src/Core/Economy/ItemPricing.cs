@@ -10,18 +10,26 @@ public sealed class ItemPricing
     private readonly SellingConfig _config;
     private readonly IReadOnlyList<MaterialItem> _rareMaterials;
     private readonly IReadOnlyList<CraftingRecipe> _recipes;
+    private readonly ItemCatalog _items;
 
-    public ItemPricing(SellingConfig config, IReadOnlyList<MaterialItem> rareMaterials, IReadOnlyList<CraftingRecipe> recipes)
+    public ItemPricing(SellingConfig config, IReadOnlyList<MaterialItem> rareMaterials, IReadOnlyList<CraftingRecipe> recipes,
+        ItemCatalog? items = null)
     {
         _config = config;
         _rareMaterials = rareMaterials;
         _recipes = recipes;
+        _items = items ?? ItemCatalog.Empty;
     }
 
     /// <summary>Coins a merchant pays for one unit of <paramref name="item"/>; zero when it has no price.</summary>
     public long GetUnitPrice(Item item)
     {
-        var price = item.Material is { } material ? PriceEquipment(item, material) : PriceMaterial(item);
+        var price = item switch
+        {
+            { Material: { } material } => PriceEquipment(item, material),
+            { Uses: not null } => PriceItem(item),
+            _ => PriceMaterial(item)
+        };
         return (long)Math.Round(price, MidpointRounding.AwayFromZero);
     }
 
@@ -31,6 +39,10 @@ public sealed class ItemPricing
         var unitPrice = GetUnitPrice(item);
         return quantity <= 0 ? 0 : unitPrice > long.MaxValue / quantity ? long.MaxValue : unitPrice * quantity;
     }
+
+    private double PriceItem(Item item) => _items.TryGet(item.Id, out var template) && template.Has(ItemUses.Sellable)
+        ? _config.GetItemPrice(template.BasePrice, item.Level)
+        : 0;
 
     private double PriceMaterial(Item item) => item.Kind is { } kind
         ? _config.GetMaterialPrice(kind, item.Level, IsRare(item.Id, item.Name))

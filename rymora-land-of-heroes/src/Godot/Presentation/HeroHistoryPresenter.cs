@@ -226,6 +226,8 @@ public partial class HeroHistoryPresenter : PanelContainer
                 ? $"Failed to gather {material} · {location}"
                 : $"{entry.Quantity:N0} attempts without gathering {material} · {location}",
             ActivityEventKind.ItemSold => $"Sold {entry.Quantity:N0} × {crafted} for {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
+            ActivityEventKind.ItemLooted => $"Looted {entry.Quantity:N0} × {entry.Subject} · {location}",
+            ActivityEventKind.LootLeftOnGround => $"Left {entry.Quantity:N0} × {entry.Subject} on the ground · {location}",
             ActivityEventKind.ActivityStopped => $"Stopped the activity · {location}",
             ActivityEventKind.ExplorationStarted => $"Started exploring · {location}",
             ActivityEventKind.CombatStarted => $"Entered combat against {entry.Subject} · {location}",

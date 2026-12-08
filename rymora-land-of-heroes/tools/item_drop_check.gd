@@ -19,7 +19,7 @@ func _check_items() -> void:
 	items.configure(Records.Catalog.ITEMS)
 	root.add_child(items)
 	items._load_snapshot({"ok": true, "source": "i", "data": [
-		{"id": "fang-id", "name": "Wolf Fang", "level": 2, "weight": 0.5, "icon": "res://icon.svg", "ingredient": true, "sellable": true}]}, "fang-id")
+		{"id": "fang-id", "name": "Wolf Fang", "level": 2, "weight": 0.5, "basePrice": 30, "icon": "res://icon.svg", "ingredient": true, "sellable": true}]}, "fang-id")
 	_check(items._item_fields._icon_preview.texture != null and items._item_fields._icon_name.text == "icon.svg", "The icon is previewed")
 	_check(items._key.text == "Wolf Fang" and items._level.text == "2" and items._weight.text == "0.5", "The item fields are shown")
 	_check(items._item_fields._uses["ingredient"].button_pressed and not items._item_fields._uses["consumable"].button_pressed,
@@ -32,8 +32,14 @@ func _check_items() -> void:
 	_check(record.level == 2 and is_equal_approx(record.weight, 0.25), "Level and weight are saved")
 	_check(record.ingredient and record.sellable and record.consumable, "Every use can be marked at once")
 	_check(not record.has("icon"), "Clearing the icon removes it")
+	_check(record.basePrice == 30, "The base price is saved")
 	items._weight.text = "-1"
 	_check(not items._apply_fields({}).is_empty(), "A negative weight is rejected")
+	items._weight.text = "1"
+	items._item_fields._price.text = "-5"
+	_check(not items._apply_fields({}).is_empty(), "A negative base price is rejected")
+	items._item_fields._price.text = "abc"
+	_check(not items._apply_fields({}).is_empty(), "A base price that is not a number is rejected")
 
 
 func _check_drops() -> void:

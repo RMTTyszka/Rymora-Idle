@@ -6,6 +6,7 @@ using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Effects;
+using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
@@ -31,7 +32,8 @@ public static class SaveRestorer
         IReadOnlyList<CraftingRecipe>? recipes = null,
         CombatValueCatalog? combatValues = null,
         EffectCatalog? effects = null,
-        ItemCatalog? currentItems = null)
+        ItemCatalog? currentItems = null,
+        IMonsterDrops? monsterDrops = null)
     {
         powers ??= PowerCatalog.Default;
         currentItems ??= ItemCatalog.Empty;
@@ -74,7 +76,11 @@ public static class SaveRestorer
             powers: powers,
             recipes: recipes,
             combatValues: combatValues,
-            effects: effects);
+            effects: effects,
+            items: currentItems,
+            monsterDrops: monsterDrops);
+        application.Ground.Restore((save.GroundLoot ?? []).Select(loot => new GroundLoot(
+            RestorePosition(loot.Position), RestoreGroundItem(loot.Item, currentItems), loot.ExpiresAtSeconds)));
         application.ActivityHistory.Restore(save.ActivityHistory ?? []);
         if (save.CombatStatistics is { } statistics)
         {
@@ -184,6 +190,11 @@ public static class SaveRestorer
                 catalogItem?.Uses ?? item.Uses));
         }
     }
+
+    private static Item RestoreGroundItem(ItemSaveData item, ItemCatalog catalog) =>
+        !string.IsNullOrWhiteSpace(item.Id) && catalog.TryGet(item.Id, out var template)
+            ? new Item(template.Name, item.Level, item.Weight, item.Quantity, item.Id, Uses: template.Uses)
+            : new Item(item.Name, item.Level, item.Weight, item.Quantity, item.Id, item.Kind, item.Material, item.Uses);
 
     private static Creature RestoreCreature(
         CreatureSaveData save,

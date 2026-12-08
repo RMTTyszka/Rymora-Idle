@@ -3,6 +3,7 @@ using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Party;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
@@ -24,7 +25,9 @@ public static class SaveSnapshotBuilder
             application.ActivityHistory.AdvancedEnabled,
             new CombatStatisticsSaveData(
                 application.CombatStatistics.EncountersFaced.ToArray(),
-                application.CombatStatistics.MonstersKilled.ToArray()));
+                application.CombatStatistics.MonstersKilled.ToArray()),
+            application.Ground.All.Select(loot => new GroundLootSaveData(
+                new TilePositionSaveData(loot.Position.X, loot.Position.Y), CreateItem(loot.Item), loot.ExpiresAtSeconds)).ToArray());
 
         SaveValidation.Validate(save);
         return save;

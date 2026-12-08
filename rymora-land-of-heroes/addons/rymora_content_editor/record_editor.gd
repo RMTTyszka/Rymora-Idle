@@ -570,7 +570,9 @@ func _apply_fields(record: Dictionary) -> String:
 			var weight_error := _apply_weight(record)
 			if not weight_error.is_empty():
 				return weight_error
-			_item_fields.apply(record)
+			var item_error := _item_fields.apply(record)
+			if not item_error.is_empty():
+				return item_error
 		Catalog.ENCOUNTERS:
 			return _apply_encounter(record)
 		Catalog.ARCHETYPES:

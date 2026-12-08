@@ -18,10 +18,13 @@ public sealed record SaveData(
     IReadOnlyList<CombatSaveData> ActiveCombats,
     IReadOnlyList<ActivityHistoryEntry>? ActivityHistory = null,
     bool AdvancedHistoryEnabled = false,
-    CombatStatisticsSaveData? CombatStatistics = null)
+    CombatStatisticsSaveData? CombatStatistics = null,
+    IReadOnlyList<GroundLootSaveData>? GroundLoot = null)
 {
     public const string CurrentVersion = "3";
 }
+
+public sealed record GroundLootSaveData(TilePositionSaveData Position, ItemSaveData Item, double ExpiresAtSeconds);
 
 public sealed record CombatStatisticsSaveData(
     IReadOnlyList<CombatCount> EncountersFaced,

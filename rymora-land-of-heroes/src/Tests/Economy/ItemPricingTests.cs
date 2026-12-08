@@ -49,6 +49,20 @@ public sealed class ItemPricingTests
         Assert.Equal(240000, _pricing.GetUnitPrice(rare));
     }
 
+    [Theory]
+    [InlineData(1, ItemUses.Sellable, 30, 30)]
+    [InlineData(3, ItemUses.Sellable | ItemUses.Ingredient, 30, 120)]
+    [InlineData(1, ItemUses.Ingredient, 30, 0)]
+    [InlineData(1, ItemUses.Sellable, 0, 0)]
+    public void A_catalog_item_sells_for_its_own_base_price_grown_by_the_level_curve_when_sellable(
+        int level, ItemUses uses, long basePrice, long expected)
+    {
+        var template = new ItemTemplate("fang", "Fang", level, 1, uses, basePrice);
+        var pricing = new ItemPricing(Selling, [], [], new ItemCatalog([template]));
+
+        Assert.Equal(expected, pricing.GetUnitPrice(Item.FromTemplate(template, 1)));
+    }
+
     [Fact]
     public void Items_without_a_priced_kind_or_a_known_recipe_have_no_price()
     {

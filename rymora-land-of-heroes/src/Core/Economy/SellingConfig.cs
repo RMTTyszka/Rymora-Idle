@@ -25,6 +25,9 @@ public sealed record SellingConfig(
     public double GetMaterialPrice(MaterialKind kind, int level, bool isRare) =>
         BasePrices.GetValueOrDefault(kind) * Math.Pow(LevelGrowth, Math.Max(0, level - 1)) * (isRare ? RareMultiplier : 1);
 
+    /// <summary>The unrounded worth of one unit of a catalog item: its own level 1 price grown by the level curve.</summary>
+    public double GetItemPrice(long basePrice, int level) => basePrice * Math.Pow(LevelGrowth, Math.Max(0, level - 1));
+
     public double GetEquipmentPrice(MaterialKind kind, int level, bool isRare, int materialQuantity) =>
         GetMaterialPrice(kind, level, isRare) * materialQuantity * EquipmentMultiplier;
 

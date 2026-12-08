@@ -8,6 +8,7 @@ using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Economy;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
 using RymoraLandOfHeroes.Core.World;
@@ -25,6 +26,9 @@ public sealed class GameApplication
     private readonly IRandomSource _progressionRandomSource;
     private readonly IRandomSource _initiativeRandomSource;
     private readonly SkillTester _skillTests;
+    private readonly IMonsterDrops _monsterDrops;
+    private readonly LootRoller _lootRoller;
+    private readonly LootDistributor _lootDistributor;
     private int _nextRecordingNumber;
 
     public GameApplication(
@@ -39,7 +43,9 @@ public sealed class GameApplication
         PowerCatalog? powers = null,
         IReadOnlyList<CraftingRecipe>? recipes = null,
         CombatValueCatalog? combatValues = null,
-        EffectCatalog? effects = null)
+        EffectCatalog? effects = null,
+        ItemCatalog? items = null,
+        IMonsterDrops? monsterDrops = null)
     {
         if (!double.IsFinite(playTimeSeconds) || playTimeSeconds < 0)
         {
@@ -87,7 +93,10 @@ public sealed class GameApplication
         _progressionRandomSource = progressionRandomSource ?? new SystemRandomSource();
         _initiativeRandomSource = initiativeRandomSource ?? new SystemRandomSource();
         _skillTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource);
-        Pricing = new ItemPricing(config.Selling, world.RareMaterials, CraftingRecipes);
+        Pricing = new ItemPricing(config.Selling, world.RareMaterials, CraftingRecipes, items);
+        _monsterDrops = monsterDrops ?? NoMonsterDrops.Instance;
+        _lootRoller = new LootRoller(_randomSource);
+        _lootDistributor = new LootDistributor(config.Carrying);
         PlayTimeSeconds = playTimeSeconds;
     }
 
@@ -104,6 +113,9 @@ public sealed class GameApplication
     /// <summary>Everything workshops make: the equipment recipes and material processing, such as smelting ingots.</summary>
     public IReadOnlyList<CraftingRecipe> CraftingRecipes { get; }
     public ItemPricing Pricing { get; }
+
+    /// <summary>The loot nobody could carry, lying where the combat was won.</summary>
+    public LootGround Ground { get; } = new();
     public ActivityHistory ActivityHistory { get; } = new();
     public CombatStatistics CombatStatistics { get; } = new();
     public IReadOnlyDictionary<string, CombatInstance> ActiveCombats => _combats;
@@ -941,6 +953,7 @@ public sealed class GameApplication
         }
 
         PlayTimeSeconds += deltaTime;
+        Ground.RemoveExpired(PlayTimeSeconds);
 
         foreach (var party in Parties.All)
         {
@@ -1835,7 +1848,64 @@ public sealed class GameApplication
         {
             RecordActivity(party, ActivityEventKind.CombatWon);
             PromoteLivingLeader(party);
+            CollectCombatLoot(party, combat);
         }
+    }
+
+    /// <summary>Rolls what the defeated monsters drop and hands it to the heroes; what they cannot carry stays on the ground.</summary>
+    private void CollectCombatLoot(GameParty party, CombatInstance combat)
+    {
+        var drops = combat.Monsters.Select(monster => _monsterDrops.DropsOf(monster.MonsterTemplateId ?? monster.Creature.Name));
+        foreach (var stack in _lootRoller.Roll(drops))
+        {
+            var leftover = GiveLoot(party, stack);
+            if (leftover > 0)
+            {
+                Ground.Drop(party.Position, stack.WithQuantity(leftover), PlayTimeSeconds);
+                RecordActivity(party, ActivityEventKind.LootLeftOnGround, subject: stack.Name, quantity: leftover);
+            }
+        }
+    }
+
+    /// <summary>Whether the group stands where loot lies on the ground.</summary>
+    public bool HasGroundLoot(string partyId)
+    {
+        var party = Parties.Get(partyId);
+        return Ground.At(party.Position, PlayTimeSeconds).Count > 0;
+    }
+
+    /// <summary>
+    /// Picks up the loot lying where the group stands, as much as the heroes can carry without being slowed.
+    /// Returns whether anything was picked up.
+    /// </summary>
+    public bool CollectGroundLoot(string partyId)
+    {
+        var party = Parties.Get(partyId);
+        if (!CanExchangeItems(party) || !party.CanRunMapActions)
+        {
+            return false;
+        }
+
+        var collected = false;
+        Ground.Collect(party.Position, PlayTimeSeconds, stack =>
+        {
+            var leftover = GiveLoot(party, stack);
+            collected |= leftover < stack.Quantity;
+            return leftover;
+        });
+        return collected;
+    }
+
+    /// <summary>Gives a stack to the living heroes in order and returns how many units nobody could take.</summary>
+    private int GiveLoot(GameParty party, Item stack)
+    {
+        var distribution = _lootDistributor.Give(party.Members.Where(member => member.IsAlive), stack);
+        foreach (var (hero, quantity) in distribution.Shares)
+        {
+            RecordActivity(party, ActivityEventKind.ItemLooted, subject: stack.Name, quantity: quantity, actor: hero);
+        }
+
+        return distribution.Leftover;
     }
 
     private void HandlePartyDeath(GameParty party)
