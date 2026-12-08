@@ -13,15 +13,20 @@ func _run() -> void:
 	races.configure(Records.Catalog.RACES)
 	root.add_child(races)
 	races._load_snapshot({"ok": true, "source": "r", "data": [
-		{"id": "goblin-id", "name": "Goblin", "attributeBonuses": {"Agility": 3, "Strength": -2}}]}, "goblin-id")
+		{"id": "goblin-id", "name": "Goblin", "isHeroRace": true, "attributeBonuses": {"Agility": 3, "Strength": -2}}]}, "goblin-id")
 	_check(races._record_name.text == "Goblin", "The race name is shown")
 	_check(races._race_attributes._inputs["Strength"].text == "-2", "Race attribute penalties are shown")
+	_check(races._hero_race.button_pressed, "The hero race flag is shown")
 	races._record_name.text = " "
 	_check(not races._apply_fields({"id": "goblin-id"}).is_empty(), "A race without a name is rejected")
 	races._record_name.text = "Hobgoblin"
 	var race_record := {"id": "goblin-id"}
 	_check(races._apply_fields(race_record).is_empty() and race_record.name == "Hobgoblin", "The race name is saved")
 	_check(race_record.attributeBonuses == {"Agility": 3.0, "Strength": -2.0}, "Race attribute points are saved")
+	_check(race_record.isHeroRace == true, "The hero race flag is saved")
+	races._hero_race.button_pressed = false
+	var monster_only := {"id": "goblin-id"}
+	_check(races._apply_fields(monster_only).is_empty() and monster_only.isHeroRace == false, "Unchecking the flag saves a non-hero race")
 	races._race_attributes._inputs["Vitality"].text = "abc"
 	_check(not races._apply_fields({"id": "goblin-id"}).is_empty(), "Invalid race attribute points are rejected")
 

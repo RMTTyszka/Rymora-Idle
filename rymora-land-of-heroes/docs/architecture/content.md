@@ -100,6 +100,7 @@ public sealed class Race
 {
     public string Id;
     public string Name;
+    public bool IsHeroRace;            // races are for monsters by default; this marks hero races
     public IReadOnlyDictionary<AttributeType, float> AttributeBonuses;
 }
 

@@ -846,6 +846,7 @@ Confirmed:
 Pending decision:
 
 - Heroes also have a race (Ramiro, 2026-12-07). For now a hero is born with its race already set (the starting hero is Human); a start screen to create characters and pick the race will come later.
+- A race has a "hero race" flag (Ramiro, 2026-12-08). Any race can be given to monsters, including hero races.
 - A hero's starting attribute points are the initial points plus the race attribute points, and the 1-point minimum applies to heroes too.
 - Define whether monsters use the same attributes, skills and properties as heroes.
 - Define whether monsters use real equipment or abstract values.

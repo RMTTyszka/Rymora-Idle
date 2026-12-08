@@ -58,6 +58,7 @@ var _record_name: LineEdit
 var _composition: VBoxContainer
 var _archetype_skills: StatBonusFields
 var _race_attributes: StatBonusFields
+var _hero_race := CheckBox.new()
 var _form := VBoxContainer.new()
 var _form_title := Label.new()
 var _status := Label.new()
@@ -238,6 +239,9 @@ func _build_fields() -> void:
 		Catalog.RACES:
 			_record_name = LineEdit.new()
 			_add_field(_form, "Name", _record_name)
+			_hero_race.text = "Hero race"
+			_hero_race.toggled.connect(func(_pressed: bool) -> void: _mark_dirty())
+			_form.add_child(_hero_race)
 			_race_attributes = StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, true)
 			_race_attributes.edited.connect(_mark_dirty)
 			_form.add_child(_race_attributes)
@@ -304,6 +308,7 @@ func _display_record(index: int) -> void:
 			_archetype_skills.display(_get_field(record, "skillBonuses", {}))
 		Catalog.RACES:
 			_record_name.text = _get_string(record, "name")
+			_hero_race.button_pressed = _get_field(record, "isHeroRace", false) == true
 			_race_attributes.display(_get_field(record, "attributeBonuses", {}))
 	_loading = false
 	_dirty = false
@@ -593,6 +598,7 @@ func _apply_fields(record: Dictionary) -> String:
 				return attributes.error
 			_set_field(record, "name", display_name)
 			_set_field(record, "attributeBonuses", attributes.values)
+			_set_field(record, "isHeroRace", _hero_race.button_pressed)
 	return ""
 
 

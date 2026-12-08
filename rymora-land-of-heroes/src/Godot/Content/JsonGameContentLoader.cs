@@ -355,7 +355,7 @@ internal static class JsonGameContentLoader
 
     private static IReadOnlyList<Race> LoadRaces(string path) =>
         ReadJson<List<RaceDto>>(path).ConvertAll(race => new Race(race.Id, race.Name,
-            race.AttributeBonuses?.ToDictionary(item => ParseEnum<AttributeType>(item.Key), item => item.Value)));
+            race.AttributeBonuses?.ToDictionary(item => ParseEnum<AttributeType>(item.Key), item => item.Value), race.IsHeroRace));
 
     private static IReadOnlyList<CreatureDefinition> LoadCreatures(string path)
     {
@@ -932,6 +932,7 @@ internal static class JsonGameContentLoader
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
+        public bool IsHeroRace { get; set; }
         public Dictionary<string, float>? AttributeBonuses { get; set; }
     }
 
