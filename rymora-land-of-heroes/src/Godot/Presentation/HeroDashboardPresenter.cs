@@ -7,6 +7,7 @@ using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
@@ -38,6 +39,7 @@ public partial class HeroDashboardPresenter : Control
     private ProgressBar _cycleBar = null!;
     private HeroInventoryPresenter _inventory = null!;
     private HeroExchangePresenter _exchange = null!;
+    private HeroEmptyBackpackPresenter _emptyBackpack = null!;
     private Label _travelBlocked = null!;
     private Button _stopButton = null!;
     private Button _reviveButton = null!;
@@ -57,6 +59,9 @@ public partial class HeroDashboardPresenter : Control
     private TilePosition? _previewPosition;
     private TilePosition? _activityPosition;
     private IReadOnlyList<SaleItem> _displayedSaleItems = Array.Empty<SaleItem>();
+    private IReadOnlyList<GroundLoot> _displayedGroundLoot = Array.Empty<GroundLoot>();
+    private Button? _lootButton;
+    private Label? _lootDescription;
 
     internal void Bind(GameApplication application, GameContent content, MacrosPresenter? macros)
     {
@@ -131,6 +136,18 @@ public partial class HeroDashboardPresenter : Control
             _exchange.Open();
         };
         _exchange.Closed += () =>
+        {
+            scroll.Show();
+            Sync();
+        };
+        _emptyBackpack = GetNode<HeroEmptyBackpackPresenter>("HeroEmptyBackpack");
+        _emptyBackpack.Bind(_application, LocationName);
+        _inventory.EmptyRequested += () =>
+        {
+            scroll.Hide();
+            _emptyBackpack.Open();
+        };
+        _emptyBackpack.Closed += () =>
         {
             scroll.Show();
             Sync();
@@ -364,14 +381,22 @@ public partial class HeroDashboardPresenter : Control
         SyncTravelBlocked(selected, overloaded);
         var saleItems = selected.Members
             .SelectMany(member => DisplayOrder.ByLevel(member.Inventory.Items, item => item.Level, ItemName).Select(item => new SaleItem(member, item)))
-            .Where(sale => _application.FindBuyer(selected.Position, sale.Item) is not null)
+            .Where(sale => !sale.Item.Locked && _application.FindBuyer(selected.Position, sale.Item) is not null)
             .ToArray();
         var hasMerchant = _application.World.HasMerchant(selected.Position);
-        if (!isTraveling && (_activityPosition != selected.Position || (hasMerchant && !_displayedSaleItems.SequenceEqual(saleItems))))
+        var groundLoot = _application.Ground.At(selected.Position, _application.PlayTimeSeconds);
+        if (!isTraveling && (_activityPosition != selected.Position || (hasMerchant && !_displayedSaleItems.SequenceEqual(saleItems))
+            || !_displayedGroundLoot.SequenceEqual(groundLoot)))
         {
             _activityPosition = selected.Position;
             _displayedSaleItems = saleItems;
+            _displayedGroundLoot = groundLoot;
             PopulateLocalActivities(selected.Position);
+        }
+
+        if (_lootDescription is not null)
+        {
+            _lootDescription.Text = DescribeGroundLoot(_displayedGroundLoot);
         }
 
         _activityList.Visible = selected.HasHero && !isTraveling && !selected.IsDefeated;
@@ -397,6 +422,11 @@ public partial class HeroDashboardPresenter : Control
         foreach (var button in _saleButtons)
         {
             button.Disabled = !canChoose;
+        }
+
+        if (_lootButton is not null)
+        {
+            _lootButton.Disabled = !canChoose;
         }
 
         var travelTime = request?.TravelDuration ?? 0;
@@ -457,6 +487,7 @@ public partial class HeroDashboardPresenter : Control
 
         _inventory.Sync(selected);
         _exchange.Sync();
+        _emptyBackpack.Sync();
         _status.Sync();
         _history.Sync();
         _masters.Sync();
@@ -543,7 +574,10 @@ public partial class HeroDashboardPresenter : Control
         _gatherButtons.Clear();
         _exploreButton = null;
         _saleButtons.Clear();
+        _lootButton = null;
+        _lootDescription = null;
 
+        AddGroundLootActivity();
         if (_application.World.HasMerchant(position))
         {
             AddSaleActivities(position);
@@ -593,6 +627,27 @@ public partial class HeroDashboardPresenter : Control
         var names = string.Join(", ", DisplayOrder.ByName(workshops, entry => entry.Name).Select(entry => entry.Name));
         var (button, _) = AddRow(_activityList, HeroStatusLabels.Skill(workshop.Skill()), names, WorkshopLabels.Name(workshop));
         button.Pressed += () => OpenWorkshop(workshop);
+    }
+
+    private void AddGroundLootActivity()
+    {
+        if (_displayedGroundLoot.Count == 0)
+        {
+            return;
+        }
+
+        var (button, description) = AddRow(_activityList, "Ground loot", DescribeGroundLoot(_displayedGroundLoot), "Loot", "Ground loot");
+        button.Pressed += () => StartActivity(_application.CollectGroundLoot);
+        _lootButton = button;
+        _lootDescription = description;
+    }
+
+    private string DescribeGroundLoot(IReadOnlyList<GroundLoot> loot)
+    {
+        var items = string.Join("\n", DisplayOrder.ByLevel(loot, entry => entry.Item.Level, entry => ItemName(entry.Item))
+            .Select(entry => $"{ItemName(entry.Item)}  ×{entry.Item.Quantity:N0}"));
+        var remaining = Math.Max(0, loot.Min(entry => entry.ExpiresAtSeconds) - _application.PlayTimeSeconds);
+        return $"{items}\nGone in {TimeSpan.FromSeconds(Math.Ceiling(remaining)):m\\:ss}";
     }
 
     private void AddSaleActivities(TilePosition position)

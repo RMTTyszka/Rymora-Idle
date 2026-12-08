@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hero_workshop.tscn" id="8_workshop"]
 [ext_resource type="PackedScene" path="res://scenes/hero_exchange.tscn" id="9_exchange"]
 [ext_resource type="Script" path="res://src/Godot/Presentation/HeroInventoryPresenter.cs" id="10_inventory"]
+[ext_resource type="PackedScene" path="res://scenes/hero_empty_backpack.tscn" id="11_empty_backpack"]
 
 [sub_resource type="SystemFont" id="SystemFont_title"]
 font_names = PackedStringArray("Georgia", "Noto Serif", "DejaVu Serif")
@@ -394,6 +395,12 @@ custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 text = "Trade items"
 
+[node name="BagEmpty" type="Button" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Empty backpack"
+
 [node name="Tracking" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details"]
 custom_minimum_size = Vector2(315, 0)
 layout_mode = 2
@@ -475,3 +482,5 @@ text = "Revive at the church"
 [node name="HeroWorkshop" parent="." instance=ExtResource("8_workshop")]
 
 [node name="HeroExchange" parent="." instance=ExtResource("9_exchange")]
+
+[node name="HeroEmptyBackpack" parent="." instance=ExtResource("11_empty_backpack")]

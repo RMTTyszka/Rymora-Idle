@@ -1,0 +1,19 @@
+using System.Collections.Generic;
+using System.Linq;
+using RymoraLandOfHeroes.Core.Automation;
+
+namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
+
+/// <summary>Words for the conditions of emptying a backpack.</summary>
+internal static class BackpackLabels
+{
+    public static string Condition(BackpackConditionKind kind) => kind switch
+    {
+        BackpackConditionKind.WeightAbove => "Stack weight above",
+        BackpackConditionKind.WeightBelow => "Stack weight below",
+        _ => EnumLabels.Words(kind)
+    };
+
+    public static string Describe(IEnumerable<BackpackCondition> conditions) =>
+        string.Join(" · ", conditions.Select(condition => $"{Condition(condition.Kind)} {condition.Value:0.##}"));
+}

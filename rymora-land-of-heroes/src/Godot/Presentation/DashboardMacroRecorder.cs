@@ -58,6 +58,7 @@ public partial class DashboardMacroRecorder : Label
         GatherMacroAction { ItemName: { } wood } gather => $"Cut {HeroDashboardPresenter.MaterialName(wood, MaterialKind.Wood)} · {RepeatPolicyUi.Describe(gather.Repeat)}",
         GatherMacroAction gather => $"Cut wood · {RepeatPolicyUi.Describe(gather.Repeat)}",
         SellMacroAction sell => $"Sell stack of {sell.ItemName}",
+        EmptyBackpackMacroAction empty => $"Empty backpack · {BackpackLabels.Describe(empty.Conditions)}",
         null => "—",
         _ => action.Kind.ToString()
     };
