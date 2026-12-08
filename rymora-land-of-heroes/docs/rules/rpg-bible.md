@@ -1075,6 +1075,10 @@ Conditions (confirmed):
 - Every condition and every value is learned from masters like the first two conditions; none of the new ones is part of the starting knowledge.
 - Saves from before typed values still load: a saved life percent becomes a life value.
 
+Pending decision:
+
+- Buffs (beneficial effects) for "Has effect" and "Lacks effect" are still to be designed.
+
 - A new hero starts without any power.
 
 Masters and training (confirmed):
