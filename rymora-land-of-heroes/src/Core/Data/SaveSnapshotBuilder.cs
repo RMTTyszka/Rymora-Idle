@@ -80,7 +80,7 @@ public static class SaveSnapshotBuilder
 
     private static ItemSaveData CreateItem(Item item)
     {
-        return new ItemSaveData(item.Name, item.Level, item.Weight, item.Quantity, item.Id, item.Kind, item.Material);
+        return new ItemSaveData(item.Name, item.Level, item.Weight, item.Quantity, item.Id, item.Kind, item.Material, item.Uses);
     }
 
     private static ActionQueueSaveData CreateQueue(PartyActionQueue queue)

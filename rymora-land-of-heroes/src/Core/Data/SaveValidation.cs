@@ -1,5 +1,6 @@
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 
@@ -374,7 +375,7 @@ public static class SaveValidation
     {
         foreach (var item in items)
         {
-            if (item.Quantity <= 0 || !float.IsFinite(item.Weight) || item.Weight < 0)
+            if (item.Quantity <= 0 || !float.IsFinite(item.Weight) || item.Weight < 0 || item.Uses is { } uses && !uses.IsValid())
             {
                 throw new InvalidOperationException($"Hero {heroName} carries an invalid item: {item.Name}.");
             }
