@@ -14,7 +14,7 @@ func _run() -> void:
 	var tabs: Array[String] = []
 	for child in editor._editors.get_children():
 		tabs.append(child.name)
-	_check(tabs == ["Hazard", "Hexes", "Places", "Regions"], "Map editor tabs are alphabetical")
+	_check(tabs == ["Hazard", "Places", "Regions", "Terrain"], "Map editor tabs are alphabetical")
 	var regions = editor._regions._regions
 	for i in range(1, regions.size()):
 		_check(not Files.name_before(str(regions[i].name), str(regions[i - 1].name)), "Regions appear alphabetically")

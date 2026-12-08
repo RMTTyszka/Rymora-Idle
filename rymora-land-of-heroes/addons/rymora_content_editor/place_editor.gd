@@ -368,7 +368,7 @@ func _open_draft_at(cell: Vector2i, info: Dictionary) -> void:
 	if _editing_id.is_empty() and _current_cell() == cell:
 		return
 	if not _is_walkable(info):
-		_status.text = "This hex isn't walkable and can't have a place."
+		_status.text = "This terrain isn't walkable and can't have a place."
 		return
 	_after_unsaved(_open_draft.bind(cell))
 
@@ -376,10 +376,10 @@ func _open_draft_at(cell: Vector2i, info: Dictionary) -> void:
 func _move_to_cell(cell: Vector2i, info: Dictionary) -> void:
 	var place: Dictionary = info.place
 	if not place.is_empty() and place.id != _editing_id:
-		_status.text = "A place already exists on this hex."
+		_status.text = "A place already exists on this terrain."
 		return
 	if not _is_walkable(info):
-		_status.text = "Choose a walkable hex."
+		_status.text = "Choose a walkable terrain."
 		return
 	_choose_position.button_pressed = false
 	if _current_cell() == cell:
@@ -406,7 +406,7 @@ func _refresh_cell(focus_map := true) -> void:
 	if info.is_empty():
 		_cell_status.text = ""
 	elif not _is_walkable(info):
-		_cell_status.text = "This hex isn't walkable."
+		_cell_status.text = "This terrain isn't walkable."
 	else:
 		var zone: Dictionary = info.zone
 		var danger_text := "Hazard %s" % _coordinate_text(zone.get("level")) if not zone.is_empty() else "Hazard not set"
@@ -442,7 +442,7 @@ func _refresh_override(field: String, info: Dictionary) -> void:
 		options.remove_child(child)
 		child.queue_free()
 	if not allowed:
-		_set_hint(hint, "Unavailable on this hex.")
+		_set_hint(hint, "Unavailable on this terrain.")
 		return
 	if values == null:
 		_set_hint(hint, "")
@@ -571,7 +571,7 @@ func _save_place() -> void:
 		_status.text = "Fill in the place's ID and name."
 		return
 	if not _is_walkable(info):
-		_status.text = "Choose the coordinates of a walkable hex."
+		_status.text = "Choose the coordinates of a walkable terrain."
 		return
 	var id_index := _find_place_index(id)
 	if id_index >= 0 and id_index != current_index:
@@ -618,7 +618,7 @@ func _save_place() -> void:
 			if CHANCE_FIELDS.has(field): place.erase(_field_key(place, CHANCE_FIELDS[field]))
 			continue
 		if not values is Array or (not values.is_empty() and not _allows_override(info, field)):
-			_status.text = "%s has a list incompatible with the hex." % FIELDS[field]
+			_status.text = "%s has a list incompatible with the terrain." % FIELDS[field]
 			_refresh_cell()
 			return
 		var canonical := _validate_options(values)

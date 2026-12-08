@@ -44,12 +44,12 @@ func _ready() -> void:
 	_terrain.custom_minimum_size.y = 210
 	_terrain.item_selected.connect(_on_terrain_selected)
 	add_child(_terrain)
-	_operation.add_item("Block hexes", 1)
-	_operation.add_item("Unblock hexes", 2)
+	_operation.add_item("Block terrain", 1)
+	_operation.add_item("Unblock terrain", 2)
 	_operation.add_item("Paint terrain", 0)
 	_operation.select(_operation.get_item_index(0))
 	add_child(_operation)
-	_add_mode.text = "Add hexes"
+	_add_mode.text = "Add terrain"
 	_add_mode.toggled.connect(func(enabled: bool) -> void:
 		adding_changed.emit(enabled)
 	)
@@ -84,7 +84,7 @@ func add_cell(cell: Vector2i) -> void:
 	if not _add_mode.button_pressed or not _map.is_candidate(cell):
 		return
 	if _zones_editor.has_pending_changes():
-		_status.text = "Save or discard the hazard changes before adding hexes."
+		_status.text = "Save or discard the hazard changes before adding terrain."
 		return
 	var updated: Array = _tiles.data.duplicate(true)
 	updated.append({"x": cell.x, "y": cell.y, "terrain": _selected_terrain().get("type", "")})
@@ -94,7 +94,7 @@ func add_cell(cell: Vector2i) -> void:
 		return
 	_tiles = Files.read_array(TILES)
 	map_changed.emit()
-	_status.text = "Hex (%d, %d) added." % [cell.x, cell.y]
+	_status.text = "Terrain (%d, %d) added." % [cell.x, cell.y]
 
 
 func stop_adding() -> void:
@@ -132,7 +132,7 @@ func _paint_blocked(cell: Vector2i, info: Dictionary, blocked: bool) -> void:
 	if info.is_empty() or info.get("blocked", false) == blocked:
 		return
 	if blocked and not info.place.is_empty():
-		_status.text = "A hex with a place can't be blocked."
+		_status.text = "A terrain with a place can't be blocked."
 		return
 	var updated: Array = _blocked_snapshot.data.duplicate(true)
 	for index in range(updated.size() - 1, -1, -1):

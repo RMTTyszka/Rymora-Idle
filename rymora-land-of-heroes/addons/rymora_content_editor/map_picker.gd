@@ -66,7 +66,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 	for tile in additional.data:
 		if tile is not Dictionary or not tile.has("x") or not tile.has("y"):
 			world.free()
-			return "There is an invalid additional hex."
+			return "There is an invalid additional terrain."
 		var cell := Vector2i(int(tile.x), int(tile.y))
 		var terrain := _find_entry(terrain_entries, "type", str(tile.get("terrain", "")))
 		var region_id := str(tile.get("region", "")) if tile.get("region") != null else ""
@@ -75,7 +75,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 		var zone := _find_entry(zone_entries, "id", zone_id)
 		if terrain_layer.get_cell_source_id(cell) != -1 or terrain.is_empty() or (not region_id.is_empty() and region.is_empty()) or (not zone_id.is_empty() and zone.is_empty()):
 			world.free()
-			return "Invalid or duplicate additional hex at (%d, %d)." % [cell.x, cell.y]
+			return "Invalid or duplicate additional terrain at (%d, %d)." % [cell.x, cell.y]
 		terrain_layer.set_cell(cell, int(terrain.get("sourceId", 0)), Vector2i(int(terrain.atlasX), int(terrain.atlasY)))
 		additional_cells[cell] = true
 		if not region.is_empty():
@@ -93,12 +93,12 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 		for override in snapshot.data:
 			if override is not Dictionary or not override.has("x") or not override.has("y"):
 				world.free()
-				return "There is an invalid hex in %s." % spec.path.get_file()
+				return "There is an invalid terrain in %s." % spec.path.get_file()
 			var position := Vector2i(int(override.x), int(override.y))
 			var definition := _find_entry(spec.entries, spec.key, str(override.get(spec.field, "")))
 			if terrain_layer.get_cell_source_id(position) == -1 or seen.has(position) or definition.is_empty():
 				world.free()
-				return "Invalid or duplicate hex in %s." % spec.path.get_file()
+				return "Invalid or duplicate terrain in %s." % spec.path.get_file()
 			seen[position] = true
 			spec.layer.set_cell(position, int(definition.get("sourceId", 0)), Vector2i(int(definition.atlasX), int(definition.atlasY)))
 	var painted: Dictionary = {}
@@ -113,7 +113,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 			var painted_cell := Vector2i(int(position.x), int(position.y))
 			if painted.has(painted_cell):
 				world.free()
-				return "More than one zone is assigned to the same hex."
+				return "More than one zone is assigned to the same terrain."
 			painted[painted_cell] = zone
 	var half_tile := Vector2(terrain_layer.tile_set.tile_size) / 2.0
 	var blocked_snapshot := preload("res://addons/rymora_content_editor/content_files.gd").read_array("res://assets/data/world/blocked_tiles.json")
@@ -137,7 +137,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 		var region: Dictionary = region_atlas.get(region_layer.get_cell_atlas_coords(cell), {})
 		if terrain.is_empty() or (region.is_empty() and not additional_cells.has(cell)):
 			world.free()
-			return "Terrain or region not set on hex (%d, %d)." % [cell.x, cell.y]
+			return "Terrain or region not set at (%d, %d)." % [cell.x, cell.y]
 		var center := terrain_layer.map_to_local(cell)
 		var area := Rect2(center - half_tile, half_tile * 2.0)
 		bounds = area if cells.is_empty() else bounds.merge(area)
@@ -149,12 +149,12 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 			zone = painted.get(cell, extra_zones.get(cell, zone_atlas.get(zone_layer.get_cell_atlas_coords(cell), {})))
 			if zone.is_empty() and not additional_cells.has(cell):
 				world.free()
-				return "Zone not set on hex (%d, %d)." % [cell.x, cell.y]
+				return "Zone not set on terrain (%d, %d)." % [cell.x, cell.y]
 		cells[cell] = {"center": center, "terrain": terrain, "region": region, "zone": zone, "blocked": blocked.has(cell)}
 	for cell in painted:
 		if not cells.has(cell):
 			world.free()
-			return "A zone has a hex outside the map (%d, %d)." % [cell.x, cell.y]
+			return "A zone has a terrain outside the map (%d, %d)." % [cell.x, cell.y]
 	var candidates: Dictionary = {}
 	var expanded := bounds
 	for cell in cells:
@@ -165,7 +165,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 				expanded = expanded.merge(Rect2(center - half_tile, half_tile * 2.0))
 	world.free()
 	if cells.is_empty():
-		return "TerrainLayer has no hexes in the saved map."
+		return "TerrainLayer has no terrain in the saved map."
 
 	_cells = cells
 	_candidates = candidates
