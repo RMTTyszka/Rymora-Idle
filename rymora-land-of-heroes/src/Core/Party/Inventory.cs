@@ -27,6 +27,20 @@ public sealed class Inventory
         _items[key] = existing with { Name = item.Name, Quantity = existing.Quantity + item.Quantity };
     }
 
+    /// <summary>Locks or unlocks every unit of a stack. Returns false when the hero does not carry it.</summary>
+    public bool SetLocked(string idOrName, int level, bool locked)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(idOrName);
+        var key = FindKey(idOrName, level);
+        if (!_items.TryGetValue(key, out var existing))
+        {
+            return false;
+        }
+
+        _items[key] = existing with { Locked = locked };
+        return true;
+    }
+
     public bool RemoveItem(string name, int level, int quantity)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);

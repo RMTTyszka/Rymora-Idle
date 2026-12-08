@@ -83,7 +83,7 @@ public static class SaveSnapshotBuilder
 
     private static ItemSaveData CreateItem(Item item)
     {
-        return new ItemSaveData(item.Name, item.Level, item.Weight, item.Quantity, item.Id, item.Kind, item.Material, item.Uses);
+        return new ItemSaveData(item.Name, item.Level, item.Weight, item.Quantity, item.Id, item.Kind, item.Material, item.Uses, item.Locked);
     }
 
     private static ActionQueueSaveData CreateQueue(PartyActionQueue queue)
@@ -180,6 +180,9 @@ public static class SaveSnapshotBuilder
             SellMacroAction sell => new MacroActionSaveData(
                 action.Id, action.Kind.ToString(), Destination: null, sell.ItemName, sell.ItemLevel,
                 ItemWeight: null, Repeat: null, ItemId: sell.ItemId),
+            EmptyBackpackMacroAction empty => new MacroActionSaveData(
+                action.Id, action.Kind.ToString(), Destination: null, ItemName: null, ItemLevel: null, ItemWeight: null, Repeat: null,
+                Conditions: empty.Conditions.Select(condition => new BackpackConditionSaveData(condition.Kind.ToString(), condition.Value)).ToArray()),
             _ => throw new ArgumentOutOfRangeException(nameof(action), "Unknown Macro action type.")
         };
     }

@@ -74,7 +74,7 @@ public sealed record EquipmentSaveData(
 }
 
 public sealed record ItemSaveData(string Name, int Level, float Weight, int Quantity, string Id = "", MaterialKind? Kind = null, string? Material = null,
-    ItemUses? Uses = null);
+    ItemUses? Uses = null, bool Locked = false);
 
 public sealed record ActionQueueSaveData(
     PartyActionStateSaveData? Current,
@@ -150,7 +150,10 @@ public sealed record MacroActionSaveData(
     RepeatPolicySaveData? Repeat,
     bool UseTerrainTiming = false,
     bool Cautious = false,
-    string? ItemId = null);
+    string? ItemId = null,
+    IReadOnlyList<BackpackConditionSaveData>? Conditions = null);
+
+public sealed record BackpackConditionSaveData(string Kind, float Value);
 
 public sealed record RepeatPolicySaveData(string Mode, int? RepeatCount, float? Seconds);
 

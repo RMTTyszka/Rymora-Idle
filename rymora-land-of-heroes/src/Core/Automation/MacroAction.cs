@@ -12,7 +12,8 @@ public enum MacroActionKind
     Sell,
     Fish,
     GatherHerbs,
-    Prospect
+    Prospect,
+    EmptyBackpack
 }
 
 public abstract class MacroAction
@@ -68,6 +69,20 @@ public sealed class SellMacroAction : MacroAction
     public string ItemName { get; }
     public int ItemLevel { get; }
     public string? ItemId { get; }
+}
+
+/// <summary>
+/// Throws away, from every hero of the group, the stacks that satisfy all of its conditions, except locked stacks and
+/// worn equipment.
+/// </summary>
+public sealed class EmptyBackpackMacroAction : MacroAction
+{
+    public EmptyBackpackMacroAction(string id, IEnumerable<BackpackCondition> conditions) : base(id, MacroActionKind.EmptyBackpack)
+    {
+        Conditions = BackpackEmptying.Validate(conditions);
+    }
+
+    public IReadOnlyList<BackpackCondition> Conditions { get; }
 }
 
 public sealed class GatherMacroAction : MacroAction

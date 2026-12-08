@@ -51,6 +51,12 @@ public sealed class MacroRecordingSession
         _actions.Add(action);
     }
 
+    internal void RecordEmptyBackpack(IReadOnlyList<BackpackCondition> conditions)
+    {
+        _nextActionNumber++;
+        _actions.Add(new EmptyBackpackMacroAction($"{Id}-emptybackpack-{_nextActionNumber}", conditions));
+    }
+
     internal void RecordCollectionCycles(TilePosition position, MacroActionKind kind, MaterialItem? material, int cycles, bool cautious = false)
     {
         EnsureLocation(position);

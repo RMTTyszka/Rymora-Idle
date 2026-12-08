@@ -187,7 +187,7 @@ public static class SaveRestorer
             var catalogItem = hasId && catalog.TryGet(item.Id, out var found) ? found : null;
             var name = material?.Name ?? equipmentName ?? catalogItem?.Name ?? item.Name;
             inventory.AddItem(new Item(name, item.Level, item.Weight, item.Quantity, item.Id, material?.Kind ?? item.Kind, item.Material,
-                catalogItem?.Uses ?? item.Uses));
+                catalogItem?.Uses ?? item.Uses, item.Locked));
         }
     }
 
@@ -340,6 +340,8 @@ public static class SaveRestorer
                 save.ItemWeight,
                 RestoreRepeat(save.Repeat!), save.Cautious, save.ItemId),
             MacroActionKind.Sell => new SellMacroAction(save.Id, ResolveMaterialName(save.ItemId, save.ItemName, materials)!, save.ItemLevel!.Value, save.ItemId),
+            MacroActionKind.EmptyBackpack => new EmptyBackpackMacroAction(save.Id, (save.Conditions ?? []).Select(condition =>
+                new BackpackCondition(ParseEnum<BackpackConditionKind>(condition.Kind), condition.Value))),
             _ => throw new ArgumentOutOfRangeException(nameof(save), "Unknown Macro action kind.")
         };
     }

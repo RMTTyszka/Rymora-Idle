@@ -449,7 +449,7 @@ public sealed class GameApplication
     private bool TrySellItem(GameParty party, Creature seller, string itemName, int itemLevel, int quantity)
     {
         var item = seller.Inventory.GetItem(itemName, itemLevel);
-        if (quantity <= 0 || item is null || !CanStartLocalActivity(party) || FindBuyer(party.Position, item) is null)
+        if (quantity <= 0 || item is null || item.Locked || !CanStartLocalActivity(party) || FindBuyer(party.Position, item) is null)
         {
             return false;
         }
@@ -463,6 +463,53 @@ public sealed class GameApplication
         RecordActivity(party, ActivityEventKind.ItemSold, subject: item.Name, quantity: quantity, coins: coins, actor: seller,
             material: item.Material, materialKind: item.Kind);
         return true;
+    }
+
+    /// <summary>Locks or unlocks every unit of a stack: a locked stack cannot be sold or discarded, but can be handed to another hero.</summary>
+    public bool SetItemLocked(Creature hero, string itemName, int itemLevel, bool locked) =>
+        hero.Inventory.SetLocked(itemName, itemLevel, locked);
+
+    /// <summary>Throws away units of an unlocked stack a hero carries.</summary>
+    public bool DiscardItem(string partyId, Creature hero, string itemName, int itemLevel, int quantity)
+    {
+        var party = Parties.Get(partyId);
+        if (!party.Members.Contains(hero) || !CanExchangeItems(party) || hero.Inventory.GetItem(itemName, itemLevel) is not { Locked: false } item
+            || !hero.Inventory.RemoveItem(itemName, itemLevel, quantity))
+        {
+            return false;
+        }
+
+        RecordActivity(party, ActivityEventKind.ItemDiscarded, subject: item.Name, quantity: quantity, actor: hero);
+        return true;
+    }
+
+    /// <summary>
+    /// Throws away, from every hero of the group, the stacks that satisfy all the conditions. Locked stacks stay. Records the
+    /// step when a macro is being recorded.
+    /// </summary>
+    public bool EmptyBackpack(string partyId, IReadOnlyList<BackpackCondition> conditions)
+    {
+        var valid = BackpackEmptying.Validate(conditions);
+        var party = Parties.Get(partyId);
+        if (!CanExchangeItems(party))
+        {
+            return false;
+        }
+
+        DiscardMatching(party, valid);
+        party.Automation.Recording?.RecordEmptyBackpack(valid);
+        return true;
+    }
+
+    private void DiscardMatching(GameParty party, IReadOnlyList<BackpackCondition> conditions)
+    {
+        foreach (var hero in party.Members)
+        {
+            foreach (var (item, quantity) in BackpackEmptying.Plan(hero.Inventory.Items, conditions))
+            {
+                DiscardItem(party.Id, hero, string.IsNullOrEmpty(item.Id) ? item.Name : item.Id, item.Level, quantity);
+            }
+        }
     }
 
     /// <summary>The merchant at <paramref name="position"/> who buys <paramref name="item"/>, when it is worth anything.</summary>
@@ -1266,6 +1313,13 @@ public sealed class GameApplication
 
         if (execution.Action is MoveToMacroAction { UseTerrainTiming: true } move && move.Destination == party.Position)
         {
+            party.Automation.Runner.CompleteAction(execution.ExecutionId, deltaTime);
+            return;
+        }
+
+        if (execution.Action is EmptyBackpackMacroAction empty)
+        {
+            DiscardMatching(party, empty.Conditions);
             party.Automation.Runner.CompleteAction(execution.ExecutionId, deltaTime);
             return;
         }
