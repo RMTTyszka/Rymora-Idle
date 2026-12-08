@@ -9,7 +9,6 @@ const RegionAtlas = preload("res://addons/rymora_content_editor/region_atlas.gd"
 const RegionPalette = preload("res://addons/rymora_content_editor/region_palette.gd")
 const REGIONS := "res://assets/data/world/regions.json"
 const OVERRIDES := "res://assets/data/world/region_overrides.json"
-const OWN_ENCOUNTER_KEYS: Array[String] = ["travelEncounterIds", "explorationEncounterIds", "encounterIds"]
 
 var _map: Control
 var _regions: Array = []
@@ -19,8 +18,6 @@ var _drafting := false
 var _rng := RandomNumberGenerator.new()
 var _list := ItemList.new()
 var _name := LineEdit.new()
-var _color := ColorPickerButton.new()
-var _safe := CheckBox.new()
 var _save := Button.new()
 var _status := Label.new()
 
@@ -46,10 +43,6 @@ func _ready() -> void:
 	form.add_theme_constant_override("separation", 6)
 	add_child(form)
 	_add_field(form, "Name", _name)
-	_color.custom_minimum_size.y = 32
-	_add_field(form, "Map color", _color)
-	_safe.text = "Safe"
-	form.add_child(_safe)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_status)
 	reload_data()
@@ -102,8 +95,6 @@ func _on_region_selected(index: int) -> void:
 		return
 	var region: Dictionary = _regions[index]
 	_name.text = str(region.get("name", ""))
-	_color.color = Color.from_string(str(region.get("color", "")), Color.DIM_GRAY)
-	_safe.button_pressed = bool(region.get("isSafeSpot", false))
 	_map.set_highlighted_region(str(region.get("id", "")))
 
 
@@ -112,8 +103,6 @@ func _start_draft() -> void:
 	_list.deselect_all()
 	_map.set_highlighted_region("")
 	_name.text = ""
-	_color.color = RegionPalette.distinct_color(_regions.map(func(region: Dictionary) -> Color: return Color.from_string(str(region.get("color", "")), Color.DIM_GRAY)), _rng)
-	_safe.button_pressed = false
 	_save.disabled = false
 	_status.text = ""
 	_name.grab_focus()
@@ -132,14 +121,7 @@ func _save_region() -> void:
 		region_id = Files.new_guid()
 		updated.append(_new_region(region_id, updated))
 	else:
-		var safe_error := _safe_error(region_id)
-		if _safe.button_pressed and not safe_error.is_empty():
-			_status.text = safe_error
-			return
-		var region: Dictionary = updated[_catalog_index(updated, region_id)]
-		region.name = _name.text.strip_edges()
-		region.isSafeSpot = _safe.button_pressed
-		region.color = _color_html(_color.color)
+		updated[_catalog_index(updated, region_id)].name = _name.text.strip_edges()
 	var error := _write_catalog(updated)
 	if not error.is_empty():
 		_status.text = error
@@ -188,19 +170,15 @@ func _name_error() -> String:
 	return ""
 
 
-func _safe_error(region_id: String) -> String:
-	for cell in _map.used_cells():
-		var info: Dictionary = _map.cell_info(cell)
-		if str(info.region.get("id", "")).nocasecmp_to(region_id) == 0 and MapPicker.has_custom_entries(info.place, OWN_ENCOUNTER_KEYS):
-			return "A place in this region has its own encounters. Remove them before making it safe."
-	return ""
-
-
 func _new_region(region_id: String, catalog: Array) -> Dictionary:
 	return {
 		"atlasX": _free_atlas_x(catalog), "atlasY": 0, "id": region_id, "name": _name.text.strip_edges(),
-		"isSafeSpot": _safe.button_pressed, "encounterProbabilityModifier": 0, "encountersByTerrain": {},
-		"color": _color_html(_color.color)}
+		"isSafeSpot": false, "encounterProbabilityModifier": 0, "encountersByTerrain": {},
+		"color": _color_html(RegionPalette.distinct_color(_catalog_colors(catalog), _rng))}
+
+
+func _catalog_colors(catalog: Array) -> Array:
+	return catalog.map(func(region: Dictionary) -> Color: return Color.from_string(str(region.get("color", "")), Color.DIM_GRAY))
 
 
 func _free_atlas_x(catalog: Array) -> int:
