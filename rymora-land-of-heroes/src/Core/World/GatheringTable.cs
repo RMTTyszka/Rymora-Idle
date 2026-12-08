@@ -61,7 +61,7 @@ public sealed class GatheringTable
             || entries.Any(entry => entry.Percentage is < 1 or > 100)
             || entries.Sum(entry => entry.Percentage) != 100
             || common.Select(entry => entry.Level).Distinct().Count() != common.Length
-            || materials.Select(material => material.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != materials.Length)
+            || materials.Select(material => (material.Name.ToUpperInvariant(), material.Level)).Distinct().Count() != materials.Length)
         {
             throw new ArgumentException("A gathering table requires one to three common material levels, at most one rare level, and must total 100%.", nameof(chances));
         }

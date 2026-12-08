@@ -14,12 +14,13 @@ func _run() -> void:
 		{"id": "a", "name": "Primordial Iron", "kind": "Ore", "level": 1, "weight": 3},
 		{"id": "r", "name": "Rare Ore I", "kind": "Ore", "level": 5, "weight": 3, "rare": true},
 		{"id": "b", "name": "Dire Oak", "kind": "Wood", "level": 1, "weight": 4, "color": "Dark Brown", "element": "Physical"},
-		{"id": "c", "name": "Wild Fern", "kind": "Herb", "level": 3, "weight": 0, "color": "Light Green",
+		{"id": "c", "name": "Wild Fern", "kind": "Herb", "weight": 0, "color": "Light Green",
 			"terrains": ["DenseForest", "Forest"]}]}, "a")
 	var fields = materials._material_fields
 	_check(not fields._color_row.visible and not fields._element_row.visible and not fields._terrain_row.visible,
 		"Ores show no color, element or terrains")
-	_check(not fields._rare.button_pressed, "A common ore is not marked rare")
+	_check(not fields._rare.button_pressed and fields._rare.visible and materials._level_row.visible,
+		"A common ore is not marked rare and shows its level")
 	fields._rare.button_pressed = true
 	var ore := {}
 	materials._key.text = "Primordial Iron"
@@ -49,10 +50,14 @@ func _run() -> void:
 		and not fields._terrains.Plain.button_pressed, "An herb displays its terrains")
 	fields._terrains.Plain.button_pressed = true
 	fields._color.text = ""
-	var herb := {"color": "Light Green", "element": "Fire"}
+	var herb := {"color": "Light Green", "element": "Fire", "level": 3, "rare": true}
 	materials._key.text = "Wild Fern"
 	_check(materials._apply_fields(herb).is_empty() and herb.terrains == ["DenseForest", "Forest", "Plain"]
 		and not herb.has("color") and not herb.has("element"), "Saving an herb stores its terrains and drops empty fields")
+	_check(not materials._level_row.visible and not fields._rare.visible and not herb.has("level") and not herb.has("rare"),
+		"Herbs have no level and cannot be rare: the hazard level gives the level")
+	_select_tab(materials, "Ore")
+	_check(materials._level_row.visible and fields._rare.visible, "Selecting ores shows the level and rarity again")
 	quit(1 if failed else 0)
 
 func _select_tab(materials, kind: String) -> void:

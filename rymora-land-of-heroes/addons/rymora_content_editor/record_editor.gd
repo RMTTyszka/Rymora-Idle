@@ -45,6 +45,7 @@ var _list := ItemList.new()
 var _key := LineEdit.new()
 var _key_row := VBoxContainer.new()
 var _level: LineEdit
+var _level_row := VBoxContainer.new()
 var _weight: LineEdit
 var _material_tabs: CategoryTabs
 var _material_fields: MaterialFields
@@ -247,11 +248,17 @@ func _build_fields() -> void:
 			_form.add_child(_race_attributes)
 
 
+## Whether materials of [param kind] carry a level; herbs take theirs from the hazard level where they are gathered.
+static func _has_level(kind: String) -> bool:
+	return kind != "Herb"
+
+
 func _add_level_and_weight() -> void:
 	_level = LineEdit.new()
 	_weight = LineEdit.new()
 	_weight.placeholder_text = "E.g. 2.5"
-	_add_field(_form, "Level", _level)
+	_add_field(_level_row, "Level", _level)
+	_form.add_child(_level_row)
 	_add_field(_form, "Weight", _weight)
 
 
@@ -290,6 +297,7 @@ func _display_record(index: int) -> void:
 		Catalog.MATERIALS:
 			_weight.text = str(_get_field(record, "weight", ""))
 			_material_fields.show_kind(_material_tabs.selected)
+			_level_row.visible = _has_level(_material_tabs.selected)
 			_material_fields.display(record)
 		Catalog.MONSTERS:
 			_sprite.text = _get_sprite_id(record)
@@ -531,11 +539,13 @@ func _save_record() -> void:
 
 
 func _apply_fields(record: Dictionary) -> String:
-	if _level != null:
+	if _level != null and _level_row.visible:
 		var level := _positive_int(_level.text)
 		if level == 0:
 			return "Enter a positive whole-number level."
 		_set_field(record, "level", level)
+	elif _level != null:
+		record.erase(_field_key(record, "level"))
 	match _catalog:
 		Catalog.MATERIALS:
 			var weight_error := _apply_weight(record)

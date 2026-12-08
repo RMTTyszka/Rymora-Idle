@@ -19,15 +19,16 @@ public sealed class HazardGatheringTests
     private static readonly MaterialItem BurningOak = new("Burning Oak", 10, 4, "burning-oak", MaterialKind.Wood);
     private static readonly MaterialItem DeadmansAsh = new("Deadman's Ash", 10, 4, "deadmans-ash", MaterialKind.Wood);
     private static readonly MaterialItem YoungZambara = new("Young Zambara", 1, 1, "young-zambara", MaterialKind.Fish);
-    private static readonly MaterialItem WildFern = new("Wild Fern", 1, 0.5f, "wild-fern", MaterialKind.Herb);
+    private static readonly MaterialItem WildFern = new("Wild Fern", 0, 0.5f, "wild-fern", MaterialKind.Herb);
+    private static readonly MaterialItem SunLeaf = new("Sun Leaf", 0, 0.5f, "sun-leaf", MaterialKind.Herb);
     private static readonly MaterialItem IceQuartz = new("Ice Quartz", 2, 0.5f, "ice-quartz", MaterialKind.Gem);
 
     private static readonly Dictionary<PartyActionType, HazardMaterials> Materials = new()
     {
         [PartyActionType.CutWood] = HazardMaterials.Everywhere([DireOak, HardPictus, BurningOak, DeadmansAsh], Chances),
         [PartyActionType.Fish] = HazardMaterials.Everywhere([YoungZambara], Chances),
-        [PartyActionType.GatherHerbs] = HazardMaterials.ByTerrain(
-            new Dictionary<TerrainType, IReadOnlyList<MaterialItem>> { [TerrainType.Forest] = [WildFern] }, Chances),
+        [PartyActionType.GatherHerbs] = HazardMaterials.ByTerrainAtHazardLevel(
+            new Dictionary<TerrainType, IReadOnlyList<MaterialItem>> { [TerrainType.Forest] = [WildFern, SunLeaf] }, Chances),
         [PartyActionType.Prospect] = HazardMaterials.Everywhere([IceQuartz], Chances)
     };
 
@@ -133,13 +134,42 @@ public sealed class HazardGatheringTests
     public void Herbs_grow_only_on_the_terrains_they_list()
     {
         var world = CreateWorld(hazard: 1, forestPositions: [Ground]);
-        var (app, party) = CreateApplication(world, 100);
+        var (app, party) = CreateApplication(world, 2, 100);
 
-        Assert.Equal([WildFern], world.GetHazardMaterials(Ground, PartyActionType.GatherHerbs));
+        Assert.Equal([SunLeaf with { Level = 1 }, WildFern with { Level = 1 }], world.GetHazardMaterials(Ground, PartyActionType.GatherHerbs));
         Assert.Empty(world.GetHazardMaterials(new TilePosition(1, 0), PartyActionType.GatherHerbs));
         Assert.True(app.StartGatheringActivity(party.Id, PartyActionType.GatherHerbs, null));
         app.Update(1);
-        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(WildFern.Id, WildFern.Level));
+        Assert.Equal((1, 0), (party.Leader!.Inventory.GetQuantity(WildFern.Id, 1), party.Leader.Inventory.GetQuantity(SunLeaf.Id, 1)));
+    }
+
+    [Fact]
+    public void Herbs_take_the_three_levels_the_hazard_reaches_and_any_herb_of_the_terrain_can_come_out_at_each()
+    {
+        var herbs = Materials[PartyActionType.GatherHerbs];
+
+        Assert.Equal([(1, 100)], Percentages(herbs.GetTable(TerrainType.Forest, 1)!));
+        Assert.Equal([(1, 90), (2, 10)], Percentages(herbs.GetTable(TerrainType.Forest, 2)!));
+        Assert.Equal([(18, 30), (19, 60), (20, 10)], Percentages(herbs.GetTable(TerrainType.Forest, 20)!));
+        Assert.All(herbs.GetTable(TerrainType.Forest, 7)!.Chances, chance =>
+            Assert.Equal(["Sun Leaf", "Wild Fern"], chance.Materials.Select(material => material.Name)));
+        Assert.Null(herbs.GetTable(TerrainType.Mountain, 7));
+    }
+
+    [Fact]
+    public void A_herb_is_collected_at_the_level_the_hazard_rolls_and_the_history_tells_that_level()
+    {
+        var world = CreateWorld(hazard: 5, forestPositions: [Ground]);
+        var (app, party) = CreateApplication(world, 50, 2, 100);
+
+        Assert.True(app.StartGatheringActivity(party.Id, PartyActionType.GatherHerbs, null));
+        app.Update(1);
+
+        var inventory = party.Leader!.Inventory;
+        Assert.Equal(1, inventory.GetQuantity(WildFern.Id, 4));
+        Assert.Equal(0, inventory.GetQuantity(WildFern.Id, 0));
+        Assert.Contains(app.ActivityHistory.Entries,
+            entry => entry is { Kind: ActivityEventKind.ItemGathered, Subject: "Wild Fern", Level: 4, Quantity: 1 });
     }
 
     [Fact]

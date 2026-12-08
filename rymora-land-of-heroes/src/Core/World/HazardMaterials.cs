@@ -5,16 +5,19 @@ namespace RymoraLandOfHeroes.Core.World;
 /// <summary>
 /// What a gathering action collects on a tile, by the tile's hazard level: the three highest common material levels up
 /// to it, plus the rare material that covers it. Materials grow everywhere or only on the terrains each one lists.
+/// Materials without a level of their own (herbs) take the three levels the hazard reaches and any of the terrain's
+/// materials can come out at each of them.
 /// </summary>
 public sealed class HazardMaterials
 {
     private readonly GatheringChances _chances;
     private readonly IReadOnlyList<MaterialItem> _everywhere;
     private readonly IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>>? _byTerrain;
+    private readonly bool _levelFromHazard;
     private readonly Dictionary<(TerrainType?, int), GatheringTable?> _tables = new();
 
     private HazardMaterials(GatheringChances chances, IReadOnlyList<MaterialItem> everywhere,
-        IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>>? byTerrain = null)
+        IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>>? byTerrain = null, bool levelFromHazard = false)
     {
         if (!chances.IsValid)
             throw new ArgumentException("Gathering chances need one list per level count, each totalling 100 and leaving room for the rare chance.", nameof(chances));
@@ -22,14 +25,18 @@ public sealed class HazardMaterials
         _chances = chances;
         _everywhere = everywhere;
         _byTerrain = byTerrain;
+        _levelFromHazard = levelFromHazard;
     }
 
     public static HazardMaterials Everywhere(IEnumerable<MaterialItem> materials, GatheringChances chances) =>
         new(chances, materials.ToArray());
 
-    /// <summary>Only the materials of the tile's terrain can be collected there.</summary>
-    public static HazardMaterials ByTerrain(IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>> materials, GatheringChances chances) =>
-        new(chances, [], materials);
+    /// <summary>
+    /// Only the materials of the tile's terrain can be collected there, and they have no level of their own: the level
+    /// of what is collected comes from the hazard level, following the chances of the three levels it reaches.
+    /// </summary>
+    public static HazardMaterials ByTerrainAtHazardLevel(IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>> materials, GatheringChances chances) =>
+        new(chances, [], materials, levelFromHazard: true);
 
     /// <summary>Every material this action can collect somewhere.</summary>
     public IEnumerable<MaterialItem> Materials => _byTerrain is null ? _everywhere : _byTerrain.Values.SelectMany(materials => materials).Distinct();
@@ -40,7 +47,7 @@ public sealed class HazardMaterials
         if (!_tables.TryGetValue(key, out var table))
         {
             var candidates = _byTerrain is null ? _everywhere : _byTerrain.GetValueOrDefault(terrain) ?? [];
-            table = BuildTable(hazard, candidates);
+            table = _levelFromHazard ? BuildTableAtHazardLevel(hazard, candidates) : BuildTable(hazard, candidates);
             _tables[key] = table;
         }
 
@@ -67,6 +74,24 @@ public sealed class HazardMaterials
         }
 
         return new GatheringTable(chances);
+    }
+
+    /// <summary>
+    /// Every candidate can come out at each of the hazard level and the two below it (fewer near level 1), with the
+    /// oldest level taking the first percentage of the list for that many levels.
+    /// </summary>
+    private GatheringTable? BuildTableAtHazardLevel(int hazard, IReadOnlyList<MaterialItem> candidates)
+    {
+        if (candidates.Count == 0 || hazard < 1)
+        {
+            return null;
+        }
+
+        var levelCount = Math.Min(_chances.LevelChances.Count, hazard);
+        var percentages = _chances.LevelChances[levelCount - 1];
+        var sorted = SortByName(candidates);
+        return new GatheringTable(Enumerable.Range(0, levelCount).Select(index =>
+            new MaterialChance(sorted.Select(material => material with { Level = hazard - levelCount + 1 + index }).ToArray(), percentages[index])));
     }
 
     /// <summary>

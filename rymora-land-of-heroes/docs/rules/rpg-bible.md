@@ -593,7 +593,8 @@ Confirmed:
 - Oak became Dire Oak. Woods go from level 1 to 20, several per level, and all weigh 4 like the oak. Each wood has a
   color and an element (Physical, Fire, Ice, Electric, Acid, Sonic, Holy, Unholy, Arcane); the element has no effect yet.
 - Fish are species in three stages: Young, Adult and Elder, from level 1 to 20, weighing 1.
-- Herbs weigh 0.5 and have a color and the terrains where they grow, mapped from the spreadsheet's environments:
+- Herbs weigh 0.5 and have a color and the terrains where they grow (they have no level of their own, see the gathering
+  rules), mapped from the spreadsheet's environments:
   mountains (Mountain, Hills, Peak), forests (Forest, Dense forest, Jungle), swamps (Swamp, Marsh), ice (Snow, Ice), arid
   lands (Desert, Caatinga), plains (Plain), waters (Water), volcanoes (Volcano) and deserts (Desert). Special herbs, such
   as Death Oregano (found in cemeteries), have no terrain yet.
@@ -608,6 +609,13 @@ Confirmed (gathering):
   Wisdom, 7.5 s) and prospecting (Prospecting, Wisdom, 15 s) roll among the three highest common material levels of their
   kind up to the tile's hazard level, 30% / 60% / 10% from the oldest to the newest (90% / 10% with two levels, 100% with
   one). Materials that share a level split its chance evenly.
+- Herbs are the exception (Ramiro, 2026-12-08): a herb has no level in the catalog. Any herb that lists the tile's terrain
+  can be collected there, all with the same chance, and the level of the collected herb comes from the tile's hazard
+  level: the hazard level and the two below it (fewer near level 1), 30% / 60% / 10% from the lowest to the highest
+  (90% / 10% with two levels, 100% with one). The same herb can be carried at several levels, each level its own stack.
+  The collection test uses the herb's level, and the price follows the level on the usual curve. The level will affect
+  the potency of Alchemy potions and Tailoring clothes (neither exists yet). Herbs cannot be marked rare yet. Herbs in
+  old saves keep the level they had.
 - A failed collection test gets a second chance (Ramiro, 2026-12-08): the material is rolled again and a new test is made against the new material. Only when both fail does the hero get nothing for that cycle.
 - When the kind has a rare material for the hazard level, it takes 1% from the newest level. A rare material covers the
   hazard levels from the previous rare level up to its own (Rare Ore I, level 5, covers hazards 1 to 5). The percentages

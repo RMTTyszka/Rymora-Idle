@@ -203,7 +203,8 @@ public partial class HeroHistoryPresenter : PanelContainer
     private string Describe(ActivityHistoryEntry entry)
     {
         var location = _locationName(entry.Position);
-        var material = HeroDashboardPresenter.MaterialName(entry.Subject ?? "", entry.MaterialKind);
+        var material = HeroDashboardPresenter.MaterialName(entry.Subject ?? "", entry.MaterialKind)
+            + (entry.Level is { } level ? $" (level {level})" : "");
         var crafted = entry.Material is { } craftMaterial ? HeroDashboardPresenter.CraftedName(entry.Subject ?? "", craftMaterial) : material;
         return entry.Kind switch
         {

@@ -26,6 +26,15 @@ public enum MaterialKind
     Gem
 }
 
+public static class MaterialKindExtensions
+{
+    /// <summary>
+    /// Whether the catalog gives every material of this kind a level. Herbs have none: each one collected gets the level
+    /// the tile's hazard rolls, so the same herb can be carried at several levels.
+    /// </summary>
+    public static bool HasCatalogLevel(this MaterialKind kind) => kind != MaterialKind.Herb;
+}
+
 [Flags]
 [JsonConverter(typeof(JsonStringEnumConverter<WeaponTrait>))]
 public enum WeaponTrait

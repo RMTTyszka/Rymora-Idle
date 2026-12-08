@@ -681,11 +681,16 @@ public partial class HeroDashboardPresenter : Control
         }
 
         var chances = string.Join("\n", DisplayOrder.ByLevel(table.Chances, chance => chance.Level, chance => chance.Name).Select(chance =>
-            $"{string.Join(" / ", chance.Materials.Select(material => MaterialName(material.Name, material.Kind)))} · {chance.Percentage}%{(chance.IsRare ? " · rare" : "")}"));
+            $"{DescribeMaterials(chance)} · {chance.Percentage}%{(chance.IsRare ? " · rare" : "")}"));
         var (button, _) = AddRow(_activityList, title, chances, verb);
         button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, null, _cautious.ButtonPressed));
         _gatherButtons.Add((button, action, verb));
     }
+
+    /// <summary>The materials a chance yields: their names, or only their level when any of the tile's materials can come out at it.</summary>
+    private static string DescribeMaterials(MaterialChance chance) => chance.Materials[0].Kind is { } kind && !kind.HasCatalogLevel()
+        ? $"Level {chance.Level} {kind.ToString().ToLowerInvariant()}s"
+        : string.Join(" / ", chance.Materials.Select(material => MaterialName(material.Name, material.Kind)));
 
     private static (Button Button, Label Description) AddRow(VBoxContainer list, string title, string description, string verb, string? category = null, int level = 0)
     {

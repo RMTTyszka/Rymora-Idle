@@ -146,7 +146,8 @@ internal static class JsonGameContentLoader
 
     /// <summary>
     /// Every gathering action builds its tables the same way from the materials of its kind. Ores, woods, fish and raw
-    /// leather need a common material for each hazard level from 1 to 20; herbs only grow on the terrains they list.
+    /// leather need a common material for each hazard level from 1 to 20; herbs only grow on the terrains they list and take
+    /// their level from the hazard level.
     /// </summary>
     private static IReadOnlyDictionary<PartyActionType, HazardMaterials> LoadHazardMaterials(IReadOnlyList<MaterialItem> materials,
         IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>> herbsByTerrain, GatheringChances chances)
@@ -167,7 +168,7 @@ internal static class JsonGameContentLoader
             [PartyActionType.CutWood] = EveryLevel(MaterialKind.Wood, "Woodcutting"),
             [PartyActionType.Hunt] = EveryLevel(MaterialKind.RawLeather, "Hunting"),
             [PartyActionType.Fish] = EveryLevel(MaterialKind.Fish, "Fishing"),
-            [PartyActionType.GatherHerbs] = HazardMaterials.ByTerrain(herbsByTerrain, chances),
+            [PartyActionType.GatherHerbs] = HazardMaterials.ByTerrainAtHazardLevel(herbsByTerrain, chances),
             [PartyActionType.Prospect] = HazardMaterials.Everywhere(OfKind(MaterialKind.Gem), chances)
         };
     }
@@ -339,8 +340,16 @@ internal static class JsonGameContentLoader
     private static bool IsValidWeight(float weight) => float.IsFinite(weight) && weight >= 0;
 
     private static IReadOnlyList<MaterialItem> ToMaterials(List<MaterialDto> materials) =>
-        materials.ConvertAll(material => new MaterialItem(material.Name, material.Level, material.Weight, material.Id,
-            material.Kind ?? throw new InvalidOperationException($"Material {material.Name} has no kind."), material.Rare));
+        materials.ConvertAll(ToMaterial);
+
+    private static MaterialItem ToMaterial(MaterialDto material)
+    {
+        var kind = material.Kind ?? throw new InvalidOperationException($"Material {material.Name} has no kind.");
+        if (kind == MaterialKind.Herb && material.Rare)
+            throw new InvalidOperationException($"Herb {material.Name} is marked rare, but rare herbs are not defined.");
+
+        return new MaterialItem(material.Name, kind.HasCatalogLevel() ? material.Level : 0, material.Weight, material.Id, kind, material.Rare);
+    }
 
     private static ItemCatalog LoadItems(string path) =>
         new(ReadJson<List<ItemDto>>(path).ConvertAll(item => new ItemTemplate(item.Id, item.Name, item.Level, item.Weight,

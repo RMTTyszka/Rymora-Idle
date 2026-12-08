@@ -962,7 +962,6 @@
   {
     "name": "Primordial Bark",
     "kind": "Herb",
-    "level": 1,
     "weight": 0.5,
     "id": "ddbf03db-1258-4d71-9380-e6698fc26e1a",
     "color": "Brown",
@@ -975,7 +974,6 @@
   {
     "name": "Strong Clove",
     "kind": "Herb",
-    "level": 5,
     "weight": 0.5,
     "id": "f9284138-bccc-47fd-9430-8e20faf7e46f",
     "color": "Dark Brown",
@@ -988,7 +986,6 @@
   {
     "name": "Earth Root",
     "kind": "Herb",
-    "level": 7,
     "weight": 0.5,
     "id": "4c3b9146-21ec-468b-8408-e63832b96d29",
     "color": "Brown",
@@ -1001,7 +998,6 @@
   {
     "name": "Glowing Slime",
     "kind": "Herb",
-    "level": 12,
     "weight": 0.5,
     "id": "1d6051c3-5557-48e1-ad03-f2d825642a13",
     "color": "Glowing White",
@@ -1014,7 +1010,6 @@
   {
     "name": "Rock Moss",
     "kind": "Herb",
-    "level": 15,
     "weight": 0.5,
     "id": "fd9bb520-36e7-4269-92ff-3e4ac3e045cd",
     "color": "Light Brown",
@@ -1027,7 +1022,6 @@
   {
     "name": "Deepcap Mushroom",
     "kind": "Herb",
-    "level": 17,
     "weight": 0.5,
     "id": "dff78ce1-7c74-4d37-941f-4c3b864648ff",
     "color": "Dark Red",
@@ -1040,7 +1034,6 @@
   {
     "name": "Primordial Herb",
     "kind": "Herb",
-    "level": 1,
     "weight": 0.5,
     "id": "672013b0-ed99-4f3a-a837-c50b67d31f82",
     "color": "Lime Green",
@@ -1053,7 +1046,6 @@
   {
     "name": "Wild Fern",
     "kind": "Herb",
-    "level": 3,
     "weight": 0.5,
     "id": "3ad1c64f-69ab-4ddd-8a93-3068d10455d2",
     "color": "Light Green",
@@ -1066,7 +1058,6 @@
   {
     "name": "Smooth Green Moss",
     "kind": "Herb",
-    "level": 8,
     "weight": 0.5,
     "id": "74bdc37c-519f-441a-baf7-d8468479bd12",
     "color": "Green",
@@ -1079,7 +1070,6 @@
   {
     "name": "Golden Flower",
     "kind": "Herb",
-    "level": 10,
     "weight": 0.5,
     "id": "42dc88a2-571b-4fe5-a23b-975a905a05e8",
     "color": "Golden",
@@ -1092,7 +1082,6 @@
   {
     "name": "Curly Nut",
     "kind": "Herb",
-    "level": 13,
     "weight": 0.5,
     "id": "0b2ccf72-b80f-462b-9c29-c824bff485c3",
     "color": "Light Brown",
@@ -1105,7 +1094,6 @@
   {
     "name": "Living Bark",
     "kind": "Herb",
-    "level": 17,
     "weight": 0.5,
     "id": "29f0e5d8-03cc-4820-8f6d-d4ac894b65a7",
     "color": "Brown",
@@ -1118,7 +1106,6 @@
   {
     "name": "Primordial Mushroom",
     "kind": "Herb",
-    "level": 1,
     "weight": 0.5,
     "id": "d0a35728-3f37-4fd6-8154-4d31fd3f14a6",
     "color": "Salmon",
@@ -1130,7 +1117,6 @@
   {
     "name": "Fetid Mushroom",
     "kind": "Herb",
-    "level": 6,
     "weight": 0.5,
     "id": "92bf4ea8-0b7e-4dbc-b92c-459c51c59da1",
     "color": "Orange",
@@ -1142,7 +1128,6 @@
   {
     "name": "Putrid Mushroom",
     "kind": "Herb",
-    "level": 9,
     "weight": 0.5,
     "id": "459f9c85-e4ca-47f6-b222-9f099625d011",
     "color": "Purple",
@@ -1154,7 +1139,6 @@
   {
     "name": "Purulent Root",
     "kind": "Herb",
-    "level": 10,
     "weight": 0.5,
     "id": "44a8afc9-7a6b-4838-8f52-e2f245cfafc5",
     "color": "Yellowish Green",
@@ -1166,7 +1150,6 @@
   {
     "name": "Black Moss",
     "kind": "Herb",
-    "level": 14,
     "weight": 0.5,
     "id": "bdb1f8c4-5156-4f44-8391-5694dcf8adc0",
     "color": "Black",
@@ -1178,7 +1161,6 @@
   {
     "name": "Black Lotus",
     "kind": "Herb",
-    "level": 17,
     "weight": 0.5,
     "id": "148f3b65-c722-49cb-b65e-c27606f758dd",
     "color": "Dark Purple",
@@ -1190,7 +1172,6 @@
   {
     "name": "Primordial Moss",
     "kind": "Herb",
-    "level": 1,
     "weight": 0.5,
     "id": "03c0d7ec-de78-4662-8c22-5d1b6588c761",
     "color": "Dark Cyan",
@@ -1202,7 +1183,6 @@
   {
     "name": "Frozen Pinecone",
     "kind": "Herb",
-    "level": 5,
     "weight": 0.5,
     "id": "dc6be1d4-f23d-44be-baba-593ac0755073",
     "color": "Light Blue",
@@ -1214,7 +1194,6 @@
   {
     "name": "Silver Mushroom",
     "kind": "Herb",
-    "level": 7,
     "weight": 0.5,
     "id": "fccedd4a-d3c6-4a8d-bae1-b40db1bce805",
     "color": "Silver",
@@ -1226,7 +1205,6 @@
   {
     "name": "Blizzard Root",
     "kind": "Herb",
-    "level": 9,
     "weight": 0.5,
     "id": "5001ab4a-29c4-4beb-91f1-4c09e1ae2f23",
     "color": "Bluish White",
@@ -1238,7 +1216,6 @@
   {
     "name": "White Lotus",
     "kind": "Herb",
-    "level": 15,
     "weight": 0.5,
     "id": "1288b2a0-3692-434f-907d-f22ffaaa8bb0",
     "color": "White",
@@ -1250,7 +1227,6 @@
   {
     "name": "Cryo Slime",
     "kind": "Herb",
-    "level": 18,
     "weight": 0.5,
     "id": "2812fec8-eb67-4ae7-aede-46e5394ee07d",
     "color": "Light Blue",
@@ -1262,7 +1238,6 @@
   {
     "name": "Primordial Shrub",
     "kind": "Herb",
-    "level": 1,
     "weight": 0.5,
     "id": "06649dfd-59ff-4017-a1c3-4fca7abff607",
     "color": "Light Brown",
@@ -1274,7 +1249,6 @@
   {
     "name": "Sand Cactus",
     "kind": "Herb",
-    "level": 5,
     "weight": 0.5,
     "id": "0c8a4f51-8cde-46d6-a7f6-2f13246693f1",
     "color": "Yellow",
@@ -1286,7 +1260,6 @@
   {
     "name": "Thorny Root",
     "kind": "Herb",
-    "level": 9,
     "weight": 0.5,
     "id": "3d554ce8-74f6-449b-b6fd-38e9f990d908",
     "color": "Green",
@@ -1298,7 +1271,6 @@
   {
     "name": "Molten Mushroom",
     "kind": "Herb",
-    "level": 12,
     "weight": 0.5,
     "id": "c90a844f-eb50-4e7e-9448-effd4e151719",
     "color": "Orange",
@@ -1310,7 +1282,6 @@
   {
     "name": "Volcanic Moss",
     "kind": "Herb",
-    "level": 13,
     "weight": 0.5,
     "id": "d9f39982-c98b-4509-88ad-2f72a4ecef7a",
     "color": "Red",
@@ -1322,7 +1293,6 @@
   {
     "name": "Draconic Pepper",
     "kind": "Herb",
-    "level": 16,
     "weight": 0.5,
     "id": "a5801f8c-1977-487b-95e5-efccdb4212d7",
     "color": "Red",
@@ -1334,7 +1304,6 @@
   {
     "name": "Primordial Flower",
     "kind": "Herb",
-    "level": 1,
     "weight": 0.5,
     "id": "50c8abab-aef5-4169-a69f-144dd903f904",
     "color": "White",
@@ -1345,7 +1314,6 @@
   {
     "name": "Black Garlic",
     "kind": "Herb",
-    "level": 4,
     "weight": 0.5,
     "id": "e28b008b-bd81-41a5-a199-b508af89b77b",
     "color": "Black",
@@ -1356,7 +1324,6 @@
   {
     "name": "Moon Grass",
     "kind": "Herb",
-    "level": 6,
     "weight": 0.5,
     "id": "69c3a17f-6689-4748-a0ad-25711aa2b085",
     "color": "Silver",
@@ -1367,7 +1334,6 @@
   {
     "name": "Wind Root",
     "kind": "Herb",
-    "level": 9,
     "weight": 0.5,
     "id": "92f92e34-5607-4947-a68d-22b8a08d9441",
     "color": "Dark Grey",
@@ -1378,7 +1344,6 @@
   {
     "name": "Bloody Root",
     "kind": "Herb",
-    "level": 13,
     "weight": 0.5,
     "id": "63a2201b-1c21-437c-adcc-c5a5df76f850",
     "color": "Green and Red",
@@ -1389,7 +1354,6 @@
   {
     "name": "Petrified Mushroom",
     "kind": "Herb",
-    "level": 15,
     "weight": 0.5,
     "id": "febaf52f-7112-4b06-8b4d-b121415f959d",
     "color": "Grey",
@@ -1400,7 +1364,6 @@
   {
     "name": "Sun Clove",
     "kind": "Herb",
-    "level": 17,
     "weight": 0.5,
     "id": "59ae39a7-2573-4428-b301-f00367ff9b08",
     "color": "Yellow",
@@ -1411,7 +1374,6 @@
   {
     "name": "Primordial Algae",
     "kind": "Herb",
-    "level": 1,
     "weight": 0.5,
     "id": "b3df66f9-8555-4a58-b626-b4a44d4e157e",
     "color": "Green",
@@ -1422,7 +1384,6 @@
   {
     "name": "Fire Algae",
     "kind": "Herb",
-    "level": 3,
     "weight": 0.5,
     "id": "197523c0-c271-4118-abbc-2eba507b2d82",
     "color": "Red",
@@ -1433,7 +1394,6 @@
   {
     "name": "Water Slime",
     "kind": "Herb",
-    "level": 7,
     "weight": 0.5,
     "id": "10921ec6-6421-4a4a-a078-5af449d4088a",
     "color": "Blue",
@@ -1444,7 +1404,6 @@
   {
     "name": "Boiling Mushroom",
     "kind": "Herb",
-    "level": 11,
     "weight": 0.5,
     "id": "665c0074-bfc9-4c6b-a7dc-c11a04f1f01c",
     "color": "Yellow",
@@ -1455,7 +1414,6 @@
   {
     "name": "Floating Mushroom",
     "kind": "Herb",
-    "level": 12,
     "weight": 0.5,
     "id": "bf47d1f9-c8a2-448f-8db2-36f736d636aa",
     "color": "Transparent",
@@ -1466,7 +1424,6 @@
   {
     "name": "Storm Root",
     "kind": "Herb",
-    "level": 17,
     "weight": 0.5,
     "id": "385d3325-f3d4-4e41-9ee9-7d22b4b194cd",
     "color": "Dark Blue",
@@ -1477,7 +1434,6 @@
   {
     "name": "Root of Life",
     "kind": "Herb",
-    "level": 20,
     "weight": 0.5,
     "id": "d39bd48e-3334-4585-a09a-e5ffd71a6676",
     "color": "White",
@@ -1488,7 +1444,6 @@
   {
     "name": "Death Oregano",
     "kind": "Herb",
-    "level": 14,
     "weight": 0.5,
     "id": "0f68e0bc-d434-40a5-9dd0-8911d57292fa",
     "color": "Light Grey"
@@ -1496,7 +1451,6 @@
   {
     "name": "Explosive Pepper",
     "kind": "Herb",
-    "level": 11,
     "weight": 0.5,
     "id": "4c7f646c-56f0-420a-bd74-ba888acb7592",
     "color": "Red",
@@ -1507,7 +1461,6 @@
   {
     "name": "Living Cactus",
     "kind": "Herb",
-    "level": 15,
     "weight": 0.5,
     "id": "3c0b5a2e-1de4-4e84-8cba-a867e5087157",
     "color": "Yellow",

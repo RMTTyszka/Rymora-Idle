@@ -1579,7 +1579,7 @@ public sealed class GameApplication
         var inventoryFull = false;
         var previousCycles = state.ExecutedCount;
         var gathered = 0;
-        var tileResults = tileDecidesMaterial ? new Dictionary<(string Name, bool Collected), int>() : null;
+        var tileResults = tileDecidesMaterial ? new Dictionary<(string Name, int? Level, bool Collected), int>() : null;
         var recordRoll = CreateRollRecorder(party);
         var hasEncounters = World.GetEncounters(party.Position, EncounterContext.Travel).Count > 0;
         EncounterTemplate? ambush = null;
@@ -1627,7 +1627,7 @@ public sealed class GameApplication
 
             if (tileResults is not null)
             {
-                var result = (material.Name, collected);
+                var result = (material.Name, Level: LevelToTell(material), collected);
                 tileResults[result] = tileResults.GetValueOrDefault(result) + 1;
             }
 
@@ -1660,7 +1660,7 @@ public sealed class GameApplication
             foreach (var (result, quantity) in tileResults)
             {
                 RecordActivity(party, result.Collected ? ActivityEventKind.ItemGathered : ActivityEventKind.CollectionFailed,
-                    subject: result.Name, quantity: quantity, materialKind: gathering.MaterialKind);
+                    subject: result.Name, quantity: quantity, materialKind: gathering.MaterialKind, level: result.Level);
             }
         }
         else if (gathered > 0)
@@ -2003,12 +2003,15 @@ public sealed class GameApplication
 
     private void RecordActivity(GameParty party, ActivityEventKind kind, TilePosition? position = null,
         string? subject = null, int quantity = 0, long coins = 0, Creature? actor = null, RollResult? roll = null,
-        string? material = null, MaterialKind? materialKind = null)
+        string? material = null, MaterialKind? materialKind = null, int? level = null)
     {
         ActivityHistory.Add(new ActivityHistoryEntry(PlayTimeSeconds, party.Id, kind, position ?? party.Position,
             subject, quantity, coins, roll, ActorName: (actor ?? party.Leader)?.Name,
-            HeroIds: party.Members.Select(member => member.Id).ToArray(), Material: material, MaterialKind: materialKind));
+            HeroIds: party.Members.Select(member => member.Id).ToArray(), Material: material, MaterialKind: materialKind, Level: level));
     }
+
+    /// <summary>The history names the level only of materials whose level is not fixed by the catalog.</summary>
+    private static int? LevelToTell(MaterialItem material) => material.Kind is { } kind && !kind.HasCatalogLevel() ? material.Level : null;
 
     private Action<RollResult>? CreateRollRecorder(GameParty party) => ActivityHistory.AdvancedEnabled
         ? roll => RecordActivity(party, ActivityEventKind.Roll,
