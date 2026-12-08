@@ -7,6 +7,8 @@ const MAP_SCENE := "res://scenes/bootstrap.tscn"
 const BACKGROUND := Color(0.10, 0.11, 0.12)
 const SELECTED := Color(0.99, 0.81, 0.42)
 const HAZARD_MARKER_RATIO := 0.5
+const LAYERS := ["terrain", "hazard", "region"]
+const DEFAULT_OPACITIES := {"terrain": 1.0, "hazard": 1.0, "region": 0.0}
 const WORLD_NEIGHBORS := [Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1),
 	Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)]
 const TERRAIN_LABELS := {
@@ -27,8 +29,8 @@ var _outline := PackedVector2Array()
 var _bounds := Rect2()
 var _selected_cell: Variant = null
 var _hovered_cell: Variant = null
-var _zone_opacity := 1.0
-var _overlay := "zone"
+var _opacities := DEFAULT_OPACITIES.duplicate()
+var _region_highlight_enabled := false
 var _highlighted_region := ""
 var drag_paint_enabled := false
 
@@ -198,13 +200,17 @@ func is_candidate(cell: Vector2i) -> bool:
 	return _candidates.has(cell)
 
 
-func set_zone_opacity(amount: float) -> void:
-	_zone_opacity = clampf(amount, 0.0, 1.0)
+func set_layer_opacity(layer: String, amount: float) -> void:
+	_opacities[layer] = clampf(amount, 0.0, 1.0)
 	queue_redraw()
 
 
-func set_overlay(overlay: String) -> void:
-	_overlay = overlay
+func layer_opacity(layer: String) -> float:
+	return _opacities[layer]
+
+
+func set_region_highlight_enabled(enabled: bool) -> void:
+	_region_highlight_enabled = enabled
 	queue_redraw()
 
 
@@ -214,7 +220,7 @@ func set_highlighted_region(region_id: String) -> void:
 
 
 func _is_highlighted_region(info: Dictionary) -> bool:
-	return _overlay == "region" and not _highlighted_region.is_empty() and str(info.region.get("id", "")).nocasecmp_to(_highlighted_region) == 0
+	return _region_highlight_enabled and not _highlighted_region.is_empty() and str(info.region.get("id", "")).nocasecmp_to(_highlighted_region) == 0
 
 
 func set_cell_zone(cell: Vector2i, zone: Dictionary) -> void:
@@ -292,13 +298,12 @@ func _draw() -> void:
 		var info: Dictionary = _cells[cell]
 		var terrain: Dictionary = info.terrain
 		var center: Vector2 = info.center
-		var fill := Color.from_string(str(terrain.get("color", "")), Color.DIM_GRAY)
-		var overlay: Dictionary = info.get(_overlay, {})
-		var overlay_color := Color.from_string(str(overlay.get("color", "")), Color.DIM_GRAY)
-		if not overlay.is_empty() and _overlay != "zone":
-			fill = fill.lerp(overlay_color, _zone_opacity)
+		var fill := BACKGROUND.lerp(Color.from_string(str(terrain.get("color", "")), Color.DIM_GRAY), _opacities.terrain)
+		var region: Dictionary = info.region
+		if not region.is_empty():
+			fill = fill.lerp(Color.from_string(str(region.get("color", "")), Color.DIM_GRAY), _opacities.region)
 		var highlighted := _is_highlighted_region(info)
-		if _overlay == "region" and not _highlighted_region.is_empty() and not highlighted:
+		if _region_highlight_enabled and not _highlighted_region.is_empty() and not highlighted:
 			fill = fill.darkened(0.35)
 		if cell == _hovered_cell:
 			fill = fill.lightened(0.17)
@@ -306,9 +311,11 @@ func _draw() -> void:
 		draw_colored_polygon(polygon, fill)
 		polygon.append(polygon[0])
 		draw_polyline(polygon, Color.WHITE if highlighted else BACKGROUND, 2.0 if highlighted else 1.0, true)
-		if not overlay.is_empty() and _overlay == "zone":
-			overlay_color.a = _zone_opacity
-			draw_circle(map_transform * center, marker_radius, overlay_color, true, -1.0, true)
+		var zone: Dictionary = info.zone
+		if not zone.is_empty():
+			var zone_color := Color.from_string(str(zone.get("color", "")), Color.DIM_GRAY)
+			zone_color.a = _opacities.hazard
+			draw_circle(map_transform * center, marker_radius, zone_color, true, -1.0, true)
 		if info.get("blocked", false):
 			var middle := map_transform * center
 			draw_line(middle + Vector2(-7, -7), middle + Vector2(7, 7), Color.BLACK, 3.0, true)

@@ -14,7 +14,6 @@ var _tiles := TileEditor.new(_map, _zones)
 var _regions := RegionEditor.new(_map)
 var _editors := TabContainer.new()
 var _legend := HFlowContainer.new()
-var _opacity_controls := VBoxContainer.new()
 var _details := Label.new()
 var _edit_place := Button.new()
 var _selected_cell: Variant = null
@@ -26,28 +25,8 @@ func _ready() -> void:
 	add_child(left)
 	var header := HBoxContainer.new()
 	left.add_child(header)
-	header.add_child(_opacity_controls)
-	var opacity_title := Label.new()
-	opacity_title.text = "Layer opacity"
-	_opacity_controls.add_child(opacity_title)
-	var opacity_row := HBoxContainer.new()
-	_opacity_controls.add_child(opacity_row)
-	var opacity := HSlider.new()
-	opacity.name = "ZoneOpacity"
-	opacity.max_value = 100
-	opacity.step = 1
-	opacity.value = 100
-	opacity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	opacity_row.add_child(opacity)
-	var percentage := Label.new()
-	percentage.custom_minimum_size.x = 48
-	percentage.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	percentage.text = "100%"
-	opacity_row.add_child(percentage)
-	opacity.value_changed.connect(func(value: float) -> void:
-		_map.set_zone_opacity(value / 100.0)
-		percentage.text = "%d%%" % int(value)
-	)
+	for layer in MapPicker.LAYERS:
+		header.add_child(_opacity_control(layer))
 	left.add_child(_legend)
 	_map.name = "HexMap"
 	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -99,6 +78,34 @@ func _ready() -> void:
 	_refresh_details()
 
 
+func _opacity_control(layer: String) -> Control:
+	var control := VBoxContainer.new()
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title := Label.new()
+	title.text = "%s opacity" % layer.capitalize()
+	control.add_child(title)
+	var row := HBoxContainer.new()
+	control.add_child(row)
+	var slider := HSlider.new()
+	slider.name = "%sOpacity" % layer.capitalize()
+	slider.max_value = 100
+	slider.step = 1
+	slider.value = _map.layer_opacity(layer) * 100.0
+	slider.custom_minimum_size.x = 80
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(slider)
+	var percentage := Label.new()
+	percentage.custom_minimum_size.x = 48
+	percentage.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	percentage.text = "%d%%" % int(slider.value)
+	row.add_child(percentage)
+	slider.value_changed.connect(func(value: float) -> void:
+		_map.set_layer_opacity(layer, value / 100.0)
+		percentage.text = "%d%%" % int(value)
+	)
+	return control
+
+
 func reload_data() -> void:
 	_tiles.stop_adding()
 	_zones.reload_data()
@@ -121,9 +128,7 @@ func _on_editor_changed(_index: int) -> void:
 	_tiles.stop_adding()
 	_places.stop_choosing_position()
 	var showing_regions := _editors.get_current_tab_control() == _regions
-	var showing_terrain := _editors.get_current_tab_control() == _tiles
-	_map.set_overlay("terrain" if showing_terrain else "region" if showing_regions else "zone")
-	_opacity_controls.visible = not showing_terrain
+	_map.set_region_highlight_enabled(showing_regions)
 	_refresh_zones()
 	if showing_regions:
 		_regions.reload_data()
