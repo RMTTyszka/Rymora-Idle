@@ -24,6 +24,7 @@ func _run() -> void:
 		editor._editors.current_tab = tab
 		for layer in sliders:
 			_check(sliders[layer].is_visible_in_tree(), "%s slider stays visible on every tab" % layer)
+	sliders.region.value = 0
 	sliders.hazard.value = 40
 	_check(is_equal_approx(editor._map.layer_opacity("hazard"), 0.4), "Hazard slider changes only hazard")
 	_check(is_equal_approx(editor._map.layer_opacity("terrain"), 1.0), "Terrain opacity unchanged by hazard slider")
@@ -33,6 +34,9 @@ func _run() -> void:
 	_check(is_equal_approx(editor._map.layer_opacity("region"), 0.75), "Region slider changes region")
 	_check(is_equal_approx(editor._map.layer_opacity("terrain"), 0.2), "Terrain slider changes terrain")
 	_check(is_equal_approx(editor._map.layer_opacity("hazard"), 0.4), "Hazard keeps its value")
+	sliders.region.value = 0
+	editor._editors.current_tab = editor._editors.get_tab_idx_from_control(editor._regions)
+	_check(is_equal_approx(editor._map.layer_opacity("region"), 1.0), "Regions tab reveals a hidden region layer")
 	print("map_opacity_check ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 

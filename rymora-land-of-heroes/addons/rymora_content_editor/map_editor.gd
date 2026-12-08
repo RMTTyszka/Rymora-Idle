@@ -14,6 +14,7 @@ var _tiles := TileEditor.new(_map, _zones)
 var _regions := RegionEditor.new(_map)
 var _editors := TabContainer.new()
 var _legend := HFlowContainer.new()
+var _opacity_sliders := {}
 var _details := Label.new()
 var _edit_place := Button.new()
 var _selected_cell: Variant = null
@@ -94,6 +95,7 @@ func _opacity_control(layer: String) -> Control:
 	slider.custom_minimum_size.x = 80
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(slider)
+	_opacity_sliders[layer] = slider
 	var percentage := Label.new()
 	percentage.custom_minimum_size.x = 48
 	percentage.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -129,6 +131,8 @@ func _on_editor_changed(_index: int) -> void:
 	_places.stop_choosing_position()
 	var showing_regions := _editors.get_current_tab_control() == _regions
 	_map.set_region_highlight_enabled(showing_regions)
+	if showing_regions and _map.layer_opacity("region") == 0.0:
+		_opacity_sliders.region.value = 100
 	_refresh_zones()
 	if showing_regions:
 		_regions.reload_data()
