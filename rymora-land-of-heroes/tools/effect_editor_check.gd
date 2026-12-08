@@ -1,0 +1,63 @@
+extends SceneTree
+
+const EffectEditor = preload("res://addons/rymora_content_editor/effect_editor.gd")
+const PowerEditor = preload("res://addons/rymora_content_editor/power_editor.gd")
+var failed := false
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	_check_effects()
+	_check_powers()
+	quit(1 if failed else 0)
+
+func _check_effects() -> void:
+	var editor = EffectEditor.new()
+	root.add_child(editor)
+	editor._load({"ok": true, "source": "x", "data": [
+		{"id": "slow", "name": "Slow", "nature": "Harmful", "tiers": [
+			{"duration": 30, "parts": [{"kind": "PropertyModifier", "property": "AttackSpeed", "value": -10}]},
+			{"duration": 60, "parts": [{"kind": "DamageOverTime", "percentOfMaxLife": 1, "intervalSeconds": 5}, {"kind": "DamageOnAttack", "damage": 3}]}]},
+		{"id": "bless", "name": "Bless", "nature": "Beneficial", "tiers": [{"duration": 20, "parts": []}]}]}, "")
+	_check(editor._list.item_count == 1 and editor._categories.selected == "Beneficial", "The first category lists its effects")
+	editor._select_category("Harmful")
+	_check(editor._tiers.size() == 2 and editor._add_tier.visible, "A two-tier effect displays both tiers")
+	var result: Dictionary = editor._tiers[1].serialize()
+	_check(result.error.is_empty() and result.tier.parts.size() == 2 and result.tier.parts[0].kind == "DamageOverTime"
+		and result.tier.parts[0].intervalSeconds == 5 and result.tier.duration == 60, "A tier serializes its parts")
+	_check(editor._tiers[0].serialize().tier.parts[0].value == -10, "A property modifier keeps its negative value")
+	editor._add_tier.pressed.emit()
+	editor._add_tier.pressed.emit()
+	_check(editor._tiers.size() == 4 and not editor._add_tier.visible, "An effect has at most four tiers")
+	_check(editor._tiers[3].serialize().error == "Enter a duration greater than zero for every tier.", "A new tier needs a duration")
+	editor._save_effect()
+	_check(editor._status.text == "Enter a duration greater than zero for every tier.", "Saving reports the invalid tier")
+	editor._display(-1)
+	_check(editor._tiers.size() == 1 and not editor._tiers[0]._remove.visible, "A new effect starts with one tier that cannot be removed")
+	editor.queue_free()
+
+func _check_powers() -> void:
+	var editor = PowerEditor.new()
+	root.add_child(editor)
+	editor._load({"ok": true, "source": "x", "data": [
+		{"id": "heal", "name": "Heal", "category": "Spell", "behavior": "Heal", "castingTime": 6, "minimum": 5, "maximum": 15, "terms": []},
+		{"id": "punch", "name": "Punch", "category": "Technique", "behavior": "GoblinPunch", "castingTime": 6, "minimum": 1, "maximum": 2,
+			"terms": [], "testSkill": "Wrestling", "testAttribute": "Strength", "resistance": "Military"}]}, "")
+	editor._select_category("Spell")
+	_check(editor._values.visible and not editor._test.visible, "A plain heal has no test")
+	editor._select_category("Technique")
+	_check(editor._test.visible and editor._resistance_row.visible and editor._value(editor._resistance) == "Military"
+		and editor._value(editor._test_skill) == "Wrestling" and editor._value(editor._test_attribute) == "Strength", "A damaging technique shows its test and resistance")
+	editor._display(-1)
+	editor._select(editor._behavior, "ApplyEffects")
+	editor._update_visibility()
+	_check(not editor._values.visible and editor._test.visible and not editor._resistance_row.visible, "A beneficial effect power hides the damage values and the resistance")
+	editor._save_power()
+	_check(editor._status.text == "Enter the power's identifier and name.", "A nameless power is rejected")
+	editor.queue_free()
+
+func _check(condition: bool, message: String) -> void:
+	if condition: return
+	failed = true
+	push_error("FAILED: " + message)

@@ -5,6 +5,7 @@ const RecordEditor = preload("res://addons/rymora_content_editor/record_editor.g
 const MapEditor = preload("res://addons/rymora_content_editor/map_editor.gd")
 const EquipmentEditor = preload("res://addons/rymora_content_editor/equipment_editor.gd")
 const PowerEditor = preload("res://addons/rymora_content_editor/power_editor.gd")
+const EffectEditor = preload("res://addons/rymora_content_editor/effect_editor.gd")
 
 var _tabs := TabContainer.new()
 
@@ -14,6 +15,9 @@ func _ready() -> void:
 		add_theme_constant_override("margin_" + side, 12)
 	add_child(_tabs)
 	_add_catalog("Archetypes", RecordEditor.Catalog.ARCHETYPES)
+	var effects := EffectEditor.new()
+	effects.name = "Effects"
+	_tabs.add_child(effects)
 	_add_catalog("Encounters", RecordEditor.Catalog.ENCOUNTERS)
 	var equipment = EquipmentEditor.new()
 	equipment.name = "Equipment"
@@ -23,12 +27,13 @@ func _ready() -> void:
 	map_editor.name = "Map"
 	_tabs.add_child(map_editor)
 	_add_catalog("Materials", RecordEditor.Catalog.MATERIALS)
+	var materials_tab := _tabs.get_tab_count() - 1
 	_add_catalog("Monsters", RecordEditor.Catalog.MONSTERS)
 	var powers = PowerEditor.new()
 	powers.name = "Powers"
 	_tabs.add_child(powers)
 	_add_catalog("Races", RecordEditor.Catalog.RACES)
-	_tabs.current_tab = 5
+	_tabs.current_tab = materials_tab
 	_tabs.tab_changed.connect(func(_index: int) -> void: reload_current_tab())
 
 

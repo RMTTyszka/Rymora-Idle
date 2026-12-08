@@ -1,0 +1,146 @@
+@tool
+extends HFlowContainer
+
+## One part of an effect tier: its kind and the values that kind needs.
+
+signal edited
+signal removed
+
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
+const KINDS := {"PropertyModifier": "Property modifier", "DamageOnAttack": "Damage on attack", "DamageOverTime": "Damage over time"}
+const UNSUPPORTED_PROPERTIES := ["Life", "SpiritPoints", "ValiantPoints", "Reaction"]
+## The numbers of each kind, in display order: key, label and the rule the number follows.
+const NUMBERS := {
+	"PropertyModifier": [["value", "Value", "any"]],
+	"DamageOnAttack": [["damage", "Damage", "positive"]],
+	"DamageOverTime": [["percentOfMaxLife", "Percent of maximum life", "percent"], ["intervalSeconds", "Every (seconds)", "positive"]],
+}
+const FLOAT_MAX := 3.4028234663852886e38
+
+var _source: Dictionary
+var _kind := OptionButton.new()
+var _details := HBoxContainer.new()
+var _property: OptionButton
+var _inputs: Dictionary = {}
+
+
+func _init(original: Dictionary) -> void:
+	_source = original
+	add_theme_constant_override("h_separation", 8)
+	_kind.item_selected.connect(func(_index: int) -> void:
+		_build_details({})
+		edited.emit()
+	)
+	_fill(_kind, KINDS, str(_read(original, "kind", "PropertyModifier")))
+	if original.has("invalid"):
+		_kind.select(-1)
+	add_child(_kind)
+	_details.add_theme_constant_override("separation", 8)
+	add_child(_details)
+	_build_details(original)
+	var remove := Button.new()
+	remove.text = "Remove"
+	remove.pressed.connect(func() -> void: removed.emit())
+	add_child(remove)
+
+
+## Returns {"error": "", "part": Dictionary} with the kind first, or {"error": message}.
+func serialize() -> Dictionary:
+	var kind := _selected(_kind)
+	if kind.is_empty():
+		return {"error": "Select the kind of every part."}
+	var part := {"kind": kind}
+	for key in _source:
+		if str(key).nocasecmp_to("kind") != 0 and not _is_field(kind, str(key)):
+			part[key] = _source[key]
+	if kind == "PropertyModifier":
+		if _selected(_property).is_empty():
+			return {"error": "Select the property of every modifier."}
+		part["property"] = _selected(_property)
+	for field in NUMBERS[kind]:
+		var number := _number(_inputs[field[0]].text)
+		if not _accepts(number, field[2]):
+			return {"error": "Check the %s of the parts." % field[1].to_lower()}
+		part[field[0]] = number
+	return {"error": "", "part": part}
+
+
+func _build_details(original: Dictionary) -> void:
+	for child in _details.get_children():
+		_details.remove_child(child)
+		child.queue_free()
+	_inputs.clear()
+	_property = null
+	var kind := _selected(_kind)
+	if kind.is_empty():
+		return
+	if kind == "PropertyModifier":
+		_property = OptionButton.new()
+		_fill(_property, _properties(), str(_read(original, "property", "")))
+		_property.item_selected.connect(func(_index: int) -> void: edited.emit())
+		_add_labelled("Property", _property)
+	for field in NUMBERS[kind]:
+		var input := LineEdit.new()
+		input.custom_minimum_size.x = 90
+		var stored: Variant = _read(original, field[0], null)
+		input.text = str(stored) if stored != null else ""
+		input.text_changed.connect(func(_text: String) -> void: edited.emit())
+		_add_labelled(field[1], input)
+		_inputs[field[0]] = input
+
+
+func _add_labelled(title: String, control: Control) -> void:
+	var label := Label.new()
+	label.text = title
+	_details.add_child(label)
+	_details.add_child(control)
+
+
+func _is_field(kind: String, key: String) -> bool:
+	return key.nocasecmp_to("property") == 0 or NUMBERS[kind].any(func(field: Array) -> bool: return field[0].nocasecmp_to(key) == 0)
+
+
+static func _accepts(number: float, rule: String) -> bool:
+	if not is_finite(number) or absf(number) > FLOAT_MAX:
+		return false
+	match rule:
+		"positive": return number > 0
+		"percent": return number > 0 and number <= 100
+	return true
+
+
+static func _properties() -> Dictionary:
+	var result := {}
+	for key in StatBonusFields.PROPERTIES:
+		if key not in UNSUPPORTED_PROPERTIES:
+			result[key] = StatBonusFields.PROPERTIES[key]
+	return result
+
+
+static func _number(value: String) -> float:
+	var input := value.strip_edges().replace(",", ".")
+	return input.to_float() if input.is_valid_float() else NAN
+
+
+static func _selected(option: OptionButton) -> String:
+	return str(option.get_item_metadata(option.selected)) if option != null and option.selected >= 0 else ""
+
+
+static func _fill(option: OptionButton, options: Dictionary, selected: String) -> void:
+	option.clear()
+	for key in Files.keys_by_label(options):
+		option.add_item(options[key])
+		option.set_item_metadata(option.item_count - 1, key)
+	option.select(-1)
+	for index in option.item_count:
+		if str(option.get_item_metadata(index)).nocasecmp_to(selected) == 0:
+			option.select(index)
+			return
+
+
+static func _read(record: Dictionary, key: String, fallback: Variant) -> Variant:
+	for existing in record:
+		if str(existing).nocasecmp_to(key) == 0:
+			return record[existing]
+	return fallback

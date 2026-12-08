@@ -8,6 +8,8 @@ const CombatValues = preload("res://addons/rymora_content_editor/combat_values.g
 const POWERS_PATH := "res://assets/data/content/powers.json"
 const HEAL_TARGETS := {"Self": "Self", "Allies": "Allies"}
 const ATTACK_TARGETS := {"Enemies": "Enemies"}
+const ANY_TARGETS := {"Self": "Self", "Allies": "Allies", "Enemies": "Enemies"}
+const BEHAVIOR_TARGETS := {"Heal": HEAL_TARGETS, "GoblinPunch": ATTACK_TARGETS, "ApplyEffects": ANY_TARGETS}
 
 var _powers: Dictionary = {}
 var _power_behaviors: Dictionary = {}
@@ -166,8 +168,7 @@ func _refresh_buttons() -> void:
 
 
 func _targets_for(power: String) -> Dictionary:
-	var behavior: String = _power_behaviors.get(power, "")
-	return HEAL_TARGETS if behavior == "Heal" else ATTACK_TARGETS if behavior == "GoblinPunch" else {}
+	return BEHAVIOR_TARGETS.get(_power_behaviors.get(power, ""), {})
 
 
 func _refresh_conditions(condition: OptionButton, value: OptionButton, value_field: Control, target: String) -> void:
@@ -226,7 +227,7 @@ func reload_catalogs() -> void:
 				break
 			var id := str(_field(entry, "id", ""))
 			var behavior := str(_field(entry, "behavior", ""))
-			if id.is_empty() or _powers.has(id) or behavior not in ["Heal", "GoblinPunch"]:
+			if id.is_empty() or _powers.has(id) or not BEHAVIOR_TARGETS.has(behavior):
 				_power_error = "Invalid power catalog."
 				break
 			_powers[id] = str(_field(entry, "name", id))

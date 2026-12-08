@@ -3,6 +3,7 @@ extends RefCounted
 
 const CONFIG_PATH := "res://assets/data/game_config.json"
 const ARCHETYPES_PATH := "res://assets/data/content/monster_archetypes.json"
+const EFFECTS_PATH := "res://assets/data/content/effects.json"
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const CONDITIONS := {
 	"Always": "Always", "LifeAtMost": "Life at most", "LifeAtLeast": "Life at least",
@@ -23,7 +24,6 @@ const NAMED_VALUES := {
 	"Armor": ["Light", "Medium", "Heavy"],
 	"WeaponSize": ["Light", "Medium", "Heavy"],
 	"WeaponType": ["Smashing", "Piercing", "Cutting"],
-	"Effect": ["Stunned", "Poisoned", "Frozen", "Scared"],
 }
 
 
@@ -48,7 +48,8 @@ static func value_id(kind: String, key: String) -> String:
 static func load_values() -> Dictionary:
 	var percents := _life_percents()
 	var archetypes := Files.read_array(ARCHETYPES_PATH)
-	if percents.is_empty() or not archetypes.ok:
+	var effects := Files.read_array(EFFECTS_PATH)
+	if percents.is_empty() or not archetypes.ok or not effects.ok:
 		return {"error": "Combat values could not be loaded.", "values": []}
 	var values: Array[Dictionary] = []
 	for percent in percents:
@@ -56,10 +57,11 @@ static func load_values() -> Dictionary:
 	for kind in NAMED_VALUES:
 		for key in NAMED_VALUES[kind]:
 			values.append(_value(kind, key, key))
-	for entry in archetypes.data:
-		if entry is not Dictionary or not entry.has("id") or not entry.has("name"):
-			return {"error": "Combat values could not be loaded.", "values": []}
-		values.append(_value("Archetype", str(entry.id), str(entry.name)))
+	for catalog in [["Effect", effects.data], ["Archetype", archetypes.data]]:
+		for entry in catalog[1]:
+			if entry is not Dictionary or not entry.has("id") or not entry.has("name"):
+				return {"error": "Combat values could not be loaded.", "values": []}
+			values.append(_value(catalog[0], str(entry.id), str(entry.name)))
 	return {"error": "", "values": values}
 
 

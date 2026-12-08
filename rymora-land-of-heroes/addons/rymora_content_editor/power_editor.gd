@@ -2,20 +2,15 @@
 extends VBoxContainer
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
 const PATH := "res://assets/data/content/powers.json"
 const CATEGORIES := {"Technique": "Techniques", "Spell": "Spells"}
-const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage"}
+const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage", "ApplyEffects": "Apply effects"}
+const RESISTANCES := {"Reflex": "Reflexes", "Military": "Military training", "Vigor": "Vigor", "Awareness": "Awareness"}
 const LIFE_DIRECTIONS := {"Lower": "Stronger with less life", "Higher": "Stronger with more life"}
 const KINDS := {"Attribute": "Attribute", "Skill": "Skill", "Property": "Property"}
-const PROPERTIES := {
-	"Critical": "Critical", "Resiliense": "Resilience", "Hit": "Hit", "PowerAttack": "Power attack",
-	"Evasion": "Evasion", "PowerDefense": "Power defense", "SpiritPoints": "Spirit points", "Life": "Life",
-	"ValiantPoints": "Valiant points", "Protection": "Protection", "Fortitude": "Fortitude", "AttackDamage": "Attack damage",
-	"PowerDamage": "Power damage", "AttackSpeed": "Attack speed", "CastingSpeed": "Casting speed",
-	"CriticalDamage": "Critical damage", "ArmorPenetration": "Armor penetration", "Reaction": "Reaction", "Counter": "Counterattack", "Threat": "Threat"
-}
 const MAX_FLOAT := 3.4028234663852886e38
 
 var _snapshot := {}
@@ -25,6 +20,8 @@ var _dirty := false
 var _loading := false
 var _pending := Callable()
 var _rows: Array[Dictionary] = []
+var _effect_rows: Array[Dictionary] = []
+var _effect_options: Array[Dictionary] = []
 var _categories := CategoryTabs.new(CATEGORIES)
 var _list := ItemList.new()
 var _form := VBoxContainer.new()
@@ -41,6 +38,13 @@ var _life_neutral := LineEdit.new()
 var _life_coefficient := LineEdit.new()
 var _life_direction := OptionButton.new()
 var _terms := VBoxContainer.new()
+var _values := VBoxContainer.new()
+var _test := VBoxContainer.new()
+var _test_skill := OptionButton.new()
+var _test_attribute := OptionButton.new()
+var _resistance_row := VBoxContainer.new()
+var _resistance := OptionButton.new()
+var _effects := VBoxContainer.new()
 var _save := Button.new()
 var _status := Label.new()
 var _confirm := ConfirmationDialog.new()
@@ -87,25 +91,47 @@ func _ready() -> void:
 	_field("Name", _name)
 	_fill(_behavior, BEHAVIORS, "Heal")
 	_field("Effect", _behavior)
+	_behavior.item_selected.connect(func(_i: int) -> void: _update_visibility())
 	_field("Casting time (seconds)", _casting)
-	_field("Minimum random value", _minimum)
-	_field("Maximum random value", _maximum)
+	_values.add_theme_constant_override("separation", 8)
+	_form.add_child(_values)
+	_field("Minimum random value", _minimum, _values)
+	_field("Maximum random value", _maximum, _values)
 	_life_enabled.text = "Scale contributions by target life"
 	_life_enabled.toggled.connect(func(enabled: bool) -> void:
 		_life_fields.visible = enabled
 		_mark_dirty()
 	)
-	_form.add_child(_life_enabled)
-	_form.add_child(_life_fields)
+	_values.add_child(_life_enabled)
+	_values.add_child(_life_fields)
 	_field("Target neutral life (%)", _life_neutral, _life_fields)
 	_field("Life coefficient", _life_coefficient, _life_fields)
 	_fill(_life_direction, LIFE_DIRECTIONS, "Lower")
 	_field("Scaling direction", _life_direction, _life_fields)
 	var terms_title := Label.new()
 	terms_title.text = "Contributions"
-	_form.add_child(terms_title)
-	_form.add_child(_terms)
-	_button(_form, "Add contribution", func() -> void: _add_term({}); _mark_dirty())
+	_values.add_child(terms_title)
+	_values.add_child(_terms)
+	_button(_values, "Add contribution", func() -> void: _add_term({}); _mark_dirty())
+	_fill(_test_skill, StatBonusFields.SKILLS, "")
+	_fill(_test_attribute, StatBonusFields.ATTRIBUTES, "")
+	_fill(_resistance, RESISTANCES, "")
+	_test.add_theme_constant_override("separation", 8)
+	_form.add_child(_test)
+	_field("Test skill", _test_skill, _test)
+	_field("Test attribute", _test_attribute, _test)
+	_resistance_row.add_theme_constant_override("separation", 8)
+	_test.add_child(_resistance_row)
+	_field("Resistance", _resistance, _resistance_row)
+	var effects_title := Label.new()
+	effects_title.text = "Applied effects"
+	_form.add_child(effects_title)
+	_form.add_child(_effects)
+	_button(_form, "Add effect", func() -> void:
+		_add_effect({})
+		_mark_dirty()
+		_update_visibility()
+	)
 	_save.text = "Save power"
 	_save.pressed.connect(_save_power)
 	detail.add_child(_save)
@@ -209,10 +235,25 @@ func _display(index: int) -> void:
 		for term in terms: _add_term(term if term is Dictionary else {"invalid": true})
 	else:
 		_add_term({"invalid": true})
+	_select(_test_skill, str(_read_field(record, "testSkill", "")))
+	_select(_test_attribute, str(_read_field(record, "testAttribute", "")))
+	_select(_resistance, str(_read_field(record, "resistance", "")))
+	var summaries := EffectCatalog.load_summaries()
+	_effect_options.assign(summaries.effects)
+	for row in _effect_rows:
+		_effects.remove_child(row.panel)
+		row.panel.queue_free()
+	_effect_rows.clear()
+	var applied: Variant = _read_field(record, "effects", [])
+	if applied is Array:
+		for entry in applied: _add_effect(entry if entry is Dictionary else {"invalid": true})
+	else:
+		_add_effect({"invalid": true})
 	_loading = false
 	_dirty = false
 	_save.disabled = index < 0
-	_status.text = ""
+	_status.text = summaries.error
+	_update_visibility()
 
 func _add_term(original: Dictionary) -> void:
 	var panel := HFlowContainer.new()
@@ -247,6 +288,61 @@ func _add_term(original: Dictionary) -> void:
 	stat.item_selected.connect(func(_i: int) -> void: _mark_dirty())
 	multiplier.text_changed.connect(func(_v: String) -> void: _mark_dirty())
 
+func _add_effect(original: Dictionary) -> void:
+	var panel := HFlowContainer.new()
+	panel.add_theme_constant_override("h_separation", 8)
+	_effects.add_child(panel)
+	var effect := OptionButton.new()
+	var tier := OptionButton.new()
+	for option in _effect_options:
+		effect.add_item(option.name)
+		effect.set_item_metadata(effect.item_count - 1, option.id)
+	_select(effect, str(_read_field(original, "effectId", "")))
+	if original.has("invalid"): effect.select(-1)
+	_fill_tiers(tier, effect, int(_read_field(original, "tier", 1)))
+	panel.add_child(effect)
+	panel.add_child(tier)
+	_button(panel, "Remove", func() -> void:
+		for i in _effect_rows.size():
+			if _effect_rows[i].panel == panel:
+				_effect_rows.remove_at(i)
+				break
+		_effects.remove_child(panel)
+		panel.queue_free()
+		_mark_dirty()
+		_update_visibility()
+	)
+	_effect_rows.append({"panel": panel, "effect": effect, "tier": tier, "source": original})
+	effect.item_selected.connect(func(_i: int) -> void:
+		_fill_tiers(tier, effect, 1)
+		_mark_dirty()
+		_update_visibility()
+	)
+	tier.item_selected.connect(func(_i: int) -> void: _mark_dirty())
+
+func _fill_tiers(tier: OptionButton, effect: OptionButton, selected: int) -> void:
+	tier.clear()
+	var count := 0
+	for option in _effect_options:
+		if option.id == _value(effect): count = option.tiers
+	for number in mini(count, EffectCatalog.MAX_TIERS):
+		tier.add_item(EffectCatalog.TIER_LABELS[number])
+	tier.select(selected - 1 if selected >= 1 and selected <= tier.item_count else -1)
+
+func _applies_harmful_effect() -> bool:
+	for row in _effect_rows:
+		for option in _effect_options:
+			if option.id == _value(row.effect) and option.nature == "Harmful": return true
+	return false
+
+func _needs_resistance() -> bool:
+	return _categories.selected == "Technique" and (_value(_behavior) == "GoblinPunch" or _applies_harmful_effect())
+
+func _update_visibility() -> void:
+	_values.visible = _value(_behavior) != "ApplyEffects"
+	_test.visible = _value(_behavior) != "Heal" or not _effect_rows.is_empty()
+	_resistance_row.visible = _needs_resistance()
+
 func _save_power() -> void:
 	var id := _id.text.strip_edges()
 	var title := _name.text.strip_edges()
@@ -263,14 +359,36 @@ func _save_power() -> void:
 	if not is_finite(casting) or casting <= 0 or casting > MAX_FLOAT:
 		_status.text = "Enter a casting time greater than zero."
 		return
+	var has_values := _values.visible
+	if not has_values:
+		minimum = "0"
+		maximum = "0"
 	if not minimum.is_valid_int() or not maximum.is_valid_int() or minimum.to_int() < 0 or maximum.to_int() < minimum.to_int() or maximum.to_int() > 2147483647:
 		_status.text = "Enter non-negative whole values, with the maximum greater than or equal to the minimum."
 		return
 	if _value(_behavior).is_empty():
 		_status.text = "Select the effect."
 		return
+	var effects: Array = []
+	for row in _effect_rows:
+		if _value(row.effect).is_empty() or row.tier.selected < 0:
+			_status.text = "Select the effect and tier of every applied effect."
+			return
+		var entry: Dictionary = row.source.duplicate(true)
+		_write_field(entry, "effectId", _value(row.effect))
+		_write_field(entry, "tier", row.tier.selected + 1)
+		effects.append(entry)
+	if _value(_behavior) == "ApplyEffects" and effects.is_empty():
+		_status.text = "Add at least one effect to apply."
+		return
+	if _test.visible and (_value(_test_skill).is_empty() or _value(_test_attribute).is_empty()):
+		_status.text = "Select the test skill and attribute."
+		return
+	if _resistance_row.visible and _value(_resistance).is_empty():
+		_status.text = "Select the resistance."
+		return
 	var life_scaling: Variant = null
-	if _life_enabled.button_pressed:
+	if has_values and _life_enabled.button_pressed:
 		var neutral := _number(_life_neutral.text)
 		var coefficient := _number(_life_coefficient.text)
 		if not is_finite(neutral) or neutral < 0 or neutral > 100:
@@ -284,7 +402,7 @@ func _save_power() -> void:
 		_write_field(life_scaling, "neutralPercent", neutral)
 		_write_field(life_scaling, "coefficient", -coefficient if _value(_life_direction) == "Higher" else coefficient)
 	var terms: Array = []
-	for row in _rows:
+	for row in _rows if has_values else []:
 		var multiplier := _number(row.multiplier.text)
 		if _value(row.kind).is_empty() or _value(row.stat).is_empty() or not is_finite(multiplier) or absf(multiplier) > MAX_FLOAT:
 			_status.text = "Check the type, stat and coefficient of the contributions."
@@ -303,6 +421,10 @@ func _save_power() -> void:
 	_write_field(record, "minimum", minimum.to_int())
 	_write_field(record, "maximum", maximum.to_int())
 	_write_field(record, "terms", terms)
+	_write_optional(record, "testSkill", _value(_test_skill), _test.visible)
+	_write_optional(record, "testAttribute", _value(_test_attribute), _test.visible)
+	_write_optional(record, "resistance", _value(_resistance), _resistance_row.visible)
+	_write_optional(record, "effects", effects, not effects.is_empty())
 	record.erase(_key(record, "divideByTargetLife"))
 	_write_field(record, "lifeScaling", life_scaling)
 	var entries := _records.duplicate(true)
@@ -358,7 +480,7 @@ static func _stats(kind: String) -> Dictionary:
 	match kind:
 		"Attribute": return StatBonusFields.ATTRIBUTES
 		"Skill": return StatBonusFields.SKILLS
-		"Property": return PROPERTIES
+		"Property": return StatBonusFields.PROPERTIES
 	return {}
 
 static func _fill(option: OptionButton, options: Dictionary, selected: String) -> void:
@@ -382,6 +504,10 @@ static func _key(record: Dictionary, key: String) -> String:
 	for existing in record:
 		if str(existing).nocasecmp_to(key) == 0: return existing
 	return key
+
+static func _write_optional(record: Dictionary, key: String, value: Variant, present: bool) -> void:
+	if present: _write_field(record, key, value)
+	else: record.erase(_key(record, key))
 
 static func _read_field(record: Dictionary, key: String, fallback: Variant) -> Variant:
 	return record.get(_key(record, key), fallback)
