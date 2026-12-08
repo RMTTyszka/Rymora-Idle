@@ -85,6 +85,27 @@ The skill and the test formula are still to be defined.
 - **Pending decisions:** what interrupts a spell and what happens to it.
 - **Source:** conversation about splitting powers into techniques and spells.
 
+### SpiritPoints as the power resource
+
+- **Status:** possibility for the future.
+- **Idea:** SpiritPoints work like mana: using a power consumes them.
+- **Pending decisions:** how much each power costs, how SpiritPoints recover and what happens when they run out.
+- **Source:** conversation about power buffs and debuffs (2026-12-08).
+
+### ValiantPoints for instant powers
+
+- **Status:** possibility for the future.
+- **Idea:** ValiantPoints let the player make a hero use a power instantly.
+- **Pending decisions:** how they are earned, how many a power needs and how the player triggers it.
+- **Source:** conversation about power buffs and debuffs (2026-12-08).
+
+### Reaction in the counterattack logic
+
+- **Status:** possibility for the future.
+- **Idea:** Reaction probably belongs to the counterattack logic. Today a counterattack is a percent chance (Counter + the main-hand weapon's counter potential) rolled when an attack misses.
+- **Pending decisions:** what Reaction changes in the counterattack.
+- **Source:** conversation about power buffs and debuffs (2026-12-08).
+
 ## Professions
 
 ### Herbs in Alchemy and Tailoring
