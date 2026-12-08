@@ -6,7 +6,7 @@ namespace RymoraLandOfHeroes.Core.World;
 /// What a gathering action collects on a tile, by the tile's hazard level: the three highest common material levels up
 /// to it, plus the rare material that covers it. Materials grow everywhere or only on the terrains each one lists.
 /// Materials without a level of their own (herbs) take the three levels the hazard reaches and any of the terrain's
-/// materials can come out at each of them.
+/// common materials can come out at each of them; rare ones come out at the hazard level.
 /// </summary>
 public sealed class HazardMaterials
 {
@@ -77,22 +77,38 @@ public sealed class HazardMaterials
     }
 
     /// <summary>
-    /// Every candidate can come out at each of the hazard level and the two below it (fewer near level 1), with the
-    /// oldest level taking the first percentage of the list for that many levels.
+    /// Every common candidate can come out at each of the hazard level and the two below it (fewer near level 1), with
+    /// the oldest level taking the first percentage of the list for that many levels. Rare candidates have no level to
+    /// cover hazard levels with: they are collected at the hazard level itself, taking the rare chance from that newest
+    /// level and splitting it evenly.
     /// </summary>
     private GatheringTable? BuildTableAtHazardLevel(int hazard, IReadOnlyList<MaterialItem> candidates)
     {
-        if (candidates.Count == 0 || hazard < 1)
+        var common = candidates.Where(material => !material.IsRare).ToArray();
+        if (common.Length == 0 || hazard < 1)
         {
             return null;
         }
 
         var levelCount = Math.Min(_chances.LevelChances.Count, hazard);
         var percentages = _chances.LevelChances[levelCount - 1];
-        var sorted = SortByName(candidates);
-        return new GatheringTable(Enumerable.Range(0, levelCount).Select(index =>
-            new MaterialChance(sorted.Select(material => material with { Level = hazard - levelCount + 1 + index }).ToArray(), percentages[index])));
+        var rare = _chances.RareChance > 0 ? candidates.Where(material => material.IsRare).ToArray() : [];
+        var chances = Enumerable.Range(0, levelCount).Select(index =>
+        {
+            var isNewest = index == levelCount - 1;
+            return new MaterialChance(AtLevel(common, hazard - levelCount + 1 + index),
+                percentages[index] - (rare.Length > 0 && isNewest ? _chances.RareChance : 0));
+        }).ToList();
+        if (rare.Length > 0)
+        {
+            chances.Add(new MaterialChance(AtLevel(rare, hazard), _chances.RareChance));
+        }
+
+        return new GatheringTable(chances);
     }
+
+    private static MaterialItem[] AtLevel(IEnumerable<MaterialItem> materials, int level) =>
+        SortByName(materials).Select(material => material with { Level = level }).ToArray();
 
     /// <summary>
     /// A rare material covers the hazard levels from the previous rare level up to its own, so the one for a hazard level

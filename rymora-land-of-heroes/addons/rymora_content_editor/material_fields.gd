@@ -10,7 +10,6 @@ const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const COLORED_KINDS := ["Wood", "Herb", "Gem"]
 const ELEMENTAL_KINDS := ["Wood"]
 const TERRAIN_KINDS := ["Herb"]
-const NOT_RARE_KINDS := ["Herb"]
 const ELEMENTS := {
 	"Physical": "Physical", "Fire": "Fire", "Ice": "Ice", "Electric": "Electric", "Acid": "Acid",
 	"Sonic": "Sonic", "Holy": "Holy", "Unholy": "Unholy", "Arcane": "Arcane",
@@ -51,7 +50,6 @@ func _init() -> void:
 
 
 func show_kind(kind: String) -> void:
-	_rare.visible = kind not in NOT_RARE_KINDS
 	_color_row.visible = kind in COLORED_KINDS
 	_element_row.visible = kind in ELEMENTAL_KINDS
 	_terrain_row.visible = kind in TERRAIN_KINDS
@@ -72,7 +70,7 @@ func display(record: Dictionary) -> void:
 
 ## Writes the fields of [param kind] into [param record] and removes the ones that kind does not carry.
 func apply(record: Dictionary, kind: String) -> void:
-	_store(record, "rare", true, _rare.button_pressed and kind not in NOT_RARE_KINDS)
+	_store(record, "rare", true, _rare.button_pressed)
 	_store(record, "color", _color.text.strip_edges(), kind in COLORED_KINDS)
 	_store(record, "element", str(_element.get_item_metadata(_element.selected)), kind in ELEMENTAL_KINDS)
 	var terrains: Array = []

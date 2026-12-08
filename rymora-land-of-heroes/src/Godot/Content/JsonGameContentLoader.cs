@@ -340,16 +340,11 @@ internal static class JsonGameContentLoader
     private static bool IsValidWeight(float weight) => float.IsFinite(weight) && weight >= 0;
 
     private static IReadOnlyList<MaterialItem> ToMaterials(List<MaterialDto> materials) =>
-        materials.ConvertAll(ToMaterial);
-
-    private static MaterialItem ToMaterial(MaterialDto material)
-    {
-        var kind = material.Kind ?? throw new InvalidOperationException($"Material {material.Name} has no kind.");
-        if (kind == MaterialKind.Herb && material.Rare)
-            throw new InvalidOperationException($"Herb {material.Name} is marked rare, but rare herbs are not defined.");
-
-        return new MaterialItem(material.Name, kind.HasCatalogLevel() ? material.Level : 0, material.Weight, material.Id, kind, material.Rare);
-    }
+        materials.ConvertAll(material =>
+        {
+            var kind = material.Kind ?? throw new InvalidOperationException($"Material {material.Name} has no kind.");
+            return new MaterialItem(material.Name, kind.HasCatalogLevel() ? material.Level : 0, material.Weight, material.Id, kind, material.Rare);
+        });
 
     private static ItemCatalog LoadItems(string path) =>
         new(ReadJson<List<ItemDto>>(path).ConvertAll(item => new ItemTemplate(item.Id, item.Name, item.Level, item.Weight,

@@ -687,10 +687,20 @@ public partial class HeroDashboardPresenter : Control
         _gatherButtons.Add((button, action, verb));
     }
 
-    /// <summary>The materials a chance yields: their names, or only their level when any of the tile's materials can come out at it.</summary>
-    private static string DescribeMaterials(MaterialChance chance) => chance.Materials[0].Kind is { } kind && !kind.HasCatalogLevel()
-        ? $"Level {chance.Level} {kind.ToString().ToLowerInvariant()}s"
-        : string.Join(" / ", chance.Materials.Select(material => MaterialName(material.Name, material.Kind)));
+    /// <summary>
+    /// The materials a chance yields: their names, or only their level when any of the tile's common materials can come
+    /// out at it. A rare material without a catalog level also tells the level it is collected at.
+    /// </summary>
+    private static string DescribeMaterials(MaterialChance chance)
+    {
+        var names = string.Join(" / ", chance.Materials.Select(material => MaterialName(material.Name, material.Kind)));
+        if (chance.Materials[0].Kind is not { } kind || kind.HasCatalogLevel())
+        {
+            return names;
+        }
+
+        return chance.IsRare ? $"{names} (level {chance.Level})" : $"Level {chance.Level} {kind.ToString().ToLowerInvariant()}s";
+    }
 
     private static (Button Button, Label Description) AddRow(VBoxContainer list, string title, string description, string verb, string? category = null, int level = 0)
     {

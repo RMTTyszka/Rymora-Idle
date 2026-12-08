@@ -20,6 +20,7 @@ public sealed class HazardGatheringTests
     private static readonly MaterialItem DeadmansAsh = new("Deadman's Ash", 10, 4, "deadmans-ash", MaterialKind.Wood);
     private static readonly MaterialItem YoungZambara = new("Young Zambara", 1, 1, "young-zambara", MaterialKind.Fish);
     private static readonly MaterialItem WildFern = new("Wild Fern", 0, 0.5f, "wild-fern", MaterialKind.Herb);
+    private static readonly MaterialItem MoonBloom = new("Moon Bloom", 0, 0.5f, "moon-bloom", MaterialKind.Herb, IsRare: true);
     private static readonly MaterialItem SunLeaf = new("Sun Leaf", 0, 0.5f, "sun-leaf", MaterialKind.Herb);
     private static readonly MaterialItem IceQuartz = new("Ice Quartz", 2, 0.5f, "ice-quartz", MaterialKind.Gem);
 
@@ -28,7 +29,7 @@ public sealed class HazardGatheringTests
         [PartyActionType.CutWood] = HazardMaterials.Everywhere([DireOak, HardPictus, BurningOak, DeadmansAsh], Chances),
         [PartyActionType.Fish] = HazardMaterials.Everywhere([YoungZambara], Chances),
         [PartyActionType.GatherHerbs] = HazardMaterials.ByTerrainAtHazardLevel(
-            new Dictionary<TerrainType, IReadOnlyList<MaterialItem>> { [TerrainType.Forest] = [WildFern, SunLeaf] }, Chances),
+            new Dictionary<TerrainType, IReadOnlyList<MaterialItem>> { [TerrainType.Forest] = [WildFern, SunLeaf, MoonBloom] }, Chances),
         [PartyActionType.Prospect] = HazardMaterials.Everywhere([IceQuartz], Chances)
     };
 
@@ -134,9 +135,9 @@ public sealed class HazardGatheringTests
     public void Herbs_grow_only_on_the_terrains_they_list()
     {
         var world = CreateWorld(hazard: 1, forestPositions: [Ground]);
-        var (app, party) = CreateApplication(world, 2, 100);
+        var (app, party) = CreateApplication(world, 50, 2, 100);
 
-        Assert.Equal([SunLeaf with { Level = 1 }, WildFern with { Level = 1 }], world.GetHazardMaterials(Ground, PartyActionType.GatherHerbs));
+        Assert.Equal([SunLeaf with { Level = 1 }, WildFern with { Level = 1 }, MoonBloom with { Level = 1 }], world.GetHazardMaterials(Ground, PartyActionType.GatherHerbs));
         Assert.Empty(world.GetHazardMaterials(new TilePosition(1, 0), PartyActionType.GatherHerbs));
         Assert.True(app.StartGatheringActivity(party.Id, PartyActionType.GatherHerbs, null));
         app.Update(1);
@@ -148,10 +149,10 @@ public sealed class HazardGatheringTests
     {
         var herbs = Materials[PartyActionType.GatherHerbs];
 
-        Assert.Equal([(1, 100)], Percentages(herbs.GetTable(TerrainType.Forest, 1)!));
-        Assert.Equal([(1, 90), (2, 10)], Percentages(herbs.GetTable(TerrainType.Forest, 2)!));
-        Assert.Equal([(18, 30), (19, 60), (20, 10)], Percentages(herbs.GetTable(TerrainType.Forest, 20)!));
-        Assert.All(herbs.GetTable(TerrainType.Forest, 7)!.Chances, chance =>
+        Assert.Equal([(1, 99), (1, 1)], Percentages(herbs.GetTable(TerrainType.Forest, 1)!));
+        Assert.Equal([(1, 90), (2, 9), (2, 1)], Percentages(herbs.GetTable(TerrainType.Forest, 2)!));
+        Assert.Equal([(18, 30), (19, 60), (20, 9), (20, 1)], Percentages(herbs.GetTable(TerrainType.Forest, 20)!));
+        Assert.All(herbs.GetTable(TerrainType.Forest, 7)!.Chances.Where(chance => !chance.IsRare), chance =>
             Assert.Equal(["Sun Leaf", "Wild Fern"], chance.Materials.Select(material => material.Name)));
         Assert.Null(herbs.GetTable(TerrainType.Mountain, 7));
     }
@@ -170,6 +171,50 @@ public sealed class HazardGatheringTests
         Assert.Equal(0, inventory.GetQuantity(WildFern.Id, 0));
         Assert.Contains(app.ActivityHistory.Entries,
             entry => entry is { Kind: ActivityEventKind.ItemGathered, Subject: "Wild Fern", Level: 4, Quantity: 1 });
+    }
+
+    [Fact]
+    public void The_rare_herb_of_a_terrain_is_collected_at_the_hazard_level_taking_its_chance_from_the_newest_level()
+    {
+        var table = Materials[PartyActionType.GatherHerbs].GetTable(TerrainType.Forest, 5)!;
+
+        var rare = Assert.Single(table.Chances, chance => chance.IsRare);
+        Assert.Equal([MoonBloom with { Level = 5 }], rare.Materials);
+        Assert.Equal(1, rare.Percentage);
+    }
+
+    [Fact]
+    public void Several_rare_herbs_on_a_terrain_share_the_rare_chance_evenly()
+    {
+        var herbs = HazardMaterials.ByTerrainAtHazardLevel(new Dictionary<TerrainType, IReadOnlyList<MaterialItem>>
+        {
+            [TerrainType.Forest] = [WildFern, MoonBloom, MoonBloom with { Name = "Night Petal", Id = "night-petal" }]
+        }, Chances);
+
+        var rare = Assert.Single(herbs.GetTable(TerrainType.Forest, 3)!.Chances, chance => chance.IsRare);
+
+        Assert.Equal(["Moon Bloom", "Night Petal"], rare.Materials.Select(material => material.Name));
+    }
+
+    [Fact]
+    public void A_terrain_with_only_rare_herbs_gives_nothing()
+    {
+        var herbs = HazardMaterials.ByTerrainAtHazardLevel(
+            new Dictionary<TerrainType, IReadOnlyList<MaterialItem>> { [TerrainType.Forest] = [MoonBloom] }, Chances);
+
+        Assert.Null(herbs.GetTable(TerrainType.Forest, 5));
+    }
+
+    [Fact]
+    public void A_rare_herb_is_collected_at_the_hazard_level_when_its_chance_is_rolled()
+    {
+        var world = CreateWorld(hazard: 5, forestPositions: [Ground]);
+        var (app, party) = CreateApplication(world, 100, 100);
+
+        Assert.True(app.StartGatheringActivity(party.Id, PartyActionType.GatherHerbs, null));
+        app.Update(1);
+
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity(MoonBloom.Id, 5));
     }
 
     [Fact]

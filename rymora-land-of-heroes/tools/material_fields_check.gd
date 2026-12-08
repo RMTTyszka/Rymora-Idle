@@ -50,14 +50,14 @@ func _run() -> void:
 		and not fields._terrains.Plain.button_pressed, "An herb displays its terrains")
 	fields._terrains.Plain.button_pressed = true
 	fields._color.text = ""
-	var herb := {"color": "Light Green", "element": "Fire", "level": 3, "rare": true}
+	var herb := {"color": "Light Green", "element": "Fire", "level": 3}
 	materials._key.text = "Wild Fern"
 	_check(materials._apply_fields(herb).is_empty() and herb.terrains == ["DenseForest", "Forest", "Plain"]
 		and not herb.has("color") and not herb.has("element"), "Saving an herb stores its terrains and drops empty fields")
-	_check(not materials._level_row.visible and not fields._rare.visible and not herb.has("level") and not herb.has("rare"),
-		"Herbs have no level and cannot be rare: the hazard level gives the level")
+	_check(not materials._level_row.visible and fields._rare.visible and not herb.has("level"),
+		"Herbs have no level (the hazard level gives it) but can be rare")
 	_select_tab(materials, "Ore")
-	_check(materials._level_row.visible and fields._rare.visible, "Selecting ores shows the level and rarity again")
+	_check(materials._level_row.visible and fields._rare.visible, "Selecting ores shows the level again")
 	quit(1 if failed else 0)
 
 func _select_tab(materials, kind: String) -> void:
