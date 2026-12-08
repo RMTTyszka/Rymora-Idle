@@ -158,6 +158,17 @@ public sealed class GameApplication
         return SaveSnapshotBuilder.Create(this, savedAtUtc);
     }
 
+    public bool SetCautiousMode(string partyId, bool enabled)
+    {
+        if (!Parties.TryGet(partyId, out var party))
+        {
+            return false;
+        }
+
+        party.CautiousMode = enabled;
+        return true;
+    }
+
     public void SelectParty(string partyId)
     {
         Parties.Select(partyId);

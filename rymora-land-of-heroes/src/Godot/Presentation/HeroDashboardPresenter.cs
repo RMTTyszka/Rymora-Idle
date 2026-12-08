@@ -107,6 +107,11 @@ public partial class HeroDashboardPresenter : Control
         var destinationParent = destinationList.GetParent();
         destinationParent.AddChild(_cautious);
         destinationParent.MoveChild(_cautious, destinationList.GetIndex());
+        _cautious.Toggled += enabled =>
+        {
+            if (_application.Parties.Selected is { } selectedParty)
+                _application.SetCautiousMode(selectedParty.Id, enabled);
+        };
         foreach (var place in DisplayOrder.ByName(content.Places, place => place.Name))
         {
             AddDestination(destinationList, place.Position, place.Name);
@@ -339,6 +344,7 @@ public partial class HeroDashboardPresenter : Control
             return;
         }
 
+        _cautious.SetPressedNoSignal(selected.CautiousMode);
         var hero = selected.Leader;
         var isInCombat = selected.IsInCombat;
         var action = selected.ActionQueue.Current;

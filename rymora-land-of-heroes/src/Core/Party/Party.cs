@@ -33,6 +33,9 @@ public sealed class Party
     public PartyAutomation Automation { get; } = new();
     public TilePosition Position { get; set; }
     public bool IsInCombat { get; set; }
+
+    /// <summary>Whether this party travels and gathers cautiously. Each party keeps its own choice.</summary>
+    public bool CautiousMode { get; set; }
     public bool HasHero => _members.Count > 0;
     public bool IsAlive => _members.Any(member => member.IsAlive);
     public bool IsDefeated => HasHero && _members.All(member => !member.IsAlive);

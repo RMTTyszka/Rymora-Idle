@@ -132,7 +132,8 @@ public static class SaveRestorer
         var party = new GameParty(save.PartyId, RestorePosition(save.Position), save.Coins,
             save.Name, save.OriginalHeroId)
         {
-            IsInCombat = save.IsInCombat
+            IsInCombat = save.IsInCombat,
+            CautiousMode = save.CautiousMode
         };
 
         foreach (var member in save.Members)

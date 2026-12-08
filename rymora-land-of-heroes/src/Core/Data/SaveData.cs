@@ -43,7 +43,8 @@ public sealed record PartySaveData(
     long Coins = 0,
     string? Name = null,
     string? OriginalHeroId = null,
-    float GatheringSecondsSinceEncounterReset = 0);
+    float GatheringSecondsSinceEncounterReset = 0,
+    bool CautiousMode = false);
 
 public sealed record CreatureSaveData(
     string Name,

@@ -149,6 +149,63 @@ public sealed class CautiousActivityTests
         Assert.Equal(6, party.Leader!.Skills[RymoraLandOfHeroes.Core.Hero.SkillType.Stealth].Points);
     }
 
+    [Fact]
+    public void Cautious_mode_is_off_by_default()
+    {
+        var (_, party) = Create(1);
+
+        Assert.False(party.CautiousMode);
+    }
+
+    [Fact]
+    public void Cautious_mode_only_changes_the_chosen_party()
+    {
+        var (app, first, second) = CreateTwoParties();
+
+        Assert.True(app.SetCautiousMode(first.Id, true));
+
+        Assert.True(first.CautiousMode);
+        Assert.False(second.CautiousMode);
+
+        Assert.True(app.SetCautiousMode(first.Id, false));
+        Assert.True(app.SetCautiousMode(second.Id, true));
+
+        Assert.False(first.CautiousMode);
+        Assert.True(second.CautiousMode);
+    }
+
+    [Fact]
+    public void Cautious_mode_of_an_unknown_party_is_rejected()
+    {
+        var (app, _) = Create(1);
+
+        Assert.False(app.SetCautiousMode("missing", true));
+    }
+
+    [Fact]
+    public void Cautious_mode_is_kept_per_party_after_json_roundtrip()
+    {
+        var (app, first, second) = CreateTwoParties();
+        app.SetCautiousMode(second.Id, true);
+
+        var save = JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(app.CreateSaveData(DateTimeOffset.UnixEpoch)))!;
+        var restored = SaveRestorer.Restore(save, app.World, app.Config, TestObjectMother.CreateMonster);
+
+        Assert.False(restored.Parties.Get(first.Id).CautiousMode);
+        Assert.True(restored.Parties.Get(second.Id).CautiousMode);
+    }
+
+    private static (GameApplication App, GameParty First, GameParty Second) CreateTwoParties()
+    {
+        var world = TestObjectMother.CreateWorld(new SequenceRandomSource(9999), minePositions: [Mine]);
+        var first = new GameParty("first", Mine);
+        first.AddMember(TestObjectMother.CreateCreature("First"));
+        var second = new GameParty("second", Mine);
+        second.AddMember(TestObjectMother.CreateCreature("Second"));
+        var app = new GameApplication(world, [first, second], TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster);
+        return (app, first, second);
+    }
+
     private static (GameApplication App, GameParty Party) Create(int roll, float encounterProbability = 0)
     {
         var world = TestObjectMother.CreateWorld(new SequenceRandomSource(9999), minePositions: [Mine]);
