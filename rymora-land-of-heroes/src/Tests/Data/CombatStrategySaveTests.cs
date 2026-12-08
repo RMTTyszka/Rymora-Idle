@@ -20,8 +20,8 @@ public sealed class CombatStrategySaveTests
         var original = application.ActiveCombats["party-1"];
         var monster = original.Monsters[0];
         var rule = power == CombatPower.Heal
-            ? new CombatStrategyRule(power, CombatRuleTarget.Self, CombatRuleCondition.Always, 0)
-            : new CombatStrategyRule(power, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0);
+            ? new CombatStrategyRule(power, CombatRuleTarget.Self, CombatRuleCondition.Always)
+            : new CombatStrategyRule(power, CombatRuleTarget.Enemies, CombatRuleCondition.Always);
         monster.Creature.SetCombatStrategy([rule]);
         application.Update(2);
         var originalCast = Assert.IsType<CombatPowerCast>(monster.ActiveCast);
@@ -65,7 +65,7 @@ public sealed class CombatStrategySaveTests
                 creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 30);
                 return creature;
             });
-        var rule = new CombatStrategyRule(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 50);
+        var rule = new CombatStrategyRule(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(50));
         var combat = application.StartCombat(party.Id, new EncounterTemplate("pair", "Pair",
             [new CreatureTemplate("Healer", default, [rule]), new CreatureTemplate("Wounded", default)]));
         combat.Monsters[1].Creature.TakeDamage(60);
@@ -88,8 +88,8 @@ public sealed class CombatStrategySaveTests
         var heroes = application.Parties.Get("party-1").Members;
         CombatStrategyRule[] rules =
         [
-            new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 40),
-            new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtLeast, 70)
+            new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(40)),
+            new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtLeast, CombatRuleValue.Life(70))
         ];
         heroes[0].SetCombatStrategy(rules);
         heroes[1].SetCombatStrategy([rules[1]]);
@@ -129,7 +129,7 @@ public sealed class CombatStrategySaveTests
     {
         var application = CreateApplication(weaponAttackTime: 30);
         var heroes = application.Parties.Get("party-1").Members;
-        heroes[0].SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 70)]);
+        heroes[0].SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(70))]);
         heroes[1].TakeDamage(50);
         application.Update(2);
         var remaining = application.ActiveCombats["party-1"].Heroes[0].ActiveCast!.RemainingSeconds;
@@ -185,7 +185,7 @@ public sealed class CombatStrategySaveTests
         var restored = Restore(application, json.Deserialize<SaveData>()!);
         var rule = Assert.Single(restored.Parties.Get("party-1").Members[0].CombatStrategy);
 
-        Assert.Equal(35, rule.LifePercent);
+        Assert.Equal(CombatRuleValue.Life(35), rule.Value);
         Assert.Equal(CombatRuleCondition.LifeAtMost, rule.Condition);
         Assert.Equal(power, rule.Power);
         Assert.Equal($"\"{updatedTarget}\"", JsonSerializer.Serialize(rule.Target));
@@ -198,7 +198,7 @@ public sealed class CombatStrategySaveTests
         var party = Assert.Single(save.Parties);
         var hero = party.Members[0] with
         {
-            CombatStrategy = [new(CombatPower.Heal, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtMost, 50)]
+            CombatStrategy = [new(CombatPower.Heal, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(50))]
         };
         var invalid = save with { Parties = [party with { Members = [hero, party.Members[1]] }] };
 
@@ -240,7 +240,7 @@ public sealed class CombatStrategySaveTests
         var powers = new PowerCatalog([definition]);
         var application = CreateApplication(weaponAttackTime: 30, powers: powers);
         var caster = application.ActiveCombats["party-1"].Heroes[0];
-        caster.Creature.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always, 0)]);
+        caster.Creature.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always)]);
         application.Update(1);
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
 
@@ -258,7 +258,7 @@ public sealed class CombatStrategySaveTests
         var application = CreateApplication(weaponAttackTime: 30, powers: powers);
         var combat = application.ActiveCombats["party-1"];
         var caster = monsterCaster ? combat.Monsters[0] : combat.Heroes[0];
-        caster.Creature.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0, "flame")]);
+        caster.Creature.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, PowerId: "flame")]);
         application.Update(2);
         Assert.NotNull(caster.ActiveCast);
         var save = RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch));

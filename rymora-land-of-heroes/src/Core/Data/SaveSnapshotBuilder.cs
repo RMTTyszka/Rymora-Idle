@@ -66,7 +66,8 @@ public static class SaveSnapshotBuilder
             creature.CombatStrategy.ToArray(),
             creature.Level,
             creature.Knowledge.ToData(),
-            creature.Inventory.Items.Select(CreateItem).ToArray());
+            creature.Inventory.Items.Select(CreateItem).ToArray(),
+            creature.ArchetypeId);
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)

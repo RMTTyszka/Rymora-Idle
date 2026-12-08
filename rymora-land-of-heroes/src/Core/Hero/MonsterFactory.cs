@@ -17,7 +17,7 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
         var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses, float.NegativeInfinity);
         var sprite = string.IsNullOrWhiteSpace(encounterSprite.Id) ? template.Sprite : encounterSprite;
         return new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
-            template.Equipment.CreateEquipment(random, level), template.Life, sprite, level: level);
+            template.Equipment.CreateEquipment(random, level), template.Life, sprite, level: level, archetypeId: template.Archetype.Id);
     }
 
     public void Validate(MonsterTemplate template, RollRange points)

@@ -22,6 +22,15 @@ public sealed class MonsterFactoryTests
     }
 
     [Fact]
+    public void A_monster_keeps_the_archetype_id_of_its_template()
+    {
+        var template = new MonsterTemplate("Mage", new MonsterArchetype("mage-id", "Mage"), new LifeConfig(100, 10), default, ArmedPool());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+
+        Assert.Equal("mage-id", factory.Create(template, 1, new RollRange(5, 5)).ArchetypeId);
+    }
+
+    [Fact]
     public void Race_is_optional_and_belongs_to_its_template()
     {
         var goblin = new Race("goblin-id", "Goblin");

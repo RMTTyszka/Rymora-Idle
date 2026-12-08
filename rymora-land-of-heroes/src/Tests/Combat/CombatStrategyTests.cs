@@ -26,7 +26,7 @@ public sealed class CombatStrategyTests
         monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
         var power = new PowerDefinition("fire", "Flame", CombatPower.GoblinPunch, 2, 8, 8,
             [new PowerStatTerm(PowerStatKind.Attribute, "Wisdom", 3)]);
-        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0, "fire")]);
+        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, PowerId: "fire")]);
         var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat,
             new SequenceRandomSource(8), progressionRandomSource: new SequenceRandomSource(1),
             initiativeRandomSource: new SequenceRandomSource(100, 1), powers: new PowerCatalog([power]));
@@ -60,7 +60,7 @@ public sealed class CombatStrategyTests
         var json = JsonSerializer.SerializeToNode(power)!;
         json["LifeScaling"] = JsonSerializer.SerializeToNode(new { NeutralPercent = 50, Coefficient = coefficient });
         power = JsonSerializer.Deserialize<PowerDefinition>(json.ToJsonString())!;
-        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0, "test")]);
+        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, PowerId: "test")]);
         var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat,
             new SequenceRandomSource(10), initiativeRandomSource: new SequenceRandomSource(100, 1), powers: new PowerCatalog([power]));
 
@@ -79,7 +79,7 @@ public sealed class CombatStrategyTests
         monster.TakeDamage(750);
         var power = new PowerDefinition("legacy", "Old", CombatPower.GoblinPunch, 2, 10, 10,
             [new PowerStatTerm(PowerStatKind.Attribute, "Wisdom", 20)], DivideByTargetLife: true);
-        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0, "legacy")]);
+        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, PowerId: "legacy")]);
         var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat,
             new SequenceRandomSource(10), initiativeRandomSource: new SequenceRandomSource(100, 1), powers: new PowerCatalog([power]));
 
@@ -107,7 +107,7 @@ public sealed class CombatStrategyTests
             creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", 100);
         ally.TakeDamage(100);
         var power = new PowerDefinition("mend", "Mend", CombatPower.Heal, 2, 12, 12, []);
-        healer.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 90, "mend")]);
+        healer.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(90), "mend")]);
         var combat = new CombatInstance([healer, ally], [monster], TestObjectMother.CreateGameConfig().Combat,
             new SequenceRandomSource(12), initiativeRandomSource: new SequenceRandomSource(100, 50, 1), powers: new PowerCatalog([power]));
 
@@ -138,8 +138,8 @@ public sealed class CombatStrategyTests
             creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", 30);
         }
         attacker.TakeDamage(600);
-        healer.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 50)]);
-        attacker.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0)]);
+        healer.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(50))]);
+        attacker.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always)]);
         var combat = new CombatInstance([hero], [healer, attacker], TestObjectMother.CreateGameConfig().Combat,
             new SequenceRandomSource(5, 7), initiativeRandomSource: new SequenceRandomSource(100, 50, 1));
 
@@ -160,7 +160,7 @@ public sealed class CombatStrategyTests
         threatening.Properties[PropertyType.Threat].AddPoints(200);
         var wounded = TestObjectMother.CreateCreature("Scout", new(100, 0));
         wounded.TakeDamage(70);
-        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtMost, 30)]);
+        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(30))]);
         var combat = new CombatInstance([hero], [threatening, wounded], TestObjectMother.CreateGameConfig().Combat);
 
         combat.RunTurn(1);
@@ -188,9 +188,9 @@ public sealed class CombatStrategyTests
         ally.TakeDamage(60);
         fallen.TakeDamage(fallen.MaxLife);
         hero.SetCombatStrategy([
-            new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, 20),
-            new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, 50),
-            new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 50)
+            new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(20)),
+            new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(50)),
+            new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always)
         ]);
         var combat = new CombatInstance([hero, ally, fallen], [monster], TestObjectMother.CreateGameConfig().Combat);
 
@@ -215,7 +215,7 @@ public sealed class CombatStrategyTests
         var originalTarget = TestObjectMother.CreateCreature("First");
         var survivor = TestObjectMother.CreateCreature("Second");
         originalTarget.TakeDamage(20);
-        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 50)]);
+        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always)]);
         var combat = new CombatInstance([hero], [originalTarget, survivor], TestObjectMother.CreateGameConfig().Combat);
 
         combat.RunTurn(5);
@@ -243,8 +243,8 @@ public sealed class CombatStrategyTests
         wounded.Properties[PropertyType.Threat].AddPoints(200);
         fallen.TakeDamage(fallen.MaxLife);
         hero.SetCombatStrategy([
-            new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtMost, 30),
-            new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtLeast, 100)
+            new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(30)),
+            new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtLeast, CombatRuleValue.Life(100))
         ]);
         var combat = new CombatInstance([hero], [healthier, fallen, eligible, wounded], TestObjectMother.CreateGameConfig().Combat);
 

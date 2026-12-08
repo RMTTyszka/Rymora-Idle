@@ -12,16 +12,16 @@ internal static class TrainingLabels
     {
         TechniqueKind.Power => "Power",
         TechniqueKind.Condition => "Condition",
-        TechniqueKind.LifePercent => "Value",
+        TechniqueKind.Value => "Value",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
-    /// <summary>What the technique teaches, such as "Heal", "Always" or "25%".</summary>
-    public static string Subject(TechniqueDefinition technique, PowerCatalog powers) => technique.Kind switch
+    /// <summary>What the technique teaches, such as "Heal", "Always" or "Life 25%".</summary>
+    public static string Subject(TechniqueDefinition technique, PowerCatalog powers, CombatValueCatalog values) => technique.Kind switch
     {
         TechniqueKind.Power => powers.Find(technique.PowerId!)?.Name ?? technique.PowerId!,
         TechniqueKind.Condition => CombatStrategyLabels.Condition(technique.Condition!.Value),
-        TechniqueKind.LifePercent => CombatStrategyLabels.LifePercent(technique.LifePercent!.Value),
+        TechniqueKind.Value => CombatStrategyLabels.ValueWithContext(technique.Value!, values),
         _ => throw new ArgumentOutOfRangeException(nameof(technique))
     };
 

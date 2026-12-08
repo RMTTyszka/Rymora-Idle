@@ -100,7 +100,7 @@ public partial class HeroMastersPresenter : PanelContainer
             return;
         }
 
-        var subject = TrainingLabels.Subject(lesson.Technique, _application.Powers);
+        var subject = TrainingLabels.Subject(lesson.Technique, _application.Powers, _application.CombatValues);
         _trainingTitle.Text = $"Training · {TrainingLabels.Kind(lesson.Technique.Kind)} {subject}";
         var nextTest = action.Request.TimeToExecute - action.CurrentTime;
         _trainingDetail.Text = $"With {lesson.MasterName}  ·  {TrainingLabels.Progress(action)}  ·  "
@@ -144,7 +144,7 @@ public partial class HeroMastersPresenter : PanelContainer
 
         var techniques = master.Techniques
             .OrderBy(technique => technique.Kind)
-            .ThenBy(technique => TrainingLabels.Subject(technique, _application.Powers), DisplayOrder.NameComparer);
+            .ThenBy(technique => TrainingLabels.Subject(technique, _application.Powers, _application.CombatValues), DisplayOrder.NameComparer);
         foreach (var technique in techniques)
         {
             rows.AddChild(BuildTechnique(master, technique));
@@ -160,7 +160,7 @@ public partial class HeroMastersPresenter : PanelContainer
         var labels = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         labels.AddChild(new Label
         {
-            Text = $"{TrainingLabels.Kind(technique.Kind)}  ·  {TrainingLabels.Subject(technique, _application.Powers)}"
+            Text = $"{TrainingLabels.Kind(technique.Kind)}  ·  {TrainingLabels.Subject(technique, _application.Powers, _application.CombatValues)}"
         });
         var training = _application.Config.Training;
         labels.AddChild(new Label

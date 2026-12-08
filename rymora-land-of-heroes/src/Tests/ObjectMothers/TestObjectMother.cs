@@ -10,7 +10,7 @@ namespace RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 
 internal static class TestObjectMother
 {
-    public static Creature CreateCreature(string name, LifeConfig? lifeConfig = null, int level = 1)
+    public static Creature CreateCreature(string name, LifeConfig? lifeConfig = null, int level = 1, string? archetypeId = null)
     {
         var progression = new ProgressionConfig(5, 5, 5, 5);
         var attributes = StatBlock<AttributeType>.Create(progression.InitialAttributePoints, progression.AttributeValueDivisor);
@@ -21,7 +21,7 @@ internal static class TestObjectMother
             MainHand = CreateWeapon("Training Sword", attackSpeed: 1)
         };
 
-        return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10), level: level);
+        return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10), level: level, archetypeId: archetypeId);
     }
 
     /// <summary>Teaches every power of the catalog, every condition and every life value.</summary>
@@ -30,7 +30,7 @@ internal static class TestObjectMother
         creature.Knowledge.LearnAll(new CombatKnowledgeData(
             (powers ?? PowerCatalog.Default).All.Select(power => power.Id).ToArray(),
             Enum.GetValues<CombatRuleCondition>(),
-            Enumerable.Range(0, 101).ToArray()));
+            Enumerable.Range(0, 101).Select(CombatRuleValue.Life).ToArray()));
     }
 
     /// <summary>A light cutting weapon with its own numbers, so combat checks do not depend on the size table.</summary>

@@ -245,27 +245,22 @@ public sealed class CombatInstance
         return null;
     }
 
-    private static Combatant? FindPowerTarget(Combatant caster, CombatStrategyRule rule,
+    private Combatant? FindPowerTarget(Combatant caster, CombatStrategyRule rule,
         IReadOnlyList<Combatant> allies, IReadOnlyList<Combatant> enemies)
     {
         if (rule.Target == CombatRuleTarget.Self)
         {
-            return rule.MatchesLife(LifePercent(caster.Creature)) ? caster : null;
+            return CombatConditionMatcher.Matches(rule, caster.Creature) ? caster : null;
         }
 
         var candidates = rule.Target == CombatRuleTarget.Allies ? allies : enemies;
-        foreach (var candidate in candidates)
+        return rule.Condition switch
         {
-            if (candidate.Creature.IsAlive && rule.MatchesLife(LifePercent(candidate.Creature)))
-            {
-                return candidate;
-            }
-        }
-
-        return null;
+            CombatRuleCondition.HighestAggro => OrderByAggro(candidates, highestFirst: true).FirstOrDefault(),
+            CombatRuleCondition.LowestAggro => OrderByAggro(candidates, highestFirst: false).FirstOrDefault(),
+            _ => candidates.FirstOrDefault(candidate => candidate.Creature.IsAlive && CombatConditionMatcher.Matches(rule, candidate.Creature))
+        };
     }
-
-    private static double LifePercent(Creature creature) => (double)creature.Life * 100 / creature.MaxLife;
 
     private void ResolvePower(Combatant caster, CombatPowerCast cast)
     {
@@ -295,7 +290,7 @@ public sealed class CombatInstance
         var scaling = definition.LifeScaling ?? (definition.DivideByTargetLife ? new PowerLifeScaling(50, 1) : null);
         if (scaling is not null)
         {
-            var difference = (scaling.NeutralPercent - LifePercent(target.Creature)) / 100;
+            var difference = (scaling.NeutralPercent - target.Creature.LifePercent) / 100;
             var multiplier = Math.Max(0, 1 + scaling.Coefficient * difference);
             bonus = (float)(bonus * multiplier);
         }
@@ -323,13 +318,13 @@ public sealed class CombatInstance
         return total;
     }
 
-    private Combatant? ChooseTarget(IEnumerable<Combatant> candidates)
+    private Combatant? ChooseTarget(IEnumerable<Combatant> candidates) => OrderByAggro(candidates, highestFirst: true).FirstOrDefault();
+
+    private IOrderedEnumerable<Combatant> OrderByAggro(IEnumerable<Combatant> candidates, bool highestFirst)
     {
-        return candidates
-            .Where(combatant => combatant.Creature.IsAlive)
-            .OrderByDescending(GetAggro)
-            .ThenBy(combatant => combatant.Creature.Name, StringComparer.Ordinal)
-            .FirstOrDefault();
+        var living = candidates.Where(combatant => combatant.Creature.IsAlive);
+        var ordered = highestFirst ? living.OrderByDescending(GetAggro) : living.OrderBy(GetAggro);
+        return ordered.ThenBy(combatant => combatant.Creature.Name, StringComparer.Ordinal);
     }
 
     private float GetAggro(Combatant combatant)

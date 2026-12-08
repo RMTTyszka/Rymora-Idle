@@ -189,3 +189,5 @@ public enum Condition { Dead, Stunned, Poisoned, Frozen, Scared }
 ```
 
 Effects: beneficial or harmful, stackable, with a maximum duration and a countdown.
+
+Until effects exist, the strategy conditions "Has effect" and "Lacks effect" read `Creature.ActiveEffects`, which is always empty. The `StatusEffect` enum (Stunned, Poisoned, Frozen, Scared) lists the effects a strategy can refer to.

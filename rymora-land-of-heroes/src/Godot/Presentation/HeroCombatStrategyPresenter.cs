@@ -25,7 +25,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
     private Creature[] _heroes = [];
     private PowerDefinition[] _knownPowers = [];
     private CombatRuleCondition[] _knownConditions = [];
-    private int[] _knownLifePercents = [];
+    private CombatRuleValue[] _knownValues = [];
     private Creature? _selectedHero;
     private int _editingIndex = -1;
     private OptionButton _heroPicker = null!;
@@ -71,8 +71,13 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
 
         _heroPicker.ItemSelected += index => SelectHero((int)index);
         _rules.ItemSelected += index => ShowRule((int)index);
-        _power.ItemSelected += _ => PopulateTargets();
-        _condition.ItemSelected += _ => SyncValueField();
+        _power.ItemSelected += _ =>
+        {
+            PopulateTargets();
+            PopulateConditions();
+        };
+        _target.ItemSelected += _ => PopulateConditions();
+        _condition.ItemSelected += _ => PopulateValues();
         _new.Pressed += () =>
         {
             _rules.DeselectAll();
@@ -126,33 +131,25 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
     private void LoadKnowledge()
     {
         var knowledge = _selectedHero?.Knowledge;
-        _knownLifePercents = knowledge?.LifePercents.Order().ToArray() ?? [];
         _knownPowers = knowledge is null
             ? []
             : DisplayOrder.ByName(_application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)), power => power.Name).ToArray();
         _knownConditions = knowledge is null
             ? []
-            : DisplayOrder.ByName(knowledge.Conditions.Where(IsUsable), CombatStrategyLabels.Condition).ToArray();
+            : DisplayOrder.ByName(knowledge.Conditions.Where(knowledge.CanUse), CombatStrategyLabels.Condition).ToArray();
+        _knownValues = knowledge is null
+            ? []
+            : knowledge.Values.OrderBy(value => value.Kind)
+                .ThenBy(value => value.Kind == CombatValueKind.LifePercent ? value.LifePercent : 0)
+                .ThenBy(value => CombatStrategyLabels.Value(value, _application.CombatValues), DisplayOrder.NameComparer)
+                .ToArray();
 
         _power.Clear();
         foreach (var power in _knownPowers)
         {
             _power.AddItem(power.Name);
         }
-        _condition.Clear();
-        foreach (var condition in _knownConditions)
-        {
-            _condition.AddItem(CombatStrategyLabels.Condition(condition), (int)condition);
-        }
-        _value.Clear();
-        foreach (var lifePercent in _knownLifePercents)
-        {
-            _value.AddItem(CombatStrategyLabels.LifePercent(lifePercent), lifePercent);
-        }
     }
-
-    /// <summary>A condition that compares life is only usable once the hero knows at least one value.</summary>
-    private bool IsUsable(CombatRuleCondition condition) => !condition.UsesLifePercent() || _knownLifePercents.Length > 0;
 
     private void RefreshRules(int selectedIndex)
     {
@@ -160,7 +157,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _rules.Clear();
         for (var index = 0; index < rules.Count; index++)
         {
-            var description = CombatStrategyLabels.Rule(rules[index], _application.Powers, index);
+            var description = CombatStrategyLabels.Rule(rules[index], _application.Powers, _application.CombatValues, index);
             var row = _rules.AddItem(description);
             _rules.SetItemTooltip(row, description);
         }
@@ -211,9 +208,9 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         var powerId = rule is null ? null : _application.Powers.Get(rule.Power, rule.PowerId).Id;
         _power.Select(Math.Max(0, Array.FindIndex(_knownPowers, power => string.Equals(power.Id, powerId, StringComparison.OrdinalIgnoreCase))));
         PopulateTargets(rule?.Target);
-        SelectById(_condition, rule is null ? null : (int)rule.Condition);
-        SelectById(_value, rule?.Condition.UsesLifePercent() == true ? rule.LifePercent : null);
-        SyncValueField();
+        _condition.Select(-1);
+        _value.Select(-1);
+        PopulateConditions(rule?.Condition, rule?.Value);
     }
 
     private static void SelectById(OptionButton picker, int? id)
@@ -236,8 +233,35 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _target.Select(index >= 0 ? index : 0);
     }
 
-    private void SyncValueField() =>
-        _valueField.Visible = _condition.Selected >= 0 && ((CombatRuleCondition)_condition.GetSelectedId()).UsesLifePercent();
+    private void PopulateConditions(CombatRuleCondition? selectedCondition = null, CombatRuleValue? selectedValue = null)
+    {
+        selectedCondition ??= _condition.Selected >= 0 ? (CombatRuleCondition)_condition.GetSelectedId() : null;
+        var target = _target.Selected >= 0 ? (CombatRuleTarget)_target.GetSelectedId() : (CombatRuleTarget?)null;
+        _condition.Clear();
+        foreach (var condition in _knownConditions.Where(condition => target is not { } value || condition.AllowsTarget(value)))
+        {
+            _condition.AddItem(CombatStrategyLabels.Condition(condition), (int)condition);
+        }
+        SelectById(_condition, selectedCondition is { } previous ? (int)previous : null);
+        PopulateValues(selectedValue);
+    }
+
+    private void PopulateValues(CombatRuleValue? selectedValue = null)
+    {
+        var kind = _condition.Selected >= 0 ? ((CombatRuleCondition)_condition.GetSelectedId()).ValueKind() : null;
+        selectedValue ??= _value.Selected >= 0 ? _knownValues[_value.GetSelectedId()] : null;
+        _value.Clear();
+        for (var index = 0; index < _knownValues.Length; index++)
+        {
+            if (_knownValues[index].Kind == kind)
+            {
+                _value.AddItem(CombatStrategyLabels.Value(_knownValues[index], _application.CombatValues), index);
+            }
+        }
+        SelectById(_value, selectedValue is null ? null : Array.IndexOf(_knownValues, selectedValue));
+        _valueField.Visible = kind is not null;
+        _apply.Disabled = _condition.Selected < 0;
+    }
 
     private void ApplyRule()
     {
@@ -248,12 +272,17 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
 
         var power = _knownPowers[_power.Selected];
         var condition = (CombatRuleCondition)_condition.GetSelectedId();
-        var lifePercent = condition.UsesLifePercent() ? _value.GetSelectedId() : 0;
+        if (condition.ValueKind() is not null && _value.Selected < 0)
+        {
+            return;
+        }
+
+        var value = condition.ValueKind() is null ? null : _knownValues[_value.GetSelectedId()];
         var rule = new CombatStrategyRule(
             power.Behavior,
             (CombatRuleTarget)_target.GetSelectedId(),
             condition,
-            lifePercent,
+            value,
             power.Id == power.Behavior.ToString() ? null : power.Id);
         var rules = hero.CombatStrategy.ToList();
         var index = _editingIndex;

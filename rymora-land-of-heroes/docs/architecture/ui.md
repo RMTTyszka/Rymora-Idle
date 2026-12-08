@@ -66,6 +66,7 @@ Current provisional implementation:
 - The `Strategy` button on the sheet opens that hero's combat strategy; `Back` returns to the status.
 - The `Powers` tab lists the powers, conditions and values the hero has learned.
 - The strategy editor offers only the hero's Powers. With no known power or condition, the editor gives way to a notice.
+- The Condition picker lists the learned conditions usable with the selected target that have at least one learned value of their kind. The Value picker lists the learned values of that kind and is hidden for conditions without a value.
 - Combat strategy belongs to each hero (`Creature.CombatStrategy`). Macros and Program belong to the party (`Party.Automation`).
 
 ### 3.4 Masters

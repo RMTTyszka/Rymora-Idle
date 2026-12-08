@@ -36,7 +36,8 @@ public sealed class GameApplication
         IRandomSource? progressionRandomSource = null,
         IRandomSource? initiativeRandomSource = null,
         PowerCatalog? powers = null,
-        IReadOnlyList<CraftingRecipe>? recipes = null)
+        IReadOnlyList<CraftingRecipe>? recipes = null,
+        CombatValueCatalog? combatValues = null)
     {
         if (!double.IsFinite(playTimeSeconds) || playTimeSeconds < 0)
         {
@@ -48,6 +49,12 @@ public sealed class GameApplication
         if (config.StartingKnowledge.PowerIds?.FirstOrDefault(id => !powers.Contains(id)) is { } unknownPower)
         {
             throw new ArgumentException($"Starting knowledge uses an unknown power: {unknownPower}.", nameof(config));
+        }
+
+        combatValues ??= new CombatValueCatalog(config.CombatStrategy.LifePercents, []);
+        if (config.StartingKnowledge.Values?.FirstOrDefault(value => !combatValues.Contains(value)) is { } unknownValue)
+        {
+            throw new ArgumentException($"Starting knowledge uses an unknown value: {unknownValue.Key}.", nameof(config));
         }
 
         recipes ??= [];
@@ -68,6 +75,7 @@ public sealed class GameApplication
         Parties = new PartyRegistry(parties);
         Config = config;
         Powers = powers;
+        CombatValues = combatValues;
         UI = new UIState();
         _monsterFactory = monsterFactory;
         _randomSource = randomSource ?? new SystemRandomSource();
@@ -83,6 +91,7 @@ public sealed class GameApplication
     public UIState UI { get; }
     public GameConfig Config { get; }
     public PowerCatalog Powers { get; }
+    public CombatValueCatalog CombatValues { get; }
     /// <summary>The equipment recipes from the content.</summary>
     public IReadOnlyList<CraftingRecipe> Recipes { get; }
 

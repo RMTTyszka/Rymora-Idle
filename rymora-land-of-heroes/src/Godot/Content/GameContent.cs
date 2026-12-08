@@ -24,7 +24,7 @@ internal sealed class GameContent
         RuntimeZoneCatalog zones,
         CreatureCatalog creatures,
         TerrainTileCatalog terrainTiles,
-        IReadOnlyList<PlaceDefinition> places, PowerCatalog powers,
+        IReadOnlyList<PlaceDefinition> places, PowerCatalog powers, CombatValueCatalog combatValues,
         IReadOnlyDictionary<PartyActionType, HazardMaterials> hazardMaterials,
         IReadOnlyList<IEquipmentTemplate> otherEquipment,
         IReadOnlyList<CraftingRecipe> recipes)
@@ -40,11 +40,13 @@ internal sealed class GameContent
         TerrainTiles = terrainTiles;
         Places = places;
         Powers = powers;
+        CombatValues = combatValues;
         HazardMaterials = hazardMaterials;
         OtherEquipment = otherEquipment;
     }
 
     public PowerCatalog Powers { get; }
+    public CombatValueCatalog CombatValues { get; }
     public IReadOnlyDictionary<PartyActionType, HazardMaterials> HazardMaterials { get; }
     public IReadOnlyList<IEquipmentTemplate> OtherEquipment { get; }
     public IReadOnlyList<CraftingRecipe> Recipes { get; }

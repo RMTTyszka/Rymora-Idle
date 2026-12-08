@@ -4,8 +4,8 @@ extends VBoxContainer
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const CombatValues = preload("res://addons/rymora_content_editor/combat_values.gd")
 const POWERS_PATH := "res://assets/data/content/powers.json"
-const CONDITIONS := {"Always": "Always", "LifeAtMost": "Life at most", "LifeAtLeast": "Life at least"}
 const HEAL_TARGETS := {"Self": "Self", "Allies": "Allies"}
 const ATTACK_TARGETS := {"Enemies": "Enemies"}
 
@@ -13,6 +13,7 @@ var _powers: Dictionary = {}
 var _power_behaviors: Dictionary = {}
 var _default_powers: Dictionary = {}
 var _power_error := ""
+var _values: Array = []
 var _rules: Array[Dictionary] = []
 var _rule_list := VBoxContainer.new()
 var _load_error := ""
@@ -33,7 +34,7 @@ func _ready() -> void:
 
 
 func load_rules(value: Variant) -> void:
-	reload_powers()
+	reload_catalogs()
 	for row in _rules:
 		_rule_list.remove_child(row.panel)
 		row.panel.queue_free()
@@ -59,9 +60,11 @@ func serialize() -> Dictionary:
 		var power := _option_value(row.power)
 		var target := _option_value(row.target)
 		var condition := _option_value(row.condition)
-		if not _powers.has(power) or not CONDITIONS.has(condition) or not _targets_for(power).has(target):
-			return {"error": "Rule %d has an invalid power, target or condition." % (index + 1)}
-		row.life.apply()
+		var value := _option_value(row.value)
+		var needs_value := not CombatValues.value_kind(condition).is_empty()
+		if not _powers.has(power) or not CombatValues.CONDITIONS.has(condition) or not _targets_for(power).has(target) \
+				or not CombatValues.allows_target(condition, target) or (needs_value and value.is_empty()):
+			return {"error": "Rule %d has an invalid power, target, condition or value." % (index + 1)}
 		var rule: Dictionary = row.source.duplicate(true)
 		rule.erase("invalid")
 		var behavior: String = _power_behaviors[power]
@@ -71,7 +74,11 @@ func serialize() -> Dictionary:
 			_set_field(rule, "powerId", power)
 		_set_field(rule, "target", target)
 		_set_field(rule, "condition", condition)
-		_set_field(rule, "lifePercent", int(row.life.value))
+		rule.erase(_field_key(rule, "lifePercent"))
+		rule.erase(_field_key(rule, "value"))
+		if needs_value:
+			var separator := value.find(":")
+			_set_field(rule, "value", {"kind": value.substr(0, separator), "key": value.substr(separator + 1)})
 		result.append(rule)
 	return {"error": "", "rules": result}
 
@@ -86,47 +93,43 @@ func _add_rule(original: Dictionary) -> void:
 	var power := OptionButton.new()
 	var target := OptionButton.new()
 	var condition := OptionButton.new()
-	var life := SpinBox.new()
-	life.max_value = 100
-	life.step = 1
-	life.suffix = "%"
-	life.custom_minimum_size.x = 90
+	var value := OptionButton.new()
+	value.custom_minimum_size.x = 174
 	var saved_power := str(_field(original, "powerId", _field(original, "power", "Heal")))
 	if not _powers.has(saved_power):
 		saved_power = str(_default_powers.get(saved_power, saved_power))
 	var saved_target := str(_field(original, "target", "Self"))
 	var saved_condition := str(_field(original, "condition", "LifeAtMost"))
-	var saved_life: Variant = _field(original, "lifePercent", 50)
 	_fill(power, _powers, saved_power)
 	_fill(target, _targets_for(_option_value(power)), _canonical_target(saved_target))
-	_fill(condition, CONDITIONS, saved_condition)
-	if (saved_life is int or saved_life is float) and saved_life >= 0 and saved_life <= 100 and float(saved_life) == floorf(float(saved_life)):
-		life.value = saved_life
-	else:
-		condition.select(-1)
+	_fill_conditions(condition, _option_value(target), saved_condition)
+	_fill_values(value, _option_value(condition), _saved_value_id(original))
 	if original.has("invalid"):
 		power.select(-1)
-	var life_field := _field_control(fields, "Life", life)
-	life_field.visible = _option_value(condition) != "Always"
 	_field_control(fields, "Power", power)
 	_field_control(fields, "Target", target)
 	_field_control(fields, "Condition", condition)
-	fields.move_child(life_field, fields.get_child_count() - 1)
+	var value_field := _field_control(fields, "Value", value)
+	value_field.visible = not CombatValues.value_kind(_option_value(condition)).is_empty()
 	var up := _button(fields, "Move up", func() -> void: _move_rule(panel, -1))
 	var down := _button(fields, "Move down", func() -> void: _move_rule(panel, 1))
 	_button(fields, "Remove", func() -> void: _remove_rule(panel))
 	_rules.append({"panel": panel, "source": original, "power": power, "target": target,
-		"condition": condition, "life": life, "up": up, "down": down})
+		"condition": condition, "value": value, "up": up, "down": down})
 	power.item_selected.connect(func(_index: int) -> void:
 		_fill(target, _targets_for(_option_value(power)), "Self" if _power_behaviors.get(_option_value(power), "") == "Heal" else "Enemies")
+		_refresh_conditions(condition, value, value_field, _option_value(target))
 		edited.emit()
 	)
-	target.item_selected.connect(func(_index: int) -> void: edited.emit())
+	target.item_selected.connect(func(_index: int) -> void:
+		_refresh_conditions(condition, value, value_field, _option_value(target))
+		edited.emit()
+	)
 	condition.item_selected.connect(func(_index: int) -> void:
-		life_field.visible = _option_value(condition) != "Always"
+		_refresh_values(condition, value, value_field)
 		edited.emit()
 	)
-	life.value_changed.connect(func(_value: float) -> void: edited.emit())
+	value.item_selected.connect(func(_index: int) -> void: edited.emit())
 	_refresh_buttons()
 
 
@@ -167,12 +170,55 @@ func _targets_for(power: String) -> Dictionary:
 	return HEAL_TARGETS if behavior == "Heal" else ATTACK_TARGETS if behavior == "GoblinPunch" else {}
 
 
-func reload_powers() -> void:
+func _refresh_conditions(condition: OptionButton, value: OptionButton, value_field: Control, target: String) -> void:
+	_fill_conditions(condition, target, _option_value(condition))
+	_select_first_if_empty(condition)
+	_refresh_values(condition, value, value_field)
+
+
+func _refresh_values(condition: OptionButton, value: OptionButton, value_field: Control) -> void:
+	_fill_values(value, _option_value(condition), _option_value(value))
+	_select_first_if_empty(value)
+	value_field.visible = not CombatValues.value_kind(_option_value(condition)).is_empty()
+
+
+static func _select_first_if_empty(option: OptionButton) -> void:
+	if option.selected < 0 and option.item_count > 0:
+		option.select(0)
+
+
+func _fill_conditions(option: OptionButton, target: String, selected: String) -> void:
+	var choices := {}
+	for condition in CombatValues.CONDITIONS:
+		if CombatValues.allows_target(condition, target):
+			choices[condition] = CombatValues.CONDITIONS[condition]
+	_fill(option, choices, selected)
+
+
+func _fill_values(option: OptionButton, condition: String, selected: String) -> void:
+	_fill(option, CombatValues.choices(_values, CombatValues.value_kind(condition)), selected)
+
+
+static func _saved_value_id(rule: Dictionary) -> String:
+	var value: Variant = _field(rule, "value", null)
+	if value is Dictionary:
+		return CombatValues.value_id(str(_field(value, "kind", "")), str(_field(value, "key", "")))
+	var life: Variant = _field(rule, "lifePercent", 50)
+	if (life is int or life is float) and float(life) == floorf(float(life)):
+		return CombatValues.value_id("LifePercent", str(int(life)))
+	return ""
+
+
+func reload_catalogs() -> void:
 	var snapshot := Files.read_array(POWERS_PATH)
 	_powers.clear()
 	_power_behaviors.clear()
 	_default_powers.clear()
 	_power_error = snapshot.error
+	var catalog := CombatValues.load_values()
+	_values = catalog.values
+	if not catalog.error.is_empty() and _power_error.is_empty():
+		_power_error = catalog.error
 	if snapshot.ok:
 		for entry in snapshot.data:
 			if entry is not Dictionary:

@@ -65,7 +65,7 @@ public sealed class HeroProgressionTests
         var hero = TestObjectMother.CreateCreature("Healer");
         hero.Skills[SkillType.Healing].AddPoints(10);
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
-        hero.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always, 100)]);
+        hero.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always)]);
         var first = TestObjectMother.CreateCreature("First", new LifeConfig(1000, 0), firstLevel);
         var second = TestObjectMother.CreateCreature("Second", new LifeConfig(1000, 0), secondLevel);
         first.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
@@ -93,7 +93,7 @@ public sealed class HeroProgressionTests
         var hero = TestObjectMother.CreateCreature("Hero");
         hero.Skills[SkillType.Wrestling].AddPoints(5);
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
-        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtMost, 50)]);
+        hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(50))]);
         var target = TestObjectMother.CreateCreature("Target", new LifeConfig(1000, 0), targetLevel);
         target.TakeDamage(600);
         target.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);

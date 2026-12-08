@@ -16,12 +16,13 @@ public sealed class HeroTrainingTests
 {
     private const string MasterId = "master-1";
     private static readonly TilePosition Origin = new(0, 0);
+    private static readonly CombatValueCatalog Values = new(CombatStrategyConfig.Default.LifePercents, []);
     private static readonly TechniqueDefinition AlwaysTechnique =
         new("always", TechniqueKind.Condition, Price: 30, TrainingSeconds: 10, Condition: CombatRuleCondition.Always);
     private static readonly TechniqueDefinition HealTechnique =
         new("heal", TechniqueKind.Power, Price: 80, TrainingSeconds: 20, PowerId: "Heal");
     private static readonly TechniqueDefinition QuarterTechnique =
-        new("quarter", TechniqueKind.LifePercent, Price: 500, TrainingSeconds: 5, LifePercent: 25);
+        new("quarter", TechniqueKind.Value, Price: 500, TrainingSeconds: 5, Value: CombatRuleValue.Life(25));
     private static readonly TrainingConfig TwoTests =
         new(TestsPerTraining: 2, RequiredProgress: 120, ProgressionLevel: 0);
     private const int Pass = 100;
@@ -242,7 +243,7 @@ public sealed class HeroTrainingTests
     {
         var master = new MasterDefinition(MasterId, "Master Kaito", [HealTechnique with { PowerId = "missing" }]);
 
-        Assert.Throws<InvalidOperationException>(() => master.Validate(PowerCatalog.Default));
+        Assert.Throws<InvalidOperationException>(() => master.Validate(PowerCatalog.Default, Values));
     }
 
     [Fact]
@@ -250,7 +251,7 @@ public sealed class HeroTrainingTests
     {
         Assert.True(AlwaysTechnique.IsValid());
         Assert.False((AlwaysTechnique with { PowerId = "Heal" }).IsValid());
-        Assert.False((QuarterTechnique with { LifePercent = 120 }).IsValid());
+        Assert.False((QuarterTechnique with { Value = CombatRuleValue.Life(120) }).IsValid());
         Assert.False((HealTechnique with { TrainingSeconds = 0 }).IsValid());
         Assert.False((HealTechnique with { Price = -1 }).IsValid());
     }

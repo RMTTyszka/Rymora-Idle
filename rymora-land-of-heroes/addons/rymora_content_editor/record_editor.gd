@@ -131,7 +131,7 @@ func reload_data() -> void:
 	_refresh_references()
 	if _catalog == Catalog.ENCOUNTERS:
 		for row in _member_rows:
-			row.strategy.reload_powers()
+			row.strategy.reload_catalogs()
 	var snapshot := Files.read_array(PATHS[_catalog])
 	if _dirty:
 		if not snapshot.ok or snapshot.source != _source:

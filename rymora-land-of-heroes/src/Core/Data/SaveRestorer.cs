@@ -27,7 +27,8 @@ public static class SaveRestorer
         PowerCatalog? powers = null,
         IReadOnlyList<MaterialItem>? currentMaterials = null,
         IReadOnlyList<IEquipmentTemplate>? currentEquipment = null,
-        IReadOnlyList<CraftingRecipe>? recipes = null)
+        IReadOnlyList<CraftingRecipe>? recipes = null,
+        CombatValueCatalog? combatValues = null)
     {
         powers ??= PowerCatalog.Default;
         SaveValidation.Validate(save, powers);
@@ -66,7 +67,8 @@ public static class SaveRestorer
             save.PlayTimeSeconds,
             progressionRandomSource,
             powers: powers,
-            recipes: recipes);
+            recipes: recipes,
+            combatValues: combatValues);
         application.ActivityHistory.Restore(save.ActivityHistory ?? []);
         if (save.CombatStatistics is { } statistics)
         {
@@ -200,7 +202,8 @@ public static class SaveRestorer
             save.MaxLife,
             save.VitalityLifeMultiplier ?? legacyVitalityLifeMultiplier,
             save.Id,
-            save.Level);
+            save.Level,
+            save.ArchetypeId);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
     }

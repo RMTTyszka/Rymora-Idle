@@ -56,7 +56,8 @@ public sealed record CreatureSaveData(
     IReadOnlyList<CombatStrategyRule>? CombatStrategy = null,
     int Level = 1,
     CombatKnowledgeData? Knowledge = null,
-    IReadOnlyList<ItemSaveData>? InventoryItems = null);
+    IReadOnlyList<ItemSaveData>? InventoryItems = null,
+    string? ArchetypeId = null);
 
 public sealed record StatSaveData(float Points, float ValueDivisor);
 

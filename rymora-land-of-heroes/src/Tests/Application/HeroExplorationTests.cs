@@ -23,8 +23,8 @@ public sealed class HeroExplorationTests
         var party = new GameParty("party", new TilePosition(0, 0));
         party.AddMember(TestObjectMother.CreateCreature("Hero"));
         var application = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster);
-        CombatStrategyRule heal = new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, 40);
-        CombatStrategyRule punch = new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, 0);
+        CombatStrategyRule heal = new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(40));
+        CombatStrategyRule punch = new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always);
         var encounter = new EncounterTemplate("pair", "Pair", [Goblin with { Strategy = [heal] }, Goblin with { Strategy = [punch] }]);
 
         var combat = application.StartCombat(party.Id, encounter);

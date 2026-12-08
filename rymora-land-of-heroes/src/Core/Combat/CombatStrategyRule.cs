@@ -24,32 +24,58 @@ public enum CombatRuleCondition
 {
     Always,
     LifeAtMost,
-    LifeAtLeast
+    LifeAtLeast,
+    ArmorIs,
+    WeaponSizeIs,
+    WeaponTypeIs,
+    HasEffect,
+    LacksEffect,
+    HighestAggro,
+    LowestAggro,
+    ArchetypeIs
 }
 
 public static class CombatRuleConditionExtensions
 {
-    public static bool UsesLifePercent(this CombatRuleCondition condition) => condition != CombatRuleCondition.Always;
+    /// <summary>The kind of value the condition compares against, or null when it takes none.</summary>
+    public static CombatValueKind? ValueKind(this CombatRuleCondition condition) => condition switch
+    {
+        CombatRuleCondition.LifeAtMost or CombatRuleCondition.LifeAtLeast => CombatValueKind.LifePercent,
+        CombatRuleCondition.ArmorIs => CombatValueKind.Armor,
+        CombatRuleCondition.WeaponSizeIs => CombatValueKind.WeaponSize,
+        CombatRuleCondition.WeaponTypeIs => CombatValueKind.WeaponType,
+        CombatRuleCondition.HasEffect or CombatRuleCondition.LacksEffect => CombatValueKind.Effect,
+        CombatRuleCondition.ArchetypeIs => CombatValueKind.Archetype,
+        _ => null
+    };
+
+    public static bool IsAggro(this CombatRuleCondition condition) =>
+        condition is CombatRuleCondition.HighestAggro or CombatRuleCondition.LowestAggro;
+
+    /// <summary>Only monsters have archetypes, and aggro picks among others, never the caster alone.</summary>
+    public static bool AllowsTarget(this CombatRuleCondition condition, CombatRuleTarget target) => condition switch
+    {
+        CombatRuleCondition.ArchetypeIs => target == CombatRuleTarget.Enemies,
+        CombatRuleCondition.HighestAggro or CombatRuleCondition.LowestAggro => target != CombatRuleTarget.Self,
+        _ => true
+    };
 }
 
-public sealed record CombatStrategyRule(CombatPower Power, CombatRuleTarget Target, CombatRuleCondition Condition, int LifePercent,
-    string? PowerId = null)
+[JsonConverter(typeof(CombatStrategyRuleJsonConverter))]
+public sealed record CombatStrategyRule(CombatPower Power, CombatRuleTarget Target, CombatRuleCondition Condition,
+    CombatRuleValue? Value = null, string? PowerId = null)
 {
     public bool IsValid() => (PowerId is null || !string.IsNullOrWhiteSpace(PowerId))
-        && LifePercent is >= 0 and <= 100 && Enum.IsDefined(Condition) && Power switch
+        && Enum.IsDefined(Condition) && Condition.AllowsTarget(Target) && HasValueForCondition && Power switch
     {
         CombatPower.Heal => Target is CombatRuleTarget.Self or CombatRuleTarget.Allies,
         CombatPower.GoblinPunch => Target == CombatRuleTarget.Enemies,
         _ => false
     };
 
-    internal bool MatchesLife(double lifePercent) => Condition switch
-    {
-        CombatRuleCondition.Always => true,
-        CombatRuleCondition.LifeAtMost => lifePercent <= LifePercent,
-        CombatRuleCondition.LifeAtLeast => lifePercent >= LifePercent,
-        _ => false
-    };
+    private bool HasValueForCondition => Condition.ValueKind() is { } kind
+        ? Value is { } value && value.Kind == kind && value.IsValid()
+        : Value is null;
 }
 
 internal sealed class CombatRuleTargetJsonConverter : JsonConverter<CombatRuleTarget>
@@ -75,4 +101,24 @@ internal sealed class CombatRuleTargetJsonConverter : JsonConverter<CombatRuleTa
 
     public override void Write(Utf8JsonWriter writer, CombatRuleTarget value, JsonSerializerOptions options) =>
         writer.WriteStringValue(value.ToString());
+}
+
+/// <summary>Reads rules saved when the only value was a life percent.</summary>
+internal sealed class CombatStrategyRuleJsonConverter : JsonConverter<CombatStrategyRule>
+{
+    public override CombatStrategyRule Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var stored = JsonSerializer.Deserialize<StoredRule>(ref reader, options) ?? throw new JsonException("Invalid combat rule.");
+        var value = stored.Value ?? (stored.LifePercent is { } percent && stored.Condition.ValueKind() == CombatValueKind.LifePercent
+            ? CombatRuleValue.Life(percent)
+            : null);
+        return new CombatStrategyRule(stored.Power, stored.Target, stored.Condition, value, stored.PowerId);
+    }
+
+    public override void Write(Utf8JsonWriter writer, CombatStrategyRule rule, JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(writer, new StoredRule(rule.Power, rule.Target, rule.Condition, rule.Value, rule.PowerId), options);
+
+    private sealed record StoredRule(CombatPower Power, CombatRuleTarget Target, CombatRuleCondition Condition,
+        CombatRuleValue? Value = null, string? PowerId = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? LifePercent = null);
 }

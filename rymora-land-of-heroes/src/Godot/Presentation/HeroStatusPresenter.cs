@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
@@ -194,7 +195,10 @@ public partial class HeroStatusPresenter : PanelContainer
         AddKnowledgeGroup("Powers", "No powers learned", DisplayOrder.ByName(
             _application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)).Select(power => power.Name), name => name));
         AddKnowledgeGroup("Conditions", "No conditions learned", DisplayOrder.ByName(knowledge.Conditions.Select(CombatStrategyLabels.Condition), name => name));
-        AddKnowledgeGroup("Values", "No values learned", knowledge.LifePercents.Order().Select(CombatStrategyLabels.LifePercent));
+        AddKnowledgeGroup("Values", "No values learned", knowledge.Values.OrderBy(value => value.Kind)
+            .ThenBy(value => value.Kind == CombatValueKind.LifePercent ? value.LifePercent : 0)
+            .ThenBy(value => CombatStrategyLabels.Value(value, _application.CombatValues), DisplayOrder.NameComparer)
+            .Select(value => CombatStrategyLabels.ValueWithContext(value, _application.CombatValues)));
     }
 
     private void AddKnowledgeGroup(string title, string emptyText, IEnumerable<string> entries)

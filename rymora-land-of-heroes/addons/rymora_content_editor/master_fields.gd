@@ -6,9 +6,9 @@ extends VBoxContainer
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const CombatValues = preload("res://addons/rymora_content_editor/combat_values.gd")
 const POWERS_PATH := "res://assets/data/content/powers.json"
-const KINDS := {"Power": "Power", "Condition": "Condition", "LifePercent": "Value"}
-const CONDITIONS := {"Always": "Always", "LifeAtMost": "Life at most", "LifeAtLeast": "Life at least"}
+const KINDS := {"Power": "Power", "Condition": "Condition", "Value": "Value"}
 const MAX_PRICE := 999999999
 const MAX_TRAINING_SECONDS := 2592000
 const KIND_WIDTH := 120
@@ -16,6 +16,8 @@ const ITEM_WIDTH := 180
 
 var _powers: Dictionary = {}
 var _power_error := ""
+var _value_error := ""
+var _value_choices: Dictionary = {}
 var _load_error := ""
 var _masters: Array[Dictionary] = []
 var _master_list := VBoxContainer.new()
@@ -42,6 +44,7 @@ func _ready() -> void:
 
 func load_masters(value: Variant) -> void:
 	_reload_powers()
+	_reload_values()
 	for master in _masters:
 		_master_list.remove_child(master.panel)
 		master.panel.queue_free()
@@ -60,6 +63,8 @@ func serialize() -> Dictionary:
 		return {"error": _load_error}
 	if not _power_error.is_empty() and _uses_powers():
 		return {"error": _power_error}
+	if not _value_error.is_empty() and _uses_values():
+		return {"error": _value_error}
 	var result: Array = []
 	for master_index in _masters.size():
 		var master := _masters[master_index]
@@ -119,27 +124,28 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	var kind := OptionButton.new()
 	var power := OptionButton.new()
 	var condition := OptionButton.new()
-	var life := _spin(0, 100, "%", ITEM_WIDTH)
+	var value := OptionButton.new()
 	var price := _spin(0, MAX_PRICE, "cobre", 140)
 	var time := _spin(1, MAX_TRAINING_SECONDS, "s", 120)
 	kind.custom_minimum_size.x = KIND_WIDTH
 	power.custom_minimum_size.x = ITEM_WIDTH
 	condition.custom_minimum_size.x = ITEM_WIDTH
+	value.custom_minimum_size.x = ITEM_WIDTH
 	_fill(kind, KINDS, str(_field(original, "kind", "Condition")))
 	_fill(power, _powers, str(_field(original, "powerId", "")))
-	_fill(condition, CONDITIONS, str(_field(original, "condition", "Always")))
-	life.value = _number(_field(original, "lifePercent", 50), 50)
+	_fill(condition, CombatValues.CONDITIONS, str(_field(original, "condition", "Always")))
+	_fill(value, _value_choices, _saved_value_id(_field(original, "value", null)))
 	price.value = _number(_field(original, "price", 0), 0)
 	time.value = _number(_field(original, "trainingSeconds", 60), 60)
 	_field_control(fields, "Type", kind)
 	var power_field := _field_control(fields, "Power", power)
 	var condition_field := _field_control(fields, "Condition", condition)
-	var life_field := _field_control(fields, "Value", life)
+	var value_field := _field_control(fields, "Value", value)
 	_field_control(fields, "Price", price)
 	_field_control(fields, "Total time", time)
 	var technique := {"row": fields, "source": original, "id": str(_field(original, "id", Files.new_guid())),
-		"kind": kind, "power": power, "condition": condition, "life": life, "price": price, "time": time,
-		"power_field": power_field, "condition_field": condition_field, "life_field": life_field}
+		"kind": kind, "power": power, "condition": condition, "value": value, "price": price, "time": time,
+		"power_field": power_field, "condition_field": condition_field, "value_field": value_field}
 	_button(fields, "Remove", func() -> void: _remove_technique(master, technique))
 	master.techniques.append(technique)
 	_sync_kind(technique)
@@ -147,18 +153,18 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 		_sync_kind(technique)
 		edited.emit()
 	)
-	for option in [power, condition]:
+	for option in [power, condition, value]:
 		option.item_selected.connect(func(_index: int) -> void: edited.emit())
-	for spin in [life, price, time]:
+	for spin in [price, time]:
 		spin.value_changed.connect(func(_value: float) -> void: edited.emit())
 
 
 func _serialize_technique(technique: Dictionary) -> Dictionary:
 	var kind := _option_value(technique.kind)
-	for spin in [technique.life, technique.price, technique.time]:
+	for spin in [technique.price, technique.time]:
 		spin.apply()
 	var entry: Dictionary = technique.source.duplicate(true)
-	for key in ["powerId", "condition", "lifePercent"]:
+	for key in ["powerId", "condition", "value"]:
 		entry.erase(_field_key(entry, key))
 	match kind:
 		"Power":
@@ -168,11 +174,15 @@ func _serialize_technique(technique: Dictionary) -> Dictionary:
 			_set_field(entry, "powerId", power)
 		"Condition":
 			var condition := _option_value(technique.condition)
-			if not CONDITIONS.has(condition):
+			if not CombatValues.CONDITIONS.has(condition):
 				return {}
 			_set_field(entry, "condition", condition)
-		"LifePercent":
-			_set_field(entry, "lifePercent", int(technique.life.value))
+		"Value":
+			var value := _option_value(technique.value)
+			if not _value_choices.has(value):
+				return {}
+			var separator := value.find(":")
+			_set_field(entry, "value", {"kind": value.substr(0, separator), "key": value.substr(separator + 1)})
 		_:
 			return {}
 	_set_field(entry, "id", technique.id)
@@ -186,7 +196,7 @@ func _sync_kind(technique: Dictionary) -> void:
 	var kind := _option_value(technique.kind)
 	technique.power_field.visible = kind == "Power"
 	technique.condition_field.visible = kind == "Condition"
-	technique.life_field.visible = kind == "LifePercent"
+	technique.value_field.visible = kind == "Value"
 
 
 func _remove_master(master: Dictionary) -> void:
@@ -214,6 +224,26 @@ func _uses_powers() -> bool:
 			if _option_value(technique.kind) == "Power":
 				return true
 	return false
+
+
+func _uses_values() -> bool:
+	for master in _masters:
+		for technique in master.techniques:
+			if _option_value(technique.kind) == "Value":
+				return true
+	return false
+
+
+func _reload_values() -> void:
+	var snapshot := CombatValues.load_values()
+	_value_error = snapshot.error
+	_value_choices = CombatValues.choices(snapshot.values)
+
+
+static func _saved_value_id(value: Variant) -> String:
+	if value is not Dictionary:
+		return ""
+	return CombatValues.value_id(str(_field(value, "kind", "")), str(_field(value, "key", "")))
 
 
 func _reload_powers() -> void:

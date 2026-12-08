@@ -1,20 +1,44 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace RymoraLandOfHeroes.Core.Combat;
 
 /// <summary>
 /// Serializable list of what a creature knows for its combat strategy. Game configuration uses it for the
 /// knowledge every new hero starts with, and saves use it to keep what each hero has learned.
 /// </summary>
+[JsonConverter(typeof(CombatKnowledgeDataJsonConverter))]
 public sealed record CombatKnowledgeData(
     IReadOnlyList<string>? PowerIds = null,
     IReadOnlyList<CombatRuleCondition>? Conditions = null,
-    IReadOnlyList<int>? LifePercents = null)
+    IReadOnlyList<CombatRuleValue>? Values = null)
 {
     public static CombatKnowledgeData Empty { get; } = new();
 
     public bool IsValid() =>
         (PowerIds ?? []).All(id => !string.IsNullOrWhiteSpace(id))
         && (Conditions ?? []).All(Enum.IsDefined)
-        && (LifePercents ?? []).All(CombatKnowledge.IsValidLifePercent);
+        && (Values ?? []).All(value => value is not null && value.IsValid());
+}
+
+/// <summary>Reads knowledge saved when the only values were life percents.</summary>
+internal sealed class CombatKnowledgeDataJsonConverter : JsonConverter<CombatKnowledgeData>
+{
+    public override CombatKnowledgeData Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var stored = JsonSerializer.Deserialize<StoredKnowledge>(ref reader, options) ?? throw new JsonException("Invalid combat knowledge.");
+        var values = (stored.Values ?? []).Concat((stored.LifePercents ?? []).Select(CombatRuleValue.Life)).ToArray();
+        return new CombatKnowledgeData(stored.PowerIds, stored.Conditions, values);
+    }
+
+    public override void Write(Utf8JsonWriter writer, CombatKnowledgeData knowledge, JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(writer, new StoredKnowledge(knowledge.PowerIds, knowledge.Conditions, knowledge.Values), options);
+
+    private sealed record StoredKnowledge(
+        IReadOnlyList<string>? PowerIds = null,
+        IReadOnlyList<CombatRuleCondition>? Conditions = null,
+        IReadOnlyList<CombatRuleValue>? Values = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<int>? LifePercents = null);
 }
 
 /// <summary>
@@ -24,13 +48,11 @@ public sealed class CombatKnowledge
 {
     private readonly HashSet<string> _powerIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<CombatRuleCondition> _conditions = [];
-    private readonly HashSet<int> _lifePercents = [];
+    private readonly HashSet<CombatRuleValue> _values = [];
 
     public IReadOnlyCollection<string> PowerIds => _powerIds;
     public IReadOnlyCollection<CombatRuleCondition> Conditions => _conditions;
-    public IReadOnlyCollection<int> LifePercents => _lifePercents;
-
-    public static bool IsValidLifePercent(int lifePercent) => lifePercent is >= 0 and <= 100;
+    public IReadOnlyCollection<CombatRuleValue> Values => _values;
 
     public void LearnPower(string powerId)
     {
@@ -48,14 +70,14 @@ public sealed class CombatKnowledge
         _conditions.Add(condition);
     }
 
-    public void LearnLifePercent(int lifePercent)
+    public void LearnValue(CombatRuleValue value)
     {
-        if (!IsValidLifePercent(lifePercent))
+        if (value is null || !value.IsValid())
         {
-            throw new ArgumentOutOfRangeException(nameof(lifePercent), "Life percent must be between 0 and 100.");
+            throw new ArgumentOutOfRangeException(nameof(value), "Combat rule value is invalid.");
         }
 
-        _lifePercents.Add(lifePercent);
+        _values.Add(value);
     }
 
     public void LearnAll(CombatKnowledgeData knowledge)
@@ -69,9 +91,9 @@ public sealed class CombatKnowledge
         {
             LearnCondition(condition);
         }
-        foreach (var lifePercent in knowledge.LifePercents ?? [])
+        foreach (var value in knowledge.Values ?? [])
         {
-            LearnLifePercent(lifePercent);
+            LearnValue(value);
         }
     }
 
@@ -79,20 +101,25 @@ public sealed class CombatKnowledge
 
     public bool KnowsCondition(CombatRuleCondition condition) => _conditions.Contains(condition);
 
-    public bool KnowsLifePercent(int lifePercent) => _lifePercents.Contains(lifePercent);
+    public bool KnowsValue(CombatRuleValue value) => _values.Contains(value);
 
-    /// <summary>"Always" ignores the life value, so only conditions that compare life require a known value.</summary>
+    /// <summary>A condition is usable when it needs no value or at least one value of its kind is known.</summary>
+    public bool CanUse(CombatRuleCondition condition) =>
+        KnowsCondition(condition) && (condition.ValueKind() is not { } kind || _values.Any(value => value.Kind == kind));
+
+    /// <summary>A valid rule is allowed when its power and condition are known, and so is its value if the condition takes one.</summary>
     public bool Allows(CombatStrategyRule rule, PowerCatalog powers)
     {
         ArgumentNullException.ThrowIfNull(rule);
         ArgumentNullException.ThrowIfNull(powers);
-        return KnowsPower(powers.Get(rule.Power, rule.PowerId).Id)
+        return rule.IsValid()
+            && KnowsPower(powers.Get(rule.Power, rule.PowerId).Id)
             && KnowsCondition(rule.Condition)
-            && (!rule.Condition.UsesLifePercent() || KnowsLifePercent(rule.LifePercent));
+            && (rule.Value is null || KnowsValue(rule.Value));
     }
 
     public CombatKnowledgeData ToData() => new(
         _powerIds.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
         _conditions.Order().ToArray(),
-        _lifePercents.Order().ToArray());
+        _values.OrderBy(value => value.Kind).ThenBy(value => value.Key, StringComparer.Ordinal).ToArray());
 }

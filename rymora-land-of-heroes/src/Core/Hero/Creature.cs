@@ -15,8 +15,10 @@ public sealed class Creature
         Equipment equipment,
         LifeConfig lifeConfig,
         SpriteReference sprite = default,
-        int level = 1)
-        : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, id: null, level: level)
+        int level = 1,
+        string? archetypeId = null)
+        : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, id: null, level: level,
+            archetypeId: archetypeId)
     {
     }
 
@@ -31,7 +33,8 @@ public sealed class Creature
         float? life,
         float? maxLife,
         string? id,
-        int level)
+        int level,
+        string? archetypeId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
@@ -39,6 +42,7 @@ public sealed class Creature
         Id = id ?? Guid.NewGuid().ToString("N");
         Name = name;
         Level = level;
+        ArchetypeId = archetypeId;
         Attributes = attributes;
         Skills = skills;
         Properties = properties;
@@ -61,19 +65,23 @@ public sealed class Creature
         float maxLife,
         float vitalityLifeMultiplier = 0,
         string? id = null,
-        int level = 1)
+        int level = 1,
+        string? archetypeId = null)
     {
         if (!float.IsFinite(maxLife) || !float.IsFinite(life) || maxLife < 0 || life < 0 || life > maxLife)
         {
             throw new ArgumentOutOfRangeException(nameof(life), "Saved life must be between zero and max life.");
         }
 
-        return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier), sprite, life, maxLife, id, level);
+        return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier), sprite, life, maxLife, id, level, archetypeId);
     }
 
     public string Id { get; }
     public string Name { get; }
     public int Level { get; }
+
+    /// <summary>The archetype of the monster template this creature was made from. Heroes have none.</summary>
+    public string? ArchetypeId { get; }
     public float Life { get; private set; }
     public float MaxLife { get; private set; }
     public float VitalityLifeMultiplier { get; }
@@ -88,6 +96,10 @@ public sealed class Creature
     public float CarriedWeight => Inventory.TotalWeight + Equipment.TotalWeight;
     public SpriteReference Sprite { get; }
     public bool IsAlive => Life > 0;
+    public double LifePercent => (double)Life * 100 / MaxLife;
+
+    /// <summary>The status effects acting on this creature. There is no effect system yet, so none are ever active.</summary>
+    public IReadOnlyCollection<StatusEffect> ActiveEffects { get; } = [];
     public CombatKnowledge Knowledge { get; } = new();
     public IReadOnlyList<CombatStrategyRule> CombatStrategy { get; private set; } = [];
 

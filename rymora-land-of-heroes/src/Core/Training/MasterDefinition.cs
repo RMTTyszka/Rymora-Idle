@@ -8,7 +8,7 @@ public enum TechniqueKind
 {
     Power,
     Condition,
-    LifePercent
+    Value
 }
 
 /// <summary>
@@ -22,16 +22,15 @@ public sealed record TechniqueDefinition(
     float TrainingSeconds,
     string? PowerId = null,
     CombatRuleCondition? Condition = null,
-    int? LifePercent = null)
+    CombatRuleValue? Value = null)
 {
     public bool IsValid() => !string.IsNullOrWhiteSpace(Id) && Price >= 0
         && float.IsFinite(TrainingSeconds) && TrainingSeconds > 0
         && Kind switch
         {
-            TechniqueKind.Power => !string.IsNullOrWhiteSpace(PowerId) && Condition is null && LifePercent is null,
-            TechniqueKind.Condition => Condition is { } condition && Enum.IsDefined(condition) && PowerId is null && LifePercent is null,
-            TechniqueKind.LifePercent => LifePercent is { } value && CombatKnowledge.IsValidLifePercent(value)
-                && PowerId is null && Condition is null,
+            TechniqueKind.Power => !string.IsNullOrWhiteSpace(PowerId) && Condition is null && Value is null,
+            TechniqueKind.Condition => Condition is { } condition && Enum.IsDefined(condition) && PowerId is null && Value is null,
+            TechniqueKind.Value => Value is { } value && value.IsValid() && PowerId is null && Condition is null,
             _ => false
         };
 
@@ -39,7 +38,7 @@ public sealed record TechniqueDefinition(
     {
         TechniqueKind.Power => knowledge.KnowsPower(PowerId!),
         TechniqueKind.Condition => knowledge.KnowsCondition(Condition!.Value),
-        TechniqueKind.LifePercent => knowledge.KnowsLifePercent(LifePercent!.Value),
+        TechniqueKind.Value => knowledge.KnowsValue(Value!),
         _ => throw new InvalidOperationException($"Technique {Id} has an unknown kind.")
     };
 
@@ -53,8 +52,8 @@ public sealed record TechniqueDefinition(
             case TechniqueKind.Condition:
                 knowledge.LearnCondition(Condition!.Value);
                 break;
-            case TechniqueKind.LifePercent:
-                knowledge.LearnLifePercent(LifePercent!.Value);
+            case TechniqueKind.Value:
+                knowledge.LearnValue(Value!);
                 break;
             default:
                 throw new InvalidOperationException($"Technique {Id} has an unknown kind.");
@@ -68,8 +67,8 @@ public sealed record MasterDefinition(string Id, string Name, IReadOnlyList<Tech
     public TechniqueDefinition? FindTechnique(string techniqueId) =>
         Techniques.FirstOrDefault(technique => string.Equals(technique.Id, techniqueId, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Checks the master and every technique, including that taught powers exist in the catalog.</summary>
-    public void Validate(PowerCatalog powers)
+    /// <summary>Checks the master and every technique, including that taught powers and values exist in their catalogs.</summary>
+    public void Validate(PowerCatalog powers, CombatValueCatalog values)
     {
         if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(Name) || Techniques is null)
         {
@@ -86,6 +85,10 @@ public sealed record MasterDefinition(string Id, string Name, IReadOnlyList<Tech
             if (technique.PowerId is { } powerId && !powers.Contains(powerId))
             {
                 throw new InvalidOperationException($"Master {Name} teaches an unknown power: {powerId}.");
+            }
+            if (technique.Value is { } value && !values.Contains(value))
+            {
+                throw new InvalidOperationException($"Master {Name} teaches an unknown value: {value.Key}.");
             }
         }
     }

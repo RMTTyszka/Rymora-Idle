@@ -1059,6 +1059,21 @@ Confirmed:
 - Values are specific (for example, 50% life), and each one is learned separately.
 - A new hero starts knowing only the conditions "Life at most" and "Life at least" and the value 50%. The starting list is in `assets/data/game_config.json` (`startingKnowledge`).
 - The strategy editor shows only what the hero knows. Rules from old saves that use something the hero doesn't know are removed on load.
+- A condition appears in the strategy editor only when the hero knows it, it can be used with the selected target, and the hero knows at least one value of its kind (conditions without a value need none). The Value field lists only the learned values of the condition's kind and is hidden for conditions without a value.
+
+Conditions (confirmed):
+
+- A condition is checked against the candidate target. Self checks the caster. Allies and Enemies take the first living candidate, in list order, that matches.
+- "Always": no value.
+- "Life at most" and "Life at least": value is a life percent. The teachable percents are 10, 20, 30, 40, 50, 60, 70, 80, 90 and 100, listed in `assets/data/game_config.json` (`combatStrategy.lifePercents`).
+- "Armor is": value is an armor category (Light, Medium or Heavy). Only the chest piece has a category, so a target without chest armor never matches.
+- "Weapon size is": value is a weapon size (Light, Medium or Heavy). It looks at the main-hand weapon, so a target without a main-hand weapon never matches.
+- "Weapon type is": value is a weapon damage type (Smashing, Piercing or Cutting, the types the weapon editor offers). It looks at the main-hand weapon, so a target without a main-hand weapon never matches.
+- "Has effect" and "Lacks effect": value is an effect (Stunned, Poisoned, Frozen or Scared). Creatures have no effects yet, so "Has effect" never matches and "Lacks effect" always matches a living candidate.
+- "Highest aggro" and "Lowest aggro": no value. Among the living candidates of the target side, they pick the one with the highest or lowest aggro (the aggro that decides who monsters attack). A tie goes to the first name in ordinal order. They can't be used with the target Self.
+- "Archetype is": value is a monster archetype from `assets/data/content/monster_archetypes.json`. Only monsters have archetypes, so it can only be used with the target Enemies. New archetypes become teachable values automatically.
+- Every condition and every value is learned from masters like the first two conditions; none of the new ones is part of the starting knowledge.
+- Saves from before typed values still load: a saved life percent becomes a life value.
 
 - A new hero starts without any power.
 

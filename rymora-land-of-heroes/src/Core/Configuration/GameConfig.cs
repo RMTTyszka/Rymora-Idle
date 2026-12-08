@@ -24,6 +24,7 @@ public sealed record GameConfig(
     public SkillTestConfig SkillTests { get; init; } = SkillTestConfig.Default;
     public CautiousConfig Cautious { get; init; } = CautiousConfig.Default;
     public CombatKnowledgeData StartingKnowledge { get; init; } = CombatKnowledgeData.Empty;
+    public CombatStrategyConfig CombatStrategy { get; init; } = CombatStrategyConfig.Default;
     public TrainingConfig Training { get; init; } = TrainingConfig.Default;
     public CraftingConfig Crafting { get; init; } = CraftingConfig.Default;
     public MaterialProcessingConfig Smelting { get; init; } = MaterialProcessingConfig.DefaultSmelting;
@@ -63,6 +64,11 @@ public sealed record GameConfig(
         if (Cautious is null || !Cautious.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Cautious), "Cautious settings are invalid.");
 
+        if (CombatStrategy is null || !CombatStrategy.IsValid())
+        {
+            throw new ArgumentException("Combat strategy settings are invalid.", nameof(CombatStrategy));
+        }
+
         if (StartingKnowledge is null || !StartingKnowledge.IsValid())
         {
             throw new ArgumentException("Starting knowledge contains an invalid entry.", nameof(StartingKnowledge));
@@ -92,6 +98,16 @@ public sealed record GameConfig(
             throw new ArgumentOutOfRangeException(nameof(Combat), "Weapon trait threat modifiers must be finite.");
         }
     }
+}
+
+/// <summary>The life percents a master can teach for the life conditions.</summary>
+public sealed record CombatStrategyConfig(IReadOnlyList<int> LifePercents)
+{
+    public static CombatStrategyConfig Default { get; } = new(Enumerable.Range(1, 10).Select(step => step * 10).ToArray());
+
+    public bool IsValid() => LifePercents is { Count: > 0 }
+        && LifePercents.All(CombatRuleValue.IsValidLifePercent)
+        && LifePercents.Distinct().Count() == LifePercents.Count;
 }
 
 /// <summary>

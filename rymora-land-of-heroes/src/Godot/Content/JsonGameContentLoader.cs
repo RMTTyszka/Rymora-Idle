@@ -78,7 +78,8 @@ internal static class JsonGameContentLoader
             standardMaterial.For);
         creatures.ValidateEncounters(encounterTemplates);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
-        var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds, powers);
+        var combatValues = new CombatValueCatalog(config.CombatStrategy.LifePercents, archetypes);
+        var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds, powers, combatValues);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
             .Concat(items.All.Select(item => (item.Id, item.Name)))
@@ -91,7 +92,7 @@ internal static class JsonGameContentLoader
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, hazardMaterials, otherEquipment, recipes);
+        return new GameContent(config, weapons, materials, encounters, regions, zones, creatures, terrainTiles, places, powers, combatValues, hazardMaterials, otherEquipment, recipes);
     }
 
     /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>
@@ -242,6 +243,7 @@ internal static class JsonGameContentLoader
             SkillTests = config.SkillTests.ToConfig(),
             Cautious = config.Cautious,
             StartingKnowledge = config.StartingKnowledge,
+            CombatStrategy = config.CombatStrategy,
             Training = config.Training,
             Crafting = config.Crafting,
             Smelting = config.Smelting,
@@ -480,7 +482,7 @@ internal static class JsonGameContentLoader
 
     private static IReadOnlyList<PlaceDefinition> LoadPlaces(
         string path, RuntimeMaterialCatalog materials, RuntimeEncounterCatalog encounters,
-        IReadOnlyDictionary<string, string?> legacyEncounterKinds, PowerCatalog powers)
+        IReadOnlyDictionary<string, string?> legacyEncounterKinds, PowerCatalog powers, CombatValueCatalog combatValues)
     {
         if (!FileAccess.FileExists(path))
         {
@@ -522,7 +524,7 @@ internal static class JsonGameContentLoader
                 {
                     throw new InvalidOperationException($"Place {entry.Id} has an empty master entry.");
                 }
-                master.Validate(powers);
+                master.Validate(powers, combatValues);
                 if (!masterIds.Add(master.Id))
                 {
                     throw new InvalidOperationException($"Duplicate master id: {master.Id}.");
@@ -723,6 +725,7 @@ internal static class JsonGameContentLoader
         public SkillTestConfigDto SkillTests { get; set; } = new();
         public CautiousConfig Cautious { get; set; } = CautiousConfig.Default;
         public CombatKnowledgeData StartingKnowledge { get; set; } = CombatKnowledgeData.Empty;
+        public CombatStrategyConfig CombatStrategy { get; set; } = CombatStrategyConfig.Default;
         public TrainingConfig Training { get; set; } = TrainingConfig.Default;
         public CraftingConfig Crafting { get; set; } = CraftingConfig.Default;
         public MaterialProcessingConfig Smelting { get; set; } = MaterialProcessingConfig.DefaultSmelting;

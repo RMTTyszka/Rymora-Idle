@@ -191,7 +191,7 @@ text = "Value"
 
 [node name="StrategyValue" type="OptionButton" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields/StrategyValueField"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 36)
+custom_minimum_size = Vector2(174, 36)
 layout_mode = 2
 
 [node name="StrategyApply" type="Button" parent="Content/Scroll/Rows/StrategyEditor/EditorRows"]

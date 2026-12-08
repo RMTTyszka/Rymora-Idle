@@ -2,6 +2,7 @@ using System.Text.Json;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
@@ -12,10 +13,10 @@ namespace RymoraLandOfHeroes.Core.Tests.Combat;
 public sealed class CombatKnowledgeTests
 {
     private static readonly CombatKnowledgeData StartingKnowledge =
-        new([], [CombatRuleCondition.LifeAtMost, CombatRuleCondition.LifeAtLeast], [50]);
+        new([], [CombatRuleCondition.LifeAtMost, CombatRuleCondition.LifeAtLeast], [CombatRuleValue.Life(50)]);
 
     private static readonly CombatStrategyRule HealBelowHalf =
-        new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, 50);
+        new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(50));
 
     [Fact]
     public void A_rule_is_allowed_only_when_its_power_condition_and_value_are_known()
@@ -27,7 +28,7 @@ public sealed class CombatKnowledgeTests
         knowledge.LearnPower("Heal");
 
         Assert.True(knowledge.Allows(HealBelowHalf, PowerCatalog.Default));
-        Assert.False(knowledge.Allows(HealBelowHalf with { LifePercent = 40 }, PowerCatalog.Default));
+        Assert.False(knowledge.Allows(HealBelowHalf with { Value = CombatRuleValue.Life(40) }, PowerCatalog.Default));
         Assert.False(knowledge.Allows(HealBelowHalf with { Condition = CombatRuleCondition.Always }, PowerCatalog.Default));
     }
 
@@ -38,7 +39,7 @@ public sealed class CombatKnowledgeTests
         knowledge.LearnPower("Heal");
         knowledge.LearnCondition(CombatRuleCondition.Always);
 
-        Assert.True(knowledge.Allows(HealBelowHalf with { Condition = CombatRuleCondition.Always, LifePercent = 0 }, PowerCatalog.Default));
+        Assert.True(knowledge.Allows(HealBelowHalf with { Condition = CombatRuleCondition.Always, Value = null }, PowerCatalog.Default));
     }
 
     [Fact]
@@ -56,7 +57,7 @@ public sealed class CombatKnowledgeTests
     [InlineData(101)]
     public void Learning_a_life_value_outside_zero_to_one_hundred_is_rejected(int lifePercent)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CombatKnowledge().LearnLifePercent(lifePercent));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CombatKnowledge().LearnValue(CombatRuleValue.Life(lifePercent)));
     }
 
     [Fact]
@@ -96,14 +97,14 @@ public sealed class CombatKnowledgeTests
     {
         var application = CreateApplication(out var hero);
         hero.Knowledge.LearnPower("GoblinPunch");
-        hero.Knowledge.LearnLifePercent(25);
+        hero.Knowledge.LearnValue(CombatRuleValue.Life(25));
 
         var restored = Restore(application, RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch)));
         var knowledge = restored.Parties.Get("party-1").Members[0].Knowledge;
 
         Assert.Equal(["GoblinPunch"], knowledge.PowerIds);
         Assert.Equal([CombatRuleCondition.LifeAtMost, CombatRuleCondition.LifeAtLeast], knowledge.Conditions.Order());
-        Assert.Equal([25, 50], knowledge.LifePercents.Order());
+        Assert.Equal([CombatRuleValue.Life(25), CombatRuleValue.Life(50)], knowledge.Values.OrderBy(value => value.LifePercent));
     }
 
     [Fact]
@@ -111,8 +112,8 @@ public sealed class CombatKnowledgeTests
     {
         var application = CreateApplication(out var hero);
         TestObjectMother.TeachAllCombatKnowledge(hero);
-        var keptRule = new CombatStrategyRule(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtLeast, 50);
-        application.SetCombatStrategy(hero, [HealBelowHalf, keptRule, HealBelowHalf with { LifePercent = 30 }]);
+        var keptRule = new CombatStrategyRule(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtLeast, CombatRuleValue.Life(50));
+        application.SetCombatStrategy(hero, [HealBelowHalf, keptRule, HealBelowHalf with { Value = CombatRuleValue.Life(30) }]);
         var json = JsonSerializer.SerializeToNode(application.CreateSaveData(DateTimeOffset.UnixEpoch))!;
         json["Parties"]![0]!["Members"]![0]!.AsObject().Remove(nameof(CreatureSaveData.Knowledge));
         var config = application.Config with { StartingKnowledge = StartingKnowledge with { PowerIds = ["GoblinPunch"] } };
@@ -122,7 +123,7 @@ public sealed class CombatKnowledgeTests
 
         Assert.Equal(keptRule, Assert.Single(restoredHero.CombatStrategy));
         Assert.Equal(["GoblinPunch"], restoredHero.Knowledge.PowerIds);
-        Assert.Equal([50], restoredHero.Knowledge.LifePercents);
+        Assert.Equal([CombatRuleValue.Life(50)], restoredHero.Knowledge.Values);
     }
 
     [Fact]
@@ -141,7 +142,7 @@ public sealed class CombatKnowledgeTests
     {
         var save = CreateApplication(out _).CreateSaveData(DateTimeOffset.UnixEpoch);
         var party = Assert.Single(save.Parties);
-        var hero = party.Members[0] with { Knowledge = StartingKnowledge with { LifePercents = [150] } };
+        var hero = party.Members[0] with { Knowledge = StartingKnowledge with { Values = [CombatRuleValue.Life(150)] } };
 
         Assert.Throws<InvalidOperationException>(() => SaveValidation.Validate(save with { Parties = [party with { Members = [hero] }] }));
     }
@@ -161,4 +162,106 @@ public sealed class CombatKnowledgeTests
 
     private static GameApplication Restore(GameApplication application, SaveData save) =>
         SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster);
+
+    [Fact]
+    public void Typed_values_are_allowed_only_when_learned_with_their_kind()
+    {
+        var knowledge = new KnowledgeBuilder().Learning(CombatRuleCondition.ArmorIs, CombatRuleCondition.HighestAggro).Build();
+        knowledge.LearnValue(CombatRuleValue.Armor(ArmorCategory.Heavy));
+        var heavy = new CombatStrategyRule(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.ArmorIs, CombatRuleValue.Armor(ArmorCategory.Heavy));
+
+        Assert.True(knowledge.Allows(heavy, PowerCatalog.Default));
+        Assert.False(knowledge.Allows(heavy with { Value = CombatRuleValue.Armor(ArmorCategory.Light) }, PowerCatalog.Default));
+        Assert.False(knowledge.Allows(heavy with { Value = CombatRuleValue.Life(50) }, PowerCatalog.Default));
+        Assert.False(knowledge.Allows(heavy with { Value = null }, PowerCatalog.Default));
+        Assert.True(knowledge.Allows(heavy with { Condition = CombatRuleCondition.HighestAggro, Value = null }, PowerCatalog.Default));
+        Assert.False(knowledge.Allows(heavy with { Condition = CombatRuleCondition.HighestAggro, Target = CombatRuleTarget.Self, Value = null },
+            PowerCatalog.Default));
+    }
+
+    [Fact]
+    public void A_condition_is_usable_only_when_a_value_of_its_kind_is_known_or_it_needs_none()
+    {
+        var knowledge = new KnowledgeBuilder()
+            .Learning(CombatRuleCondition.ArmorIs, CombatRuleCondition.LifeAtMost, CombatRuleCondition.LowestAggro).Build();
+        knowledge.LearnValue(CombatRuleValue.Life(30));
+
+        Assert.False(knowledge.CanUse(CombatRuleCondition.ArmorIs));
+        Assert.True(knowledge.CanUse(CombatRuleCondition.LifeAtMost));
+        Assert.True(knowledge.CanUse(CombatRuleCondition.LowestAggro));
+        Assert.False(knowledge.CanUse(CombatRuleCondition.Always));
+    }
+
+    [Fact]
+    public void Learning_an_invalid_value_is_rejected()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CombatKnowledge().LearnValue(new(CombatValueKind.Effect, "Sleepy")));
+    }
+
+    [Fact]
+    public void Knowledge_saved_with_life_percents_loads_them_as_values()
+    {
+        var json = """{"PowerIds":["Heal"],"Conditions":["LifeAtMost"],"LifePercents":[30,50]}""";
+
+        var knowledge = JsonSerializer.Deserialize<CombatKnowledgeData>(json)!;
+
+        Assert.Equal(["Heal"], knowledge.PowerIds);
+        Assert.Equal([CombatRuleValue.Life(30), CombatRuleValue.Life(50)], knowledge.Values);
+        Assert.DoesNotContain("LifePercents", JsonSerializer.Serialize(knowledge));
+    }
+
+    [Fact]
+    public void A_hero_from_an_old_save_keeps_the_life_percents_it_knew()
+    {
+        var application = CreateApplication(out _);
+        var json = JsonSerializer.SerializeToNode(application.CreateSaveData(DateTimeOffset.UnixEpoch))!;
+        var knowledge = json["Parties"]![0]!["Members"]![0]![nameof(CreatureSaveData.Knowledge)]!.AsObject();
+        knowledge.Remove(nameof(CombatKnowledgeData.Values));
+        knowledge["LifePercents"] = new System.Text.Json.Nodes.JsonArray(25, 75);
+
+        var restored = Restore(application, json.Deserialize<SaveData>()!);
+
+        var values = restored.Parties.Get("party-1").Members[0].Knowledge.Values;
+        Assert.Equal([CombatRuleValue.Life(25), CombatRuleValue.Life(75)], values.OrderBy(value => value.LifePercent));
+    }
+
+    [Fact]
+    public void Typed_values_and_strategy_survive_a_json_round_trip()
+    {
+        var application = CreateApplication(out var hero);
+        TestObjectMother.TeachAllCombatKnowledge(hero);
+        hero.Knowledge.LearnValue(CombatRuleValue.Archetype("fighter-id"));
+        var rule = new CombatStrategyRule(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.ArchetypeIs,
+            CombatRuleValue.Archetype("fighter-id"));
+        application.SetCombatStrategy(hero, [rule]);
+
+        var restored = Restore(application, RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch)));
+        var restoredHero = restored.Parties.Get("party-1").Members[0];
+
+        Assert.Equal(rule, Assert.Single(restoredHero.CombatStrategy));
+        Assert.Contains(CombatRuleValue.Archetype("fighter-id"), restoredHero.Knowledge.Values);
+    }
+
+    private sealed class KnowledgeBuilder
+    {
+        private readonly CombatKnowledge _knowledge = new();
+
+        public KnowledgeBuilder()
+        {
+            _knowledge.LearnPower("Heal");
+            _knowledge.LearnPower("GoblinPunch");
+        }
+
+        public KnowledgeBuilder Learning(params CombatRuleCondition[] conditions)
+        {
+            foreach (var condition in conditions)
+            {
+                _knowledge.LearnCondition(condition);
+            }
+
+            return this;
+        }
+
+        public CombatKnowledge Build() => _knowledge;
+    }
 }

@@ -19,15 +19,44 @@ internal static class CombatStrategyLabels
         CombatRuleCondition.Always => "Always",
         CombatRuleCondition.LifeAtMost => "Life at most",
         CombatRuleCondition.LifeAtLeast => "Life at least",
+        CombatRuleCondition.ArmorIs => "Armor is",
+        CombatRuleCondition.WeaponSizeIs => "Weapon size is",
+        CombatRuleCondition.WeaponTypeIs => "Weapon type is",
+        CombatRuleCondition.HasEffect => "Has effect",
+        CombatRuleCondition.LacksEffect => "Lacks effect",
+        CombatRuleCondition.HighestAggro => "Highest aggro",
+        CombatRuleCondition.LowestAggro => "Lowest aggro",
+        CombatRuleCondition.ArchetypeIs => "Archetype is",
         _ => throw new ArgumentOutOfRangeException(nameof(condition))
     };
 
-    public static string LifePercent(int lifePercent) => $"{lifePercent.ToString(CultureInfo.InvariantCulture)}%";
+    /// <summary>The value on its own, such as "50%" or "Heavy". The condition next to it gives the context.</summary>
+    public static string Value(CombatRuleValue value, CombatValueCatalog values) => value.Kind switch
+    {
+        CombatValueKind.LifePercent => $"{value.LifePercent.ToString(CultureInfo.InvariantCulture)}%",
+        CombatValueKind.Archetype => values.ArchetypeName(value.Key),
+        _ => value.Key
+    };
 
-    public static string Rule(CombatStrategyRule rule, PowerCatalog powers, int index)
+    /// <summary>The value with its kind, such as "Life 50%" or "Weapon type Piercing".</summary>
+    public static string ValueWithContext(CombatRuleValue value, CombatValueCatalog values) =>
+        $"{ValueKind(value.Kind)} {Value(value, values)}";
+
+    private static string ValueKind(CombatValueKind kind) => kind switch
+    {
+        CombatValueKind.LifePercent => "Life",
+        CombatValueKind.Armor => "Armor",
+        CombatValueKind.WeaponSize => "Weapon size",
+        CombatValueKind.WeaponType => "Weapon type",
+        CombatValueKind.Effect => "Effect",
+        CombatValueKind.Archetype => "Archetype",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+
+    public static string Rule(CombatStrategyRule rule, PowerCatalog powers, CombatValueCatalog values, int index)
     {
         var condition = Condition(rule.Condition);
-        var value = rule.Condition.UsesLifePercent() ? $" {LifePercent(rule.LifePercent)}" : string.Empty;
+        var value = rule.Value is { } ruleValue ? $" {Value(ruleValue, values)}" : string.Empty;
         return $"{index + 1}. {powers.Get(rule.Power, rule.PowerId).Name} · {Target(rule.Target)} · {condition}{value}";
     }
 }
