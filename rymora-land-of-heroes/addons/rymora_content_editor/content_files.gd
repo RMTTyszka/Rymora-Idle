@@ -32,6 +32,19 @@ static func _sort_key(value: String) -> String:
 	return result
 
 
+const TERRAIN_TILES := "res://assets/data/world/terrain_tiles.json"
+
+
+## Types of the terrains registered in the map, as the game loads them.
+static func terrain_types() -> Array[String]:
+	var types: Array[String] = []
+	var catalog := read_array(TERRAIN_TILES)
+	for entry in catalog.data if catalog.ok else []:
+		if entry is Dictionary and entry.get("type") is String:
+			types.append(entry.type)
+	return types
+
+
 static func read_array(path: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:

@@ -22,6 +22,7 @@ var _terrains: Dictionary = {}
 var _color_row := VBoxContainer.new()
 var _element_row := VBoxContainer.new()
 var _terrain_row := VBoxContainer.new()
+var _terrain_grid := GridContainer.new()
 
 
 func _init() -> void:
@@ -38,21 +39,15 @@ func _init() -> void:
 		_element.set_item_metadata(_element.item_count - 1, key)
 	_element.item_selected.connect(func(_index: int) -> void: edited.emit())
 	_add_row(_element_row, "Element", _element)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	for key in Files.keys_by_label(MapPicker.TERRAIN_LABELS):
-		var check := CheckBox.new()
-		check.text = MapPicker.TERRAIN_LABELS[key]
-		check.toggled.connect(func(_pressed: bool) -> void: edited.emit())
-		grid.add_child(check)
-		_terrains[key] = check
-	_add_row(_terrain_row, "Terrains", grid)
+	_terrain_grid.columns = 3
+	_add_row(_terrain_row, "Terrains", _terrain_grid)
 
 
 func show_kind(kind: String) -> void:
 	_color_row.visible = kind in COLORED_KINDS
 	_element_row.visible = kind in ELEMENTAL_KINDS
 	_terrain_row.visible = kind in TERRAIN_KINDS
+	_load_terrains()
 
 
 func display(record: Dictionary) -> void:
@@ -63,6 +58,7 @@ func display(record: Dictionary) -> void:
 	for index in _element.item_count:
 		if str(_element.get_item_metadata(index)) == str(record.get("element", "")):
 			_element.select(index)
+	_load_terrains()
 	var terrains: Variant = record.get("terrains", [])
 	for key in _terrains:
 		_terrains[key].button_pressed = terrains is Array and terrains.has(key)
@@ -74,10 +70,29 @@ func apply(record: Dictionary, kind: String) -> void:
 	_store(record, "color", _color.text.strip_edges(), kind in COLORED_KINDS)
 	_store(record, "element", str(_element.get_item_metadata(_element.selected)), kind in ELEMENTAL_KINDS)
 	var terrains: Array = []
-	for key in Files.keys_by_label(MapPicker.TERRAIN_LABELS):
+	for key in _terrains:
 		if _terrains[key].button_pressed:
 			terrains.append(key)
 	_store(record, "terrains", terrains, kind in TERRAIN_KINDS)
+
+
+## Lists the terrains registered in the map, so a terrain added or removed there shows up here.
+func _load_terrains() -> void:
+	var types := Files.terrain_types()
+	if types.size() == _terrains.size() and types.all(func(type: String) -> bool: return _terrains.has(type)):
+		return
+	for check in _terrain_grid.get_children():
+		check.free()
+	_terrains.clear()
+	var labels := {}
+	for type in types:
+		labels[type] = MapPicker.terrain_label(type)
+	for type in Files.keys_by_label(labels):
+		var check := CheckBox.new()
+		check.text = labels[type]
+		check.toggled.connect(func(_pressed: bool) -> void: edited.emit())
+		_terrain_grid.add_child(check)
+		_terrains[type] = check
 
 
 func _add_row(row: VBoxContainer, title: String, control: Control) -> void:

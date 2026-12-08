@@ -10,7 +10,7 @@ const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const TerrainConfigEditor = preload("res://addons/rymora_content_editor/terrain_config_editor.gd")
 const ZoneEditor = preload("res://addons/rymora_content_editor/zone_editor.gd")
 const TILES := "res://assets/data/world/additional_tiles.json"
-const TERRAIN := "res://assets/data/world/terrain_tiles.json"
+const TERRAIN := Files.TERRAIN_TILES
 const TERRAIN_OVERRIDES := "res://assets/data/world/terrain_overrides.json"
 const BLOCKED := "res://assets/data/world/blocked_tiles.json"
 

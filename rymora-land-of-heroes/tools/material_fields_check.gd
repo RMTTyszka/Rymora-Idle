@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const Records = preload("res://addons/rymora_content_editor/record_editor.gd")
 var failed := false
 
@@ -46,6 +47,9 @@ func _run() -> void:
 	_select_tab(materials, "Herb")
 	_check(fields._color_row.visible and not fields._element_row.visible and fields._terrain_row.visible,
 		"Herbs show color and terrains")
+	_check(fields._terrains.keys().all(func(type: String) -> bool: return Files.terrain_types().has(type))
+		and fields._terrains.size() == Files.terrain_types().size() and not fields._terrains.has("Jungle"),
+		"The herb terrains are the ones registered in the map")
 	_check(fields._terrains.Forest.button_pressed and fields._terrains.DenseForest.button_pressed
 		and not fields._terrains.Plain.button_pressed, "An herb displays its terrains")
 	fields._terrains.Plain.button_pressed = true

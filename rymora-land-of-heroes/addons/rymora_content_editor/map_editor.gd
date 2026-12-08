@@ -67,7 +67,7 @@ func _ready() -> void:
 	_places.name = "Places"
 	_zones.name = "Hazard"
 	_regions.name = "Regions"
-	_tiles.name = "Hexes"
+	_tiles.name = "Terrain"
 	_zones.map_changed.connect(_refresh_zones)
 	_places.places_changed.connect(_refresh_details)
 	_tiles.map_changed.connect(func() -> void:
