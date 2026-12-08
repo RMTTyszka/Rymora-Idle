@@ -10,10 +10,10 @@ public enum EffectNature
     Harmful
 }
 
-/// <summary>One tier of an effect: how long it lasts at reference and what it does meanwhile.</summary>
-public sealed record EffectTier(float Duration, IReadOnlyList<EffectPart> Parts)
+/// <summary>One tier of an effect: the shortest time it lasts and what it does meanwhile.</summary>
+public sealed record EffectTier(float MinimumDuration, IReadOnlyList<EffectPart> Parts)
 {
-    public bool IsValid() => float.IsFinite(Duration) && Duration > 0 && Parts is not null
+    public bool IsValid() => float.IsFinite(MinimumDuration) && MinimumDuration > 0 && Parts is not null
         && Parts.All(part => part is not null && part.IsValid());
 }
 

@@ -56,7 +56,7 @@ public sealed class EffectCatalogTests
     [InlineData(0)]
     [InlineData(-1)]
     [InlineData(float.NaN)]
-    public void A_tier_needs_a_positive_duration(float duration)
+    public void A_tier_needs_a_positive_minimum_duration(float duration)
     {
         Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect(new EffectTier(duration, []))]));
     }
@@ -133,7 +133,7 @@ public sealed class EffectCatalogTests
     public void The_catalog_file_reads_every_kind_of_part_whatever_the_order_of_their_fields()
     {
         var json = """
-            [{"id":"e1","name":"Mixed","nature":"Harmful","tiers":[{"duration":8,"parts":[
+            [{"id":"e1","name":"Mixed","nature":"Harmful","tiers":[{"minimumDuration":8,"parts":[
               {"kind":"PropertyModifier","property":"Hit","value":-4},
               {"value":5,"damage":2,"kind":"DamageOnAttack"},
               {"percentOfMaxLife":5,"intervalSeconds":3,"kind":"DamageOverTime"}]}]}]

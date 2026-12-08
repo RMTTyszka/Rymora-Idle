@@ -172,11 +172,11 @@ public sealed class PowerTestTests
     }
 
     [Theory]
-    [InlineData(60, 10, 10)]
-    [InlineData(35, 10, 5)]
-    [InlineData(90, 10, 16)]
-    [InlineData(100, 1, 19.8f)]
-    public void A_harmful_effect_lasts_its_reference_duration_times_the_margin_over_fifty(int casterRoll, int targetRoll, float seconds)
+    [InlineData(60, 10, 20)]
+    [InlineData(35, 10, 15)]
+    [InlineData(90, 10, 26)]
+    [InlineData(100, 1, 29.8f)]
+    public void A_harmful_effect_lasts_its_minimum_duration_plus_a_fifth_of_a_second_per_point_of_margin(int casterRoll, int targetRoll, float seconds)
     {
         var scenario = HeroCasting(Hex("hex", SlowId), CombatRuleTarget.Enemies, new SequenceRandomSource(casterRoll, targetRoll));
 
@@ -193,24 +193,23 @@ public sealed class PowerTestTests
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
-        Assert.Equal(20 * (1000 + 99) / 50f, Assert.Single(scenario.InputMonster.ActiveEffects).RemainingSeconds, 3);
+        Assert.Equal(20 + (1000 + 99) * 0.2f, Assert.Single(scenario.InputMonster.ActiveEffects).RemainingSeconds, 3);
     }
 
     [Fact]
-    public void A_tie_gives_no_duration_so_the_effect_is_not_applied()
+    public void A_tie_won_by_the_caster_gives_exactly_the_minimum_duration()
     {
         var scenario = HeroCasting(Hex("hex", SlowId), CombatRuleTarget.Enemies, new SequenceRandomSource(50, 50));
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
-        Assert.Empty(scenario.InputMonster.ActiveEffects);
-        Assert.Single(Of(scenario.InputCombat, CombatEventType.EffectResisted));
+        Assert.Equal(10, Assert.Single(scenario.InputMonster.ActiveEffects).RemainingSeconds, 3);
     }
 
     [Theory]
-    [InlineData(51, true, 0.2f)]
+    [InlineData(51, true, 10.2f)]
     [InlineData(50, false, 0f)]
-    [InlineData(100, true, 10f)]
+    [InlineData(100, true, 20f)]
     public void A_beneficial_effect_needs_a_test_above_fifty_plus_ten_per_enemy_level(int roll, bool applied, float seconds)
     {
         var haste = Hex("haste", HasteId) with { TestSkill = SkillType.Healing, TestAttribute = AttributeType.Wisdom };

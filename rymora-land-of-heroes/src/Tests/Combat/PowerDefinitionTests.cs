@@ -143,16 +143,17 @@ public sealed class PowerDefinitionTests
     }
 
     [Fact]
-    public void Power_test_settings_must_pair_every_resistance_and_have_a_positive_margin()
+    public void Power_test_settings_must_pair_every_resistance_and_have_positive_seconds_per_margin_point()
     {
         Assert.False(new PowerTestConfig(new Dictionary<SkillType, AttributeType>(), 50).IsValid());
-        Assert.False((PowerTestConfig.Default with { ReferenceMargin = 0 }).IsValid());
+        Assert.False((PowerTestConfig.Default with { SecondsPerMarginPoint = 0 }).IsValid());
         Assert.True(PowerTestConfig.Default.IsValid());
     }
 
     [Fact]
-    public void An_effect_lasts_its_reference_duration_times_the_margin_over_the_reference_margin()
+    public void An_effect_lasts_its_minimum_duration_plus_the_seconds_per_point_of_margin()
     {
-        Assert.Equal(15, PowerTestConfig.Default.GetDuration(10, 75));
+        Assert.Equal(25, PowerTestConfig.Default.GetDuration(10, 75), 3);
+        Assert.Equal(10, PowerTestConfig.Default.GetDuration(10, 0));
     }
 }

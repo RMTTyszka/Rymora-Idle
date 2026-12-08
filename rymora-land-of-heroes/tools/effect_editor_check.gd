@@ -17,22 +17,22 @@ func _check_effects() -> void:
 	root.add_child(editor)
 	editor._load({"ok": true, "source": "x", "data": [
 		{"id": "slow", "name": "Slow", "nature": "Harmful", "tiers": [
-			{"duration": 30, "parts": [{"kind": "PropertyModifier", "property": "AttackSpeed", "value": -10}]},
-			{"duration": 60, "parts": [{"kind": "DamageOverTime", "percentOfMaxLife": 1, "intervalSeconds": 5}, {"kind": "DamageOnAttack", "damage": 3}]}]},
-		{"id": "bless", "name": "Bless", "nature": "Beneficial", "tiers": [{"duration": 20, "parts": []}]}]}, "")
+			{"minimumDuration": 30, "parts": [{"kind": "PropertyModifier", "property": "AttackSpeed", "value": -10}]},
+			{"minimumDuration": 60, "parts": [{"kind": "DamageOverTime", "percentOfMaxLife": 1, "intervalSeconds": 5}, {"kind": "DamageOnAttack", "damage": 3}]}]},
+		{"id": "bless", "name": "Bless", "nature": "Beneficial", "tiers": [{"minimumDuration": 20, "parts": []}]}]}, "")
 	_check(editor._list.item_count == 1 and editor._categories.selected == "Beneficial", "The first category lists its effects")
 	editor._select_category("Harmful")
 	_check(editor._tiers.size() == 2 and editor._add_tier.visible, "A two-tier effect displays both tiers")
 	var result: Dictionary = editor._tiers[1].serialize()
 	_check(result.error.is_empty() and result.tier.parts.size() == 2 and result.tier.parts[0].kind == "DamageOverTime"
-		and result.tier.parts[0].intervalSeconds == 5 and result.tier.duration == 60, "A tier serializes its parts")
+		and result.tier.parts[0].intervalSeconds == 5 and result.tier.minimumDuration == 60, "A tier serializes its parts")
 	_check(editor._tiers[0].serialize().tier.parts[0].value == -10, "A property modifier keeps its negative value")
 	editor._add_tier.pressed.emit()
 	editor._add_tier.pressed.emit()
 	_check(editor._tiers.size() == 4 and not editor._add_tier.visible, "An effect has at most four tiers")
-	_check(editor._tiers[3].serialize().error == "Enter a duration greater than zero for every tier.", "A new tier needs a duration")
+	_check(editor._tiers[3].serialize().error == "Enter a minimum duration greater than zero for every tier.", "A new tier needs a minimum duration")
 	editor._save_effect()
-	_check(editor._status.text == "Enter a duration greater than zero for every tier.", "Saving reports the invalid tier")
+	_check(editor._status.text == "Enter a minimum duration greater than zero for every tier.", "Saving reports the invalid tier")
 	editor._display(-1)
 	_check(editor._tiers.size() == 1 and not editor._tiers[0]._remove.visible, "A new effect starts with one tier that cannot be removed")
 	editor.queue_free()

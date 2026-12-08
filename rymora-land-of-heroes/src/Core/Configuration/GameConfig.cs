@@ -338,9 +338,9 @@ public sealed record CombatConfig(
 
 /// <summary>
 /// The skill that resists powers is paired with <see cref="ResistanceAttributes"/> like in any other test. An effect a
-/// power applies lasts its tier's reference duration times the margin of the test over <see cref="ReferenceMargin"/>.
+/// power applies lasts its tier's minimum duration plus <see cref="SecondsPerMarginPoint"/> for each point of margin of the test.
 /// </summary>
-public sealed record PowerTestConfig(IReadOnlyDictionary<SkillType, AttributeType> ResistanceAttributes, float ReferenceMargin)
+public sealed record PowerTestConfig(IReadOnlyDictionary<SkillType, AttributeType> ResistanceAttributes, float SecondsPerMarginPoint)
 {
     public static PowerTestConfig Default { get; } = new(new Dictionary<SkillType, AttributeType>
     {
@@ -349,16 +349,16 @@ public sealed record PowerTestConfig(IReadOnlyDictionary<SkillType, AttributeTyp
         [SkillType.Military] = AttributeType.Strength,
         [SkillType.Vigor] = AttributeType.Vitality,
         [SkillType.Awareness] = AttributeType.Intuition
-    }, ReferenceMargin: 50);
+    }, SecondsPerMarginPoint: 0.2f);
 
-    public bool IsValid() => float.IsFinite(ReferenceMargin) && ReferenceMargin > 0 && ResistanceAttributes is not null
+    public bool IsValid() => float.IsFinite(SecondsPerMarginPoint) && SecondsPerMarginPoint > 0 && ResistanceAttributes is not null
         && PowerDefinition.TechniqueResistances.Append(SkillType.ResistSpells).All(ResistanceAttributes.ContainsKey);
 
     public AttributeType GetResistanceAttribute(SkillType resistance) => ResistanceAttributes.TryGetValue(resistance, out var attribute)
         ? attribute
         : throw new InvalidOperationException($"Skill {resistance} has no attribute to resist powers.");
 
-    public float GetDuration(float referenceDuration, float margin) => referenceDuration * margin / ReferenceMargin;
+    public float GetDuration(float minimumDuration, float margin) => minimumDuration + margin * SecondsPerMarginPoint;
 }
 
 public sealed record RollRange(int Min, int Max)

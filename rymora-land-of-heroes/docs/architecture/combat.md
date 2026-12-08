@@ -186,7 +186,7 @@ Effects are defined in `assets/data/content/effects.json` (see `content.md`) and
 
 ### 9.1 Definition
 
-An `EffectDefinition` has an id, a name, a nature (`Beneficial` or `Harmful`) and one to four tiers (I to IV). Each `EffectTier` has a reference duration in seconds and a list of parts:
+An `EffectDefinition` has an id, a name, a nature (`Beneficial` or `Harmful`) and one to four tiers (I to IV). Each `EffectTier` has a minimum duration in seconds and a list of parts:
 
 | Part | Behavior |
 |---|---|
@@ -211,7 +211,7 @@ A power that deals damage or applies effects makes a test (`CombatInstance.Power
 - Harmful part: one opposed test, `d100 + test skill + test attribute + PowerAttack` against `d100 + resistance skill + resistance attribute + PowerDefense`. The caster wins on a tie. Damage and effects both land when it wins.
 - Beneficial effects: `d100 + test skill + test attribute` against `baseDifficulty + difficultyPerLevel x average enemy level`.
 - Resistance: spells use ResistSpells, techniques use the `Resistance` skill of the power. The attribute of each resistance skill is set in `powerTests.resistanceAttributes` of `game_config.json`.
-- Duration = tier reference duration x margin / `powerTests.referenceMargin`, with no maximum.
+- Duration = tier minimum duration + margin x `powerTests.secondsPerMarginPoint` (0.2), with no maximum. A landed effect always lasts at least its minimum, including a tied test the caster wins (margin 0).
 - Only the winner rolls progression.
 
 ### 9.4 Events and strategy

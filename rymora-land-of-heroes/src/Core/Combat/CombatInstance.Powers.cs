@@ -157,17 +157,13 @@ public sealed partial class CombatInstance
 
     private int RollTestDie() => _randomSource.NextInclusive(SkillTester.RollMinimum, SkillTester.RollMaximum);
 
-    /// <summary>The effect lasts its tier's reference duration scaled by the margin of the test; with no margin it does not land.</summary>
+    /// <summary>A landed effect lasts its tier's minimum duration plus the seconds the margin of the test earns.</summary>
     private void ApplyEffects(Combatant caster, Combatant target, IEnumerable<AppliedEffect> effects, float margin)
     {
         foreach (var effect in effects)
         {
-            var duration = _config.PowerTests.GetDuration(effect.Definition.GetTier(effect.Tier).Duration, margin);
-            if (duration <= 0)
-            {
-                PublishEffect(CombatEventType.EffectResisted, caster, target, effect);
-            }
-            else if (target.TryApplyEffect(new ActiveEffect(effect.Definition, effect.Tier, duration, caster)))
+            var duration = _config.PowerTests.GetDuration(effect.Definition.GetTier(effect.Tier).MinimumDuration, margin);
+            if (target.TryApplyEffect(new ActiveEffect(effect.Definition, effect.Tier, duration, caster)))
             {
                 PublishEffect(CombatEventType.EffectApplied, caster, target, effect);
             }

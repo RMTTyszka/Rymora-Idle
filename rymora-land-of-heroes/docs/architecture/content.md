@@ -228,7 +228,7 @@ Current validations:
 - terrain, region and zone atlas coords don't repeat.
 - an effect a power applies exists in `effects.json` and has the tier the power asks for.
 - a technique that applies a harmful effect has a resistance.
-- effect ids are unique, every tier has a positive duration, and no effect has more than four tiers. The editor also keeps names unique.
+- effect ids are unique, every tier has a positive minimum duration, and no effect has more than four tiers. The editor also keeps names unique.
 
 ### 5.2 Effects catalog
 
@@ -240,7 +240,7 @@ Current validations:
   "name": "Slow",
   "nature": "Harmful",
   "tiers": [
-    { "duration": 30, "parts": [ { "kind": "PropertyModifier", "property": "AttackSpeed", "value": -10 } ] }
+    { "minimumDuration": 30, "parts": [ { "kind": "PropertyModifier", "property": "AttackSpeed", "value": -10 } ] }
   ]
 }
 ```

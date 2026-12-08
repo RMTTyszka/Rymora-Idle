@@ -1,7 +1,7 @@
 @tool
 extends PanelContainer
 
-## One tier of an effect: its reference duration and its parts.
+## One tier of an effect: its minimum duration and its parts.
 
 signal edited
 signal removed
@@ -31,9 +31,9 @@ func _init(original: Dictionary) -> void:
 	header.add_child(_remove)
 	content.add_child(header)
 	var duration_label := Label.new()
-	duration_label.text = "Reference duration (seconds)"
+	duration_label.text = "Minimum duration (seconds)"
 	content.add_child(duration_label)
-	var duration = _read(original, "duration", null)
+	var duration = _read(original, "minimumDuration", null)
 	_duration.text = str(duration) if duration != null else ""
 	_duration.text_changed.connect(func(_text: String) -> void: edited.emit())
 	content.add_child(_duration)
@@ -68,7 +68,7 @@ func set_position_in_effect(number: int, removable: bool) -> void:
 func serialize() -> Dictionary:
 	var seconds := PartFields._number(_duration.text)
 	if not is_finite(seconds) or seconds <= 0 or seconds > FLOAT_MAX:
-		return {"error": "Enter a duration greater than zero for every tier."}
+		return {"error": "Enter a minimum duration greater than zero for every tier."}
 	var parts: Array = []
 	for row in _rows:
 		var result := row.serialize()
@@ -76,7 +76,7 @@ func serialize() -> Dictionary:
 			return result
 		parts.append(result.part)
 	var tier: Dictionary = _source.duplicate(true)
-	tier["duration"] = seconds
+	tier["minimumDuration"] = seconds
 	tier["parts"] = parts
 	return {"error": "", "tier": tier}
 

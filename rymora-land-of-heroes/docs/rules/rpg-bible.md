@@ -1100,8 +1100,9 @@ Confirmed (2026-12-08):
   - Damage on attack (for example Poison): the bearer takes a fixed damage every time it makes a weapon attack.
   - Damage over time (for example Burn): the bearer takes a percent of its maximum life every X seconds; the percent and X are set per tier.
 - Effect damage ignores Protection and Fortitude and can kill.
-- Each tier has a reference duration in seconds. Effects end when the combat ends.
+- Each tier has a minimum duration in seconds. Effects end when the combat ends.
 - Any power can carry effects besides its damage or healing; a power can also only apply effects. The power sets the tier it applies. Effects land on the power's target.
+- A power that heals and carries a beneficial effect always heals; only the effect makes the test.
 - The value of an effect is fixed by its tier. The caster's stats only decide whether it lands and how long it lasts.
 - A higher tier of the same effect replaces the current one, the same tier refreshes the duration, and a lower tier does nothing.
 - When different effects change the same property, only the highest bonus and the worst penalty count.
@@ -1114,7 +1115,7 @@ Power test (2026-12-08):
 - The test skill and test attribute are chosen per power in the editor.
 - Resistance: Spells are resisted with ResistSpells + Wisdom. Each Technique chooses its resistance in the editor: Reflex + Agility, Military + Strength, Vigor + Vitality or Awareness + Intuition.
 - A beneficial effect also makes a test: 1 to 100 + test skill points + test attribute points against 50 + 10 x the average level of the enemies.
-- Duration = the tier's reference duration x margin / 50, where the margin is how far the total went past the opposing total or difficulty. Passing by exactly 50 gives the reference duration. There is no maximum duration.
+- Duration = the tier's minimum duration + 0.2 seconds for each point of margin (`secondsPerMarginPoint` in game_config.json), where the margin is how far the total went past the opposing total or difficulty.
 - Only the winner of the test rolls progression, as in the weapon hit test: the caster when the power lands, the target (resistance skill and attribute) when it resists.
 - Vigor is a new skill.
 - Goblin Punch tests Wrestling + Strength and is resisted with Military + Strength.
