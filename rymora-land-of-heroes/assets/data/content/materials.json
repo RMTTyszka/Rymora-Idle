@@ -1326,16 +1326,6 @@
     ]
   },
   {
-    "name": "Wind Root",
-    "kind": "Herb",
-    "weight": 0.5,
-    "id": "92f92e34-5607-4947-a68d-22b8a08d9441",
-    "color": "Dark Grey",
-    "terrains": [
-      "Plain"
-    ]
-  },
-  {
     "name": "Bloody Root",
     "kind": "Herb",
     "weight": 0.5,
@@ -1439,16 +1429,6 @@
     "id": "4c7f646c-56f0-420a-bd74-ba888acb7592",
     "color": "Red",
     "terrains": []
-  },
-  {
-    "name": "Living Cactus",
-    "kind": "Herb",
-    "weight": 0.5,
-    "id": "3c0b5a2e-1de4-4e84-8cba-a867e5087157",
-    "color": "Yellow",
-    "terrains": [
-      "Desert"
-    ]
   },
   {
     "name": "Ice Quartz",
