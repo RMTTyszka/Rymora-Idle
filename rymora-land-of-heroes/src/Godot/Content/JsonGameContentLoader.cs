@@ -43,9 +43,9 @@ internal static class JsonGameContentLoader
         var items = LoadItems("res://assets/data/content/items.json");
         var creatureDefinitions = LoadCreatures("res://assets/data/content/creatures.json");
         var encounterTemplates = LoadEncounters("res://assets/data/content/encounters.json", creatureDefinitions);
-        foreach (var encounter in encounterTemplates)
-        foreach (var monster in encounter.Monsters)
-        foreach (var rule in monster.Strategy ?? [])
+        var strategies = creatureDefinitions.SelectMany(creature => creature.Strategy ?? [])
+            .Concat(encounterTemplates.SelectMany(encounter => encounter.Monsters).SelectMany(monster => monster.Strategy ?? []));
+        foreach (var rule in strategies)
             powers.Get(rule.Power, rule.PowerId);
         var regionDefinitions = LoadRegions("res://assets/data/world/regions.json");
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
@@ -380,7 +380,8 @@ internal static class JsonGameContentLoader
             creature.NaturalWeapon is { } weapon
                 ? new NaturalWeapon(ParseEnum<WeaponSize>(weapon.Size), ParseEnum<WeaponDamageCategory>(weapon.DamageCategory))
                 : null,
-            creature.NaturalArmor is { } armor ? ParseEnum<ArmorCategory>(armor) : null));
+            creature.NaturalArmor is { } armor ? ParseEnum<ArmorCategory>(armor) : null,
+            creature.Strategy?.ToArray()));
     }
 
     private static IReadOnlyList<EncounterTemplate> LoadEncounters(string path, IReadOnlyList<CreatureDefinition> creatures)
@@ -836,6 +837,7 @@ internal static class JsonGameContentLoader
         public List<DropDto>? Drops { get; set; }
         public NaturalWeaponDto? NaturalWeapon { get; set; }
         public string? NaturalArmor { get; set; }
+        public List<CombatStrategyRule>? Strategy { get; set; }
     }
 
     private sealed class NaturalWeaponDto

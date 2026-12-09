@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Hero;
@@ -9,7 +10,7 @@ public sealed class MonsterTemplate
 {
     public MonsterTemplate(string name, MonsterArchetype archetype, LifeConfig life, SpriteReference sprite, EquipmentPool equipment,
         IReadOnlyDictionary<AttributeType, float>? attributeBonuses = null, IReadOnlyDictionary<SkillType, float>? skillBonuses = null,
-        Race? race = null, IReadOnlyList<ItemDrop>? drops = null)
+        Race? race = null, IReadOnlyList<ItemDrop>? drops = null, IReadOnlyList<CombatStrategyRule>? strategy = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(archetype);
@@ -21,6 +22,7 @@ public sealed class MonsterTemplate
         Sprite = sprite;
         Equipment = equipment;
         Drops = CaptureDrops(drops);
+        Strategy = CaptureStrategy(strategy);
         AttributeBonuses = StatBonuses.Sum(race?.AttributeBonuses ?? StatBonuses.None<AttributeType>(),
             StatBonuses.Capture(attributeBonuses, nameof(attributeBonuses)));
         SkillBonuses = StatBonuses.Sum(archetype.SkillBonuses, StatBonuses.Capture(skillBonuses, nameof(skillBonuses)));
@@ -43,6 +45,24 @@ public sealed class MonsterTemplate
 
     /// <summary>What the monster can drop when it dies. Each item appears at most once.</summary>
     public IReadOnlyList<ItemDrop> Drops { get; }
+
+    /// <summary>The rules the monster follows in every encounter, unless the encounter overrides them.</summary>
+    public IReadOnlyList<CombatStrategyRule> Strategy { get; }
+
+    private static IReadOnlyList<CombatStrategyRule> CaptureStrategy(IReadOnlyList<CombatStrategyRule>? strategy)
+    {
+        if (strategy is null)
+        {
+            return [];
+        }
+
+        if (strategy.Any(rule => rule is null || !rule.IsValid()))
+        {
+            throw new ArgumentException("Strategy contains an invalid rule.", nameof(strategy));
+        }
+
+        return strategy.ToArray();
+    }
 
     private static IReadOnlyList<ItemDrop> CaptureDrops(IReadOnlyList<ItemDrop>? drops)
     {

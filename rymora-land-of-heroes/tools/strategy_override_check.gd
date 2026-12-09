@@ -1,0 +1,79 @@
+extends SceneTree
+
+const Records = preload("res://addons/rymora_content_editor/record_editor.gd")
+const GOBLIN_ID := "f1884317-713e-4c29-87f9-3562de4d716a"
+const GOBLIN_ARCHETYPE_ID := "450bb7be-ffc4-4b2a-897a-51c9fb405491"
+var _failed := false
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	_check_monster_strategy()
+	_check_encounter_override()
+	quit(1 if _failed else 0)
+
+
+func _check_monster_strategy() -> void:
+	var monsters = Records.new()
+	monsters.configure(Records.Catalog.MONSTERS)
+	root.add_child(monsters)
+	monsters.reload_data()
+	var record := {"id": GOBLIN_ID, "name": "Goblin"}
+	monsters._display_record(-1)
+	_arm(monsters._monster_fields)
+	monsters._archetypes = {GOBLIN_ARCHETYPE_ID: "Fighter"}
+	monsters._monster_strategy.load_rules([_heal_rule()])
+	monsters._fill_archetype_option(GOBLIN_ARCHETYPE_ID)
+	_check(monsters._apply_fields(record).is_empty(), "A monster with a strategy saves")
+	_check(record.strategy.size() == 1, "The monster strategy is saved on the monster")
+	monsters._monster_strategy.load_rules([])
+	_check(monsters._apply_fields(record).is_empty() and not record.has("strategy"), "A monster without rules saves no strategy")
+	monsters._monster_strategy.load_rules([{"invalid": true}])
+	_check(not monsters._apply_fields(record).is_empty(), "A broken rule is rejected on save")
+
+
+func _check_encounter_override() -> void:
+	var encounters = Records.new()
+	encounters.configure(Records.Catalog.ENCOUNTERS)
+	root.add_child(encounters)
+	encounters.reload_data()
+	encounters._record_name.text = "Trio"
+	encounters._fill_composition([
+		{"creatureId": GOBLIN_ID},
+		{"creatureId": GOBLIN_ID, "strategy": [_heal_rule()]},
+		{"creatureId": GOBLIN_ID, "strategy": []},
+	])
+	var rows: Array = encounters._member_rows
+	_check(rows.size() == 3, "Slots with different strategies stay separate")
+	_check(not rows[0].override.button_pressed and not rows[0].strategy.visible, "A slot without a strategy inherits the monster's")
+	_check(rows[1].override.button_pressed and rows[1].strategy.visible, "A slot with rules shows its override")
+	_check(rows[2].override.button_pressed, "A slot with an empty list is an override")
+	var record := {"id": "trio-id"}
+	_check(encounters._apply_fields(record).is_empty(), "The encounter saves")
+	var saved: Array = record.monsters
+	_check(not saved[0].has("strategy"), "An inheriting slot stores no strategy")
+	_check(saved[1].strategy.size() == 1, "An override stores its rules")
+	_check(saved[2].has("strategy") and saved[2].strategy.is_empty(), "An empty override stores an empty list")
+	rows[1].override.button_pressed = false
+	encounters._apply_fields(record)
+	_check(not record.monsters[1].has("strategy"), "Turning the override off drops the stored rules")
+
+
+func _arm(fields: Node) -> void:
+	for slot in fields.SLOTS:
+		fields._slot_candidates[slot] = {}
+	fields._add_candidate("MainHand", "Sword", "sword-id")
+	fields.display({"equipmentPools": {"MainHand": ["sword-id"]}})
+
+
+func _heal_rule() -> Dictionary:
+	return {"power": "Heal", "target": "Self", "condition": "Always"}
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failed = true
+		push_error(message)

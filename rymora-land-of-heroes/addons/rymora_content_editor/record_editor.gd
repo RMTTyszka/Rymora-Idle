@@ -51,6 +51,7 @@ var _material_tabs: CategoryTabs
 var _material_fields: MaterialFields
 var _monster_fields: MonsterFields
 var _drop_fields: DropFields
+var _monster_strategy: StrategyFields
 var _item_fields: ItemFields
 var _sprite: LineEdit
 var _monster_archetype: OptionButton
@@ -211,6 +212,9 @@ func _build_fields() -> void:
 			_monster_fields = MonsterFields.new()
 			_monster_fields.edited.connect(_mark_dirty)
 			_form.add_child(_monster_fields)
+			_monster_strategy = StrategyFields.new()
+			_monster_strategy.edited.connect(_mark_dirty)
+			_form.add_child(_monster_strategy)
 			_drop_fields = DropFields.new()
 			_drop_fields.edited.connect(_mark_dirty)
 			_form.add_child(_drop_fields)
@@ -303,6 +307,7 @@ func _display_record(index: int) -> void:
 			_fill_race_option(_get_string(record, "race"))
 			_fill_archetype_option(_get_string(record, "archetype"))
 			_monster_fields.display(record)
+			_monster_strategy.load_rules(_get_field(record, "strategy", []))
 			_drop_fields.display(record)
 		Catalog.ITEMS:
 			_weight.text = str(_get_field(record, "weight", ""))
@@ -326,6 +331,7 @@ func _display_record(index: int) -> void:
 func _refresh_references() -> void:
 	if _catalog == Catalog.MONSTERS:
 		_reference_error = _monster_fields.reload_equipment()
+		_monster_strategy.reload_catalogs()
 		var items_error := _drop_fields.reload_items()
 		if _reference_error.is_empty():
 			_reference_error = items_error
@@ -412,13 +418,24 @@ func _add_member_row(original: Dictionary, count: int) -> void:
 	var split := _button(fields, "Split 1", func() -> void: _split_member_row(panel))
 	split.disabled = count <= 1
 	quantity.text_changed.connect(func(value: String) -> void: split.disabled = _positive_int(value) <= 1)
+	var override := CheckBox.new()
+	override.text = "Override strategy"
+	override.button_pressed = _has_field(original, "strategy")
+	fields.add_child(override)
 	_button(fields, "Remove", func() -> void: _remove_member_row(panel)).size_flags_vertical = Control.SIZE_SHRINK_END
 	var strategy := StrategyFields.new()
 	strategy.edited.connect(_mark_dirty)
 	rows.add_child(strategy)
 	strategy.load_rules(_get_field(original, "strategy", []))
+	strategy.visible = override.button_pressed
+	override.toggled.connect(func(enabled: bool) -> void:
+		strategy.visible = enabled
+		if enabled and not _loading:
+			strategy.load_rules(_monster_default_strategy(_option_value(creature)))
+		_mark_dirty()
+	)
 	_member_rows.append({"panel": panel, "source": original, "creature": creature, "sprite": sprite,
-		"quantity": quantity, "strategy": strategy})
+		"quantity": quantity, "override": override, "strategy": strategy})
 
 
 func _split_member_row(panel: PanelContainer) -> void:
@@ -429,15 +446,14 @@ func _split_member_row(panel: PanelContainer) -> void:
 		var quantity := _positive_int(row.quantity.text)
 		if quantity <= 1:
 			return
-		var result: Dictionary = row.strategy.serialize()
-		if not result.error.is_empty():
-			_status.text = result.error
-			return
 		var copy: Dictionary = row.source.duplicate(true)
+		var strategy_error := _apply_strategy_override(copy, row)
+		if not strategy_error.is_empty():
+			_status.text = strategy_error
+			return
 		_set_field(copy, "creatureId", _option_value(row.creature))
 		copy.erase(_field_key(copy, "creatureName"))
 		_set_sprite(copy, row.sprite.text.strip_edges())
-		_set_field(copy, "strategy", result.rules)
 		row.quantity.text = str(quantity - 1)
 		row.quantity.text_changed.emit(row.quantity.text)
 		_add_member_row(copy, 1)
@@ -576,6 +592,13 @@ func _apply_fields(record: Dictionary) -> String:
 					_set_field(record, field, template.natural[field])
 				else:
 					record.erase(_field_key(record, field))
+			var strategy := _monster_strategy.serialize()
+			if not strategy.error.is_empty():
+				return strategy.error
+			if strategy.rules.is_empty():
+				record.erase(_field_key(record, "strategy"))
+			else:
+				_set_field(record, "strategy", strategy.rules)
 			var drops := _drop_fields.serialize()
 			if not drops.error.is_empty():
 				return drops.error
@@ -616,6 +639,27 @@ func _apply_fields(record: Dictionary) -> String:
 	return ""
 
 
+## Writes the slot's strategy override into the monster entry, or removes it when the slot keeps the monster's own strategy.
+func _apply_strategy_override(monster: Dictionary, row: Dictionary) -> String:
+	if not row.override.button_pressed:
+		monster.erase(_field_key(monster, "strategy"))
+		return ""
+	var strategy: Dictionary = row.strategy.serialize()
+	if not strategy.error.is_empty():
+		return strategy.error
+	_set_field(monster, "strategy", strategy.rules)
+	return ""
+
+
+## The strategy a monster of the catalog follows by default, used as the starting point of an override.
+func _monster_default_strategy(creature_id: String) -> Array:
+	for entry in Files.read_array(PATHS[Catalog.MONSTERS]).data:
+		if entry is Dictionary and str(_get_field(entry, "id", "")) == creature_id:
+			var strategy: Variant = _get_field(entry, "strategy", [])
+			return strategy if strategy is Array else []
+	return []
+
+
 func _apply_weight(record: Dictionary) -> String:
 	var number := _weight.text.strip_edges().replace(",", ".")
 	var weight := number.to_float() if number.is_valid_float() else -1.0
@@ -642,16 +686,12 @@ func _apply_encounter(record: Dictionary) -> String:
 		if monsters.size() + quantity > INT_MAX:
 			return "The composition exceeds the supported list size."
 		var monster: Dictionary = row.source.duplicate(true)
-		var strategy: Dictionary = row.strategy.serialize()
-		if not strategy.error.is_empty():
-			return "Line %d: %s" % [i + 1, strategy.error]
+		var strategy_error := _apply_strategy_override(monster, row)
+		if not strategy_error.is_empty():
+			return "Line %d: %s" % [i + 1, strategy_error]
 		_set_field(monster, "creatureId", creature)
 		monster.erase(_field_key(monster, "creatureName"))
 		_set_sprite(monster, row.sprite.text.strip_edges())
-		if strategy.rules.is_empty():
-			monster.erase(_field_key(monster, "strategy"))
-		else:
-			_set_field(monster, "strategy", strategy.rules)
 		for copy in range(quantity):
 			monsters.append(monster.duplicate(true))
 	if monsters.is_empty():
@@ -747,6 +787,10 @@ static func _set_sprite(record: Dictionary, sprite_id: String) -> void:
 
 static func _get_field(record: Dictionary, key: String, fallback: Variant = null) -> Variant:
 	return record.get(_field_key(record, key), fallback)
+
+
+static func _has_field(record: Dictionary, key: String) -> bool:
+	return record.has(_field_key(record, key))
 
 
 static func _set_field(record: Dictionary, key: String, value: Variant) -> void:

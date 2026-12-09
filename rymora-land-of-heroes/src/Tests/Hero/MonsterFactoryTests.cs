@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
@@ -310,6 +311,34 @@ public sealed class MonsterFactoryTests
 
         Assert.Throws<ArgumentException>(() => new MonsterTemplate("Wolf", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
             drops: [new ItemDrop(fang, 10), new ItemDrop(fang, 20)]));
+    }
+
+    [Fact]
+    public void A_monster_follows_the_strategy_of_its_template()
+    {
+        CombatStrategyRule heal = new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(40));
+        var template = new MonsterTemplate("Shaman", Combatant, new LifeConfig(100, 10), default, ArmedPool(), strategy: [heal]);
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+
+        Assert.Equal(heal, Assert.Single(factory.Create(template, 1, new RollRange(5, 5)).CombatStrategy));
+    }
+
+    [Fact]
+    public void A_monster_without_strategy_has_no_rules()
+    {
+        var template = new MonsterTemplate("Bandit", Combatant, new LifeConfig(100, 10), default, ArmedPool());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+
+        Assert.Empty(factory.Create(template, 1, new RollRange(5, 5)).CombatStrategy);
+    }
+
+    [Fact]
+    public void A_template_rejects_an_invalid_strategy_rule()
+    {
+        var invalid = new CombatStrategyRule(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost);
+
+        Assert.Throws<ArgumentException>(() => new MonsterTemplate("Shaman", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
+            strategy: [invalid]));
     }
 
     private static EquipmentPool ArmedPool() => new(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>

@@ -51,6 +51,29 @@ public sealed class HeroExplorationTests
     }
 
     [Fact]
+    public void Encounter_monster_keeps_its_own_strategy_unless_the_slot_overrides_it()
+    {
+        var world = TestObjectMother.CreateWorld(new SequenceRandomSource());
+        var party = new GameParty("party", new TilePosition(0, 0));
+        party.AddMember(TestObjectMother.CreateCreature("Hero"));
+        CombatStrategyRule heal = new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(40));
+        CombatStrategyRule punch = new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always);
+        var application = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(), (template, level) =>
+        {
+            var monster = TestObjectMother.CreateMonster(template, level);
+            monster.SetCombatStrategy([heal]);
+            return monster;
+        });
+        var encounter = new EncounterTemplate("trio", "Trio", [Goblin, Goblin with { Strategy = [punch] }, Goblin with { Strategy = [] }]);
+
+        var monsters = application.StartCombat(party.Id, encounter).Monsters;
+
+        Assert.Equal(heal, Assert.Single(monsters[0].Creature.CombatStrategy));
+        Assert.Equal(punch, Assert.Single(monsters[1].Creature.CombatStrategy));
+        Assert.Empty(monsters[2].Creature.CombatStrategy);
+    }
+
+    [Fact]
     public void Encounter_monsters_use_the_level_of_the_place_where_combat_starts()
     {
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource());

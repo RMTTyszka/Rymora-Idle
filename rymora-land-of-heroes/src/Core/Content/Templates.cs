@@ -45,6 +45,10 @@ public record ArmorTemplate(
 public record SlottedEquipmentTemplate(string Name, EquipmentSlot Slot, EquipmentKind Kind = EquipmentKind.Other, string Id = "", float Weight = 0)
     : IEquipmentTemplate;
 
+/// <summary>
+/// One monster slot of an encounter. A null <paramref name="Strategy"/> keeps the strategy of the monster;
+/// a list, even an empty one, replaces it for this slot.
+/// </summary>
 public sealed record CreatureTemplate(
     string CreatureName,
     SpriteReference Sprite,

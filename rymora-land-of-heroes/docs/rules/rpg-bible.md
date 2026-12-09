@@ -1097,6 +1097,13 @@ Conditions (confirmed):
 
 - A new hero starts without any power.
 
+Monster strategy (confirmed 2026-12-09):
+
+- A monster has its own strategy, edited in the creature editor with the same Power, Target, Condition and Value rules as the heroes. Every monster of that kind follows it in every encounter.
+- An encounter can override the strategy of one monster slot. The override replaces the monster's own strategy for that slot only; the rules are not merged. Two slots of the same monster can have different strategies.
+- A slot without an override uses the monster's strategy. A slot with an override and no rules uses no powers.
+- Monsters don't learn powers, so any power, condition and value can be used in a monster's rules.
+
 Masters and training (confirmed):
 
 - Masters are added directly to the place, in the place editor. There is no separate master catalog.

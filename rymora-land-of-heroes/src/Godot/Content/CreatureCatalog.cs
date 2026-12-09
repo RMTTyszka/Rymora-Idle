@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
@@ -45,7 +46,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
             ResolveArchetype(creature, archetypesById),
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
             creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses,
-            ResolveRace(creature, racesById), ResolveDrops(creature, items)),
+            ResolveRace(creature, racesById), ResolveDrops(creature, items), creature.Strategy),
             StringComparer.OrdinalIgnoreCase);
     }
 
@@ -182,7 +183,8 @@ internal sealed record CreatureDefinition(
     IReadOnlyList<DropDefinition> Drops,
     string Id = "",
     NaturalWeapon? NaturalWeapon = null,
-    ArmorCategory? NaturalArmor = null);
+    ArmorCategory? NaturalArmor = null,
+    IReadOnlyList<CombatStrategyRule>? Strategy = null);
 
 /// <summary>A drop list entry as the content stores it: the item id, the percent chance and the units that drop.</summary>
 internal sealed record DropDefinition(string Item, double Chance, int Quantity);
