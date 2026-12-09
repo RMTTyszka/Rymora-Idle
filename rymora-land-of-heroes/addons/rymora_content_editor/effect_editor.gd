@@ -75,7 +75,7 @@ func _ready() -> void:
 	_add_tier.text = "Add tier"
 	_add_tier.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_add_tier.pressed.connect(func() -> void:
-		_append_tier({})
+		_append_tier(_copy_of_last_tier())
 		_refresh_tiers()
 		_mark_dirty()
 	)
@@ -192,6 +192,14 @@ func _append_tier(original: Dictionary) -> void:
 		_refresh_tiers()
 		_mark_dirty()
 	)
+
+
+## The last tier as it stands, so a new tier starts from it. An unfinished last tier gives an empty one.
+func _copy_of_last_tier() -> Dictionary:
+	if _tiers.is_empty():
+		return {}
+	var result: Dictionary = _tiers[-1].serialize()
+	return result.tier if result.error.is_empty() else {}
 
 
 func _refresh_tiers() -> void:
