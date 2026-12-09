@@ -5,7 +5,7 @@ signal region_changed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const RegionAtlas = preload("res://addons/rymora_content_editor/region_atlas.gd")
-const RegionEncounterFields = preload("res://addons/rymora_content_editor/region_encounter_fields.gd")
+const EncounterListFields = preload("res://addons/rymora_content_editor/encounter_list_fields.gd")
 const RegionPalette = preload("res://addons/rymora_content_editor/region_palette.gd")
 const REGIONS := "res://assets/data/world/regions.json"
 const OVERRIDES := "res://assets/data/world/region_overrides.json"
@@ -19,7 +19,7 @@ var _rng := RandomNumberGenerator.new()
 var _list := ItemList.new()
 var _name := LineEdit.new()
 var _modifier := LineEdit.new()
-var _encounters := RegionEncounterFields.new()
+var _encounters := EncounterListFields.new()
 var _save := Button.new()
 var _status := Label.new()
 
@@ -51,7 +51,7 @@ func _ready() -> void:
 	scroll.add_child(form)
 	_add_field(form, "Name", _name)
 	_add_field(form, "Encounter chance modifier", _modifier)
-	form.add_child(_encounters)
+	_add_field(form, "Encounters", _encounters)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_status)
 	reload_data()
@@ -61,7 +61,7 @@ func reload_data(keep_id := "") -> void:
 	var catalog := Files.read_array(REGIONS)
 	_snapshot = Files.read_array(OVERRIDES)
 	_regions_snapshot = catalog
-	var encounter_error := _encounters.reload_catalogs()
+	var encounter_error := _encounters.reload_catalog()
 	_save.disabled = true
 	if not catalog.ok or not _snapshot.ok or not encounter_error.is_empty():
 		_status.text = catalog.error if not catalog.ok else _snapshot.error if not _snapshot.ok else encounter_error
@@ -106,7 +106,7 @@ func _on_region_selected(index: int) -> void:
 	var region: Dictionary = _regions[index]
 	_name.text = str(region.get("name", ""))
 	_modifier.text = str(region.get("encounterProbabilityModifier", 0))
-	_encounters.show_region(region.get("encountersByTerrain", {}))
+	_encounters.show_encounters(region.get("encounterIds"), region.get("encounterChances"))
 	_map.set_highlighted_region(str(region.get("id", "")))
 
 
@@ -116,7 +116,7 @@ func _start_draft() -> void:
 	_map.set_highlighted_region("")
 	_name.text = ""
 	_modifier.text = ""
-	_encounters.show_region({})
+	_encounters.show_encounters(null, null)
 	_save.disabled = false
 	_status.text = ""
 	_name.grab_focus()
@@ -132,16 +132,20 @@ func _save_region() -> void:
 	if not _modifier.text.strip_edges().replace(",", ".").is_valid_float():
 		_status.text = "Enter the encounter chance modifier."
 		return
+	var encounters: Dictionary = _encounters.validated()
+	if not encounters.ok:
+		_status.text = encounters.error
+		return
 	var updated: Array = _regions_snapshot.data.duplicate(true)
 	var region_id := selected_region_id()
 	if _drafting:
 		region_id = Files.new_guid()
-		updated.append(_new_region(region_id, updated))
+		updated.append(_new_region(region_id, updated, encounters))
 	else:
 		var region: Dictionary = updated[_catalog_index(updated, region_id)]
 		region.name = _name.text.strip_edges()
 		region.encounterProbabilityModifier = _modifier_value()
-		region.encountersByTerrain = _encounters.encounters_by_terrain()
+		EncounterListFields.store(region, encounters)
 	var error := _write_catalog(updated)
 	if not error.is_empty():
 		_status.text = error
@@ -190,11 +194,13 @@ func _name_error() -> String:
 	return ""
 
 
-func _new_region(region_id: String, catalog: Array) -> Dictionary:
-	return {
+func _new_region(region_id: String, catalog: Array, encounters: Dictionary) -> Dictionary:
+	var region := {
 		"atlasX": _free_atlas_x(catalog), "atlasY": 0, "id": region_id, "name": _name.text.strip_edges(),
-		"encounterProbabilityModifier": _modifier_value(), "encountersByTerrain": _encounters.encounters_by_terrain(),
+		"encounterProbabilityModifier": _modifier_value(),
 		"color": _color_html(RegionPalette.distinct_color(_catalog_colors(catalog), _rng))}
+	EncounterListFields.store(region, encounters)
+	return region
 
 
 func _modifier_value() -> float:

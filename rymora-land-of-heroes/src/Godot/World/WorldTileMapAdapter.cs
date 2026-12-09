@@ -216,8 +216,8 @@ public partial class WorldTileMapAdapter : Node
             {
                 Place = place,
                 IsBlocked = blocked.Contains(position),
-                TerrainTravelEncounters = definition.TravelEncounters,
-                TerrainTravelChances = definition.TravelEncounterChances
+                TerrainEncounters = definition.Encounters,
+                TerrainEncounterChances = definition.EncounterChances
             });
         }
 
@@ -231,7 +231,7 @@ public partial class WorldTileMapAdapter : Node
             throw new InvalidOperationException($"Place {place.Id} is on unwalkable terrain at {place.Position}.");
         }
         if (place.IsSafe
-            && (place.TravelEncounters is { Count: > 0 } || place.ExplorationEncounters is { Count: > 0 }))
+            && place.Encounters is { Count: > 0 })
         {
             throw new InvalidOperationException($"Place {place.Id} assigns encounters to a safe place.");
         }

@@ -128,7 +128,7 @@ public sealed class EncounterTemplate
 }
 ```
 
-The encounter's `Level` comes from `assets/data/content/encounters.json`. Regions point to encounters by id grouped by terrain in `assets/data/world/regions.json`. The tile's game level comes from `assets/data/world/zones.json`.
+The encounter's `Level` comes from `assets/data/content/encounters.json`. Regions, places and terrain tiles point to encounters by id in `encounterIds` (with optional `encounterChances`), in `assets/data/world/regions.json`, `places.json` and `terrain_tiles.json`. The tile's game level comes from `assets/data/world/zones.json`.
 
 ### 3.5 Material
 

@@ -32,7 +32,7 @@
     "name": "Forest",
     "x": 4,
     "y": 2,
-    "explorationEncounterIds": [
+    "encounterIds": [
       "dd148175-af4d-46dc-ab08-9a32701930e6"
     ]
   }

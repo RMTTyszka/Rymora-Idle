@@ -41,26 +41,20 @@ public sealed class EncounterWeightsTests
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource());
         var baseTile = source.Tiles.Single(tile => tile.Position == position);
         var chances = new Dictionary<string, double> { ["a"] = 80 };
-        var region = baseTile.Region! with
-        {
-            EncountersByTerrain = new Dictionary<TerrainType, EncounterTable>
-            {
-                [baseTile.Terrain.Type] = new EncounterTable(Encounters, []) { TravelChances = chances }
-            }
-        };
+        var region = baseTile.Region! with { Encounters = Encounters, EncounterChances = chances };
         var tile = baseTile with
         {
             Region = region,
-            TerrainTravelEncounters = Encounters,
-            TerrainTravelChances = new Dictionary<string, double> { ["a"] = 10 }
+            TerrainEncounters = Encounters,
+            TerrainEncounterChances = new Dictionary<string, double> { ["a"] = 10 }
         };
         var world = new WorldState([tile], new SequenceRandomSource(1, 150000, 11, 150000));
         Assert.Equal("b", world.SelectRandomEncounter(position)!.Id);
         Assert.Equal("a", world.SelectRandomEncounter(position)!.Id);
 
-        var place = new PlaceDefinition("place", "Place", position, ExplorationEncounters: Encounters)
+        var place = new PlaceDefinition("place", "Place", position, Encounters: Encounters)
         {
-            ExplorationEncounterChances = chances
+            EncounterChances = chances
         };
         var placeWorld = new WorldState([tile with { Place = place }], new SequenceRandomSource(850000));
         Assert.Equal("b", placeWorld.SelectRandomEncounter(position, context: EncounterContext.Exploration)!.Id);

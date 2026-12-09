@@ -26,16 +26,10 @@ const WORKSHOPS := {
 const IS_SAFE := "isSafe"
 const IS_START := "isStart"
 const LEGACY_IS_CITY := "isCity"
-const LEGACY_ENCOUNTER_IDS := "encounterIds"
 const LEGACY_WOODCUTTING := "woodcuttingMaterials"
-const EXPLORATION_ENCOUNTER_IDS := "explorationEncounterIds"
-const TRAVEL_ENCOUNTER_IDS := "travelEncounterIds"
-const ENCOUNTER_FIELDS := {EXPLORATION_ENCOUNTER_IDS: "exploration", TRAVEL_ENCOUNTER_IDS: "travel"}
-const CHANCE_FIELDS := {EXPLORATION_ENCOUNTER_IDS: "explorationEncounterChances", TRAVEL_ENCOUNTER_IDS: "travelEncounterChances"}
-const FIELDS := {
-	EXPLORATION_ENCOUNTER_IDS: "Exploration encounters",
-	TRAVEL_ENCOUNTER_IDS: "Travel encounters",
-}
+const ENCOUNTER_IDS := "encounterIds"
+const CHANCE_FIELDS := {ENCOUNTER_IDS: "encounterChances"}
+const FIELDS := {ENCOUNTER_IDS: "Encounters"}
 
 var _places: Array = []
 var _expected_source := ""
@@ -307,13 +301,10 @@ func _load_form(place: Dictionary) -> void:
 	_x_input.text = _coordinate_text(place.get("x"))
 	_y_input.text = _coordinate_text(place.get("y"))
 	_choose_position.button_pressed = false
-	var legacy_encounters: Variant = place.get(_field_key(place, LEGACY_ENCOUNTER_IDS))
 	_chance_values.clear()
 	for field in FIELDS:
 		var key := _field_key(place, field)
 		var value: Variant = place.get(key)
-		if ENCOUNTER_FIELDS.has(field) and not place.has(key) and legacy_encounters != null:
-			value = _legacy_encounters(legacy_encounters, field) if legacy_encounters is Array else legacy_encounters
 		_overrides[field] = value.duplicate() if value is Array else value
 		if CHANCE_FIELDS.has(field):
 			var chances: Variant = place.get(_field_key(place, CHANCE_FIELDS[field]), {})
@@ -424,7 +415,7 @@ func _allows_override(info: Dictionary, field: String) -> bool:
 	if not _is_walkable(info):
 		return false
 	match field:
-		EXPLORATION_ENCOUNTER_IDS, TRAVEL_ENCOUNTER_IDS:
+		ENCOUNTER_IDS:
 			return not _is_safe.button_pressed
 	return false
 
@@ -469,16 +460,6 @@ func _refresh_override(field: String, info: Dictionary) -> void:
 func _set_hint(hint: Label, text: String) -> void:
 	hint.text = text
 	hint.visible = not text.is_empty()
-
-
-func _legacy_encounters(ids: Array, field: String) -> Array:
-	var exploration := field == EXPLORATION_ENCOUNTER_IDS
-	return ids.filter(func(id: Variant) -> bool:
-		var encounter: Dictionary = _catalog_encounters.get(str(id).to_lower(), {})
-		var kind := str(encounter.get(_field_key(encounter, "kind"), "")).strip_edges().to_lower()
-		var is_exploration := kind == "exploration" or kind == "1"
-		return is_exploration == exploration
-	)
 
 
 static func _field_key(record: Dictionary, key: String) -> String:
@@ -608,7 +589,6 @@ func _save_place() -> void:
 		place.erase(_field_key(place, "level"))
 	else:
 		place[_field_key(place, "level")] = level_text.to_int()
-	place.erase(_field_key(place, LEGACY_ENCOUNTER_IDS))
 	place.erase(_field_key(place, LEGACY_WOODCUTTING))
 	for field in FIELDS:
 		var key := _field_key(place, field)

@@ -59,7 +59,6 @@ func _ready() -> void:
 	_config.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_config.terrain_saved.connect(_on_terrain_saved)
 	_config.terrain_previewed.connect(_show_terrain_on_map)
-	_config.region_saved.connect(_on_region_saved)
 	add_child(_config)
 	reload_data()
 
@@ -203,11 +202,4 @@ func _show_terrain_on_map(entry: Dictionary) -> void:
 	for cell in _map.used_cells():
 		if str(_map.cell_info(cell).terrain.get("type", "")) == str(entry.type):
 			_map.set_cell_terrain(cell, entry)
-	terrain_changed.emit()
-
-
-func _on_region_saved(entry: Dictionary) -> void:
-	for cell in _map.used_cells():
-		if str(_map.cell_info(cell).region.get("id", "")) == str(entry.id):
-			_map.set_cell_region(cell, entry)
 	terrain_changed.emit()

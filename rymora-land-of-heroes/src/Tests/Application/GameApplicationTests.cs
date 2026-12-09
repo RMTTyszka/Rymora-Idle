@@ -78,7 +78,7 @@ public sealed class GameApplicationTests
             encounterProbability: 5,
             encounterRampPerSecond: 10,
             encounterRampMaxBonus: 40,
-            worldRandomRolls: new[] { 1600, 2000, 0 },
+            worldRandomRolls: new[] { 1600, 2000, 0, 1 },
             combatRandomRolls: new[] { 1, 1 },
             destination: new TilePosition(2, 0));
 
@@ -95,6 +95,7 @@ public sealed class GameApplicationTests
             roll => Assert.Equal(new RollResult(RollKind.EncounterCheck, 1600, 1, 10000, Threshold: 1500, Success: false), roll),
             roll => Assert.Equal(new RollResult(RollKind.EncounterCheck, 2000, 1, 10000, Threshold: 2500, Success: true), roll),
             roll => Assert.Equal(RollKind.EncounterSelection, roll.Kind),
+            roll => Assert.Equal(RollKind.EncounterCreatures, roll.Kind),
             roll => Assert.Equal(new RollResult(RollKind.Initiative, 100, 1, 100, Total: 101, Actor: "Hero"), roll),
             roll => Assert.Equal(new RollResult(RollKind.Initiative, 1, 1, 100, Total: 2, Actor: "Goblin"), roll));
     }

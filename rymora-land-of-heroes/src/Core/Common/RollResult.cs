@@ -14,6 +14,7 @@ public enum RollKind
     AttributeProgression,
     EncounterCheck,
     EncounterSelection,
+    EncounterCreatures,
     PowerAmount,
     Initiative,
     Cautious,

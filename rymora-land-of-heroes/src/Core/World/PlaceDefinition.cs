@@ -9,8 +9,7 @@ public sealed record PlaceDefinition(
     string Id,
     string Name,
     TilePosition Position,
-    IReadOnlyList<EncounterTemplate>? TravelEncounters = null,
-    IReadOnlyList<EncounterTemplate>? ExplorationEncounters = null,
+    IReadOnlyList<EncounterTemplate>? Encounters = null,
     int? Level = null,
     bool IsSafe = false,
     bool IsStart = false,
@@ -19,6 +18,5 @@ public sealed record PlaceDefinition(
     IReadOnlyList<ChurchDefinition>? Churches = null,
     IReadOnlyList<WorkshopDefinition>? Workshops = null)
 {
-    public IReadOnlyDictionary<string, double>? TravelEncounterChances { get; init; }
-    public IReadOnlyDictionary<string, double>? ExplorationEncounterChances { get; init; }
+    public IReadOnlyDictionary<string, double>? EncounterChances { get; init; }
 }

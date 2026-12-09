@@ -5,150 +5,9 @@
     "id": "9a420ac8-f42f-4706-bf0f-8fbf2bfb858a",
     "name": "Wild",
     "encounterProbabilityModifier": 0,
-    "encountersByTerrain": {
-      "Plain": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Forest": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "DenseForest": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Mountain": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "5571aca2-db29-4435-a888-b8e4819e5260"
-        ]
-      },
-      "Peak": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "5571aca2-db29-4435-a888-b8e4819e5260"
-        ]
-      },
-      "Mine": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": []
-      },
-      "Desert": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Jungle": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Swamp": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Marsh": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Snow": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Water": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Ice": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Hills": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "5571aca2-db29-4435-a888-b8e4819e5260"
-        ]
-      },
-      "Road": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Trail": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Place": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "dd148175-af4d-46dc-ab08-9a32701930e6"
-        ]
-      },
-      "Volcano": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "5571aca2-db29-4435-a888-b8e4819e5260"
-        ]
-      }
-    },
+    "encounterIds": [
+      "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+    ],
     "color": "#B0472D"
   },
   {
@@ -157,7 +16,6 @@
     "id": "8fb0ee6f-27f2-4860-a391-a390f22ce403",
     "name": "Rymora Crossing",
     "encounterProbabilityModifier": 0,
-    "encountersByTerrain": {},
     "color": "#D8B45B"
   },
   {
@@ -166,40 +24,9 @@
     "id": "8f27daa7-59c5-4f57-a8b9-350d100ede38",
     "name": "Grey Troll Mountain",
     "encounterProbabilityModifier": 5,
-    "encountersByTerrain": {
-      "Hills": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "5571aca2-db29-4435-a888-b8e4819e5260"
-        ]
-      },
-      "Mountain": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "5571aca2-db29-4435-a888-b8e4819e5260"
-        ]
-      },
-      "Peak": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "5571aca2-db29-4435-a888-b8e4819e5260"
-        ]
-      },
-      "Volcano": {
-        "travel": [
-          "59d4a831-cac5-4fe5-9174-ea8b6486a046"
-        ],
-        "exploration": [
-          "5571aca2-db29-4435-a888-b8e4819e5260"
-        ]
-      }
-    },
+    "encounterIds": [
+      "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+    ],
     "color": "#6B5F5A"
   }
 ]

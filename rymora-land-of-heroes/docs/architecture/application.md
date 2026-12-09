@@ -76,7 +76,7 @@ Use cases are methods in `GameApplication` that coordinate several domains.
 ### 3.3 StartCombat
 
 ```
-1. World selects a random encounter from the region's data filtered by the current terrain.
+1. World selects a random encounter from the tile's lists (place, otherwise region and terrain default). While traveling, `EncounterCreatureDraw` then picks which of its creatures take part (94% one, 5% two, 1% all); exploring a place and ambushes while gathering bring every creature.
 2. Creates a CombatInstance with the Party's heroes + monsters.
 3. Sets Party.IsInCombat = true.
 4. In the travel flow, `ExecuteTravel` already arrives here with the Party's encounter time accumulator reset.
@@ -132,7 +132,7 @@ When `ExecuteTravel` completes a step:
 
 - moves the Party to the next logical tile;
 - if it enters an `IsSafe` place, resets `EncounterState` and ends that step's encounter evaluation;
-- if the region has no encounter for the current `TerrainType`, there is no encounter on that tile;
+- if the tile has no encounter available (place, region or terrain default list), there is no encounter on that tile;
 - otherwise, computes the enriched base chance as `EncounterProbability + min(TravelSecondsSinceReset * EncounterRampPerSecond, EncounterRampMaxBonus)`;
 - passes that enriched base chance to `World.ShouldTriggerEncounter`, which applies the active region/zone modifiers and can apply a terrain modifier according to `EncounterPolicy`;
 - if the encounter triggers, resets `EncounterState` and calls `StartCombat`.

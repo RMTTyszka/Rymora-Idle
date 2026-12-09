@@ -685,8 +685,7 @@ Confirmed:
 
 - Regions have a name.
 - Regions have a configurable encounter chance modifier.
-- Regions can have encounters.
-- Regions configure encounters by biome/terrain.
+- A region has a single list of encounters, independent of terrain. The encounters are simply added to the region.
 - Region colors are automatic: the editor assigns a distinct color to each region and has no color field.
 
 Confirmed:
@@ -743,7 +742,7 @@ Confirmed:
   - Fish.
   - GatherHerbs.
   - Prospect.
-  - Explore (at a place with exploration encounters).
+  - Explore (at a place with encounters).
   - Train (with a master).
   - Craft (at a workshop).
 - Programs (macros) can also use the steps Move to, the gathering actions, Sell and Empty backpack.
@@ -822,8 +821,13 @@ Confirmed:
 
 - An encounter has monsters.
 - An encounter has a configurable level.
-- A region can contain encounters.
-- A region's encounters must be configurable by data and by biome/terrain.
+- There is a single kind of encounter: no separate travel and exploration encounters. The same encounter can be used anywhere.
+- A region can contain encounters, as one list that doesn't depend on terrain.
+- A place can have its own list of encounters. It is used when exploring that place and also when traveling through it, replacing the region's list on that tile.
+- Exploring a place brings every creature of the encounter.
+- While traveling, once an encounter is picked, 94% of the time one creature of it comes out, 5% two creatures and 1% all of them.
+- The creatures are drawn at random from the encounter without taking the same slot twice, so only an encounter that lists the same creature more than once can bring it twice.
+- When the drawn amount is larger than the encounter (for example two creatures from an encounter with one), every creature the encounter has comes out. Ramiro will always build encounters with three creatures.
 - When an encounter starts, the monsters are created from creature templates.
 - The encounter level uses the terrain level in the prototype.
 - Tiles without a zone have no encounters today. Ramiro will create default encounters per terrain for them (planned, not implemented yet).
@@ -833,6 +837,8 @@ Pending decision:
 - Define whether encounters are random, fixed, from a weighted table or from events.
 - Define whether encounters scale by terrain, region, party or another criterion.
 - Define whether encounters can hold rewards beyond monster loot.
+- Define whether the 94% / 5% / 1% creature draw also applies to ambushes while gathering, and to combat started by hand at a place. Today both bring every creature of the encounter.
+- Define the rule for tiles that have both a region list and a terrain default list. The code today picks the terrain's list 10% of the time and the region's 90% when the two differ, and uses whichever exists when only one does. This isn't confirmed.
 
 ## Monsters
 

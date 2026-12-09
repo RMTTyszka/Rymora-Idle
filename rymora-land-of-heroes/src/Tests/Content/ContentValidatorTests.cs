@@ -11,16 +11,6 @@ public sealed class ContentValidatorTests
     }
 
     [Fact]
-    public void Validate_accepts_the_same_single_monster_encounter_in_both_contexts()
-    {
-        var data = ValidData();
-        var table = Assert.Single(Assert.Single(data.Regions).EncounterIdsByTerrain).Value;
-        Assert.Equal(new[] { "demo-goblin" }, table.Travel);
-        Assert.Equal(new[] { "demo-goblin" }, table.Exploration);
-        ContentValidator.Validate(data);
-    }
-
-    [Fact]
     public void Validate_rejects_an_encounter_without_monsters()
     {
         var data = ValidData() with { Encounters = [new ContentEncounterData("demo-goblin", [])] };
@@ -55,10 +45,8 @@ public sealed class ContentValidatorTests
         Assert.Contains("Encounter demo-goblin references unknown creature Missing Goblin.", exception.Message);
     }
 
-    [Theory]
-    [InlineData(true, "travel")]
-    [InlineData(false, "exploration")]
-    public void Validate_identifies_which_region_encounter_table_has_an_unknown_reference(bool travel, string context)
+    [Fact]
+    public void Validate_rejects_a_region_encounter_that_is_not_in_the_catalog()
     {
         var data = ValidData() with
         {
@@ -68,18 +56,13 @@ public sealed class ContentValidatorTests
                     "wild",
                     0,
                     0,
-                    new Dictionary<string, ContentEncounterTable>
-                    {
-                        ["Plain"] = travel
-                            ? new ContentEncounterTable(["missing-encounter"], ["demo-goblin"])
-                            : new ContentEncounterTable(["demo-goblin"], ["missing-encounter"])
-                    })
+                    ["demo-goblin", "missing-encounter"])
             }
         };
 
         var exception = Assert.Throws<InvalidOperationException>(() => ContentValidator.Validate(data));
 
-        Assert.Contains($"Region wild references unknown encounter missing-encounter for terrain Plain in the {context} table.", exception.Message);
+        Assert.Contains("Region wild references unknown encounter missing-encounter.", exception.Message);
     }
 
     [Fact]
@@ -115,10 +98,7 @@ public sealed class ContentValidatorTests
                     "wild",
                     0,
                     0,
-                    new Dictionary<string, ContentEncounterTable>
-                    {
-                        ["Plain"] = new ContentEncounterTable(["demo-goblin"], ["demo-goblin"])
-                    })
+                    ["demo-goblin"])
             },
             Zones: new[] { new ContentZoneData("edge", 0, 0) },
             TerrainTiles: new[] { new ContentTerrainTileData(0, 0, "Plain") });

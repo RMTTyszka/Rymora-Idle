@@ -54,9 +54,9 @@ public sealed class HeroExplorationTests
     }
 
     [Fact]
-    public void Traveling_and_exploring_the_same_location_use_separate_encounter_tables()
+    public void A_place_list_serves_traveling_with_a_creature_draw_and_exploring_with_every_creature()
     {
-        var (application, party) = CreateApplication(1, 0, 1, 0);
+        var (application, party) = CreateApplication(1, 0, 1, 0, 1, 0);
         var location = new TilePosition(1, 0);
         Assert.True(application.StartTravelActivity(party.Id, location));
         application.Update(1);
@@ -64,14 +64,14 @@ public sealed class HeroExplorationTests
         Assert.Single(application.ActiveCombats[party.Id].Monsters);
         application.StopActivity(party.Id);
         Assert.Equal(location, party.Position);
-        Assert.False(application.StartCombatActivity(party.Id, GoblinPatrol));
+        Assert.False(application.StartCombatActivity(party.Id, LoneGoblin));
         Assert.True(application.StartExplorationActivity(party.Id));
         application.Update(1);
 
         var patrol = application.ActiveCombats[party.Id].Monsters;
         Assert.Equal(2, patrol.Count);
         Assert.NotSame(patrol[0].Creature, patrol[1].Creature);
-        Assert.Equal(new[] { LoneGoblin.Name, GoblinPatrol.Name }, application.ActivityHistory.EntriesWithRolls
+        Assert.Equal(new[] { GoblinPatrol.Name, GoblinPatrol.Name }, application.ActivityHistory.EntriesWithRolls
             .Where(entry => entry.Roll is { Kind: RollKind.EncounterSelection }).Select(entry => entry.Roll!.Value.Subject));
         Assert.Contains(application.ActivityHistory.Entries,
             entry => entry.Kind == ActivityEventKind.CombatStarted && entry.Subject == GoblinPatrol.Name);
@@ -81,7 +81,7 @@ public sealed class HeroExplorationTests
     public void The_same_single_monster_encounter_can_be_used_in_both_local_contexts()
     {
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource(1, 0),
-            encounters: [LoneGoblin], explorationEncounters: [LoneGoblin]);
+            encounters: [LoneGoblin]);
         var world = WithPlaces(source, [LoneGoblin], new SequenceRandomSource(1, 0));
         var party = new GameParty("explorer", new TilePosition(0, 0));
         party.AddMember(TestObjectMother.CreateCreature("Explorer"));
@@ -182,7 +182,7 @@ public sealed class HeroExplorationTests
         var city = new GameParty("city", new TilePosition(3, 0));
         city.AddMember(TestObjectMother.CreateCreature("Merchant"));
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource(),
-            encounters: [LoneGoblin], explorationEncounters: [GoblinPatrol]);
+            encounters: [LoneGoblin]);
         var world = WithPlaces(source, [GoblinPatrol], new SequenceRandomSource(rolls));
         var application = new GameApplication(world,
             [party, city], TestObjectMother.CreateGameConfig(encounterProbability: 5, encounterRampPerSecond: 4, encounterRampMaxBonus: 8),
@@ -195,6 +195,6 @@ public sealed class HeroExplorationTests
 
     private static WorldState WithPlaces(WorldState source, IReadOnlyList<EncounterTemplate> encounters, IRandomSource random) =>
         new(source.Tiles.Select(tile => tile.Position.Y == 0 && tile.Position.X is 0 or 1
-            ? tile with { Place = new PlaceDefinition($"place-{tile.Position.X}", "Place", tile.Position, ExplorationEncounters: encounters) }
+            ? tile with { Place = new PlaceDefinition($"place-{tile.Position.X}", "Place", tile.Position, Encounters: encounters) }
             : tile), random);
 }

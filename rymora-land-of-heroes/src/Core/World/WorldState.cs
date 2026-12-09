@@ -117,10 +117,9 @@ public sealed class WorldState
     public IReadOnlyList<EncounterTemplate> GetEncounters(TilePosition position, EncounterContext? context = null)
     {
         var tile = GetTile(position);
-        return context is { } selected
-            ? GetEncountersForTile(tile, selected)
-            : GetEncountersForTile(tile, EncounterContext.Travel).Concat(GetEncountersForTile(tile, EncounterContext.Exploration))
-                .DistinctBy(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase).ToArray();
+        var contexts = context is { } selected ? new[] { selected } : Enum.GetValues<EncounterContext>();
+        return contexts.SelectMany(option => GetEncountersForTile(tile, option))
+            .DistinctBy(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
     public bool IsWalkable(TilePosition position)
@@ -182,38 +181,29 @@ public sealed class WorldState
     public EncounterTemplate? SelectRandomEncounter(TilePosition position, Action<RollResult>? recordRoll = null,
         EncounterContext context = EncounterContext.Travel)
     {
-        var tile = GetTile(position);
-        var encounters = GetEncounters(position, context);
-        IReadOnlyDictionary<string, double>? chances = context == EncounterContext.Exploration
-            ? tile.Place?.ExplorationEncounterChances
-            : tile.Place?.TravelEncounters is not null ? tile.Place.TravelEncounterChances : tile.TerrainTravelChances;
-        if (context == EncounterContext.Travel && tile.Region is not null && tile.Place?.TravelEncounters is null
-            && tile.Region.EncountersByTerrain.TryGetValue(tile.Terrain.Type, out var regionTable)
-            && !(tile.TerrainTravelEncounters.SequenceEqual(regionTable.Travel)
-                && ChancesEqual(tile.TerrainTravelChances, regionTable.TravelChances)))
-        {
-            var sourceRoll = _randomSource.NextInclusive(1, 100);
-            var useTerrain = sourceRoll <= 10;
-            recordRoll?.Invoke(new RollResult(RollKind.EncounterSource, sourceRoll, 1, 100,
-                Threshold: 10, Success: useTerrain, Subject: useTerrain ? "Terrain" : "Region"));
-            encounters = useTerrain ? tile.TerrainTravelEncounters : regionTable.Travel;
-            chances = useTerrain ? tile.TerrainTravelChances : regionTable.TravelChances;
-        }
-
-        if (encounters.Count == 0)
+        var pools = GetEncounterPools(GetTile(position), context);
+        if (pools.Count == 0)
         {
             return null;
         }
 
-        return EncounterWeights.Select(encounters, chances, _randomSource, recordRoll);
+        var pool = pools[0];
+        if (pools.Count > 1)
+        {
+            const int terrainChance = 10;
+            var sourceRoll = _randomSource.NextInclusive(1, 100);
+            var useTerrain = sourceRoll <= terrainChance;
+            recordRoll?.Invoke(new RollResult(RollKind.EncounterSource, sourceRoll, 1, 100,
+                Threshold: terrainChance, Success: useTerrain, Subject: useTerrain ? "Terrain" : "Region"));
+            pool = useTerrain ? pools[1] : pools[0];
+        }
+
+        return EncounterWeights.Select(pool.Encounters, pool.Chances, _randomSource, recordRoll);
     }
 
-    private static bool ChancesEqual(IReadOnlyDictionary<string, double>? first, IReadOnlyDictionary<string, double>? second)
-    {
-        if (first is null || first.Count == 0) return second is null || second.Count == 0;
-        if (second is null || first.Count != second.Count) return false;
-        return first.All(entry => second.TryGetValue(entry.Key, out var value) && value == entry.Value);
-    }
+    /// <summary>Picks which creatures of <paramref name="encounter"/> take part when it starts while traveling.</summary>
+    public EncounterTemplate DrawTravelCreatures(EncounterTemplate encounter, Action<RollResult>? recordRoll = null) =>
+        EncounterCreatureDraw.Draw(encounter, _randomSource, recordRoll);
 
     public float GetEncounterProbability(TilePosition position, float baseProbability, EncounterPolicy policy,
         EncounterContext context = EncounterContext.Travel)
@@ -276,26 +266,41 @@ public sealed class WorldState
         return tile;
     }
 
-    private static IReadOnlyList<EncounterTemplate> GetEncountersForTile(WorldTile tile, EncounterContext context)
+    private static IReadOnlyList<EncounterTemplate> GetEncountersForTile(WorldTile tile, EncounterContext context) =>
+        GetEncounterPools(tile, context).SelectMany(pool => pool.Encounters)
+            .DistinctBy(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase).ToArray();
+
+    /// <summary>
+    /// The encounter lists that can start on <paramref name="tile"/>. Exploring only uses the place's list. Elsewhere the
+    /// place's list replaces the others; without one, the region's list and the terrain's list both apply when both exist.
+    /// </summary>
+    private static IReadOnlyList<EncounterPool> GetEncounterPools(WorldTile tile, EncounterContext context)
     {
         if (tile.Zone is null || IsSafe(tile))
         {
-            return Array.Empty<EncounterTemplate>();
+            return [];
         }
 
+        var local = tile.Place?.Encounters is { } placeEncounters ? new EncounterPool(placeEncounters, tile.Place.EncounterChances) : null;
         if (context == EncounterContext.Exploration)
         {
-            return tile.Place?.ExplorationEncounters ?? Array.Empty<EncounterTemplate>();
+            return local is { IsEmpty: false } ? [local] : [];
         }
 
-        if (context != EncounterContext.Travel)
-            throw new ArgumentOutOfRangeException(nameof(context));
-        if (tile.Place?.TravelEncounters is { } local)
-            return local;
-        if (tile.Region?.EncountersByTerrain.GetValueOrDefault(tile.Terrain.Type) is not { } region)
-            return tile.TerrainTravelEncounters;
-        return region.Travel.Concat(tile.TerrainTravelEncounters)
-            .DistinctBy(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase).ToArray();
+        if (local is not null)
+        {
+            return local.IsEmpty ? [] : [local];
+        }
+
+        var region = tile.Region is { Encounters.Count: > 0 } ? new EncounterPool(tile.Region.Encounters, tile.Region.EncounterChances) : null;
+        var terrain = new EncounterPool(tile.TerrainEncounters, tile.TerrainEncounterChances);
+        return (region, terrain) switch
+        {
+            (null, { IsEmpty: true }) => [],
+            (null, _) => [terrain],
+            (_, { IsEmpty: true }) => [region],
+            _ => region.SameAs(terrain) ? [region] : [region, terrain]
+        };
     }
 
     private IEnumerable<TilePosition> GetWalkableNeighbors(TilePosition position)

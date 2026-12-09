@@ -15,7 +15,6 @@ public sealed class GatheringEncounterTests
     private static readonly MaterialItem Iron = new("Iron", 1, 3);
     private static readonly MaterialItem Oak = new("Oak", 1, 4);
     private static readonly EncounterTemplate Ambush = CreateEncounter("Travel ambush", "Goblin");
-    private static readonly EncounterTemplate Exploration = CreateEncounter("Exploration", "Wolf");
 
     [Theory]
     [InlineData(PartyActionType.Mine)]
@@ -102,7 +101,7 @@ public sealed class GatheringEncounterTests
     {
         var world = TestObjectMother.CreateWorld(new SequenceRandomSource(encounterRolls),
             minePositions: action == PartyActionType.Mine ? [Site] : [], forestPositions: action == PartyActionType.CutWood ? [Site] : [],
-            regionEncounterModifier: 2, encounters: travelAvailable ? [Ambush] : [], explorationEncounters: [Exploration]);
+            regionEncounterModifier: 2, encounters: travelAvailable ? [Ambush] : []);
         var party = new GameParty("collector", Site);
         party.AddMember(TestObjectMother.CreateCreature("Collector"));
         var application = new GameApplication(world, [party],

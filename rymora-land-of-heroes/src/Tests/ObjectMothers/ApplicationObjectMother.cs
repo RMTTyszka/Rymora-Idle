@@ -53,7 +53,7 @@ internal static class ApplicationObjectMother
         party.AddMember(hero);
         var target = destination ?? new TilePosition(1, 0);
         var application = new GameApplication(
-            TestObjectMother.CreateWorld(random: new SequenceRandomSource((worldRandomRolls ?? new[] { 1, 0 }).ToArray())),
+            TestObjectMother.CreateWorld(random: new SequenceRandomSource((worldRandomRolls ?? new[] { 1, 0, 1 }).ToArray())),
             new[] { party },
             TestObjectMother.CreateGameConfig(encounterProbability, encounterRampPerSecond, encounterRampMaxBonus),
             (_, _) => TestObjectMother.CreateCreature("Goblin", new LifeConfig(1, 0)),

@@ -275,6 +275,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             RollKind.EncounterCheck => ("Encounter chance", "≤"),
             RollKind.EncounterSelection => ("Encounter selection", ""),
             RollKind.EncounterSource => ("Encounter source", "≤"),
+            RollKind.EncounterCreatures => ("Encounter creatures", ""),
             RollKind.PowerAmount => ("Power", ""),
             RollKind.Initiative => ("Initiative", ""),
             RollKind.Cautious => ("Cautious stealth", ">"),

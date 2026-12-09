@@ -1546,6 +1546,11 @@ public sealed class GameApplication
             return false;
         }
 
+        if (context == EncounterContext.Travel)
+        {
+            encounter = World.DrawTravelCreatures(encounter, CreateRollRecorder(party));
+        }
+
         StartCombat(party.Id, encounter, context);
         return true;
     }

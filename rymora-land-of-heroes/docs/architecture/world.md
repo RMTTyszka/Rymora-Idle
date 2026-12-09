@@ -65,7 +65,7 @@ public sealed record TerrainData(
 ### 2.2 Regions
 
 Regions group tiles and define:
-- a list/table of encounters per `TerrainType`
+- a single list of encounters, independent of terrain, with an optional chance for each one
 - a local encounter chance modifier
 
 Core structure:
@@ -75,8 +75,11 @@ public sealed record RegionData(
     string Id,
     string Name,
     float EncounterProbabilityModifier,
-    IReadOnlyDictionary<TerrainType, IReadOnlyList<EncounterTemplate>> EncountersByTerrain
+    IReadOnlyList<EncounterTemplate> Encounters
 )
+{
+    public IReadOnlyDictionary<string, double>? EncounterChances { get; init; }
+}
 ```
 
 Region config lives in a dedicated JSON so it's easy to balance without changing the map or code:
@@ -86,11 +89,7 @@ Region config lives in a dedicated JSON so it's easy to balance without changing
   "id": "gray-troll-mountain",
   "name": "Grey Troll Mountain",
   "encounterProbabilityModifier": 0,
-  "encountersByTerrain": {
-    "Hills": ["young-troll"],
-    "Mountain": ["gray-troll-warrior"],
-    "Volcano": ["ash-imp"]
-  }
+  "encounterIds": ["young-troll", "gray-troll-warrior", "ash-imp"]
 }
 ```
 
@@ -127,7 +126,7 @@ Initial implementation:
 - `src/Godot/World/WorldTileMapAdapter.cs` reads `TerrainLayer`, `RegionLayer` and `ZoneLayer` and creates `WorldState`.
 - `WorldTileMapAdapter.ToTilePosition(Vector2 worldPosition)` converts the mouse position into a Core logical coordinate.
 - `assets/data/world/terrain_tiles.json` maps `TerrainLayer` atlas coords to `TerrainData`, visual biome, provisional color and gatherable material.
-- `assets/data/world/regions.json` maps `RegionLayer` atlas coords to region, local chance and encounters by terrain.
+- `assets/data/world/regions.json` maps `RegionLayer` atlas coords to region, local chance and its encounters.
 - `assets/data/world/zones.json` maps `ZoneLayer` atlas coords to zone, level and local chance.
 - `src/Godot/World/TerrainTileCodes.cs` holds only the provisional TileSet constants (`SourceId`, `TileSize`).
 - `assets/art/world/terrain_hex_atlas.png` holds the provisional visual atlas of the hex tiles, with no text or labels inside the hexes.
@@ -220,11 +219,12 @@ While traveling, on each tile covered:
 2. Checks whether it is dead -> skips.
 3. Evaluation stays per tile; when a travel step completes, Application decides on that tile whether there is a safe reset or an encounter check.
 4. If the current tile has an `IsSafe` place, there is no encounter and the accumulated travel time is reset.
-5. If the region has no encounters for the current `TerrainType`, there is no encounter on that tile.
+5. The encounters that can happen on the tile come from the place's own list when it has one, otherwise from the region's list and the terrain's default list (see the pending rule in the bible about both existing). If there are none, there is no encounter on that tile.
 6. Otherwise, computes the effective chance using `GameConfig.EncounterProbability` plus the accumulated travel time bonus, plus `region.EncounterProbabilityModifier` and `zone.EncounterProbabilityModifier`.
 7. The code also supports applying `terrain.EncounterRateModifier` through `EncounterPolicy`, but the current shipped configuration uses `EncounterModifierMode.None` and leaves that modifier off at runtime.
-8. If it passes, selects an encounter from the region's table filtered by the current terrain/biome.
-9. Starts combat through Application and resets the accumulated travel time.
+8. If it passes, selects an encounter from those lists, honoring the chance configured for each one.
+9. Draws which creatures of the encounter take part (`EncounterCreatureDraw`: 94% one, 5% two, 1% all).
+10. Starts combat through Application and resets the accumulated travel time.
 
 `GameConfig.EncounterProbability` is the global base encounter chance while traveling. `GameApplication` adds a linear time bonus based on the time traveled since the last reset, capped by `GameConfig.EncounterRampMaxBonus`, before calling `WorldState.ShouldTriggerEncounter`. `RegionData.EncounterProbabilityModifier` adjusts a specific region and `ZoneData.EncounterProbabilityModifier` adjusts the depth/sub-region. `TerrainData.EncounterRateModifier` exists in the model and can be applied according to `EncounterModifierMode`, but the config shipped today uses `None`, so the terrain modifier stays off at runtime.
 
@@ -295,10 +295,10 @@ public sealed class WorldState
 2. Core advances the Party to the next tile on the path.
 3. On each tile: crosses terrain + region + zone.
 4. If the tile has an `IsSafe` place, resets the encounter time accumulator and doesn't roll.
-5. If there is no encounter mapped for the current terrain in that region, there is no encounter on that tile.
-6. Otherwise, checks for an encounter using the combined per-tile chance and the region's table by terrain, including the accumulated travel time bonus and the active region/zone modifiers.
+5. If there is no encounter available on that tile (place list, region list or terrain default), there is no encounter on that tile.
+6. Otherwise, checks for an encounter using the combined per-tile chance, including the accumulated travel time bonus and the active region/zone modifiers.
 7. The code also supports a terrain modifier through `EncounterPolicy`, but the shipped config leaves it off.
-8. If one is found: Application starts combat and resets the time accumulator.
+8. If one is found: the creatures that take part are drawn (94% one, 5% two, 1% all), Application starts combat and resets the time accumulator.
 9. If it reaches the destination: next action in the queue.
 
 ### 7.3 Die and return

@@ -13,7 +13,7 @@ Last published commit: `45b377e feat: add macro automation panel`
 - Pure Core in `src/Core`, with no Godot references.
 - Godot adapter in `src/Godot`, with Bootstrap, map, HUD, context menu and visual combat.
 - Config and content load from JSON in `assets/data`.
-- Regions load from `assets/data/world/regions.json`, with chance modifier and encounters by biome/terrain.
+- Regions load from `assets/data/world/regions.json`, with chance modifier and a single list of encounters.
 - Zones load from `assets/data/world/zones.json`, with level and chance modifier.
 - `TerrainLayer`, `RegionLayer` and `ZoneLayer` use editable TileSets and have a starting map painted in the scene; `DemoTileMapBuilder` is only a fallback when no tiles are painted.
 - The visual atlas of the hex tiles was cleaned up: no text/labels inside the hexes and with filled cells to reduce visual spacing.
@@ -125,7 +125,8 @@ Notes:
 - `GameApplication` accumulates travel time and adds a linear time bonus through `EncounterRampPerSecond`, capped by `EncounterRampMaxBonus`.
 - The time accumulator is reset when an encounter starts.
 - The time accumulator is also reset when entering a Safe place.
-- Tiles without encounter entries for the current terrain don't trigger encounters.
+- Tiles without any encounter available (place, region or terrain default list) don't trigger encounters.
+- When a travel encounter triggers, the creatures that take part are drawn: 94% one, 5% two, 1% all.
 - `EncounterInterval` stays in the schema, but currently doesn't take part in the runtime encounter logic.
 
 ### 4. Data and content validation

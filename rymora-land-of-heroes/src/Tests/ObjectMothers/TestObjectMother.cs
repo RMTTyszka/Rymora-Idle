@@ -106,7 +106,6 @@ internal static class TestObjectMother
         float zoneEncounterModifier = 0,
         float forestMoveSpeed = 100,
         IReadOnlyList<EncounterTemplate>? encounters = null,
-        IReadOnlyList<EncounterTemplate>? explorationEncounters = null,
         IReadOnlyCollection<TilePosition>? huntingPositions = null,
         IReadOnlyDictionary<PartyActionType, HazardMaterials>? hazardMaterials = null,
         IReadOnlyCollection<TilePosition>? fishingPositions = null,
@@ -125,23 +124,16 @@ internal static class TestObjectMother
                 "Plain Encounter",
                 new[] { new CreatureTemplate("Goblin", new SpriteReference("goblin")) })
         };
-        var encounterTable = new EncounterTable(encounters, explorationEncounters ?? []);
-        var encountersByTerrain = new Dictionary<TerrainType, EncounterTable>
-        {
-            [TerrainType.Plain] = encounterTable,
-            [TerrainType.Mine] = encounterTable,
-            [TerrainType.Forest] = encounterTable
-        };
         var wild = new RegionData(
             "wild",
             "Wild",
             EncounterProbabilityModifier: regionEncounterModifier,
-            EncountersByTerrain: encountersByTerrain);
+            Encounters: encounters);
         var safe = new RegionData(
             "haven",
             "Haven",
             EncounterProbabilityModifier: 0,
-            EncountersByTerrain: new Dictionary<TerrainType, EncounterTable>());
+            Encounters: []);
         var zone = new ZoneData("edge", "Edge", Level: 1, EncounterProbabilityModifier: zoneEncounterModifier);
         var tiles = new List<WorldTile>();
 
@@ -169,7 +161,7 @@ internal static class TestObjectMother
 
                 tiles.Add(new WorldTile(position, isForest ? terrain with { MoveSpeed = forestMoveSpeed } : terrain, isSafe ? safe : wild, zone)
                 {
-                    TerrainTravelEncounters = encounters,
+                    TerrainEncounters = encounters,
                     Place = isSafe ? CreateTown(position) : null
                 });
             }

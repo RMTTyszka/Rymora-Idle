@@ -184,7 +184,7 @@ The Godot adapter builds the runtime catalogs (`IWeaponCatalog`, `IMaterialCatal
 
 Before building the runtime catalogs, the adapter validates the cross references in the JSON content to fail early: weapons used by creatures, creatures used by encounters, encounters used by regions, materials used by terrain tiles and duplicate atlas coords in terrain/region/zone.
 
-`regions.json` defines region tiles, encounter chance modifier and encounters by biome. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` maps atlas coords to `TerrainData`, visual biome, provisional tile color and gatherable material per action.
+`regions.json` defines region tiles, encounter chance modifier and its encounters. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` maps atlas coords to `TerrainData`, visual biome, provisional tile color and gatherable material per action.
 
 The encounter chance while traveling must be balanceable through data:
 - global chance in `assets/data/game_config.json` (`encounterProbability`).

@@ -102,27 +102,21 @@ func _check_editor() -> void:
 	regions._save_region()
 	_check(regions._regions.size() == count and regions._status.text == "Enter the encounter chance modifier.", "A new region needs its encounter chance modifier")
 	regions._modifier.text = "7"
-	var plains: int = regions._encounters._terrain.item_count
-	_check(plains > 1, "The terrain list is filled")
-	regions._encounters._terrain.select(0)
-	regions._encounters._show_terrain()
-	var travel: ItemList = regions._encounters._lists.travel
-	_check(travel.item_count > 0, "The encounter list is filled")
-	travel.select(0)
+	var encounter_list: ItemList = regions._encounters._list
+	_check(encounter_list.item_count > 1, "The encounter list is filled")
+	encounter_list.select(0)
 	regions._save_region()
 	_check(regions._regions.size() == count + 1 and regions._status.text == "Region saved.", "A new region is saved")
 	var saved: Dictionary = regions._regions[regions._list.get_selected_items()[0]]
 	_check(saved.name == "Test Coast" and saved.color.begins_with("#"), "The new region gets the typed name and an automatic color")
 	_check(not regions._drafting and not regions._save.disabled, "The saved region stays selected")
 	_check(is_equal_approx(saved.encounterProbabilityModifier, 7.0), "The new region keeps its modifier")
-	var first_terrain := str(regions._encounters._terrain.get_item_metadata(0))
-	_check(saved.encountersByTerrain[first_terrain].travel.size() == 1 and saved.encountersByTerrain[first_terrain].exploration.is_empty(), "The new region keeps its chosen encounters")
-	_check(saved.encountersByTerrain.size() == 1, "Only terrains with encounters are stored")
+	_check(saved.encounterIds.size() == 1 and not saved.has("encounterChances"), "The new region keeps its chosen encounters")
 	regions._modifier.text = "3"
-	regions._encounters._lists.exploration.select(0)
+	encounter_list.select(1, false)
 	regions._save_region()
 	var edited: Dictionary = regions._regions[regions._list.get_selected_items()[0]]
-	_check(is_equal_approx(edited.encounterProbabilityModifier, 3.0) and edited.encountersByTerrain[first_terrain].exploration.size() == 1, "Editing a region saves its modifier and encounters")
+	_check(is_equal_approx(edited.encounterProbabilityModifier, 3.0) and edited.encounterIds.size() == 2, "Editing a region saves its modifier and encounters")
 	regions._start_draft()
 	regions._name.text = "Test Peaks"
 	regions._modifier.text = "0"

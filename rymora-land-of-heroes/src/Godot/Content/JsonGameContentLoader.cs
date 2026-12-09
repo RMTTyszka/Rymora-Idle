@@ -42,12 +42,12 @@ internal static class JsonGameContentLoader
         var materialItems = ToMaterials(materialRecords);
         var items = LoadItems("res://assets/data/content/items.json");
         var creatureDefinitions = LoadCreatures("res://assets/data/content/creatures.json");
-        var (encounterTemplates, legacyEncounterKinds) = LoadEncounters("res://assets/data/content/encounters.json", creatureDefinitions);
+        var encounterTemplates = LoadEncounters("res://assets/data/content/encounters.json", creatureDefinitions);
         foreach (var encounter in encounterTemplates)
         foreach (var monster in encounter.Monsters)
         foreach (var rule in monster.Strategy ?? [])
             powers.Get(rule.Power, rule.PowerId);
-        var regionDefinitions = LoadRegions("res://assets/data/world/regions.json", legacyEncounterKinds);
+        var regionDefinitions = LoadRegions("res://assets/data/world/regions.json");
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
         if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
             throw new InvalidOperationException("The map requires exactly one hazard level from 1 to 20.");
@@ -83,7 +83,7 @@ internal static class JsonGameContentLoader
         creatures.ValidateEncounters(encounterTemplates);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
         var combatValues = new CombatValueCatalog(config.CombatStrategy.LifePercents, archetypes, effects.All);
-        var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, legacyEncounterKinds, powers, combatValues);
+        var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, powers, combatValues);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
             .Concat(items.All.Select(item => (item.Id, item.Name)))
@@ -199,9 +199,7 @@ internal static class JsonGameContentLoader
                 region.Id,
                 region.AtlasCoords.X,
                 region.AtlasCoords.Y,
-                region.EncounterIdsByTerrain.ToDictionary(
-                    pair => pair.Key.ToString(),
-                    pair => pair.Value))).ToArray(),
+                region.EncounterIds)).ToArray(),
             Zones: zones.Select(zone => new ContentZoneData(zone.Id, zone.AtlasCoords.X, zone.AtlasCoords.Y)).ToArray(),
             TerrainTiles: terrainTiles.Select(tile => new ContentTerrainTileData(
                 tile.AtlasCoords.X,
@@ -381,18 +379,15 @@ internal static class JsonGameContentLoader
             creature.Id));
     }
 
-    private static (IReadOnlyList<EncounterTemplate> Templates, IReadOnlyDictionary<string, string?> LegacyKinds)
-        LoadEncounters(string path, IReadOnlyList<CreatureDefinition> creatures)
+    private static IReadOnlyList<EncounterTemplate> LoadEncounters(string path, IReadOnlyList<CreatureDefinition> creatures)
     {
         var encounters = ReadJson<List<EncounterDto>>(path);
         var namesById = creatures.Where(creature => !string.IsNullOrWhiteSpace(creature.Id))
             .ToDictionary(creature => creature.Id, creature => creature.Name, StringComparer.OrdinalIgnoreCase);
-        var templates = encounters.ConvertAll(encounter => new EncounterTemplate(
+        return encounters.ConvertAll(encounter => new EncounterTemplate(
             encounter.Id,
             encounter.Name,
             encounter.Monsters.ConvertAll(monster => CreateEncounterMonster(monster, namesById))));
-        return (templates, encounters.ToDictionary(encounter => encounter.Id, encounter => encounter.Kind,
-            StringComparer.OrdinalIgnoreCase));
     }
 
     private static CreatureTemplate CreateEncounterMonster(EncounterMonsterDto monster, IReadOnlyDictionary<string, string> namesById)
@@ -406,7 +401,7 @@ internal static class JsonGameContentLoader
             monster.Strategy?.ToArray(), monster.CreatureId);
     }
 
-    private static IReadOnlyList<RegionDefinition> LoadRegions(string path, IReadOnlyDictionary<string, string?> legacyEncounterKinds)
+    private static IReadOnlyList<RegionDefinition> LoadRegions(string path)
     {
         var regions = ReadJson<List<RegionDto>>(path);
         return regions.ConvertAll(region => new RegionDefinition(
@@ -414,59 +409,10 @@ internal static class JsonGameContentLoader
             region.Id,
             region.Name,
             region.EncounterProbabilityModifier,
-            region.EncountersByTerrain.ToDictionary(
-                pair => ParseEnum<TerrainType>(pair.Key),
-                pair => ReadTerrainEncounterTable(pair.Value, legacyEncounterKinds, $"Region {region.Id} terrain {pair.Key}")),
+            region.EncounterIds ?? [],
+            region.EncounterChances,
             GodotColorParser.ParseHex(region.Color)));
     }
-
-    private static ContentEncounterTable ReadTerrainEncounterTable(JsonElement value,
-        IReadOnlyDictionary<string, string?> legacyEncounterKinds, string source)
-    {
-        if (value.ValueKind == JsonValueKind.Array)
-        {
-            return SplitLegacyEncounterIds(ReadEncounterIds(value, source)!, legacyEncounterKinds, source);
-        }
-
-        if (value.ValueKind != JsonValueKind.Object)
-        {
-            throw new InvalidOperationException($"{source} requires an encounter table object.");
-        }
-
-        var table = value.Deserialize<RegionEncounterTableDto>(JsonOptions)!;
-        return new ContentEncounterTable(table.Travel ?? [], table.Exploration ?? [], table.TravelChances, table.ExplorationChances);
-    }
-
-    private static ContentEncounterTable SplitLegacyEncounterIds(IReadOnlyList<string?> ids,
-        IReadOnlyDictionary<string, string?> legacyEncounterKinds, string source)
-    {
-        var travel = new List<string>();
-        var exploration = new List<string>();
-        foreach (var id in ids)
-        {
-            if (string.IsNullOrWhiteSpace(id) || !legacyEncounterKinds.TryGetValue(id, out var kind))
-            {
-                throw new InvalidOperationException($"{source} references unknown encounter '{id}' in its legacy table.");
-            }
-
-            var table = kind?.Trim().ToUpperInvariant() switch
-            {
-                null or "RANDOM" or "0" => travel,
-                "EXPLORATION" or "1" => exploration,
-                _ => throw new InvalidOperationException($"{source} references encounter '{id}' with unknown legacy kind '{kind}'.")
-            };
-            table.Add(id);
-        }
-
-        return new ContentEncounterTable(travel, exploration);
-    }
-
-    private static IReadOnlyList<string>? ReadEncounterIds(JsonElement value, string source) => value.ValueKind switch
-    {
-        JsonValueKind.Null => null,
-        JsonValueKind.Array => value.Deserialize<List<string>>(JsonOptions)!,
-        _ => throw new InvalidOperationException($"{source} requires an array of encounter IDs or null.")
-    };
 
     private static IReadOnlyList<ZoneDefinition> LoadZones(string path)
     {
@@ -492,7 +438,7 @@ internal static class JsonGameContentLoader
 
     private static IReadOnlyList<PlaceDefinition> LoadPlaces(
         string path, RuntimeMaterialCatalog materials, RuntimeEncounterCatalog encounters,
-        IReadOnlyDictionary<string, string?> legacyEncounterKinds, PowerCatalog powers, CombatValueCatalog combatValues)
+        PowerCatalog powers, CombatValueCatalog combatValues)
     {
         if (!FileAccess.FileExists(path))
         {
@@ -549,29 +495,16 @@ internal static class JsonGameContentLoader
                 .Concat(ReadWorkshops(entry.Jewelers, Workshop.Jeweler, entry.Id, workshopIds))
                 .ToArray();
 
-            var legacy = entry.EncounterIds is not null
-                && (entry.TravelEncounterIds.ValueKind == JsonValueKind.Undefined || entry.ExplorationEncounterIds.ValueKind == JsonValueKind.Undefined)
-                ? SplitLegacyEncounterIds(entry.EncounterIds, legacyEncounterKinds, $"Place {entry.Id}")
-                : null;
-            var travel = entry.TravelEncounterIds.ValueKind == JsonValueKind.Undefined
-                ? legacy?.Travel
-                : ReadEncounterIds(entry.TravelEncounterIds, $"Place {entry.Id} travel table");
-            var exploration = entry.ExplorationEncounterIds.ValueKind == JsonValueKind.Undefined
-                ? legacy?.Exploration
-                : ReadEncounterIds(entry.ExplorationEncounterIds, $"Place {entry.Id} exploration table");
             var place = new PlaceDefinition(
                 entry.Id, entry.Name, position,
-                TravelEncounters: ResolvePlaceReferences(travel, encounters.GetEncounter, entry.Id, "travel encounter"),
-                ExplorationEncounters: ResolvePlaceReferences(exploration, encounters.GetEncounter, entry.Id, "exploration encounter"),
+                Encounters: ResolveReferences(entry.EncounterIds, encounters.GetEncounter, $"Place {entry.Id}", "encounter"),
                 Level: entry.Level, IsSafe: entry.IsSafe, IsStart: entry.IsStart,
                 Masters: entry.Masters?.Cast<MasterDefinition>().ToArray(),
                 Merchants: merchants, Churches: churches, Workshops: workshops)
             {
-                TravelEncounterChances = entry.TravelEncounterChances,
-                ExplorationEncounterChances = entry.ExplorationEncounterChances
+                EncounterChances = entry.EncounterChances
             };
-            EncounterWeights.Resolve(place.TravelEncounters ?? [], place.TravelEncounterChances);
-            EncounterWeights.Resolve(place.ExplorationEncounters ?? [], place.ExplorationEncounterChances);
+            EncounterWeights.Resolve(place.Encounters ?? [], place.EncounterChances);
             places.Add(place);
         }
 
@@ -616,8 +549,8 @@ internal static class JsonGameContentLoader
         return services.AsReadOnly();
     }
 
-    private static IReadOnlyList<T>? ResolvePlaceReferences<T>(
-        IReadOnlyList<string?>? references, Func<string, T> getReference, string placeId, string referenceType)
+    private static IReadOnlyList<T>? ResolveReferences<T>(
+        IReadOnlyList<string?>? references, Func<string, T> getReference, string owner, string referenceType)
     {
         if (references is null)
         {
@@ -629,7 +562,7 @@ internal static class JsonGameContentLoader
         {
             if (string.IsNullOrWhiteSpace(reference))
             {
-                throw new InvalidOperationException($"Place {placeId} has an empty {referenceType} reference.");
+                throw new InvalidOperationException($"{owner} has an empty {referenceType} reference.");
             }
 
             try
@@ -638,7 +571,7 @@ internal static class JsonGameContentLoader
             }
             catch (KeyNotFoundException exception)
             {
-                throw new InvalidOperationException($"Place {placeId} references unknown {referenceType} '{reference}'.", exception);
+                throw new InvalidOperationException($"{owner} references unknown {referenceType} '{reference}'.", exception);
             }
         }
 
@@ -651,8 +584,8 @@ internal static class JsonGameContentLoader
         var byId = encounters.ToDictionary(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase);
         return terrainTiles.ConvertAll(tile =>
         {
-            var travelEncounters = ResolvePlaceReferences(tile.TravelEncounterIds, id => byId[id], tile.Type, "terrain travel encounter") ?? [];
-            EncounterWeights.Resolve(travelEncounters, tile.TravelEncounterChances);
+            var terrainEncounters = ResolveReferences(tile.EncounterIds, id => byId[id], $"Terrain {tile.Type}", "encounter") ?? [];
+            EncounterWeights.Resolve(terrainEncounters, tile.EncounterChances);
             return new TerrainTileDefinition(
             new Vector2I(tile.AtlasX, tile.AtlasY),
             new TerrainData(
@@ -669,7 +602,7 @@ internal static class JsonGameContentLoader
                 tile.AllowsProspecting),
             GodotColorParser.ParseHex(tile.Color),
             tile.SourceId,
-            travelEncounters, tile.TravelEncounterChances);
+            terrainEncounters, tile.EncounterChances);
         });
     }
 
@@ -695,8 +628,7 @@ internal static class JsonGameContentLoader
 
     private sealed class PlaceDto
     {
-        public Dictionary<string, double>? TravelEncounterChances { get; set; }
-        public Dictionary<string, double>? ExplorationEncounterChances { get; set; }
+        public Dictionary<string, double>? EncounterChances { get; set; }
         public bool IsSafe { get; set; }
         public bool IsStart { get; set; }
         public string? Id { get; set; }
@@ -704,9 +636,6 @@ internal static class JsonGameContentLoader
         public required int X { get; set; }
         public required int Y { get; set; }
         public int? Level { get; set; }
-        public JsonElement TravelEncounterIds { get; set; }
-        public JsonElement ExplorationEncounterIds { get; set; }
-        // Older places used a single list that depended on each encounter's global kind.
         public List<string?>? EncounterIds { get; set; }
         public List<MasterDefinition?>? Masters { get; set; }
         public List<MerchantDefinition?>? Merchants { get; set; }
@@ -942,7 +871,6 @@ internal static class JsonGameContentLoader
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
-        public string? Kind { get; set; }
         public List<EncounterMonsterDto> Monsters { get; set; } = new();
     }
 
@@ -953,16 +881,9 @@ internal static class JsonGameContentLoader
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public float EncounterProbabilityModifier { get; set; }
-        public Dictionary<string, JsonElement> EncountersByTerrain { get; set; } = new();
+        public List<string>? EncounterIds { get; set; }
+        public Dictionary<string, double>? EncounterChances { get; set; }
         public string Color { get; set; } = "#FFFFFF";
-    }
-
-    private sealed class RegionEncounterTableDto
-    {
-        public Dictionary<string, double>? TravelChances { get; set; }
-        public Dictionary<string, double>? ExplorationChances { get; set; }
-        public List<string>? Travel { get; set; }
-        public List<string>? Exploration { get; set; }
     }
 
     private sealed class ZoneDto
@@ -998,8 +919,8 @@ internal static class JsonGameContentLoader
 
     private sealed class TerrainTileDto
     {
-        public Dictionary<string, double>? TravelEncounterChances { get; set; }
-        public List<string?>? TravelEncounterIds { get; set; }
+        public Dictionary<string, double>? EncounterChances { get; set; }
+        public List<string?>? EncounterIds { get; set; }
         public int SourceId { get; set; }
         public int AtlasX { get; set; }
         public int AtlasY { get; set; }

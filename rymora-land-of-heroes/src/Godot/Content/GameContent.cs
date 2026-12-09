@@ -123,15 +123,7 @@ internal sealed class RuntimeEncounterCatalog : IEncounterCatalog
 
         foreach (var region in regions)
         {
-            var regionEncounters = new List<EncounterTemplate>();
-            foreach (var encounterId in region.EncounterIdsByTerrain.Values
-                .SelectMany(table => table.Travel.Concat(table.Exploration))
-                .Distinct(StringComparer.OrdinalIgnoreCase))
-            {
-                regionEncounters.Add(GetEncounter(encounterId));
-            }
-
-            _encountersByRegion.Add(region.Id, regionEncounters);
+            _encountersByRegion.Add(region.Id, region.EncounterIds.Distinct(StringComparer.OrdinalIgnoreCase).Select(GetEncounter).ToList());
         }
     }
 
@@ -178,26 +170,13 @@ internal sealed class RuntimeRegionCatalog
             ? region
             : throw new KeyNotFoundException($"Region not found at atlas coords {atlasCoords}.");
 
-        var encountersByTerrain = definition.EncounterIdsByTerrain.ToDictionary(
-            pair => pair.Key,
-            pair => new EncounterTable(
-                pair.Value.Travel.Select(_encounters.GetEncounter).ToArray(),
-                pair.Value.Exploration.Select(_encounters.GetEncounter).ToArray())
-            {
-                TravelChances = pair.Value.TravelChances,
-                ExplorationChances = pair.Value.ExplorationChances
-            });
-        foreach (var table in encountersByTerrain.Values)
-        {
-            EncounterWeights.Resolve(table.Travel, table.TravelChances);
-            EncounterWeights.Resolve(table.Exploration, table.ExplorationChances);
-        }
+        var encounters = definition.EncounterIds.Select(_encounters.GetEncounter).ToArray();
+        EncounterWeights.Resolve(encounters, definition.EncounterChances);
 
-        return new RegionData(
-            definition.Id,
-            definition.Name,
-            definition.EncounterProbabilityModifier,
-            encountersByTerrain);
+        return new RegionData(definition.Id, definition.Name, definition.EncounterProbabilityModifier, encounters)
+        {
+            EncounterChances = definition.EncounterChances
+        };
     }
 
     public RegionDefinition GetDefinition(string id)
@@ -213,7 +192,8 @@ internal sealed record RegionDefinition(
     string Id,
     string Name,
     float EncounterProbabilityModifier,
-    IReadOnlyDictionary<TerrainType, ContentEncounterTable> EncounterIdsByTerrain,
+    IReadOnlyList<string> EncounterIds,
+    IReadOnlyDictionary<string, double>? EncounterChances,
     Color Color);
 
 internal sealed class RuntimeZoneCatalog
@@ -305,8 +285,8 @@ internal sealed record TerrainTileDefinition(
     TerrainData Terrain,
     Color Color,
     int SourceId,
-    IReadOnlyList<EncounterTemplate> TravelEncounters,
-    IReadOnlyDictionary<string, double>? TravelEncounterChances);
+    IReadOnlyList<EncounterTemplate> Encounters,
+    IReadOnlyDictionary<string, double>? EncounterChances);
 
 internal static class GodotColorParser
 {

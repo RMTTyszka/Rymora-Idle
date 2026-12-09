@@ -7,6 +7,6 @@ public sealed record WorldTile(TilePosition Position, TerrainData Terrain, Regio
 {
     public PlaceDefinition? Place { get; init; }
     public bool IsBlocked { get; init; }
-    public IReadOnlyList<EncounterTemplate> TerrainTravelEncounters { get; init; } = [];
-    public IReadOnlyDictionary<string, double>? TerrainTravelChances { get; init; }
+    public IReadOnlyList<EncounterTemplate> TerrainEncounters { get; init; } = [];
+    public IReadOnlyDictionary<string, double>? TerrainEncounterChances { get; init; }
 }
