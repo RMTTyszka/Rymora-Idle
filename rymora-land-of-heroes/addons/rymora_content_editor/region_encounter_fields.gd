@@ -16,7 +16,7 @@ var _shown_terrain := ""
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
-	_add_label("Encounters on")
+	_add_label("Terrain")
 	_terrain.item_selected.connect(func(_index: int) -> void: _show_terrain())
 	add_child(_terrain)
 	for kind in KINDS:
