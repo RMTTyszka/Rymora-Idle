@@ -16,22 +16,15 @@ public sealed partial class CombatInstance
     {
         var definition = cast.Definition ?? _powers.Get(cast.Power, cast.PowerId);
         var effects = definition.Effects.Select(effect => _effects.Get(effect.EffectId)).ToArray();
-        var harmfulEffects = effects.Where(effect => effect.Nature == EffectNature.Harmful).ToArray();
-        var beneficialEffects = effects.Where(effect => effect.Nature == EffectNature.Beneficial).ToArray();
 
         if (cast.Power == CombatPower.Heal)
         {
             Heal(caster, cast, definition);
         }
 
-        if (cast.Power.DealsDamage() || harmfulEffects.Length > 0)
+        if (cast.Power.DealsDamage() || effects.Length > 0)
         {
-            ResolveHarmfulPart(caster, cast, definition, harmfulEffects);
-        }
-
-        if (beneficialEffects.Length > 0 && cast.Target.Creature.IsAlive)
-        {
-            ResolveBeneficialEffects(caster, cast, definition, beneficialEffects);
+            ResolveTestedPart(caster, cast, definition, effects);
         }
     }
 
@@ -45,23 +38,19 @@ public sealed partial class CombatInstance
         Publish(new(caster, target, CombatEventType.Healed, 0, false, false, cast.Power, HealedAmount: healed, PowerId: cast.PowerId));
     }
 
-    /// <summary>The damage and the harmful effects of a power land only when the caster wins the opposed test against the target.</summary>
-    private void ResolveHarmfulPart(Combatant caster, CombatPowerCast cast, PowerDefinition definition, EffectDefinition[] harmfulEffects)
+    /// <summary>
+    /// The damage and the effects of a power land only when its test is passed: the opposed test against the target's resistance
+    /// when the power has one, otherwise the test against the difficulty of the enemies' level.
+    /// </summary>
+    private void ResolveTestedPart(Combatant caster, CombatPowerCast cast, PowerDefinition definition, EffectDefinition[] effects)
     {
         var target = cast.Target;
-        var test = RollPowerTest(caster, target, definition);
+        var test = definition.Resistance is null
+            ? RollDifficultyTest(caster, cast, definition)
+            : RollOpposedTest(caster, target, definition);
         if (!test.Landed)
         {
-            if (cast.Power.DealsDamage())
-            {
-                Publish(new(caster, target, CombatEventType.PowerResisted, 0, false, false, cast.Power, PowerId: cast.PowerId));
-            }
-
-            foreach (var effect in harmfulEffects)
-            {
-                PublishEffect(CombatEventType.EffectResisted, caster, target, effect);
-            }
-
+            PublishFailedTest(caster, cast, definition, effects);
             return;
         }
 
@@ -75,14 +64,30 @@ public sealed partial class CombatInstance
 
         if (target.Creature.IsAlive)
         {
-            ApplyEffects(caster, target, definition, harmfulEffects, test.Margin);
+            ApplyEffects(caster, target, definition, effects, test.Margin);
+        }
+    }
+
+    /// <summary>A resisted power says so; a power that failed its difficulty says that its effects failed.</summary>
+    private void PublishFailedTest(Combatant caster, CombatPowerCast cast, PowerDefinition definition, EffectDefinition[] effects)
+    {
+        var resisted = definition.Resistance is not null;
+        if (cast.Power.DealsDamage())
+        {
+            Publish(new(caster, cast.Target, CombatEventType.PowerResisted, 0, false, false, cast.Power, PowerId: cast.PowerId));
+        }
+
+        foreach (var effect in effects)
+        {
+            PublishEffect(resisted ? CombatEventType.EffectResisted : CombatEventType.EffectFailed, caster, cast.Target, effect);
         }
     }
 
     /// <summary>
-    /// A beneficial effect lands when the caster's test passes the difficulty of the enemies' average level, like a skill test.
+    /// The test of a power without resistance: the caster's die plus test skill and attribute against the difficulty of the
+    /// enemies' average level, like a skill test. Only a pass lets the caster improve the stats it used.
     /// </summary>
-    private void ResolveBeneficialEffects(Combatant caster, CombatPowerCast cast, PowerDefinition definition, EffectDefinition[] effects)
+    private PowerTestResult RollDifficultyTest(Combatant caster, CombatPowerCast cast, PowerDefinition definition)
     {
         var skill = definition.TestSkill!.Value;
         var attribute = definition.TestAttribute!.Value;
@@ -93,31 +98,26 @@ public sealed partial class CombatInstance
         var passed = total > difficulty;
         RollObserver?.Invoke(new(RollKind.EffectTest, roll, SkillTester.RollMinimum, SkillTester.RollMaximum, total, difficulty, passed,
             caster.Creature.Name, cast.Target.Creature.Name, cast.PowerId ?? cast.Power.ToString()));
-        if (!passed)
+        if (passed)
         {
-            foreach (var effect in effects)
-            {
-                PublishEffect(CombatEventType.EffectFailed, caster, cast.Target, effect);
-            }
-
-            return;
+            TrainSkill(caster, skill, enemyLevel, RollObserver);
+            TrainAttribute(caster, attribute, enemyLevel, RollObserver);
         }
 
-        TrainSkill(caster, skill, enemyLevel, RollObserver);
-        TrainAttribute(caster, attribute, enemyLevel, RollObserver);
-        ApplyEffects(caster, cast.Target, definition, effects, total - difficulty);
+        return new(passed, total - difficulty);
     }
 
     /// <summary>
     /// Opposed test of the caster's die plus test skill and attribute plus power attack against the target's resistance skill
     /// and attribute plus power defense, all skill and attribute values in points. The target does not roll: its total is the
     /// defense base plus those points. The caster wins a tie, as in the hit test, and only the winner may improve the stats it used.
+    /// The target may be the caster itself, which then resists its own power.
     /// </summary>
-    private PowerTestResult RollPowerTest(Combatant caster, Combatant target, PowerDefinition definition)
+    private PowerTestResult RollOpposedTest(Combatant caster, Combatant target, PowerDefinition definition)
     {
         var skill = definition.TestSkill!.Value;
         var attribute = definition.TestAttribute!.Value;
-        var resistSkill = definition.ResistanceSkill;
+        var resistSkill = definition.Resistance!.Value;
         var resistAttribute = _config.PowerTests.GetResistanceAttribute(resistSkill);
         var subject = definition.Id;
 

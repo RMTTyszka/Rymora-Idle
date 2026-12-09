@@ -34,4 +34,6 @@ public static class RestrictionRules
 public sealed record RestrictionPart(Restriction Restriction) : EffectPart
 {
     public override bool IsValid() => Enum.IsDefined(Restriction);
+
+    public override EffectTone Tone() => EffectTone.Harmful;
 }

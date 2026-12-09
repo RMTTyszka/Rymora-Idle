@@ -23,7 +23,7 @@ public sealed class ActiveEffect(EffectDefinition definition, float scaling, flo
     public Combatant Source { get; } = source;
 
     public string Name => Definition.Name;
-    public bool IsBeneficial => Definition.Nature == EffectNature.Beneficial;
+    public EffectTone Tone => Definition.Tone;
 
     /// <summary>The parts of the effect with the scaling already applied.</summary>
     public IEnumerable<TPart> Parts<TPart>() where TPart : EffectPart => _parts.OfType<TPart>();

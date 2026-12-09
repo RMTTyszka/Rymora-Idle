@@ -121,9 +121,9 @@ public sealed class PowerTestTests
     }
 
     [Fact]
-    public void A_spell_is_always_resisted_with_resist_spells_and_wisdom()
+    public void A_spell_is_resisted_with_resist_spells_and_wisdom_when_it_chooses_them()
     {
-        var spell = Punch() with { Category = PowerCategory.Spell, Resistance = null };
+        var spell = Punch() with { Category = PowerCategory.Spell, Resistance = SkillType.ResistSpells };
         var resisted = HeroPunching(casterRoll: 50, spell);
         resisted.InputMonster.Creature.Skills[SkillType.ResistSpells].AddPoints(100);
         resisted.InputMonster.Creature.Attributes[AttributeType.Wisdom].AddPoints(100);
@@ -136,6 +136,59 @@ public sealed class PowerTestTests
 
         Assert.Single(Of(resisted.InputCombat, CombatEventType.PowerResisted));
         Assert.Single(Of(notResisted.InputCombat, CombatEventType.PowerHit));
+    }
+
+    [Fact]
+    public void A_power_without_resistance_tests_against_the_difficulty_whoever_its_target_is()
+    {
+        var hex = Hex("hex", SlowId) with { TestSkill = SkillType.Healing, TestAttribute = AttributeType.Wisdom, Resistance = null };
+        var resisting = HeroCasting(hex, CombatRuleTarget.Enemies, new SequenceRandomSource(40), combat: PowerRules);
+        var passing = HeroCasting(hex, CombatRuleTarget.Enemies, new SequenceRandomSource(41), combat: PowerRules);
+        resisting.InputMonster.Creature.Skills[SkillType.Military].AddPoints(1000);
+        passing.InputMonster.Creature.Skills[SkillType.Military].AddPoints(1000);
+
+        resisting.InputCombat.RunTurn(resisting.InputCastingTime);
+        passing.InputCombat.RunTurn(passing.InputCastingTime);
+
+        Assert.Single(Of(resisting.InputCombat, CombatEventType.EffectFailed));
+        Assert.True(passing.InputMonster.HasEffect(SlowId));
+    }
+
+    [Fact]
+    public void A_power_aimed_at_the_caster_with_a_resistance_is_resisted_by_the_caster()
+    {
+        var curse = Hex("curse", SlowId) with { Target = PowerTarget.Caster };
+        var landing = HeroCasting(curse, CombatRuleTarget.Self, new SequenceRandomSource(50), combat: PowerRules);
+        var resisted = HeroCasting(curse, CombatRuleTarget.Self, new SequenceRandomSource(49), combat: PowerRules);
+
+        landing.InputCombat.RunTurn(landing.InputCastingTime);
+        resisted.InputCombat.RunTurn(resisted.InputCastingTime);
+
+        Assert.True(landing.InputHero.HasEffect(SlowId));
+        Assert.False(resisted.InputHero.HasEffect(SlowId));
+        Assert.Single(Of(resisted.InputCombat, CombatEventType.EffectResisted));
+    }
+
+    [Fact]
+    public void A_power_aimed_at_the_caster_without_resistance_tests_against_the_difficulty_and_lasts_by_its_margin()
+    {
+        var scenario = HeroCasting(Boon("boon", HasteId) with { Target = PowerTarget.Caster }, CombatRuleTarget.Self, new SequenceRandomSource(100));
+
+        scenario.InputCombat.RunTurn(scenario.InputCastingTime);
+
+        Assert.Equal(22f, Assert.Single(scenario.InputHero.ActiveEffects).RemainingSeconds, 3);
+    }
+
+    [Fact]
+    public void A_power_with_a_beneficial_and_a_harmful_effect_applies_both_on_one_test()
+    {
+        var both = Boon("both", HasteId) with { Effects = [new(HasteId), new(SlowId)], Target = PowerTarget.Caster };
+        var scenario = HeroCasting(both, CombatRuleTarget.Self, new SequenceRandomSource(100));
+
+        scenario.InputCombat.RunTurn(scenario.InputCastingTime);
+
+        Assert.True(scenario.InputHero.HasEffect(HasteId) && scenario.InputHero.HasEffect(SlowId));
+        Assert.Equal(2, Of(scenario.InputCombat, CombatEventType.EffectApplied).Count());
     }
 
     [Fact]
@@ -215,7 +268,7 @@ public sealed class PowerTestTests
     [InlineData(100, true, 22f)]
     public void A_beneficial_effect_needs_a_test_above_fifty_plus_ten_per_enemy_level_above_the_first(int roll, bool applied, float seconds)
     {
-        var haste = Hex("haste", HasteId) with { TestSkill = SkillType.Healing, TestAttribute = AttributeType.Wisdom };
+        var haste = Boon("haste", HasteId);
         var scenario = HeroCasting(haste, CombatRuleTarget.Self, new SequenceRandomSource(roll));
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
@@ -237,7 +290,7 @@ public sealed class PowerTestTests
         var hero = QuietFighter("Hero");
         var first = QuietFighter("First", level: 3);
         var second = QuietFighter("Second", level: 5);
-        var haste = Hex("haste", HasteId) with { TestSkill = SkillType.Healing, TestAttribute = AttributeType.Wisdom };
+        var haste = Boon("haste", HasteId);
         hero.Creature.SetCombatStrategy([new(CombatPower.ApplyEffects, CombatRuleTarget.Self, CombatRuleCondition.Always, PowerId: "haste")]);
         var combat = CombatInstance.Restore([hero], [first, second], TestObjectMother.CreateGameConfig().Combat,
             new SequenceRandomSource(70), NoProgress, new PowerCatalog([haste]), effects: Catalog);
@@ -254,7 +307,7 @@ public sealed class PowerTestTests
         var hero = QuietFighter("Hero");
         var ally = QuietFighter("Ally");
         var enemy = QuietFighter("Enemy");
-        var haste = Hex("haste", HasteId) with { TestSkill = SkillType.Healing, TestAttribute = AttributeType.Wisdom };
+        var haste = Boon("haste", HasteId);
         hero.Creature.SetCombatStrategy([new(CombatPower.ApplyEffects, CombatRuleTarget.Allies, CombatRuleCondition.LacksEffect,
             CombatRuleValue.Effect(HasteId), "haste")]);
         var combat = CombatInstance.Restore([hero, ally], [enemy], TestObjectMother.CreateGameConfig().Combat,
@@ -324,7 +377,7 @@ public sealed class PowerTestTests
     [Fact]
     public void A_hero_that_passes_the_beneficial_test_improves_its_test_skill_and_attribute()
     {
-        var haste = Hex("haste", HasteId) with { TestSkill = SkillType.Healing, TestAttribute = AttributeType.Wisdom };
+        var haste = Boon("haste", HasteId);
         var scenario = HeroCasting(haste, CombatRuleTarget.Self, new SequenceRandomSource(100), new FixedRandomSource(1));
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
@@ -336,7 +389,7 @@ public sealed class PowerTestTests
     [Fact]
     public void A_hero_that_fails_the_beneficial_test_does_not_improve()
     {
-        var haste = Hex("haste", HasteId) with { TestSkill = SkillType.Healing, TestAttribute = AttributeType.Wisdom };
+        var haste = Boon("haste", HasteId);
         var scenario = HeroCasting(haste, CombatRuleTarget.Self, new SequenceRandomSource(1), new SequenceRandomSource());
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);

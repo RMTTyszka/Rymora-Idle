@@ -186,7 +186,7 @@ Effects are defined in `assets/data/content/effects.json` (see `content.md`) and
 
 ### 9.1 Definition
 
-An `EffectDefinition` has an id, a name, a nature (`Beneficial` or `Harmful`) a minimum duration in seconds and a list of parts (no tiers):
+An `EffectDefinition` has an id, a name, a minimum duration in seconds and a list of parts (no tiers):
 
 | Part | Behavior |
 |---|---|
@@ -209,7 +209,7 @@ An `ActiveEffect` scales its parts once, in its constructor, with the scaling it
 
 All combat properties are read through `Combatant.GetProperty`, which adds the effect modifiers to the equipment and attribute value. When several effects change the same property, only the highest bonus and the worst penalty count.
 
-Attributes work the same way through `Combatant.GetAttributePoints` (the tests) and `Combatant.GetAttribute` (points divided by the attribute's divisor, as initiative and damage read it); the highest bonus and the worst penalty of each attribute count. Every combat test reads them: weapon hit and evasion, the power test and its resistance, the beneficial effect test, the effect scaling (P) and the attribute terms of power amounts. Training still improves the creature's own points, never the effect's. A Vitality bonus or penalty also moves the maximum life by the same amount the points would (`VitalityLifeMultiplier / divisor` per point) through `Creature.SetMaxLifeBonus`, without changing the current life. `Creature.MaxLife` includes the bonus; `BaseMaxLife` and `MaxLifeBonus` are saved separately, and the bonus is recomputed from the restored effects. A life above the new maximum drops to it, and a penalty never takes the maximum below 1 (`Creature.MaxLife`). A Strength bonus or penalty changes the capacity the weight slowdown uses: the heroes' `ActionSpeed` is recomputed by `Combatant` (`CarryingConfig.GetSpeedMultiplierAt`) whenever its effects change. A change to AttackSpeed rescales the weapon cooldown and keeps its progress (`WeaponCooldown.ChangeAttackSpeed`).
+Attributes work the same way through `Combatant.GetAttributePoints` (the tests) and `Combatant.GetAttribute` (points divided by the attribute's divisor, as initiative and damage read it); the highest bonus and the worst penalty of each attribute count. Every combat test reads them: weapon hit and evasion, the power test and its resistance, the difficulty test, the effect scaling (P) and the attribute terms of power amounts. Training still improves the creature's own points, never the effect's. A Vitality bonus or penalty also moves the maximum life by the same amount the points would (`VitalityLifeMultiplier / divisor` per point) through `Creature.SetMaxLifeBonus`, without changing the current life. `Creature.MaxLife` includes the bonus; `BaseMaxLife` and `MaxLifeBonus` are saved separately, and the bonus is recomputed from the restored effects. A life above the new maximum drops to it, and a penalty never takes the maximum below 1 (`Creature.MaxLife`). A Strength bonus or penalty changes the capacity the weight slowdown uses: the heroes' `ActionSpeed` is recomputed by `Combatant` (`CarryingConfig.GetSpeedMultiplierAt`) whenever its effects change. A change to AttackSpeed rescales the weapon cooldown and keeps its progress (`WeaponCooldown.ChangeAttackSpeed`).
 
 Durations count down inside `RunTurn`. Expiry and the ticks of damage and heal over time are `TimedAction`s ordered with the other actions of the turn; a large delta applies every tick that fell inside it.
 
@@ -217,9 +217,11 @@ Durations count down inside `RunTurn`. Expiry and the ticks of damage and heal o
 
 A power that deals damage or applies effects makes a test (`CombatInstance.Powers.cs`). A plain heal makes none.
 
-- Harmful part: one opposed test, `d100 + test skill + test attribute + PowerAttack` against `combat.defenseBase + resistance skill + resistance attribute + PowerDefense` (the target does not roll). The caster wins on a tie. Damage and effects both land when it wins.
-- Beneficial effects: `d100 + test skill + test attribute` against `baseDifficulty + difficultyPerLevel x (average enemy level - 1)`.
-- Resistance: spells use ResistSpells, techniques use the `Resistance` skill of the power. The attribute of each resistance skill is set in `powerTests.resistanceAttributes` of `game_config.json`.
+- A power makes one test, whoever its target is, chosen by its `Resistance` (`RollOpposedTest` or `RollDifficultyTest`). Damage and every effect of the power land together when it passes.
+- With a resistance: an opposed test, `d100 + test skill + test attribute + PowerAttack` against `combat.defenseBase + resistance skill + resistance attribute + PowerDefense` (the target does not roll). The caster wins on a tie. The target may be the caster itself, which then resists its own power.
+- Without a resistance: `d100 + test skill + test attribute` against `baseDifficulty + difficultyPerLevel x (average enemy level - 1)`. A power that deals damage always has a resistance.
+- The resistance is chosen per power: ResistSpells, Reflex, Military, Vigor or Awareness. The attribute of each resistance skill is set in `powerTests.resistanceAttributes` of `game_config.json`.
+- A power with `Target` `Caster` can only be aimed at the caster: `PowerDefinition.AllowedTargets` narrows what its behavior allows, and `CombatKnowledge.Allows` and the content loader reject a rule that aims it elsewhere.
 - Duration = effect minimum duration + margin x `powerTests.secondsPerMarginPoint` (0.2), with no maximum. A landed effect always lasts at least its minimum, including a tied test the caster wins (margin 0).
 - Only the winner rolls progression.
 
@@ -235,4 +237,4 @@ Each combatant saves its active effects (`ActiveEffectSaveData`: effect id, scal
 
 ### 9.6 Presentation
 
-The combat screen shows the active effects under each combatant with the remaining seconds ("Slow II 12s"), in green when beneficial and red when harmful.
+The combat screen shows the active effects under each combatant with the remaining seconds ("Slow II 12s"), in green when all its parts help the bearer, red when all harm it and yellow when they differ (`EffectDefinition.Tone`, from the parts: a positive modifier, a heal over time help; a negative modifier, damage and restrictions harm).

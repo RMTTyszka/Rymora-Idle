@@ -2,20 +2,17 @@ using System.Text.Json.Serialization;
 
 namespace RymoraLandOfHeroes.Core.Effects;
 
-[JsonConverter(typeof(JsonStringEnumConverter<EffectNature>))]
-public enum EffectNature
-{
-    Beneficial,
-    Harmful
-}
-
 /// <summary>
 /// An effect in the catalog: the shortest time it lasts and what it does meanwhile. How strong its scaling parts are is
 /// decided each time a power applies it, not here.
 /// </summary>
-public sealed record EffectDefinition(string Id, string Name, EffectNature Nature, float MinimumDuration, IReadOnlyList<EffectPart> Parts)
+public sealed record EffectDefinition(string Id, string Name, float MinimumDuration, IReadOnlyList<EffectPart> Parts)
 {
-    public bool IsValid() => !string.IsNullOrWhiteSpace(Id) && !string.IsNullOrWhiteSpace(Name) && Enum.IsDefined(Nature)
+    public bool IsValid() => !string.IsNullOrWhiteSpace(Id) && !string.IsNullOrWhiteSpace(Name)
         && float.IsFinite(MinimumDuration) && MinimumDuration > 0
         && Parts is not null && Parts.All(part => part is not null && part.IsValid());
+
+    /// <summary>What the effect does to its bearer as a whole, for how it is shown: the tone its parts agree on, neutral when they differ.</summary>
+    [JsonIgnore]
+    public EffectTone Tone => Parts.Select(part => part.Tone()).Distinct().ToArray() is [var only] ? only : EffectTone.Neutral;
 }

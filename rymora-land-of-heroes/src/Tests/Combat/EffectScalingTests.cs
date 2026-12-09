@@ -63,7 +63,7 @@ public sealed class EffectScalingTests
     [Fact]
     public void A_beneficial_heal_over_time_scales_too()
     {
-        var mending = Hex("mending", MendingId) with { TestSkill = SkillType.Wrestling, TestAttribute = AttributeType.Strength };
+        var mending = Boon("mending", MendingId) with { TestSkill = SkillType.Wrestling, TestAttribute = AttributeType.Strength };
 
         var scenario = Cast(mending, CombatRuleTarget.Self, wrestlingPoints: 90);
 

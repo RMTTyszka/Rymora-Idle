@@ -8,7 +8,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Effects;
 
 public sealed class EffectCatalogTests
 {
-    private static EffectDefinition Effect(params EffectPart[] parts) => new("effect-id", "Effect", EffectNature.Harmful, 10, parts);
+    private static EffectDefinition Effect(params EffectPart[] parts) => new("effect-id", "Effect", 10, parts);
 
     [Fact]
     public void A_catalog_finds_effects_by_id_ignoring_case()
@@ -196,6 +196,6 @@ public sealed class EffectCatalogTests
             [new PropertyModifierPart(PropertyType.Hit, -4), new AttributeModifierPart(AttributeType.Strength, 3), new DamageOnAttackPart(2), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 5, 3),
              new HealOverTimePart(OverTimeMode.Fixed, 7, 4), new RestrictionPart(Restriction.Silence)],
             effect.Parts);
-        Assert.Equal(EffectNature.Harmful, effect.Nature);
+        Assert.Equal(EffectTone.Neutral, effect.Tone);
     }
 }

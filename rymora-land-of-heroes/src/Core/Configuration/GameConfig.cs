@@ -389,7 +389,7 @@ public sealed record PowerTestConfig(IReadOnlyDictionary<SkillType, AttributeTyp
 
     public bool IsValid() => float.IsFinite(SecondsPerMarginPoint) && SecondsPerMarginPoint > 0
         && float.IsFinite(EffectScalingPoints) && EffectScalingPoints > 0 && ResistanceAttributes is not null
-        && PowerDefinition.TechniqueResistances.Append(SkillType.ResistSpells).All(ResistanceAttributes.ContainsKey);
+        && PowerDefinition.Resistances.All(ResistanceAttributes.ContainsKey);
 
     public AttributeType GetResistanceAttribute(SkillType resistance) => ResistanceAttributes.TryGetValue(resistance, out var attribute)
         ? attribute

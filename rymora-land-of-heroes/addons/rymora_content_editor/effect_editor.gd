@@ -2,10 +2,8 @@
 extends VBoxContainer
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
-const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
 const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
 const ContentFields = preload("res://addons/rymora_content_editor/effect_content_fields.gd")
-const CATEGORIES := {"Beneficial": "Beneficial", "Harmful": "Harmful"}
 
 var _snapshot := {}
 var _records: Array = []
@@ -14,7 +12,6 @@ var _dirty := false
 var _loading := false
 var _pending := Callable()
 var _content: ContentFields
-var _categories := CategoryTabs.new(CATEGORIES)
 var _list := ItemList.new()
 var _form := VBoxContainer.new()
 var _title := Label.new()
@@ -28,9 +25,6 @@ var _confirm := ConfirmationDialog.new()
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
-	_categories.change_requested.connect(func(category: String) -> void:
-		_discard_or(func() -> void: _select_category(category)))
-	add_child(_categories)
 	var split := HSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(split)
@@ -96,11 +90,6 @@ func reload_data() -> void:
 	_load(fresh, _selected_id())
 
 
-func _select_category(category: String) -> void:
-	_categories.select(category)
-	_fill_list("")
-
-
 func _load(snapshot: Dictionary, selected_id: String) -> void:
 	_snapshot = snapshot
 	_list.clear()
@@ -123,8 +112,6 @@ func _fill_list(selected_id: String) -> void:
 	var selection := -1
 	var rows: Array[Dictionary] = []
 	for i in _records.size():
-		if str(_read_field(_records[i], "nature", "")) != _categories.selected:
-			continue
 		rows.append({"index": i, "name": str(_read_field(_records[i], "name", ""))})
 		if str(_read_field(_records[i], "id", "")).nocasecmp_to(selected_id) == 0:
 			selection = i
@@ -188,7 +175,7 @@ func _save_effect() -> void:
 	var record: Dictionary = _records[_selected].duplicate(true) if _selected >= 0 else {}
 	_write_field(record, "id", id)
 	_write_field(record, "name", title)
-	_write_field(record, "nature", _categories.selected)
+	record.erase(_key(record, "nature"))
 	record.erase(_key(record, "tiers"))
 	_write_field(record, "minimumDuration", content.content.minimumDuration)
 	_write_field(record, "parts", content.content.parts)

@@ -12,8 +12,8 @@ public sealed class CombatValueCatalogTests
 {
     private static readonly MonsterArchetype Fighter = new("fighter-id", "Fighter");
     private static readonly MonsterArchetype Caster = new("caster-id", "Caster");
-    private static readonly EffectDefinition Slow = new("slow-id", "Slow", EffectNature.Harmful, 10, []);
-    private static readonly EffectDefinition Burn = new("burn-id", "Burn", EffectNature.Harmful, 10, []);
+    private static readonly EffectDefinition Slow = new("slow-id", "Slow", 10, []);
+    private static readonly EffectDefinition Burn = new("burn-id", "Burn", 10, []);
     private static readonly CombatValueCatalog Catalog = new([10, 20, 30], [Fighter, Caster], [Slow, Burn]);
 
     [Fact]

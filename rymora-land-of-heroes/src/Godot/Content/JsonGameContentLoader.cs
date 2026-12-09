@@ -416,6 +416,8 @@ internal static class JsonGameContentLoader
         {
             if (!learned.KnowsPower(rule, powers))
                 throw new InvalidOperationException($"Creature {creature} uses a power it has not learned: {rule.PowerId ?? rule.Power.ToString()}.");
+            if (!powers.Get(rule.Power, rule.PowerId).AllowedTargets.Contains(rule.Target))
+                throw new InvalidOperationException($"Creature {creature} aims {rule.PowerId ?? rule.Power.ToString()} at a target it does not allow.");
         }
     }
 

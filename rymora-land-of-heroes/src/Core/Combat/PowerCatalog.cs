@@ -23,12 +23,24 @@ public enum PowerCategory
     Spell
 }
 
+/// <summary>Who a power can be aimed at, whatever the strategy asks.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<PowerTarget>))]
+public enum PowerTarget
+{
+    /// <summary>The strategy chooses among the targets the power's effect allows.</summary>
+    Free,
+
+    /// <summary>The power always goes to its caster.</summary>
+    Caster
+}
+
 /// <summary>An effect a power applies to its target.</summary>
 public sealed record PowerEffect(string EffectId);
 
 /// <param name="TestSkill">The skill the caster tests with. Required when the power deals damage or applies effects.</param>
 /// <param name="TestAttribute">The attribute paired with <paramref name="TestSkill"/>.</param>
-/// <param name="Resistance">The skill a technique is resisted with. Spells are always resisted with Resist spells.</param>
+/// <param name="Resistance">The skill the target resists the power with. Without it the power tests against a difficulty instead. Required when the power deals damage.</param>
+/// <param name="Target">Who the power can be aimed at.</param>
 public sealed record PowerDefinition(
     string Id,
     string Name,
@@ -43,11 +55,12 @@ public sealed record PowerDefinition(
     PowerCategory Category = PowerCategory.Technique,
     SkillType? TestSkill = null,
     AttributeType? TestAttribute = null,
-    SkillType? Resistance = null)
+    SkillType? Resistance = null,
+    PowerTarget Target = PowerTarget.Free)
 {
-    /// <summary>The skills a technique can be resisted with.</summary>
-    public static IReadOnlyList<SkillType> TechniqueResistances { get; } =
-        [SkillType.Reflex, SkillType.Military, SkillType.Vigor, SkillType.Awareness];
+    /// <summary>The skills a power can be resisted with.</summary>
+    public static IReadOnlyList<SkillType> Resistances { get; } =
+        [SkillType.ResistSpells, SkillType.Reflex, SkillType.Military, SkillType.Vigor, SkillType.Awareness];
 
     /// <summary>What the power applies to its target besides its damage or healing.</summary>
     public IReadOnlyList<PowerEffect> Effects { get; init; } = [];
@@ -58,9 +71,10 @@ public sealed record PowerDefinition(
     /// <summary>False for a power saved before the test existed, which has no test skill and attribute to roll.</summary>
     public bool IsComplete => !NeedsTest || (TestSkill is not null && TestAttribute is not null);
 
-    public SkillType ResistanceSkill => Category == PowerCategory.Spell
-        ? SkillType.ResistSpells
-        : Resistance ?? throw new InvalidOperationException($"Technique {Name} has no resistance.");
+    /// <summary>Who a strategy rule can aim the power at: what its effect allows, narrowed to the caster when the power is caster-only.</summary>
+    public IReadOnlyList<CombatRuleTarget> AllowedTargets => Target == PowerTarget.Caster
+        ? Behavior.AllowedTargets().Where(target => target == CombatRuleTarget.Self).ToArray()
+        : Behavior.AllowedTargets();
 }
 
 public sealed class PowerCatalog
@@ -138,34 +152,24 @@ public sealed class PowerCatalog
         var validTest = !definition.NeedsTest
             || (definition.TestSkill is { } skill && Enum.IsDefined(skill)
                 && definition.TestAttribute is { } attribute && Enum.IsDefined(attribute));
-        var needsResistance = definition.Category == PowerCategory.Technique && definition.Behavior.DealsDamage();
         var validResistance = definition.Resistance is { } resistance
-            ? PowerDefinition.TechniqueResistances.Contains(resistance)
-            : !needsResistance;
-        if (!Enum.IsDefined(definition.Category) || !validEffects || !validTest || !validResistance
+            ? PowerDefinition.Resistances.Contains(resistance)
+            : !definition.Behavior.DealsDamage();
+        var validTarget = Enum.IsDefined(definition.Target) && definition.AllowedTargets.Count > 0;
+        if (!Enum.IsDefined(definition.Category) || !validEffects || !validTest || !validResistance || !validTarget
             || (definition.Behavior == CombatPower.ApplyEffects && definition.Effects.Count == 0))
         {
             throw new ArgumentException($"Power {definition.Id} has an invalid test or effects.", nameof(definition));
         }
     }
 
-    /// <summary>Checks that every effect a power applies exists, and that a technique with a harmful one has its resistance.</summary>
+    /// <summary>Checks that every effect a power applies exists.</summary>
     public void ValidateEffects(EffectCatalog effects)
     {
         ArgumentNullException.ThrowIfNull(effects);
-        foreach (var power in _powers.Values)
+        foreach (var power in _powers.Values.Where(power => power.Effects.Any(entry => effects.Find(entry.EffectId) is null)))
         {
-            var applied = power.Effects.Select(entry => (Entry: entry, Definition: effects.Find(entry.EffectId))).ToArray();
-            if (applied.Any(effect => effect.Definition is null))
-            {
-                throw new InvalidOperationException($"Power {power.Name} applies an unknown effect.");
-            }
-
-            var harmful = applied.Any(effect => effect.Definition!.Nature == EffectNature.Harmful);
-            if (harmful && power.Category == PowerCategory.Technique && power.Resistance is null)
-            {
-                throw new InvalidOperationException($"Technique {power.Name} applies a harmful effect and needs a resistance.");
-            }
+            throw new InvalidOperationException($"Power {power.Name} applies an unknown effect.");
         }
     }
 

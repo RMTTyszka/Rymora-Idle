@@ -14,6 +14,7 @@ const BEHAVIOR_TARGETS := {"Heal": HEAL_TARGETS, "GoblinPunch": ATTACK_TARGETS, 
 var _powers: Dictionary = {}
 var _allowed_powers: Variant = null
 var _power_behaviors: Dictionary = {}
+var _caster_only_powers: Dictionary = {}
 var _default_powers: Dictionary = {}
 var _power_error := ""
 var _values: Array = []
@@ -131,7 +132,7 @@ func _add_rule(original: Dictionary) -> void:
 	_rules.append({"panel": panel, "source": original, "power": power, "target": target,
 		"condition": condition, "value": value, "up": up, "down": down})
 	power.item_selected.connect(func(_index: int) -> void:
-		_fill(target, _targets_for(_option_value(power)), "Self" if _power_behaviors.get(_option_value(power), "") == "Heal" else "Enemies")
+		_fill(target, _targets_for(_option_value(power)), _default_target(_option_value(power)))
 		_refresh_conditions(condition, value, value_field, _option_value(target))
 		edited.emit()
 	)
@@ -203,7 +204,16 @@ func _refresh_add_button() -> void:
 
 
 func _targets_for(power: String) -> Dictionary:
-	return BEHAVIOR_TARGETS.get(_power_behaviors.get(power, ""), {})
+	var targets: Dictionary = BEHAVIOR_TARGETS.get(_power_behaviors.get(power, ""), {})
+	if not _caster_only_powers.has(power):
+		return targets
+	var caster := {}
+	if targets.has("Self"): caster["Self"] = targets["Self"]
+	return caster
+
+
+func _default_target(power: String) -> String:
+	return "Enemies" if _targets_for(power).has("Enemies") else "Self"
 
 
 func _refresh_conditions(condition: OptionButton, value: OptionButton, value_field: Control, target: String) -> void:
@@ -249,6 +259,7 @@ func reload_catalogs() -> void:
 	var snapshot := Files.read_array(POWERS_PATH)
 	_powers.clear()
 	_power_behaviors.clear()
+	_caster_only_powers.clear()
 	_default_powers.clear()
 	_power_error = snapshot.error
 	var catalog := CombatValues.load_values()
@@ -267,6 +278,8 @@ func reload_catalogs() -> void:
 				break
 			_powers[id] = str(_field(entry, "name", id))
 			_power_behaviors[id] = behavior
+			if str(_field(entry, "target", "Free")).nocasecmp_to("Caster") == 0:
+				_caster_only_powers[id] = true
 			if bool(_field(entry, "isDefault", false)) or not _default_powers.has(behavior):
 				_default_powers[behavior] = id
 	_refill_power_options()

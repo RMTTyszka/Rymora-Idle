@@ -5,6 +5,7 @@ using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Effects;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
@@ -17,6 +18,7 @@ public partial class HeroCombatPresenter : PanelContainer
     private readonly Dictionary<string, CombatInstance> _latestCombats = new();
     private static readonly Color BeneficialEffectColor = new(0.35f, 0.80f, 0.40f);
     private static readonly Color HarmfulEffectColor = new(0.90f, 0.35f, 0.30f);
+    private static readonly Color NeutralEffectColor = new(0.85f, 0.75f, 0.35f);
 
     private readonly List<CombatantRow> _combatantRows = new();
 
@@ -291,12 +293,19 @@ public partial class HeroCombatPresenter : PanelContainer
         }
     }
 
-    /// <summary>One line per active effect, such as "Slow 12s", green when it helps its bearer and red when it harms.</summary>
+    /// <summary>One line per active effect, such as "Slow 12s", green when it helps its bearer, red when it harms and yellow when it does both.</summary>
     private static string DescribeEffects(Combatant combatant) => string.Join("\n", combatant.ActiveEffects.Select(effect =>
     {
-        var color = (effect.IsBeneficial ? BeneficialEffectColor : HarmfulEffectColor).ToHtml(includeAlpha: false);
+        var color = EffectColor(effect.Tone).ToHtml(includeAlpha: false);
         return $"[color=#{color}]{effect.Name} {Math.Ceiling(effect.RemainingSeconds):0}s[/color]";
     }));
+
+    private static Color EffectColor(EffectTone tone) => tone switch
+    {
+        EffectTone.Beneficial => BeneficialEffectColor,
+        EffectTone.Harmful => HarmfulEffectColor,
+        _ => NeutralEffectColor
+    };
 
     private void AddCombatantRows(HBoxContainer container, IReadOnlyList<Combatant> combatants)
     {

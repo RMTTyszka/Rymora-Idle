@@ -21,8 +21,8 @@ func _check_effects() -> void:
 			{"kind": "DamageOverTime", "mode": "PercentOfMaxLife", "amount": 1, "intervalSeconds": 5}, {"kind": "DamageOnAttack", "damage": 3},
 			{"kind": "PropertyModifier", "property": "AttackSpeed", "value": -10}]},
 		{"id": "bless", "name": "Bless", "nature": "Beneficial", "minimumDuration": 20, "parts": []}]}, "")
-	_check(editor._list.item_count == 1 and editor._categories.selected == "Beneficial", "The first category lists its effects")
-	editor._select_category("Harmful")
+	_check(editor._list.item_count == 2 and editor._list.get_item_text(0) == "Bless", "The catalog lists every effect, whatever its old nature")
+	editor._display(0)
 	var result: Dictionary = editor._content.serialize()
 	_check(result.error.is_empty() and result.content.parts.size() == 3 and result.content.parts[0].kind == "DamageOverTime"
 		and result.content.parts[0].intervalSeconds == 5 and result.content.minimumDuration == 60, "An effect serializes its duration and parts")
@@ -92,7 +92,38 @@ func _check_powers() -> void:
 	editor._display(-1)
 	editor._select(editor._behavior, "ApplyEffects")
 	editor._update_visibility()
-	_check(not editor._values.visible and editor._test.visible and not editor._resistance_row.visible, "A beneficial effect power hides the damage values and the resistance")
+	_check(not editor._values.visible and editor._test.visible and editor._resistance_row.visible and editor._value(editor._resistance).is_empty(),
+		"A power that only applies effects hides the damage values and has no resistance until one is chosen")
+	_check(editor._target_row.visible, "A power that applies effects can be aimed")
+	editor._display(-1)
+	editor._select(editor._behavior, "ApplyEffects")
+	editor._effect_options.assign([{"id": "haste", "name": "Haste"}])
+	editor._add_effect({"effectId": "haste"})
+	editor._update_visibility()
+	_check(editor._resistance_row.visible and editor._value(editor._resistance) == "" and editor._resistance.get_item_text(0) == "None",
+		"A power with an effect offers no resistance by default")
+	var resistances := []
+	for index in editor._resistance.item_count: resistances.append(editor._resistance.get_item_text(index))
+	_check(resistances == ["None", "Awareness", "Military training", "Reflexes", "Resist spells", "Vigor"], "Resist spells is one of the resistances")
+	editor._select(editor._target, "Caster")
+	editor._id.text = "boon"
+	editor._name.text = "Boon"
+	editor._select(editor._test_skill, "Healing")
+	editor._select(editor._test_attribute, "Wisdom")
+	var saved: Dictionary = editor._build_record()
+	_check(saved.error.is_empty() and saved.record.target == "Caster" and not saved.record.has("resistance"),
+		"A caster-only power without resistance saves its target and no resistance")
+	editor._select(editor._target, "Free")
+	editor._select(editor._resistance, "ResistSpells")
+	saved = editor._build_record()
+	_check(saved.error.is_empty() and not saved.record.has("target") and saved.record.resistance == "ResistSpells",
+		"A free power saves no target and keeps its chosen resistance")
+	editor._select(editor._behavior, "GoblinPunch")
+	editor._update_visibility()
+	editor._select(editor._resistance, "")
+	_check(editor._build_record().error == "Select the resistance." and not editor._target_row.visible,
+		"A damage power needs a resistance and cannot be caster-only")
+	editor._display(-1)
 	editor._save_power()
 	_check(editor._status.text == "Enter the power's identifier and name.", "A nameless power is rejected")
 	editor.queue_free()

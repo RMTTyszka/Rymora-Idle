@@ -1096,6 +1096,7 @@ Conditions (confirmed):
 - Saves from before typed values still load: a saved life percent becomes a life value.
 
 - A new hero starts without any power.
+- Power target (Ramiro, 2026-12-09): each power has a Target, "Free" (the strategy chooses among the targets of its effect) or "Caster only" (the strategy can only aim it at Self). A power that deals damage cannot be Caster only. Casting on yourself with a Resistance makes the caster resist itself, and training works as in any other test.
 
 Monster strategy (confirmed, Ramiro 2026-12-09):
 
@@ -1122,7 +1123,7 @@ Masters and training (confirmed):
 
 Confirmed (2026-12-08):
 
-- Effects are registered in their own catalog (Effects tab in the content editor). Each effect has a name, is beneficial or harmful, has one minimum duration and a list of parts. Effects have no tiers (changed 2026-12-09), so there are no Roman numerals in effect names.
+- Effects are registered in their own catalog (Effects tab in the content editor). Each effect has a name, one minimum duration and a list of parts. Effects have no nature (removed 2026-12-09): nothing in an effect says whether the tests it takes are opposed or against a difficulty, the power decides that. Effects have no tiers (changed 2026-12-09), so there are no Roman numerals in effect names.
 - The parts of an effect can be mixed:
   - Property bonus or penalty: a fixed value, in the property's own unit (Hit adds to the roll, Critical is a percent, Protection is damage).
   - Attribute bonus or penalty (Ramiro, 2026-12-09): a fixed number of points added to one of the six attributes (Strength, Agility, Vitality, Wisdom, Intuition, Charisma). It does not scale with the caster.
@@ -1154,15 +1155,15 @@ Confirmed (2026-12-08):
 
 Power test (2026-12-08):
 
-- A harmful power (damage or harmful effect) makes one opposed test: 1 to 100 + the caster's test skill points + test attribute points + PowerAttack against 50 + the target's resistance skill points + its attribute points + PowerDefense (the target does not roll). If the caster wins, the damage and the effects land.
+- A power makes one test (changed 2026-12-09, Ramiro): if the power has a Resistance, an opposed test against it, always, even when the power is aimed at its own caster, who then resists itself; if it has none, the test against a difficulty (below). Damage and all the effects of the power land together when the test is passed. A power that deals damage must have a Resistance. The opposed test: 1 to 100 + the caster's test skill points + test attribute points + PowerAttack against 50 + the target's resistance skill points + its attribute points + PowerDefense (the target does not roll). If the caster wins, the damage and the effects land.
 - The test skill and test attribute are chosen per power in the editor.
-- Resistance: Spells are resisted with ResistSpells + Wisdom. Each Technique chooses its resistance in the editor: Reflex + Agility, Military + Strength, Vigor + Vitality or Awareness + Intuition.
-- A beneficial effect also makes a test: 1 to 100 + test skill points + test attribute points against 50 + 10 x (the average level of the enemies - 1).
+- Resistance (any power, Technique or Spell): each power chooses its resistance in the editor, or none: Resist Spells + Wisdom, Reflex + Agility, Military + Strength, Vigor + Vitality or Awareness + Intuition.
+- The difficulty test, for a power without Resistance: 1 to 100 + test skill points + test attribute points against 50 + 10 x (the average level of the enemies - 1).
 - Duration = the effect's minimum duration + 0.2 seconds for each point of margin (`secondsPerMarginPoint` in game_config.json), where the margin is how far the total went past the opposing total or difficulty. There is no maximum duration, and a landed effect always lasts at least its minimum (a tie the caster wins has margin 0).
 - Only the winner of the test rolls progression, as in the weapon hit test: the caster when the power lands, the target (resistance skill and attribute) when it resists.
 - Vigor is a new skill.
 - Goblin Punch tests Wrestling + Strength and is resisted with Military + Strength.
-- The combat screen shows the active effects under each combatant (name and seconds left; green for beneficial, red for harmful), and the combat log records when an effect is applied or resisted.
+- The combat screen shows the active effects under each combatant (name and seconds left; green when every part helps the bearer, red when every part harms it, yellow when they differ; a bonus, a heal over time help, and a penalty, damage and a restriction harm), and the combat log records when an effect is applied or resisted.
 
 Pending decision:
 

@@ -8,7 +8,8 @@ const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.g
 const PATH := "res://assets/data/content/powers.json"
 const CATEGORIES := {"Technique": "Techniques", "Spell": "Spells"}
 const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage", "ApplyEffects": "Apply effects"}
-const RESISTANCES := {"Reflex": "Reflexes", "Military": "Military training", "Vigor": "Vigor", "Awareness": "Awareness"}
+const RESISTANCES := {"ResistSpells": "Resist spells", "Reflex": "Reflexes", "Military": "Military training", "Vigor": "Vigor", "Awareness": "Awareness"}
+const TARGETS := {"Free": "Free", "Caster": "Caster only"}
 const LIFE_DIRECTIONS := {"Lower": "Stronger with less life", "Higher": "Stronger with more life"}
 const KINDS := {"Attribute": "Attribute", "Skill": "Skill", "Property": "Property"}
 const MAX_FLOAT := 3.4028234663852886e38
@@ -42,6 +43,8 @@ var _values := VBoxContainer.new()
 var _test := VBoxContainer.new()
 var _test_skill := OptionButton.new()
 var _test_attribute := OptionButton.new()
+var _target_row := VBoxContainer.new()
+var _target := OptionButton.new()
 var _resistance_row := VBoxContainer.new()
 var _resistance := OptionButton.new()
 var _effects := VBoxContainer.new()
@@ -93,6 +96,9 @@ func _ready() -> void:
 	_field("Effect", _behavior)
 	_behavior.item_selected.connect(func(_i: int) -> void: _update_visibility())
 	_field("Casting time (seconds)", _casting)
+	_target_row.add_theme_constant_override("separation", 8)
+	_form.add_child(_target_row)
+	_field("Target", _target, _target_row)
 	_values.add_theme_constant_override("separation", 8)
 	_form.add_child(_values)
 	_field("Minimum random value", _minimum, _values)
@@ -115,7 +121,8 @@ func _ready() -> void:
 	_button(_values, "Add contribution", func() -> void: _add_term({}); _mark_dirty())
 	_fill(_test_skill, StatBonusFields.SKILLS, "")
 	_fill(_test_attribute, StatBonusFields.ATTRIBUTES, "")
-	_fill(_resistance, RESISTANCES, "")
+	_fill_resistances()
+	_fill(_target, TARGETS, "Free")
 	_test.add_theme_constant_override("separation", 8)
 	_form.add_child(_test)
 	_field("Test skill", _test_skill, _test)
@@ -238,6 +245,7 @@ func _display(index: int) -> void:
 	_select(_test_skill, str(_read_field(record, "testSkill", "")))
 	_select(_test_attribute, str(_read_field(record, "testAttribute", "")))
 	_select(_resistance, str(_read_field(record, "resistance", "")))
+	_select(_target, str(_read_field(record, "target", "Free")))
 	var summaries := EffectCatalog.load_summaries()
 	_effect_options.assign(summaries.effects)
 	for row in _effect_rows:
@@ -315,74 +323,56 @@ func _add_effect(original: Dictionary) -> void:
 		_update_visibility()
 	)
 
-func _applies_harmful_effect() -> bool:
-	for row in _effect_rows:
-		for option in _effect_options:
-			if option.id == _value(row.effect) and option.nature == "Harmful": return true
-	return false
-
-func _needs_resistance() -> bool:
-	return _categories.selected == "Technique" and (_value(_behavior) == "GoblinPunch" or _applies_harmful_effect())
-
 func _update_visibility() -> void:
 	_values.visible = _value(_behavior) != "ApplyEffects"
 	_test.visible = _value(_behavior) != "Heal" or not _effect_rows.is_empty()
-	_resistance_row.visible = _needs_resistance()
+	_resistance_row.visible = _test.visible
+	_target_row.visible = _value(_behavior) != "GoblinPunch"
 
-func _save_power() -> void:
+## The record the form describes, or the error that stops it from being saved.
+func _build_record() -> Dictionary:
 	var id := _id.text.strip_edges()
 	var title := _name.text.strip_edges()
 	if id.is_empty() or title.is_empty():
-		_status.text = "Enter the power's identifier and name."
-		return
+		return {"error": "Enter the power's identifier and name."}
 	for i in _records.size():
 		if i != _selected and str(_read_field(_records[i], "id", "")).nocasecmp_to(id) == 0:
-			_status.text = "A power with this identifier already exists."
-			return
+			return {"error": "A power with this identifier already exists."}
 	var casting := _number(_casting.text)
 	var minimum := _minimum.text.strip_edges()
 	var maximum := _maximum.text.strip_edges()
 	if not is_finite(casting) or casting <= 0 or casting > MAX_FLOAT:
-		_status.text = "Enter a casting time greater than zero."
-		return
+		return {"error": "Enter a casting time greater than zero."}
 	var has_values := _values.visible
 	if not has_values:
 		minimum = "0"
 		maximum = "0"
 	if not minimum.is_valid_int() or not maximum.is_valid_int() or minimum.to_int() < 0 or maximum.to_int() < minimum.to_int() or maximum.to_int() > 2147483647:
-		_status.text = "Enter non-negative whole values, with the maximum greater than or equal to the minimum."
-		return
+		return {"error": "Enter non-negative whole values, with the maximum greater than or equal to the minimum."}
 	if _value(_behavior).is_empty():
-		_status.text = "Select the effect."
-		return
+		return {"error": "Select the effect."}
 	var effects: Array = []
 	for row in _effect_rows:
 		if _value(row.effect).is_empty():
-			_status.text = "Select every applied effect."
-			return
+			return {"error": "Select every applied effect."}
 		var entry: Dictionary = row.source.duplicate(true)
 		_write_field(entry, "effectId", _value(row.effect))
 		entry.erase(_key(entry, "tier"))
 		effects.append(entry)
 	if _value(_behavior) == "ApplyEffects" and effects.is_empty():
-		_status.text = "Add at least one effect to apply."
-		return
+		return {"error": "Add at least one effect to apply."}
 	if _test.visible and (_value(_test_skill).is_empty() or _value(_test_attribute).is_empty()):
-		_status.text = "Select the test skill and attribute."
-		return
-	if _resistance_row.visible and _value(_resistance).is_empty():
-		_status.text = "Select the resistance."
-		return
+		return {"error": "Select the test skill and attribute."}
+	if _resistance_row.visible and _value(_behavior) == "GoblinPunch" and _value(_resistance).is_empty():
+		return {"error": "Select the resistance."}
 	var life_scaling: Variant = null
 	if has_values and _life_enabled.button_pressed:
 		var neutral := _number(_life_neutral.text)
 		var coefficient := _number(_life_coefficient.text)
 		if not is_finite(neutral) or neutral < 0 or neutral > 100:
-			_status.text = "Enter a neutral life between 0 and 100%."
-			return
+			return {"error": "Enter a neutral life between 0 and 100%."}
 		if not is_finite(coefficient) or coefficient < 0 or coefficient > MAX_FLOAT or _value(_life_direction).is_empty():
-			_status.text = "Enter a non-negative coefficient and select the scaling direction."
-			return
+			return {"error": "Enter a non-negative coefficient and select the scaling direction."}
 		var previous: Variant = _read_field(_records[_selected], "lifeScaling", null) if _selected >= 0 else null
 		life_scaling = previous.duplicate(true) if previous is Dictionary else {}
 		_write_field(life_scaling, "neutralPercent", neutral)
@@ -391,8 +381,7 @@ func _save_power() -> void:
 	for row in _rows if has_values else []:
 		var multiplier := _number(row.multiplier.text)
 		if _value(row.kind).is_empty() or _value(row.stat).is_empty() or not is_finite(multiplier) or absf(multiplier) > MAX_FLOAT:
-			_status.text = "Check the type, stat and coefficient of the contributions."
-			return
+			return {"error": "Check the type, stat and coefficient of the contributions."}
 		var term: Dictionary = row.source.duplicate(true)
 		_write_field(term, "kind", _value(row.kind))
 		_write_field(term, "stat", _value(row.stat))
@@ -409,10 +398,20 @@ func _save_power() -> void:
 	_write_field(record, "terms", terms)
 	_write_optional(record, "testSkill", _value(_test_skill), _test.visible)
 	_write_optional(record, "testAttribute", _value(_test_attribute), _test.visible)
-	_write_optional(record, "resistance", _value(_resistance), _resistance_row.visible)
+	_write_optional(record, "resistance", _value(_resistance), _resistance_row.visible and not _value(_resistance).is_empty())
+	_write_optional(record, "target", _value(_target), _target_row.visible and _value(_target) == "Caster")
 	_write_optional(record, "effects", effects, not effects.is_empty())
 	record.erase(_key(record, "divideByTargetLife"))
 	_write_field(record, "lifeScaling", life_scaling)
+	return {"error": "", "record": record, "id": id}
+
+func _save_power() -> void:
+	var built := _build_record()
+	if not built.error.is_empty():
+		_status.text = built.error
+		return
+	var record: Dictionary = built.record
+	var id: String = built.id
 	var entries := _records.duplicate(true)
 	if _selected < 0: entries.append(record)
 	else: entries[_selected] = record
@@ -475,6 +474,15 @@ static func _fill(option: OptionButton, options: Dictionary, selected: String) -
 		option.add_item(options[key])
 		option.set_item_metadata(option.item_count - 1, key)
 	_select(option, selected)
+
+## The resistances to choose from, after the choice of having none, which makes the power test against a difficulty.
+func _fill_resistances() -> void:
+	_resistance.clear()
+	_resistance.add_item("None")
+	_resistance.set_item_metadata(0, "")
+	for key in Files.keys_by_label(RESISTANCES):
+		_resistance.add_item(RESISTANCES[key])
+		_resistance.set_item_metadata(_resistance.item_count - 1, key)
 
 static func _select(option: OptionButton, selected: String) -> void:
 	option.select(-1)

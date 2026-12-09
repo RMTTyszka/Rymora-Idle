@@ -3,6 +3,14 @@ using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.Core.Effects;
 
+/// <summary>How an effect or one of its parts affects its bearer.</summary>
+public enum EffectTone
+{
+    Beneficial,
+    Harmful,
+    Neutral
+}
+
 /// <summary>
 /// One thing an effect does. A new kind of part is a new record here, registered with its discriminator, and
 /// the combat rule that reads it. A part that grows with the caster overrides <see cref="Scaled"/>.
@@ -18,8 +26,19 @@ public abstract record EffectPart
 {
     public abstract bool IsValid();
 
+    /// <summary>Whether the part helps or harms its bearer.</summary>
+    public abstract EffectTone Tone();
+
     /// <summary>The part with its value multiplied by the caster's scaling. A part that does not scale is returned as it is.</summary>
     public virtual EffectPart Scaled(float multiplier) => this;
+
+    /// <summary>A bonus helps and a penalty harms; a value of zero changes nothing.</summary>
+    protected static EffectTone ToneOf(float value) => value switch
+    {
+        > 0 => EffectTone.Beneficial,
+        < 0 => EffectTone.Harmful,
+        _ => EffectTone.Neutral
+    };
 }
 
 /// <summary>A fixed bonus or penalty, in the property's own unit, added to the bearer's property while the effect lasts. It does not scale.</summary>
@@ -30,18 +49,24 @@ public sealed record PropertyModifierPart(PropertyType Property, float Value) : 
         [PropertyType.Life, PropertyType.SpiritPoints, PropertyType.ValiantPoints, PropertyType.Reaction];
 
     public override bool IsValid() => Enum.IsDefined(Property) && !Unsupported.Contains(Property) && float.IsFinite(Value);
+
+    public override EffectTone Tone() => ToneOf(Value);
 }
 
 /// <summary>A fixed bonus or penalty, in points of the attribute, added to the bearer's attribute while the effect lasts. It does not scale.</summary>
 public sealed record AttributeModifierPart(AttributeType Attribute, float Value) : EffectPart
 {
     public override bool IsValid() => Enum.IsDefined(Attribute) && float.IsFinite(Value);
+
+    public override EffectTone Tone() => ToneOf(Value);
 }
 
 /// <summary>The bearer takes this much damage every time it makes a weapon attack.</summary>
 public sealed record DamageOnAttackPart(float Damage) : EffectPart
 {
     public override bool IsValid() => float.IsFinite(Damage) && Damage > 0;
+
+    public override EffectTone Tone() => EffectTone.Harmful;
 
     public override EffectPart Scaled(float multiplier) => this with { Damage = Damage * multiplier };
 }
@@ -71,8 +96,14 @@ public abstract record OverTimePart(OverTimeMode Mode, float Amount, float Inter
 
 /// <summary>The bearer takes damage every <see cref="OverTimePart.IntervalSeconds"/>.</summary>
 public sealed record DamageOverTimePart(OverTimeMode Mode, float Amount, float IntervalSeconds)
-    : OverTimePart(Mode, Amount, IntervalSeconds);
+    : OverTimePart(Mode, Amount, IntervalSeconds)
+{
+    public override EffectTone Tone() => EffectTone.Harmful;
+}
 
 /// <summary>The bearer recovers life every <see cref="OverTimePart.IntervalSeconds"/>, up to its maximum life.</summary>
 public sealed record HealOverTimePart(OverTimeMode Mode, float Amount, float IntervalSeconds)
-    : OverTimePart(Mode, Amount, IntervalSeconds);
+    : OverTimePart(Mode, Amount, IntervalSeconds)
+{
+    public override EffectTone Tone() => EffectTone.Beneficial;
+}

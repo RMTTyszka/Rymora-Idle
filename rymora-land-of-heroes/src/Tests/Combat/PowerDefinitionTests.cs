@@ -48,40 +48,44 @@ public sealed class PowerDefinitionTests
         Assert.Throws<ArgumentException>(() => new PowerCatalog([hex]));
     }
 
-    [Fact]
-    public void A_damaging_technique_needs_a_resistance_and_a_spell_does_not()
+    [Theory]
+    [InlineData(PowerCategory.Technique)]
+    [InlineData(PowerCategory.Spell)]
+    public void A_damaging_power_needs_a_resistance(PowerCategory category)
     {
-        var technique = Damage().WithTest() with { Resistance = null };
+        var power = Damage().WithTest() with { Resistance = null, Category = category };
 
-        Assert.Throws<ArgumentException>(() => new PowerCatalog([technique]));
-        Assert.True(new PowerCatalog([technique with { Category = PowerCategory.Spell }]).Contains("punch"));
+        Assert.Throws<ArgumentException>(() => new PowerCatalog([power]));
     }
 
     [Theory]
+    [InlineData(SkillType.ResistSpells)]
     [InlineData(SkillType.Reflex)]
     [InlineData(SkillType.Military)]
     [InlineData(SkillType.Vigor)]
     [InlineData(SkillType.Awareness)]
-    public void A_technique_can_be_resisted_with_four_skills(SkillType resistance)
+    public void A_power_can_be_resisted_with_any_of_the_five_resistances(SkillType resistance)
     {
-        var power = Damage().WithTest(resistance: resistance);
+        foreach (var category in Enum.GetValues<PowerCategory>())
+        {
+            var power = Damage().WithTest(resistance: resistance) with { Category = category };
 
-        Assert.Equal(resistance, new PowerCatalog([power]).Get(CombatPower.GoblinPunch, "punch").ResistanceSkill);
+            Assert.Equal(resistance, new PowerCatalog([power]).Get(CombatPower.GoblinPunch, "punch").Resistance);
+        }
     }
 
     [Fact]
-    public void A_technique_cannot_be_resisted_with_resist_spells_or_any_other_skill()
+    public void A_power_cannot_be_resisted_with_another_skill()
     {
-        Assert.Throws<ArgumentException>(() => new PowerCatalog([Damage().WithTest(resistance: SkillType.ResistSpells)]));
         Assert.Throws<ArgumentException>(() => new PowerCatalog([Damage().WithTest(resistance: SkillType.Mining)]));
     }
 
     [Fact]
-    public void A_spell_is_always_resisted_with_resist_spells()
+    public void A_power_that_only_applies_effects_needs_no_resistance()
     {
-        var spell = Damage().WithTest() with { Category = PowerCategory.Spell };
+        var boon = Boon("boon", HasteId);
 
-        Assert.Equal(SkillType.ResistSpells, spell.ResistanceSkill);
+        Assert.Null(new PowerCatalog([boon]).Get(CombatPower.ApplyEffects, "boon").Resistance);
     }
 
     [Fact]
@@ -95,13 +99,42 @@ public sealed class PowerDefinitionTests
     }
 
     [Fact]
-    public void A_technique_with_a_harmful_effect_needs_a_resistance_but_one_with_a_beneficial_effect_does_not()
+    public void A_power_aimed_at_the_caster_only_can_be_used_on_self_alone()
     {
-        var harmful = Hex("hex", SlowId) with { Resistance = null };
-        var beneficial = Hex("boon", HasteId) with { Resistance = null };
+        var free = Boon("boon", HasteId);
+        var caster = free with { Target = PowerTarget.Caster };
 
-        Assert.Throws<InvalidOperationException>(() => new PowerCatalog([harmful]).ValidateEffects(Catalog));
-        new PowerCatalog([beneficial]).ValidateEffects(Catalog);
+        Assert.Equal([CombatRuleTarget.Self, CombatRuleTarget.Allies, CombatRuleTarget.Enemies], free.AllowedTargets);
+        Assert.Equal([CombatRuleTarget.Self], caster.AllowedTargets);
+    }
+
+    [Fact]
+    public void A_power_that_damages_cannot_be_aimed_at_the_caster_only()
+    {
+        var power = Damage().WithTest() with { Target = PowerTarget.Caster };
+
+        Assert.Throws<ArgumentException>(() => new PowerCatalog([power]));
+    }
+
+    [Fact]
+    public void A_heal_aimed_at_the_caster_only_cannot_go_to_allies()
+    {
+        var heal = new PowerDefinition("mend", "Mend", CombatPower.Heal, 2, 5, 5, [], Category: PowerCategory.Spell, Target: PowerTarget.Caster);
+
+        Assert.Equal([CombatRuleTarget.Self], heal.AllowedTargets);
+    }
+
+    [Fact]
+    public void A_hero_cannot_use_a_rule_that_aims_a_caster_only_power_elsewhere()
+    {
+        var catalog = new PowerCatalog([Boon("boon", HasteId) with { Target = PowerTarget.Caster }]);
+        var knowledge = new CombatKnowledge();
+        knowledge.LearnPower("boon");
+        knowledge.LearnCondition(CombatRuleCondition.Always);
+
+        Assert.True(knowledge.Allows(new(CombatPower.ApplyEffects, CombatRuleTarget.Self, CombatRuleCondition.Always, PowerId: "boon"), catalog));
+        Assert.False(knowledge.Allows(new(CombatPower.ApplyEffects, CombatRuleTarget.Allies, CombatRuleCondition.Always, PowerId: "boon"), catalog));
+        Assert.False(knowledge.Allows(new(CombatPower.ApplyEffects, CombatRuleTarget.Enemies, CombatRuleCondition.Always, PowerId: "boon"), catalog));
     }
 
     [Fact]
@@ -109,13 +142,13 @@ public sealed class PowerDefinitionTests
     {
         var json = """
             {"id":"hex","name":"Hex","category":"Technique","behavior":"ApplyEffects","testSkill":"Wrestling","testAttribute":"Strength",
-             "resistance":"Vigor","castingTime":4,"minimum":0,"maximum":0,"terms":[],"effects":[{"effectId":"slow-id"}]}
+             "resistance":"Vigor","target":"Caster","castingTime":4,"minimum":0,"maximum":0,"terms":[],"effects":[{"effectId":"slow-id"}]}
             """;
 
         var power = JsonSerializer.Deserialize<PowerDefinition>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
 
-        Assert.Equal((PowerCategory.Technique, CombatPower.ApplyEffects, SkillType.Wrestling, AttributeType.Strength, SkillType.Vigor),
-            (power.Category, power.Behavior, power.TestSkill, power.TestAttribute, power.Resistance));
+        Assert.Equal((PowerCategory.Technique, CombatPower.ApplyEffects, SkillType.Wrestling, AttributeType.Strength, SkillType.Vigor, PowerTarget.Caster),
+            (power.Category, power.Behavior, power.TestSkill, power.TestAttribute, power.Resistance, power.Target));
         Assert.Equal([new PowerEffect(SlowId)], power.Effects);
     }
 
