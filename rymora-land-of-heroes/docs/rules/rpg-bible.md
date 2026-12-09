@@ -1097,7 +1097,7 @@ Conditions (confirmed):
 
 - A new hero starts without any power.
 
-Monster strategy (confirmed 2026-12-09):
+Monster strategy (requested by Ramiro 2026-12-09; the override reading below awaits his confirmation):
 
 - A monster has its own strategy, edited in the creature editor with the same Power, Target, Condition and Value rules as the heroes. Every monster of that kind follows it in every encounter.
 - An encounter can override the strategy of one monster slot. The override replaces the monster's own strategy for that slot only; the rules are not merged. Two slots of the same monster can have different strategies.
