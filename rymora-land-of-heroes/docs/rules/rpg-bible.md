@@ -1097,11 +1097,11 @@ Conditions (confirmed):
 
 - A new hero starts without any power.
 
-Monster strategy (Ramiro, 2026-12-09; that the override replaces the monster's strategy without merging awaits his confirmation):
+Monster strategy (confirmed, Ramiro 2026-12-09):
 
 - A monster has its own strategy, edited in the creature editor with the same Power, Target, Condition and Value rules as the heroes. Every monster of that kind follows it in every encounter.
 - An encounter can override the strategy of one monster slot (confirmed). Monsters are never grouped in an encounter: the editor shows one row per monster, and two slots of the same monster can have different strategies.
-- The override replaces the monster's own strategy for that slot; the rules are not merged (pending confirmation).
+- The override replaces the monster's own strategy for that slot entirely; the rules are not merged.
 - A slot without an override uses the monster's strategy. A slot with an override and no rules uses no powers.
 - A monster has a list of learned Powers, edited in the creature editor (`powerIds` in `creatures.json`). Its strategy, and the override of an encounter slot, can only use powers from that list. A monster without powers has no rules.
 - Monsters have every Condition and every Value available (Ramiro, 2026-12-09); only the Powers are limited to the monster's own list.
