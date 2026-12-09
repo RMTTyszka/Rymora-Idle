@@ -271,8 +271,9 @@ public sealed class WorldState
             .DistinctBy(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase).ToArray();
 
     /// <summary>
-    /// The encounter lists that can start on <paramref name="tile"/>. Exploring only uses the place's list. Elsewhere the
-    /// place's list replaces the others; without one, the region's list and the terrain's list both apply when both exist.
+    /// The encounter lists that can start on <paramref name="tile"/>. Exploring only uses the place's list. Elsewhere a place
+    /// with encounters replaces the others; a place without any is treated as if it had no list, so the region's list and the
+    /// terrain's list both apply when both exist.
     /// </summary>
     private static IReadOnlyList<EncounterPool> GetEncounterPools(WorldTile tile, EncounterContext context)
     {
@@ -281,15 +282,17 @@ public sealed class WorldState
             return [];
         }
 
-        var local = tile.Place?.Encounters is { } placeEncounters ? new EncounterPool(placeEncounters, tile.Place.EncounterChances) : null;
+        var local = tile.Place?.Encounters is { Count: > 0 } placeEncounters
+            ? new EncounterPool(placeEncounters, tile.Place.EncounterChances)
+            : null;
         if (context == EncounterContext.Exploration)
         {
-            return local is { IsEmpty: false } ? [local] : [];
+            return local is null ? [] : [local];
         }
 
         if (local is not null)
         {
-            return local.IsEmpty ? [] : [local];
+            return [local];
         }
 
         var region = tile.Region is { Encounters.Count: > 0 } ? new EncounterPool(tile.Region.Encounters, tile.Region.EncounterChances) : null;

@@ -181,22 +181,19 @@ public sealed class WorldPlaceTests
     }
 
     [Fact]
-    public void An_empty_place_list_disables_traveling_encounters_and_exploration()
+    public void An_empty_place_list_is_treated_as_no_list()
     {
-        var tile = BaseTile with
-        {
-            TerrainEncounters = [LocalEncounter],
-            Region = BaseTile.Region! with { Encounters = [LocalEncounter] }
-        };
+        var regionEncounter = LocalEncounter with { Id = "region" };
+        var tile = BaseTile with { TerrainEncounters = [], Region = BaseTile.Region! with { Encounters = [regionEncounter] } };
         var place = new PlaceDefinition("clearing", "Clearing", Origin);
-        var inherited = new WorldState([tile with { Place = place }]);
-        var overridden = new WorldState([tile with { Place = place with { Encounters = [] } }], new SequenceRandomSource());
+        var withoutList = new WorldState([tile with { Place = place }], new SequenceRandomSource(0, 1));
+        var emptyList = new WorldState([tile with { Place = place with { Encounters = [] } }], new SequenceRandomSource(0, 1));
 
-        Assert.Equal(LocalEncounter, Assert.Single(inherited.GetEncounters(Origin)));
-        Assert.Equal(LocalEncounter, Assert.Single(inherited.GetEncounters(Origin, EncounterContext.Travel)));
-        Assert.Empty(overridden.GetEncounters(Origin, EncounterContext.Travel));
-        Assert.Empty(overridden.GetEncounters(Origin, EncounterContext.Exploration));
-        Assert.False(overridden.ShouldTriggerEncounter(Origin, 100, EncounterPolicy));
+        Assert.Equal(regionEncounter, Assert.Single(withoutList.GetEncounters(Origin, EncounterContext.Travel)));
+        Assert.Equal(regionEncounter, Assert.Single(emptyList.GetEncounters(Origin, EncounterContext.Travel)));
+        Assert.Equal(regionEncounter, emptyList.SelectRandomEncounter(Origin));
+        Assert.Empty(emptyList.GetEncounters(Origin, EncounterContext.Exploration));
+        Assert.True(emptyList.ShouldTriggerEncounter(Origin, 100, EncounterPolicy));
     }
 
     [Fact]
