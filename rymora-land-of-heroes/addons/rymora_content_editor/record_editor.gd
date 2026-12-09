@@ -242,7 +242,7 @@ func _build_fields() -> void:
 			_composition = VBoxContainer.new()
 			_form.add_child(_composition)
 			_button(_form, "Add monster", func() -> void:
-				_add_member_row({}, 1)
+				_add_member_row({})
 				_mark_dirty()
 			).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		Catalog.ARCHETYPES:
@@ -395,21 +395,12 @@ func _fill_composition(monsters: Variant) -> void:
 	_member_rows.clear()
 	if not monsters is Array:
 		return
-	var previous: Dictionary = {}
-	var quantity := 0
 	for monster in monsters:
-		if not monster is Dictionary:
-			continue
-		if quantity > 0 and previous != monster:
-			_add_member_row(previous, quantity)
-			quantity = 0
-		previous = monster
-		quantity += 1
-	if quantity > 0:
-		_add_member_row(previous, quantity)
+		if monster is Dictionary:
+			_add_member_row(monster)
 
 
-func _add_member_row(original: Dictionary, count: int) -> void:
+func _add_member_row(original: Dictionary) -> void:
 	var panel := PanelContainer.new()
 	var rows := VBoxContainer.new()
 	panel.add_child(rows)
@@ -427,13 +418,6 @@ func _add_member_row(original: Dictionary, count: int) -> void:
 	sprite.custom_minimum_size.x = 114
 	sprite.text = _get_sprite_id(original)
 	_add_member_field(fields, "Sprite ID", sprite)
-	var quantity := LineEdit.new()
-	quantity.custom_minimum_size.x = 65
-	quantity.text = str(count)
-	_add_member_field(fields, "Quantity", quantity)
-	var split := _button(fields, "Split 1", func() -> void: _split_member_row(panel))
-	split.disabled = count <= 1
-	quantity.text_changed.connect(func(value: String) -> void: split.disabled = _positive_int(value) <= 1)
 	var override := CheckBox.new()
 	override.text = "Override strategy"
 	override.button_pressed = _has_field(original, "strategy")
@@ -454,33 +438,7 @@ func _add_member_row(original: Dictionary, count: int) -> void:
 		_mark_dirty()
 	)
 	_member_rows.append({"panel": panel, "source": original, "creature": creature, "sprite": sprite,
-		"quantity": quantity, "override": override, "strategy": strategy})
-
-
-func _split_member_row(panel: PanelContainer) -> void:
-	for index in _member_rows.size():
-		var row := _member_rows[index]
-		if row.panel != panel:
-			continue
-		var quantity := _positive_int(row.quantity.text)
-		if quantity <= 1:
-			return
-		var copy: Dictionary = row.source.duplicate(true)
-		var strategy_error := _apply_strategy_override(copy, row)
-		if not strategy_error.is_empty():
-			_status.text = strategy_error
-			return
-		_set_field(copy, "creatureId", _option_value(row.creature))
-		copy.erase(_field_key(copy, "creatureName"))
-		_set_sprite(copy, row.sprite.text.strip_edges())
-		row.quantity.text = str(quantity - 1)
-		row.quantity.text_changed.emit(row.quantity.text)
-		_add_member_row(copy, 1)
-		var separated: Dictionary = _member_rows.pop_back()
-		_member_rows.insert(index + 1, separated)
-		_composition.move_child(separated.panel, index + 1)
-		_mark_dirty()
-		return
+		"override": override, "strategy": strategy})
 
 
 func _remove_member_row(panel: PanelContainer) -> void:
@@ -709,11 +667,6 @@ func _apply_encounter(record: Dictionary) -> String:
 		var creature := _option_value(row.creature)
 		if not _has_reference(creature):
 			return "Select a monster with a valid weapon on line %d." % (i + 1)
-		var quantity := _positive_int(row.quantity.text)
-		if quantity == 0:
-			return "Enter a positive whole quantity on line %d." % (i + 1)
-		if monsters.size() + quantity > INT_MAX:
-			return "The composition exceeds the supported list size."
 		var monster: Dictionary = row.source.duplicate(true)
 		var strategy_error := _apply_strategy_override(monster, row)
 		if not strategy_error.is_empty():
@@ -721,8 +674,7 @@ func _apply_encounter(record: Dictionary) -> String:
 		_set_field(monster, "creatureId", creature)
 		monster.erase(_field_key(monster, "creatureName"))
 		_set_sprite(monster, row.sprite.text.strip_edges())
-		for copy in range(quantity):
-			monsters.append(monster.duplicate(true))
+		monsters.append(monster)
 	if monsters.is_empty():
 		return "Add at least 1 monster."
 	_set_field(record, "name", encounter_name)

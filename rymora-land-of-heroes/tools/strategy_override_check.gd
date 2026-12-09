@@ -58,15 +58,17 @@ func _check_encounter_override() -> void:
 		{"creatureId": GOBLIN_ID},
 		{"creatureId": GOBLIN_ID, "strategy": [_heal_rule()]},
 		{"creatureId": GOBLIN_ID, "strategy": []},
+		{"creatureId": GOBLIN_ID},
 	])
 	var rows: Array = encounters._member_rows
-	_check(rows.size() == 3, "Slots with different strategies stay separate")
+	_check(rows.size() == 4, "Every monster of the encounter has its own row")
 	_check(not rows[0].override.button_pressed and not rows[0].strategy.visible, "A slot without a strategy inherits the monster's")
 	_check(rows[1].override.button_pressed and rows[1].strategy.visible, "A slot with rules shows its override")
 	_check(rows[2].override.button_pressed, "A slot with an empty list is an override")
 	var record := {"id": "trio-id"}
 	_check(encounters._apply_fields(record).is_empty(), "The encounter saves")
 	var saved: Array = record.monsters
+	_check(saved.size() == 4, "Identical monsters are saved as separate slots")
 	_check(not saved[0].has("strategy"), "An inheriting slot stores no strategy")
 	_check(saved[1].strategy.size() == 1, "An override stores its rules")
 	_check(saved[2].has("strategy") and saved[2].strategy.is_empty(), "An empty override stores an empty list")
