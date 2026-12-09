@@ -5,14 +5,24 @@ namespace RymoraLandOfHeroes.Core.Hero;
 
 public sealed class EquipmentPool
 {
+    private const string NaturalWeaponName = "Natural Weapon";
+    private const string NaturalArmorName = "Natural Armor";
+
     private readonly (EquipmentSlot Slot, IEquipmentTemplate[] Items)[] _slots;
     private readonly Func<IEquipmentTemplate, MaterialItem?> _materialOf;
+    private readonly NaturalWeapon? _naturalWeapon;
+    private readonly ArmorCategory? _naturalArmor;
 
     /// <param name="materialOf">The material each drawn item is made of; null leaves the item without one.</param>
+    /// <param name="naturalWeapon">Fills the main hand for a creature that cannot wield one; the main hand then lists no items.</param>
+    /// <param name="naturalArmor">Fills the chest for a creature that cannot wear armor; the chest then lists no items.</param>
     public EquipmentPool(IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>> candidates,
-        Func<IEquipmentTemplate, MaterialItem?>? materialOf = null)
+        Func<IEquipmentTemplate, MaterialItem?>? materialOf = null, NaturalWeapon? naturalWeapon = null,
+        ArmorCategory? naturalArmor = null)
     {
         _materialOf = materialOf ?? (_ => null);
+        _naturalWeapon = naturalWeapon;
+        _naturalArmor = naturalArmor;
         _slots = candidates.OrderBy(entry => entry.Key).Select(entry =>
         {
             ArgumentNullException.ThrowIfNull(entry.Value);
@@ -28,9 +38,10 @@ public sealed class EquipmentPool
 
             return (Slot: entry.Key, Items: items);
         }).Where(entry => entry.Items.Length > 0).ToArray();
+        RequireOneSourcePerSlot();
     }
 
-    public bool HasMainHand => _slots.Any(entry => entry.Slot == EquipmentSlot.MainHand);
+    public bool HasMainHand => _naturalWeapon is not null || _slots.Any(entry => entry.Slot == EquipmentSlot.MainHand);
 
     public Equipment CreateEquipment(IRandomSource random, int level)
     {
@@ -44,6 +55,30 @@ public sealed class EquipmentPool
             equipment.Equip(slot, factory.Create(item, level, _materialOf(item)));
         }
 
+        if (_naturalWeapon is not null)
+        {
+            equipment.Equip(EquipmentSlot.MainHand,
+                new WeaponInstance(NaturalWeaponName, level, _naturalWeapon.Size, _naturalWeapon.DamageCategory));
+        }
+
+        if (_naturalArmor is { } category)
+        {
+            equipment.Equip(EquipmentSlot.Chest, new ArmorInstance(NaturalArmorName, level, category));
+        }
+
         return equipment;
+    }
+
+    private void RequireOneSourcePerSlot()
+    {
+        if (_naturalWeapon is not null && _slots.Any(entry => entry.Slot == EquipmentSlot.MainHand))
+        {
+            throw new ArgumentException("The main hand cannot have both a natural weapon and equipment.");
+        }
+
+        if (_naturalArmor is not null && _slots.Any(entry => entry.Slot == EquipmentSlot.Chest))
+        {
+            throw new ArgumentException("The chest cannot have both natural armor and equipment.");
+        }
     }
 }

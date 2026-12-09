@@ -376,7 +376,11 @@ internal static class JsonGameContentLoader
                 item => (IReadOnlyList<string>)(item.Value ?? throw new InvalidOperationException(
                     $"Creature {creature.Name} has a missing item list for {item.Key}."))),
             (creature.Drops ?? []).ConvertAll(drop => new DropDefinition(drop.Item, drop.Chance, drop.Quantity)),
-            creature.Id));
+            creature.Id,
+            creature.NaturalWeapon is { } weapon
+                ? new NaturalWeapon(ParseEnum<WeaponSize>(weapon.Size), ParseEnum<WeaponDamageCategory>(weapon.DamageCategory))
+                : null,
+            creature.NaturalArmor is { } armor ? ParseEnum<ArmorCategory>(armor) : null));
     }
 
     private static IReadOnlyList<EncounterTemplate> LoadEncounters(string path, IReadOnlyList<CreatureDefinition> creatures)
@@ -830,6 +834,14 @@ internal static class JsonGameContentLoader
         public Dictionary<string, float>? SkillBonuses { get; set; }
         public Dictionary<string, List<string>>? EquipmentPools { get; set; }
         public List<DropDto>? Drops { get; set; }
+        public NaturalWeaponDto? NaturalWeapon { get; set; }
+        public string? NaturalArmor { get; set; }
+    }
+
+    private sealed class NaturalWeaponDto
+    {
+        public string Size { get; set; } = string.Empty;
+        public string DamageCategory { get; set; } = string.Empty;
     }
 
     private sealed class DropDto

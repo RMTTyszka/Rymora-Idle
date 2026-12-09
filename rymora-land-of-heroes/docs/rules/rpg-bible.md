@@ -851,6 +851,10 @@ Confirmed:
 - A race carries attribute points only (Ramiro, 2026-12-07). A penalty is a negative amount.
 - An archetype has skill points; a monster has its own attribute and skill points on top of its race and archetype. Negative amounts are allowed.
 - Everything is summed when the monster is created. A monster's final attribute points never drop below 1; skill points can go below 0.
+- Natural weapon and natural armor (Ramiro, 2026-12-09): many monsters (animals, for example) cannot wield a weapon or wear armor, but they must be configured as if they did. In the monster editor the main hand and the chest each have a source, either equipment or natural.
+- A natural weapon has a size (Light, Medium or Heavy) and a damage type (Smashing, Piercing or Cutting, the same types the weapon editor offers). Its combat numbers come from the size table and its skill and attributes from the damage type, exactly as for a real weapon. A natural armor has a category (Light, Medium or Heavy) and its protection and evasion come from the armor table.
+- Each slot uses one source or the other, never both. A creature can wear real armor and carry a shield and still attack with natural claws. A monster still needs a main hand, which can be a natural weapon.
+- Natural gear is not an item: it has no material, never drops and is instanced at the monster's level. The monster's drops stay the list set in the editor.
 
 Pending decision:
 

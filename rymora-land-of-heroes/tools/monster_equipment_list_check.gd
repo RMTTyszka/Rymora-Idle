@@ -45,10 +45,47 @@ func _run() -> void:
 	_check(_row_texts(monster).is_empty() and monster._pool_empty.visible, "A slot without equipment shows the empty state")
 	_check(monster._pool_picker.disabled and monster._pool_add.disabled, "A slot without candidates cannot add equipment")
 
+	_check_natural_gear(monster)
+
 	monster.queue_free()
 	if not _failed:
 		print("Monster equipment list checks passed")
 	quit(1 if _failed else 0)
+
+
+func _check_natural_gear(monster: Node) -> void:
+	monster._add_candidate("Chest", "Armor", "armor-id")
+	monster.display({
+		"equipmentPools": {"MainHand": ["sword-id"], "Chest": ["armor-id"]},
+		"naturalWeapon": {"size": "Heavy", "damageCategory": "Smashing"},
+	})
+	monster._pool_slot.select(_slot_index(monster, "MainHand"))
+	monster._render_pool()
+	_check(monster._source_row.visible and not monster._picker_row.visible, "A natural main hand hides the equipment picker")
+	_check(monster._pool_slot.get_item_text(monster._pool_slot.selected) == "Main hand (natural)", "The slot is labeled natural")
+	var saved: Dictionary = monster.serialize()
+	_check(saved.error.is_empty() and not saved.pools.has("MainHand"), "A natural slot saves no equipment")
+	_check(saved.natural.get("naturalWeapon", {}) == {"size": "Heavy", "damageCategory": "Smashing"}, "The natural weapon is saved")
+	_check(not saved.natural.has("naturalArmor"), "No natural armor is saved when the chest uses equipment")
+
+	monster._on_source_selected(MonsterFields.SOURCE_EQUIPMENT)
+	_check(monster._picker_row.visible and not monster.serialize().natural.has("naturalWeapon"), "Switching back to equipment drops the natural weapon")
+	monster._on_source_selected(MonsterFields.SOURCE_NATURAL)
+	_check(monster.serialize().natural.get("naturalWeapon", {}).get("size", "") == "Heavy", "The natural weapon values survive a switch")
+
+	monster._pool_slot.select(_slot_index(monster, "Head"))
+	monster._render_pool()
+	_check(not monster._source_row.visible, "Slots other than main hand and chest have no source choice")
+
+	monster.display({"naturalArmor": "Light"})
+	monster._pool_slot.select(_slot_index(monster, "Chest"))
+	monster._render_pool()
+	_check(monster.serialize().error == "Select at least one main hand weapon or a natural weapon.", "A monster needs a weapon source")
+	monster.display({"naturalWeapon": {"size": "Light", "damageCategory": "Cutting"}, "naturalArmor": "Light"})
+	_check(monster.serialize().natural.get("naturalArmor", "") == "Light", "The natural armor category is saved")
+	monster.display({"naturalWeapon": {"size": "Light"}})
+	_check(not monster.serialize().error.is_empty(), "A natural weapon needs size and damage category")
+	_check(MonsterFields.has_main_hand({"naturalWeapon": {"size": "Light", "damageCategory": "Cutting"}}, {}), "A natural weapon counts as a main hand")
 
 
 func _row_texts(monster: Node) -> Array:

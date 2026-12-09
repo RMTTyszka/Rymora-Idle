@@ -148,7 +148,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
             slots.Add(EquipmentSlot.MainHand, [ResolveItem(creature.MainHandWeapon, EquipmentSlot.MainHand, creature.Name, gear)]);
         }
 
-        return new EquipmentPool(slots, materialOf);
+        return new EquipmentPool(slots, materialOf, creature.NaturalWeapon, creature.NaturalArmor);
     }
 
     private static IEquipmentTemplate ResolveItem(string name, EquipmentSlot slot, string creature,
@@ -180,7 +180,9 @@ internal sealed record CreatureDefinition(
     IReadOnlyDictionary<SkillType, float>? SkillBonuses,
     IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<string>> EquipmentPools,
     IReadOnlyList<DropDefinition> Drops,
-    string Id = "");
+    string Id = "",
+    NaturalWeapon? NaturalWeapon = null,
+    ArmorCategory? NaturalArmor = null);
 
 /// <summary>A drop list entry as the content stores it: the item id, the percent chance and the units that drop.</summary>
 internal sealed record DropDefinition(string Item, double Chance, int Quantity);

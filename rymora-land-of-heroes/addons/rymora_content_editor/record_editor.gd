@@ -571,6 +571,11 @@ func _apply_fields(record: Dictionary) -> String:
 			_set_field(record, "attributeBonuses", template.attributes)
 			_set_field(record, "skillBonuses", template.skills)
 			_set_field(record, "equipmentPools", template.pools)
+			for field in MonsterFields.NATURAL_FIELDS.values():
+				if template.natural.has(field):
+					_set_field(record, field, template.natural[field])
+				else:
+					record.erase(_field_key(record, field))
 			var drops := _drop_fields.serialize()
 			if not drops.error.is_empty():
 				return drops.error

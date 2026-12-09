@@ -231,6 +231,79 @@ public sealed class MonsterFactoryTests
     }
 
     [Fact]
+    public void A_natural_weapon_and_armor_fill_the_slots_as_if_worn_at_the_monster_level()
+    {
+        var pool = new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>(),
+            naturalWeapon: new NaturalWeapon(WeaponSize.Heavy, WeaponDamageCategory.Smashing), naturalArmor: ArmorCategory.Medium);
+        var template = new MonsterTemplate("Bear", Combatant, new LifeConfig(100, 10), default, pool);
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+
+        var monster = factory.Create(template, 3, new RollRange(5, 5));
+
+        Assert.True(pool.HasMainHand);
+        Assert.Equal(3, monster.Equipment.MainHand!.Level);
+        Assert.Equal(WeaponSize.Heavy, monster.Equipment.MainHand.Size);
+        Assert.Equal(WeaponDamageCategory.Smashing, monster.Equipment.MainHand.DamageCategory);
+        Assert.Equal(WeaponStats.For(WeaponSize.Heavy), monster.Equipment.MainHand.Stats);
+        Assert.Equal(ArmorCategory.Medium, monster.Equipment.Chest!.Category);
+        Assert.Equal(ArmorStats.For(ArmorCategory.Medium), monster.Equipment.Chest.Stats);
+    }
+
+    [Fact]
+    public void A_natural_weapon_can_sit_beside_real_armor_and_a_shield()
+    {
+        var pool = new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
+        {
+            [EquipmentSlot.Chest] = [new ArmorTemplate("Armor", ArmorCategory.Heavy)],
+            [EquipmentSlot.Offhand] = [TestObjectMother.CreateWeapon("Shield", 1)]
+        }, naturalWeapon: new NaturalWeapon(WeaponSize.Light, WeaponDamageCategory.Piercing));
+
+        var equipment = pool.CreateEquipment(new SequenceRandomSource(), 2);
+
+        Assert.Equal(WeaponDamageCategory.Piercing, equipment.MainHand!.DamageCategory);
+        Assert.Equal("Armor", equipment.Chest!.Name);
+        Assert.Equal("Shield", equipment.Offhand!.Name);
+    }
+
+    [Fact]
+    public void A_slot_cannot_have_both_a_natural_source_and_equipment()
+    {
+        var weaponSlot = new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
+        {
+            [EquipmentSlot.MainHand] = [TestObjectMother.CreateWeapon("Sword", 1)]
+        };
+        var armorSlot = new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
+        {
+            [EquipmentSlot.Chest] = [new ArmorTemplate("Armor", ArmorCategory.Light)]
+        };
+
+        Assert.Throws<ArgumentException>(() => new EquipmentPool(weaponSlot,
+            naturalWeapon: new NaturalWeapon(WeaponSize.Light, WeaponDamageCategory.Cutting)));
+        Assert.Throws<ArgumentException>(() => new EquipmentPool(armorSlot, naturalArmor: ArmorCategory.Light));
+    }
+
+    [Theory]
+    [InlineData(WeaponDamageCategory.Catalyst)]
+    [InlineData(WeaponDamageCategory.None)]
+    [InlineData(WeaponDamageCategory.Ranged)]
+    [InlineData(WeaponDamageCategory.Thrown)]
+    public void A_natural_weapon_only_uses_the_damage_types_the_weapon_editor_offers(WeaponDamageCategory category)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new NaturalWeapon(WeaponSize.Light, category));
+    }
+
+    [Fact]
+    public void A_monster_with_a_natural_weapon_passes_the_main_hand_requirement()
+    {
+        var pool = new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>(),
+            naturalWeapon: new NaturalWeapon(WeaponSize.Medium, WeaponDamageCategory.Cutting));
+        var template = new MonsterTemplate("Wolf", Combatant, new LifeConfig(100, 10), default, pool);
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+
+        factory.Validate(template, new RollRange(5, 5));
+    }
+
+    [Fact]
     public void A_monster_drop_list_cannot_repeat_an_item()
     {
         var fang = new ItemTemplate("fang", "Fang", 1, 0.1f, ItemUses.Sellable);
