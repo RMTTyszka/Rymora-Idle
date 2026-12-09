@@ -186,20 +186,22 @@ Effects are defined in `assets/data/content/effects.json` (see `content.md`) and
 
 ### 9.1 Definition
 
-An `EffectDefinition` has an id, a name, a nature (`Beneficial` or `Harmful`) and one to four tiers (I to IV). Each `EffectTier` has a minimum duration in seconds and a list of parts:
+An `EffectDefinition` has an id, a name, a nature (`Beneficial` or `Harmful`) a minimum duration in seconds and a list of parts (no tiers):
 
 | Part | Behavior |
 |---|---|
-| `PropertyModifier` | Adds a fixed value to a property while the effect lasts. |
-| `DamageOnAttack` | The bearer takes a fixed damage each time it makes a weapon attack. Powers do not trigger it. |
+| `PropertyModifier` | Adds a fixed value to a property while the effect lasts. Does not scale. |
+| `DamageOnAttack` | The bearer takes damage each time it makes a weapon attack. Powers do not trigger it. |
 | `DamageOverTime` | The bearer takes damage every `IntervalSeconds`: `Amount` is a percent of its maximum life (`PercentOfMaxLife`, up to 100) or a fixed quantity (`Fixed`), per `Mode`. |
 | `HealOverTime` | The bearer recovers life every `IntervalSeconds`, with the same `Mode` and `Amount` as `DamageOverTime`, never past its maximum life. |
 
-Effect damage ignores Protection and Fortitude and can kill. Life, SpiritPoints, ValiantPoints and Reaction cannot be modified because they have no function yet.
+`DamageOnAttack`, `DamageOverTime` and `HealOverTime` scale: `EffectPart.Scaled(multiplier)` multiplies their damage or amount (both modes). Effect damage ignores Protection and Fortitude and can kill. Life, SpiritPoints, ValiantPoints and Reaction cannot be modified because they have no function yet.
 
 ### 9.2 Active effects
 
-`ActiveEffectSet` (one per `Combatant`) holds the `ActiveEffect` instances (effect id, tier, remaining seconds). Applying an effect follows the tier rules: a higher tier replaces the current one, the same tier refreshes the duration and a lower tier is ignored.
+`ActiveEffectSet` (one per `Combatant`) holds the `ActiveEffect` instances (definition, scaling, remaining seconds). Applying an effect the bearer already has always replaces it, even with a weaker one.
+
+An `ActiveEffect` scales its parts once, in its constructor, with the scaling it receives (`1 + P / K`); `Parts<T>()` returns the scaled parts. `CombatInstance.ApplyEffects` computes P from the caster's points in the power's test skill and attribute and K from `powerTests.effectScalingPoints` (100), through `PowerTestConfig.GetEffectScaling`. Later gains of the caster do not change an effect already applied.
 
 All combat properties are read through `Combatant.GetProperty`, which adds the effect modifiers to the equipment and attribute value. When several effects change the same property, only the highest bonus and the worst penalty count. A change to AttackSpeed rescales the weapon cooldown and keeps its progress (`WeaponCooldown.ChangeAttackSpeed`).
 
@@ -212,18 +214,18 @@ A power that deals damage or applies effects makes a test (`CombatInstance.Power
 - Harmful part: one opposed test, `d100 + test skill + test attribute + PowerAttack` against `combat.defenseBase + resistance skill + resistance attribute + PowerDefense` (the target does not roll). The caster wins on a tie. Damage and effects both land when it wins.
 - Beneficial effects: `d100 + test skill + test attribute` against `baseDifficulty + difficultyPerLevel x (average enemy level - 1)`.
 - Resistance: spells use ResistSpells, techniques use the `Resistance` skill of the power. The attribute of each resistance skill is set in `powerTests.resistanceAttributes` of `game_config.json`.
-- Duration = tier minimum duration + margin x `powerTests.secondsPerMarginPoint` (0.2), with no maximum. A landed effect always lasts at least its minimum, including a tied test the caster wins (margin 0).
+- Duration = effect minimum duration + margin x `powerTests.secondsPerMarginPoint` (0.2), with no maximum. A landed effect always lasts at least its minimum, including a tied test the caster wins (margin 0).
 - Only the winner rolls progression.
 
 ### 9.4 Events and strategy
 
-`CombatEvent` carries `EffectApplied`, `EffectResisted`, `EffectFailed`, `EffectExpired`, `EffectDamage` and `EffectHealed` (`HealedAmount`), with `EffectName` and `EffectTier`. The log writes them in English ("Goblin applied Slow II to Aria").
+`CombatEvent` carries `EffectApplied`, `EffectResisted`, `EffectFailed`, `EffectExpired`, `EffectDamage` and `EffectHealed` (`HealedAmount`), with `EffectName`. The log writes them in English ("Goblin applied Slow to Aria").
 
-The strategy conditions "Has effect" and "Lacks effect" use an effect id from the catalog and match any tier. The old `StatusEffect` enum was removed: when an old save is loaded, values that no longer exist are dropped together with the rules that used them.
+The strategy conditions "Has effect" and "Lacks effect" use an effect id from the catalog and match that effect. The old `StatusEffect` enum was removed: when an old save is loaded, values that no longer exist are dropped together with the rules that used them.
 
 ### 9.5 Persistence
 
-Each combatant saves its active effects (`ActiveEffectSaveData`). Saves without the field load with no effects. Effects whose id or tier no longer exists in the catalog are dropped on restore.
+Each combatant saves its active effects (`ActiveEffectSaveData`: effect id, scaling, remaining and elapsed seconds, source). Saves without the field load with no effects. Effects whose id no longer exists in the catalog are dropped on restore.
 
 ### 9.6 Presentation
 

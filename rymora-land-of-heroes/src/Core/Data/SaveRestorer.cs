@@ -421,8 +421,8 @@ public static class SaveRestorer
         {
             bearer.RestoreEffects((savedEffects ?? [])
                 .Select(effect => (Save: effect, Definition: catalog.Find(effect.EffectId)))
-                .Where(effect => effect.Definition?.HasTier(effect.Save.Tier) == true)
-                .Select(effect => new ActiveEffect(effect.Definition!, effect.Save.Tier, effect.Save.RemainingSeconds,
+                .Where(effect => effect.Definition is not null)
+                .Select(effect => new ActiveEffect(effect.Definition!, effect.Save.Scaling, effect.Save.RemainingSeconds,
                     everybody.FirstOrDefault(source => source.Creature.Id == effect.Save.SourceCreatureId) ?? bearer,
                     effect.Save.ElapsedSeconds)));
         }

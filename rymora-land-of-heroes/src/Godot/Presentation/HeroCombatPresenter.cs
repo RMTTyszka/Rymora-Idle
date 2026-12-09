@@ -235,10 +235,10 @@ public partial class HeroCombatPresenter : PanelContainer
             CombatEventType.PowerHit => $"{source} used {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} on {target} for {combatEvent.Damage:0.##} damage.",
             CombatEventType.Healed => $"{source} used {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} on {target} and restored {combatEvent.HealedAmount:0.##} life.",
             CombatEventType.PowerResisted => $"{target} resisted {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)}.",
-            CombatEventType.EffectApplied => $"{source} applied {combatEvent.EffectLabel} to {target}.",
-            CombatEventType.EffectResisted => $"{target} resisted {combatEvent.EffectLabel}.",
-            CombatEventType.EffectFailed => $"{source} failed to apply {combatEvent.EffectLabel} to {target}.",
-            CombatEventType.EffectExpired => $"{combatEvent.EffectLabel} expired on {target}.",
+            CombatEventType.EffectApplied => $"{source} applied {combatEvent.EffectName} to {target}.",
+            CombatEventType.EffectResisted => $"{target} resisted {combatEvent.EffectName}.",
+            CombatEventType.EffectFailed => $"{source} failed to apply {combatEvent.EffectName} to {target}.",
+            CombatEventType.EffectExpired => $"{combatEvent.EffectName} expired on {target}.",
             CombatEventType.EffectDamage => $"{target} takes {combatEvent.Damage:0.##} damage from {combatEvent.EffectName}.",
             CombatEventType.EffectHealed => $"{target} recovers {combatEvent.HealedAmount:0.##} life from {combatEvent.EffectName}.",
             _ => throw new ArgumentOutOfRangeException(nameof(combatEvent), combatEvent.Type, "Unknown combat log event.")
@@ -291,11 +291,11 @@ public partial class HeroCombatPresenter : PanelContainer
         }
     }
 
-    /// <summary>One line per active effect, such as "Slow II 12s", green when it helps its bearer and red when it harms.</summary>
+    /// <summary>One line per active effect, such as "Slow 12s", green when it helps its bearer and red when it harms.</summary>
     private static string DescribeEffects(Combatant combatant) => string.Join("\n", combatant.ActiveEffects.Select(effect =>
     {
         var color = (effect.IsBeneficial ? BeneficialEffectColor : HarmfulEffectColor).ToHtml(includeAlpha: false);
-        return $"[color=#{color}]{effect.Label} {Math.Ceiling(effect.RemainingSeconds):0}s[/color]";
+        return $"[color=#{color}]{effect.Name} {Math.Ceiling(effect.RemainingSeconds):0}s[/color]";
     }));
 
     private void AddCombatantRows(HBoxContainer container, IReadOnlyList<Combatant> combatants)

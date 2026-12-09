@@ -65,11 +65,10 @@ public sealed class Combatant
 
 	private float AttackSpeedBonus => Math.Max(MinimumAttackSpeedBonus, GetProperty(PropertyType.AttackSpeed));
 
-	public bool TryApplyEffect(ActiveEffect effect)
+	public void ApplyEffect(ActiveEffect effect)
 	{
-		var applied = _effects.TryApply(effect);
+		_effects.Apply(effect);
 		FollowAttackSpeed();
-		return applied;
 	}
 
 	internal bool IsAffectedBy(ActiveEffect effect) => _effects.Contains(effect);

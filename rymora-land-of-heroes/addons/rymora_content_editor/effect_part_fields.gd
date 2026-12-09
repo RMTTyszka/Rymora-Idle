@@ -1,7 +1,7 @@
 @tool
 extends HFlowContainer
 
-## One part of an effect tier: its kind and the values that kind needs.
+## One part of an effect: its kind and the values that kind needs.
 
 signal edited
 signal removed

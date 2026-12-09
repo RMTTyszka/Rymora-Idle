@@ -17,32 +17,24 @@ func _check_effects() -> void:
 	var editor = EffectEditor.new()
 	root.add_child(editor)
 	editor._load({"ok": true, "source": "x", "data": [
-		{"id": "slow", "name": "Slow", "nature": "Harmful", "tiers": [
-			{"minimumDuration": 30, "parts": [{"kind": "PropertyModifier", "property": "AttackSpeed", "value": -10}]},
-			{"minimumDuration": 60, "parts": [{"kind": "DamageOverTime", "mode": "PercentOfMaxLife", "amount": 1, "intervalSeconds": 5}, {"kind": "DamageOnAttack", "damage": 3}]}]},
-		{"id": "bless", "name": "Bless", "nature": "Beneficial", "tiers": [{"minimumDuration": 20, "parts": []}]}]}, "")
+		{"id": "slow", "name": "Slow", "nature": "Harmful", "minimumDuration": 60, "parts": [
+			{"kind": "DamageOverTime", "mode": "PercentOfMaxLife", "amount": 1, "intervalSeconds": 5}, {"kind": "DamageOnAttack", "damage": 3},
+			{"kind": "PropertyModifier", "property": "AttackSpeed", "value": -10}]},
+		{"id": "bless", "name": "Bless", "nature": "Beneficial", "minimumDuration": 20, "parts": []}]}, "")
 	_check(editor._list.item_count == 1 and editor._categories.selected == "Beneficial", "The first category lists its effects")
 	editor._select_category("Harmful")
-	_check(editor._tiers.size() == 2 and editor._add_tier.visible, "A two-tier effect displays both tiers")
-	var result: Dictionary = editor._tiers[1].serialize()
-	_check(result.error.is_empty() and result.tier.parts.size() == 2 and result.tier.parts[0].kind == "DamageOverTime"
-		and result.tier.parts[0].intervalSeconds == 5 and result.tier.minimumDuration == 60, "A tier serializes its parts")
-	_check(result.tier.parts[0].mode == "PercentOfMaxLife" and result.tier.parts[0].amount == 1, "An over time part keeps its amount type and amount")
-	_check(editor._tiers[0].serialize().tier.parts[0].value == -10, "A property modifier keeps its negative value")
+	var result: Dictionary = editor._content.serialize()
+	_check(result.error.is_empty() and result.content.parts.size() == 3 and result.content.parts[0].kind == "DamageOverTime"
+		and result.content.parts[0].intervalSeconds == 5 and result.content.minimumDuration == 60, "An effect serializes its duration and parts")
+	_check(result.content.parts[0].mode == "PercentOfMaxLife" and result.content.parts[0].amount == 1, "An over time part keeps its amount type and amount")
+	_check(result.content.parts[2].value == -10, "A property modifier keeps its negative value")
 	_check_over_time_parts()
-	editor._add_tier.pressed.emit()
-	_check(editor._tiers.size() == 3 and editor._tiers[2].serialize().tier == editor._tiers[1].serialize().tier, "A new tier copies the previous tier")
-	editor._add_tier.pressed.emit()
-	_check(editor._tiers.size() == 4 and not editor._add_tier.visible, "An effect has at most four tiers")
-	editor._tiers[3]._duration.text = ""
-	_check(editor._tiers[3].serialize().error == "Enter a minimum duration greater than zero for every tier.", "A new tier needs a minimum duration")
+	editor._content._duration.text = ""
+	_check(editor._content.serialize().error == "Enter a minimum duration greater than zero.", "An effect needs a minimum duration")
 	editor._save_effect()
-	_check(editor._status.text == "Enter a minimum duration greater than zero for every tier.", "Saving reports the invalid tier")
-	editor._tiers[3].removed.emit()
-	editor._add_tier.pressed.emit()
-	_check(editor._tiers[3].serialize().tier == editor._tiers[2].serialize().tier, "A new tier copies the last tier left after a removal")
+	_check(editor._status.text == "Enter a minimum duration greater than zero.", "Saving reports the invalid duration")
 	editor._display(-1)
-	_check(editor._tiers.size() == 1 and not editor._tiers[0]._remove.visible, "A new effect starts with one tier that cannot be removed")
+	_check(editor._content._rows.is_empty() and editor._content._duration.text.is_empty(), "A new effect starts empty")
 	editor.queue_free()
 
 func _check_over_time_parts() -> void:

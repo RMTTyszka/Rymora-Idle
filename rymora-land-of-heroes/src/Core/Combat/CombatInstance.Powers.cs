@@ -9,17 +9,15 @@ namespace RymoraLandOfHeroes.Core.Combat;
 /// </summary>
 public sealed partial class CombatInstance
 {
-    private readonly record struct AppliedEffect(EffectDefinition Definition, int Tier);
-
     /// <summary>How a test turned out and by how much the winner won, which sets how long an effect lasts.</summary>
     private readonly record struct PowerTestResult(bool Landed, float Margin);
 
     private void ResolvePower(Combatant caster, CombatPowerCast cast)
     {
         var definition = cast.Definition ?? _powers.Get(cast.Power, cast.PowerId);
-        var effects = definition.Effects.Select(effect => new AppliedEffect(_effects.Get(effect.EffectId), effect.Tier)).ToArray();
-        var harmfulEffects = effects.Where(effect => effect.Definition.Nature == EffectNature.Harmful).ToArray();
-        var beneficialEffects = effects.Where(effect => effect.Definition.Nature == EffectNature.Beneficial).ToArray();
+        var effects = definition.Effects.Select(effect => _effects.Get(effect.EffectId)).ToArray();
+        var harmfulEffects = effects.Where(effect => effect.Nature == EffectNature.Harmful).ToArray();
+        var beneficialEffects = effects.Where(effect => effect.Nature == EffectNature.Beneficial).ToArray();
 
         if (cast.Power == CombatPower.Heal)
         {
@@ -48,7 +46,7 @@ public sealed partial class CombatInstance
     }
 
     /// <summary>The damage and the harmful effects of a power land only when the caster wins the opposed test against the target.</summary>
-    private void ResolveHarmfulPart(Combatant caster, CombatPowerCast cast, PowerDefinition definition, AppliedEffect[] harmfulEffects)
+    private void ResolveHarmfulPart(Combatant caster, CombatPowerCast cast, PowerDefinition definition, EffectDefinition[] harmfulEffects)
     {
         var target = cast.Target;
         var test = RollPowerTest(caster, target, definition);
@@ -77,14 +75,14 @@ public sealed partial class CombatInstance
 
         if (target.Creature.IsAlive)
         {
-            ApplyEffects(caster, target, harmfulEffects, test.Margin);
+            ApplyEffects(caster, target, definition, harmfulEffects, test.Margin);
         }
     }
 
     /// <summary>
     /// A beneficial effect lands when the caster's test passes the difficulty of the enemies' average level, like a skill test.
     /// </summary>
-    private void ResolveBeneficialEffects(Combatant caster, CombatPowerCast cast, PowerDefinition definition, AppliedEffect[] effects)
+    private void ResolveBeneficialEffects(Combatant caster, CombatPowerCast cast, PowerDefinition definition, EffectDefinition[] effects)
     {
         var skill = definition.TestSkill!.Value;
         var attribute = definition.TestAttribute!.Value;
@@ -107,7 +105,7 @@ public sealed partial class CombatInstance
 
         TrainSkill(caster, skill, enemyLevel, RollObserver);
         TrainAttribute(caster, attribute, enemyLevel, RollObserver);
-        ApplyEffects(caster, cast.Target, effects, total - difficulty);
+        ApplyEffects(caster, cast.Target, definition, effects, total - difficulty);
     }
 
     /// <summary>
@@ -157,21 +155,25 @@ public sealed partial class CombatInstance
 
     private int RollTestDie() => _randomSource.NextInclusive(SkillTester.RollMinimum, SkillTester.RollMaximum);
 
-    /// <summary>A landed effect lasts its tier's minimum duration plus the seconds the margin of the test earns.</summary>
-    private void ApplyEffects(Combatant caster, Combatant target, IEnumerable<AppliedEffect> effects, float margin)
+    /// <summary>
+    /// A landed effect lasts its minimum duration plus the seconds the margin of the test earns. Its scaling parts are
+    /// multiplied once, now, by the caster's points in the power's test skill and attribute. An effect the target already
+    /// has is replaced by the new one, even when the new one is weaker.
+    /// </summary>
+    private void ApplyEffects(Combatant caster, Combatant target, PowerDefinition power, IEnumerable<EffectDefinition> effects, float margin)
     {
+        var scaling = _config.PowerTests.GetEffectScaling(
+            caster.Creature.Skills[power.TestSkill!.Value].Points + caster.Creature.Attributes[power.TestAttribute!.Value].Points);
         foreach (var effect in effects)
         {
-            var duration = _config.PowerTests.GetDuration(effect.Definition.GetTier(effect.Tier).MinimumDuration, margin);
-            if (target.TryApplyEffect(new ActiveEffect(effect.Definition, effect.Tier, duration, caster)))
-            {
-                PublishEffect(CombatEventType.EffectApplied, caster, target, effect);
-            }
+            var duration = _config.PowerTests.GetDuration(effect.MinimumDuration, margin);
+            target.ApplyEffect(new ActiveEffect(effect, scaling, duration, caster));
+            PublishEffect(CombatEventType.EffectApplied, caster, target, effect);
         }
     }
 
-    private void PublishEffect(CombatEventType type, Combatant source, Combatant target, AppliedEffect effect) =>
-        Publish(new(source, target, type, 0, false, false, EffectName: effect.Definition.Name, EffectTier: effect.Tier));
+    private void PublishEffect(CombatEventType type, Combatant source, Combatant target, EffectDefinition effect) =>
+        Publish(new(source, target, type, 0, false, false, EffectName: effect.Name));
 
     private float AverageEnemyLevel(Combatant caster)
     {

@@ -4,7 +4,7 @@ extends VBoxContainer
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
 const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
-const TierFields = preload("res://addons/rymora_content_editor/effect_tier_fields.gd")
+const ContentFields = preload("res://addons/rymora_content_editor/effect_content_fields.gd")
 const CATEGORIES := {"Beneficial": "Beneficial", "Harmful": "Harmful"}
 
 var _snapshot := {}
@@ -13,15 +13,14 @@ var _selected := -1
 var _dirty := false
 var _loading := false
 var _pending := Callable()
-var _tiers: Array[TierFields] = []
+var _content: ContentFields
 var _categories := CategoryTabs.new(CATEGORIES)
 var _list := ItemList.new()
 var _form := VBoxContainer.new()
 var _title := Label.new()
 var _id := LineEdit.new()
 var _name := LineEdit.new()
-var _tier_list := VBoxContainer.new()
-var _add_tier := Button.new()
+var _content_slot := VBoxContainer.new()
 var _save := Button.new()
 var _status := Label.new()
 var _confirm := ConfirmationDialog.new()
@@ -67,19 +66,7 @@ func _ready() -> void:
 	_form.add_child(id_row)
 	_field("Identifier", _id, id_row)
 	_field("Name", _name)
-	var tiers_title := Label.new()
-	tiers_title.text = "Tiers"
-	_form.add_child(tiers_title)
-	_tier_list.add_theme_constant_override("separation", 8)
-	_form.add_child(_tier_list)
-	_add_tier.text = "Add tier"
-	_add_tier.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_add_tier.pressed.connect(func() -> void:
-		_append_tier(_copy_of_last_tier())
-		_refresh_tiers()
-		_mark_dirty()
-	)
-	_form.add_child(_add_tier)
+	_form.add_child(_content_slot)
 	_save.text = "Save effect"
 	_save.pressed.connect(_save_effect)
 	detail.add_child(_save)
@@ -161,51 +148,24 @@ func _display(index: int) -> void:
 	if index < 0:
 		_id.text = Files.new_guid()
 	_name.text = str(_read_field(record, "name", ""))
-	for tier in _tiers:
-		_tier_list.remove_child(tier)
-		tier.queue_free()
-	_tiers.clear()
-	var stored: Variant = _read_field(record, "tiers", [])
-	if index < 0:
-		_append_tier({})
-	elif stored is Array and not stored.is_empty():
-		for tier in stored.slice(0, EffectCatalog.MAX_TIERS):
-			_append_tier(tier if tier is Dictionary else {"parts": [{"invalid": true}]})
-	else:
-		_append_tier({"parts": [{"invalid": true}]})
-	_refresh_tiers()
+	_show_content(record)
 	_loading = false
 	_dirty = false
 	_save.disabled = index < 0
 	_status.text = ""
 
 
-func _append_tier(original: Dictionary) -> void:
-	var tier := TierFields.new(original)
-	_tier_list.add_child(tier)
-	_tiers.append(tier)
-	tier.edited.connect(_mark_dirty)
-	tier.removed.connect(func() -> void:
-		_tiers.erase(tier)
-		_tier_list.remove_child(tier)
-		tier.queue_free()
-		_refresh_tiers()
-		_mark_dirty()
-	)
-
-
-## The last tier as it stands, so a new tier starts from it. An unfinished last tier gives an empty one.
-func _copy_of_last_tier() -> Dictionary:
-	if _tiers.is_empty():
-		return {}
-	var result: Dictionary = _tiers[-1].serialize()
-	return result.tier if result.error.is_empty() else {}
-
-
-func _refresh_tiers() -> void:
-	for i in _tiers.size():
-		_tiers[i].set_position_in_effect(i + 1, i == _tiers.size() - 1 and _tiers.size() > 1)
-	_add_tier.visible = _tiers.size() < EffectCatalog.MAX_TIERS
+## Shows the duration and parts of the record. A record with parts that cannot be read shows one invalid part to fix.
+func _show_content(record: Dictionary) -> void:
+	if _content != null:
+		_content_slot.remove_child(_content)
+		_content.queue_free()
+	var source := record.duplicate(true)
+	if not _read_field(source, "parts", []) is Array:
+		_write_field(source, "parts", [{"invalid": true}])
+	_content = ContentFields.new(source)
+	_content.edited.connect(_mark_dirty)
+	_content_slot.add_child(_content)
 
 
 func _save_effect() -> void:
@@ -221,18 +181,17 @@ func _save_effect() -> void:
 		if i != _selected and str(_read_field(_records[i], "name", "")).nocasecmp_to(title) == 0:
 			_status.text = "An effect with this name already exists."
 			return
-	var tiers: Array = []
-	for tier in _tiers:
-		var result := tier.serialize()
-		if not result.error.is_empty():
-			_status.text = result.error
-			return
-		tiers.append(result.tier)
+	var content := _content.serialize()
+	if not content.error.is_empty():
+		_status.text = content.error
+		return
 	var record: Dictionary = _records[_selected].duplicate(true) if _selected >= 0 else {}
 	_write_field(record, "id", id)
 	_write_field(record, "name", title)
 	_write_field(record, "nature", _categories.selected)
-	_write_field(record, "tiers", tiers)
+	record.erase(_key(record, "tiers"))
+	_write_field(record, "minimumDuration", content.content.minimumDuration)
+	_write_field(record, "parts", content.content.parts)
 	var entries := _records.duplicate(true)
 	if _selected < 0: entries.append(record)
 	else: entries[_selected] = record

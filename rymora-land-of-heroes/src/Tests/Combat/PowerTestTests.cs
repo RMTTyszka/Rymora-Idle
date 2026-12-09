@@ -80,7 +80,7 @@ public sealed class PowerTestTests
     {
         var scenario = HeroPunching(casterRoll: 1);
         scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(49);
-        scenario.InputMonster.TryApplyEffect(Active(PropertyEffect("ward", PropertyType.PowerDefense, 5), 1, 10, scenario.InputMonster));
+        scenario.InputMonster.ApplyEffect(Active(PropertyEffect("ward", PropertyType.PowerDefense, 5), 10, scenario.InputMonster));
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
@@ -147,7 +147,7 @@ public sealed class PowerTestTests
 
         Assert.Equal(1000, scenario.InputMonster.Creature.Life);
         Assert.Empty(scenario.InputMonster.ActiveEffects);
-        Assert.Equal("Slow I", Assert.Single(Of(scenario.InputCombat, CombatEventType.EffectResisted)).EffectLabel);
+        Assert.Equal("Slow", Assert.Single(Of(scenario.InputCombat, CombatEventType.EffectResisted)).EffectName);
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public sealed class PowerTestTests
 
         Assert.Equal(1000, scenario.InputMonster.Creature.Life);
         var applied = Assert.Single(Of(scenario.InputCombat, CombatEventType.EffectApplied));
-        Assert.Equal(("Slow I", scenario.InputHero, scenario.InputMonster), (applied.EffectLabel, applied.Source, applied.Target));
+        Assert.Equal(("Slow", scenario.InputHero, scenario.InputMonster), (applied.EffectName, applied.Source, applied.Target));
     }
 
     [Theory]
@@ -189,14 +189,14 @@ public sealed class PowerTestTests
     }
 
     [Fact]
-    public void The_duration_has_no_maximum_and_follows_the_tier()
+    public void The_duration_has_no_maximum()
     {
-        var scenario = HeroCasting(Hex("hex", SlowId, tier: 2), CombatRuleTarget.Enemies, new SequenceRandomSource(100), combat: PowerRules);
+        var scenario = HeroCasting(Hex("hex", SlowId), CombatRuleTarget.Enemies, new SequenceRandomSource(100), combat: PowerRules);
         scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(1000);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 
-        Assert.Equal(20 + (1000 + 50) * 0.2f, Assert.Single(scenario.InputMonster.ActiveEffects).RemainingSeconds, 3);
+        Assert.Equal(10 + (1000 + 50) * 0.2f, Assert.Single(scenario.InputMonster.ActiveEffects).RemainingSeconds, 3);
     }
 
     [Fact]

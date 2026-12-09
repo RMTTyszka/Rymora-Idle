@@ -73,7 +73,7 @@ public sealed partial class CombatInstance
 
         bearer.RemoveEffect(moment.Effect);
         Publish(new(bearer, bearer, CombatEventType.EffectExpired, 0, false, false,
-            EffectName: moment.Effect.Definition.Name, EffectTier: moment.Effect.Tier));
+            EffectName: moment.Effect.Name));
     }
 
     private void ResolveTick(ActiveEffect effect, Combatant bearer, OverTimePart tick)
@@ -109,7 +109,7 @@ public sealed partial class CombatInstance
     {
         bearer.Creature.TakeDamage(damage);
         Publish(new(effect.Source, bearer, CombatEventType.EffectDamage, damage, false, false,
-            EffectName: effect.Definition.Name, EffectTier: effect.Tier));
+            EffectName: effect.Name));
         PublishDeathIfNeeded(effect.Source, bearer, isCounter: false);
     }
 
@@ -122,7 +122,7 @@ public sealed partial class CombatInstance
         if (healed > 0)
         {
             Publish(new(effect.Source, bearer, CombatEventType.EffectHealed, 0, false, false, HealedAmount: healed,
-                EffectName: effect.Definition.Name, EffectTier: effect.Tier));
+                EffectName: effect.Name));
         }
     }
 

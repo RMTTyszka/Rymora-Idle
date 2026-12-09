@@ -4,8 +4,8 @@ using RymoraLandOfHeroes.Core.Hero;
 namespace RymoraLandOfHeroes.Core.Effects;
 
 /// <summary>
-/// One thing a tier of an effect does. A new kind of part is a new record here, registered with its discriminator, and
-/// the combat rule that reads it.
+/// One thing an effect does. A new kind of part is a new record here, registered with its discriminator, and
+/// the combat rule that reads it. A part that grows with the caster overrides <see cref="Scaled"/>.
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(PropertyModifierPart), "PropertyModifier")]
@@ -15,9 +15,12 @@ namespace RymoraLandOfHeroes.Core.Effects;
 public abstract record EffectPart
 {
     public abstract bool IsValid();
+
+    /// <summary>The part with its value multiplied by the caster's scaling. A part that does not scale is returned as it is.</summary>
+    public virtual EffectPart Scaled(float multiplier) => this;
 }
 
-/// <summary>A fixed bonus or penalty, in the property's own unit, added to the bearer's property while the effect lasts.</summary>
+/// <summary>A fixed bonus or penalty, in the property's own unit, added to the bearer's property while the effect lasts. It does not scale.</summary>
 public sealed record PropertyModifierPart(PropertyType Property, float Value) : EffectPart
 {
     /// <summary>Properties that have no function in the game yet cannot be modified.</summary>
@@ -31,6 +34,8 @@ public sealed record PropertyModifierPart(PropertyType Property, float Value) : 
 public sealed record DamageOnAttackPart(float Damage) : EffectPart
 {
     public override bool IsValid() => float.IsFinite(Damage) && Damage > 0;
+
+    public override EffectPart Scaled(float multiplier) => this with { Damage = Damage * multiplier };
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<OverTimeMode>))]
@@ -52,6 +57,8 @@ public abstract record OverTimePart(OverTimeMode Mode, float Amount, float Inter
 
     /// <summary>The life one tick moves for a bearer with this maximum life.</summary>
     public float AmountFor(float maxLife) => Mode == OverTimeMode.PercentOfMaxLife ? maxLife * Amount / 100 : Amount;
+
+    public override EffectPart Scaled(float multiplier) => this with { Amount = Amount * multiplier };
 }
 
 /// <summary>The bearer takes damage every <see cref="OverTimePart.IntervalSeconds"/>.</summary>

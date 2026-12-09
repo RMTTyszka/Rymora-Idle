@@ -1,19 +1,15 @@
 @tool
 extends PanelContainer
 
-## One tier of an effect: its minimum duration and its parts.
+## What an effect does: its minimum duration and its parts.
 
 signal edited
-signal removed
 
 const PartFields = preload("res://addons/rymora_content_editor/effect_part_fields.gd")
-const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
 const FLOAT_MAX := 3.4028234663852886e38
 
 var _source: Dictionary
-var _title := Label.new()
 var _duration := LineEdit.new()
-var _remove := Button.new()
 var _parts := VBoxContainer.new()
 var _rows: Array[PartFields] = []
 
@@ -23,13 +19,6 @@ func _init(original: Dictionary) -> void:
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 8)
 	add_child(content)
-	var header := HBoxContainer.new()
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_title)
-	_remove.text = "Remove tier"
-	_remove.pressed.connect(func() -> void: removed.emit())
-	header.add_child(_remove)
-	content.add_child(header)
 	var duration_label := Label.new()
 	duration_label.text = "Minimum duration (seconds)"
 	content.add_child(duration_label)
@@ -58,27 +47,21 @@ func _init(original: Dictionary) -> void:
 		_add_part({"invalid": true})
 
 
-## Shows the tier's number as a roman numeral. Only the last tier can be removed, and never the only one.
-func set_position_in_effect(number: int, removable: bool) -> void:
-	_title.text = "Tier %s" % EffectCatalog.TIER_LABELS[number - 1]
-	_remove.visible = removable
-
-
-## Returns {"error": "", "tier": Dictionary} or {"error": message}.
+## Returns {"error": "", "content": {"minimumDuration", "parts"}} or {"error": message}.
 func serialize() -> Dictionary:
 	var seconds := PartFields._number(_duration.text)
 	if not is_finite(seconds) or seconds <= 0 or seconds > FLOAT_MAX:
-		return {"error": "Enter a minimum duration greater than zero for every tier."}
+		return {"error": "Enter a minimum duration greater than zero."}
 	var parts: Array = []
 	for row in _rows:
 		var result := row.serialize()
 		if not result.error.is_empty():
 			return result
 		parts.append(result.part)
-	var tier: Dictionary = _source.duplicate(true)
-	tier["minimumDuration"] = seconds
-	tier["parts"] = parts
-	return {"error": "", "tier": tier}
+	var content: Dictionary = _source.duplicate(true)
+	content["minimumDuration"] = seconds
+	content["parts"] = parts
+	return {"error": "", "content": content}
 
 
 func _add_part(original: Dictionary) -> void:

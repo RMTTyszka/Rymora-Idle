@@ -293,15 +293,12 @@ func _add_effect(original: Dictionary) -> void:
 	panel.add_theme_constant_override("h_separation", 8)
 	_effects.add_child(panel)
 	var effect := OptionButton.new()
-	var tier := OptionButton.new()
 	for option in _effect_options:
 		effect.add_item(option.name)
 		effect.set_item_metadata(effect.item_count - 1, option.id)
 	_select(effect, str(_read_field(original, "effectId", "")))
 	if original.has("invalid"): effect.select(-1)
-	_fill_tiers(tier, effect, int(_read_field(original, "tier", 1)))
 	panel.add_child(effect)
-	panel.add_child(tier)
 	_button(panel, "Remove", func() -> void:
 		for i in _effect_rows.size():
 			if _effect_rows[i].panel == panel:
@@ -312,22 +309,11 @@ func _add_effect(original: Dictionary) -> void:
 		_mark_dirty()
 		_update_visibility()
 	)
-	_effect_rows.append({"panel": panel, "effect": effect, "tier": tier, "source": original})
+	_effect_rows.append({"panel": panel, "effect": effect, "source": original})
 	effect.item_selected.connect(func(_i: int) -> void:
-		_fill_tiers(tier, effect, 1)
 		_mark_dirty()
 		_update_visibility()
 	)
-	tier.item_selected.connect(func(_i: int) -> void: _mark_dirty())
-
-func _fill_tiers(tier: OptionButton, effect: OptionButton, selected: int) -> void:
-	tier.clear()
-	var count := 0
-	for option in _effect_options:
-		if option.id == _value(effect): count = option.tiers
-	for number in mini(count, EffectCatalog.MAX_TIERS):
-		tier.add_item(EffectCatalog.TIER_LABELS[number])
-	tier.select(selected - 1 if selected >= 1 and selected <= tier.item_count else -1)
 
 func _applies_harmful_effect() -> bool:
 	for row in _effect_rows:
@@ -371,12 +357,12 @@ func _save_power() -> void:
 		return
 	var effects: Array = []
 	for row in _effect_rows:
-		if _value(row.effect).is_empty() or row.tier.selected < 0:
-			_status.text = "Select the effect and tier of every applied effect."
+		if _value(row.effect).is_empty():
+			_status.text = "Select every applied effect."
 			return
 		var entry: Dictionary = row.source.duplicate(true)
 		_write_field(entry, "effectId", _value(row.effect))
-		_write_field(entry, "tier", row.tier.selected + 1)
+		entry.erase(_key(entry, "tier"))
 		effects.append(entry)
 	if _value(_behavior) == "ApplyEffects" and effects.is_empty():
 		_status.text = "Add at least one effect to apply."

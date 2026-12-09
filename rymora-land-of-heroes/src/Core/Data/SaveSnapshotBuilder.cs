@@ -265,7 +265,7 @@ public static class SaveSnapshotBuilder
     private static ActiveEffectSaveData[] CreateEffects(Combatant combatant)
     {
         return combatant.ActiveEffects.Select(effect => new ActiveEffectSaveData(
-            effect.Definition.Id, effect.Tier, effect.RemainingSeconds, effect.ElapsedSeconds, effect.Source.Creature.Id)).ToArray();
+            effect.Definition.Id, effect.Scaling, effect.RemainingSeconds, effect.ElapsedSeconds, effect.Source.Creature.Id)).ToArray();
     }
 
     private static IEnumerable<WeaponCooldownSaveData> CreateCooldowns(Combatant combatant)

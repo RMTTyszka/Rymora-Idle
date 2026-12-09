@@ -8,9 +8,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Effects;
 
 public sealed class EffectCatalogTests
 {
-    private static EffectDefinition Effect(params EffectTier[] tiers) => new("effect-id", "Effect", EffectNature.Harmful, tiers);
-
-    private static EffectTier Tier(params EffectPart[] parts) => new(10, parts);
+    private static EffectDefinition Effect(params EffectPart[] parts) => new("effect-id", "Effect", EffectNature.Harmful, 10, parts);
 
     [Fact]
     public void A_catalog_finds_effects_by_id_ignoring_case()
@@ -32,7 +30,7 @@ public sealed class EffectCatalogTests
     [Fact]
     public void A_catalog_rejects_duplicate_ids()
     {
-        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect(Tier()), Effect(Tier()) with { Id = "EFFECT-ID" }]));
+        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect(), Effect() with { Id = "EFFECT-ID" }]));
     }
 
     [Theory]
@@ -40,25 +38,17 @@ public sealed class EffectCatalogTests
     [InlineData(" ")]
     public void A_catalog_rejects_an_effect_without_id_or_name(string blank)
     {
-        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect(Tier()) with { Id = blank }]));
-        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect(Tier()) with { Name = blank }]));
-    }
-
-    [Fact]
-    public void An_effect_has_between_one_and_four_tiers()
-    {
-        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect()]));
-        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect(Tier(), Tier(), Tier(), Tier(), Tier())]));
-        Assert.Equal(4, new EffectCatalog([Effect(Tier(), Tier(), Tier(), Tier())]).Get("effect-id").Tiers.Count);
+        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect() with { Id = blank }]));
+        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect() with { Name = blank }]));
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
     [InlineData(float.NaN)]
-    public void A_tier_needs_a_positive_minimum_duration(float duration)
+    public void An_effect_needs_a_positive_minimum_duration(float duration)
     {
-        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect(new EffectTier(duration, []))]));
+        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect() with { MinimumDuration = duration }]));
     }
 
     [Theory]
@@ -68,7 +58,7 @@ public sealed class EffectCatalogTests
     [InlineData(PropertyType.Reaction)]
     public void Properties_without_a_function_cannot_be_modified(PropertyType property)
     {
-        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect(Tier(new PropertyModifierPart(property, 1)))]));
+        Assert.Throws<ArgumentException>(() => new EffectCatalog([Effect(new PropertyModifierPart(property, 1))]));
     }
 
     [Theory]
@@ -77,9 +67,9 @@ public sealed class EffectCatalogTests
     [InlineData(PropertyType.AttackSpeed)]
     public void Properties_with_a_function_can_be_modified_by_a_bonus_or_a_penalty(PropertyType property)
     {
-        var catalog = new EffectCatalog([Effect(Tier(new PropertyModifierPart(property, -2)), Tier(new PropertyModifierPart(property, 3)))]);
+        var catalog = new EffectCatalog([Effect(new PropertyModifierPart(property, -2), new PropertyModifierPart(property, 3))]);
 
-        Assert.Equal(2, catalog.Get("effect-id").Tiers.Count);
+        Assert.Equal(2, catalog.Get("effect-id").Parts.Count);
     }
 
     [Fact]
@@ -129,31 +119,32 @@ public sealed class EffectCatalogTests
     }
 
     [Fact]
-    public void Tiers_are_shown_as_roman_numerals()
+    public void Damage_on_attack_and_over_time_parts_scale_with_the_multiplier_in_both_modes()
     {
-        Assert.Equal("Slow I", EffectObjectMother.Slow.Label(1));
-        Assert.Equal("Slow II", EffectObjectMother.Slow.Label(2));
-        Assert.Equal(["I", "II", "III", "IV"], Enumerable.Range(1, 4).Select(RomanNumeral.Of));
+        Assert.Equal(new DamageOnAttackPart(6), new DamageOnAttackPart(3).Scaled(2));
+        Assert.Equal(new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 15, 2), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2).Scaled(1.5f));
+        Assert.Equal(new DamageOverTimePart(OverTimeMode.Fixed, 60, 2), new DamageOverTimePart(OverTimeMode.Fixed, 30, 2).Scaled(2));
+        Assert.Equal(new HealOverTimePart(OverTimeMode.PercentOfMaxLife, 20, 2), new HealOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2).Scaled(2));
+        Assert.Equal(new HealOverTimePart(OverTimeMode.Fixed, 45, 2), new HealOverTimePart(OverTimeMode.Fixed, 30, 2).Scaled(1.5f));
     }
 
     [Fact]
-    public void An_effect_has_no_tier_beyond_the_ones_it_defines()
+    public void A_property_modifier_does_not_scale()
     {
-        Assert.True(EffectObjectMother.Slow.HasTier(2));
-        Assert.False(EffectObjectMother.Slow.HasTier(3));
-        Assert.False(EffectObjectMother.Slow.HasTier(0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => EffectObjectMother.Slow.GetTier(3));
+        var modifier = new PropertyModifierPart(PropertyType.Hit, -4);
+
+        Assert.Same(modifier, modifier.Scaled(3));
     }
 
     [Fact]
     public void The_catalog_file_reads_every_kind_of_part_whatever_the_order_of_their_fields()
     {
         var json = """
-            [{"id":"e1","name":"Mixed","nature":"Harmful","tiers":[{"minimumDuration":8,"parts":[
+            [{"id":"e1","name":"Mixed","nature":"Harmful","minimumDuration":8,"parts":[
               {"kind":"PropertyModifier","property":"Hit","value":-4},
               {"value":5,"damage":2,"kind":"DamageOnAttack"},
               {"mode":"PercentOfMaxLife","amount":5,"intervalSeconds":3,"kind":"DamageOverTime"},
-              {"intervalSeconds":4,"amount":7,"mode":"Fixed","kind":"HealOverTime"}]}]}]
+              {"intervalSeconds":4,"amount":7,"mode":"Fixed","kind":"HealOverTime"}]}]
             """;
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, AllowOutOfOrderMetadataProperties = true };
 
@@ -162,7 +153,7 @@ public sealed class EffectCatalogTests
         Assert.Equal(
             [new PropertyModifierPart(PropertyType.Hit, -4), new DamageOnAttackPart(2), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 5, 3),
              new HealOverTimePart(OverTimeMode.Fixed, 7, 4)],
-            effect.Tiers[0].Parts);
+            effect.Parts);
         Assert.Equal(EffectNature.Harmful, effect.Nature);
     }
 }

@@ -23,8 +23,8 @@ public enum PowerCategory
     Spell
 }
 
-/// <summary>An effect a power applies to its target, at the tier the power sets.</summary>
-public sealed record PowerEffect(string EffectId, int Tier);
+/// <summary>An effect a power applies to its target.</summary>
+public sealed record PowerEffect(string EffectId);
 
 /// <param name="TestSkill">The skill the caster tests with. Required when the power deals damage or applies effects.</param>
 /// <param name="TestAttribute">The attribute paired with <paramref name="TestSkill"/>.</param>
@@ -134,8 +134,7 @@ public sealed class PowerCatalog
 
     private static void ValidateTest(PowerDefinition definition)
     {
-        var validEffects = definition.Effects.All(effect => effect is not null && !string.IsNullOrWhiteSpace(effect.EffectId)
-                && effect.Tier is >= 1 and <= EffectDefinition.MaxTiers);
+        var validEffects = definition.Effects.All(effect => effect is not null && !string.IsNullOrWhiteSpace(effect.EffectId));
         var validTest = !definition.NeedsTest
             || (definition.TestSkill is { } skill && Enum.IsDefined(skill)
                 && definition.TestAttribute is { } attribute && Enum.IsDefined(attribute));
@@ -150,16 +149,16 @@ public sealed class PowerCatalog
         }
     }
 
-    /// <summary>Checks that every effect a power applies exists with that tier, and that a technique with a harmful one has its resistance.</summary>
+    /// <summary>Checks that every effect a power applies exists, and that a technique with a harmful one has its resistance.</summary>
     public void ValidateEffects(EffectCatalog effects)
     {
         ArgumentNullException.ThrowIfNull(effects);
         foreach (var power in _powers.Values)
         {
             var applied = power.Effects.Select(entry => (Entry: entry, Definition: effects.Find(entry.EffectId))).ToArray();
-            if (applied.Any(effect => effect.Definition is null || !effect.Definition.HasTier(effect.Entry.Tier)))
+            if (applied.Any(effect => effect.Definition is null))
             {
-                throw new InvalidOperationException($"Power {power.Name} applies an unknown effect or tier.");
+                throw new InvalidOperationException($"Power {power.Name} applies an unknown effect.");
             }
 
             var harmful = applied.Any(effect => effect.Definition!.Nature == EffectNature.Harmful);

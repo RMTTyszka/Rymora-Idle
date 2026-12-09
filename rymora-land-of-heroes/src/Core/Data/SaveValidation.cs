@@ -249,7 +249,7 @@ public static class SaveValidation
     {
         var effects = combat.Heroes.SelectMany(hero => hero.ActiveEffects ?? [])
             .Concat(combat.Monsters.SelectMany(monster => monster.ActiveEffects ?? []));
-        if (effects.Any(effect => effect is null || string.IsNullOrWhiteSpace(effect.EffectId) || effect.Tier < 1
+        if (effects.Any(effect => effect is null || string.IsNullOrWhiteSpace(effect.EffectId) || !float.IsFinite(effect.Scaling) || effect.Scaling < 1
             || !float.IsFinite(effect.RemainingSeconds) || effect.RemainingSeconds <= 0
             || !float.IsFinite(effect.ElapsedSeconds) || effect.ElapsedSeconds < 0))
         {

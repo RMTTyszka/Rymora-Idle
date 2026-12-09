@@ -227,9 +227,9 @@ Current validations:
 - an encounter referenced by a region exists in `encounters.json`.
 - a material referenced by a terrain tile exists in `materials.json`.
 - terrain, region and zone atlas coords don't repeat.
-- an effect a power applies exists in `effects.json` and has the tier the power asks for.
+- an effect a power applies exists in `effects.json`.
 - a technique that applies a harmful effect has a resistance.
-- effect ids are unique, every tier has a positive minimum duration, and no effect has more than four tiers. The editor also keeps names unique.
+- effect ids are unique, every effect has a positive minimum duration. The editor also keeps names unique.
 
 ### 5.2 Effects catalog
 
@@ -240,13 +240,12 @@ Current validations:
   "id": "guid",
   "name": "Slow",
   "nature": "Harmful",
-  "tiers": [
-    { "minimumDuration": 30, "parts": [ { "kind": "PropertyModifier", "property": "AttackSpeed", "value": -10 } ] }
-  ]
+  "minimumDuration": 30,
+  "parts": [ { "kind": "PropertyModifier", "property": "AttackSpeed", "value": -10 } ]
 }
 ```
 
-- `nature` is `Beneficial` or `Harmful`. `tiers` has one to four entries; the first is tier I.
+- `nature` is `Beneficial` or `Harmful`. `minimumDuration` is in seconds and must be positive.
 - A part has a `kind`: `PropertyModifier` (`property`, `value`), `DamageOnAttack` (`damage`) or `DamageOverTime` or `HealOverTime` (`mode`, `amount`, `intervalSeconds`; `mode` is `PercentOfMaxLife` or `Fixed`).
 - `Life`, `SpiritPoints`, `ValiantPoints` and `Reaction` are rejected as modified properties.
 - Strategy rules refer to an effect by its id.
@@ -261,6 +260,6 @@ Besides the fields that existed before, a power has:
 | `behavior` | `Heal`, `GoblinPunch` (damage) or `ApplyEffects` (only applies effects). |
 | `testSkill`, `testAttribute` | The skill and attribute of the caster's test. Required when the power deals damage or applies effects. |
 | `resistance` | The skill a technique is resisted with: Reflex, Military, Vigor or Awareness. Required for a technique that deals damage or applies a harmful effect; spells always use ResistSpells. |
-| `effects` | List of `{ "effectId", "tier" }` the power applies. |
+| `effects` | List of `{ "effectId" }` the power applies. |
 
 A power in the catalog that needs a test but lacks the test fields is rejected on load. A cast saved in progress by an older version, whose power lacks them, is dropped when the save is restored.

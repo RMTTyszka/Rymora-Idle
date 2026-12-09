@@ -8,46 +8,31 @@ namespace RymoraLandOfHeroes.Core.Tests.Combat;
 
 public sealed class ActiveEffectTests
 {
-    private static bool Apply(Combatant bearer, EffectDefinition effect, int tier = 1, float seconds = 10) =>
-        bearer.TryApplyEffect(Active(effect, tier, seconds, bearer));
+    private static void Apply(Combatant bearer, EffectDefinition effect, float seconds = 10, float scaling = 1) =>
+        bearer.ApplyEffect(Active(effect, seconds, bearer, scaling));
 
     [Fact]
-    public void A_higher_tier_replaces_the_current_one_with_its_own_duration()
+    public void Applying_an_effect_again_replaces_it_with_the_new_duration_even_when_shorter()
     {
         var bearer = QuietFighter("Bearer");
-        Apply(bearer, Slow);
+        Apply(bearer, Slow, seconds: 20);
 
-        var applied = Apply(bearer, Slow, tier: 2, seconds: 20);
+        Apply(bearer, Slow, seconds: 4);
 
-        var effect = Assert.Single(bearer.ActiveEffects);
-        Assert.True(applied);
-        Assert.Equal((2, 20f), (effect.Tier, effect.RemainingSeconds));
+        Assert.Equal(4f, Assert.Single(bearer.ActiveEffects).RemainingSeconds);
     }
 
     [Fact]
-    public void The_same_tier_refreshes_the_duration_to_the_new_one_even_when_shorter()
+    public void Applying_an_effect_again_replaces_it_with_the_new_scaling_even_when_weaker()
     {
         var bearer = QuietFighter("Bearer");
-        Apply(bearer, Slow);
+        Apply(bearer, Poison, scaling: 3);
 
-        var applied = Apply(bearer, Slow, seconds: 4);
-
-        var effect = Assert.Single(bearer.ActiveEffects);
-        Assert.True(applied);
-        Assert.Equal((1, 4f), (effect.Tier, effect.RemainingSeconds));
-    }
-
-    [Fact]
-    public void A_lower_tier_does_nothing()
-    {
-        var bearer = QuietFighter("Bearer");
-        Apply(bearer, Slow, tier: 2, seconds: 20);
-
-        var applied = Apply(bearer, Slow, seconds: 30);
+        Apply(bearer, Poison, scaling: 1.5f);
 
         var effect = Assert.Single(bearer.ActiveEffects);
-        Assert.False(applied);
-        Assert.Equal((2, 20f), (effect.Tier, effect.RemainingSeconds));
+        Assert.Equal(1.5f, effect.Scaling);
+        Assert.Equal(4.5f, Assert.Single(effect.Parts<DamageOnAttackPart>()).Damage);
     }
 
     [Fact]
@@ -124,8 +109,8 @@ public sealed class ActiveEffectTests
     public void Removing_an_effect_removes_what_it_added()
     {
         var bearer = QuietFighter("Bearer");
-        var focus = Active(Focus, 1, 10, bearer);
-        bearer.TryApplyEffect(focus);
+        var focus = Active(Focus, 10, bearer);
+        bearer.ApplyEffect(focus);
 
         bearer.RemoveEffect(focus);
 
@@ -139,9 +124,9 @@ public sealed class ActiveEffectTests
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", attackSpeed: 4);
         var bearer = new Combatant(creature);
         bearer.MainHandCooldown.Tick(2);
-        var slow = Active(Slow, 1, 10, bearer);
+        var slow = Active(Slow, 10, bearer);
 
-        bearer.TryApplyEffect(slow);
+        bearer.ApplyEffect(slow);
 
         Assert.Equal((8f, 4f), (bearer.MainHandCooldown.TotalCooldown, bearer.MainHandCooldown.CurrentCooldown));
         bearer.RemoveEffect(slow);
@@ -155,7 +140,7 @@ public sealed class ActiveEffectTests
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", attackSpeed: 4);
         var bearer = new Combatant(creature);
 
-        bearer.TryApplyEffect(Active(PropertyEffect("crippling", PropertyType.AttackSpeed, -5), 1, 10, bearer));
+        bearer.ApplyEffect(Active(PropertyEffect("crippling", PropertyType.AttackSpeed, -5), 10, bearer));
 
         Assert.Equal(400, bearer.MainHandCooldown.TotalCooldown, 2);
     }
@@ -168,7 +153,7 @@ public sealed class ActiveEffectTests
         creature.Equipment.Offhand = TestObjectMother.CreateWeapon("Dagger", attackSpeed: 1);
         var bearer = new Combatant(creature);
 
-        bearer.TryApplyEffect(Active(Haste, 1, 10, bearer));
+        bearer.ApplyEffect(Active(Haste, 10, bearer));
 
         Assert.Equal(0.5f, bearer.OffhandCooldown!.TotalCooldown);
     }

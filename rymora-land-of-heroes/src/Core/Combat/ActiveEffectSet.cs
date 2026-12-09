@@ -14,24 +14,15 @@ internal sealed class ActiveEffectSet
 
     public bool Contains(ActiveEffect effect) => _effects.Contains(effect);
 
-    /// <summary>
-    /// A higher tier replaces the effect it finds, the same tier refreshes it to the new duration and a lower tier
-    /// does nothing. Returns whether the effect was applied.
-    /// </summary>
-    public bool TryApply(ActiveEffect effect)
+    /// <summary>Applying an effect the bearer already has replaces it with the new one, even when the new one is weaker.</summary>
+    public void Apply(ActiveEffect effect)
     {
         if (Find(effect.Definition.Id) is { } current)
         {
-            if (effect.Tier < current.Tier)
-            {
-                return false;
-            }
-
             _effects.Remove(current);
         }
 
         _effects.Add(effect);
-        return true;
     }
 
     public void Restore(IEnumerable<ActiveEffect> effects)

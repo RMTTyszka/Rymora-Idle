@@ -9,10 +9,10 @@ namespace RymoraLandOfHeroes.Core.Tests.Combat;
 
 public sealed class CombatEffectTests
 {
-    private static ActiveEffect ApplyTo(Combatant bearer, EffectDefinition effect, Combatant source, float seconds = 10, int tier = 1)
+    private static ActiveEffect ApplyTo(Combatant bearer, EffectDefinition effect, Combatant source, float seconds = 10, float scaling = 1)
     {
-        var active = Active(effect, tier, seconds, source);
-        bearer.TryApplyEffect(active);
+        var active = Active(effect, seconds, source, scaling);
+        bearer.ApplyEffect(active);
         return active;
     }
 
@@ -114,8 +114,8 @@ public sealed class CombatEffectTests
 
         Assert.Equal(700, hero.Creature.Life);
         Assert.Equal([100f, 100f], Of(combat, CombatEventType.EffectHealed).Select(entry => entry.HealedAmount));
-        Assert.All(Of(combat, CombatEventType.EffectHealed), entry => Assert.Equal(("Regeneration", 1, hero, hero),
-            (entry.EffectName, entry.EffectTier, entry.Source, entry.Target)));
+        Assert.All(Of(combat, CombatEventType.EffectHealed), entry => Assert.Equal(("Regeneration", hero, hero),
+            (entry.EffectName, entry.Source, entry.Target)));
     }
 
     [Fact]
@@ -256,7 +256,7 @@ public sealed class CombatEffectTests
 
         Assert.Empty(monster.ActiveEffects);
         var expired = Assert.Single(Of(combat, CombatEventType.EffectExpired));
-        Assert.Equal("Slow I", expired.EffectLabel);
+        Assert.Equal("Slow", expired.EffectName);
     }
 
     [Fact]

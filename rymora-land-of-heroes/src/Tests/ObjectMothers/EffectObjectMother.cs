@@ -20,34 +20,31 @@ internal static class EffectObjectMother
     public const string BleedId = "bleed-id";
     public const string MendingId = "mending-id";
 
-    /// <summary>Slows attacks by half at tier I and by four fifths at tier II.</summary>
-    public static EffectDefinition Slow { get; } = new(SlowId, "Slow", EffectNature.Harmful,
-    [
-        new(10, [new PropertyModifierPart(PropertyType.AttackSpeed, -0.5f)]),
-        new(20, [new PropertyModifierPart(PropertyType.AttackSpeed, -0.8f)])
-    ]);
+    /// <summary>Slows attacks by half for at least ten seconds.</summary>
+    public static EffectDefinition Slow { get; } = new(SlowId, "Slow", EffectNature.Harmful, 10,
+        [new PropertyModifierPart(PropertyType.AttackSpeed, -0.5f)]);
 
-    public static EffectDefinition Poison { get; } = new(PoisonId, "Poison", EffectNature.Harmful,
-        [new(10, [new DamageOnAttackPart(3)])]);
+    public static EffectDefinition Poison { get; } = new(PoisonId, "Poison", EffectNature.Harmful, 10,
+        [new DamageOnAttackPart(3)]);
 
     /// <summary>Takes a tenth of the bearer's maximum life every two seconds for ten seconds.</summary>
-    public static EffectDefinition Burn { get; } = new(BurnId, "Burn", EffectNature.Harmful,
-        [new(10, [new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2)])]);
+    public static EffectDefinition Burn { get; } = new(BurnId, "Burn", EffectNature.Harmful, 10,
+        [new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2)]);
 
     /// <summary>Takes 30 life every two seconds for ten seconds.</summary>
-    public static EffectDefinition Bleed { get; } = new(BleedId, "Bleed", EffectNature.Harmful,
-        [new(10, [new DamageOverTimePart(OverTimeMode.Fixed, 30, 2)])]);
+    public static EffectDefinition Bleed { get; } = new(BleedId, "Bleed", EffectNature.Harmful, 10,
+        [new DamageOverTimePart(OverTimeMode.Fixed, 30, 2)]);
 
     /// <summary>Recovers a tenth of the bearer's maximum life every two seconds for ten seconds.</summary>
-    public static EffectDefinition Regeneration { get; } = new(RegenerationId, "Regeneration", EffectNature.Beneficial,
-        [new(10, [new HealOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2)])]);
+    public static EffectDefinition Regeneration { get; } = new(RegenerationId, "Regeneration", EffectNature.Beneficial, 10,
+        [new HealOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2)]);
 
     /// <summary>Recovers 30 life every two seconds for ten seconds.</summary>
-    public static EffectDefinition Mending { get; } = new(MendingId, "Mending", EffectNature.Beneficial,
-        [new(10, [new HealOverTimePart(OverTimeMode.Fixed, 30, 2)])]);
+    public static EffectDefinition Mending { get; } = new(MendingId, "Mending", EffectNature.Beneficial, 10,
+        [new HealOverTimePart(OverTimeMode.Fixed, 30, 2)]);
 
-    public static EffectDefinition Haste { get; } = new(HasteId, "Haste", EffectNature.Beneficial,
-        [new(10, [new PropertyModifierPart(PropertyType.AttackSpeed, 1)])]);
+    public static EffectDefinition Haste { get; } = new(HasteId, "Haste", EffectNature.Beneficial, 10,
+        [new PropertyModifierPart(PropertyType.AttackSpeed, 1)]);
 
     public static EffectDefinition Focus { get; } = HitModifier("focus-id", "Focus", EffectNature.Beneficial, 10);
     public static EffectDefinition Blessing { get; } = HitModifier("blessing-id", "Blessing", EffectNature.Beneficial, 4);
@@ -57,18 +54,18 @@ internal static class EffectObjectMother
     public static EffectCatalog Catalog { get; } = new([Slow, Poison, Burn, Bleed, Regeneration, Mending, Haste, Focus, Blessing, Curse, Dread]);
 
     public static EffectDefinition PropertyEffect(string id, PropertyType property, float value) =>
-        new(id, id, EffectNature.Harmful, [new(10, [new PropertyModifierPart(property, value)])]);
+        new(id, id, EffectNature.Harmful, 10, [new PropertyModifierPart(property, value)]);
 
     /// <summary>A technique that only applies one effect, tested with Wrestling and Strength and resisted with Military.</summary>
-    public static PowerDefinition Hex(string id, string effectId, int tier = 1) =>
-        new PowerDefinition(id, id, CombatPower.ApplyEffects, 2, 0, 0, []) { Effects = [new(effectId, tier)] }.WithTest();
+    public static PowerDefinition Hex(string id, string effectId) =>
+        new PowerDefinition(id, id, CombatPower.ApplyEffects, 2, 0, 0, []) { Effects = [new(effectId)] }.WithTest();
 
     /// <summary>A power that damages for a fixed amount and applies one effect with it.</summary>
-    public static PowerDefinition Strike(string id, int damage, string effectId, int tier = 1) =>
-        new PowerDefinition(id, id, CombatPower.GoblinPunch, 2, damage, damage, []) { Effects = [new(effectId, tier)] }.WithTest();
+    public static PowerDefinition Strike(string id, int damage, string effectId) =>
+        new PowerDefinition(id, id, CombatPower.GoblinPunch, 2, damage, damage, []) { Effects = [new(effectId)] }.WithTest();
 
-    public static ActiveEffect Active(EffectDefinition definition, int tier, float seconds, Combatant source) =>
-        new(definition, tier, seconds, source);
+    public static ActiveEffect Active(EffectDefinition definition, float seconds, Combatant source, float scaling = 1) =>
+        new(definition, scaling, seconds, source);
 
     /// <summary>A fighter with 1000 life whose only weapon needs 100 seconds per attack, so combats stay quiet.</summary>
     public static Combatant QuietFighter(string name, int level = 1)
@@ -130,7 +127,7 @@ internal static class EffectObjectMother
     }
 
     private static EffectDefinition HitModifier(string id, string name, EffectNature nature, float value) =>
-        new(id, name, nature, [new(10, [new PropertyModifierPart(PropertyType.Hit, value)])]);
+        new(id, name, nature, 10, [new PropertyModifierPart(PropertyType.Hit, value)]);
 }
 
 internal sealed record CastingScenario(Combatant InputHero, Combatant InputMonster, CombatInstance InputCombat, float InputCastingTime);

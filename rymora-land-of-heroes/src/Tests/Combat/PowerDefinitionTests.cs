@@ -34,7 +34,7 @@ public sealed class PowerDefinitionTests
     [Fact]
     public void A_power_with_effects_needs_its_test_even_when_it_does_not_damage()
     {
-        var hex = new PowerDefinition("hex", "Hex", CombatPower.ApplyEffects, 2, 0, 0, []) { Effects = [new(SlowId, 1)] };
+        var hex = new PowerDefinition("hex", "Hex", CombatPower.ApplyEffects, 2, 0, 0, []) { Effects = [new(SlowId)] };
 
         Assert.Throws<ArgumentException>(() => new PowerCatalog([hex]));
         Assert.True(new PowerCatalog([hex.WithTest()]).Contains("hex"));
@@ -84,25 +84,13 @@ public sealed class PowerDefinitionTests
         Assert.Equal(SkillType.ResistSpells, spell.ResistanceSkill);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(5)]
-    public void A_power_applies_only_tiers_an_effect_can_have(int tier)
-    {
-        var hex = Hex("hex", SlowId, tier);
-
-        Assert.Throws<ArgumentException>(() => new PowerCatalog([hex]));
-    }
-
     [Fact]
-    public void The_game_checks_that_the_effects_of_a_power_exist_with_that_tier()
+    public void The_game_checks_that_the_effects_of_a_power_exist()
     {
         var unknown = new PowerCatalog([Hex("hex", "missing")]);
-        var tooHigh = new PowerCatalog([Hex("hex", SlowId, tier: 3)]);
-        var fine = new PowerCatalog([Hex("hex", SlowId, tier: 2)]);
+        var fine = new PowerCatalog([Hex("hex", SlowId)]);
 
         Assert.Throws<InvalidOperationException>(() => unknown.ValidateEffects(Catalog));
-        Assert.Throws<InvalidOperationException>(() => tooHigh.ValidateEffects(Catalog));
         fine.ValidateEffects(Catalog);
     }
 
@@ -121,14 +109,14 @@ public sealed class PowerDefinitionTests
     {
         var json = """
             {"id":"hex","name":"Hex","category":"Technique","behavior":"ApplyEffects","testSkill":"Wrestling","testAttribute":"Strength",
-             "resistance":"Vigor","castingTime":4,"minimum":0,"maximum":0,"terms":[],"effects":[{"effectId":"slow-id","tier":2}]}
+             "resistance":"Vigor","castingTime":4,"minimum":0,"maximum":0,"terms":[],"effects":[{"effectId":"slow-id"}]}
             """;
 
         var power = JsonSerializer.Deserialize<PowerDefinition>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
 
         Assert.Equal((PowerCategory.Technique, CombatPower.ApplyEffects, SkillType.Wrestling, AttributeType.Strength, SkillType.Vigor),
             (power.Category, power.Behavior, power.TestSkill, power.TestAttribute, power.Resistance));
-        Assert.Equal([new PowerEffect(SlowId, 2)], power.Effects);
+        Assert.Equal([new PowerEffect(SlowId)], power.Effects);
     }
 
     [Fact]
@@ -145,9 +133,19 @@ public sealed class PowerDefinitionTests
     [Fact]
     public void Power_test_settings_must_pair_every_resistance_and_have_positive_seconds_per_margin_point()
     {
-        Assert.False(new PowerTestConfig(new Dictionary<SkillType, AttributeType>(), 50).IsValid());
+        Assert.False(new PowerTestConfig(new Dictionary<SkillType, AttributeType>(), 50, 100).IsValid());
         Assert.False((PowerTestConfig.Default with { SecondsPerMarginPoint = 0 }).IsValid());
+        Assert.False((PowerTestConfig.Default with { EffectScalingPoints = 0 }).IsValid());
         Assert.True(PowerTestConfig.Default.IsValid());
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(100, 2)]
+    [InlineData(150, 2.5f)]
+    public void Effect_scaling_is_one_plus_the_caster_points_over_the_scaling_points(float points, float expected)
+    {
+        Assert.Equal(expected, PowerTestConfig.Default.GetEffectScaling(points));
     }
 
     [Fact]

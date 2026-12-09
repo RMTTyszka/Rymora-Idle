@@ -73,30 +73,26 @@ public sealed class CombatRuleConditionTests
         return combat.RecentEvents.SingleOrDefault(entry => entry.Type == CombatEventType.PowerCastStarted)?.Target;
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public void Has_effect_matches_the_effect_at_any_tier(int tier)
+    [Fact]
+    public void Has_effect_matches_the_effect()
     {
         var hero = QuietFighter("Hero");
         var slowed = QuietFighter("Slowed");
         var other = QuietFighter("Other");
-        slowed.TryApplyEffect(Active(Slow, tier, 10, hero));
-        other.TryApplyEffect(Active(Burn, 1, 10, hero));
+        slowed.ApplyEffect(Active(Slow, 10, hero));
+        other.ApplyEffect(Active(Burn, 10, hero));
         var rule = Punch(CombatRuleCondition.HasEffect, CombatRuleValue.Effect(SlowId));
 
         Assert.Same(slowed, CastTargetAmong(hero, rule, other, slowed));
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public void Lacks_effect_skips_a_target_that_has_the_effect_at_any_tier(int tier)
+    [Fact]
+    public void Lacks_effect_skips_a_target_that_has_the_effect()
     {
         var hero = QuietFighter("Hero");
         var slowed = QuietFighter("Slowed");
         var free = QuietFighter("Free");
-        slowed.TryApplyEffect(Active(Slow, tier, 10, hero));
+        slowed.ApplyEffect(Active(Slow, 10, hero));
         var rule = Punch(CombatRuleCondition.LacksEffect, CombatRuleValue.Effect(SlowId));
 
         Assert.Same(free, CastTargetAmong(hero, rule, slowed, free));
@@ -107,8 +103,8 @@ public sealed class CombatRuleConditionTests
     {
         var hero = QuietFighter("Hero");
         var monster = QuietFighter("Monster");
-        var slow = Active(Slow, 1, 10, hero);
-        monster.TryApplyEffect(slow);
+        var slow = Active(Slow, 10, hero);
+        monster.ApplyEffect(slow);
         monster.RemoveEffect(slow);
 
         Assert.Null(CastTargetAmong(hero, Punch(CombatRuleCondition.HasEffect, CombatRuleValue.Effect(SlowId)), monster));

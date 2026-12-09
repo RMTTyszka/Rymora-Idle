@@ -1122,20 +1122,23 @@ Masters and training (confirmed):
 
 Confirmed (2026-12-08):
 
-- Effects are registered in their own catalog (Effects tab in the content editor). Each effect has a name, is beneficial or harmful, and has tiers I to IV (for example Slow I, Slow II, Slow III, Slow IV).
-- Each tier is a list of parts, which can be mixed:
-  - Property bonus or penalty: a fixed value per tier, in the property's own unit (Hit adds to the roll, Critical is a percent, Protection is damage).
-  - Damage on attack (for example Poison): the bearer takes a fixed damage every time it makes a weapon attack.
-  - Damage over time (for example Burn) and heal over time (for example Regeneration): the bearer loses or recovers life every X seconds. Each part chooses its amount type, a percent of the bearer's maximum life or a fixed value (Ramiro, 2026-12-09); the amount type, the amount and X are set per tier.
+- Effects are registered in their own catalog (Effects tab in the content editor). Each effect has a name, is beneficial or harmful, has one minimum duration and a list of parts. Effects have no tiers (changed 2026-12-09), so there are no Roman numerals in effect names.
+- The parts of an effect can be mixed:
+  - Property bonus or penalty: a fixed value, in the property's own unit (Hit adds to the roll, Critical is a percent, Protection is damage).
+  - Damage on attack (for example Poison): the bearer takes damage every time it makes a weapon attack.
+  - Damage over time (for example Burn) and heal over time (for example Regeneration): the bearer loses or recovers life every X seconds. Each part chooses its amount type, a percent of the bearer's maximum life or a fixed value (Ramiro, 2026-12-09); the amount type, the amount and X are set in the effect.
 - Heal over time never takes the bearer past its maximum life. A tick that heals nothing because the life is full is not logged.
 - Effect damage ignores Protection and Fortitude and can kill.
-- Each tier has a minimum duration in seconds. Effects end when the combat ends.
-- Any power can carry effects besides its damage or healing; a power can also only apply effects. The power sets the tier it applies. Effects land on the power's target.
+- Each effect has a minimum duration in seconds. Effects end when the combat ends.
+- Any power can carry effects besides its damage or healing; a power can also only apply effects. Effects land on the power's target.
 - A power that heals and carries a beneficial effect always heals; only the effect makes the test.
-- The value of an effect is fixed by its tier. The caster's stats only decide whether it lands and how long it lasts.
-- A higher tier of the same effect replaces the current one, the same tier refreshes the duration, and a lower tier does nothing.
+- Scaling (Ramiro, 2026-12-09): the value of a scaling part is its base value x (1 + P / K). P is the caster's points in the power's test skill plus its test attribute, and K is 100 (`powerTests.effectScalingPoints` in game_config.json). A caster with 100 points in the test applies twice the base value.
+  - Scaling parts: damage on attack, damage over time and heal over time, in both amount types (fixed value and percent of maximum life). Property bonuses and penalties do not scale, for any property.
+  - The value is computed once, when the effect is applied. Later gains of the caster do not change an effect already running.
+  - The duration does not scale: the effect's minimum duration + 0.2 seconds per point of margin, as before.
+- Applying an effect the target already has always replaces it with the new one, even when the new one is weaker; the duration and the scaling are the new ones.
 - When different effects change the same property, only the highest bonus and the worst penalty count.
-- "Has effect" and "Lacks effect" match an effect at any tier; each effect is one value to learn.
+- "Has effect" and "Lacks effect" match the effect; each effect is one value to learn.
 - The properties Life, SpiritPoints, ValiantPoints and Reaction have no function yet and are not offered in the Effects editor.
 
 Power test (2026-12-08):
@@ -1144,7 +1147,7 @@ Power test (2026-12-08):
 - The test skill and test attribute are chosen per power in the editor.
 - Resistance: Spells are resisted with ResistSpells + Wisdom. Each Technique chooses its resistance in the editor: Reflex + Agility, Military + Strength, Vigor + Vitality or Awareness + Intuition.
 - A beneficial effect also makes a test: 1 to 100 + test skill points + test attribute points against 50 + 10 x (the average level of the enemies - 1).
-- Duration = the tier's minimum duration + 0.2 seconds for each point of margin (`secondsPerMarginPoint` in game_config.json), where the margin is how far the total went past the opposing total or difficulty. There is no maximum duration, and a landed effect always lasts at least its minimum (a tie the caster wins has margin 0).
+- Duration = the effect's minimum duration + 0.2 seconds for each point of margin (`secondsPerMarginPoint` in game_config.json), where the margin is how far the total went past the opposing total or difficulty. There is no maximum duration, and a landed effect always lasts at least its minimum (a tie the caster wins has margin 0).
 - Only the winner of the test rolls progression, as in the weapon hit test: the caster when the power lands, the target (resistance skill and attribute) when it resists.
 - Vigor is a new skill.
 - Goblin Punch tests Wrestling + Strength and is resisted with Military + Strength.

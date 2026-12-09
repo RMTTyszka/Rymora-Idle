@@ -363,9 +363,12 @@ public sealed record CombatConfig(
 
 /// <summary>
 /// The skill that resists powers is paired with <see cref="ResistanceAttributes"/> like in any other test. An effect a
-/// power applies lasts its tier's minimum duration plus <see cref="SecondsPerMarginPoint"/> for each point of margin of the test.
+/// power applies lasts its minimum duration plus <see cref="SecondsPerMarginPoint"/> for each point of margin of the test.
+/// Its scaling parts are multiplied by 1 + points / <see cref="EffectScalingPoints"/>, where the points are the caster's in the
+/// power's test skill and test attribute.
 /// </summary>
-public sealed record PowerTestConfig(IReadOnlyDictionary<SkillType, AttributeType> ResistanceAttributes, float SecondsPerMarginPoint)
+public sealed record PowerTestConfig(IReadOnlyDictionary<SkillType, AttributeType> ResistanceAttributes, float SecondsPerMarginPoint,
+    float EffectScalingPoints)
 {
     public static PowerTestConfig Default { get; } = new(new Dictionary<SkillType, AttributeType>
     {
@@ -374,9 +377,10 @@ public sealed record PowerTestConfig(IReadOnlyDictionary<SkillType, AttributeTyp
         [SkillType.Military] = AttributeType.Strength,
         [SkillType.Vigor] = AttributeType.Vitality,
         [SkillType.Awareness] = AttributeType.Intuition
-    }, SecondsPerMarginPoint: 0.2f);
+    }, SecondsPerMarginPoint: 0.2f, EffectScalingPoints: 100);
 
-    public bool IsValid() => float.IsFinite(SecondsPerMarginPoint) && SecondsPerMarginPoint > 0 && ResistanceAttributes is not null
+    public bool IsValid() => float.IsFinite(SecondsPerMarginPoint) && SecondsPerMarginPoint > 0
+        && float.IsFinite(EffectScalingPoints) && EffectScalingPoints > 0 && ResistanceAttributes is not null
         && PowerDefinition.TechniqueResistances.Append(SkillType.ResistSpells).All(ResistanceAttributes.ContainsKey);
 
     public AttributeType GetResistanceAttribute(SkillType resistance) => ResistanceAttributes.TryGetValue(resistance, out var attribute)
@@ -384,6 +388,9 @@ public sealed record PowerTestConfig(IReadOnlyDictionary<SkillType, AttributeTyp
         : throw new InvalidOperationException($"Skill {resistance} has no attribute to resist powers.");
 
     public float GetDuration(float minimumDuration, float margin) => minimumDuration + margin * SecondsPerMarginPoint;
+
+    /// <summary>What the scaling parts of an effect are multiplied by for a caster with these points in the power's test.</summary>
+    public float GetEffectScaling(float casterPoints) => 1 + casterPoints / EffectScalingPoints;
 }
 
 public sealed record RollRange(int Min, int Max)

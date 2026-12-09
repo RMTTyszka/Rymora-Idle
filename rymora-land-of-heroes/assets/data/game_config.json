@@ -71,7 +71,8 @@
 		"Vigor": "Vitality",
 		"Awareness": "Intuition"
 	  },
-	  "secondsPerMarginPoint": 0.2
+	  "secondsPerMarginPoint": 0.2,
+	  "effectScalingPoints": 100
 	},
 	"targeting": {
 	  "lowLifeWeight": 100,

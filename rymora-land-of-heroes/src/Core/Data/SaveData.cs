@@ -213,7 +213,7 @@ public sealed record HeroCombatantSaveData(
 
 public sealed record ActiveEffectSaveData(
     string EffectId,
-    int Tier,
+    float Scaling,
     float RemainingSeconds,
     float ElapsedSeconds,
     string? SourceCreatureId = null);

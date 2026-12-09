@@ -26,17 +26,18 @@ public sealed class CombatEffectSaveTests
     }
 
     [Fact]
-    public void Active_effects_with_their_time_left_and_source_survive_a_save()
+    public void Active_effects_with_their_scaling_time_left_and_source_survive_a_save()
     {
         var application = ApplicationInCombat();
         var (hero, monster) = Combatants(application);
-        monster.TryApplyEffect(new ActiveEffect(Slow, 2, remainingSeconds: 7, hero, elapsedSeconds: 3));
+        monster.ApplyEffect(new ActiveEffect(Poison, 2.5f, remainingSeconds: 7, hero, elapsedSeconds: 3));
 
         var restored = Restore(application, Save(application));
 
         var (restoredHero, restoredMonster) = Combatants(restored);
         var effect = Assert.Single(restoredMonster.ActiveEffects);
-        Assert.Equal((SlowId, 2, 7f, 3f), (effect.Definition.Id, effect.Tier, effect.RemainingSeconds, effect.ElapsedSeconds));
+        Assert.Equal((PoisonId, 2.5f, 7f, 3f), (effect.Definition.Id, effect.Scaling, effect.RemainingSeconds, effect.ElapsedSeconds));
+        Assert.Equal(7.5f, Assert.Single(effect.Parts<DamageOnAttackPart>()).Damage);
         Assert.Same(restoredHero, effect.Source);
     }
 
@@ -45,7 +46,7 @@ public sealed class CombatEffectSaveTests
     {
         var application = ApplicationInCombat();
         var (hero, monster) = Combatants(application);
-        hero.TryApplyEffect(new ActiveEffect(Focus, 1, 5, monster));
+        hero.ApplyEffect(new ActiveEffect(Focus, 1, 5, monster));
 
         var (restoredHero, _) = Combatants(Restore(application, Save(application)));
 
@@ -57,7 +58,7 @@ public sealed class CombatEffectSaveTests
     {
         var application = ApplicationInCombat();
         var (hero, monster) = Combatants(application);
-        monster.TryApplyEffect(new ActiveEffect(Slow, 1, 10, hero));
+        monster.ApplyEffect(new ActiveEffect(Slow, 1, 10, hero));
         var savedTotal = monster.MainHandCooldown.TotalCooldown;
 
         var (_, restoredMonster) = Combatants(Restore(application, Save(application)));
@@ -72,7 +73,7 @@ public sealed class CombatEffectSaveTests
     {
         var application = ApplicationInCombat();
         var (hero, monster) = Combatants(application);
-        hero.TryApplyEffect(new ActiveEffect(Burn, 1, remainingSeconds: 9, monster, elapsedSeconds: 1));
+        hero.ApplyEffect(new ActiveEffect(Burn, 1, remainingSeconds: 9, monster, elapsedSeconds: 1));
         var restored = Restore(application, Save(application));
         var restoredCombat = restored.ActiveCombats["party-1"];
 
@@ -87,25 +88,25 @@ public sealed class CombatEffectSaveTests
     {
         var application = ApplicationInCombat();
         var (hero, monster) = Combatants(application);
-        monster.TryApplyEffect(new ActiveEffect(Slow, 1, 10, hero));
-        monster.TryApplyEffect(new ActiveEffect(Burn, 1, 10, hero));
+        monster.ApplyEffect(new ActiveEffect(Slow, 1, 10, hero));
+        monster.ApplyEffect(new ActiveEffect(Burn, 1, 10, hero));
 
         var restored = Restore(application, Save(application), new EffectCatalog([Burn]));
 
         Assert.Equal([BurnId], Combatants(restored).Monster.ActiveEffects.Select(effect => effect.Definition.Id));
     }
 
-    [Fact]
-    public void An_effect_tier_that_left_the_catalog_is_dropped_on_load()
+    [Theory]
+    [InlineData(0.5f)]
+    [InlineData(float.NaN)]
+    public void An_active_effect_with_a_scaling_below_one_is_rejected(float scaling)
     {
-        var application = ApplicationInCombat();
-        var (hero, monster) = Combatants(application);
-        monster.TryApplyEffect(new ActiveEffect(Slow, 2, 10, hero));
-        var shorter = Slow with { Tiers = [Slow.Tiers[0]] };
+        var save = Save(ApplicationInCombat());
+        var combat = Assert.Single(save.ActiveCombats);
+        var invalid = new ActiveEffectSaveData(SlowId, scaling, RemainingSeconds: 5, ElapsedSeconds: 0);
+        var broken = save with { ActiveCombats = [combat with { Monsters = [combat.Monsters[0] with { ActiveEffects = [invalid] }] }] };
 
-        var restored = Restore(application, Save(application), new EffectCatalog([shorter]));
-
-        Assert.Empty(Combatants(restored).Monster.ActiveEffects);
+        Assert.Throws<InvalidOperationException>(() => SaveValidation.Validate(broken));
     }
 
     [Fact]
@@ -137,7 +138,7 @@ public sealed class CombatEffectSaveTests
     {
         var save = Save(ApplicationInCombat());
         var combat = Assert.Single(save.ActiveCombats);
-        var invalid = new ActiveEffectSaveData(SlowId, Tier: 1, RemainingSeconds: 0, ElapsedSeconds: 0);
+        var invalid = new ActiveEffectSaveData(SlowId, Scaling: 1, RemainingSeconds: 0, ElapsedSeconds: 0);
         var broken = save with { ActiveCombats = [combat with { Monsters = [combat.Monsters[0] with { ActiveEffects = [invalid] }] }] };
 
         Assert.Throws<InvalidOperationException>(() => SaveValidation.Validate(broken));
