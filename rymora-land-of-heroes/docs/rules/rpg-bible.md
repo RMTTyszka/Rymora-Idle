@@ -1125,6 +1125,7 @@ Confirmed (2026-12-08):
 - Effects are registered in their own catalog (Effects tab in the content editor). Each effect has a name, is beneficial or harmful, has one minimum duration and a list of parts. Effects have no tiers (changed 2026-12-09), so there are no Roman numerals in effect names.
 - The parts of an effect can be mixed:
   - Property bonus or penalty: a fixed value, in the property's own unit (Hit adds to the roll, Critical is a percent, Protection is damage).
+  - Attribute bonus or penalty (Ramiro, 2026-12-09): a fixed number of points added to one of the six attributes (Strength, Agility, Vitality, Wisdom, Intuition, Charisma). It does not scale with the caster.
   - Damage on attack (for example Poison): the bearer takes damage every time it makes a weapon attack.
   - Damage over time (for example Burn) and heal over time (for example Regeneration): the bearer loses or recovers life every X seconds. Each part chooses its amount type, a percent of the bearer's maximum life or a fixed value (Ramiro, 2026-12-09); the amount type, the amount and X are set in the effect.
 - Heal over time never takes the bearer past its maximum life. A tick that heals nothing because the life is full is not logged.
@@ -1137,7 +1138,12 @@ Confirmed (2026-12-08):
   - The value is computed once, when the effect is applied. Later gains of the caster do not change an effect already running.
   - The duration does not scale: the effect's minimum duration + 0.2 seconds per point of margin, as before.
 - Applying an effect the target already has always replaces it with the new one, even when the new one is weaker; the duration and the scaling are the new ones.
-- When different effects change the same property, only the highest bonus and the worst penalty count.
+- When different effects change the same property, only the highest bonus and the worst penalty count. The same rule applies to each attribute.
+- Attribute modifiers (Ramiro, 2026-12-09): the bonus counts in points, in every combat test and calculation that uses the attribute: weapon hit and evasion, the power test and the resistance, the beneficial effect test, the caster's scaling points (P) and the attribute terms of power amounts. Training still improves the creature's own points, never the effect's.
+- A Vitality bonus or penalty changes the maximum life by what the same points would give a hero at creation, for as long as the effect lasts. It does not give current life: the life stays as it was.
+  - When the maximum life drops, by the end of the effect or by a penalty, and the current life is above the new maximum, the current life drops to the new maximum (Ramiro, 2026-12-09).
+  - A Vitality penalty never takes the maximum life below 1, so it does not kill by itself (Ramiro, 2026-12-09).
+- A Strength bonus or penalty changes the carrying capacity for as long as the effect lasts, so it can free a slowed hero or slow a free one in the middle of the combat. It only acts through the existing weight slowdown; there is no new speed rule (Ramiro, 2026-12-09).
 - "Has effect" and "Lacks effect" match the effect; each effect is one value to learn.
 - The properties Life, SpiritPoints, ValiantPoints and Reaction have no function yet and are not offered in the Effects editor.
 

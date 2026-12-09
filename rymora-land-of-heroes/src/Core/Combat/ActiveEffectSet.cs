@@ -39,11 +39,19 @@ internal sealed class ActiveEffectSet
     /// What the effects add to a property: of all the bonuses only the highest counts, and of all the penalties only
     /// the worst, whichever effects they come from.
     /// </summary>
-    public float Modifier(PropertyType property)
+    public float Modifier(PropertyType property) => BestOf(_effects
+        .SelectMany(effect => effect.Parts<PropertyModifierPart>())
+        .Where(part => part.Property == property).Select(part => part.Value));
+
+    /// <summary>What the effects add to an attribute, in points, with the same rule as <see cref="Modifier(PropertyType)"/>.</summary>
+    public float Modifier(AttributeType attribute) => BestOf(_effects
+        .SelectMany(effect => effect.Parts<AttributeModifierPart>())
+        .Where(part => part.Attribute == attribute).Select(part => part.Value));
+
+    private static float BestOf(IEnumerable<float> values)
     {
-        var values = _effects.SelectMany(effect => effect.Parts<PropertyModifierPart>())
-            .Where(part => part.Property == property).Select(part => part.Value).ToArray();
-        return values.Where(value => value > 0).DefaultIfEmpty(0).Max() + values.Where(value => value < 0).DefaultIfEmpty(0).Min();
+        var all = values.ToArray();
+        return all.Where(value => value > 0).DefaultIfEmpty(0).Max() + all.Where(value => value < 0).DefaultIfEmpty(0).Min();
     }
 
     private ActiveEffect? Find(string effectId) =>

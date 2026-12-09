@@ -191,6 +191,7 @@ An `EffectDefinition` has an id, a name, a nature (`Beneficial` or `Harmful`) a 
 | Part | Behavior |
 |---|---|
 | `PropertyModifier` | Adds a fixed value to a property while the effect lasts. Does not scale. |
+| `AttributeModifier` | Adds a fixed number of points to one of the six attributes while the effect lasts. Does not scale. |
 | `DamageOnAttack` | The bearer takes damage each time it makes a weapon attack. Powers do not trigger it. |
 | `DamageOverTime` | The bearer takes damage every `IntervalSeconds`: `Amount` is a percent of its maximum life (`PercentOfMaxLife`, up to 100) or a fixed quantity (`Fixed`), per `Mode`. |
 | `HealOverTime` | The bearer recovers life every `IntervalSeconds`, with the same `Mode` and `Amount` as `DamageOverTime`, never past its maximum life. |
@@ -203,7 +204,9 @@ An `EffectDefinition` has an id, a name, a nature (`Beneficial` or `Harmful`) a 
 
 An `ActiveEffect` scales its parts once, in its constructor, with the scaling it receives (`1 + P / K`); `Parts<T>()` returns the scaled parts. `CombatInstance.ApplyEffects` computes P from the caster's points in the power's test skill and attribute and K from `powerTests.effectScalingPoints` (100), through `PowerTestConfig.GetEffectScaling`. Later gains of the caster do not change an effect already applied.
 
-All combat properties are read through `Combatant.GetProperty`, which adds the effect modifiers to the equipment and attribute value. When several effects change the same property, only the highest bonus and the worst penalty count. A change to AttackSpeed rescales the weapon cooldown and keeps its progress (`WeaponCooldown.ChangeAttackSpeed`).
+All combat properties are read through `Combatant.GetProperty`, which adds the effect modifiers to the equipment and attribute value. When several effects change the same property, only the highest bonus and the worst penalty count.
+
+Attributes work the same way through `Combatant.GetAttributePoints` (the tests) and `Combatant.GetAttribute` (points divided by the attribute's divisor, as initiative and damage read it); the highest bonus and the worst penalty of each attribute count. Every combat test reads them: weapon hit and evasion, the power test and its resistance, the beneficial effect test, the effect scaling (P) and the attribute terms of power amounts. Training still improves the creature's own points, never the effect's. A Vitality bonus or penalty also moves the maximum life by the same amount the points would (`VitalityLifeMultiplier / divisor` per point) through `Creature.SetMaxLifeBonus`, without changing the current life. `Creature.MaxLife` includes the bonus; `BaseMaxLife` and `MaxLifeBonus` are saved separately, and the bonus is recomputed from the restored effects. A life above the new maximum drops to it, and a penalty never takes the maximum below 1 (`Creature.MaxLife`). A Strength bonus or penalty changes the capacity the weight slowdown uses: the heroes' `ActionSpeed` is recomputed by `Combatant` (`CarryingConfig.GetSpeedMultiplierAt`) whenever its effects change. A change to AttackSpeed rescales the weapon cooldown and keeps its progress (`WeaponCooldown.ChangeAttackSpeed`).
 
 Durations count down inside `RunTurn`. Expiry and the ticks of damage and heal over time are `TimedAction`s ordered with the other actions of the turn; a large delta applies every tick that fell inside it.
 

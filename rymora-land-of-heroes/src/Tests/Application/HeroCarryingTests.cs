@@ -225,6 +225,39 @@ public sealed class HeroCarryingTests
     }
 
     [Fact]
+    public void A_strength_bonus_from_an_effect_frees_a_slowed_hero_while_it_lasts()
+    {
+        var hero = TestObjectMother.CreateCreature("Ayla");
+        Carry(hero, 48);
+        var combat = CombatWith(hero);
+        var bearer = combat.Heroes[0];
+
+        bearer.ApplyEffect(EffectObjectMother.Active(EffectObjectMother.AttributeEffect("might", AttributeType.Strength, 5), 10, bearer));
+        Assert.Equal(1, bearer.ActionSpeed);
+
+        bearer.ClearEffects();
+        Assert.Equal(0.5f, bearer.ActionSpeed);
+    }
+
+    [Fact]
+    public void A_strength_penalty_from_an_effect_slows_a_hero_that_was_free()
+    {
+        var hero = TestObjectMother.CreateCreature("Ayla");
+        Carry(hero, 41);
+        var combat = CombatWith(hero);
+        var bearer = combat.Heroes[0];
+        Assert.Equal(1, bearer.ActionSpeed);
+
+        bearer.ApplyEffect(EffectObjectMother.Active(EffectObjectMother.AttributeEffect("weak", AttributeType.Strength, -5), 10, bearer));
+
+        Assert.Equal(0.5f, bearer.ActionSpeed);
+    }
+
+    private static CombatInstance CombatWith(Creature hero) =>
+        new([hero], [TestObjectMother.CreateCreature("Goblin")], TestObjectMother.CreateGameConfig().Combat,
+            initiativeRandomSource: new SequenceRandomSource(1, 1), carrying: Carrying);
+
+    [Fact]
     public void Each_hero_keeps_what_they_carry_after_a_save()
     {
         var (application, party) = CreateApplication(iron: 3);

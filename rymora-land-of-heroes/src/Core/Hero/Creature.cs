@@ -7,6 +7,12 @@ namespace RymoraLandOfHeroes.Core.Hero;
 
 public sealed class Creature
 {
+    /// <summary>A Vitality penalty can take the maximum life down to this and no further, so it never kills by itself.</summary>
+    private const float MinimumPenalizedMaxLife = 1;
+
+    private float _baseMaxLife;
+    private float _maxLifeBonus;
+
     public Creature(
         string name,
         StatBlock<AttributeType> attributes,
@@ -17,7 +23,7 @@ public sealed class Creature
         SpriteReference sprite = default,
         int level = 1,
         string? archetypeId = null)
-        : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, id: null, level: level,
+        : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, maxLifeBonus: 0, id: null, level: level,
             archetypeId: archetypeId)
     {
     }
@@ -32,6 +38,7 @@ public sealed class Creature
         SpriteReference sprite,
         float? life,
         float? maxLife,
+        float maxLifeBonus,
         string? id,
         int level,
         string? archetypeId)
@@ -50,7 +57,8 @@ public sealed class Creature
         Sprite = sprite;
         VitalityLifeMultiplier = lifeConfig.VitalityLifeMultiplier;
         var calculatedMaxLife = lifeConfig.BaseLife + Attributes[AttributeType.Vitality].GetValue() * lifeConfig.VitalityLifeMultiplier;
-        MaxLife = maxLife ?? calculatedMaxLife;
+        _baseMaxLife = maxLife ?? calculatedMaxLife;
+        _maxLifeBonus = maxLifeBonus;
         Life = life ?? MaxLife;
     }
 
@@ -66,14 +74,16 @@ public sealed class Creature
         float vitalityLifeMultiplier = 0,
         string? id = null,
         int level = 1,
-        string? archetypeId = null)
+        string? archetypeId = null,
+        float maxLifeBonus = 0)
     {
-        if (!float.IsFinite(maxLife) || !float.IsFinite(life) || maxLife < 0 || life < 0 || life > maxLife)
+        if (!float.IsFinite(maxLife) || !float.IsFinite(maxLifeBonus) || !float.IsFinite(life) || maxLife < 0 || life < 0
+            || life > MaxLifeFor(maxLife, maxLifeBonus))
         {
             throw new ArgumentOutOfRangeException(nameof(life), "Saved life must be between zero and max life.");
         }
 
-        return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier), sprite, life, maxLife, id, level, archetypeId);
+        return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier), sprite, life, maxLife, maxLifeBonus, id, level, archetypeId);
     }
 
     public string Id { get; }
@@ -83,7 +93,15 @@ public sealed class Creature
     /// <summary>The archetype of the monster template this creature was made from. Heroes have none.</summary>
     public string? ArchetypeId { get; }
     public float Life { get; private set; }
-    public float MaxLife { get; private set; }
+
+    /// <summary>The maximum life, including what the Vitality of the active effects adds to it for as long as they last.</summary>
+    public float MaxLife => MaxLifeFor(_baseMaxLife, _maxLifeBonus);
+
+    /// <summary>The maximum life without the effects, the one that is saved and that grows with Vitality.</summary>
+    public float BaseMaxLife => _baseMaxLife;
+
+    /// <summary>What the Vitality of the active effects adds to the maximum life right now.</summary>
+    public float MaxLifeBonus => _maxLifeBonus;
     public float VitalityLifeMultiplier { get; }
     public StatBlock<AttributeType> Attributes { get; }
     public StatBlock<SkillType> Skills { get; }
@@ -114,7 +132,21 @@ public sealed class Creature
 
     internal void IncreaseMaxLifeForVitalityPoint()
     {
-        MaxLife += VitalityLifeMultiplier / Attributes[AttributeType.Vitality].ValueDivisor;
+        _baseMaxLife += VitalityLifeMultiplier / Attributes[AttributeType.Vitality].ValueDivisor;
+    }
+
+    private static float MaxLifeFor(float baseMaxLife, float bonus) => bonus < 0
+        ? Math.Max(Math.Min(baseMaxLife, MinimumPenalizedMaxLife), baseMaxLife + bonus)
+        : baseMaxLife + bonus;
+
+    /// <summary>
+    /// What the Vitality of the active effects adds to the maximum life, as many points of Vitality as it would take to
+    /// grow it. The life itself does not change, unless it no longer fits under the new maximum.
+    /// </summary>
+    internal void SetMaxLifeBonus(float vitalityPoints)
+    {
+        _maxLifeBonus = vitalityPoints / Attributes[AttributeType.Vitality].ValueDivisor * VitalityLifeMultiplier;
+        Life = Math.Min(Life, MaxLife);
     }
 
     public void TakeDamage(float amount)

@@ -227,7 +227,8 @@ public static class SaveRestorer
             save.VitalityLifeMultiplier ?? legacyVitalityLifeMultiplier,
             save.Id,
             save.Level,
-            save.ArchetypeId);
+            save.ArchetypeId,
+            save.MaxLifeBonus);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
     }

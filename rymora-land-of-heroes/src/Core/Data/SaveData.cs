@@ -61,7 +61,8 @@ public sealed record CreatureSaveData(
     int Level = 1,
     CombatKnowledgeData? Knowledge = null,
     IReadOnlyList<ItemSaveData>? InventoryItems = null,
-    string? ArchetypeId = null);
+    string? ArchetypeId = null,
+    float MaxLifeBonus = 0);
 
 public sealed record StatSaveData(float Points, float ValueDivisor);
 

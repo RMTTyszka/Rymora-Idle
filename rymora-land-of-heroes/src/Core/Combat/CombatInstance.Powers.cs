@@ -89,7 +89,7 @@ public sealed partial class CombatInstance
         var enemyLevel = AverageEnemyLevel(caster);
         var difficulty = _skillTests.GetDifficulty(enemyLevel);
         var roll = RollTestDie();
-        var total = roll + caster.Creature.Skills[skill].Points + caster.Creature.Attributes[attribute].Points;
+        var total = roll + caster.Creature.Skills[skill].Points + caster.GetAttributePoints(attribute);
         var passed = total > difficulty;
         RollObserver?.Invoke(new(RollKind.EffectTest, roll, SkillTester.RollMinimum, SkillTester.RollMaximum, total, difficulty, passed,
             caster.Creature.Name, cast.Target.Creature.Name, cast.PowerId ?? cast.Power.ToString()));
@@ -124,12 +124,12 @@ public sealed partial class CombatInstance
         var casterRoll = RollTestDie();
         var casterTotal = casterRoll
             + caster.Creature.Skills[skill].Points
-            + caster.Creature.Attributes[attribute].Points
+            + caster.GetAttributePoints(attribute)
             + caster.GetProperty(PropertyType.PowerAttack);
         var defenseBase = _config.DefenseBase;
         var targetTotal = defenseBase
             + target.Creature.Skills[resistSkill].Points
-            + target.Creature.Attributes[resistAttribute].Points
+            + target.GetAttributePoints(resistAttribute)
             + target.GetProperty(PropertyType.PowerDefense);
 
         var landed = casterTotal >= targetTotal;
@@ -163,7 +163,7 @@ public sealed partial class CombatInstance
     private void ApplyEffects(Combatant caster, Combatant target, PowerDefinition power, IEnumerable<EffectDefinition> effects, float margin)
     {
         var scaling = _config.PowerTests.GetEffectScaling(
-            caster.Creature.Skills[power.TestSkill!.Value].Points + caster.Creature.Attributes[power.TestAttribute!.Value].Points);
+            caster.Creature.Skills[power.TestSkill!.Value].Points + caster.GetAttributePoints(power.TestAttribute!.Value));
         foreach (var effect in effects)
         {
             var duration = _config.PowerTests.GetDuration(effect.MinimumDuration, margin);

@@ -54,6 +54,38 @@ public sealed class CombatEffectSaveTests
     }
 
     [Fact]
+    public void A_vitality_bonus_survives_a_save_with_the_life_that_was_gained_under_it()
+    {
+        var application = ApplicationInCombat();
+        var (hero, monster) = Combatants(application);
+        var baseMaxLife = hero.Creature.MaxLife;
+        var vigor = AttributeEffect("vigor", AttributeType.Vitality, 10);
+        hero.ApplyEffect(new ActiveEffect(vigor, 1, 5, monster));
+        hero.Creature.Heal(1000);
+
+        var (restoredHero, _) = Combatants(Restore(application, Save(application), new EffectCatalog([.. Catalog.All, vigor])));
+
+        Assert.Equal(baseMaxLife + 20, restoredHero.Creature.MaxLife);
+        Assert.Equal(baseMaxLife + 20, restoredHero.Creature.Life);
+        Assert.Equal(baseMaxLife, restoredHero.Creature.BaseMaxLife);
+    }
+
+    [Fact]
+    public void A_vitality_bonus_whose_effect_left_the_catalog_does_not_outlast_the_save()
+    {
+        var application = ApplicationInCombat();
+        var (hero, monster) = Combatants(application);
+        var baseMaxLife = hero.Creature.MaxLife;
+        hero.ApplyEffect(new ActiveEffect(AttributeEffect("vigor", AttributeType.Vitality, 10), 1, 5, monster));
+        hero.Creature.Heal(1000);
+
+        var (restoredHero, _) = Combatants(Restore(application, Save(application)));
+
+        Assert.Equal(baseMaxLife, restoredHero.Creature.MaxLife);
+        Assert.Equal(baseMaxLife, restoredHero.Creature.Life);
+    }
+
+    [Fact]
     public void A_restored_slow_keeps_the_cooldown_it_was_saved_with_and_still_ends()
     {
         var application = ApplicationInCombat();

@@ -8,12 +8,18 @@ signal removed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
-const KINDS := {"PropertyModifier": "Property modifier", "DamageOnAttack": "Damage on attack", "DamageOverTime": "Damage over time", "HealOverTime": "Heal over time"}
+const KINDS := {"PropertyModifier": "Property modifier", "AttributeModifier": "Attribute modifier", "DamageOnAttack": "Damage on attack", "DamageOverTime": "Damage over time", "HealOverTime": "Heal over time"}
 const OVER_TIME_MODES := {"PercentOfMaxLife": "Percent of maximum life", "Fixed": "Fixed value"}
 const UNSUPPORTED_PROPERTIES := ["Life", "SpiritPoints", "ValiantPoints", "Reaction"]
+## What a modifier changes: the key it is stored under and its label. Each kind lists its own options.
+const CHOICES := {
+	"PropertyModifier": ["property", "Property"],
+	"AttributeModifier": ["attribute", "Attribute"],
+}
 ## The numbers of each kind, in display order: key, label and the rule the number follows.
 const NUMBERS := {
 	"PropertyModifier": [["value", "Value", "any"]],
+	"AttributeModifier": [["value", "Value", "any"]],
 	"DamageOnAttack": [["damage", "Damage", "positive"]],
 	"DamageOverTime": [["amount", "Amount", "amount"], ["intervalSeconds", "Every (seconds)", "positive"]],
 	"HealOverTime": [["amount", "Amount", "amount"], ["intervalSeconds", "Every (seconds)", "positive"]],
@@ -23,7 +29,7 @@ const FLOAT_MAX := 3.4028234663852886e38
 var _source: Dictionary
 var _kind := OptionButton.new()
 var _details := HBoxContainer.new()
-var _property: OptionButton
+var _choice: OptionButton
 var _mode: OptionButton
 var _inputs: Dictionary = {}
 
@@ -57,10 +63,11 @@ func serialize() -> Dictionary:
 	for key in _source:
 		if str(key).nocasecmp_to("kind") != 0 and not _is_field(kind, str(key)):
 			part[key] = _source[key]
-	if kind == "PropertyModifier":
-		if _selected(_property).is_empty():
-			return {"error": "Select the property of every modifier."}
-		part["property"] = _selected(_property)
+	if CHOICES.has(kind):
+		var choice: Array = CHOICES[kind]
+		if _selected(_choice).is_empty():
+			return {"error": "Select the %s of every modifier." % choice[1].to_lower()}
+		part[choice[0]] = _selected(_choice)
 	if _is_over_time(kind):
 		if _selected(_mode).is_empty():
 			return {"error": "Select the amount type of every part."}
@@ -78,16 +85,17 @@ func _build_details(original: Dictionary) -> void:
 		_details.remove_child(child)
 		child.queue_free()
 	_inputs.clear()
-	_property = null
+	_choice = null
 	_mode = null
 	var kind := _selected(_kind)
 	if kind.is_empty():
 		return
-	if kind == "PropertyModifier":
-		_property = OptionButton.new()
-		_fill(_property, _properties(), str(_read(original, "property", "")))
-		_property.item_selected.connect(func(_index: int) -> void: edited.emit())
-		_add_labelled("Property", _property)
+	if CHOICES.has(kind):
+		var choice: Array = CHOICES[kind]
+		_choice = OptionButton.new()
+		_fill(_choice, _choice_options(kind), str(_read(original, choice[0], "")))
+		_choice.item_selected.connect(func(_index: int) -> void: edited.emit())
+		_add_labelled(choice[1], _choice)
 	if _is_over_time(kind):
 		_mode = OptionButton.new()
 		_fill(_mode, OVER_TIME_MODES, str(_read(original, "mode", "")))
@@ -111,7 +119,7 @@ func _add_labelled(title: String, control: Control) -> void:
 
 
 func _is_field(kind: String, key: String) -> bool:
-	return key.nocasecmp_to("property") == 0 or (_is_over_time(kind) and key.nocasecmp_to("mode") == 0) or NUMBERS[kind].any(func(field: Array) -> bool: return field[0].nocasecmp_to(key) == 0)
+	return CHOICES.values().any(func(choice: Array) -> bool: return choice[0].nocasecmp_to(key) == 0) or (_is_over_time(kind) and key.nocasecmp_to("mode") == 0) or NUMBERS[kind].any(func(field: Array) -> bool: return field[0].nocasecmp_to(key) == 0)
 
 
 static func _is_over_time(kind: String) -> bool:
@@ -134,7 +142,9 @@ static func _accepts(number: float, rule: String) -> bool:
 	return true
 
 
-static func _properties() -> Dictionary:
+static func _choice_options(kind: String) -> Dictionary:
+	if kind == "AttributeModifier":
+		return StatBonusFields.ATTRIBUTES
 	var result := {}
 	for key in StatBonusFields.PROPERTIES:
 		if key not in UNSUPPORTED_PROPERTIES:

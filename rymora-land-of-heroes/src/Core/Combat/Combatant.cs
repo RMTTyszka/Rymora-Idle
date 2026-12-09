@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
@@ -11,6 +12,7 @@ public sealed class Combatant
 
 	private readonly ActiveEffectSet _effects = new();
 	private float _appliedAttackSpeed;
+	private CarryingConfig? _carrying;
 
 	public Combatant(Creature creature)
 	{
@@ -39,7 +41,7 @@ public sealed class Combatant
 	public CombatPowerCast? ActiveCast { get; internal set; }
 
 	/// <summary>How fast this combatant's weapons and powers recover; a hero weighed down by what they carry is slower.</summary>
-	public float ActionSpeed { get; internal set; } = 1;
+	public float ActionSpeed { get; private set; } = 1;
 	public WeaponCooldown MainHandCooldown { get; }
 	public WeaponCooldown? OffhandCooldown { get; }
 
@@ -61,6 +63,12 @@ public sealed class Combatant
 	/// </summary>
 	public float GetProperty(PropertyType property) => Creature.Properties[property].GetValue() + _effects.Modifier(property);
 
+	/// <summary>The points of an attribute that combat reads: the creature's own plus what its active effects add.</summary>
+	public float GetAttributePoints(AttributeType attribute) => Creature.Attributes[attribute].Points + _effects.Modifier(attribute);
+
+	/// <summary>The value of an attribute that combat reads, from <see cref="GetAttributePoints"/>.</summary>
+	public float GetAttribute(AttributeType attribute) => GetAttributePoints(attribute) / Creature.Attributes[attribute].ValueDivisor;
+
 	public bool HasEffect(string effectId) => _effects.Has(effectId);
 
 	private float AttackSpeedBonus => Math.Max(MinimumAttackSpeedBonus, GetProperty(PropertyType.AttackSpeed));
@@ -68,7 +76,7 @@ public sealed class Combatant
 	public void ApplyEffect(ActiveEffect effect)
 	{
 		_effects.Apply(effect);
-		FollowAttackSpeed();
+		FollowEffects();
 	}
 
 	internal bool IsAffectedBy(ActiveEffect effect) => _effects.Contains(effect);
@@ -76,13 +84,13 @@ public sealed class Combatant
 	public void RemoveEffect(ActiveEffect effect)
 	{
 		_effects.Remove(effect);
-		FollowAttackSpeed();
+		FollowEffects();
 	}
 
 	public void ClearEffects()
 	{
 		_effects.Clear();
-		FollowAttackSpeed();
+		FollowEffects();
 	}
 
 	/// <summary>Puts back the effects of a saved combat. The saved cooldowns already follow them.</summary>
@@ -90,7 +98,34 @@ public sealed class Combatant
 	{
 		_effects.Restore(effects);
 		_appliedAttackSpeed = AttackSpeedBonus;
+		FollowMaxLife();
+		FollowActionSpeed();
 	}
+
+	/// <summary>Makes the weight this combatant carries slow it down, by a capacity that follows the Strength of its effects.</summary>
+	internal void UseCarrying(CarryingConfig carrying)
+	{
+		_carrying = carrying;
+		FollowActionSpeed();
+	}
+
+	private void FollowEffects()
+	{
+		FollowAttackSpeed();
+		FollowMaxLife();
+		FollowActionSpeed();
+	}
+
+	private void FollowActionSpeed()
+	{
+		if (_carrying is not null)
+		{
+			ActionSpeed = _carrying.GetSpeedMultiplierAt(Creature, GetAttribute(AttributeType.Strength));
+		}
+	}
+
+	/// <summary>The maximum life follows the Vitality the effects add or take away.</summary>
+	private void FollowMaxLife() => Creature.SetMaxLifeBonus(_effects.Modifier(AttributeType.Vitality));
 
 	/// <summary>Keeps the progress of the weapon cooldowns while effects speed them up or slow them down.</summary>
 	private void FollowAttackSpeed()

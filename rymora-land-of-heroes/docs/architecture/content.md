@@ -246,7 +246,7 @@ Current validations:
 ```
 
 - `nature` is `Beneficial` or `Harmful`. `minimumDuration` is in seconds and must be positive.
-- A part has a `kind`: `PropertyModifier` (`property`, `value`), `DamageOnAttack` (`damage`) or `DamageOverTime` or `HealOverTime` (`mode`, `amount`, `intervalSeconds`; `mode` is `PercentOfMaxLife` or `Fixed`).
+- A part has a `kind`: `PropertyModifier` (`property`, `value`), `AttributeModifier` (`attribute`, `value`, in points), `DamageOnAttack` (`damage`) or `DamageOverTime` or `HealOverTime` (`mode`, `amount`, `intervalSeconds`; `mode` is `PercentOfMaxLife` or `Fixed`).
 - `Life`, `SpiritPoints`, `ValiantPoints` and `Reaction` are rejected as modified properties.
 - Strategy rules refer to an effect by its id.
 

@@ -225,8 +225,10 @@ public sealed record CarryingConfig(float BaseCapacity, float CapacityPerStrengt
         && float.IsFinite(SlowLoadRatio) && SlowLoadRatio is > 0 and <= 1
         && float.IsFinite(SlowSpeedMultiplier) && SlowSpeedMultiplier is > 0 and <= 1;
 
-    public float GetCapacity(Creature hero) =>
-        BaseCapacity + hero.Attributes[AttributeType.Strength].GetValue() * CapacityPerStrength;
+    public float GetCapacity(Creature hero) => GetCapacity(hero.Attributes[AttributeType.Strength].GetValue());
+
+    /// <summary>The capacity of someone with this value of Strength.</summary>
+    public float GetCapacity(float strength) => BaseCapacity + strength * CapacityPerStrength;
 
     /// <summary>How many units of <paramref name="unitWeight"/> a hero can take on and still not be slowed.</summary>
     public int GetUnitsWithoutSlowing(Creature hero, float unitWeight)
@@ -246,10 +248,11 @@ public sealed record CarryingConfig(float BaseCapacity, float CapacityPerStrengt
         return units > 0 && units * unitWeight >= room ? units - 1 : units;
     }
 
-    public Encumbrance GetEncumbrance(Creature hero)
+    public Encumbrance GetEncumbrance(Creature hero) => GetEncumbrance(hero, GetCapacity(hero));
+
+    private Encumbrance GetEncumbrance(Creature hero, float capacity)
     {
         var weight = hero.CarriedWeight;
-        var capacity = GetCapacity(hero);
         if (weight > capacity + WeightTolerance)
         {
             return Encumbrance.Immobile;
@@ -260,7 +263,12 @@ public sealed record CarryingConfig(float BaseCapacity, float CapacityPerStrengt
 
     public bool CanCarry(Creature hero, float addedWeight) => hero.CarriedWeight + addedWeight <= GetCapacity(hero) + WeightTolerance;
 
-    public float GetSpeedMultiplier(Creature hero) => GetEncumbrance(hero) == Encumbrance.Normal ? 1 : SlowSpeedMultiplier;
+    public float GetSpeedMultiplier(Creature hero) => SpeedMultiplier(GetEncumbrance(hero));
+
+    /// <summary>The speed of a hero whose Strength is <paramref name="strength"/>, such as with the Strength of its active effects.</summary>
+    public float GetSpeedMultiplierAt(Creature hero, float strength) => SpeedMultiplier(GetEncumbrance(hero, GetCapacity(strength)));
+
+    private float SpeedMultiplier(Encumbrance encumbrance) => encumbrance == Encumbrance.Normal ? 1 : SlowSpeedMultiplier;
 
     /// <summary>A group moves and works at the pace of its most burdened hero.</summary>
     public float GetSpeedMultiplier(IEnumerable<Creature> heroes) => heroes.Select(GetSpeedMultiplier).DefaultIfEmpty(1).Min();

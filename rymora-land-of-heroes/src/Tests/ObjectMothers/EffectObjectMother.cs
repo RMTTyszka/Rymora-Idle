@@ -56,6 +56,9 @@ internal static class EffectObjectMother
     public static EffectDefinition PropertyEffect(string id, PropertyType property, float value) =>
         new(id, id, EffectNature.Harmful, 10, [new PropertyModifierPart(property, value)]);
 
+    public static EffectDefinition AttributeEffect(string id, AttributeType attribute, float value) =>
+        new(id, id, EffectNature.Beneficial, 10, [new AttributeModifierPart(attribute, value)]);
+
     /// <summary>A technique that only applies one effect, tested with Wrestling and Strength and resisted with Military.</summary>
     public static PowerDefinition Hex(string id, string effectId) =>
         new PowerDefinition(id, id, CombatPower.ApplyEffects, 2, 0, 0, []) { Effects = [new(effectId)] }.WithTest();

@@ -70,7 +70,7 @@ public sealed partial class CombatInstance
         {
             foreach (var hero in heroes)
             {
-                hero.ActionSpeed = carrying.GetSpeedMultiplier(hero.Creature);
+                hero.UseCarrying(carrying);
             }
         }
 
@@ -109,7 +109,7 @@ public sealed partial class CombatInstance
         var ranked = Heroes.Concat(Monsters).Where(combatant => combatant.Creature.IsAlive)
             .Select(combatant =>
             {
-                var agility = combatant.Creature.Attributes[AttributeType.Agility].GetValue();
+                var agility = combatant.GetAttribute(AttributeType.Agility);
                 var roll = random.NextInclusive(minRoll, maxRoll);
                 return (Combatant: combatant, Agility: agility, Roll: roll, Total: roll + agility);
             })
@@ -367,13 +367,13 @@ public sealed partial class CombatInstance
         var hitValue = Roll(hitRange);
         var hitRoll = hitValue
             + source.Creature.Skills[hitSkill].Points
-            + source.Creature.Attributes[hitAttribute].Points
+            + source.GetAttributePoints(hitAttribute)
             + source.GetProperty(PropertyType.Hit)
             + weapon.Stats.HitModifier;
 
         var evadeBase = _config.DefenseBase;
         var evadeRoll = evadeBase
-            + target.Creature.Attributes[AttributeType.Agility].Points
+            + target.GetAttributePoints(AttributeType.Agility)
             + target.Creature.Skills[SkillType.Tactics].Points
             + target.GetProperty(PropertyType.Evasion)
             + (target.Creature.Equipment.Chest?.Stats.Evasion ?? 0);
@@ -465,7 +465,7 @@ public sealed partial class CombatInstance
     /// <summary>Returns the value of the attribute a combatant is using, then gives a hero's attribute a chance to improve.</summary>
     private float UseAttribute(Combatant combatant, AttributeType attribute, float challengeLevel, Action<RollResult>? recordRoll)
     {
-        var value = combatant.Creature.Attributes[attribute].GetValue();
+        var value = combatant.GetAttribute(attribute);
         TrainAttribute(combatant, attribute, challengeLevel, recordRoll);
         return value;
     }

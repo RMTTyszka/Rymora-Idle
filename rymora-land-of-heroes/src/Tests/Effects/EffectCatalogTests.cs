@@ -79,6 +79,37 @@ public sealed class EffectCatalogTests
     }
 
     [Theory]
+    [InlineData(AttributeType.Strength)]
+    [InlineData(AttributeType.Agility)]
+    [InlineData(AttributeType.Vitality)]
+    [InlineData(AttributeType.Wisdom)]
+    [InlineData(AttributeType.Intuition)]
+    [InlineData(AttributeType.Charisma)]
+    public void Every_attribute_can_be_modified_by_a_bonus_or_a_penalty(AttributeType attribute)
+    {
+        var catalog = new EffectCatalog([Effect(new AttributeModifierPart(attribute, -2), new AttributeModifierPart(attribute, 3))]);
+
+        Assert.Equal(2, catalog.Get("effect-id").Parts.Count);
+    }
+
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    public void An_attribute_modifier_must_be_finite(float value)
+    {
+        Assert.False(new AttributeModifierPart(AttributeType.Strength, value).IsValid());
+        Assert.False(new AttributeModifierPart((AttributeType)99, 1).IsValid());
+    }
+
+    [Fact]
+    public void An_attribute_modifier_does_not_scale()
+    {
+        var modifier = new AttributeModifierPart(AttributeType.Wisdom, 4);
+
+        Assert.Same(modifier, modifier.Scaled(3));
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(-3)]
     public void Damage_on_attack_must_be_positive(float damage)
@@ -142,6 +173,7 @@ public sealed class EffectCatalogTests
         var json = """
             [{"id":"e1","name":"Mixed","nature":"Harmful","minimumDuration":8,"parts":[
               {"kind":"PropertyModifier","property":"Hit","value":-4},
+              {"value":3,"attribute":"Strength","kind":"AttributeModifier"},
               {"value":5,"damage":2,"kind":"DamageOnAttack"},
               {"mode":"PercentOfMaxLife","amount":5,"intervalSeconds":3,"kind":"DamageOverTime"},
               {"intervalSeconds":4,"amount":7,"mode":"Fixed","kind":"HealOverTime"}]}]
@@ -151,7 +183,7 @@ public sealed class EffectCatalogTests
         var effect = new EffectCatalog(JsonSerializer.Deserialize<List<EffectDefinition>>(json, options)!).Get("e1");
 
         Assert.Equal(
-            [new PropertyModifierPart(PropertyType.Hit, -4), new DamageOnAttackPart(2), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 5, 3),
+            [new PropertyModifierPart(PropertyType.Hit, -4), new AttributeModifierPart(AttributeType.Strength, 3), new DamageOnAttackPart(2), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 5, 3),
              new HealOverTimePart(OverTimeMode.Fixed, 7, 4)],
             effect.Parts);
         Assert.Equal(EffectNature.Harmful, effect.Nature);

@@ -9,6 +9,7 @@ namespace RymoraLandOfHeroes.Core.Effects;
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(PropertyModifierPart), "PropertyModifier")]
+[JsonDerivedType(typeof(AttributeModifierPart), "AttributeModifier")]
 [JsonDerivedType(typeof(DamageOnAttackPart), "DamageOnAttack")]
 [JsonDerivedType(typeof(DamageOverTimePart), "DamageOverTime")]
 [JsonDerivedType(typeof(HealOverTimePart), "HealOverTime")]
@@ -28,6 +29,12 @@ public sealed record PropertyModifierPart(PropertyType Property, float Value) : 
         [PropertyType.Life, PropertyType.SpiritPoints, PropertyType.ValiantPoints, PropertyType.Reaction];
 
     public override bool IsValid() => Enum.IsDefined(Property) && !Unsupported.Contains(Property) && float.IsFinite(Value);
+}
+
+/// <summary>A fixed bonus or penalty, in points of the attribute, added to the bearer's attribute while the effect lasts. It does not scale.</summary>
+public sealed record AttributeModifierPart(AttributeType Attribute, float Value) : EffectPart
+{
+    public override bool IsValid() => Enum.IsDefined(Attribute) && float.IsFinite(Value);
 }
 
 /// <summary>The bearer takes this much damage every time it makes a weapon attack.</summary>

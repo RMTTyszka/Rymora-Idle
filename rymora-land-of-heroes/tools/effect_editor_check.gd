@@ -29,6 +29,7 @@ func _check_effects() -> void:
 	_check(result.content.parts[0].mode == "PercentOfMaxLife" and result.content.parts[0].amount == 1, "An over time part keeps its amount type and amount")
 	_check(result.content.parts[2].value == -10, "A property modifier keeps its negative value")
 	_check_over_time_parts()
+	_check_modifier_parts()
 	editor._content._duration.text = ""
 	_check(editor._content.serialize().error == "Enter a minimum duration greater than zero.", "An effect needs a minimum duration")
 	editor._save_effect()
@@ -47,6 +48,26 @@ func _check_over_time_parts() -> void:
 	var untyped: Dictionary = PartFields.new({"kind": "DamageOverTime", "amount": 5, "intervalSeconds": 3}).serialize()
 	_check(untyped.error == "Select the amount type of every part.", "An over time part needs its amount type")
 	fields.free()
+
+func _check_modifier_parts() -> void:
+	var attribute = PartFields.new({"kind": "AttributeModifier", "attribute": "Wisdom", "value": -3})
+	var kept: Dictionary = attribute.serialize()
+	_check(kept.error.is_empty() and kept.part == {"kind": "AttributeModifier", "attribute": "Wisdom", "value": -3.0},
+		"An attribute modifier keeps its attribute and its negative value")
+	_check(attribute._choice.item_count == 6 and attribute._choice.get_item_text(0) == "Agility", "Every attribute can be modified")
+	var unselected: Dictionary = PartFields.new({"kind": "AttributeModifier", "value": 2}).serialize()
+	_check(unselected.error == "Select the attribute of every modifier.", "An attribute modifier needs its attribute")
+	var property = PartFields.new({"kind": "PropertyModifier", "property": "Hit", "value": 2})
+	_check(property._choice.item_count == 16 and property.serialize().error.is_empty(), "A property modifier offers the properties with a function")
+	property._kind.select(property._kind.item_count - 1)
+	for index in property._kind.item_count:
+		if property._kind.get_item_metadata(index) == "AttributeModifier":
+			property._kind.select(index)
+			property._kind.item_selected.emit(index)
+	_check(property.serialize().error == "Select the attribute of every modifier.", "Switching to an attribute modifier asks for the attribute")
+	attribute.free()
+	property.free()
+
 
 func _check_powers() -> void:
 	var editor = PowerEditor.new()

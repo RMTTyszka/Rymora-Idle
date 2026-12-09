@@ -55,7 +55,7 @@ public static class SaveSnapshotBuilder
         return new CreatureSaveData(
             creature.Name,
             creature.Life,
-            creature.MaxLife,
+            creature.BaseMaxLife,
             creature.Sprite.Id,
             CreateStats(creature.Attributes),
             CreateStats(creature.Skills),
@@ -71,7 +71,8 @@ public static class SaveSnapshotBuilder
             creature.Level,
             creature.Knowledge.ToData(),
             creature.Inventory.Items.Select(item => CreateItem(item, creature.Inventory)).ToArray(),
-            creature.ArchetypeId);
+            creature.ArchetypeId,
+            creature.MaxLifeBonus);
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)
