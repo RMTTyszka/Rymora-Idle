@@ -6,14 +6,13 @@ signal places_changed
 
 const ContentFiles = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
-const EncounterChances = preload("res://addons/rymora_content_editor/encounter_chances.gd")
+const EncounterListFields = preload("res://addons/rymora_content_editor/encounter_list_fields.gd")
 const MasterFields = preload("res://addons/rymora_content_editor/master_fields.gd")
 const MerchantFields = preload("res://addons/rymora_content_editor/merchant_fields.gd")
 const ChurchFields = preload("res://addons/rymora_content_editor/church_fields.gd")
 const PlaceServiceFields = preload("res://addons/rymora_content_editor/place_service_fields.gd")
 
 const PLACES := "res://assets/data/world/places.json"
-const ENCOUNTERS := "res://assets/data/content/encounters.json"
 const MASTERS := "masters"
 const MERCHANTS := "merchants"
 const CHURCHES := "churches"
@@ -28,15 +27,13 @@ const IS_START := "isStart"
 const LEGACY_IS_CITY := "isCity"
 const LEGACY_WOODCUTTING := "woodcuttingMaterials"
 const ENCOUNTER_IDS := "encounterIds"
-const CHANCE_FIELDS := {ENCOUNTER_IDS: "encounterChances"}
-const FIELDS := {ENCOUNTER_IDS: "Encounters"}
+const ENCOUNTER_CHANCES := "encounterChances"
 
 var _places: Array = []
 var _expected_source := ""
-var _catalog_encounters: Dictionary = {}
-var _overrides: Dictionary = {}
-var _chance_values: Dictionary = {}
-var _sections: Dictionary = {}
+var _custom_encounters := CheckBox.new()
+var _encounter_hint: Label
+var _encounter_fields := EncounterListFields.new()
 var _editing_id := ""
 var _dirty := false
 var _file_loaded := false
@@ -114,8 +111,7 @@ func _ready() -> void:
 	_x_input.text_changed.connect(func(_value: String): _refresh_cell())
 	_y_input.text_changed.connect(func(_value: String): _refresh_cell())
 	_cell_status = _add_label(form, "")
-	for field in FIELDS:
-		_add_override_section(form, field)
+	_add_encounter_section(form)
 	for key in WORKSHOPS:
 		var labels: Array = WORKSHOPS[key]
 		_workshop_fields[key] = PlaceServiceFields.new(labels[0], labels[1], labels[2])
@@ -140,7 +136,7 @@ func reload_data() -> void:
 
 
 func _reload(discard_changes: bool) -> void:
-	var error := _load_catalogs()
+	var error := _encounter_fields.reload_catalog()
 	if not error.is_empty():
 		_status.text = error
 		return
@@ -183,24 +179,6 @@ func _read_places() -> bool:
 	return true
 
 
-func _load_catalogs() -> String:
-	var result := ContentFiles.read_array(ENCOUNTERS)
-	if not result.ok:
-		return result.error
-	_catalog_encounters = _index_catalog(result.data, "id")
-	return ""
-
-
-func _index_catalog(rows: Array, key: String) -> Dictionary:
-	var catalog: Dictionary = {}
-	for row in rows:
-		if row is Dictionary and row.get(key) is String:
-			var id: String = row[key]
-			if not id.is_empty():
-				catalog[id.to_lower()] = row
-	return catalog
-
-
 func _add_button(parent: Control, title: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = title
@@ -228,16 +206,14 @@ func _add_input(parent: Control, title: String) -> LineEdit:
 	return field
 
 
-func _add_override_section(form: Control, field: String) -> void:
+func _add_encounter_section(form: Control) -> void:
 	form.add_child(HSeparator.new())
-	var mode := CheckBox.new()
-	mode.text = "Customize %s" % str(FIELDS[field]).to_lower()
-	mode.toggled.connect(_on_override_toggled.bind(field))
-	form.add_child(mode)
-	var hint := _add_label(form, "")
-	var options := VBoxContainer.new()
-	form.add_child(options)
-	_sections[field] = {"mode": mode, "hint": hint, "options": options}
+	_custom_encounters.text = "Customize encounters"
+	_custom_encounters.toggled.connect(_on_custom_encounters_toggled)
+	form.add_child(_custom_encounters)
+	_encounter_hint = _add_label(form, "")
+	_encounter_fields.changed.connect(_mark_dirty)
+	form.add_child(_encounter_fields)
 
 
 func _on_place_selected(index: int) -> void:
@@ -301,17 +277,9 @@ func _load_form(place: Dictionary) -> void:
 	_x_input.text = _coordinate_text(place.get("x"))
 	_y_input.text = _coordinate_text(place.get("y"))
 	_choose_position.button_pressed = false
-	_chance_values.clear()
-	for field in FIELDS:
-		var key := _field_key(place, field)
-		var value: Variant = place.get(key)
-		_overrides[field] = value.duplicate() if value is Array else value
-		if CHANCE_FIELDS.has(field):
-			var chances: Variant = place.get(_field_key(place, CHANCE_FIELDS[field]), {})
-			_chance_values[field] = {}
-			if chances is Dictionary:
-				for encounter_id in chances:
-					_chance_values[field][encounter_id] = str(chances[encounter_id])
+	var encounter_ids: Variant = place.get(_field_key(place, ENCOUNTER_IDS))
+	_custom_encounters.set_pressed_no_signal(encounter_ids is Array)
+	_encounter_fields.show_encounters(encounter_ids, place.get(_field_key(place, ENCOUNTER_CHANCES)))
 	_master_fields.load_masters(place.get(_field_key(place, MASTERS)))
 	_merchant_fields.load_entries(place.get(_field_key(place, MERCHANTS)))
 	_church_fields.load_entries(place.get(_field_key(place, CHURCHES)))
@@ -403,58 +371,23 @@ func _refresh_cell(focus_map := true) -> void:
 		var danger_text := "Hazard %s" % _coordinate_text(zone.get("level")) if not zone.is_empty() else "Hazard not set"
 		var region_text := "Region %s" % info.region.get("name", "") if not info.region.is_empty() else "Region not set"
 		_cell_status.text = "%s · %s" % [danger_text, region_text]
-	for field in FIELDS:
-		_refresh_override(field, info)
+	_refresh_encounters(info)
 
 
 func _is_walkable(info: Dictionary) -> bool:
 	return not info.is_empty() and not info.get("blocked", false) and info.terrain.get("isWalkable", false) == true
 
 
-func _allows_override(info: Dictionary, field: String) -> bool:
-	if not _is_walkable(info):
-		return false
-	match field:
-		ENCOUNTER_IDS:
-			return not _is_safe.button_pressed
-	return false
+func _allows_encounters(info: Dictionary) -> bool:
+	return _is_walkable(info) and not _is_safe.button_pressed
 
 
-func _refresh_override(field: String, info: Dictionary) -> void:
-	var section: Dictionary = _sections[field]
-	var mode: CheckBox = section.mode
-	var hint: Label = section.hint
-	var options: VBoxContainer = section.options
-	var values: Variant = _overrides[field]
-	var allowed := _allows_override(info, field)
-	mode.set_pressed_no_signal(values != null)
-	mode.disabled = not allowed and values == null
-	for child in options.get_children():
-		options.remove_child(child)
-		child.queue_free()
-	if not allowed:
-		_set_hint(hint, "Unavailable on this terrain.")
-		return
-	if values == null:
-		_set_hint(hint, "")
-		return
-	if not values is Array:
-		_set_hint(hint, "Invalid list.")
-		return
-
-	_set_hint(hint, "")
-	var catalog := _catalog_encounters
-	var keys := catalog.keys()
-	keys.sort_custom(func(a: Variant, b: Variant) -> bool:
-		return ContentFiles.name_before(str(catalog[a].get("name", "")), str(catalog[b].get("name", "")))
-	)
-	for key in keys:
-		var entry: Dictionary = catalog[key]
-		var id: String = entry.id
-		_add_option(options, field, id, str(entry.get("name", id)), _includes(values, id))
-	for value in values:
-		if value is String and not catalog.has(value.to_lower()):
-			_add_option(options, field, value, "%s · Not in catalog" % value, true)
+func _refresh_encounters(info: Dictionary) -> void:
+	var allowed := _allows_encounters(info)
+	var customizing := _custom_encounters.button_pressed
+	_custom_encounters.disabled = not allowed and not customizing
+	_set_hint(_encounter_hint, "Unavailable on this terrain." if not allowed else "")
+	_encounter_fields.visible = allowed and customizing
 
 
 func _set_hint(hint: Label, text: String) -> void:
@@ -470,61 +403,10 @@ static func _field_key(record: Dictionary, key: String) -> String:
 	return key
 
 
-func _includes(values: Array, id: String) -> bool:
-	for value in values:
-		if value is String and value.nocasecmp_to(id) == 0:
-			return true
-	return false
-
-
-func _add_option(options: VBoxContainer, field: String, id: String, label: String, selected: bool) -> void:
-	if CHANCE_FIELDS.has(field):
-		var row := HBoxContainer.new()
-		var option := CheckBox.new()
-		option.text = label
-		option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		option.set_pressed_no_signal(selected)
-		row.add_child(option)
-		var input := LineEdit.new()
-		input.custom_minimum_size.x = 105
-		input.placeholder_text = "Automatic"
-		input.text = str(_chance_values[field].get(id, ""))
-		input.editable = selected
-		input.text_changed.connect(func(value: String) -> void:
-			_chance_values[field][id] = value
-			_mark_dirty()
-		)
-		option.toggled.connect(func(enabled: bool) -> void:
-			input.editable = enabled
-			_on_option_toggled(enabled, field, id)
-		)
-		row.add_child(input)
-		_add_label(row, "%")
-		options.add_child(row)
-		return
-	var option := CheckBox.new()
-	option.text = label
-	option.set_pressed_no_signal(selected)
-	option.toggled.connect(_on_option_toggled.bind(field, id))
-	options.add_child(option)
-
-
-func _on_override_toggled(enabled: bool, field: String) -> void:
-	_overrides[field] = [] if enabled else null
+func _on_custom_encounters_toggled(_enabled: bool) -> void:
 	_mark_dirty()
 	var cell: Variant = _current_cell()
-	_refresh_override(field, _map.cell_info(cell) if cell is Vector2i else {})
-
-
-func _on_option_toggled(enabled: bool, field: String, id: String) -> void:
-	var values: Array = _overrides[field]
-	if enabled:
-		values.append(id)
-	else:
-		for index in range(values.size() - 1, -1, -1):
-			if values[index] is String and values[index].nocasecmp_to(id) == 0:
-				values.remove_at(index)
-	_mark_dirty()
+	_refresh_encounters(_map.cell_info(cell) if cell is Vector2i else {})
 
 
 func _mark_dirty() -> void:
@@ -535,7 +417,7 @@ func _mark_dirty() -> void:
 func _save_place() -> void:
 	if not _file_loaded:
 		return
-	var error := _load_catalogs()
+	var error := _encounter_fields.reload_catalog()
 	if not error.is_empty():
 		_status.text = error
 		return
@@ -590,31 +472,22 @@ func _save_place() -> void:
 	else:
 		place[_field_key(place, "level")] = level_text.to_int()
 	place.erase(_field_key(place, LEGACY_WOODCUTTING))
-	for field in FIELDS:
-		var key := _field_key(place, field)
-		var values: Variant = _overrides[field]
-		if values == null:
-			place.erase(key)
-			if CHANCE_FIELDS.has(field): place.erase(_field_key(place, CHANCE_FIELDS[field]))
-			continue
-		if not values is Array or (not values.is_empty() and not _allows_override(info, field)):
-			_status.text = "%s has a list incompatible with the terrain." % FIELDS[field]
+	var ids_key := _field_key(place, ENCOUNTER_IDS)
+	var chances_key := _field_key(place, ENCOUNTER_CHANCES)
+	if not _custom_encounters.button_pressed:
+		place.erase(ids_key)
+		place.erase(chances_key)
+	else:
+		var encounters: Dictionary = _encounter_fields.validated()
+		if not encounters.ok:
+			_status.text = encounters.error
+			return
+		if not encounters.ids.is_empty() and not _allows_encounters(info):
+			_status.text = "Encounters are incompatible with the terrain."
 			_refresh_cell()
 			return
-		var canonical := _validate_options(values)
-		if canonical.size() != values.size():
-			_status.text = "%s has invalid or repeated options." % FIELDS[field]
-			_refresh_cell()
-			return
-		place[key] = canonical
-		if CHANCE_FIELDS.has(field):
-			var validation := EncounterChances.validate(canonical, _chance_values[field])
-			if not validation.ok:
-				_status.text = validation.error
-				return
-			var chance_key := _field_key(place, CHANCE_FIELDS[field])
-			if validation.chances.is_empty(): place.erase(chance_key)
-			else: place[chance_key] = validation.chances
+		place.erase(chances_key)
+		EncounterListFields.store(place, encounters, true)
 
 	var updated := _places.duplicate()
 	if current_index >= 0:
@@ -654,14 +527,3 @@ static func _clear_other_starts(places: Array, start_id: String) -> void:
 			cleared.erase(_field_key(cleared, IS_START))
 			places[index] = cleared
 
-
-func _validate_options(values: Array) -> Array:
-	var catalog := _catalog_encounters
-	var result: Array = []
-	for value in values:
-		if value is String and catalog.has(value.to_lower()):
-			var entry: Dictionary = catalog[value.to_lower()]
-			var canonical: String = entry.id
-			if not result.has(canonical):
-				result.append(canonical)
-	return result

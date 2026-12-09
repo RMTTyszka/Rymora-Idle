@@ -102,9 +102,13 @@ func _check_editor() -> void:
 	regions._save_region()
 	_check(regions._regions.size() == count and regions._status.text == "Enter the encounter chance modifier.", "A new region needs its encounter chance modifier")
 	regions._modifier.text = "7"
-	var encounter_list: ItemList = regions._encounters._list
-	_check(encounter_list.item_count > 1, "The encounter list is filled")
-	encounter_list.select(0)
+	var fields = regions._encounters
+	_check(fields._picker.item_count > 1 and not fields._add.disabled, "The picker offers the catalog encounters")
+	_check(fields.selected_ids().is_empty(), "A new region starts without encounters")
+	var first_name: String = fields._picker.get_item_text(0)
+	fields._add_picked()
+	_check(fields.selected_ids().size() == 1 and fields._rows.get_child_count() == 1, "Add lists the encounter on the region")
+	_check(fields._picker.get_item_text(0) != first_name, "An added encounter leaves the picker")
 	regions._save_region()
 	_check(regions._regions.size() == count + 1 and regions._status.text == "Region saved.", "A new region is saved")
 	var saved: Dictionary = regions._regions[regions._list.get_selected_items()[0]]
@@ -113,10 +117,12 @@ func _check_editor() -> void:
 	_check(is_equal_approx(saved.encounterProbabilityModifier, 7.0), "The new region keeps its modifier")
 	_check(saved.encounterIds.size() == 1 and not saved.has("encounterChances"), "The new region keeps its chosen encounters")
 	regions._modifier.text = "3"
-	encounter_list.select(1, false)
+	fields._add_picked()
 	regions._save_region()
 	var edited: Dictionary = regions._regions[regions._list.get_selected_items()[0]]
 	_check(is_equal_approx(edited.encounterProbabilityModifier, 3.0) and edited.encounterIds.size() == 2, "Editing a region saves its modifier and encounters")
+	fields._remove(str(edited.encounterIds[0]))
+	_check(fields.selected_ids().size() == 1 and fields._rows.get_child_count() == 1, "Remove takes the encounter off the region")
 	regions._start_draft()
 	regions._name.text = "Test Peaks"
 	regions._modifier.text = "0"
