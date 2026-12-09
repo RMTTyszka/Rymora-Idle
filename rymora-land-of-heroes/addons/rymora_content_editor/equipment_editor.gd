@@ -107,7 +107,6 @@ func _ready() -> void:
 	_form.add_child(_kind_row)
 	_add_field(_kind_row, "Type", _kind)
 	_kind.item_selected.connect(func(_index: int) -> void: _show_kind())
-	_weight.placeholder_text = "E.g. 2.5"
 	_form.add_child(_weight_row)
 	_add_field(_weight_row, "Weight", _weight)
 

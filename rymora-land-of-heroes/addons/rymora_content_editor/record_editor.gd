@@ -256,7 +256,6 @@ static func _has_level(kind: String) -> bool:
 func _add_level_and_weight() -> void:
 	_level = LineEdit.new()
 	_weight = LineEdit.new()
-	_weight.placeholder_text = "E.g. 2.5"
 	_add_field(_level_row, "Level", _level)
 	_form.add_child(_level_row)
 	_add_field(_form, "Weight", _weight)

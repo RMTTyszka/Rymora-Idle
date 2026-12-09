@@ -113,12 +113,7 @@ public sealed record PartyActionRequestSaveData(
     bool Cautious = false,
     string? ItemId = null,
     TrainingLesson? Lesson = null,
-    CraftingOrder? Crafting = null)
-{
-    internal const string AutomaticSpiritTravel = "SpiritToCity";
-    // Saves written before churches replaced cities name the manual spirit trip this way.
-    internal const string LegacyManualSpiritTravel = "ManualSpiritToCity";
-}
+    CraftingOrder? Crafting = null);
 
 public sealed record AutomationSaveData(
     MacroRecordingSaveData? Recording,

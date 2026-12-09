@@ -248,63 +248,6 @@ public sealed class HeroActivityTests
     }
 
     [Fact]
-    public void A_spirit_journey_saved_before_churches_keeps_heading_to_the_church()
-    {
-        var application = CreateApplication();
-        var miner = application.Parties.Get("miner");
-        Assert.True(application.StartTravelActivity(miner.Id, Town));
-        application.Update(2);
-        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
-        var savedMiner = save.Parties.Single(party => party.PartyId == miner.Id);
-        var current = savedMiner.ActionQueue.Current!;
-        var oldSpirit = savedMiner with
-        {
-            Members = [savedMiner.Members[0] with { Life = 0 }],
-            ActionQueue = savedMiner.ActionQueue with
-            {
-                Current = current with { Request = current.Request with { TravelPurpose = "ManualSpiritToCity" } }
-            }
-        };
-        save = save with { Parties = [oldSpirit], SelectedPartyId = miner.Id };
-
-        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster);
-
-        Assert.Equal(TravelPurpose.ManualSpiritToChurch, restored.Parties.Get(miner.Id).ActionQueue.CurrentOrNextRequest?.TravelPurpose);
-    }
-
-    [Fact]
-    public void An_automatic_spirit_journey_from_an_older_save_waits_for_a_new_order()
-    {
-        var application = CreateApplication();
-        var miner = application.Parties.Get("miner");
-        Assert.True(application.StartTravelActivity(miner.Id, Town));
-        application.Update(2);
-        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
-        var savedMiner = save.Parties.Single(party => party.PartyId == miner.Id);
-        var current = savedMiner.ActionQueue.Current!;
-        var oldSpirit = savedMiner with
-        {
-            Members = [savedMiner.Members[0] with { Life = 0 }],
-            ActionQueue = savedMiner.ActionQueue with
-            {
-                Current = current with { Request = current.Request with { TravelPurpose = "SpiritToCity" } }
-            }
-        };
-        save = save with { Parties = [oldSpirit], SelectedPartyId = miner.Id };
-
-        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster);
-        var spirit = restored.Parties.Get(miner.Id);
-        Assert.True(spirit.ActionQueue.IsIdle);
-        restored.Update(10);
-        Assert.Equal(Forest, spirit.Position);
-        Assert.False(restored.CanReviveHero(miner.Id));
-
-        Assert.True(restored.StartTravelActivity(miner.Id, Town));
-        restored.Update(2.5f);
-        Assert.True(restored.CanReviveHero(miner.Id));
-    }
-
-    [Fact]
     public void Safe_town_has_no_gathering_or_combat_and_mine_has_no_woodcutting()
     {
         var application = CreateApplication();

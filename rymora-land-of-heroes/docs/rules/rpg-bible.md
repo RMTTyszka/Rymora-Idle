@@ -87,7 +87,7 @@ Confirmed:
 - When a hero dies, they become a ghost.
 - A ghost hero must go to a church to be resurrected at the cross.
 - When a hero dies, nothing happens automatically: the player chooses where the spirit goes.
-- A dead hero keeps the items they carry; they travel with the spirit. There is no body to recover.
+- When a hero dies, the body will stay at the place of death for a limited time so the items can be recovered (Ramiro: a rule still to be implemented). Today there is no body: the dead hero keeps the items they carry and they travel with the spirit.
 
 Prototype inconsistency:
 
@@ -95,7 +95,12 @@ Prototype inconsistency:
 
 Confirmed:
 
-- Death system: a dead party stays where it died and the player moves the spirit to a place with a church. The hero becomes a ghost and revives at the church. The items the hero carries stay with the hero.
+- Death system: a dead party stays where it died and the player moves the spirit to a place with a church. The hero becomes a ghost and revives at the church. The body staying for a limited time, so the items can be recovered, is planned and not implemented yet (`corpseDecayTime` in game_config.json is reserved for it).
+
+Pending decision:
+
+- Define how long the body stays available for recovering items.
+- Define what happens to items not recovered in time.
 
 ## Attributes
 
@@ -821,6 +826,7 @@ Confirmed:
 - A region's encounters must be configurable by data and by biome/terrain.
 - When an encounter starts, the monsters are created from creature templates.
 - The encounter level uses the terrain level in the prototype.
+- Tiles without a zone have no encounters today. Ramiro will create default encounters per terrain for them (planned, not implemented yet).
 
 Pending decision:
 
@@ -1247,7 +1253,7 @@ This information exists in the old prototype, but must not become a final rule w
 2. [Postponed] Properties (PowerAttack, SpiritPoints, etc.): keep them all, define their function later.
 3. [Confirmed] Progression: by use (attributes and skills).
 4. [Confirmed] Combat: automatic by cooldown, legacy formulas kept (values adjustable later).
-5. [Confirmed] Death: ghost, spirit moved by the player to a church, revival there. No body recovery; items stay with the hero.
+5. [Confirmed] Death: ghost, spirit moved by the player to a church, revival there. Body recovery of items is planned, not implemented yet.
 6. [Confirmed] Inventory: per hero; a hero takes equipment and carried items when changing party. Coins belong to the party.
 7. [Confirmed] Materials: the list comes from Ramiro's materials spreadsheet (see Materials).
 8. [Confirmed] Cities replaced by Safe places, merchants and churches configured on each place. [Postponed] Dungeon/EnterDungeon: late TODO, don't implement now.
@@ -1268,6 +1274,8 @@ This information exists in the old prototype, but must not become a final rule w
 - Define whether there is a progression limit.
 - Define whether damage is an integer or a decimal.
 - Define whether zero damage counts as a hit.
+- Define how long the body stays available after death.
+- Define what happens to items not recovered from the body.
 - Define the inventory slot limit.
 - Define final material values.
 - Define the crafting uses of each material.

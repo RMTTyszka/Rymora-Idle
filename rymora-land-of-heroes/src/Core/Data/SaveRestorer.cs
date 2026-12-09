@@ -146,12 +146,8 @@ public static class SaveRestorer
 
         var current = save.ActionQueue.Current;
         party.ActionQueue.Restore(
-            current is not null && current.Request.TravelPurpose != PartyActionRequestSaveData.AutomaticSpiritTravel
-                ? RestoreActionState(current, config.Collection, materialsById)
-                : null,
-            save.ActionQueue.Pending
-                .Where(request => request.TravelPurpose != PartyActionRequestSaveData.AutomaticSpiritTravel)
-                .Select(request => RestoreRequest(request, config.Collection, materialsById)));
+            current is not null ? RestoreActionState(current, config.Collection, materialsById) : null,
+            save.ActionQueue.Pending.Select(request => RestoreRequest(request, config.Collection, materialsById)));
 
         party.Automation.Restore(
             save.Automation.Macros.Select(macro => RestoreMacro(macro, materialsById)),
@@ -516,7 +512,6 @@ public static class SaveRestorer
     private static TravelPurpose RestoreTravelPurpose(string? value) => value switch
     {
         null => TravelPurpose.Outbound,
-        PartyActionRequestSaveData.LegacyManualSpiritTravel => TravelPurpose.ManualSpiritToChurch,
         _ => ParseEnum<TravelPurpose>(value)
     };
 

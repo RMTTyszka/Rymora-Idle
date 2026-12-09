@@ -257,5 +257,6 @@ Exact formula: postponed.
    - can't gather.
    - can't enter combat.
    - must go to a place with a church to revive.
-4. There is no body: the hero keeps the items they carry, and they travel with the spirit.
+4. The dead party's body stays at the place of death for a limited time so items can be recovered. Planned, not implemented yet (`CorpseDecayTime` is reserved in `GameConfig`); today the hero keeps the items they carry and they travel with the spirit.
+   - items not recovered in time: definition postponed.
 5. When revived at the church, the hero recovers life and goes back to normal.
