@@ -33,6 +33,18 @@ public sealed class CombatKnowledgeTests
     }
 
     [Fact]
+    public void A_rule_power_is_known_whatever_its_condition_and_value()
+    {
+        var knowledge = new CombatKnowledge();
+        Assert.False(knowledge.KnowsPower(HealBelowHalf, PowerCatalog.Default));
+
+        knowledge.LearnPower("Heal");
+
+        Assert.True(knowledge.KnowsPower(HealBelowHalf, PowerCatalog.Default));
+        Assert.False(knowledge.KnowsPower(HealBelowHalf with { Power = CombatPower.GoblinPunch, Target = CombatRuleTarget.Enemies }, PowerCatalog.Default));
+    }
+
+    [Fact]
     public void Always_does_not_need_a_known_value()
     {
         var knowledge = new CombatKnowledge();

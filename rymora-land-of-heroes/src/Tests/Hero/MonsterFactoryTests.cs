@@ -341,6 +341,35 @@ public sealed class MonsterFactoryTests
             strategy: [invalid]));
     }
 
+    [Fact]
+    public void A_monster_knows_the_powers_of_its_template()
+    {
+        var template = new MonsterTemplate("Shaman", Combatant, new LifeConfig(100, 10), default, ArmedPool(), powerIds: ["Heal", "heal", "Punch"]);
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+
+        var monster = factory.Create(template, 1, new RollRange(5, 5));
+
+        Assert.Equal(["Heal", "Punch"], template.PowerIds);
+        Assert.True(monster.Knowledge.KnowsPower("Heal"));
+        Assert.True(monster.Knowledge.KnowsPower("Punch"));
+    }
+
+    [Fact]
+    public void A_monster_without_powers_knows_none()
+    {
+        var template = new MonsterTemplate("Bandit", Combatant, new LifeConfig(100, 10), default, ArmedPool());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+
+        Assert.Empty(factory.Create(template, 1, new RollRange(5, 5)).Knowledge.PowerIds);
+    }
+
+    [Fact]
+    public void A_template_rejects_an_empty_power_id()
+    {
+        Assert.Throws<ArgumentException>(() => new MonsterTemplate("Shaman", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
+            powerIds: [" "]));
+    }
+
     private static EquipmentPool ArmedPool() => new(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
     {
         [EquipmentSlot.MainHand] = [TestObjectMother.CreateWeapon("Sword", 3)]

@@ -46,7 +46,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
             ResolveArchetype(creature, archetypesById),
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
             creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses,
-            ResolveRace(creature, racesById), ResolveDrops(creature, items), creature.Strategy),
+            ResolveRace(creature, racesById), ResolveDrops(creature, items), creature.Strategy, creature.PowerIds),
             StringComparer.OrdinalIgnoreCase);
     }
 
@@ -184,7 +184,8 @@ internal sealed record CreatureDefinition(
     string Id = "",
     NaturalWeapon? NaturalWeapon = null,
     ArmorCategory? NaturalArmor = null,
-    IReadOnlyList<CombatStrategyRule>? Strategy = null);
+    IReadOnlyList<CombatStrategyRule>? Strategy = null,
+    IReadOnlyList<string>? PowerIds = null);
 
 /// <summary>A drop list entry as the content stores it: the item id, the percent chance and the units that drop.</summary>
 internal sealed record DropDefinition(string Item, double Chance, int Quantity);

@@ -99,6 +99,14 @@ public sealed class CombatKnowledge
 
     public bool KnowsPower(string powerId) => _powerIds.Contains(powerId);
 
+    /// <summary>Whether the power the rule uses is known, whatever its condition and value.</summary>
+    public bool KnowsPower(CombatStrategyRule rule, PowerCatalog powers)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+        ArgumentNullException.ThrowIfNull(powers);
+        return KnowsPower(powers.Get(rule.Power, rule.PowerId).Id);
+    }
+
     public bool KnowsCondition(CombatRuleCondition condition) => _conditions.Contains(condition);
 
     public bool KnowsValue(CombatRuleValue value) => _values.Contains(value);
@@ -113,7 +121,7 @@ public sealed class CombatKnowledge
         ArgumentNullException.ThrowIfNull(rule);
         ArgumentNullException.ThrowIfNull(powers);
         return rule.IsValid()
-            && KnowsPower(powers.Get(rule.Power, rule.PowerId).Id)
+            && KnowsPower(rule, powers)
             && KnowsCondition(rule.Condition)
             && (rule.Value is null || KnowsValue(rule.Value));
     }

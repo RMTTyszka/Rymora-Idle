@@ -43,10 +43,7 @@ internal static class JsonGameContentLoader
         var items = LoadItems("res://assets/data/content/items.json");
         var creatureDefinitions = LoadCreatures("res://assets/data/content/creatures.json");
         var encounterTemplates = LoadEncounters("res://assets/data/content/encounters.json", creatureDefinitions);
-        var strategies = creatureDefinitions.SelectMany(creature => creature.Strategy ?? [])
-            .Concat(encounterTemplates.SelectMany(encounter => encounter.Monsters).SelectMany(monster => monster.Strategy ?? []));
-        foreach (var rule in strategies)
-            powers.Get(rule.Power, rule.PowerId);
+        ValidateMonsterPowers(creatureDefinitions, encounterTemplates, powers);
         var regionDefinitions = LoadRegions("res://assets/data/world/regions.json");
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
         if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
@@ -381,7 +378,45 @@ internal static class JsonGameContentLoader
                 ? new NaturalWeapon(ParseEnum<WeaponSize>(weapon.Size), ParseEnum<WeaponDamageCategory>(weapon.DamageCategory))
                 : null,
             creature.NaturalArmor is { } armor ? ParseEnum<ArmorCategory>(armor) : null,
-            creature.Strategy?.ToArray()));
+            creature.Strategy?.ToArray(),
+            creature.PowerIds?.ToArray()));
+    }
+
+    /// <summary>A monster's strategy, and an encounter slot's override of it, can only use powers the monster has learned.</summary>
+    private static void ValidateMonsterPowers(IReadOnlyList<CreatureDefinition> creatures, IReadOnlyList<EncounterTemplate> encounters,
+        PowerCatalog powers)
+    {
+        var knowledge = new Dictionary<string, CombatKnowledge>(StringComparer.OrdinalIgnoreCase);
+        foreach (var creature in creatures)
+        {
+            var learned = new CombatKnowledge();
+            foreach (var powerId in creature.PowerIds ?? [])
+            {
+                if (!powers.Contains(powerId))
+                    throw new InvalidOperationException($"Creature {creature.Name} has unknown power {powerId}.");
+                learned.LearnPower(powerId);
+            }
+
+            ValidateStrategyPowers(creature.Name, creature.Strategy, learned, powers);
+            knowledge[string.IsNullOrWhiteSpace(creature.Id) ? creature.Name : creature.Id] = learned;
+        }
+
+        foreach (var monster in encounters.SelectMany(encounter => encounter.Monsters))
+        {
+            var key = monster.CreatureId ?? monster.CreatureName;
+            if (knowledge.TryGetValue(key, out var learned))
+                ValidateStrategyPowers(monster.CreatureName, monster.Strategy, learned, powers);
+        }
+    }
+
+    private static void ValidateStrategyPowers(string creature, IEnumerable<CombatStrategyRule>? strategy, CombatKnowledge learned,
+        PowerCatalog powers)
+    {
+        foreach (var rule in strategy ?? [])
+        {
+            if (!learned.KnowsPower(rule, powers))
+                throw new InvalidOperationException($"Creature {creature} uses a power it has not learned: {rule.PowerId ?? rule.Power.ToString()}.");
+        }
     }
 
     private static IReadOnlyList<EncounterTemplate> LoadEncounters(string path, IReadOnlyList<CreatureDefinition> creatures)
@@ -838,6 +873,7 @@ internal static class JsonGameContentLoader
         public NaturalWeaponDto? NaturalWeapon { get; set; }
         public string? NaturalArmor { get; set; }
         public List<CombatStrategyRule>? Strategy { get; set; }
+        public List<string>? PowerIds { get; set; }
     }
 
     private sealed class NaturalWeaponDto

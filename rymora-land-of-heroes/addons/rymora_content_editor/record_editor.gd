@@ -9,6 +9,7 @@ const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.g
 const MaterialFields = preload("res://addons/rymora_content_editor/material_fields.gd")
 const ItemFields = preload("res://addons/rymora_content_editor/item_fields.gd")
 const DropFields = preload("res://addons/rymora_content_editor/monster_drop_fields.gd")
+const PowerFields = preload("res://addons/rymora_content_editor/monster_power_fields.gd")
 
 enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, ARCHETYPES, RACES, ITEMS }
 
@@ -51,7 +52,9 @@ var _material_tabs: CategoryTabs
 var _material_fields: MaterialFields
 var _monster_fields: MonsterFields
 var _drop_fields: DropFields
+var _monster_powers: PowerFields
 var _monster_strategy: StrategyFields
+var _creature_defaults: Dictionary = {}
 var _item_fields: ItemFields
 var _sprite: LineEdit
 var _monster_archetype: OptionButton
@@ -135,6 +138,7 @@ func reload_data() -> void:
 	if _catalog == Catalog.ENCOUNTERS:
 		for row in _member_rows:
 			row.strategy.reload_catalogs()
+			_restrict_slot_powers(row)
 	var snapshot := Files.read_array(PATHS[_catalog])
 	if _dirty:
 		if not snapshot.ok or snapshot.source != _source:
@@ -212,6 +216,12 @@ func _build_fields() -> void:
 			_monster_fields = MonsterFields.new()
 			_monster_fields.edited.connect(_mark_dirty)
 			_form.add_child(_monster_fields)
+			_monster_powers = PowerFields.new()
+			_monster_powers.edited.connect(func() -> void:
+				_monster_strategy.restrict_powers(_monster_powers.learned_ids())
+				_mark_dirty()
+			)
+			_form.add_child(_monster_powers)
 			_monster_strategy = StrategyFields.new()
 			_monster_strategy.edited.connect(_mark_dirty)
 			_form.add_child(_monster_strategy)
@@ -307,6 +317,8 @@ func _display_record(index: int) -> void:
 			_fill_race_option(_get_string(record, "race"))
 			_fill_archetype_option(_get_string(record, "archetype"))
 			_monster_fields.display(record)
+			_monster_powers.display(record)
+			_monster_strategy.restrict_powers(_monster_powers.learned_ids())
 			_monster_strategy.load_rules(_get_field(record, "strategy", []))
 			_drop_fields.display(record)
 		Catalog.ITEMS:
@@ -331,10 +343,12 @@ func _display_record(index: int) -> void:
 func _refresh_references() -> void:
 	if _catalog == Catalog.MONSTERS:
 		_reference_error = _monster_fields.reload_equipment()
+		var powers_error := _monster_powers.reload_powers()
 		_monster_strategy.reload_catalogs()
+		_monster_strategy.restrict_powers(_monster_powers.learned_ids())
 		var items_error := _drop_fields.reload_items()
 		if _reference_error.is_empty():
-			_reference_error = items_error
+			_reference_error = items_error if not items_error.is_empty() else powers_error
 		_reload_named_records(Catalog.ARCHETYPES, _archetypes)
 		_reload_named_records(Catalog.RACES, _races)
 		if _monster_archetype.item_count > 0:
@@ -349,9 +363,11 @@ func _refresh_references() -> void:
 	_reference_error = weapons.error if not weapons.ok else result.error
 	var main_weapons := MonsterFields.main_hand_weapons(weapons.data)
 	_reference_names.clear()
+	_creature_defaults.clear()
 	for entry in result.data:
 		if not entry is Dictionary:
 			continue
+		_creature_defaults[str(_get_field(entry, "id", _get_string(entry, "name")))] = entry
 		var display_name := _get_string(entry, "name")
 		if not display_name.strip_edges().is_empty() and MonsterFields.has_main_hand(entry, main_weapons):
 			_reference_names[str(_get_field(entry, "id", display_name))] = display_name
@@ -428,10 +444,13 @@ func _add_member_row(original: Dictionary, count: int) -> void:
 	rows.add_child(strategy)
 	strategy.load_rules(_get_field(original, "strategy", []))
 	strategy.visible = override.button_pressed
+	var slot := {"creature": creature, "strategy": strategy}
+	_restrict_slot_powers(slot)
+	creature.item_selected.connect(func(_index: int) -> void: _restrict_slot_powers(slot))
 	override.toggled.connect(func(enabled: bool) -> void:
 		strategy.visible = enabled
 		if enabled and not _loading:
-			strategy.load_rules(_monster_default_strategy(_option_value(creature)))
+			strategy.load_rules(_creature_field(_option_value(creature), "strategy"))
 		_mark_dirty()
 	)
 	_member_rows.append({"panel": panel, "source": original, "creature": creature, "sprite": sprite,
@@ -592,6 +611,13 @@ func _apply_fields(record: Dictionary) -> String:
 					_set_field(record, field, template.natural[field])
 				else:
 					record.erase(_field_key(record, field))
+			var powers := _monster_powers.serialize()
+			if not powers.error.is_empty():
+				return powers.error
+			if powers.powerIds.is_empty():
+				record.erase(_field_key(record, "powerIds"))
+			else:
+				_set_field(record, "powerIds", powers.powerIds)
 			var strategy := _monster_strategy.serialize()
 			if not strategy.error.is_empty():
 				return strategy.error
@@ -651,13 +677,16 @@ func _apply_strategy_override(monster: Dictionary, row: Dictionary) -> String:
 	return ""
 
 
-## The strategy a monster of the catalog follows by default, used as the starting point of an override.
-func _monster_default_strategy(creature_id: String) -> Array:
-	for entry in Files.read_array(PATHS[Catalog.MONSTERS]).data:
-		if entry is Dictionary and str(_get_field(entry, "id", "")) == creature_id:
-			var strategy: Variant = _get_field(entry, "strategy", [])
-			return strategy if strategy is Array else []
-	return []
+## Limits the strategy of an encounter slot to the powers its monster has learned.
+func _restrict_slot_powers(slot: Dictionary) -> void:
+	slot.strategy.restrict_powers(_creature_field(_option_value(slot.creature), "powerIds"))
+
+
+## A list kept by the monster of the catalog, such as its learned powers or its default strategy; empty when it has none.
+func _creature_field(creature_id: String, key: String) -> Array:
+	var entry: Variant = _creature_defaults.get(creature_id)
+	var value: Variant = _get_field(entry, key, []) if entry is Dictionary else []
+	return value if value is Array else []
 
 
 func _apply_weight(record: Dictionary) -> String:

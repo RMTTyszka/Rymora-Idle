@@ -10,7 +10,8 @@ public sealed class MonsterTemplate
 {
     public MonsterTemplate(string name, MonsterArchetype archetype, LifeConfig life, SpriteReference sprite, EquipmentPool equipment,
         IReadOnlyDictionary<AttributeType, float>? attributeBonuses = null, IReadOnlyDictionary<SkillType, float>? skillBonuses = null,
-        Race? race = null, IReadOnlyList<ItemDrop>? drops = null, IReadOnlyList<CombatStrategyRule>? strategy = null)
+        Race? race = null, IReadOnlyList<ItemDrop>? drops = null, IReadOnlyList<CombatStrategyRule>? strategy = null,
+        IReadOnlyList<string>? powerIds = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(archetype);
@@ -23,6 +24,7 @@ public sealed class MonsterTemplate
         Equipment = equipment;
         Drops = CaptureDrops(drops);
         Strategy = CaptureStrategy(strategy);
+        PowerIds = CapturePowerIds(powerIds);
         AttributeBonuses = StatBonuses.Sum(race?.AttributeBonuses ?? StatBonuses.None<AttributeType>(),
             StatBonuses.Capture(attributeBonuses, nameof(attributeBonuses)));
         SkillBonuses = StatBonuses.Sum(archetype.SkillBonuses, StatBonuses.Capture(skillBonuses, nameof(skillBonuses)));
@@ -48,6 +50,24 @@ public sealed class MonsterTemplate
 
     /// <summary>The rules the monster follows in every encounter, unless the encounter overrides them.</summary>
     public IReadOnlyList<CombatStrategyRule> Strategy { get; }
+
+    /// <summary>The powers the monster has learned. Its strategy, and an encounter's override of it, can only use these.</summary>
+    public IReadOnlyList<string> PowerIds { get; }
+
+    private static IReadOnlyList<string> CapturePowerIds(IReadOnlyList<string>? powerIds)
+    {
+        if (powerIds is null)
+        {
+            return [];
+        }
+
+        if (powerIds.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new ArgumentException("Power list cannot contain empty entries.", nameof(powerIds));
+        }
+
+        return powerIds.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
 
     private static IReadOnlyList<CombatStrategyRule> CaptureStrategy(IReadOnlyList<CombatStrategyRule>? strategy)
     {

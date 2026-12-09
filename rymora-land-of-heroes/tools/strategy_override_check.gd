@@ -3,6 +3,7 @@ extends SceneTree
 const Records = preload("res://addons/rymora_content_editor/record_editor.gd")
 const GOBLIN_ID := "f1884317-713e-4c29-87f9-3562de4d716a"
 const GOBLIN_ARCHETYPE_ID := "450bb7be-ffc4-4b2a-897a-51c9fb405491"
+const HEAL_ID := "1c480990-449a-4967-a5ff-484c86495817"
 var _failed := false
 
 
@@ -25,10 +26,21 @@ func _check_monster_strategy() -> void:
 	monsters._display_record(-1)
 	_arm(monsters._monster_fields)
 	monsters._archetypes = {GOBLIN_ARCHETYPE_ID: "Fighter"}
-	monsters._monster_strategy.load_rules([_heal_rule()])
 	monsters._fill_archetype_option(GOBLIN_ARCHETYPE_ID)
+	monsters._monster_strategy.load_rules([_heal_rule()])
+	_check(not monsters._apply_fields(record).is_empty(), "A rule with a power the monster has not learned is rejected")
+	monsters._monster_powers.display({"powerIds": [HEAL_ID]})
+	monsters._monster_strategy.restrict_powers(monsters._monster_powers.learned_ids())
+	monsters._monster_strategy.load_rules([_heal_rule()])
 	_check(monsters._apply_fields(record).is_empty(), "A monster with a strategy saves")
 	_check(record.strategy.size() == 1, "The monster strategy is saved on the monster")
+	_check(record.powerIds == [HEAL_ID], "The learned powers are saved on the monster")
+	_check(monsters._monster_strategy._available_powers().keys() == [HEAL_ID], "The strategy offers only the learned powers")
+	monsters._monster_powers._remove_power(HEAL_ID)
+	_check(monsters._monster_strategy._add_button.disabled, "A monster without powers cannot add rules")
+	monsters._monster_strategy.load_rules([])
+	monsters._monster_powers.display({})
+	_check(monsters._apply_fields(record).is_empty() and not record.has("powerIds"), "A monster without powers saves no power list")
 	monsters._monster_strategy.load_rules([])
 	_check(monsters._apply_fields(record).is_empty() and not record.has("strategy"), "A monster without rules saves no strategy")
 	monsters._monster_strategy.load_rules([{"invalid": true}])
@@ -40,6 +52,7 @@ func _check_encounter_override() -> void:
 	encounters.configure(Records.Catalog.ENCOUNTERS)
 	root.add_child(encounters)
 	encounters.reload_data()
+	encounters._creature_defaults[GOBLIN_ID]["powerIds"] = [HEAL_ID]
 	encounters._record_name.text = "Trio"
 	encounters._fill_composition([
 		{"creatureId": GOBLIN_ID},
@@ -57,6 +70,7 @@ func _check_encounter_override() -> void:
 	_check(not saved[0].has("strategy"), "An inheriting slot stores no strategy")
 	_check(saved[1].strategy.size() == 1, "An override stores its rules")
 	_check(saved[2].has("strategy") and saved[2].strategy.is_empty(), "An empty override stores an empty list")
+	_check(rows[1].strategy._available_powers().keys() == [HEAL_ID], "An override offers only the powers of its monster")
 	rows[1].override.button_pressed = false
 	encounters._apply_fields(record)
 	_check(not record.monsters[1].has("strategy"), "Turning the override off drops the stored rules")

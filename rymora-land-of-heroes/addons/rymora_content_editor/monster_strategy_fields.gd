@@ -12,6 +12,7 @@ const ANY_TARGETS := {"Self": "Self", "Allies": "Allies", "Enemies": "Enemies"}
 const BEHAVIOR_TARGETS := {"Heal": HEAL_TARGETS, "GoblinPunch": ATTACK_TARGETS, "ApplyEffects": ANY_TARGETS}
 
 var _powers: Dictionary = {}
+var _allowed_powers: Variant = null
 var _power_behaviors: Dictionary = {}
 var _default_powers: Dictionary = {}
 var _power_error := ""
@@ -19,6 +20,7 @@ var _values: Array = []
 var _rules: Array[Dictionary] = []
 var _rule_list := VBoxContainer.new()
 var _load_error := ""
+var _add_button: Button
 
 
 func _ready() -> void:
@@ -28,10 +30,11 @@ func _ready() -> void:
 	label.text = "Strategy"
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(label)
-	_button(heading, "Add rule", func() -> void:
+	_add_button = _button(heading, "Add rule", func() -> void:
 		_add_rule({})
 		edited.emit()
 	)
+	_refresh_add_button()
 	add_child(_rule_list)
 
 
@@ -51,6 +54,13 @@ func load_rules(value: Variant) -> void:
 		_add_rule(rule if rule is Dictionary else {"invalid": true})
 
 
+## Limits the rules to these power ids, the powers the monster has learned. Without a limit every power can be used.
+func restrict_powers(ids: Array) -> void:
+	_allowed_powers = ids.map(func(id: Variant) -> String: return str(id).to_lower())
+	_refill_power_options()
+	_refresh_add_button()
+
+
 func serialize() -> Dictionary:
 	if not _load_error.is_empty():
 		return {"error": _load_error}
@@ -64,7 +74,7 @@ func serialize() -> Dictionary:
 		var condition := _option_value(row.condition)
 		var value := _option_value(row.value)
 		var needs_value := not CombatValues.value_kind(condition).is_empty()
-		if not _powers.has(power) or not CombatValues.CONDITIONS.has(condition) or not _targets_for(power).has(target) \
+		if not _available_powers().has(power) or not CombatValues.CONDITIONS.has(condition) or not _targets_for(power).has(target) \
 				or not CombatValues.allows_target(condition, target) or (needs_value and value.is_empty()):
 			return {"error": "Rule %d has an invalid power, target, condition or value." % (index + 1)}
 		var rule: Dictionary = row.source.duplicate(true)
@@ -102,7 +112,9 @@ func _add_rule(original: Dictionary) -> void:
 		saved_power = str(_default_powers.get(saved_power, saved_power))
 	var saved_target := str(_field(original, "target", "Self"))
 	var saved_condition := str(_field(original, "condition", "LifeAtMost"))
-	_fill(power, _powers, saved_power)
+	_fill(power, _available_powers(), saved_power)
+	if original.is_empty():
+		_select_first_if_empty(power)
 	_fill(target, _targets_for(_option_value(power)), _canonical_target(saved_target))
 	_fill_conditions(condition, _option_value(target), saved_condition)
 	_fill_values(value, _option_value(condition), _saved_value_id(original))
@@ -165,6 +177,29 @@ func _refresh_buttons() -> void:
 	for index in _rules.size():
 		_rules[index].up.disabled = index == 0
 		_rules[index].down.disabled = index == _rules.size() - 1
+
+
+func _available_powers() -> Dictionary:
+	if _allowed_powers == null:
+		return _powers
+	var available := {}
+	for id in _powers:
+		if _allowed_powers.has(str(id).to_lower()):
+			available[id] = _powers[id]
+	return available
+
+
+func _refill_power_options() -> void:
+	for row in _rules:
+		var selected := _option_value(row.power)
+		var selected_target := _option_value(row.target)
+		_fill(row.power, _available_powers(), selected)
+		_fill(row.target, _targets_for(_option_value(row.power)), selected_target)
+
+
+func _refresh_add_button() -> void:
+	if _add_button != null:
+		_add_button.disabled = _available_powers().is_empty()
 
 
 func _targets_for(power: String) -> Dictionary:
@@ -234,11 +269,8 @@ func reload_catalogs() -> void:
 			_power_behaviors[id] = behavior
 			if bool(_field(entry, "isDefault", false)) or not _default_powers.has(behavior):
 				_default_powers[behavior] = id
-	for row in _rules:
-		var selected := _option_value(row.power)
-		var selected_target := _option_value(row.target)
-		_fill(row.power, _powers, selected)
-		_fill(row.target, _targets_for(_option_value(row.power)), selected_target)
+	_refill_power_options()
+	_refresh_add_button()
 
 
 static func _canonical_target(target: String) -> String:
