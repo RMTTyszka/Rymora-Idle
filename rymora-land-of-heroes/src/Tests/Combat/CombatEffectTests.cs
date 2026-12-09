@@ -88,6 +88,85 @@ public sealed class CombatEffectTests
     }
 
     [Fact]
+    public void A_fixed_damage_over_time_takes_the_same_life_every_interval()
+    {
+        var hero = QuietFighter("Hero");
+        var monster = QuietFighter("Monster");
+        ApplyTo(monster, Bleed, hero);
+        var combat = CombatBetween(hero, monster);
+
+        combat.RunTurn(4);
+
+        Assert.Equal(940, monster.Creature.Life);
+        Assert.Equal([30f, 30f], Of(combat, CombatEventType.EffectDamage).Select(entry => entry.Damage));
+    }
+
+    [Fact]
+    public void Regeneration_recovers_a_percent_of_maximum_life_every_interval()
+    {
+        var hero = QuietFighter("Hero");
+        var monster = QuietFighter("Monster");
+        hero.Creature.TakeDamage(500);
+        ApplyTo(hero, Regeneration, hero);
+        var combat = CombatBetween(hero, monster);
+
+        combat.RunTurn(4);
+
+        Assert.Equal(700, hero.Creature.Life);
+        Assert.Equal([100f, 100f], Of(combat, CombatEventType.EffectHealed).Select(entry => entry.HealedAmount));
+        Assert.All(Of(combat, CombatEventType.EffectHealed), entry => Assert.Equal(("Regeneration", 1, hero, hero),
+            (entry.EffectName, entry.EffectTier, entry.Source, entry.Target)));
+    }
+
+    [Fact]
+    public void A_fixed_heal_over_time_recovers_the_same_life_every_interval()
+    {
+        var hero = QuietFighter("Hero");
+        var monster = QuietFighter("Monster");
+        hero.Creature.TakeDamage(500);
+        ApplyTo(hero, Mending, monster);
+        var combat = CombatBetween(hero, monster);
+
+        combat.RunTurn(4);
+
+        Assert.Equal(560, hero.Creature.Life);
+    }
+
+    [Fact]
+    public void A_heal_over_time_never_goes_past_the_maximum_life_and_a_tick_on_full_life_is_not_published()
+    {
+        var hero = QuietFighter("Hero");
+        var monster = QuietFighter("Monster");
+        hero.Creature.TakeDamage(150);
+        ApplyTo(hero, Regeneration, hero);
+        var combat = CombatBetween(hero, monster);
+
+        combat.RunTurn(6);
+
+        Assert.Equal(1000, hero.Creature.Life);
+        Assert.Equal([100f, 50f], Of(combat, CombatEventType.EffectHealed).Select(entry => entry.HealedAmount));
+    }
+
+    [Fact]
+    public void A_heal_over_time_counts_the_time_between_turns_and_ends_with_the_effect()
+    {
+        var hero = QuietFighter("Hero");
+        var monster = QuietFighter("Monster");
+        hero.Creature.TakeDamage(900);
+        ApplyTo(hero, Regeneration, hero);
+        var combat = CombatBetween(hero, monster);
+
+        combat.RunTurn(1);
+        Assert.Equal(100, hero.Creature.Life);
+        combat.RunTurn(1);
+        Assert.Equal(200, hero.Creature.Life);
+        combat.RunTurn(50);
+
+        Assert.Equal(600, hero.Creature.Life);
+        Assert.Empty(hero.ActiveEffects);
+    }
+
+    [Fact]
     public void Burn_counts_the_time_between_turns()
     {
         var hero = QuietFighter("Hero");

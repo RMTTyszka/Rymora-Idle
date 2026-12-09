@@ -192,7 +192,8 @@ An `EffectDefinition` has an id, a name, a nature (`Beneficial` or `Harmful`) an
 |---|---|
 | `PropertyModifier` | Adds a fixed value to a property while the effect lasts. |
 | `DamageOnAttack` | The bearer takes a fixed damage each time it makes a weapon attack. Powers do not trigger it. |
-| `DamageOverTime` | The bearer takes a percent of its maximum life every `IntervalSeconds`. |
+| `DamageOverTime` | The bearer takes damage every `IntervalSeconds`: `Amount` is a percent of its maximum life (`PercentOfMaxLife`, up to 100) or a fixed quantity (`Fixed`), per `Mode`. |
+| `HealOverTime` | The bearer recovers life every `IntervalSeconds`, with the same `Mode` and `Amount` as `DamageOverTime`, never past its maximum life. |
 
 Effect damage ignores Protection and Fortitude and can kill. Life, SpiritPoints, ValiantPoints and Reaction cannot be modified because they have no function yet.
 
@@ -202,7 +203,7 @@ Effect damage ignores Protection and Fortitude and can kill. Life, SpiritPoints,
 
 All combat properties are read through `Combatant.GetProperty`, which adds the effect modifiers to the equipment and attribute value. When several effects change the same property, only the highest bonus and the worst penalty count. A change to AttackSpeed rescales the weapon cooldown and keeps its progress (`WeaponCooldown.ChangeAttackSpeed`).
 
-Durations count down inside `RunTurn`. Expiry and damage over time are `TimedAction`s ordered with the other actions of the turn; a large delta applies every tick that fell inside it.
+Durations count down inside `RunTurn`. Expiry and the ticks of damage and heal over time are `TimedAction`s ordered with the other actions of the turn; a large delta applies every tick that fell inside it.
 
 ### 9.3 Power test
 
@@ -216,7 +217,7 @@ A power that deals damage or applies effects makes a test (`CombatInstance.Power
 
 ### 9.4 Events and strategy
 
-`CombatEvent` carries `EffectApplied`, `EffectResisted`, `EffectFailed`, `EffectExpired` and `EffectDamage`, with `EffectName` and `EffectTier`. The log writes them in English ("Goblin applied Slow II to Aria").
+`CombatEvent` carries `EffectApplied`, `EffectResisted`, `EffectFailed`, `EffectExpired`, `EffectDamage` and `EffectHealed` (`HealedAmount`), with `EffectName` and `EffectTier`. The log writes them in English ("Goblin applied Slow II to Aria").
 
 The strategy conditions "Has effect" and "Lacks effect" use an effect id from the catalog and match any tier. The old `StatusEffect` enum was removed: when an old save is loaded, values that no longer exist are dropped together with the rules that used them.
 

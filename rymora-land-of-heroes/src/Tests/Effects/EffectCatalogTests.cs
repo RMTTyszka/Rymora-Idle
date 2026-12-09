@@ -97,19 +97,35 @@ public sealed class EffectCatalogTests
     }
 
     [Theory]
-    [InlineData(0, 2)]
-    [InlineData(101, 2)]
-    [InlineData(10, 0)]
-    [InlineData(10, float.NaN)]
-    public void Damage_over_time_needs_a_percent_up_to_one_hundred_and_a_positive_interval(float percent, float interval)
+    [InlineData(OverTimeMode.PercentOfMaxLife, 0, 2)]
+    [InlineData(OverTimeMode.PercentOfMaxLife, 101, 2)]
+    [InlineData(OverTimeMode.PercentOfMaxLife, 10, 0)]
+    [InlineData(OverTimeMode.PercentOfMaxLife, 10, float.NaN)]
+    [InlineData(OverTimeMode.Fixed, 0, 2)]
+    [InlineData(OverTimeMode.Fixed, -5, 2)]
+    [InlineData(OverTimeMode.Fixed, float.PositiveInfinity, 2)]
+    [InlineData(OverTimeMode.Fixed, 5, 0)]
+    [InlineData((OverTimeMode)9, 5, 2)]
+    public void An_over_time_part_needs_a_positive_amount_and_interval_and_a_percent_up_to_one_hundred(OverTimeMode mode, float amount, float interval)
     {
-        Assert.False(new DamageOverTimePart(percent, interval).IsValid());
+        Assert.False(new DamageOverTimePart(mode, amount, interval).IsValid());
+        Assert.False(new HealOverTimePart(mode, amount, interval).IsValid());
+    }
+
+    [Theory]
+    [InlineData(OverTimeMode.PercentOfMaxLife, 100)]
+    [InlineData(OverTimeMode.Fixed, 500)]
+    public void An_over_time_part_accepts_a_full_percent_or_any_positive_fixed_amount(OverTimeMode mode, float amount)
+    {
+        Assert.True(new DamageOverTimePart(mode, amount, 2).IsValid());
+        Assert.True(new HealOverTimePart(mode, amount, 2).IsValid());
     }
 
     [Fact]
-    public void Damage_over_time_takes_a_percent_of_maximum_life()
+    public void An_over_time_part_moves_a_percent_of_maximum_life_or_a_fixed_amount()
     {
-        Assert.Equal(100, new DamageOverTimePart(10, 2).DamageFor(1000));
+        Assert.Equal(100, new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2).AmountFor(1000));
+        Assert.Equal(25, new HealOverTimePart(OverTimeMode.Fixed, 25, 2).AmountFor(1000));
     }
 
     [Fact]
@@ -136,14 +152,16 @@ public sealed class EffectCatalogTests
             [{"id":"e1","name":"Mixed","nature":"Harmful","tiers":[{"minimumDuration":8,"parts":[
               {"kind":"PropertyModifier","property":"Hit","value":-4},
               {"value":5,"damage":2,"kind":"DamageOnAttack"},
-              {"percentOfMaxLife":5,"intervalSeconds":3,"kind":"DamageOverTime"}]}]}]
+              {"mode":"PercentOfMaxLife","amount":5,"intervalSeconds":3,"kind":"DamageOverTime"},
+              {"intervalSeconds":4,"amount":7,"mode":"Fixed","kind":"HealOverTime"}]}]}]
             """;
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, AllowOutOfOrderMetadataProperties = true };
 
         var effect = new EffectCatalog(JsonSerializer.Deserialize<List<EffectDefinition>>(json, options)!).Get("e1");
 
         Assert.Equal(
-            [new PropertyModifierPart(PropertyType.Hit, -4), new DamageOnAttackPart(2), new DamageOverTimePart(5, 3)],
+            [new PropertyModifierPart(PropertyType.Hit, -4), new DamageOnAttackPart(2), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 5, 3),
+             new HealOverTimePart(OverTimeMode.Fixed, 7, 4)],
             effect.Tiers[0].Parts);
         Assert.Equal(EffectNature.Harmful, effect.Nature);
     }

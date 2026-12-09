@@ -2,13 +2,13 @@ using RymoraLandOfHeroes.Core.Effects;
 
 namespace RymoraLandOfHeroes.Core.Combat;
 
-/// <summary>What the active effects do while the combat runs: damage over time, damage on attack and expiry.</summary>
+/// <summary>What the active effects do while the combat runs: damage and healing over time, damage on attack and expiry.</summary>
 public sealed partial class CombatInstance
 {
     private readonly record struct EffectBearing(Combatant Bearer, ActiveEffect Effect);
 
-    /// <summary>A moment of an effect during a turn: one tick of its damage over time, or its expiry when no tick is given.</summary>
-    private readonly record struct EffectMoment(ActiveEffect Effect, DamageOverTimePart? Tick);
+    /// <summary>A moment of an effect during a turn: one tick of its damage or healing over time, or its expiry when no tick is given.</summary>
+    private readonly record struct EffectMoment(ActiveEffect Effect, OverTimePart? Tick);
 
     private EffectBearing[] SnapshotEffects() => Heroes.Concat(Monsters)
         .Where(combatant => combatant.Creature.IsAlive)
@@ -21,7 +21,7 @@ public sealed partial class CombatInstance
         foreach (var (bearer, effect) in bearings)
         {
             var horizon = Math.Min(deltaTime, effect.RemainingSeconds);
-            foreach (var tick in effect.Parts<DamageOverTimePart>())
+            foreach (var tick in effect.Parts<OverTimePart>())
             foreach (var dueAt in TickTimes(tick, effect.ElapsedSeconds, horizon))
             {
                 (actions ??= []).Add(new(dueAt, bearer, [], Moment: new(effect, tick)));
@@ -34,8 +34,8 @@ public sealed partial class CombatInstance
         }
     }
 
-    /// <summary>When the ticks of a damage over time fall within the next <paramref name="horizon"/> seconds.</summary>
-    private static IEnumerable<float> TickTimes(DamageOverTimePart part, float elapsed, float horizon)
+    /// <summary>When the ticks of a damage or healing over time fall within the next <paramref name="horizon"/> seconds.</summary>
+    private static IEnumerable<float> TickTimes(OverTimePart part, float elapsed, float horizon)
     {
         for (var tick = MathF.Floor(elapsed / part.IntervalSeconds) + 1; ; tick++)
         {
@@ -67,13 +67,26 @@ public sealed partial class CombatInstance
 
         if (moment.Tick is { } tick)
         {
-            DamageFromEffect(moment.Effect, bearer, tick.DamageFor(bearer.Creature.MaxLife));
+            ResolveTick(moment.Effect, bearer, tick);
             return;
         }
 
         bearer.RemoveEffect(moment.Effect);
         Publish(new(bearer, bearer, CombatEventType.EffectExpired, 0, false, false,
             EffectName: moment.Effect.Definition.Name, EffectTier: moment.Effect.Tier));
+    }
+
+    private void ResolveTick(ActiveEffect effect, Combatant bearer, OverTimePart tick)
+    {
+        var amount = tick.AmountFor(bearer.Creature.MaxLife);
+        if (tick is DamageOverTimePart)
+        {
+            DamageFromEffect(effect, bearer, amount);
+        }
+        else
+        {
+            HealFromEffect(effect, bearer, amount);
+        }
     }
 
     /// <summary>A weapon attack costs the attacker the damage of its poison-like effects, hit or miss.</summary>
@@ -98,6 +111,19 @@ public sealed partial class CombatInstance
         Publish(new(effect.Source, bearer, CombatEventType.EffectDamage, damage, false, false,
             EffectName: effect.Definition.Name, EffectTier: effect.Tier));
         PublishDeathIfNeeded(effect.Source, bearer, isCounter: false);
+    }
+
+    /// <summary>Healing over time never goes past the maximum life; a tick on a full life says nothing.</summary>
+    private void HealFromEffect(ActiveEffect effect, Combatant bearer, float amount)
+    {
+        var lifeBefore = bearer.Creature.Life;
+        bearer.Creature.Heal(amount);
+        var healed = bearer.Creature.Life - lifeBefore;
+        if (healed > 0)
+        {
+            Publish(new(effect.Source, bearer, CombatEventType.EffectHealed, 0, false, false, HealedAmount: healed,
+                EffectName: effect.Definition.Name, EffectTier: effect.Tier));
+        }
     }
 
     private void ClearEffects()

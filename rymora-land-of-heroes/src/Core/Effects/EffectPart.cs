@@ -11,6 +11,7 @@ namespace RymoraLandOfHeroes.Core.Effects;
 [JsonDerivedType(typeof(PropertyModifierPart), "PropertyModifier")]
 [JsonDerivedType(typeof(DamageOnAttackPart), "DamageOnAttack")]
 [JsonDerivedType(typeof(DamageOverTimePart), "DamageOverTime")]
+[JsonDerivedType(typeof(HealOverTimePart), "HealOverTime")]
 public abstract record EffectPart
 {
     public abstract bool IsValid();
@@ -32,11 +33,31 @@ public sealed record DamageOnAttackPart(float Damage) : EffectPart
     public override bool IsValid() => float.IsFinite(Damage) && Damage > 0;
 }
 
-/// <summary>The bearer takes a percent of its maximum life every <see cref="IntervalSeconds"/>.</summary>
-public sealed record DamageOverTimePart(float PercentOfMaxLife, float IntervalSeconds) : EffectPart
+[JsonConverter(typeof(JsonStringEnumConverter<OverTimeMode>))]
+public enum OverTimeMode
 {
-    public override bool IsValid() => float.IsFinite(PercentOfMaxLife) && PercentOfMaxLife is > 0 and <= 100
+    /// <summary>The amount is a percent of the bearer's maximum life.</summary>
+    PercentOfMaxLife,
+
+    /// <summary>The amount is a fixed quantity of life.</summary>
+    Fixed
+}
+
+/// <summary>An amount of life that the bearer loses or recovers every <see cref="IntervalSeconds"/>.</summary>
+public abstract record OverTimePart(OverTimeMode Mode, float Amount, float IntervalSeconds) : EffectPart
+{
+    public override bool IsValid() => Enum.IsDefined(Mode) && float.IsFinite(Amount) && Amount > 0
+        && (Mode != OverTimeMode.PercentOfMaxLife || Amount <= 100)
         && float.IsFinite(IntervalSeconds) && IntervalSeconds > 0;
 
-    public float DamageFor(float maxLife) => maxLife * PercentOfMaxLife / 100;
+    /// <summary>The life one tick moves for a bearer with this maximum life.</summary>
+    public float AmountFor(float maxLife) => Mode == OverTimeMode.PercentOfMaxLife ? maxLife * Amount / 100 : Amount;
 }
+
+/// <summary>The bearer takes damage every <see cref="OverTimePart.IntervalSeconds"/>.</summary>
+public sealed record DamageOverTimePart(OverTimeMode Mode, float Amount, float IntervalSeconds)
+    : OverTimePart(Mode, Amount, IntervalSeconds);
+
+/// <summary>The bearer recovers life every <see cref="OverTimePart.IntervalSeconds"/>, up to its maximum life.</summary>
+public sealed record HealOverTimePart(OverTimeMode Mode, float Amount, float IntervalSeconds)
+    : OverTimePart(Mode, Amount, IntervalSeconds);

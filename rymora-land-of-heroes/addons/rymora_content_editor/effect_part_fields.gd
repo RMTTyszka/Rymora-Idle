@@ -8,13 +8,15 @@ signal removed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
-const KINDS := {"PropertyModifier": "Property modifier", "DamageOnAttack": "Damage on attack", "DamageOverTime": "Damage over time"}
+const KINDS := {"PropertyModifier": "Property modifier", "DamageOnAttack": "Damage on attack", "DamageOverTime": "Damage over time", "HealOverTime": "Heal over time"}
+const OVER_TIME_MODES := {"PercentOfMaxLife": "Percent of maximum life", "Fixed": "Fixed value"}
 const UNSUPPORTED_PROPERTIES := ["Life", "SpiritPoints", "ValiantPoints", "Reaction"]
 ## The numbers of each kind, in display order: key, label and the rule the number follows.
 const NUMBERS := {
 	"PropertyModifier": [["value", "Value", "any"]],
 	"DamageOnAttack": [["damage", "Damage", "positive"]],
-	"DamageOverTime": [["percentOfMaxLife", "Percent of maximum life", "percent"], ["intervalSeconds", "Every (seconds)", "positive"]],
+	"DamageOverTime": [["amount", "Amount", "amount"], ["intervalSeconds", "Every (seconds)", "positive"]],
+	"HealOverTime": [["amount", "Amount", "amount"], ["intervalSeconds", "Every (seconds)", "positive"]],
 }
 const FLOAT_MAX := 3.4028234663852886e38
 
@@ -22,6 +24,7 @@ var _source: Dictionary
 var _kind := OptionButton.new()
 var _details := HBoxContainer.new()
 var _property: OptionButton
+var _mode: OptionButton
 var _inputs: Dictionary = {}
 
 
@@ -58,9 +61,13 @@ func serialize() -> Dictionary:
 		if _selected(_property).is_empty():
 			return {"error": "Select the property of every modifier."}
 		part["property"] = _selected(_property)
+	if _is_over_time(kind):
+		if _selected(_mode).is_empty():
+			return {"error": "Select the amount type of every part."}
+		part["mode"] = _selected(_mode)
 	for field in NUMBERS[kind]:
 		var number := _number(_inputs[field[0]].text)
-		if not _accepts(number, field[2]):
+		if not _accepts(number, _rule(field[2])):
 			return {"error": "Check the %s of the parts." % field[1].to_lower()}
 		part[field[0]] = number
 	return {"error": "", "part": part}
@@ -72,6 +79,7 @@ func _build_details(original: Dictionary) -> void:
 		child.queue_free()
 	_inputs.clear()
 	_property = null
+	_mode = null
 	var kind := _selected(_kind)
 	if kind.is_empty():
 		return
@@ -80,6 +88,11 @@ func _build_details(original: Dictionary) -> void:
 		_fill(_property, _properties(), str(_read(original, "property", "")))
 		_property.item_selected.connect(func(_index: int) -> void: edited.emit())
 		_add_labelled("Property", _property)
+	if _is_over_time(kind):
+		_mode = OptionButton.new()
+		_fill(_mode, OVER_TIME_MODES, str(_read(original, "mode", "")))
+		_mode.item_selected.connect(func(_index: int) -> void: edited.emit())
+		_add_labelled("Amount type", _mode)
 	for field in NUMBERS[kind]:
 		var input := LineEdit.new()
 		input.custom_minimum_size.x = 90
@@ -98,7 +111,18 @@ func _add_labelled(title: String, control: Control) -> void:
 
 
 func _is_field(kind: String, key: String) -> bool:
-	return key.nocasecmp_to("property") == 0 or NUMBERS[kind].any(func(field: Array) -> bool: return field[0].nocasecmp_to(key) == 0)
+	return key.nocasecmp_to("property") == 0 or (_is_over_time(kind) and key.nocasecmp_to("mode") == 0) or NUMBERS[kind].any(func(field: Array) -> bool: return field[0].nocasecmp_to(key) == 0)
+
+
+static func _is_over_time(kind: String) -> bool:
+	return kind == "DamageOverTime" or kind == "HealOverTime"
+
+
+## The "amount" rule of an over time part follows its amount type: a percent is capped at 100, a fixed value is not.
+func _rule(rule: String) -> String:
+	if rule != "amount":
+		return rule
+	return "percent" if _selected(_mode) == "PercentOfMaxLife" else "positive"
 
 
 static func _accepts(number: float, rule: String) -> bool:

@@ -16,6 +16,9 @@ internal static class EffectObjectMother
     public const string PoisonId = "poison-id";
     public const string BurnId = "burn-id";
     public const string HasteId = "haste-id";
+    public const string RegenerationId = "regeneration-id";
+    public const string BleedId = "bleed-id";
+    public const string MendingId = "mending-id";
 
     /// <summary>Slows attacks by half at tier I and by four fifths at tier II.</summary>
     public static EffectDefinition Slow { get; } = new(SlowId, "Slow", EffectNature.Harmful,
@@ -29,7 +32,19 @@ internal static class EffectObjectMother
 
     /// <summary>Takes a tenth of the bearer's maximum life every two seconds for ten seconds.</summary>
     public static EffectDefinition Burn { get; } = new(BurnId, "Burn", EffectNature.Harmful,
-        [new(10, [new DamageOverTimePart(10, 2)])]);
+        [new(10, [new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2)])]);
+
+    /// <summary>Takes 30 life every two seconds for ten seconds.</summary>
+    public static EffectDefinition Bleed { get; } = new(BleedId, "Bleed", EffectNature.Harmful,
+        [new(10, [new DamageOverTimePart(OverTimeMode.Fixed, 30, 2)])]);
+
+    /// <summary>Recovers a tenth of the bearer's maximum life every two seconds for ten seconds.</summary>
+    public static EffectDefinition Regeneration { get; } = new(RegenerationId, "Regeneration", EffectNature.Beneficial,
+        [new(10, [new HealOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2)])]);
+
+    /// <summary>Recovers 30 life every two seconds for ten seconds.</summary>
+    public static EffectDefinition Mending { get; } = new(MendingId, "Mending", EffectNature.Beneficial,
+        [new(10, [new HealOverTimePart(OverTimeMode.Fixed, 30, 2)])]);
 
     public static EffectDefinition Haste { get; } = new(HasteId, "Haste", EffectNature.Beneficial,
         [new(10, [new PropertyModifierPart(PropertyType.AttackSpeed, 1)])]);
@@ -39,7 +54,7 @@ internal static class EffectObjectMother
     public static EffectDefinition Curse { get; } = HitModifier("curse-id", "Curse", EffectNature.Harmful, -3);
     public static EffectDefinition Dread { get; } = HitModifier("dread-id", "Dread", EffectNature.Harmful, -8);
 
-    public static EffectCatalog Catalog { get; } = new([Slow, Poison, Burn, Haste, Focus, Blessing, Curse, Dread]);
+    public static EffectCatalog Catalog { get; } = new([Slow, Poison, Burn, Bleed, Regeneration, Mending, Haste, Focus, Blessing, Curse, Dread]);
 
     public static EffectDefinition PropertyEffect(string id, PropertyType property, float value) =>
         new(id, id, EffectNature.Harmful, [new(10, [new PropertyModifierPart(property, value)])]);

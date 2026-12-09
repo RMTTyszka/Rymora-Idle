@@ -1117,7 +1117,8 @@ Confirmed (2026-12-08):
 - Each tier is a list of parts, which can be mixed:
   - Property bonus or penalty: a fixed value per tier, in the property's own unit (Hit adds to the roll, Critical is a percent, Protection is damage).
   - Damage on attack (for example Poison): the bearer takes a fixed damage every time it makes a weapon attack.
-  - Damage over time (for example Burn): the bearer takes a percent of its maximum life every X seconds; the percent and X are set per tier.
+  - Damage over time (for example Burn) and heal over time (for example Regeneration): the bearer loses or recovers life every X seconds. Each part chooses its amount type, a percent of the bearer's maximum life or a fixed value (Ramiro, 2026-12-09); the amount type, the amount and X are set per tier.
+- Heal over time never takes the bearer past its maximum life. A tick that heals nothing because the life is full is not logged.
 - Effect damage ignores Protection and Fortitude and can kill.
 - Each tier has a minimum duration in seconds. Effects end when the combat ends.
 - Any power can carry effects besides its damage or healing; a power can also only apply effects. The power sets the tier it applies. Effects land on the power's target.

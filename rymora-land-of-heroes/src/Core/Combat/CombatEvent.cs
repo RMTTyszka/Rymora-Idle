@@ -19,7 +19,8 @@ public enum CombatEventType
     EffectResisted,
     EffectFailed,
     EffectExpired,
-    EffectDamage
+    EffectDamage,
+    EffectHealed
 }
 
 public sealed record CombatEvent(

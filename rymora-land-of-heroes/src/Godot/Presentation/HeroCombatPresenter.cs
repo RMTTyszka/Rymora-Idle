@@ -240,6 +240,7 @@ public partial class HeroCombatPresenter : PanelContainer
             CombatEventType.EffectFailed => $"{source} failed to apply {combatEvent.EffectLabel} to {target}.",
             CombatEventType.EffectExpired => $"{combatEvent.EffectLabel} expired on {target}.",
             CombatEventType.EffectDamage => $"{target} takes {combatEvent.Damage:0.##} damage from {combatEvent.EffectName}.",
+            CombatEventType.EffectHealed => $"{target} recovers {combatEvent.HealedAmount:0.##} life from {combatEvent.EffectName}.",
             _ => throw new ArgumentOutOfRangeException(nameof(combatEvent), combatEvent.Type, "Unknown combat log event.")
         };
     }

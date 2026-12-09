@@ -247,7 +247,7 @@ Current validations:
 ```
 
 - `nature` is `Beneficial` or `Harmful`. `tiers` has one to four entries; the first is tier I.
-- A part has a `kind`: `PropertyModifier` (`property`, `value`), `DamageOnAttack` (`damage`) or `DamageOverTime` (`percentOfMaxLife`, `intervalSeconds`).
+- A part has a `kind`: `PropertyModifier` (`property`, `value`), `DamageOnAttack` (`damage`) or `DamageOverTime` or `HealOverTime` (`mode`, `amount`, `intervalSeconds`; `mode` is `PercentOfMaxLife` or `Fixed`).
 - `Life`, `SpiritPoints`, `ValiantPoints` and `Reaction` are rejected as modified properties.
 - Strategy rules refer to an effect by its id.
 
