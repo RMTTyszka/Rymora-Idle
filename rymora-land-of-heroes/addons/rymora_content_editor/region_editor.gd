@@ -9,6 +9,7 @@ const EncounterListFields = preload("res://addons/rymora_content_editor/encounte
 const RegionPalette = preload("res://addons/rymora_content_editor/region_palette.gd")
 const REGIONS := "res://assets/data/world/regions.json"
 const OVERRIDES := "res://assets/data/world/region_overrides.json"
+const ADDITIONAL_TILES := "res://assets/data/world/additional_tiles.json"
 
 var _map: Control
 var _regions: Array = []
@@ -21,6 +22,8 @@ var _name := LineEdit.new()
 var _modifier := LineEdit.new()
 var _encounters := EncounterListFields.new()
 var _save := Button.new()
+var _delete := Button.new()
+var _delete_dialog := ConfirmationDialog.new()
 var _status := Label.new()
 
 
@@ -37,6 +40,12 @@ func _ready() -> void:
 	_save.text = "Save region"
 	_save.pressed.connect(_save_region)
 	toolbar.add_child(_save)
+	_delete.text = "Delete region"
+	_delete.pressed.connect(_confirm_delete)
+	toolbar.add_child(_delete)
+	_delete_dialog.title = "Delete region"
+	_delete_dialog.confirmed.connect(_delete_region)
+	add_child(_delete_dialog)
 	_add_button(toolbar, "Randomize colors", _randomize_colors)
 	_list.custom_minimum_size.y = 150
 	_list.item_selected.connect(_on_region_selected)
@@ -63,6 +72,7 @@ func reload_data(keep_id := "") -> void:
 	_regions_snapshot = catalog
 	var encounter_error := _encounters.reload_catalog()
 	_save.disabled = true
+	_delete.disabled = true
 	if not catalog.ok or not _snapshot.ok or not encounter_error.is_empty():
 		_status.text = catalog.error if not catalog.ok else _snapshot.error if not _snapshot.ok else encounter_error
 		_map.set_highlighted_region("")
@@ -99,6 +109,7 @@ func selected_region_id() -> String:
 func _on_region_selected(index: int) -> void:
 	_drafting = false
 	_save.disabled = index < 0 or index >= _regions.size()
+	_delete.disabled = _save.disabled
 	_status.text = ""
 	if _save.disabled:
 		_map.set_highlighted_region("")
@@ -118,6 +129,7 @@ func _start_draft() -> void:
 	_modifier.text = ""
 	_encounters.show_encounters(null, null)
 	_save.disabled = false
+	_delete.disabled = true
 	_status.text = ""
 	_name.grab_focus()
 
@@ -151,6 +163,63 @@ func _save_region() -> void:
 		_status.text = error
 		return
 	_after_catalog_saved(region_id, "Region saved.")
+
+
+func _confirm_delete() -> void:
+	var region_id := selected_region_id()
+	if _drafting or region_id.is_empty():
+		return
+	var region: Dictionary = _regions[_index_of(region_id)]
+	_delete_dialog.dialog_text = "Delete region %s? Its %d tiles are left without a region." % [region.get("name", ""), _cells_of(region_id).size()]
+	_delete_dialog.popup_centered()
+
+
+## Removes the selected region from the catalog. Its tiles stay on the map without a region.
+func _delete_region() -> void:
+	var region_id := selected_region_id()
+	if _drafting or region_id.is_empty() or not _regions_snapshot.get("ok", false):
+		return
+	var cells := _cells_of(region_id)
+	var error := _clear_region_tiles(region_id, cells)
+	if not error.is_empty():
+		_status.text = error
+		return
+	var updated: Array = _regions_snapshot.data.filter(func(region: Dictionary) -> bool: return str(region.get("id", "")) != region_id)
+	error = _write_catalog(updated)
+	if not error.is_empty():
+		_status.text = error
+		return
+	for cell in cells:
+		_map.set_cell_region(cell, {})
+	_after_catalog_saved("", "Region deleted.")
+
+
+func _cells_of(region_id: String) -> Array:
+	return _map.used_cells().filter(func(cell: Vector2i) -> bool: return str(_map.cell_info(cell).region.get("id", "")) == region_id)
+
+
+## Leaves the tiles of a region without one in the saved map files. Returns an error text, empty on success.
+func _clear_region_tiles(region_id: String, cells: Array) -> String:
+	var overrides := Files.read_array(OVERRIDES)
+	var additional := Files.read_array(ADDITIONAL_TILES)
+	if not overrides.ok or not additional.ok:
+		return overrides.error if not overrides.ok else additional.error
+	var cleared := {}
+	for cell in cells:
+		cleared[cell] = true
+	var kept: Array = overrides.data.filter(func(entry: Dictionary) -> bool: return not cleared.has(Vector2i(int(entry.x), int(entry.y))))
+	for cell in cells:
+		kept.append({"x": cell.x, "y": cell.y, "region": null})
+	var tiles: Array = additional.data.duplicate(true)
+	for tile in tiles:
+		if str(tile.get("region", "")) == region_id:
+			tile.erase("region")
+	var error := Files.save_array(ADDITIONAL_TILES, tiles, additional.source)
+	if error.is_empty():
+		error = Files.save_array(OVERRIDES, kept, overrides.source)
+	if error.is_empty():
+		_snapshot = Files.read_array(OVERRIDES)
+	return error
 
 
 func _randomize_colors() -> void:

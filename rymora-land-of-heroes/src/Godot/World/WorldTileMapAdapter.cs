@@ -58,7 +58,7 @@ public partial class WorldTileMapAdapter : Node
 
     private sealed record AdditionalTile(int X, int Y, string Terrain, string? Region, string? Zone);
     private sealed record TerrainOverride(int X, int Y, string Terrain);
-    private sealed record RegionOverride(int X, int Y, string Region);
+    private sealed record RegionOverride(int X, int Y, string? Region);
     private sealed record BlockedTile(int X, int Y);
 
     private void ApplyAdditionalTiles()
@@ -97,11 +97,13 @@ public partial class WorldTileMapAdapter : Node
                 || !Enum.IsDefined(terrain) || !terrainChanges.TryAdd(cell, GetTerrainTiles().GetByTerrainType(terrain)))
                 throw new InvalidOperationException($"Invalid terrain override at {cell}.");
         }
-        var regionChanges = new Dictionary<Vector2I, Vector2I>();
+        // An override without a region leaves the tile without one.
+        var regionChanges = new Dictionary<Vector2I, Vector2I?>();
         foreach (var entry in regions)
         {
             var cell = new Vector2I(entry.X, entry.Y);
-            if (!occupied.Contains(cell) || !regionChanges.TryAdd(cell, GetRegionCatalog().GetDefinition(entry.Region).AtlasCoords))
+            Vector2I? atlas = string.IsNullOrWhiteSpace(entry.Region) ? null : GetRegionCatalog().GetDefinition(entry.Region).AtlasCoords;
+            if (!occupied.Contains(cell) || !regionChanges.TryAdd(cell, atlas))
                 throw new InvalidOperationException($"Invalid region override at {cell}.");
         }
         foreach (var tile in resolved)
@@ -113,7 +115,12 @@ public partial class WorldTileMapAdapter : Node
         foreach (var (cell, terrain) in terrainChanges)
             SetTerrainCell(cell, terrain);
         foreach (var (cell, atlas) in regionChanges)
-            GetRegionLayer().SetCell(cell, TerrainTileCodes.SourceId, atlas);
+        {
+            if (atlas is { } coords)
+                GetRegionLayer().SetCell(cell, TerrainTileCodes.SourceId, coords);
+            else
+                GetRegionLayer().EraseCell(cell);
+        }
         _additionalTilesApplied = true;
     }
 

@@ -87,6 +87,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 			region_layer.set_cell(cell, 0, Vector2i(int(region.atlasX), int(region.atlasY)))
 		if not zone.is_empty():
 			extra_zones[cell] = zone
+	var cleared_regions: Dictionary = {}
 	for spec in [
 		{"path": "res://assets/data/world/terrain_overrides.json", "layer": terrain_layer, "entries": terrain_entries, "key": "type", "field": "terrain"},
 		{"path": "res://assets/data/world/region_overrides.json", "layer": region_layer, "entries": region_entries, "key": "id", "field": "region"}]:
@@ -100,11 +101,17 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 				world.free()
 				return "There is an invalid terrain in %s." % spec.path.get_file()
 			var position := Vector2i(int(override.x), int(override.y))
-			var definition := _find_entry(spec.entries, spec.key, str(override.get(spec.field, "")))
-			if terrain_layer.get_cell_source_id(position) == -1 or seen.has(position) or definition.is_empty():
+			var wanted := str(override.get(spec.field, "")) if override.get(spec.field) != null else ""
+			var definition := _find_entry(spec.entries, spec.key, wanted)
+			var clears_region: bool = spec.field == "region" and wanted.is_empty()
+			if terrain_layer.get_cell_source_id(position) == -1 or seen.has(position) or (definition.is_empty() and not clears_region):
 				world.free()
 				return "Invalid or duplicate terrain in %s." % spec.path.get_file()
 			seen[position] = true
+			if clears_region:
+				spec.layer.erase_cell(position)
+				cleared_regions[position] = true
+				continue
 			spec.layer.set_cell(position, int(definition.get("sourceId", 0)), Vector2i(int(definition.atlasX), int(definition.atlasY)))
 	var painted: Dictionary = {}
 	for zone in zone_entries:
@@ -140,7 +147,7 @@ func load_map(terrain_entries: Array, region_entries: Array, zone_entries: Array
 	for cell in terrain_layer.get_used_cells():
 		var terrain: Dictionary = terrain_atlas.get(terrain_layer.get_cell_atlas_coords(cell), {})
 		var region: Dictionary = region_atlas.get(region_layer.get_cell_atlas_coords(cell), {})
-		if terrain.is_empty() or (region.is_empty() and not additional_cells.has(cell)):
+		if terrain.is_empty() or (region.is_empty() and not additional_cells.has(cell) and not cleared_regions.has(cell)):
 			world.free()
 			return "Terrain or region not set at (%d, %d)." % [cell.x, cell.y]
 		var center := terrain_layer.map_to_local(cell)

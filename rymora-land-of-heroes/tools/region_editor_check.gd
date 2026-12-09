@@ -2,11 +2,14 @@ extends SceneTree
 
 const MapEditor = preload("res://addons/rymora_content_editor/map_editor.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const RegionAtlas = preload("res://addons/rymora_content_editor/region_atlas.gd")
 const RegionPalette = preload("res://addons/rymora_content_editor/region_palette.gd")
 const PNG_COPY := "user://region_atlas_check.png"
 const TILESET_COPY := "user://region_tileset_check.tres"
-const EDITED_FILES := ["res://assets/data/world/regions.json", RegionAtlas.PNG_PATH, RegionAtlas.TILESET_PATH]
+const OVERRIDES := "res://assets/data/world/region_overrides.json"
+const ADDITIONAL := "res://assets/data/world/additional_tiles.json"
+const EDITED_FILES := ["res://assets/data/world/regions.json", OVERRIDES, ADDITIONAL, RegionAtlas.PNG_PATH, RegionAtlas.TILESET_PATH]
 var failed := false
 
 
@@ -123,11 +126,23 @@ func _check_editor() -> void:
 	_check(is_equal_approx(edited.encounterProbabilityModifier, 3.0) and edited.encounterIds.size() == 2, "Editing a region saves its modifier and encounters")
 	fields._remove(str(edited.encounterIds[0]))
 	_check(fields.selected_ids().size() == 1 and fields._rows.get_child_count() == 1, "Remove takes the encounter off the region")
+	var painted: Vector2i = editor._map.used_cells()[0]
+	var previous_region: Dictionary = editor._map.cell_info(painted).region
+	regions.paint_cell(painted)
+	_check(editor._map.cell_info(painted).region.name == "Test Coast", "A tile can be painted with the new region")
+	var before_delete: int = regions._regions.size()
+	regions._delete_region()
+	_check(regions._regions.size() == before_delete - 1 and regions._status.text == "Region deleted.", "A region can be deleted")
+	_check(editor._map.cell_info(painted).region.is_empty(), "A deleted region's tiles are left without a region")
+	_check(regions._regions.all(func(region: Dictionary) -> bool: return region.name != "Test Coast"), "The deleted region leaves the list")
+	var reloaded: String = editor._map.load_map(Files.read_array("res://assets/data/world/terrain_tiles.json").data,
+		Files.read_array("res://assets/data/world/regions.json").data, Files.read_array("res://assets/data/world/zones.json").data)
+	_check(reloaded.is_empty() and editor._map.cell_info(painted).region.is_empty(), "The map reloads with the tiles left without a region (%s)" % reloaded)
 	regions._start_draft()
 	regions._name.text = "Test Peaks"
 	regions._modifier.text = "0"
 	regions._save_region()
-	_check(regions._regions.size() == count + 2, "A second region is saved")
+	_check(regions._regions.size() == count + 1, "A second region is saved")
 	var atlas := {}
 	for region in regions._regions:
 		_check(not atlas.has(Vector2i(int(region.atlasX), int(region.atlasY))), "Atlas coordinates stay unique")
