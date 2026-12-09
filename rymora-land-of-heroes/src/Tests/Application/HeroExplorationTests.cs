@@ -16,6 +16,22 @@ public sealed class HeroExplorationTests
     private static readonly EncounterTemplate LoneGoblin = new("lone-goblin", "Lone Goblin", [Goblin]);
     private static readonly EncounterTemplate GoblinPatrol = new("goblin-patrol", "Goblin Patrol", [Goblin, Goblin]);
 
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(100, 2)]
+    public void Combat_started_by_hand_draws_the_creatures_of_the_encounter(int roll, int expectedMonsters)
+    {
+        var source = TestObjectMother.CreateWorld(new SequenceRandomSource());
+        var world = WithPlaces(source, [GoblinPatrol], new SequenceRandomSource(roll, 0));
+        var party = new GameParty("explorer", new TilePosition(0, 0));
+        party.AddMember(TestObjectMother.CreateCreature("Explorer"));
+        var application = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster);
+
+        Assert.True(application.StartCombatActivity(party.Id, GoblinPatrol));
+
+        Assert.Equal(expectedMonsters, application.ActiveCombats[party.Id].Monsters.Count);
+    }
+
     [Fact]
     public void Encounter_assigns_independent_strategies_to_each_monster()
     {
@@ -82,7 +98,7 @@ public sealed class HeroExplorationTests
     {
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource(1, 0),
             encounters: [LoneGoblin]);
-        var world = WithPlaces(source, [LoneGoblin], new SequenceRandomSource(1, 0));
+        var world = WithPlaces(source, [LoneGoblin], new SequenceRandomSource(1, 1, 0));
         var party = new GameParty("explorer", new TilePosition(0, 0));
         party.AddMember(TestObjectMother.CreateCreature("Explorer"));
         var application = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(encounterProbability: 100),

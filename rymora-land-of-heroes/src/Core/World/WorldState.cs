@@ -201,8 +201,8 @@ public sealed class WorldState
         return EncounterWeights.Select(pool.Encounters, pool.Chances, _randomSource, recordRoll);
     }
 
-    /// <summary>Picks which creatures of <paramref name="encounter"/> take part when it starts while traveling.</summary>
-    public EncounterTemplate DrawTravelCreatures(EncounterTemplate encounter, Action<RollResult>? recordRoll = null) =>
+    /// <summary>Picks which creatures of <paramref name="encounter"/> take part when it starts outside exploration.</summary>
+    public EncounterTemplate DrawCreatures(EncounterTemplate encounter, Action<RollResult>? recordRoll = null) =>
         EncounterCreatureDraw.Draw(encounter, _randomSource, recordRoll);
 
     public float GetEncounterProbability(TilePosition position, float baseProbability, EncounterPolicy policy,

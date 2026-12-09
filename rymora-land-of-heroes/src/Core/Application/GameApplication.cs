@@ -414,7 +414,7 @@ public sealed class GameApplication
             return false;
         }
 
-        StartCombat(partyId, localEncounter);
+        StartCombat(partyId, DrawCreatures(party, localEncounter));
         ClearActionQueueForManualAction(partyId);
         return true;
     }
@@ -1546,14 +1546,13 @@ public sealed class GameApplication
             return false;
         }
 
-        if (context == EncounterContext.Travel)
-        {
-            encounter = World.DrawTravelCreatures(encounter, CreateRollRecorder(party));
-        }
-
-        StartCombat(party.Id, encounter, context);
+        StartCombat(party.Id, context == EncounterContext.Travel ? DrawCreatures(party, encounter) : encounter, context);
         return true;
     }
+
+    /// <summary>Picks which creatures of an encounter take part: everywhere but when exploring a place.</summary>
+    private EncounterTemplate DrawCreatures(GameParty party, EncounterTemplate encounter) =>
+        World.DrawCreatures(encounter, CreateRollRecorder(party));
 
     private EncounterTemplate? RollEncounter(GameParty party, float baseChance, EncounterContext context, float chanceMultiplier = 1)
     {
@@ -1705,7 +1704,7 @@ public sealed class GameApplication
         NotifyAutomationActionCompleted(party, completed);
         if (ambush is not null)
         {
-            StartCombat(party.Id, ambush, EncounterContext.Travel);
+            StartCombat(party.Id, DrawCreatures(party, ambush), EncounterContext.Travel);
         }
     }
 

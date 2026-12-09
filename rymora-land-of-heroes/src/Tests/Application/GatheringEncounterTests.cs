@@ -44,7 +44,7 @@ public sealed class GatheringEncounterTests
     [Fact]
     public void Gathered_item_is_kept_and_extra_cycles_wait_until_after_the_ambush()
     {
-        var (application, party) = CreateApplication(PartyActionType.Mine, [1, 0, 9999]);
+        var (application, party) = CreateApplication(PartyActionType.Mine, [1, 0, 1, 9999]);
         Assert.True(application.StartGatheringActivity(party.Id, PartyActionType.Mine, Iron));
 
         application.Update(3);
@@ -69,7 +69,7 @@ public sealed class GatheringEncounterTests
     [Fact]
     public void A_macro_collection_cycle_also_uses_the_travel_table()
     {
-        var (application, party) = CreateApplication(PartyActionType.CutWood, [1, 0]);
+        var (application, party) = CreateApplication(PartyActionType.CutWood, [1, 0, 1]);
         var macro = new PartyMacro("cut", "Cut");
         macro.AddAction(new GatherMacroAction("oak", MacroActionKind.CutWood, Oak.Name, Oak.Level, Oak.Weight, RepeatPolicy.Once));
         party.Automation.AddMacro(macro);

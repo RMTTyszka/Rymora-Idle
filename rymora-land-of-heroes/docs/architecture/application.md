@@ -76,7 +76,7 @@ Use cases are methods in `GameApplication` that coordinate several domains.
 ### 3.3 StartCombat
 
 ```
-1. World selects a random encounter from the tile's lists (place, otherwise region and terrain default). While traveling, `EncounterCreatureDraw` then picks which of its creatures take part (94% one, 5% two, 1% all); exploring a place and ambushes while gathering bring every creature.
+1. World selects a random encounter from the tile's lists (place, otherwise region and terrain default). `EncounterCreatureDraw` then picks which of its creatures take part (94% one, 5% two, 1% all) when traveling, on ambushes while gathering and on combat started by hand; exploring a place brings every creature.
 2. Creates a CombatInstance with the Party's heroes + monsters.
 3. Sets Party.IsInCombat = true.
 4. In the travel flow, `ExecuteTravel` already arrives here with the Party's encounter time accumulator reset.

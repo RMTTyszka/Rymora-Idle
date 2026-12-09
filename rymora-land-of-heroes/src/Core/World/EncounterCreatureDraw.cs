@@ -3,7 +3,7 @@ using RymoraLandOfHeroes.Core.Content;
 
 namespace RymoraLandOfHeroes.Core.World;
 
-/// <summary>Decides how many creatures of an encounter come out while traveling, and which ones.</summary>
+/// <summary>Decides how many creatures of an encounter come out when it starts outside exploration, and which ones.</summary>
 public static class EncounterCreatureDraw
 {
     public const int OneCreatureChance = 94;

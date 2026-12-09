@@ -179,7 +179,7 @@ public sealed class HeroPartyTests
         ayla.AddMember(TestObjectMother.CreateCreature("Ayla"));
         bram.AddMember(TestObjectMother.CreateCreature("Bram"));
         nara.AddMember(TestObjectMother.CreateCreature("Nara"));
-        var application = new GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource(), minePositions: [Mine]),
+        var application = new GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource(1), minePositions: [Mine]),
             [ayla, bram, nara], TestObjectMother.CreateGameConfig(),
             (template, _) => TestObjectMother.CreateCreature(template.CreatureName, new(30, 0)),
             new SequenceRandomSource(Enumerable.Repeat(1, 16).ToArray()),
