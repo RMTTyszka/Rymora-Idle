@@ -13,6 +13,7 @@ namespace RymoraLandOfHeroes.Core.Effects;
 [JsonDerivedType(typeof(DamageOnAttackPart), "DamageOnAttack")]
 [JsonDerivedType(typeof(DamageOverTimePart), "DamageOverTime")]
 [JsonDerivedType(typeof(HealOverTimePart), "HealOverTime")]
+[JsonDerivedType(typeof(RestrictionPart), "Restriction")]
 public abstract record EffectPart
 {
     public abstract bool IsValid();

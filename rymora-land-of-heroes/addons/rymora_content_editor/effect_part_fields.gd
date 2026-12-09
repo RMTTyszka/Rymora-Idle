@@ -8,13 +8,15 @@ signal removed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
-const KINDS := {"PropertyModifier": "Property modifier", "AttributeModifier": "Attribute modifier", "DamageOnAttack": "Damage on attack", "DamageOverTime": "Damage over time", "HealOverTime": "Heal over time"}
+const KINDS := {"PropertyModifier": "Property modifier", "AttributeModifier": "Attribute modifier", "DamageOnAttack": "Damage on attack", "DamageOverTime": "Damage over time", "HealOverTime": "Heal over time", "Restriction": "Restriction"}
+const RESTRICTIONS := {"Stun": "Stun", "Silence": "Silence", "Exhaust": "Exhaust"}
 const OVER_TIME_MODES := {"PercentOfMaxLife": "Percent of maximum life", "Fixed": "Fixed value"}
 const UNSUPPORTED_PROPERTIES := ["Life", "SpiritPoints", "ValiantPoints", "Reaction"]
 ## What a modifier changes: the key it is stored under and its label. Each kind lists its own options.
 const CHOICES := {
 	"PropertyModifier": ["property", "Property"],
 	"AttributeModifier": ["attribute", "Attribute"],
+	"Restriction": ["restriction", "Type"],
 }
 ## The numbers of each kind, in display order: key, label and the rule the number follows.
 const NUMBERS := {
@@ -23,6 +25,7 @@ const NUMBERS := {
 	"DamageOnAttack": [["damage", "Damage", "positive"]],
 	"DamageOverTime": [["amount", "Amount", "amount"], ["intervalSeconds", "Every (seconds)", "positive"]],
 	"HealOverTime": [["amount", "Amount", "amount"], ["intervalSeconds", "Every (seconds)", "positive"]],
+	"Restriction": [],
 }
 const FLOAT_MAX := 3.4028234663852886e38
 
@@ -145,6 +148,8 @@ static func _accepts(number: float, rule: String) -> bool:
 static func _choice_options(kind: String) -> Dictionary:
 	if kind == "AttributeModifier":
 		return StatBonusFields.ATTRIBUTES
+	if kind == "Restriction":
+		return RESTRICTIONS
 	var result := {}
 	for key in StatBonusFields.PROPERTIES:
 		if key not in UNSUPPORTED_PROPERTIES:

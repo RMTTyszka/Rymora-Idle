@@ -65,6 +65,14 @@ func _check_modifier_parts() -> void:
 			property._kind.select(index)
 			property._kind.item_selected.emit(index)
 	_check(property.serialize().error == "Select the attribute of every modifier.", "Switching to an attribute modifier asks for the attribute")
+	var restriction = PartFields.new({"kind": "Restriction", "restriction": "Exhaust"})
+	var kept_restriction: Dictionary = restriction.serialize()
+	_check(kept_restriction.error.is_empty() and kept_restriction.part == {"kind": "Restriction", "restriction": "Exhaust"},
+		"A restriction keeps its type and has no number")
+	_check(restriction._choice.item_count == 3 and restriction._inputs.is_empty(), "A restriction offers Stun, Silence and Exhaust")
+	var untyped: Dictionary = PartFields.new({"kind": "Restriction"}).serialize()
+	_check(untyped.error == "Select the type of every modifier.", "A restriction needs its type")
+	restriction.free()
 	attribute.free()
 	property.free()
 

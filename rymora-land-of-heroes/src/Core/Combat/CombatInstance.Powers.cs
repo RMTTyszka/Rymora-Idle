@@ -170,7 +170,23 @@ public sealed partial class CombatInstance
             target.ApplyEffect(new ActiveEffect(effect, scaling, duration, caster));
             PublishEffect(CombatEventType.EffectApplied, caster, target, effect);
         }
+
+        CancelBlockedCast(target);
     }
+
+    /// <summary>A restriction that lands cancels the power its bearer is casting when it blocks that power's category.</summary>
+    private void CancelBlockedCast(Combatant bearer)
+    {
+        if (bearer.ActiveCast is not { } cast || !bearer.CannotUse(CategoryOf(cast)))
+        {
+            return;
+        }
+
+        bearer.ActiveCast = null;
+        Publish(new(bearer, cast.Target, CombatEventType.PowerCastCancelled, 0, false, false, cast.Power, PowerId: cast.PowerId));
+    }
+
+    private PowerCategory CategoryOf(CombatPowerCast cast) => (cast.Definition ?? _powers.Get(cast.Power, cast.PowerId)).Category;
 
     private void PublishEffect(CombatEventType type, Combatant source, Combatant target, EffectDefinition effect) =>
         Publish(new(source, target, type, 0, false, false, EffectName: effect.Name));

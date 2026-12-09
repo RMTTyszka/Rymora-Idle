@@ -102,6 +102,15 @@ public sealed class EffectCatalogTests
     }
 
     [Fact]
+    public void A_restriction_needs_a_known_kind_and_does_not_scale()
+    {
+        Assert.True(new RestrictionPart(Restriction.Stun).IsValid());
+        Assert.False(new RestrictionPart((Restriction)99).IsValid());
+        var restriction = new RestrictionPart(Restriction.Exhaust);
+        Assert.Same(restriction, restriction.Scaled(3));
+    }
+
+    [Fact]
     public void An_attribute_modifier_does_not_scale()
     {
         var modifier = new AttributeModifierPart(AttributeType.Wisdom, 4);
@@ -176,7 +185,8 @@ public sealed class EffectCatalogTests
               {"value":3,"attribute":"Strength","kind":"AttributeModifier"},
               {"value":5,"damage":2,"kind":"DamageOnAttack"},
               {"mode":"PercentOfMaxLife","amount":5,"intervalSeconds":3,"kind":"DamageOverTime"},
-              {"intervalSeconds":4,"amount":7,"mode":"Fixed","kind":"HealOverTime"}]}]
+              {"intervalSeconds":4,"amount":7,"mode":"Fixed","kind":"HealOverTime"},
+              {"restriction":"Silence","kind":"Restriction"}]}]
             """;
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, AllowOutOfOrderMetadataProperties = true };
 
@@ -184,7 +194,7 @@ public sealed class EffectCatalogTests
 
         Assert.Equal(
             [new PropertyModifierPart(PropertyType.Hit, -4), new AttributeModifierPart(AttributeType.Strength, 3), new DamageOnAttackPart(2), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 5, 3),
-             new HealOverTimePart(OverTimeMode.Fixed, 7, 4)],
+             new HealOverTimePart(OverTimeMode.Fixed, 7, 4), new RestrictionPart(Restriction.Silence)],
             effect.Parts);
         Assert.Equal(EffectNature.Harmful, effect.Nature);
     }

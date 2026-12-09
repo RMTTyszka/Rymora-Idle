@@ -48,6 +48,15 @@ internal sealed class ActiveEffectSet
         .SelectMany(effect => effect.Parts<AttributeModifierPart>())
         .Where(part => part.Attribute == attribute).Select(part => part.Value));
 
+    /// <summary>Whether any of the effects stops the bearer from making weapon attacks.</summary>
+    public bool BlocksAttacks => Restrictions.Any(restriction => restriction.BlocksAttacks());
+
+    /// <summary>Whether any of the effects stops the bearer from using a power of this category.</summary>
+    public bool BlocksPowers(PowerCategory category) => Restrictions.Any(restriction => restriction.BlocksPowers(category));
+
+    private IEnumerable<Restriction> Restrictions => _effects.SelectMany(effect => effect.Parts<RestrictionPart>())
+        .Select(part => part.Restriction);
+
     private static float BestOf(IEnumerable<float> values)
     {
         var all = values.ToArray();

@@ -195,6 +195,9 @@ An `EffectDefinition` has an id, a name, a nature (`Beneficial` or `Harmful`) a 
 | `DamageOnAttack` | The bearer takes damage each time it makes a weapon attack. Powers do not trigger it. |
 | `DamageOverTime` | The bearer takes damage every `IntervalSeconds`: `Amount` is a percent of its maximum life (`PercentOfMaxLife`, up to 100) or a fixed quantity (`Fixed`), per `Mode`. |
 | `HealOverTime` | The bearer recovers life every `IntervalSeconds`, with the same `Mode` and `Amount` as `DamageOverTime`, never past its maximum life. |
+| `Restriction` | Blocks actions while the effect lasts, per its `Restriction` (see below). Does not scale. |
+
+A `Restriction` is `Stun`, `Silence` or `Exhaust` (`RestrictionRules`). `Combatant.CannotAttack` is true under a stun: `TickSide` does not advance its weapon cooldowns, `ResolveActions` drops a weapon action that comes due after the stun landed in the same turn, and `TryCounter` does not counterattack. `Combatant.CannotUse(PowerCategory)` is true for every power under a stun, for spells under a silence and for techniques under an exhaust: `TickPowerStrategy` skips a rule whose power is blocked and tries the next one, and `ApplyEffects` calls `CancelBlockedCast` after a restriction lands, which clears `ActiveCast` and publishes `PowerCastCancelled`. A cast cancelled in the middle of a turn also drops the cast action already scheduled for it. Duration, the opposed test, resistance and replacement work as for any other effect.
 
 `DamageOnAttack`, `DamageOverTime` and `HealOverTime` scale: `EffectPart.Scaled(multiplier)` multiplies their damage or amount (both modes). Effect damage ignores Protection and Fortitude and can kill. Life, SpiritPoints, ValiantPoints and Reaction cannot be modified because they have no function yet.
 

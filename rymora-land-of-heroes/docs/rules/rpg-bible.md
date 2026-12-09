@@ -1128,6 +1128,11 @@ Confirmed (2026-12-08):
   - Attribute bonus or penalty (Ramiro, 2026-12-09): a fixed number of points added to one of the six attributes (Strength, Agility, Vitality, Wisdom, Intuition, Charisma). It does not scale with the caster.
   - Damage on attack (for example Poison): the bearer takes damage every time it makes a weapon attack.
   - Damage over time (for example Burn) and heal over time (for example Regeneration): the bearer loses or recovers life every X seconds. Each part chooses its amount type, a percent of the bearer's maximum life or a fixed value (Ramiro, 2026-12-09); the amount type, the amount and X are set in the effect.
+  - Restriction (Ramiro, 2026-12-09): blocks what the bearer can do while the effect lasts. It has no value, so it does not scale. The restriction is chosen when the part is set up:
+    - Stun: the bearer cannot attack, not even a counterattack, and cannot use any power. Its attack timers stand still (they go on from where they stopped when the stun ends). A stun that lands cancels the power the bearer is casting.
+    - Silence: the bearer cannot use Spells (power category Spell). Weapon attacks and Techniques go on. A silence that lands cancels a Spell the bearer is casting.
+    - Exhaust: the bearer cannot use Techniques (power category Technique). Weapon attacks and Spells go on. An exhaust that lands cancels a Technique the bearer is casting.
+    - When a strategy rule picks a power the bearer cannot use, the rule is skipped and the next rule is tried.
 - Heal over time never takes the bearer past its maximum life. A tick that heals nothing because the life is full is not logged.
 - Effect damage ignores Protection and Fortitude and can kill.
 - Each effect has a minimum duration in seconds. Effects end when the combat ends.

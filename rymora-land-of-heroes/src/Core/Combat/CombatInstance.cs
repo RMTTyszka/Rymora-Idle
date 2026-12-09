@@ -172,6 +172,11 @@ public sealed partial class CombatInstance
             WeaponCooldown? attackedWith = null;
             if (action.Cast is { } cast)
             {
+                if (action.Source.ActiveCast != cast)
+                {
+                    continue;
+                }
+
                 action.Source.ActiveCast = null;
                 if (cast.Target.Creature.IsAlive)
                 {
@@ -181,6 +186,10 @@ public sealed partial class CombatInstance
                 {
                     Publish(new(action.Source, cast.Target, CombatEventType.PowerCastCancelled, 0, false, false, cast.Power, PowerId: cast.PowerId));
                 }
+            }
+            else if (action.Weapon is not null && action.Source.CannotAttack)
+            {
+                continue;
             }
             else if (action.Weapon is { } cooldown && ChooseTarget(action.Opponents) is { } target)
             {
@@ -212,6 +221,11 @@ public sealed partial class CombatInstance
             if (TickPowerStrategy(attacker, attackers, defenders, deltaTime) is { } cast)
             {
                 (actions ??= []).Add(cast);
+            }
+
+            if (attacker.CannotAttack)
+            {
+                continue;
             }
 
             foreach (var cooldown in attacker.Cooldowns)
@@ -248,6 +262,11 @@ public sealed partial class CombatInstance
                 }
 
                 var definition = _powers.Get(rule.Power, rule.PowerId);
+                if (caster.CannotUse(definition.Category))
+                {
+                    continue;
+                }
+
                 caster.ActiveCast = new(rule.Power, target, definition.CastingTime, definition.Id, definition);
                 Publish(new(caster, target, CombatEventType.PowerCastStarted, 0, false, false, rule.Power, PowerId: definition.Id));
                 break;
@@ -427,7 +446,7 @@ public sealed partial class CombatInstance
 
     private void TryCounter(Combatant source, Combatant target, bool isCounter)
     {
-        if (isCounter || !target.Creature.IsAlive || target.Creature.Equipment.MainHand is null)
+        if (isCounter || !target.Creature.IsAlive || target.CannotAttack || target.Creature.Equipment.MainHand is null)
         {
             return;
         }

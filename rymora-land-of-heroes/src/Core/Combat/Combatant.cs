@@ -71,6 +71,12 @@ public sealed class Combatant
 
 	public bool HasEffect(string effectId) => _effects.Has(effectId);
 
+	/// <summary>Whether the active effects stop this combatant from attacking. Its attack timers stand still meanwhile.</summary>
+	public bool CannotAttack => _effects.BlocksAttacks;
+
+	/// <summary>Whether the active effects stop this combatant from using powers of this category.</summary>
+	public bool CannotUse(PowerCategory category) => _effects.BlocksPowers(category);
+
 	private float AttackSpeedBonus => Math.Max(MinimumAttackSpeedBonus, GetProperty(PropertyType.AttackSpeed));
 
 	public void ApplyEffect(ActiveEffect effect)
