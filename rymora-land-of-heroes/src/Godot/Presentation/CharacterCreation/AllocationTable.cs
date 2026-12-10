@@ -7,17 +7,18 @@ using RymoraLandOfHeroes.Core.Hero;
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
 /// <summary>
-/// A grid with one row per stat showing its base points, the race modifier, the points the player distributed with the
+/// A grid with one row per stat showing the race modifier, the points the player distributed with the
 /// minus and plus buttons, and the total. Rows fill the grid in groups, so a long list can run in several columns.
 /// </summary>
 internal sealed class AllocationTable<TStat>
     where TStat : struct, Enum
 {
-    private const int GroupSpacing = 24;
-    private const int NameWidth = 130;
+    private const int GroupSpacing = 16;
+    private const int NameWidth = 126;
     private const int NumberWidth = 44;
     private const int StepWidth = 36;
     private const int CellSpacing = 6;
+    private const string NoModifier = "—";
 
     private readonly Dictionary<TStat, Row> _rows = new();
     private readonly Action _changed;
@@ -25,7 +26,7 @@ internal sealed class AllocationTable<TStat>
     private readonly bool _showRace;
     private PointAllocation<TStat>? _allocation;
 
-    private sealed record Row(Label Base, Label Race, Label Points, Label Total, Button Minus, Button Plus);
+    private sealed record Row(Label Race, Label Points, Label Total, Button Minus, Button Plus);
 
     /// <param name="groupsPerRow">How many stats sit side by side.</param>
     /// <param name="showRace">Whether each row has a race modifier column.</param>
@@ -35,7 +36,7 @@ internal sealed class AllocationTable<TStat>
         _label = label;
         _showRace = showRace;
         _changed = changed;
-        var cellsPerGroup = showRace ? 7 : 6;
+        var cellsPerGroup = showRace ? 6 : 5;
         grid.Columns = groupsPerRow * cellsPerGroup + (groupsPerRow - 1);
         grid.AddThemeConstantOverride("h_separation", CellSpacing);
         grid.AddThemeConstantOverride("v_separation", CellSpacing);
@@ -69,15 +70,13 @@ internal sealed class AllocationTable<TStat>
     }
 
     /// <param name="allocation">The points the player distributes; the buttons change it.</param>
-    /// <param name="basePoints">The points every stat starts with.</param>
     /// <param name="raceModifier">The race points of a stat, or null for stats without race modifiers.</param>
     /// <param name="totals">The points each stat comes to once everything is added.</param>
-    public void Refresh(PointAllocation<TStat> allocation, float basePoints, Func<TStat, float>? raceModifier, StatBlock<TStat> totals)
+    public void Refresh(PointAllocation<TStat> allocation, Func<TStat, float>? raceModifier, StatBlock<TStat> totals)
     {
         _allocation = allocation;
         foreach (var (stat, row) in _rows)
         {
-            row.Base.Text = FormatPoints(basePoints);
             row.Race.Text = raceModifier is null ? string.Empty : FormatModifier(raceModifier(stat));
             row.Points.Text = allocation[stat].ToString(CultureInfo.InvariantCulture);
             row.Total.Text = FormatPoints(totals[stat].Points);
@@ -96,8 +95,7 @@ internal sealed class AllocationTable<TStat>
 
     private void AddHeader(GridContainer grid)
     {
-        grid.AddChild(Cell(string.Empty, NameWidth, "SecondaryLabel"));
-        grid.AddChild(Cell("Base", NumberWidth, "SecondaryLabel"));
+        grid.AddChild(new Control { CustomMinimumSize = new Vector2(NameWidth, 0), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         if (_showRace)
         {
             grid.AddChild(Cell("Race", NumberWidth, "SecondaryLabel"));
@@ -111,9 +109,12 @@ internal sealed class AllocationTable<TStat>
 
     private void AddRow(GridContainer grid, TStat stat)
     {
-        grid.AddChild(new Label { Text = _label(stat), CustomMinimumSize = new Vector2(NameWidth, 0) });
-        var basePoints = Cell(string.Empty, NumberWidth, "SecondaryLabel");
-        grid.AddChild(basePoints);
+        grid.AddChild(new Label
+        {
+            Text = _label(stat),
+            CustomMinimumSize = new Vector2(NameWidth, 0),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        });
         var race = Cell(string.Empty, NumberWidth, "SecondaryLabel");
         if (_showRace)
         {
@@ -128,7 +129,7 @@ internal sealed class AllocationTable<TStat>
         grid.AddChild(plus);
         var total = Cell(string.Empty, NumberWidth, "StatusLabel");
         grid.AddChild(total);
-        _rows.Add(stat, new Row(basePoints, race, points, total, minus, plus));
+        _rows.Add(stat, new Row(race, points, total, minus, plus));
     }
 
     private Button Step(string text, Func<bool?> move)
@@ -153,5 +154,5 @@ internal sealed class AllocationTable<TStat>
     private static string FormatPoints(float points) => points.ToString("0.#", CultureInfo.InvariantCulture);
 
     private static string FormatModifier(float modifier) =>
-        modifier == 0 ? string.Empty : modifier.ToString("+0.#;-0.#", CultureInfo.InvariantCulture);
+        modifier == 0 ? NoModifier : modifier.ToString("+0.#;-0.#", CultureInfo.InvariantCulture);
 }

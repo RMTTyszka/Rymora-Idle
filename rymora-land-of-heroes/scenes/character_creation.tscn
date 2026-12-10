@@ -24,200 +24,188 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.063, 0.081, 0.083, 1)
 
-[node name="Scroll" type="ScrollContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="Margin" type="MarginContainer" parent="Scroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
 theme_override_constants/margin_left = 26
-theme_override_constants/margin_top = 18
+theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 26
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_bottom = 14
 
-[node name="Page" type="VBoxContainer" parent="Scroll/Margin"]
+[node name="Page" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
-[node name="Header" type="HBoxContainer" parent="Scroll/Margin/Page"]
+[node name="Header" type="HBoxContainer" parent="Margin/Page"]
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="Title" type="Label" parent="Scroll/Margin/Page/Header"]
+[node name="Title" type="Label" parent="Margin/Page/Header"]
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"TitleLabel"
 text = "New game"
 
-[node name="HeroTabs" type="HBoxContainer" parent="Scroll/Margin/Page/Header"]
+[node name="HeroTabs" type="HBoxContainer" parent="Margin/Page/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 2
 theme_override_constants/separation = 12
 
-[node name="Divider" type="HSeparator" parent="Scroll/Margin/Page"]
+[node name="Divider" type="HSeparator" parent="Margin/Page"]
 layout_mode = 2
 
-[node name="Body" type="HBoxContainer" parent="Scroll/Margin/Page"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 16
-
-[node name="Left" type="VBoxContainer" parent="Scroll/Margin/Page/Body"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Identity" type="PanelContainer" parent="Scroll/Margin/Page/Body/Left"]
+[node name="Identity" type="PanelContainer" parent="Margin/Page"]
 layout_mode = 2
 
-[node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Body/Left/Identity"]
+[node name="Fields" type="HBoxContainer" parent="Margin/Page/Identity"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 24
 
-[node name="Title" type="Label" parent="Scroll/Margin/Page/Body/Left/Identity/Rows"]
+[node name="Name" type="VBoxContainer" parent="Margin/Page/Identity/Fields"]
 layout_mode = 2
-theme_type_variation = &"SectionTitle"
-text = "Hero"
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
 
-[node name="Fields" type="GridContainer" parent="Scroll/Margin/Page/Body/Left/Identity/Rows"]
+[node name="NameLabel" type="Label" parent="Margin/Page/Identity/Fields/Name"]
 layout_mode = 2
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 8
-columns = 2
-
-[node name="NameLabel" type="Label" parent="Scroll/Margin/Page/Body/Left/Identity/Rows/Fields"]
-layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
 text = "Name"
 
-[node name="HeroName" type="LineEdit" parent="Scroll/Margin/Page/Body/Left/Identity/Rows/Fields"]
+[node name="HeroName" type="LineEdit" parent="Margin/Page/Identity/Fields/Name"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
 
-[node name="RaceLabel" type="Label" parent="Scroll/Margin/Page/Body/Left/Identity/Rows/Fields"]
+[node name="Race" type="VBoxContainer" parent="Margin/Page/Identity/Fields"]
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="RaceLabel" type="Label" parent="Margin/Page/Identity/Fields/Race"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
 text = "Race"
 
-[node name="RaceChoice" type="OptionButton" parent="Scroll/Margin/Page/Body/Left/Identity/Rows/Fields"]
+[node name="RaceChoice" type="OptionButton" parent="Margin/Page/Identity/Fields/Race"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
 
-[node name="RaceSpacer" type="Control" parent="Scroll/Margin/Page/Body/Left/Identity/Rows/Fields"]
-layout_mode = 2
-
-[node name="RaceBonuses" type="Label" parent="Scroll/Margin/Page/Body/Left/Identity/Rows/Fields"]
+[node name="RaceBonuses" type="Label" parent="Margin/Page/Identity/Fields/Race"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
 
-[node name="WeaponLabel" type="Label" parent="Scroll/Margin/Page/Body/Left/Identity/Rows/Fields"]
+[node name="Weapon" type="VBoxContainer" parent="Margin/Page/Identity/Fields"]
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="WeaponLabel" type="Label" parent="Margin/Page/Identity/Fields/Weapon"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
 text = "Weapon"
 
-[node name="WeaponChoice" type="OptionButton" parent="Scroll/Margin/Page/Body/Left/Identity/Rows/Fields"]
+[node name="WeaponChoice" type="OptionButton" parent="Margin/Page/Identity/Fields/Weapon"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
 
-[node name="WeaponSpacer" type="Control" parent="Scroll/Margin/Page/Body/Left/Identity/Rows/Fields"]
-layout_mode = 2
-
-[node name="WeaponInfo" type="Label" parent="Scroll/Margin/Page/Body/Left/Identity/Rows/Fields"]
+[node name="WeaponInfo" type="Label" parent="Margin/Page/Identity/Fields/Weapon"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
 
-[node name="Attributes" type="PanelContainer" parent="Scroll/Margin/Page/Body/Left"]
+[node name="Body" type="HBoxContainer" parent="Margin/Page"]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_constants/separation = 12
 
-[node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Body/Left/Attributes"]
+[node name="Attributes" type="PanelContainer" parent="Margin/Page/Body"]
 layout_mode = 2
-theme_override_constants/separation = 10
+size_flags_vertical = 0
 
-[node name="Header" type="HBoxContainer" parent="Scroll/Margin/Page/Body/Left/Attributes/Rows"]
+[node name="Rows" type="VBoxContainer" parent="Margin/Page/Body/Attributes"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Margin/Page/Body/Attributes/Rows"]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Scroll/Margin/Page/Body/Left/Attributes/Rows/Header"]
+[node name="Title" type="Label" parent="Margin/Page/Body/Attributes/Rows/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SectionTitle"
 text = "Attributes"
 
-[node name="AttributePointsLeft" type="Label" parent="Scroll/Margin/Page/Body/Left/Attributes/Rows/Header"]
+[node name="AttributePointsLeft" type="Label" parent="Margin/Page/Body/Attributes/Rows/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"StatusLabel"
 
-[node name="AttributeRows" type="GridContainer" parent="Scroll/Margin/Page/Body/Left/Attributes/Rows"]
+[node name="AttributeRows" type="GridContainer" parent="Margin/Page/Body/Attributes/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Skills" type="PanelContainer" parent="Scroll/Margin/Page/Body"]
+[node name="Skills" type="PanelContainer" parent="Margin/Page/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Body/Skills"]
+[node name="Rows" type="VBoxContainer" parent="Margin/Page/Body/Skills"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="Header" type="HBoxContainer" parent="Scroll/Margin/Page/Body/Skills/Rows"]
+[node name="Header" type="HBoxContainer" parent="Margin/Page/Body/Skills/Rows"]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Scroll/Margin/Page/Body/Skills/Rows/Header"]
+[node name="Title" type="Label" parent="Margin/Page/Body/Skills/Rows/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SectionTitle"
 text = "Skills"
 
-[node name="SkillPointsLeft" type="Label" parent="Scroll/Margin/Page/Body/Skills/Rows/Header"]
+[node name="SkillPointsLeft" type="Label" parent="Margin/Page/Body/Skills/Rows/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"StatusLabel"
 
-[node name="Scroll" type="ScrollContainer" parent="Scroll/Margin/Page/Body/Skills/Rows"]
-custom_minimum_size = Vector2(0, 280)
+[node name="Scroll" type="ScrollContainer" parent="Margin/Page/Body/Skills/Rows"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
-[node name="SkillRows" type="GridContainer" parent="Scroll/Margin/Page/Body/Skills/Rows/Scroll"]
+[node name="SkillRows" type="GridContainer" parent="Margin/Page/Body/Skills/Rows/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Issues" type="Label" parent="Scroll/Margin/Page"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"WarningLabel"
-
-[node name="Footer" type="HBoxContainer" parent="Scroll/Margin/Page"]
+[node name="Footer" type="HBoxContainer" parent="Margin/Page"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="BackButton" type="Button" parent="Scroll/Margin/Page/Footer"]
+[node name="BackButton" type="Button" parent="Margin/Page/Footer"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Back"
 
-[node name="Spacer" type="Control" parent="Scroll/Margin/Page/Footer"]
+[node name="Issues" type="Label" parent="Margin/Page/Footer"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"WarningLabel"
+text_overrun_behavior = 3
 
-[node name="ReadyCount" type="Label" parent="Scroll/Margin/Page/Footer"]
+[node name="ReadyCount" type="Label" parent="Margin/Page/Footer"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"SecondaryLabel"
 
-[node name="StartButton" type="Button" parent="Scroll/Margin/Page/Footer"]
+[node name="StartButton" type="Button" parent="Margin/Page/Footer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 0)
 layout_mode = 2

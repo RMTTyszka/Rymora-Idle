@@ -20,8 +20,6 @@ public partial class CharacterCreationPresenter : Control
     private readonly List<Button> _tabs = new();
     private CharacterCreationRules _rules = null!;
     private HeroFactory _heroFactory = null!;
-    private float _initialAttributePoints;
-    private float _initialSkillPoints;
     private int _selected;
     private LineEdit _name = null!;
     private ChoiceButton<Race> _race = null!;
@@ -44,8 +42,6 @@ public partial class CharacterCreationPresenter : Control
         var config = content.Config;
         _rules = new CharacterCreationRules(config.CharacterCreation);
         _heroFactory = new HeroFactory(config.Progression);
-        _initialAttributePoints = config.Progression.InitialAttributePoints;
-        _initialSkillPoints = config.Progression.InitialSkillPoints;
 
         _name = GetNode<LineEdit>("%HeroName");
         _name.MaxLength = _rules.NameMaxLength;
@@ -140,9 +136,9 @@ public partial class CharacterCreationPresenter : Control
         _raceBonuses.Text = CharacterCreationLabels.RaceBonuses(hero.Race);
         _weaponInfo.Text = CharacterCreationLabels.Weapon(hero.Weapon);
         var race = hero.Race is { IsHeroRace: true } ? hero.Race : null;
-        _attributeTable.Refresh(hero.Attributes, _initialAttributePoints,
+        _attributeTable.Refresh(hero.Attributes,
             attribute => race?.AttributeBonuses.GetValueOrDefault(attribute) ?? 0, _heroFactory.CreateAttributes(race, hero.Attributes));
-        _skillTable.Refresh(hero.Skills, _initialSkillPoints, null, _heroFactory.CreateSkills(hero.Skills));
+        _skillTable.Refresh(hero.Skills, null, _heroFactory.CreateSkills(hero.Skills));
         _attributePointsLeft.Text = $"Points left {hero.Attributes.Remaining}";
         _skillPointsLeft.Text = $"Points left {hero.Skills.Remaining}";
         _issues.Text = string.Join(" · ", _rules.Validate(hero, _heroes).Select(CharacterCreationLabels.Issue));
