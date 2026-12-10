@@ -395,6 +395,15 @@ public static class SaveRestorer
     private static string? ResolveMaterialName(string? id, string? oldName, IReadOnlyDictionary<string, MaterialItem> materials) =>
         !string.IsNullOrEmpty(id) && materials.TryGetValue(id, out var material) ? material.Name : oldName;
 
+    /// <summary>The save keeps only what is left of the cast, so its total is the casting time of the saved power, or of the catalog's when the save holds none.</summary>
+    private static CombatPowerCast RestoreCast(CombatPowerCastSaveData cast, IEnumerable<Combatant> combatants, PowerCatalog powers)
+    {
+        var target = combatants.Single(combatant => combatant.Creature.Id == cast.TargetCreatureId);
+        var definition = cast.CurrentDefinition ?? powers.Get(cast.Power, cast.PowerId);
+        var total = Math.Max(definition.CastingTime, cast.RemainingSeconds);
+        return new CombatPowerCast(cast.Power, target, total, cast.RemainingSeconds, cast.PowerId, cast.CurrentDefinition);
+    }
+
     private static CombatInstance RestoreCombat(
         CombatSaveData save,
         GameParty party,
@@ -411,8 +420,7 @@ public static class SaveRestorer
         {
             if (save.Heroes[index].ActiveCast is { } cast)
             {
-                var target = heroes.Concat(monsters).Single(combatant => combatant.Creature.Id == cast.TargetCreatureId);
-                heroes[index].ActiveCast = new CombatPowerCast(cast.Power, target, cast.RemainingSeconds, cast.PowerId, cast.CurrentDefinition);
+                heroes[index].ActiveCast = RestoreCast(cast, heroes.Concat(monsters), powers);
             }
         }
 
@@ -420,8 +428,7 @@ public static class SaveRestorer
         {
             if (save.Monsters[index].ActiveCast is { } cast)
             {
-                var target = heroes.Concat(monsters).Single(combatant => combatant.Creature.Id == cast.TargetCreatureId);
-                monsters[index].ActiveCast = new CombatPowerCast(cast.Power, target, cast.RemainingSeconds, cast.PowerId, cast.CurrentDefinition);
+                monsters[index].ActiveCast = RestoreCast(cast, heroes.Concat(monsters), powers);
             }
         }
 

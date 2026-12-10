@@ -23,7 +23,7 @@ public partial class HeroCombatPresenter : PanelContainer
     private readonly List<CombatantRow> _combatantRows = new();
 
     private sealed record CombatantRow(
-        Combatant Combatant, Label Label, ProgressBar Life, ProgressBar MainHand, ProgressBar? Offhand, RichTextLabel Effects);
+        Combatant Combatant, Label Label, ProgressBar Life, ProgressBar MainHand, ProgressBar? Offhand, CastingBar Casting, RichTextLabel Effects);
 
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
@@ -273,13 +273,10 @@ public partial class HeroCombatPresenter : PanelContainer
             }
         }
 
-        foreach (var (combatant, label, lifeBar, mainHandBar, offhandBar, effects) in _combatantRows)
+        foreach (var (combatant, label, lifeBar, mainHandBar, offhandBar, castingBar, effects) in _combatantRows)
         {
             var creature = combatant.Creature;
-            var life = $"{creature.Name}   {creature.Life:0.#} / {creature.MaxLife:0.#}";
-            label.Text = combatant.ActiveCast is { } cast
-                ? $"{life}\nPreparing {PowerDisplayName(cast.Power, cast.PowerId)} on {cast.Target.Creature.Name}"
-                : life;
+            label.Text = $"{creature.Name}   {creature.Life:0.#} / {creature.MaxLife:0.#}";
             lifeBar.MaxValue = creature.MaxLife;
             lifeBar.Value = creature.Life;
             mainHandBar.Value = creature.IsAlive ? combatant.MainHandCooldown.Progress : 0;
@@ -288,6 +285,8 @@ public partial class HeroCombatPresenter : PanelContainer
                 offhandBar.Value = creature.IsAlive ? offhand.Progress : 0;
             }
 
+            var cast = combatant.ActiveCast;
+            castingBar.Follow(cast, cast is null ? null : PowerDisplayName(cast.Power, cast.PowerId));
             effects.Text = DescribeEffects(combatant);
             effects.Visible = combatant.ActiveEffects.Count > 0;
         }
@@ -325,11 +324,13 @@ public partial class HeroCombatPresenter : PanelContainer
             row.AddChild(life);
             var mainHand = AddAttackBar(row, combatant.MainHandCooldown);
             var offhand = combatant.OffhandCooldown is { } cooldown ? AddAttackBar(row, cooldown) : null;
+            var casting = new CastingBar();
+            row.AddChild(casting);
             var effects = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, Visible = false };
             row.AddChild(effects);
             panel.AddChild(row);
             container.AddChild(panel);
-            _combatantRows.Add(new CombatantRow(combatant, label, life, mainHand, offhand, effects));
+            _combatantRows.Add(new CombatantRow(combatant, label, life, mainHand, offhand, casting, effects));
         }
     }
 

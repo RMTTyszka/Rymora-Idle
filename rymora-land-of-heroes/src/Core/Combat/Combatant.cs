@@ -166,12 +166,18 @@ public sealed class Combatant
 	}
 }
 
-public sealed class CombatPowerCast(CombatPower power, Combatant target, float remainingSeconds,
+public sealed class CombatPowerCast(CombatPower power, Combatant target, float totalSeconds, float remainingSeconds,
     string? powerId = null, PowerDefinition? definition = null)
 {
 	public CombatPower Power { get; } = power;
 	public Combatant Target { get; } = target;
+
+	/// <summary>The casting time of the power when the cast began, before the caster's casting speed.</summary>
+	public float TotalSeconds { get; } = totalSeconds;
 	public float RemainingSeconds { get; internal set; } = remainingSeconds;
 	public string? PowerId { get; } = powerId;
 	public PowerDefinition? Definition { get; } = definition;
+
+	/// <summary>How much of the cast is done, from 0 when it begins to 1 when the power is about to land.</summary>
+	public float Progress => Math.Clamp(1 - RemainingSeconds / TotalSeconds, 0, 1);
 }
