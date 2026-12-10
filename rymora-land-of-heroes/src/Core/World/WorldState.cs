@@ -273,7 +273,7 @@ public sealed class WorldState
     /// <summary>
     /// The encounter lists that can start on <paramref name="tile"/>, the main one first and the one used 10% of the time
     /// second. A place without encounters is treated as having no list. Exploring only happens at a place and uses the place's
-    /// list and the region's;
+    /// list and the region's (the terrain's when the tile has no region);
     /// elsewhere a place with encounters replaces the others, and without one the region's list and the terrain's apply.
     /// With a single list, that list is always used.
     /// </summary>
@@ -290,9 +290,12 @@ public sealed class WorldState
         var region = tile.Region is { Encounters.Count: > 0 }
             ? new EncounterPool("Region", tile.Region.Encounters, tile.Region.EncounterChances)
             : null;
+        var terrain = tile.TerrainEncounters.Count > 0
+            ? new EncounterPool("Terrain", tile.TerrainEncounters, tile.TerrainEncounterChances)
+            : null;
         if (context == EncounterContext.Exploration)
         {
-            return tile.Place is null ? [] : DistinctPools(place, region);
+            return tile.Place is null ? [] : DistinctPools(place, tile.Region is null ? terrain : region);
         }
 
         if (place is not null)
@@ -300,8 +303,7 @@ public sealed class WorldState
             return [place];
         }
 
-        var terrain = new EncounterPool("Terrain", tile.TerrainEncounters, tile.TerrainEncounterChances);
-        return DistinctPools(region, terrain.IsEmpty ? null : terrain);
+        return DistinctPools(region, terrain);
     }
 
     private static IReadOnlyList<EncounterPool> DistinctPools(EncounterPool? main, EncounterPool? secondary) =>

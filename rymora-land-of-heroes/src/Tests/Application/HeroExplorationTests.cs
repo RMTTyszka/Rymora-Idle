@@ -237,6 +237,7 @@ public sealed class HeroExplorationTests
             ? tile with
             {
                 Region = null,
+                TerrainEncounters = [],
                 Place = new PlaceDefinition($"place-{tile.Position.X}", "Place", tile.Position, Encounters: encounters)
             }
             : tile), random);

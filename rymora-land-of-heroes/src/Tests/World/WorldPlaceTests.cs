@@ -103,7 +103,7 @@ public sealed class WorldPlaceTests
         }], new SequenceRandomSource(0));
         var withoutRegion = new WorldState([BaseTile with
         {
-            Region = null, Place = new PlaceDefinition("empty", "Empty", Origin)
+            Region = null, TerrainEncounters = [], Place = new PlaceDefinition("empty", "Empty", Origin)
         }]);
 
         Assert.Equal(regionEncounter, Assert.Single(withoutList.GetEncounters(Origin, EncounterContext.Exploration)));
@@ -129,6 +129,25 @@ public sealed class WorldPlaceTests
         Assert.Equal(placeEncounter, world.SelectRandomEncounter(Origin, context: EncounterContext.Exploration));
         Assert.Equal("Region", rolls.First(roll => roll.Kind == RollKind.EncounterSource).Subject);
         Assert.Equal([placeEncounter, regionEncounter], world.GetEncounters(Origin, EncounterContext.Exploration));
+    }
+
+    [Fact]
+    public void Exploring_a_place_outside_any_region_uses_the_terrain_list_10_percent_of_the_time()
+    {
+        var placeEncounter = LocalEncounter with { Id = "place" };
+        var terrainEncounter = LocalEncounter with { Id = "terrain" };
+        var tile = BaseTile with
+        {
+            Region = null,
+            TerrainEncounters = [terrainEncounter],
+            Place = new PlaceDefinition("clearing", "Clearing", Origin, Encounters: [placeEncounter])
+        };
+        var world = new WorldState([tile], new SequenceRandomSource(10, 0, 11, 0));
+        var withoutList = new WorldState([tile with { Place = new PlaceDefinition("empty", "Empty", Origin) }]);
+
+        Assert.Equal(terrainEncounter, world.SelectRandomEncounter(Origin, context: EncounterContext.Exploration));
+        Assert.Equal(placeEncounter, world.SelectRandomEncounter(Origin, context: EncounterContext.Exploration));
+        Assert.Equal(terrainEncounter, Assert.Single(withoutList.GetEncounters(Origin, EncounterContext.Exploration)));
     }
 
     [Theory]
@@ -199,7 +218,7 @@ public sealed class WorldPlaceTests
     public void A_place_list_serves_traveling_and_exploring_for_lookup_probability_and_selection()
     {
         var place = new PlaceDefinition("clearing", "Clearing", Origin, Encounters: [LocalEncounter]);
-        var world = new WorldState([BaseTile with { Region = null, Place = place }], new SequenceRandomSource(1, 0));
+        var world = new WorldState([BaseTile with { Region = null, TerrainEncounters = [], Place = place }], new SequenceRandomSource(1, 0));
 
         Assert.Equal(LocalEncounter, Assert.Single(world.GetEncounters(Origin)));
         Assert.Equal(LocalEncounter, Assert.Single(world.GetEncounters(Origin, EncounterContext.Travel)));
