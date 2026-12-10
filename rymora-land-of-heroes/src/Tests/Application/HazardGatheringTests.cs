@@ -255,7 +255,10 @@ public sealed class HazardGatheringTests
         CreateApplication(world, TestObjectMother.EffortlessSkillTests, rolls);
 
     /// <summary>Only a roll of 100 passes a collection test.</summary>
-    private static readonly SkillTestConfig HardToCollect = TestObjectMother.EffortlessSkillTests with { BaseDifficulty = 100 };
+    private static readonly SkillTestConfig HardToCollect = TestObjectMother.EffortlessSkillTests with
+    {
+        GatheringAndCrafting = TestObjectMother.EffortlessSkillTests.GatheringAndCrafting with { BaseDifficulty = 100 }
+    };
 
     private static (GameApplication App, GameParty Party) CreateApplication(WorldState world, SkillTestConfig skillTests, params int[] rolls)
     {

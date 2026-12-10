@@ -115,11 +115,27 @@ public sealed record CombatStrategyConfig(IReadOnlyList<int> LifePercents)
 }
 
 /// <summary>
-/// Every skill test rolls 1 to 100 plus the points of the skill and of the attribute <see cref="Attributes"/> pairs it
-/// with, against <see cref="BaseDifficulty"/> plus <see cref="DifficultyPerLevel"/> for each level of the target above the
-/// first.
+/// How a kind of skill test is scored: 1 to 100 plus <see cref="PointsMultiplier"/> times the points of the skill and of its
+/// attribute, against <see cref="BaseDifficulty"/> plus <see cref="DifficultyPerLevel"/> for each level of the target above
+/// the first.
 /// </summary>
-public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLevel, IReadOnlyDictionary<SkillType, AttributeType> Attributes)
+public sealed record SkillTestProfile(float PointsMultiplier, float BaseDifficulty, float DifficultyPerLevel)
+{
+    public bool IsValid() => float.IsFinite(PointsMultiplier) && PointsMultiplier > 0
+        && float.IsFinite(BaseDifficulty) && float.IsFinite(DifficultyPerLevel);
+
+    public float GetDifficulty(float targetLevel) => BaseDifficulty + (targetLevel - SkillTestConfig.FirstLevel) * DifficultyPerLevel;
+
+    public float GetTotal(float roll, float points) => roll + points * PointsMultiplier;
+}
+
+/// <summary>
+/// Skill tests follow the general profile, made of <see cref="BaseDifficulty"/> and <see cref="DifficultyPerLevel"/> with
+/// the points counted once, except gathering and crafting, which follow <see cref="GatheringAndCrafting"/>.
+/// <see cref="Attributes"/> pairs each skill with the attribute whose points join its own.
+/// </summary>
+public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLevel, IReadOnlyDictionary<SkillType, AttributeType> Attributes,
+    SkillTestProfile GatheringAndCrafting)
 {
     public const float FirstLevel = 1;
 
@@ -137,11 +153,13 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
         [SkillType.Gathering] = AttributeType.Wisdom,
         [SkillType.Prospecting] = AttributeType.Wisdom,
         [SkillType.Tinkering] = AttributeType.Agility
-    });
+    }, new SkillTestProfile(PointsMultiplier: 4, BaseDifficulty: 120, DifficultyPerLevel: 40));
 
-    public bool IsValid() => float.IsFinite(BaseDifficulty) && float.IsFinite(DifficultyPerLevel) && Attributes is not null;
+    public SkillTestProfile General => new(PointsMultiplier: 1, BaseDifficulty, DifficultyPerLevel);
 
-    public float GetDifficulty(float targetLevel) => BaseDifficulty + (targetLevel - FirstLevel) * DifficultyPerLevel;
+    public bool IsValid() => General.IsValid() && Attributes is not null && GatheringAndCrafting is { } profile && profile.IsValid();
+
+    public float GetDifficulty(float targetLevel) => General.GetDifficulty(targetLevel);
 
     public AttributeType GetAttribute(SkillType skill) => Attributes.TryGetValue(skill, out var attribute)
         ? attribute

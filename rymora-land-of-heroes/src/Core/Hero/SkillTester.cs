@@ -16,8 +16,9 @@ public readonly record struct SkillTestResult(int Roll, float Total, float Diffi
 }
 
 /// <summary>
-/// Rolls the test every skill shares: 1 to 100 plus the points of the skill and of its attribute against the difficulty
-/// of the target's level. A hero's skill and attribute may improve every time the test passes.
+/// Rolls the test every skill shares: 1 to 100 plus the points of the skill and of its attribute, as its profile scores
+/// them, against the profile's difficulty for the target's level. A hero's skill and attribute may improve every time the
+/// test passes.
 /// </summary>
 public sealed class SkillTester
 {
@@ -25,12 +26,15 @@ public sealed class SkillTester
     public const int RollMaximum = 100;
 
     private readonly SkillTestConfig _config;
+    private readonly SkillTestProfile _profile;
     private readonly IRandomSource _random;
     private readonly IRandomSource _progressionRandom;
 
-    public SkillTester(SkillTestConfig config, IRandomSource random, IRandomSource progressionRandom)
+    /// <summary>Scores its tests by <paramref name="profile"/>, which is the general profile of <paramref name="config"/> unless given.</summary>
+    public SkillTester(SkillTestConfig config, IRandomSource random, IRandomSource progressionRandom, SkillTestProfile? profile = null)
     {
         _config = config ?? throw new ArgumentNullException(nameof(config));
+        _profile = profile ?? config.General;
         _random = random ?? throw new ArgumentNullException(nameof(random));
         _progressionRandom = progressionRandom ?? throw new ArgumentNullException(nameof(progressionRandom));
     }
@@ -45,7 +49,7 @@ public sealed class SkillTester
         Action<RollResult>? record = null, string? subject = null, float? progressionLevel = null, float progressionChanceMultiplier = 1)
     {
         var roll = _random.NextInclusive(RollMinimum, RollMaximum);
-        var result = new SkillTestResult(roll, roll + GetPoints(hero, skill), _config.GetDifficulty(targetLevel));
+        var result = new SkillTestResult(roll, _profile.GetTotal(roll, GetPoints(hero, skill)), _profile.GetDifficulty(targetLevel));
         record?.Invoke(new RollResult(kind, roll, RollMinimum, RollMaximum, result.Total, result.Difficulty, result.Passed,
             Actor: hero.Name, Subject: subject ?? skill.ToString()));
         if (result.Passed)
@@ -59,14 +63,14 @@ public sealed class SkillTester
     /// <summary>Chance, from 0 to 1, that a test passes.</summary>
     public float GetSuccessChance(Creature hero, SkillType skill, float targetLevel)
     {
-        var highestFailingRoll = _config.GetDifficulty(targetLevel) - GetPoints(hero, skill);
+        var highestFailingRoll = _profile.GetDifficulty(targetLevel) - _profile.GetTotal(0, GetPoints(hero, skill));
         return 1 - CountRollsAtMost(MathF.Floor(highestFailingRoll)) / RollMaximum;
     }
 
     /// <summary>Average of how far a test lands above the difficulty, counting every miss as zero.</summary>
     public float GetAverageMargin(Creature hero, SkillType skill, float targetLevel)
     {
-        var bonus = GetPoints(hero, skill) - _config.GetDifficulty(targetLevel);
+        var bonus = _profile.GetTotal(0, GetPoints(hero, skill)) - _profile.GetDifficulty(targetLevel);
         var sum = 0f;
         for (var roll = RollMinimum; roll <= RollMaximum; roll++)
         {

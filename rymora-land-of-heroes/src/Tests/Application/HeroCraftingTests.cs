@@ -74,6 +74,7 @@ public sealed class HeroCraftingTests
     public void Same_equipment_made_of_different_materials_is_kept_apart()
     {
         var (application, party) = CreateApplication(iron: 2, silver: 2);
+        party.Leader!.Skills[SkillType.Blacksmithing].AddPoints(35);
 
         application.StartCrafting(party.Id, IronDagger, 1);
         application.Update(5);
@@ -109,7 +110,7 @@ public sealed class HeroCraftingTests
         var leather = Assert.Single(party.Leader!.Inventory.Items);
         Assert.Equal((RawLeather.Name, MaterialKind.Leather, 7.5f, 1), (leather.Name, leather.Kind!.Value, leather.Weight, leather.Quantity));
         Assert.Contains(application.ActivityHistory.EntriesWithRolls, entry => entry.Roll is { Kind: RollKind.Crafting }
-            && entry.Roll.Value.Threshold == SkillTestConfig.Default.GetDifficulty(RawLeather.Level));
+            && entry.Roll.Value.Threshold == SkillTestConfig.Default.GatheringAndCrafting.GetDifficulty(RawLeather.Level));
         Assert.Equal(AttributeType.Agility, SkillTestConfig.Default.GetAttribute(Workshop.Tannery.Skill()));
     }
 
@@ -226,8 +227,10 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication();
 
-        Assert.Equal(0.6f, application.GetCraftingSuccessChance(party.Id, Workshop.Forge, Iron), 3);
-        Assert.Equal(0.3f, application.GetCraftingSuccessChance(party.Id, Workshop.Forge, Silver), 3);
+        party.Leader!.Skills[SkillType.Blacksmithing].AddPoints(30);
+
+        Assert.Equal(1f, application.GetCraftingSuccessChance(party.Id, Workshop.Forge, Iron), 3);
+        Assert.Equal(0.2f, application.GetCraftingSuccessChance(party.Id, Workshop.Forge, Silver), 3);
     }
 
     [Fact]
@@ -235,9 +238,9 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication();
 
-        party.Leader!.Skills[SkillType.Blacksmithing].AddPoints(50);
+        party.Leader!.Skills[SkillType.Blacksmithing].AddPoints(40);
 
-        Assert.Equal(0.8f, application.GetCraftingSuccessChance(party.Id, Workshop.Forge, Silver), 3);
+        Assert.Equal(0.6f, application.GetCraftingSuccessChance(party.Id, Workshop.Forge, Silver), 3);
     }
 
     [Fact]
@@ -245,8 +248,8 @@ public sealed class HeroCraftingTests
     {
         var (application, party) = CreateApplication();
 
-        Assert.Equal(0.16f, application.GetCraftingMaterialLossChance(party.Id, Workshop.Forge, Iron), 3);
-        Assert.Equal(0.49f, application.GetCraftingMaterialLossChance(party.Id, Workshop.Forge, Silver), 3);
+        Assert.Equal(0.64f, application.GetCraftingMaterialLossChance(party.Id, Workshop.Forge, Iron), 3);
+        Assert.Equal(1f, application.GetCraftingMaterialLossChance(party.Id, Workshop.Forge, Silver), 3);
     }
 
     [Fact]

@@ -61,7 +61,12 @@ internal static class TestObjectMother
     public static Creature CreateMonster(CreatureTemplate template, int level) => CreateMonster(template);
 
     /// <summary>Skill tests without difficulty: every collection and every other test passes.</summary>
-    public static SkillTestConfig EffortlessSkillTests { get; } = SkillTestConfig.Default with { BaseDifficulty = 0, DifficultyPerLevel = 0 };
+    public static SkillTestConfig EffortlessSkillTests { get; } = SkillTestConfig.Default with
+    {
+        BaseDifficulty = 0,
+        DifficultyPerLevel = 0,
+        GatheringAndCrafting = SkillTestConfig.Default.GatheringAndCrafting with { BaseDifficulty = 0, DifficultyPerLevel = 0 }
+    };
 
     public static GameConfig CreateGameConfig(
         float encounterProbability = 0,

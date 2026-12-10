@@ -26,6 +26,7 @@ public sealed class GameApplication
     private readonly IRandomSource _progressionRandomSource;
     private readonly IRandomSource _initiativeRandomSource;
     private readonly SkillTester _skillTests;
+    private readonly SkillTester _gatheringAndCraftingTests;
     private readonly IMonsterDrops _monsterDrops;
     private readonly LootRoller _lootRoller;
     private readonly LootDistributor _lootDistributor;
@@ -93,6 +94,7 @@ public sealed class GameApplication
         _progressionRandomSource = progressionRandomSource ?? new SystemRandomSource();
         _initiativeRandomSource = initiativeRandomSource ?? new SystemRandomSource();
         _skillTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource);
+        _gatheringAndCraftingTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource, config.SkillTests.GatheringAndCrafting);
         Pricing = new ItemPricing(config.Selling, world.RareMaterials, CraftingRecipes, items);
         _monsterDrops = monsterDrops ?? NoMonsterDrops.Instance;
         _lootRoller = new LootRoller(_randomSource);
@@ -716,7 +718,7 @@ public sealed class GameApplication
 
     /// <summary>Chance, from 0 to 1, that one attempt of the group's leader at <paramref name="workshop"/> with this material succeeds.</summary>
     public float GetCraftingSuccessChance(string partyId, Workshop workshop, MaterialItem material) =>
-        GetLivingLeader(partyId) is { } crafter ? _skillTests.GetSuccessChance(crafter, workshop.Skill(), material.Level) : 0;
+        GetLivingLeader(partyId) is { } crafter ? _gatheringAndCraftingTests.GetSuccessChance(crafter, workshop.Skill(), material.Level) : 0;
 
     /// <summary>Chance, from 0 to 1, that an item the group's leader crafts at <paramref name="workshop"/> with this material loses it.</summary>
     public float GetCraftingMaterialLossChance(string partyId, Workshop workshop, MaterialItem material) =>
@@ -1600,7 +1602,7 @@ public sealed class GameApplication
         EncounterTemplate? ambush = null;
         MaterialItem SelectGatheredMaterial() =>
             fixedMaterial ?? World.SelectGatheredMaterial(party.Position, request.ActionType, _randomSource, recordRoll)!;
-        bool TryCollect(MaterialItem material) => _skillTests.Roll(gatherer, gathering.Skill, material.Level, RollKind.Collection,
+        bool TryCollect(MaterialItem material) => _gatheringAndCraftingTests.Roll(gatherer, gathering.Skill, material.Level, RollKind.Collection,
             recordRoll, material.Name, progressionChanceMultiplier: progressionChanceMultiplier).Passed;
         do
         {
@@ -1843,7 +1845,7 @@ public sealed class GameApplication
 
     private CraftingOutcome AttemptCraft(GameParty party, Creature crafter, CraftingOrder order, int previousFailures)
     {
-        var test = _skillTests.Roll(crafter, order.Recipe.Workshop.Skill(), order.Material.Level, RollKind.Crafting,
+        var test = _gatheringAndCraftingTests.Roll(crafter, order.Recipe.Workshop.Skill(), order.Material.Level, RollKind.Crafting,
             CreateRollRecorder(party), order.Recipe.EquipmentName);
         var outcome = Config.Crafting.Resolve(test, previousFailures);
         if (outcome != CraftingOutcome.Failed)

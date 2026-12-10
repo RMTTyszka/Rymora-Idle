@@ -157,6 +157,69 @@ public sealed class SkillTesterTests
             CreateTester([50]).Roll(CreateHero(), SkillType.Tailoring, targetLevel: 1, RollKind.Crafting));
     }
 
+    [Theory]
+    [InlineData(10, 1, 0.2f)]
+    [InlineData(12, 1, 0.28f)]
+    [InlineData(15, 1, 0.4f)]
+    [InlineData(20, 1, 0.6f)]
+    [InlineData(30, 1, 1f)]
+    [InlineData(20, 2, 0.2f)]
+    public void Gathering_and_crafting_tests_give_four_percent_per_point_above_twenty_percent_at_the_target_level(float points, int level, float expected)
+    {
+        var hero = CreateHero(mining: points / 2, strength: points / 2);
+
+        Assert.Equal(expected, CreateGatheringTester([]).GetSuccessChance(hero, SkillType.Mining, level), 3);
+    }
+
+    [Fact]
+    public void Gathering_and_crafting_tests_count_each_point_four_times_and_show_it_in_the_total()
+    {
+        var hero = CreateHero(mining: 20, strength: 15);
+
+        var result = CreateGatheringTester([40]).Roll(hero, SkillType.Mining, targetLevel: 2, RollKind.Collection);
+
+        Assert.Equal(40 + 4 * (20 + 15), result.Total);
+        Assert.Equal(160, result.Difficulty);
+        Assert.Equal(result.Total > 160, result.Passed);
+    }
+
+    [Theory]
+    [InlineData(40, false)]
+    [InlineData(41, true)]
+    public void Gathering_and_crafting_test_passes_only_above_the_difficulty(int roll, bool passed)
+    {
+        var hero = CreateHero(mining: 10, strength: 10);
+
+        Assert.Equal(passed, CreateGatheringTester([roll]).Roll(hero, SkillType.Mining, targetLevel: 1, RollKind.Collection).Passed);
+    }
+
+    [Fact]
+    public void Gathering_and_crafting_average_margin_follows_the_roll()
+    {
+        var hero = CreateHero(mining: 30, strength: 30);
+
+        Assert.Equal(CreateGatheringTester([]).GetAverageMargin(hero, SkillType.Mining, 1), AverageMarginByRolling(hero), 3);
+    }
+
+    [Fact]
+    public void General_tests_keep_counting_each_point_once_for_the_hero_of_the_target_level()
+    {
+        var hero = CreateHero(mining: 10, strength: 10);
+
+        Assert.Equal(0.6f, CreateTester([]).GetSuccessChance(hero, SkillType.Mining, 2), 3);
+    }
+
+    private static float AverageMarginByRolling(Creature hero)
+    {
+        var profile = Config.GatheringAndCrafting;
+        var difficulty = profile.GetDifficulty(1);
+        return Enumerable.Range(SkillTester.RollMinimum, SkillTester.RollMaximum)
+            .Average(roll => Math.Max(0, profile.GetTotal(roll, hero.Skills[SkillType.Mining].Points + hero.Attributes[AttributeType.Strength].Points) - difficulty));
+    }
+
+    private static SkillTester CreateGatheringTester(int[] rolls) =>
+        new(Config, new SequenceRandomSource(rolls), new SequenceRandomSource([NoGain, NoGain]), Config.GatheringAndCrafting);
+
     private static SkillTester CreateTester(int[] rolls, int[]? progression = null) =>
         new(Config, new SequenceRandomSource(rolls), new SequenceRandomSource(progression ?? [NoGain, NoGain]));
 

@@ -26,6 +26,11 @@
   "skillTests": {
 	"baseDifficulty": 50,
 	"difficultyPerLevel": 10,
+	"gatheringAndCrafting": {
+	  "pointsMultiplier": 4,
+	  "baseDifficulty": 120,
+	  "difficultyPerLevel": 40
+	},
 	"attributes": {
 	  "Mining": "Strength",
 	  "Lumberjacking": "Strength",

@@ -185,7 +185,7 @@ public sealed class HeroProgressionTests
             entry =>
             {
                 Assert.Equal("party-1", entry.PartyId);
-                Assert.Equal(new RollResult(RollKind.Collection, 1, 1, 100, 12, 0, true, Actor: "Hero", Subject: "Iron"), entry.Roll);
+                Assert.Equal(new RollResult(RollKind.Collection, 1, 1, 100, 45, 0, true, Actor: "Hero", Subject: "Iron"), entry.Roll);
             },
             entry =>
             {

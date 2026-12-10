@@ -772,11 +772,13 @@ internal static class JsonGameContentLoader
     {
         public float BaseDifficulty { get; set; } = SkillTestConfig.Default.BaseDifficulty;
         public float DifficultyPerLevel { get; set; } = SkillTestConfig.Default.DifficultyPerLevel;
+        public SkillTestProfile GatheringAndCrafting { get; set; } = SkillTestConfig.Default.GatheringAndCrafting;
         public Dictionary<string, string>? Attributes { get; set; }
 
         public SkillTestConfig ToConfig() => new(BaseDifficulty, DifficultyPerLevel, Attributes is null
             ? SkillTestConfig.Default.Attributes
-            : Attributes.ToDictionary(entry => ParseEnum<SkillType>(entry.Key), entry => ParseEnum<AttributeType>(entry.Value)));
+            : Attributes.ToDictionary(entry => ParseEnum<SkillType>(entry.Key), entry => ParseEnum<AttributeType>(entry.Value)),
+            GatheringAndCrafting);
     }
 
     private sealed class CollectionConfigDto

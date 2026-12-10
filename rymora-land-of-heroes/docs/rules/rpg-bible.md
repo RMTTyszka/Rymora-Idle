@@ -327,8 +327,10 @@ Confirmed (2026-12-07):
 
 - Every skill test uses the same roll: 1 to 100 + skill points + points of the skill's attribute.
 - It passes when the total is greater than the difficulty: 50 + 10 x (the target's level - 1) (material, zone or other target of the test). A first level target has difficulty 50.
-- Every 5 points equal 1 level, so a hero of the same level as the target always has a 60% chance.
+- Every 5 points equal 1 level, so a hero of the same level as the target always has a 60% chance (except in gathering and crafting tests, below).
 - Lore tests of a lesson with a master use the difficulty of a first level target (50).
+- Gathering and crafting tests (Ramiro, 2026-12-10, changing the rules above for them): 1 to 100 + 4 x (skill points + attribute points) against 120 + 40 x (the material's level - 1) (`skillTests.gatheringAndCrafting` in game_config.json). Crafting includes smelting, tanning and sawing. A hero whose skill and attribute are at the material's level (10 points per level) has a 20% chance, and every extra point adds 4%: level 1 material, 10 points 20%, 12 points 28%, 15 points 40%, 20 points 60%, 25 points 80%, 30 points 100%. Progression is unchanged: only a passed test rolls it, with the same chance and level gate, and nothing compensates the lower chance.
+- Every other test (combat, powers, Stealth, the Lore test of a lesson with a master) keeps the formula above: 1 to 100 + points against 50 + 10 x (level - 1).
 - Tests use the points directly. Damage, powers, life, carrying and initiative still use the level (points / 5).
 - Only a successful test tries to raise the skill and attribute used. A failure doesn't roll progression.
 - Attribute of each skill (in `skillTests.attributes` in game_config.json): Mining, Lumberjacking, Blacksmithing and Carpentery use Strength; Stealth, Skinning, Leatherworking and Tinkering use Agility; Lore, Gathering and Prospecting use Wisdom; Fishing uses Intuition.
@@ -800,7 +802,7 @@ Confirmed:
 - Mountain provides metals.
 - Forest provides wood.
 - Gathering difficulty depends on the material's level.
-- The success chance uses the skill test (see Skill Tests) against the material's level.
+- The success chance uses the skill test (see Skill Tests) against the material's level, with the gathering and crafting formula (Ramiro, 2026-12-10): 1 to 100 + 4 x points against 120 + 40 x (level - 1), so a hero at the material's level has a 20% chance and each extra point adds 4%. This holds for every gathering: mining, woodcutting, hunting and skinning, fishing, herb gathering and prospecting.
 - Mining gathers metals.
 - Lumberjacking gathers wood.
 - When an item is gathered, it goes into the party leader's inventory.
@@ -1247,7 +1249,7 @@ Confirmed (blacksmithing):
 - A crafted item has the material's level, a name in the format "Silver Dagger" and goes into the party leader's inventory.
 - Crafting only happens at places with the recipe's workshop listed on the place.
 - The crafter is the party leader, using the workshop's skill. Armorcrafting and Bowcrafting were removed.
-- Each attempt is a test of the workshop's skill (see Skill Tests) against the material's level.
+- Each attempt is a test of the workshop's skill (see Skill Tests) against the material's level, with the gathering and crafting formula (Ramiro, 2026-12-10): 1 to 100 + 4 x points against 120 + 40 x (level - 1), so a hero at the material's level has a 20% chance and each extra point adds 4%. Smelting, tanning and sawing follow the same rule.
 - A failure loses only the time and the attempt repeats. The second failure in a row on the same item also loses the material, and the next item starts with no failures.
 - Each attempt can raise the workshop's skill and its attribute.
 - Time per attempt and failures in a row to lose the material (2) are under `crafting` in game_config.json.
