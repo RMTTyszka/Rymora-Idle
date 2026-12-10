@@ -1606,6 +1606,11 @@ public sealed class GameApplication
             recordRoll, material.Name, progressionChanceMultiplier: progressionChanceMultiplier).Passed;
         do
         {
+            if (tileDecidesMaterial)
+            {
+                state.CurrentMaterial ??= SelectGatheredMaterial();
+            }
+
             var speed = GetCautiousSpeed(party, state, party.Position);
             var elapsed = request.IsDirectGathering
                 ? Math.Min(deltaTime, Math.Max(0, state.CurrentDuration - state.CurrentTime) / speed)
@@ -1616,7 +1621,7 @@ public sealed class GameApplication
                 break;
             }
 
-            var material = SelectGatheredMaterial();
+            var material = state.CurrentMaterial ?? SelectGatheredMaterial();
             if (!Config.Carrying.CanCarry(gatherer, material.Weight))
             {
                 inventoryFull = true;

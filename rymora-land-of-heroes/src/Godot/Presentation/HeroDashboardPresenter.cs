@@ -797,6 +797,11 @@ public partial class HeroDashboardPresenter : Control
             return "Combat in progress";
         }
 
+        if (action?.CurrentMaterial is { } gathering)
+        {
+            return $"{GatheredMaterialName(gathering)}  ·  {action.ExecutedCount:N0} cycles done";
+        }
+
         if (request is { ItemName: not null, ItemLevel: not null })
         {
             var quantity = party.Leader?.Inventory.GetQuantity(string.IsNullOrEmpty(request.ItemId) ? request.ItemName : request.ItemId, request.ItemLevel.Value) ?? 0;
@@ -807,6 +812,13 @@ public partial class HeroDashboardPresenter : Control
         }
 
         return canRevive ? "Revive at the church to resume activities." : "Choose a destination or a local activity.";
+    }
+
+    /// <summary>The material a cycle is collecting; herbs have no catalog level, so theirs is told.</summary>
+    private static string GatheredMaterialName(MaterialItem material)
+    {
+        var name = MaterialName(material.Name, material.Kind);
+        return material.Kind is { } kind && !kind.HasCatalogLevel() ? $"{name} (level {material.Level})" : name;
     }
 
     private string LocationName(TilePosition position)

@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Training;
 
@@ -101,6 +102,12 @@ public sealed class PartyActionState
     public bool Started { get; private set; }
     public float? CautiousSpeed { get; private set; }
 
+    /// <summary>
+    /// The material the current cycle of a gathering action will collect when the tile decides it. Chosen as the cycle
+    /// starts so it can be shown while the cycle fills; it is not saved and is chosen again after loading.
+    /// </summary>
+    public MaterialItem? CurrentMaterial { get; set; }
+
     /// <summary>How many attempts at the current item failed in a row.</summary>
     public int ConsecutiveFailures { get; private set; }
     public void SetCautiousSpeed(float speed) => CautiousSpeed = speed;
@@ -143,6 +150,7 @@ public sealed class PartyActionState
         CurrentTime = Request.IsDirectGathering ? Math.Max(0, CurrentTime - Request.TimeToExecute) : 0;
         ExecutedCount += count;
         CautiousSpeed = null;
+        CurrentMaterial = null;
     }
 
     /// <summary>Starts the current cycle over without counting it, as when a crafting attempt fails.</summary>

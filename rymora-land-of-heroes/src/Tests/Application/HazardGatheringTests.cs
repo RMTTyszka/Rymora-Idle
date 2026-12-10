@@ -90,6 +90,24 @@ public sealed class HazardGatheringTests
     }
 
     [Fact]
+    public void The_material_of_a_cycle_is_known_while_the_cycle_is_still_filling()
+    {
+        var world = CreateWorld(hazard: 10, forestPositions: [Ground]);
+        var (app, party) = CreateApplication(world, 95, 2, 100, 31, 100);
+
+        Assert.True(app.StartGatheringActivity(party.Id, PartyActionType.CutWood, null));
+        app.Update(0.5f);
+
+        Assert.Equal(DeadmansAsh, party.ActionQueue.Current!.CurrentMaterial);
+        Assert.Equal(0, party.Leader!.Inventory.GetQuantity(DeadmansAsh.Id, 10));
+
+        app.Update(0.5f);
+
+        Assert.Equal(1, party.Leader.Inventory.GetQuantity(DeadmansAsh.Id, 10));
+        Assert.Null(party.ActionQueue.Current!.CurrentMaterial);
+    }
+
+    [Fact]
     public void A_failed_collection_gets_a_second_chance_with_the_material_rolled_again()
     {
         var world = CreateWorld(hazard: 10, forestPositions: [Ground]);

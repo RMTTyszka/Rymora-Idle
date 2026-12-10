@@ -69,7 +69,7 @@ public sealed class MiningTests
         party.AddMember(TestObjectMother.CreateCreature("Miner"));
         var config = TestObjectMother.CreateGameConfig();
         var app = new GameApplication(world, [party], config, TestObjectMother.CreateMonster,
-            new SequenceRandomSource(90, 100));
+            new SequenceRandomSource(90, 100, 1));
         app.SetAdvancedHistoryEnabled(true);
         app.StartRecordingMacro(party.Id);
 
@@ -77,6 +77,7 @@ public sealed class MiningTests
         app.Update(1.5f);
         Assert.Equal(1, party.Leader!.Inventory.GetQuantity(Bronze.Name, Bronze.Level));
 
+        // The last roll above picked the material of the cycle already filling; it is not saved, so the restored game rolls again.
         var save = JsonRoundTrip(app);
         var restored = SaveRestorer.Restore(save, world, config, TestObjectMother.CreateMonster,
             randomSource: new SequenceRandomSource(91, 100));
