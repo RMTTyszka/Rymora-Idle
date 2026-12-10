@@ -7,8 +7,8 @@ public sealed class HeroFactory(ProgressionConfig progression)
 {
     /// <summary>
     /// The starting attributes of a hero: the initial points plus the race attribute points, then the points the player
-    /// distributed. Like monsters, the initial points and race points never come to less than
-    /// <see cref="AttributeLimits.MinimumPoints"/>; the race points are not limited by the distribution cap.
+    /// distributed. Unlike monsters, heroes have no minimum (<see cref="AttributeLimits.MinimumPoints"/>), so an attribute can
+    /// be 0; the race points are not limited by the distribution cap.
     /// </summary>
     /// <exception cref="InvalidOperationException">The race is not a hero race.</exception>
     public StatBlock<AttributeType> CreateAttributes(Race? race, PointAllocation<AttributeType>? distributed = null)
@@ -22,7 +22,7 @@ public sealed class HeroFactory(ProgressionConfig progression)
         foreach (var (attribute, stat) in attributes.All)
         {
             var raceBonus = race?.AttributeBonuses.GetValueOrDefault(attribute) ?? 0;
-            stat.AddPoints(Math.Max(AttributeLimits.MinimumPoints, progression.InitialAttributePoints + raceBonus));
+            stat.AddPoints(progression.InitialAttributePoints + raceBonus);
             stat.AddPoints(distributed?[attribute] ?? 0);
         }
 

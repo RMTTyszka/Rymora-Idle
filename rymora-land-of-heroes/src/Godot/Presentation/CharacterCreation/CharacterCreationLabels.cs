@@ -18,6 +18,7 @@ internal static class CharacterCreationLabels
         HeroDraftIssue.WeaponMissing => "Weapon required",
         HeroDraftIssue.WeaponNotForMainHand => "Weapon not for the main hand",
         HeroDraftIssue.AttributePointsUnspent => "Attribute points left",
+        HeroDraftIssue.AttributeAtZero => "Attribute at 0",
         HeroDraftIssue.SkillPointsUnspent => "Skill points left",
         _ => issue.ToString()
     };

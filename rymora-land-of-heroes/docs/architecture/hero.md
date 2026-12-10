@@ -236,9 +236,9 @@ public sealed class ArmorTemplate
 
 The player builds each starting hero from a `HeroDraft` (`src/Core/CharacterCreation/`): name, race, main-hand weapon and two `PointAllocation<T>` (attributes and skills). The allocation holds the distributed points only; it refuses a point above the per-stat cap or the budget.
 
-- `CharacterCreationRules.Validate(draft, party)` returns `HeroDraftIssue` values: name missing, too long or taken (trimmed, case-insensitive), race missing or not a hero race, weapon missing or not for the main hand, attribute or skill points left unspent.
+- `CharacterCreationRules.Validate(draft, party)` returns `HeroDraftIssue` values: name missing, too long or taken (trimmed, case-insensitive), race missing or not a hero race, weapon missing or not for the main hand, attribute or skill points left unspent, an attribute at 0.
 - `CharacterCreationRules.CanStart(party)` is true when the party has `HeroCount` drafts and none has an issue.
-- `HeroFactory.CreateAttributes(race, allocation)` gives initial points plus race points (never below `AttributeLimits.MinimumPoints`), then adds the distributed points; the race points are not limited by the cap. `HeroFactory.CreateSkills(allocation)` gives initial plus distributed points.
+- `HeroFactory.CreateAttributes(race, allocation)` gives initial points plus race points, then adds the distributed points, with no floor (only monsters use `AttributeLimits.MinimumPoints`); the race points are not limited by the cap. `HeroFactory.CreateSkills(allocation)` gives initial plus distributed points.
 - `EquipmentPool.WithMainHand(weapon)` swaps the template's main hand for the chosen weapon, keeping the standard material, the other slots and dropping any natural weapon.
 - `CreatureCatalog.CreateHero(templateId, draft)` (Godot adapter) assembles the creature on top of the "Hero" template (life, sprite, other gear). Heroes start with no powers; `StartingKnowledge` is applied by the bootstrap.
 

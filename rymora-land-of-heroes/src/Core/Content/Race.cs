@@ -4,6 +4,9 @@ namespace RymoraLandOfHeroes.Core.Content;
 
 public sealed class Race
 {
+    /// <summary>The largest penalty a race can give to an attribute.</summary>
+    public const float MaxAttributePenalty = 5;
+
     public Race(string id, string name, IReadOnlyDictionary<AttributeType, float>? attributeBonuses = null,
         bool isHeroRace = false)
     {
@@ -13,6 +16,10 @@ public sealed class Race
         Name = name;
         IsHeroRace = isHeroRace;
         AttributeBonuses = StatBonuses.Capture(attributeBonuses, nameof(attributeBonuses));
+        if (AttributeBonuses.Values.Any(bonus => bonus < -MaxAttributePenalty))
+        {
+            throw new ArgumentException($"Race {name} has an attribute penalty above {MaxAttributePenalty}.", nameof(attributeBonuses));
+        }
     }
 
     public string Id { get; }

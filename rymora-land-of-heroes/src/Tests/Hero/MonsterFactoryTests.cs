@@ -47,7 +47,7 @@ public sealed class MonsterFactoryTests
     public void Race_attribute_points_are_added_to_the_monster_attribute_points_including_penalties()
     {
         var goblin = new Race("goblin-id", "Goblin",
-            new Dictionary<AttributeType, float> { [AttributeType.Agility] = 3, [AttributeType.Strength] = -2, [AttributeType.Wisdom] = -9 });
+            new Dictionary<AttributeType, float> { [AttributeType.Agility] = 3, [AttributeType.Strength] = -2, [AttributeType.Wisdom] = -5 });
         var template = new MonsterTemplate("Goblin Hunter", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
             new Dictionary<AttributeType, float> { [AttributeType.Agility] = 1 }, race: goblin);
         var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());

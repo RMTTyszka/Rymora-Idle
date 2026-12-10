@@ -32,11 +32,13 @@ const PROPERTIES := {
 }
 
 var _labels: Dictionary
+var _min_value: float
 var _inputs: Dictionary = {}
 
 
-func _init(title: String, labels: Dictionary, expanded: bool) -> void:
+func _init(title: String, labels: Dictionary, expanded: bool, min_value := -FLOAT_MAX) -> void:
 	_labels = labels
+	_min_value = min_value
 	add_theme_constant_override("separation", 8)
 	var header := Button.new()
 	header.text = title
@@ -78,6 +80,8 @@ func serialize() -> Dictionary:
 		var value := number.to_float()
 		if not number.is_valid_float() or not is_finite(value) or absf(value) > FLOAT_MAX:
 			return {"error": "Enter a valid number for %s points." % _labels[key]}
+		if value < _min_value:
+			return {"error": "%s penalty cannot exceed %d." % [_labels[key], int(-_min_value)]}
 		if value != 0.0:
 			values[key] = value
 	return {"error": "", "values": values}

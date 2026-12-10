@@ -40,8 +40,8 @@ public partial class CharacterCreationPresenter : Control
     internal void Bind(GameContent content)
     {
         var config = content.Config;
-        _rules = new CharacterCreationRules(config.CharacterCreation);
         _heroFactory = new HeroFactory(config.Progression);
+        _rules = new CharacterCreationRules(config.CharacterCreation, _heroFactory);
 
         _name = GetNode<LineEdit>("%HeroName");
         _name.MaxLength = _rules.NameMaxLength;

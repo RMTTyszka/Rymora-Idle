@@ -40,13 +40,13 @@ public sealed class HeroFactoryTests
     }
 
     [Fact]
-    public void Hero_attribute_points_never_start_below_the_minimum()
+    public void Heroes_have_no_attribute_minimum()
     {
-        var frail = new Race("frail-id", "Frail", new Dictionary<AttributeType, float> { [AttributeType.Vitality] = -9 }, isHeroRace: true);
+        var frail = new Race("frail-id", "Frail", new Dictionary<AttributeType, float> { [AttributeType.Vitality] = -5 }, isHeroRace: true);
 
-        var attributes = _factory.CreateAttributes(frail);
+        var attributes = _factory.CreateAttributes(frail, new PointAllocation<AttributeType>(20, 15));
 
-        Assert.Equal(AttributeLimits.MinimumPoints, attributes[AttributeType.Vitality].Points);
+        Assert.Equal(0, attributes[AttributeType.Vitality].Points);
     }
 
     [Fact]
@@ -83,16 +83,18 @@ public sealed class HeroFactoryTests
     }
 
     [Fact]
-    public void The_minimum_applies_to_the_initial_and_race_points_before_the_distributed_points_are_added()
+    public void Distributed_points_are_added_to_a_penalized_attribute()
     {
-        var frail = new Race("frail-id", "Frail", new Dictionary<AttributeType, float> { [AttributeType.Vitality] = -9 }, isHeroRace: true);
+        var frail = new Race("frail-id", "Frail", new Dictionary<AttributeType, float> { [AttributeType.Vitality] = -5 }, isHeroRace: true);
         var distributed = new PointAllocation<AttributeType>(20, 15);
-        distributed.TryAdd(AttributeType.Vitality);
-        distributed.TryAdd(AttributeType.Vitality);
+        for (var point = 0; point < 3; point++)
+        {
+            distributed.TryAdd(AttributeType.Vitality);
+        }
 
         var attributes = _factory.CreateAttributes(frail, distributed);
 
-        Assert.Equal(AttributeLimits.MinimumPoints + 2, attributes[AttributeType.Vitality].Points);
+        Assert.Equal(3, attributes[AttributeType.Vitality].Points);
     }
 
     [Fact]

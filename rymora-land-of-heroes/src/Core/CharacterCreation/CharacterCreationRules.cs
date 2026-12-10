@@ -3,7 +3,7 @@ using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.Core.CharacterCreation;
 
-public sealed class CharacterCreationRules(CharacterCreationConfig config)
+public sealed class CharacterCreationRules(CharacterCreationConfig config, HeroFactory heroFactory)
 {
     public int HeroCount => config.HeroCount;
     public int NameMaxLength => config.NameMaxLength;
@@ -39,6 +39,12 @@ public sealed class CharacterCreationRules(CharacterCreationConfig config)
         if (!draft.Attributes.IsComplete)
         {
             issues.Add(HeroDraftIssue.AttributePointsUnspent);
+        }
+
+        if (draft.Race is { IsHeroRace: true }
+            && heroFactory.CreateAttributes(draft.Race, draft.Attributes).All.Values.Any(stat => stat.Points <= 0))
+        {
+            issues.Add(HeroDraftIssue.AttributeAtZero);
         }
 
         if (!draft.Skills.IsComplete)

@@ -113,7 +113,8 @@ Confirmed (Ramiro, 2026-12-10):
 - On a new game the player creates all three heroes at once. Each hero starts in its own party at the Starting place.
 - For each hero the player chooses a name, a race (hero races only) and a starting main-hand weapon (any weapon of the catalog, made of iron like today's starting weapon).
 - Every attribute starts at 5 and the player distributes 20 points among the attributes. At most 15 distributed points can go into one attribute, so an attribute can reach 5 + 15 = 20 before the race. The cap counts only distributed points.
-- The race bonus or penalty is applied on top and is not limited by the cap. The 1-point minimum after race penalties still applies.
+- The race bonus or penalty is applied on top and is not limited by the cap. A race penalty is never more than 5 on one attribute.
+- Heroes have no attribute floor: a hero's attribute is 5 + race bonus or penalty + distributed points. A hero cannot start while any attribute is 0, so the player must put points there (Ramiro, 2026-12-10).
 - Every skill starts at 5 and the player distributes 50 points among the skills. At most 30 distributed points can go into one skill, so a skill can reach 5 + 30 = 35. All skills can receive points.
 - All attribute points and all skill points must be spent for every hero before the game can start.
 - A name is required, at most 50 characters and different from the other two heroes' names.
@@ -121,11 +122,7 @@ Confirmed (Ramiro, 2026-12-10):
 - There is no appearance or portrait choice for now.
 - The values (hero count, points to distribute, caps, name length) live in `characterCreation` in game_config.json.
 
-Implementation choices (not rules): names are trimmed and compared ignoring case; the 1-point minimum is applied to the initial points plus the race points, and the distributed points are added after it.
-
-Pending decision:
-
-- Define whether the 1-point minimum should instead apply to the final total (initial + race + distributed points).
+Implementation choice (not a rule): names are trimmed and compared ignoring case.
 
 ## Attributes
 
@@ -876,7 +873,7 @@ Confirmed:
 - A monster has an archetype (Ramiro, 2026-12-07; "class" was renamed to "archetype"). Archetypes are registered in the content editor; the current names (Fighter, Caster, Agile) are provisional.
 - A monster may have a race; it is optional (Ramiro, 2026-12-07). Races are registered in the content editor.
 - The race's bonuses and penalties apply to every monster of that race, whatever its archetype (e.g. Goblin Warrior, Goblin Hunter and Goblin Caster share the Goblin bonuses).
-- A race carries attribute points only (Ramiro, 2026-12-07). A penalty is a negative amount.
+- A race carries attribute points only (Ramiro, 2026-12-07). A penalty is a negative amount and is never more than 5 on one attribute (Ramiro, 2026-12-10); the content loader and the editor reject more.
 - An archetype has skill points; a monster has its own attribute and skill points on top of its race and archetype. Negative amounts are allowed.
 - Everything is summed when the monster is created. A monster's final attribute points never drop below 1; skill points can go below 0.
 - Natural weapon and natural armor (Ramiro, 2026-12-09): many monsters (animals, for example) cannot wield a weapon or wear armor, but they must be configured as if they did. In the monster editor the main hand and the chest each have a source, either equipment or natural.
@@ -886,7 +883,7 @@ Confirmed:
 - Heroes also have a race (Ramiro, 2026-12-07). The player picks it for each hero when creating the character (Ramiro, 2026-12-10).
 - A race has a "hero race" flag (Ramiro, 2026-12-08). Any race can be given to monsters, including hero races. Only hero races can be picked for a hero.
 - A hero can only have a race marked as a hero race; creating a hero with any other race is an error.
-- A hero's starting attribute points are the initial points plus the race attribute points, and the 1-point minimum applies to heroes too. The points the player distributes are added on top.
+- A hero's starting attribute points are the initial points plus the race attribute points, with no minimum: heroes can have an attribute at 0 (Ramiro, 2026-12-10). The points the player distributes are added on top, and character creation does not start while any final attribute is 0 or below. The 1-point minimum above is for monsters only.
 
 Pending decision:
 

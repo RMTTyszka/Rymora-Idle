@@ -11,7 +11,7 @@ public sealed class CharacterCreationRulesTests
     private static readonly WeaponTemplate Longsword = new("Longsword", WeaponSize.Medium, WeaponDamageCategory.Cutting);
 
     private readonly CharacterCreationConfig _config = CharacterCreationConfig.Default;
-    private readonly CharacterCreationRules _rules = new(CharacterCreationConfig.Default);
+    private readonly CharacterCreationRules _rules = new(CharacterCreationConfig.Default, new HeroFactory(new ProgressionConfig(5, 5, 5, 5)));
 
     [Fact]
     public void A_draft_with_everything_chosen_and_all_points_spent_has_no_issues()
@@ -111,6 +111,29 @@ public sealed class CharacterCreationRulesTests
         draft.Race = new Race("orc", "Orc");
 
         Assert.Equal([HeroDraftIssue.RaceNotForHeroes], _rules.Validate(draft, [draft]));
+    }
+
+    [Fact]
+    public void A_hero_with_an_attribute_at_zero_is_not_valid()
+    {
+        var draft = ValidDraft("Ayla");
+        draft.Race = new Race("frail", "Frail", new Dictionary<AttributeType, float> { [AttributeType.Wisdom] = -5 }, isHeroRace: true);
+
+        Assert.Equal([HeroDraftIssue.AttributeAtZero], _rules.Validate(draft, [draft]));
+    }
+
+    [Fact]
+    public void A_hero_whose_penalized_attribute_got_points_is_valid()
+    {
+        var draft = ValidDraft("Ayla");
+        draft.Race = new Race("frail", "Frail", new Dictionary<AttributeType, float> { [AttributeType.Wisdom] = -5 }, isHeroRace: true);
+        for (var point = 0; point < 3; point++)
+        {
+            draft.Attributes.TryRemove(AttributeType.Agility);
+            draft.Attributes.TryAdd(AttributeType.Wisdom);
+        }
+
+        Assert.Empty(_rules.Validate(draft, [draft]));
     }
 
     [Fact]

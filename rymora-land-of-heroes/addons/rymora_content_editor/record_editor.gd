@@ -5,6 +5,8 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
+## Largest attribute penalty of a race; keep equal to Race.MaxAttributePenalty in the game.
+const RACE_MAX_ATTRIBUTE_PENALTY := 5
 const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
 const MaterialFields = preload("res://addons/rymora_content_editor/material_fields.gd")
 const ItemFields = preload("res://addons/rymora_content_editor/item_fields.gd")
@@ -257,7 +259,7 @@ func _build_fields() -> void:
 			_hero_race.text = "Hero race"
 			_hero_race.toggled.connect(func(_pressed: bool) -> void: _mark_dirty())
 			_form.add_child(_hero_race)
-			_race_attributes = StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, true)
+			_race_attributes = StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, true, -RACE_MAX_ATTRIBUTE_PENALTY)
 			_race_attributes.edited.connect(_mark_dirty)
 			_form.add_child(_race_attributes)
 

@@ -11,5 +11,6 @@ public enum HeroDraftIssue
     WeaponMissing,
     WeaponNotForMainHand,
     AttributePointsUnspent,
+    AttributeAtZero,
     SkillPointsUnspent
 }

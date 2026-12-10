@@ -101,6 +101,7 @@ public sealed class Race
     public string Id;
     public string Name;
     public bool IsHeroRace;            // races are for monsters by default; this marks hero races
+    // attribute penalties are at most Race.MaxAttributePenalty (5); the constructor rejects more
     public IReadOnlyDictionary<AttributeType, float> AttributeBonuses;
 }
 
