@@ -171,6 +171,37 @@ public sealed class HeroPartyTests
             entry => entry.Kind == ActivityEventKind.HeroJoinedParty && entry.HeroIds!.Contains(hero.Id));
     }
 
+    [Fact]
+    public void A_move_check_names_the_location_first_and_then_the_busy_party()
+    {
+        var (application, ayla, bram, nara) = CreateApplication();
+        var follower = bram.Leader!;
+
+        Assert.Equal(new HeroMoveCheck(HeroMoveRefusal.DifferentLocation, null), application.CheckHeroMove(bram.Id, follower, nara.Id));
+        Assert.Equal(new HeroMoveCheck(HeroMoveRefusal.Invalid, null), application.CheckHeroMove(bram.Id, follower, bram.Id));
+        Assert.Equal(new HeroMoveCheck(HeroMoveRefusal.Invalid, null), application.CheckHeroMove(ayla.Id, follower, bram.Id));
+        Assert.Equal(new HeroMoveCheck(HeroMoveRefusal.None, null), application.CheckHeroMove(bram.Id, follower, ayla.Id));
+
+        Assert.True(application.StartCombatActivity(ayla.Id, Goblin));
+        Assert.Equal(new HeroMoveCheck(HeroMoveRefusal.InCombat, ayla.Id), application.CheckHeroMove(bram.Id, follower, ayla.Id));
+        Assert.Equal(new HeroMoveCheck(HeroMoveRefusal.InCombat, ayla.Id), application.CheckHeroMove(ayla.Id, ayla.Leader!, bram.Id));
+        Assert.False(application.CanMoveHero(bram.Id, follower, ayla.Id));
+    }
+
+    [Fact]
+    public void A_party_can_be_emptied_and_filled_again_by_moving_its_only_hero()
+    {
+        var (application, ayla, bram, _) = CreateApplication();
+        var hero = bram.Leader!;
+
+        Assert.True(application.MoveHero(bram.Id, hero, ayla.Id));
+        Assert.Empty(bram.Members);
+        Assert.True(application.MoveHero(ayla.Id, hero, bram.Id));
+
+        Assert.Same(hero, bram.Leader);
+        Assert.Single(ayla.Members);
+    }
+
     private static (GameApplication Application, GameParty Ayla, GameParty Bram, GameParty Nara) CreateApplication()
     {
         var ayla = new GameParty("ayla", Mine);

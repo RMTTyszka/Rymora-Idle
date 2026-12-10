@@ -193,9 +193,26 @@ public sealed class GameApplication
     }
 
     public bool CanMoveHero(string sourcePartyId, Creature hero, string targetPartyId) =>
-        sourcePartyId != targetPartyId && Parties.TryGet(sourcePartyId, out var source)
-        && Parties.TryGet(targetPartyId, out var target) && source.Members.Contains(hero)
-        && source.Position == target.Position && CanChangePartyMembers(source) && CanChangePartyMembers(target);
+        CheckHeroMove(sourcePartyId, hero, targetPartyId).Refusal == HeroMoveRefusal.None;
+
+    /// <summary>Why a hero can't move between two parties right now: the location is checked first, then each party's activity.</summary>
+    public HeroMoveCheck CheckHeroMove(string sourcePartyId, Creature hero, string targetPartyId)
+    {
+        if (sourcePartyId == targetPartyId || !Parties.TryGet(sourcePartyId, out var source)
+            || !Parties.TryGet(targetPartyId, out var target) || !source.Members.Contains(hero))
+        {
+            return new HeroMoveCheck(HeroMoveRefusal.Invalid, null);
+        }
+
+        if (source.Position != target.Position)
+        {
+            return new HeroMoveCheck(HeroMoveRefusal.DifferentLocation, null);
+        }
+
+        return BusyRefusal(source) is { } sourceBusy ? new HeroMoveCheck(sourceBusy, source.Id)
+            : BusyRefusal(target) is { } targetBusy ? new HeroMoveCheck(targetBusy, target.Id)
+            : new HeroMoveCheck(HeroMoveRefusal.None, null);
+    }
 
     public bool MoveHero(string sourcePartyId, Creature hero, string targetPartyId)
     {
@@ -241,7 +258,13 @@ public sealed class GameApplication
         return true;
     }
 
-    private static bool CanChangePartyMembers(GameParty party) => !party.IsInCombat && !party.IsTraveling && !party.IsTraining;
+    private static bool CanChangePartyMembers(GameParty party) => BusyRefusal(party) is null;
+
+    private static HeroMoveRefusal? BusyRefusal(GameParty party) =>
+        party.IsInCombat ? HeroMoveRefusal.InCombat
+        : party.IsTraveling ? HeroMoveRefusal.Traveling
+        : party.IsTraining ? HeroMoveRefusal.Training
+        : null;
 
     private void SetPartyLeader(GameParty party, Creature hero)
     {

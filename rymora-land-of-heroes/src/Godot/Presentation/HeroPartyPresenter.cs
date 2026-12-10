@@ -1,55 +1,36 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.GodotAdapter.Presentation.PartyBoard;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
+/// <summary>
+/// Shows every party side by side. Heroes are dragged from one party to another; the move is checked when the hero
+/// is dropped, and a refused drop leaves the hero where they were with the reason on screen.
+/// </summary>
 public partial class HeroPartyPresenter : PanelContainer
 {
     internal event Action? Closed;
 
+    private readonly Dictionary<string, HeroCard> _cards = new();
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
-    private Label _partyName = null!;
-    private Label _location = null!;
-    private Label _members = null!;
-    private Label _leader = null!;
-    private OptionButton _heroFilter = null!;
-    private OptionButton _destinationFilter = null!;
-    private Label _moveStatus = null!;
-    private Label _leaderStatus = null!;
-    private Button _move = null!;
-    private Button _setLeader = null!;
-    private GameParty? _displayedParty;
-    private Creature[] _displayedMembers = [];
-    private GameParty[] _destinations = [];
-
-    private Creature? SelectedMember => _heroFilter.Selected >= 0 ? _displayedMembers[_heroFilter.Selected] : null;
-    private GameParty? SelectedDestination => _destinationFilter.Selected >= 0 ? _destinations[_destinationFilter.Selected] : null;
+    private HBoxContainer _columns = null!;
+    private Label _notice = null!;
+    private string _shownBoard = string.Empty;
 
     internal void Bind(GameApplication application, Func<TilePosition, string> locationName)
     {
         _application = application;
         _locationName = locationName;
-        _partyName = GetNode<Label>("%PartyName");
-        _location = GetNode<Label>("%PartyLocation");
-        _members = GetNode<Label>("%PartyMembers");
-        _leader = GetNode<Label>("%PartyLeader");
-        _heroFilter = GetNode<OptionButton>("%PartyHeroFilter");
-        _destinationFilter = GetNode<OptionButton>("%PartyDestinationFilter");
-        _moveStatus = GetNode<Label>("%PartyMoveStatus");
-        _leaderStatus = GetNode<Label>("%PartyLeaderStatus");
-        _move = GetNode<Button>("%MoveHero");
-        _setLeader = GetNode<Button>("%SetLeader");
-
-        _heroFilter.ItemSelected += _ => Sync();
-        _destinationFilter.ItemSelected += _ => Sync();
-        _move.Pressed += MoveSelectedMember;
-        _setLeader.Pressed += SetSelectedLeader;
+        _columns = GetNode<HBoxContainer>("%PartyColumns");
+        _notice = GetNode<Label>("%PartyNotice");
         GetNode<Button>("%PartyBack").Pressed += () =>
         {
             Hide();
@@ -59,6 +40,8 @@ public partial class HeroPartyPresenter : PanelContainer
 
     internal void Open()
     {
+        _shownBoard = string.Empty;
+        HideNotice();
         Show();
         Sync();
     }
@@ -70,160 +53,107 @@ public partial class HeroPartyPresenter : PanelContainer
             return;
         }
 
-        var source = _application.Parties.Selected;
-        var partyChanged = source != _displayedParty;
-        if (partyChanged)
+        var parties = DisplayOrder.ByName(_application.Parties.All, party => party.Name).ToArray();
+        var board = DescribeBoard(parties);
+        if (board != _shownBoard && !GetViewport().GuiIsDragging())
         {
-            _displayedParty = source;
-            _partyName.Text = source is null ? "Select a party" : $"Party {source.Name}";
-            _destinations = source is null ? [] : DisplayOrder.ByName(_application.Parties.All.Where(party => party != source), party => party.Name).ToArray();
-            _destinationFilter.Clear();
-            foreach (var destination in _destinations)
-            {
-                _destinationFilter.AddItem(destination.Name);
-            }
+            _shownBoard = board;
+            Rebuild(parties);
         }
 
-        SyncMembers(source, partyChanged);
-        if (source is null)
+        foreach (var card in _cards.Values)
         {
-            _location.Text = string.Empty;
-            _move.Disabled = true;
-            _setLeader.Disabled = true;
-            _destinationFilter.Disabled = true;
-            _moveStatus.Hide();
-            _leaderStatus.Hide();
-            return;
-        }
-
-        _location.Text = $"Current location · {_locationName(source.Position)}";
-        SyncDestinations(source);
-        var hero = SelectedMember;
-        var target = SelectedDestination;
-        _move.Disabled = hero is null || target is null || !_application.CanMoveHero(source.Id, hero, target.Id);
-        _setLeader.Disabled = hero is null || !_application.CanSetPartyLeader(source.Id, hero);
-        _moveStatus.Visible = _move.Disabled;
-        _leaderStatus.Visible = _setLeader.Disabled;
-        if (_move.Disabled)
-        {
-            _moveStatus.Text = DescribeMoveBlock(source, hero, target);
-        }
-        if (_setLeader.Disabled)
-        {
-            _leaderStatus.Text = DescribeLeaderBlock(source, hero);
+            card.SyncLife();
         }
     }
 
-    private void SyncMembers(GameParty? source, bool partyChanged)
+    public override void _Notification(int what)
     {
-        var members = DisplayOrder.ByName(source?.Members ?? Array.Empty<Creature>(), hero => hero.Name).ToArray();
-        if (!partyChanged && _displayedMembers.SequenceEqual(members))
+        if (what == NotificationDragBegin)
         {
-            return;
-        }
-
-        var previousSelection = partyChanged ? null : SelectedMember;
-        _displayedMembers = members.ToArray();
-        _heroFilter.Clear();
-        foreach (var hero in _displayedMembers)
-        {
-            _heroFilter.AddItem(hero.Name);
-        }
-
-        var selected = Array.IndexOf(_displayedMembers, previousSelection);
-        _heroFilter.Select(selected >= 0 || _displayedMembers.Length == 0 ? selected : 0);
-        _heroFilter.Disabled = _displayedMembers.Length == 0;
-        _members.Text = _displayedMembers.Length == 0
-            ? "Empty party"
-            : $"Members · {string.Join(", ", _displayedMembers.Select(hero => hero.Name))}";
-        _leader.Text = source?.Leader is { } leader ? $"Leader · {leader.Name}" : string.Empty;
-        _leader.Visible = source?.Leader is not null;
-    }
-
-    private void SyncDestinations(GameParty source)
-    {
-        var nearbyIndex = -1;
-        for (var index = 0; index < _destinations.Length; index++)
-        {
-            var target = _destinations[index];
-            var nearby = target.Position == source.Position;
-            if (nearbyIndex < 0 && nearby)
-            {
-                nearbyIndex = index;
-            }
-
-            var text = target.HasHero
-                ? $"Party {target.Name} · {_locationName(target.Position)}"
-                : $"Party {target.Name} (empty) · {_locationName(target.Position)}";
-            if (_destinationFilter.GetItemText(index) != text)
-            {
-                _destinationFilter.SetItemText(index, text);
-            }
-            if (_destinationFilter.IsItemDisabled(index) == nearby)
-            {
-                _destinationFilter.SetItemDisabled(index, !nearby);
-            }
-        }
-
-        if (_destinationFilter.Selected != nearbyIndex && SelectedDestination?.Position != source.Position)
-        {
-            _destinationFilter.Select(nearbyIndex);
-        }
-
-        _destinationFilter.Disabled = _destinations.Length == 0;
-    }
-
-    private string DescribeMoveBlock(GameParty source, Creature? hero, GameParty? target)
-    {
-        if (hero is null)
-        {
-            return "This party is empty.";
-        }
-
-        if (DescribeBusyParty(source) is { } sourceStatus)
-        {
-            return sourceStatus;
-        }
-        if (target is null)
-        {
-            return _destinations.Length == 0 ? "There is no other party." : "Parties must be at the same location.";
-        }
-
-        return DescribeBusyParty(target) ?? "This hero can't be moved right now.";
-    }
-
-    private static string DescribeLeaderBlock(GameParty source, Creature? hero) => DescribeBusyParty(source)
-        ?? (hero is null ? "This party is empty."
-            : hero == source.Leader ? "This hero already leads the party."
-            : !hero.IsAlive ? "Choose a living hero to lead."
-            : "The leader can't be changed right now.");
-
-    private static string? DescribeBusyParty(GameParty party)
-    {
-        if (party.IsInCombat)
-        {
-            return $"Party {party.Name} is in combat.";
-        }
-
-        return party.IsTraveling ? $"Party {party.Name} is traveling." : null;
-    }
-
-    private void MoveSelectedMember()
-    {
-        if (_application.Parties.Selected is { } party && party == _displayedParty
-            && SelectedMember is { } hero && SelectedDestination is { } target)
-        {
-            _application.MoveHero(party.Id, hero, target.Id);
-            Sync();
+            HideNotice();
         }
     }
 
-    private void SetSelectedLeader()
+    /// <summary>Everything the board shows apart from live life values, so it is only rebuilt when something changed.</summary>
+    private string DescribeBoard(IEnumerable<GameParty> parties) => string.Join(';', parties.Select(party =>
+        $"{party.Id}|{party.Name}|{_locationName(party.Position)}|{PartyBoardLabels.Activity(party)}|{DescribeMembers(party)}"));
+
+    private string DescribeMembers(GameParty party) => string.Join(',', party.Members.Select(hero =>
+        $"{hero.Id}:{hero.Level}:{_application.CanSetPartyLeader(party.Id, hero)}"));
+
+    private void Rebuild(IEnumerable<GameParty> parties)
     {
-        if (_application.Parties.Selected is { } party && party == _displayedParty && SelectedMember is { } hero)
+        foreach (var child in _columns.GetChildren())
+        {
+            _columns.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        _cards.Clear();
+        foreach (var party in parties)
+        {
+            _columns.AddChild(BuildColumn(party));
+        }
+    }
+
+    private PartyColumn BuildColumn(GameParty party)
+    {
+        var column = new PartyColumn(party, _locationName(party.Position));
+        column.HeroDropped += heroId => MoveHero(heroId, party);
+        foreach (var hero in party.Members)
+        {
+            var isLeader = hero == party.Leader;
+            _cards[hero.Id] = column.AddHero(hero, isLeader, isLeader ? null : BuildMakeLeaderButton(party, hero));
+        }
+
+        return column;
+    }
+
+    private Button BuildMakeLeaderButton(GameParty party, Creature hero)
+    {
+        var button = new Button
+        {
+            Text = "Make leader",
+            Disabled = !_application.CanSetPartyLeader(party.Id, hero),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
+        };
+        button.Pressed += () =>
         {
             _application.SetPartyLeader(party.Id, hero);
             Sync();
-        }
+        };
+        return button;
     }
+
+    private void MoveHero(string heroId, GameParty target)
+    {
+        var source = _application.Parties.All.FirstOrDefault(party => party.Members.Any(member => member.Id == heroId));
+        var hero = source?.Members.First(member => member.Id == heroId);
+        if (source is null || hero is null || source == target)
+        {
+            return;
+        }
+
+        var check = _application.CheckHeroMove(source.Id, hero, target.Id);
+        if (check.Refusal != HeroMoveRefusal.None)
+        {
+            ShowNotice(PartyBoardLabels.Refusal(check, hero.Name, target, FindParty(check.BlockingPartyId)));
+            return;
+        }
+
+        _application.MoveHero(source.Id, hero, target.Id);
+        HideNotice();
+        Sync();
+    }
+
+    private GameParty? FindParty(string? partyId) =>
+        partyId is not null && _application.Parties.TryGet(partyId, out var party) ? party : null;
+
+    private void ShowNotice(string text)
+    {
+        _notice.Text = text;
+    }
+
+    private void HideNotice() => _notice.Text = string.Empty;
 }
