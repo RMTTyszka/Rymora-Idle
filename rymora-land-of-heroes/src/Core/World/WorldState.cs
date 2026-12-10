@@ -190,12 +190,12 @@ public sealed class WorldState
         var pool = pools[0];
         if (pools.Count > 1)
         {
-            const int terrainChance = 10;
+            const int secondaryChance = 10;
             var sourceRoll = _randomSource.NextInclusive(1, 100);
-            var useTerrain = sourceRoll <= terrainChance;
+            var useSecondary = sourceRoll <= secondaryChance;
+            pool = useSecondary ? pools[1] : pools[0];
             recordRoll?.Invoke(new RollResult(RollKind.EncounterSource, sourceRoll, 1, 100,
-                Threshold: terrainChance, Success: useTerrain, Subject: useTerrain ? "Terrain" : "Region"));
-            pool = useTerrain ? pools[1] : pools[0];
+                Threshold: secondaryChance, Success: useSecondary, Subject: pool.Source));
         }
 
         return EncounterWeights.Select(pool.Encounters, pool.Chances, _randomSource, recordRoll);
@@ -271,9 +271,11 @@ public sealed class WorldState
             .DistinctBy(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase).ToArray();
 
     /// <summary>
-    /// The encounter lists that can start on <paramref name="tile"/>. Exploring only uses the place's list. Elsewhere a place
-    /// with encounters replaces the others; a place without any is treated as if it had no list, so the region's list and the
-    /// terrain's list both apply when both exist.
+    /// The encounter lists that can start on <paramref name="tile"/>, the main one first and the one used 10% of the time
+    /// second. A place without encounters is treated as having no list. Exploring only happens at a place and uses the place's
+    /// list and the region's;
+    /// elsewhere a place with encounters replaces the others, and without one the region's list and the terrain's apply.
+    /// With a single list, that list is always used.
     /// </summary>
     private static IReadOnlyList<EncounterPool> GetEncounterPools(WorldTile tile, EncounterContext context)
     {
@@ -282,29 +284,34 @@ public sealed class WorldState
             return [];
         }
 
-        var local = tile.Place?.Encounters is { Count: > 0 } placeEncounters
-            ? new EncounterPool(placeEncounters, tile.Place.EncounterChances)
+        var place = tile.Place?.Encounters is { Count: > 0 } placeEncounters
+            ? new EncounterPool("Place", placeEncounters, tile.Place.EncounterChances)
+            : null;
+        var region = tile.Region is { Encounters.Count: > 0 }
+            ? new EncounterPool("Region", tile.Region.Encounters, tile.Region.EncounterChances)
             : null;
         if (context == EncounterContext.Exploration)
         {
-            return local is null ? [] : [local];
+            return tile.Place is null ? [] : DistinctPools(place, region);
         }
 
-        if (local is not null)
+        if (place is not null)
         {
-            return [local];
+            return [place];
         }
 
-        var region = tile.Region is { Encounters.Count: > 0 } ? new EncounterPool(tile.Region.Encounters, tile.Region.EncounterChances) : null;
-        var terrain = new EncounterPool(tile.TerrainEncounters, tile.TerrainEncounterChances);
-        return (region, terrain) switch
-        {
-            (null, { IsEmpty: true }) => [],
-            (null, _) => [terrain],
-            (_, { IsEmpty: true }) => [region],
-            _ => region.SameAs(terrain) ? [region] : [region, terrain]
-        };
+        var terrain = new EncounterPool("Terrain", tile.TerrainEncounters, tile.TerrainEncounterChances);
+        return DistinctPools(region, terrain.IsEmpty ? null : terrain);
     }
+
+    private static IReadOnlyList<EncounterPool> DistinctPools(EncounterPool? main, EncounterPool? secondary) =>
+        (main, secondary) switch
+        {
+            (null, null) => [],
+            (null, _) => [secondary],
+            (_, null) => [main],
+            _ => main.SameAs(secondary) ? [main] : [main, secondary]
+        };
 
     private IEnumerable<TilePosition> GetWalkableNeighbors(TilePosition position)
     {

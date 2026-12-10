@@ -9,8 +9,11 @@ public enum EncounterContext
     Exploration
 }
 
-/// <summary>A list of encounters with the chance each one has to be picked; encounters without a chance share the rest.</summary>
-public sealed record EncounterPool(IReadOnlyList<EncounterTemplate> Encounters, IReadOnlyDictionary<string, double>? Chances)
+/// <summary>
+/// A list of encounters with the chance each one has to be picked; encounters without a chance share the rest.
+/// <paramref name="Source"/> names what owns the list (Place, Region or Terrain).
+/// </summary>
+public sealed record EncounterPool(string Source, IReadOnlyList<EncounterTemplate> Encounters, IReadOnlyDictionary<string, double>? Chances)
 {
     public bool IsEmpty => Encounters.Count == 0;
 

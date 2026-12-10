@@ -84,23 +84,51 @@ public sealed class WorldPlaceTests
     }
 
     [Fact]
-    public void Exploration_uses_only_the_encounters_registered_on_a_place()
+    public void Exploration_only_happens_at_a_place()
     {
         var region = BaseTile.Region! with { Encounters = [LocalEncounter] };
         var outsidePlace = new WorldState([BaseTile with { Region = region }]);
-        var emptyPlace = new WorldState([BaseTile with
-        {
-            Region = region, Place = new PlaceDefinition("empty", "Empty", Origin)
-        }]);
-        var placeEncounter = LocalEncounter with { Id = "place" };
-        var populatedPlace = new WorldState([BaseTile with
-        {
-            Region = region, Place = new PlaceDefinition("populated", "Populated", Origin, Encounters: [placeEncounter])
-        }]);
 
         Assert.Empty(outsidePlace.GetEncounters(Origin, EncounterContext.Exploration));
-        Assert.Empty(emptyPlace.GetEncounters(Origin, EncounterContext.Exploration));
-        Assert.Equal(placeEncounter, Assert.Single(populatedPlace.GetEncounters(Origin, EncounterContext.Exploration)));
+    }
+
+    [Fact]
+    public void Exploring_a_place_without_encounters_uses_the_region_list()
+    {
+        var regionEncounter = LocalEncounter with { Id = "region" };
+        var region = BaseTile.Region! with { Encounters = [regionEncounter] };
+        var withoutList = new WorldState([BaseTile with
+        {
+            Region = region, Place = new PlaceDefinition("empty", "Empty", Origin)
+        }], new SequenceRandomSource(0));
+        var withoutRegion = new WorldState([BaseTile with
+        {
+            Region = null, Place = new PlaceDefinition("empty", "Empty", Origin)
+        }]);
+
+        Assert.Equal(regionEncounter, Assert.Single(withoutList.GetEncounters(Origin, EncounterContext.Exploration)));
+        Assert.Equal(regionEncounter, withoutList.SelectRandomEncounter(Origin, context: EncounterContext.Exploration));
+        Assert.Empty(withoutRegion.GetEncounters(Origin, EncounterContext.Exploration));
+    }
+
+    [Fact]
+    public void Exploring_a_place_uses_its_list_90_percent_of_the_time_and_the_region_list_10_percent()
+    {
+        var placeEncounter = LocalEncounter with { Id = "place" };
+        var regionEncounter = LocalEncounter with { Id = "region" };
+        var tile = BaseTile with
+        {
+            TerrainEncounters = [LocalEncounter with { Id = "terrain" }],
+            Region = BaseTile.Region! with { Encounters = [regionEncounter] },
+            Place = new PlaceDefinition("clearing", "Clearing", Origin, Encounters: [placeEncounter])
+        };
+        var world = new WorldState([tile], new SequenceRandomSource(10, 0, 11, 0));
+        var rolls = new List<RollResult>();
+
+        Assert.Equal(regionEncounter, world.SelectRandomEncounter(Origin, rolls.Add, EncounterContext.Exploration));
+        Assert.Equal(placeEncounter, world.SelectRandomEncounter(Origin, context: EncounterContext.Exploration));
+        Assert.Equal("Region", rolls.First(roll => roll.Kind == RollKind.EncounterSource).Subject);
+        Assert.Equal([placeEncounter, regionEncounter], world.GetEncounters(Origin, EncounterContext.Exploration));
     }
 
     [Theory]
@@ -171,7 +199,7 @@ public sealed class WorldPlaceTests
     public void A_place_list_serves_traveling_and_exploring_for_lookup_probability_and_selection()
     {
         var place = new PlaceDefinition("clearing", "Clearing", Origin, Encounters: [LocalEncounter]);
-        var world = new WorldState([BaseTile with { Place = place }], new SequenceRandomSource(1, 0));
+        var world = new WorldState([BaseTile with { Region = null, Place = place }], new SequenceRandomSource(1, 0));
 
         Assert.Equal(LocalEncounter, Assert.Single(world.GetEncounters(Origin)));
         Assert.Equal(LocalEncounter, Assert.Single(world.GetEncounters(Origin, EncounterContext.Travel)));
@@ -192,7 +220,7 @@ public sealed class WorldPlaceTests
         Assert.Equal(regionEncounter, Assert.Single(withoutList.GetEncounters(Origin, EncounterContext.Travel)));
         Assert.Equal(regionEncounter, Assert.Single(emptyList.GetEncounters(Origin, EncounterContext.Travel)));
         Assert.Equal(regionEncounter, emptyList.SelectRandomEncounter(Origin));
-        Assert.Empty(emptyList.GetEncounters(Origin, EncounterContext.Exploration));
+        Assert.Equal(regionEncounter, Assert.Single(emptyList.GetEncounters(Origin, EncounterContext.Exploration)));
         Assert.True(emptyList.ShouldTriggerEncounter(Origin, 100, EncounterPolicy));
     }
 

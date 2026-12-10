@@ -823,7 +823,9 @@ Confirmed:
 - An encounter has a configurable level.
 - There is a single kind of encounter: no separate travel and exploration encounters. The same encounter can be used anywhere.
 - A region can contain encounters, as one list that doesn't depend on terrain.
-- A place can have its own list of encounters. It is used when exploring that place and also when traveling through it, replacing the region's list on that tile.
+- A place can have its own list of encounters. When traveling through its tile (or gathering there), it replaces the region's list. A place with an empty list is the same as a place without a list.
+- A place always has encounters when it is in a region. Exploring a place uses the place's list 90% of the time and the region's list 10% of the time. When the place has no list, only the region's list is used; when the region has no list, only the place's. Terrain default lists don't take part in exploring.
+- Exploring only happens at a place.
 - Exploring a place brings every creature of the encounter.
 - When a tile has both a region list and a terrain default list and they differ, the terrain's list is used 10% of the time and the region's 90%. When only one of them has encounters, that one is used.
 - Outside exploration (traveling, ambushes while gathering, and combat started by hand at a place), once an encounter is picked, 94% of the time one creature of it comes out, 5% two creatures and 1% all of them.

@@ -234,6 +234,10 @@ public sealed class HeroExplorationTests
 
     private static WorldState WithPlaces(WorldState source, IReadOnlyList<EncounterTemplate> encounters, IRandomSource random) =>
         new(source.Tiles.Select(tile => tile.Position.Y == 0 && tile.Position.X is 0 or 1
-            ? tile with { Place = new PlaceDefinition($"place-{tile.Position.X}", "Place", tile.Position, Encounters: encounters) }
+            ? tile with
+            {
+                Region = null,
+                Place = new PlaceDefinition($"place-{tile.Position.X}", "Place", tile.Position, Encounters: encounters)
+            }
             : tile), random);
 }
