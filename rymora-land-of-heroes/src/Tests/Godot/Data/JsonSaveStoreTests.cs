@@ -131,6 +131,53 @@ public sealed class JsonSaveStoreTests
         Assert.Equal(10, loaded.PlayTimeSeconds);
     }
 
+    [Fact]
+    public void Exists_is_false_without_a_save_and_true_once_one_is_written()
+    {
+        using var directory = new TempDirectory();
+        var store = new JsonSaveStore(directory.SavePath);
+
+        Assert.False(store.Exists());
+
+        store.Save(CreateSave(playTimeSeconds: 10));
+
+        Assert.True(store.Exists());
+    }
+
+    [Fact]
+    public void Exists_is_true_when_only_the_backup_is_left()
+    {
+        using var directory = new TempDirectory();
+        var store = new JsonSaveStore(directory.SavePath);
+        store.Save(CreateSave(playTimeSeconds: 10));
+        store.Save(CreateSave(playTimeSeconds: 20));
+        File.Delete(directory.SavePath);
+
+        Assert.True(store.Exists());
+    }
+
+    [Fact]
+    public void Delete_removes_the_save_and_its_backup()
+    {
+        using var directory = new TempDirectory();
+        var store = new JsonSaveStore(directory.SavePath);
+        store.Save(CreateSave(playTimeSeconds: 10));
+        store.Save(CreateSave(playTimeSeconds: 20));
+
+        store.Delete();
+
+        Assert.False(store.Exists());
+        Assert.Null(store.TryLoad());
+    }
+
+    [Fact]
+    public void Delete_without_a_save_does_nothing()
+    {
+        using var directory = new TempDirectory();
+
+        new JsonSaveStore(directory.SavePath).Delete();
+    }
+
     private static SaveData CreateSave(double playTimeSeconds) => new(
         SaveData.CurrentVersion,
         DateTimeOffset.UnixEpoch,

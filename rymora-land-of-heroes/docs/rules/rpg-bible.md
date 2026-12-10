@@ -78,7 +78,7 @@ Confirmed:
 - A hero can make basic attacks.
 - A hero can use a main weapon.
 - A hero can use an off-hand weapon when a weapon is equipped in the off hand.
-- The game starts with three heroes already created (Ayla, Bram and Nara), each in its own party, born Human, with the starting weapon and the initial points. The character-creation screen (name, race, point distribution) is not implemented yet.
+- The player creates the three heroes at the start of a new game (see New Game and Character Creation). Each hero starts in its own party at the Starting place, with no powers.
 - Heroes have a race.
 - Heroes don't have a vocation, profession or archetype.
 - Heroes don't have an origin, personality or alignment as a character rule.
@@ -101,6 +101,31 @@ Pending decision:
 
 - Define how long the body stays available for recovering items.
 - Define what happens to items not recovered in time.
+
+## New Game and Character Creation
+
+Confirmed (Ramiro, 2026-12-10):
+
+- The game starts on a title screen with "New Game" and "Continue".
+- There is a single save. "Continue" loads it and is only available when a save exists.
+- "New Game" with an existing save asks for confirmation first, because the saved game will be replaced.
+- Starting a new game replaces the old save only when the player confirms the creation; going back from the creation screen keeps the old save.
+- On a new game the player creates all three heroes at once. Each hero starts in its own party at the Starting place.
+- For each hero the player chooses a name, a race (hero races only) and a starting main-hand weapon (any weapon of the catalog, made of iron like today's starting weapon).
+- Every attribute starts at 5 and the player distributes 20 points among the attributes. At most 15 distributed points can go into one attribute, so an attribute can reach 5 + 15 = 20 before the race. The cap counts only distributed points.
+- The race bonus or penalty is applied on top and is not limited by the cap. The 1-point minimum after race penalties still applies.
+- Every skill starts at 5 and the player distributes 50 points among the skills. At most 30 distributed points can go into one skill, so a skill can reach 5 + 30 = 35. All skills can receive points.
+- All attribute points and all skill points must be spent for every hero before the game can start.
+- A name is required, at most 50 characters and different from the other two heroes' names.
+- Heroes start with no powers. The starting knowledge in game_config.json is applied as before.
+- There is no appearance or portrait choice for now.
+- The values (hero count, points to distribute, caps, name length) live in `characterCreation` in game_config.json.
+
+Implementation choices (not rules): names are trimmed and compared ignoring case; the 1-point minimum is applied to the initial points plus the race points, and the distributed points are added after it.
+
+Pending decision:
+
+- Define whether the 1-point minimum should instead apply to the final total (initial + race + distributed points).
 
 ## Attributes
 
@@ -132,8 +157,7 @@ Pending decision:
 
 - Define the exact social interaction rules (Charisma + Mercantilism).
 - Define bard skills and their relation to Charisma.
-- Define the starting attribute values.
-- Define minimum and maximum attribute limits.
+- Define minimum and maximum attribute limits beyond character creation.
 
 ## Skills
 
@@ -209,7 +233,7 @@ Confirmed:
 Pending decision:
 
 - Define which skills are combat, gathering, crafting, magic, survival, social or knowledge skills.
-- Define the starting value of each skill.
+- Define the skill limits beyond character creation.
 
 ## Properties
 
@@ -298,7 +322,7 @@ Confirmed:
 
 - Attributes, skills and properties have points.
 - Those points produce an effective value.
-- Attributes and skills start with initial points.
+- Attributes and skills start with initial points: 5 in each attribute and 5 in each skill. At character creation the player distributes extra points on top of them (see New Game and Character Creation).
 - Properties start with an initial value of zero.
 - There is a chance of increase when a roll is made against a relevant challenge.
 - The chance of increase depends on the current points and the difficulty.
@@ -859,13 +883,13 @@ Confirmed:
 - A natural weapon has a size (Light, Medium or Heavy) and a damage type (Smashing, Piercing or Cutting, the same types the weapon editor offers). Its combat numbers come from the size table and its skill and attributes from the damage type, exactly as for a real weapon. A natural armor has a category (Light, Medium or Heavy) and its protection and evasion come from the armor table.
 - Each slot uses one source or the other, never both. A creature can wear real armor and carry a shield and still attack with natural claws. A monster still needs a main hand, which can be a natural weapon.
 - Natural gear is not an item: it has no material, never drops and is instanced at the monster's level. The monster's drops stay the list set in the editor.
+- Heroes also have a race (Ramiro, 2026-12-07). The player picks it for each hero when creating the character (Ramiro, 2026-12-10).
+- A race has a "hero race" flag (Ramiro, 2026-12-08). Any race can be given to monsters, including hero races. Only hero races can be picked for a hero.
+- A hero can only have a race marked as a hero race; creating a hero with any other race is an error.
+- A hero's starting attribute points are the initial points plus the race attribute points, and the 1-point minimum applies to heroes too. The points the player distributes are added on top.
 
 Pending decision:
 
-- Heroes also have a race (Ramiro, 2026-12-07). For now a hero is born with its race already set (the starting hero is Human); a start screen to create characters and pick the race will come later.
-- A race has a "hero race" flag (Ramiro, 2026-12-08). Any race can be given to monsters, including hero races.
-- A hero can only have a race marked as a hero race; creating a hero with any other race is an error.
-- A hero's starting attribute points are the initial points plus the race attribute points, and the 1-point minimum applies to heroes too.
 - Define whether monsters use the same attributes, skills and properties as heroes.
 - Define whether monsters use real equipment or abstract values.
 - Define whether monsters can drop loot by type, by region or by material.
@@ -1305,13 +1329,14 @@ This information exists in the old prototype, but must not become a final rule w
 9. [Confirmed] Crafting: forge, tannery and sawmill implemented (material kind and quantity per equipment, material chosen when crafting, difficulty from the material). Tailoring, Alchemy and Jewelcrafting beyond rings and necklaces are still only planned.
 10. [Confirmed] Pure idle in v1. ValiantPoints as a player resource (details postponed).
 11. [Confirmed] No offline progress: the game only advances while it is open.
+12. [Confirmed] New game: title screen, single save, and the player creates the three heroes (name, race, weapon, 20 attribute points and 50 skill points to distribute). See New Game and Character Creation.
 
 ## Pending Decisions Still Valid
 
 - Define the function of PowerAttack, PowerDefense, SpiritPoints, ValiantPoints, Reaction, Life.
-- Define starting values and limits of attributes.
+- Define attribute limits beyond character creation.
 - Define skill categories (combat, gathering, crafting, magic, survival, social, knowledge).
-- Define the starting value of each skill.
+- Define skill limits beyond character creation.
 - Define the exact social interaction rules (Charisma + Mercantilism).
 - Define bard skills and their relation to Charisma.
 - Define whether properties improve naturally or only through bonuses/equipment.

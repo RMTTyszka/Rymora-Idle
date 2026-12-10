@@ -28,6 +28,7 @@ Structure:
 src/Tests/
 |-- Application/
 |-- Balance/
+|-- CharacterCreation/
 |-- Combat/
 |-- Hero/
 |-- Party/

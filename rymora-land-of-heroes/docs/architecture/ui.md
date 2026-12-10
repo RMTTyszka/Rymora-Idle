@@ -27,6 +27,20 @@ Switching is controlled by Application. UI only reacts to the state.
 
 ---
 
+### 2.1 Title screen and character creation
+
+Shown before the map/combat screens, in `scenes/title_screen.tscn`.
+
+- `TitleScreenPresenter`: game title, `New Game` and `Continue`. `Continue` is disabled when no save exists. `New Game` asks for confirmation when a save exists, because it will be replaced.
+- `CharacterCreationPresenter` (`scenes/character_creation.tscn`): one tab per hero showing its name and `Ready` or `Incomplete`; per hero a name field, race picker (with the race attribute bonuses), weapon picker (size and damage category), an attribute table and a skill table.
+- `AllocationTable<T>` builds a table with base, race modifier, distributed points with `-`/`+` buttons and total per stat; attributes use one column and skills two. The total comes from `HeroFactory`, so the screen holds no rule.
+- A `Points left` counter sits on the attribute and skill panels; the issues of the selected hero are listed under the page; `Start` is enabled only when `CharacterCreationRules.CanStart` is true; `Back` returns to the title screen.
+- `ChoiceButton<T>` wraps an `OptionButton` with a disabled placeholder item for "nothing chosen yet".
+- Issue texts are in `CharacterCreationLabels`; attribute and skill names come from `HeroStatusLabels`.
+- Theme: `assets/ui/dashboard_theme.tres`, shared with the hero dashboard.
+
+---
+
 ## 3. Panels
 
 ### 3.1 Map screen

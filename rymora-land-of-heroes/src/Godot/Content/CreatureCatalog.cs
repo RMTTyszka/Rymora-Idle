@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using RymoraLandOfHeroes.Core.CharacterCreation;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
@@ -116,14 +117,25 @@ internal sealed class CreatureCatalog : IMonsterDrops
         }
     }
 
-    public Creature CreateHero(string name, string? displayName = null)
+    /// <summary>A hero as the "Hero" template describes it, with the race, attributes and skills the template gives.</summary>
+    public Creature CreateHero(string name)
     {
         var template = GetCreature(name);
-        return new Creature(displayName ?? template.Name,
-            _heroFactory.CreateAttributes(template.Race),
-            StatBlock<SkillType>.Create(_progression.InitialSkillPoints, _progression.SkillValueDivisor),
-            StatBlock<PropertyType>.Create(0, 1), template.Equipment.CreateEquipment(_random, 1), template.Life, template.Sprite);
+        return CreateHero(template, template.Name, _heroFactory.CreateAttributes(template.Race), _heroFactory.CreateSkills(), template.Equipment);
     }
+
+    /// <summary>A hero as the player built it, on top of the "Hero" template: its life, sprite and any gear besides the main hand.</summary>
+    public Creature CreateHero(string name, HeroDraft draft)
+    {
+        var template = GetCreature(name);
+        var weapon = draft.Weapon ?? throw new ArgumentException("The hero draft has no weapon.", nameof(draft));
+        return CreateHero(template, draft.TrimmedName, _heroFactory.CreateAttributes(draft.Race, draft.Attributes),
+            _heroFactory.CreateSkills(draft.Skills), template.Equipment.WithMainHand(weapon));
+    }
+
+    private Creature CreateHero(MonsterTemplate template, string name, StatBlock<AttributeType> attributes, StatBlock<SkillType> skills,
+        EquipmentPool equipment) =>
+        new(name, attributes, skills, StatBlock<PropertyType>.Create(0, 1), equipment.CreateEquipment(_random, 1), template.Life, template.Sprite);
 
     public Creature CreateCreature(CreatureTemplate reference, int level)
     {

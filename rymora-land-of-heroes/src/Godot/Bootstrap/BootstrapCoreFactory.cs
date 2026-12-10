@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using RymoraLandOfHeroes.Core.CharacterCreation;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Hero;
@@ -26,13 +28,13 @@ internal static class BootstrapCoreFactory
             combatValues: content.CombatValues, effects: content.Effects, items: content.Items, monsterDrops: content.Creatures);
     }
 
-    public static GameApplication CreateHeroDashboardGame(WorldState world, TilePosition startPosition, GameContent content)
+    public static GameApplication CreateHeroDashboardGame(
+        WorldState world, TilePosition startPosition, GameContent content, IReadOnlyList<HeroDraft> heroes)
     {
-        string[] names = ["Ayla", "Bram", "Nara"];
-        var parties = names.Select((name, index) =>
+        var parties = heroes.Select((draft, index) =>
         {
             var party = new GameParty($"party-{index + 1}", startPosition);
-            party.AddMember(CreateHero(content, name));
+            party.AddMember(CreateHero(content, content.Creatures.CreateHero(StartingHeroId, draft)));
             return party;
         });
 
@@ -40,9 +42,9 @@ internal static class BootstrapCoreFactory
             combatValues: content.CombatValues, effects: content.Effects, items: content.Items, monsterDrops: content.Creatures);
     }
 
-    private static Creature CreateHero(GameContent content, string? name = null)
+    private static Creature CreateHero(GameContent content, Creature? hero = null)
     {
-        var hero = content.Creatures.CreateHero(StartingHeroId, name);
+        hero ??= content.Creatures.CreateHero(StartingHeroId);
         hero.Knowledge.LearnAll(content.Config.StartingKnowledge);
         return hero;
     }

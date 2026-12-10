@@ -73,7 +73,7 @@ public partial class Bootstrap : Node2D
         }
 
         _content = JsonGameContentLoader.LoadDefault();
-        var savePath = _heroDashboard is null ? "user://saves/save-1.json" : "user://saves/heroes-v1.json";
+        var savePath = _heroDashboard is null ? SaveLocations.Legacy : SaveLocations.HeroDashboard;
         _saveStore = new JsonSaveStore(ProjectSettings.GlobalizePath(savePath));
 
         regionLayer.Visible = false;
@@ -95,7 +95,8 @@ public partial class Bootstrap : Node2D
         var startPosition = _content.Places.FirstOrDefault(place => place.IsStart)?.Position
             ?? _worldAdapter.FindFirstPosition(TerrainType.Plain);
         var content = _content;
-        var restored = _saveStore.TryLoad(save => SaveRestorer.Restore(
+        var newGameHeroes = _heroDashboard is null ? null : PendingNewGame.Take();
+        var restored = newGameHeroes is not null ? null : _saveStore.TryLoad(save => SaveRestorer.Restore(
             save, world, content.Config, content.Creatures.CreateCreature, currentWeapons: content.Weapons.GetAllWeapons(), powers: content.Powers,
             currentMaterials: content.Materials.GetAllMaterials(), currentEquipment: content.OtherEquipment,
             recipes: content.Recipes, combatValues: content.CombatValues, effects: content.Effects, currentItems: content.Items, monsterDrops: content.Creatures));
@@ -105,9 +106,15 @@ public partial class Bootstrap : Node2D
         }
 
         var saveLoaded = restored is not null;
+        if (newGameHeroes is null && restored is null && _heroDashboard is not null)
+        {
+            GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, GameScenes.TitleScreen);
+            return;
+        }
+
         _application = restored
-            ?? (_heroDashboard is not null
-                ? BootstrapCoreFactory.CreateHeroDashboardGame(world, startPosition, _content)
+            ?? (newGameHeroes is not null
+                ? BootstrapCoreFactory.CreateHeroDashboardGame(world, startPosition, _content, newGameHeroes)
                 : BootstrapCoreFactory.CreateApplication(world, startPosition, _content));
         if (_application.UI.SelectedPartyId is null)
         {
@@ -119,6 +126,12 @@ public partial class Bootstrap : Node2D
             terrainLayer.Hide();
             GetNode<CanvasLayer>("UiLayer").Hide();
             _heroDashboard.Bind(_application, _content, _macrosPresenter);
+            if (newGameHeroes is not null)
+            {
+                _saveStore.Delete();
+                SaveCurrentGame();
+            }
+
             return;
         }
 

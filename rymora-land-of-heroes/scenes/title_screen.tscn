@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Godot/Presentation/CharacterCreation/TitleScreenPresenter.cs" id="1_presenter"]
+[ext_resource type="Theme" path="res://assets/ui/dashboard_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://scenes/character_creation.tscn" id="3_creation"]
+
+[node name="TitleScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_presenter")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.063, 0.081, 0.083, 1)
+
+[node name="Menu" type="CenterContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Rows" type="VBoxContainer" parent="Menu"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Menu/Rows"]
+layout_mode = 2
+theme_type_variation = &"HeroName"
+horizontal_alignment = 1
+text = "Rymora"
+
+[node name="Subtitle" type="Label" parent="Menu/Rows"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+horizontal_alignment = 1
+text = "Land of Heroes"
+
+[node name="Divider" type="HSeparator" parent="Menu/Rows"]
+layout_mode = 2
+
+[node name="NewGameButton" type="Button" parent="Menu/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "New Game"
+
+[node name="ContinueButton" type="Button" parent="Menu/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "Continue"
+
+[node name="ReplaceSaveDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "New Game"
+ok_button_text = "New Game"
+cancel_button_text = "Cancel"
+dialog_text = "Replace your saved game?"
+
+[node name="CharacterCreation" parent="." instance=ExtResource("3_creation")]
+unique_name_in_owner = true

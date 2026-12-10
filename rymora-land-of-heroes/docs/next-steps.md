@@ -25,8 +25,9 @@ Last published commit: `45b377e feat: add macro automation panel`
 - The left `Macros` menu opens the full-screen modal to record a Macro, save it with a name, list the Party's Macros and build the active Program.
 - During `Record Macro`, clicks on the map/context menu record `MoveTo`, `Mine` and `CutWood` instead of running actions immediately.
 - xUnit tests in `src/Tests` with ObjectMother.
-- Main scene: `scenes/bootstrap.tscn`.
-- `project.godot` points to `res://scenes/bootstrap.tscn`.
+- Main scene: `scenes/title_screen.tscn` (title screen with New Game, Continue and character creation); the game scene is `scenes/hero_dashboard_game.tscn`.
+- `project.godot` points to `res://scenes/title_screen.tscn`.
+- The player creates the three heroes on a new game (name, race, weapon, 20 attribute points, 50 skill points); see `docs/rules/rpg-bible.md`, section New Game and Character Creation.
 
 ---
 

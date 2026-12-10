@@ -23,7 +23,8 @@ Current implementation:
 - Core defines versioned DTOs in `src/Core/Data/SaveData.cs`.
 - Core creates a snapshot with `SaveSnapshotBuilder` and restores it with `SaveRestorer`.
 - Godot persists the JSON through `src/Godot/Data/JsonSaveStore.cs`.
-- Default path: `user://saves/save-1.json`.
+- Default path: `user://saves/save-1.json` for the legacy map scene and `user://saves/heroes-v1.json` for the hero dashboard game.
+- `JsonSaveStore.Exists()` tells the title screen whether there is something to continue (the main save or its backup); `Delete()` removes both when a new game replaces the save.
 - An invalid save aborts the load with a clear error and doesn't overwrite the existing file.
 - Core doesn't read files and doesn't know about JSON.
 
@@ -155,6 +156,18 @@ public sealed record TargetingConfig
     public float ThreatWeight;
 }
 ```
+
+```csharp
+public sealed record CharacterCreationConfig(
+    int HeroCount,                         // heroes the player creates
+    int AttributePointsToDistribute,       // per hero
+    int MaxDistributedPointsPerAttribute,  // cap on distributed points only
+    int SkillPointsToDistribute,           // per hero
+    int MaxDistributedPointsPerSkill,      // cap on distributed points only
+    int NameMaxLength);
+```
+
+`characterCreation` in `game_config.json` holds these values (3, 20, 15, 50, 30, 50). The base points come from `progression.initialAttributePoints` and `progression.initialSkillPoints`. `GameConfig.Validate` requires positive values, caps not above the budgets and budgets that the stats can take in full.
 
 Loaded from `assets/data/game_config.json` by the Godot adapter.
 

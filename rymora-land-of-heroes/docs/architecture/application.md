@@ -21,18 +21,19 @@ Application does not own:
 
 The startup flow:
 
-1. Godot loads the main scene (`Bootstrap.tscn`).
-2. `Bootstrap` (Godot adapter) loads the config/content JSON.
+1. Godot loads the main scene, the title screen (`scenes/title_screen.tscn`). "Continue" opens the hero dashboard game scene and loads the save; "New Game" opens character creation and, once the player starts, hands the created heroes to the game scene (see section 2.1).
+2. `Bootstrap` (Godot adapter), in the game scene, loads the config/content JSON.
 3. Content loaders build the runtime catalogs (weapons, materials, creatures, encounters, terrain tiles).
 4. The World adapter reads the tilemap using the terrain tile catalog and fills `WorldState`.
 5. `Bootstrap` looks for `user://saves/save-1.json`.
 6. If the save exists and is valid, `SaveRestorer` creates `GameApplication` with the restored state.
-7. If the save doesn't exist, `BootstrapCoreFactory` creates a new game with the starting party.
+7. If the game scene was started from character creation, `BootstrapCoreFactory` creates a new game with one party per created hero, then the old save and its backup are removed and the new game is saved. Without a save and without created heroes, the hero dashboard game scene returns to the title screen. The legacy map scene still creates its single starting hero when it has no save.
 8. Presenters sync with the initial or restored state.
 
 Existing initial implementation:
 
-- Main scene: `scenes/bootstrap.tscn`.
+- Main scene: `scenes/title_screen.tscn` (`TitleScreenPresenter`); the game scene is `scenes/hero_dashboard_game.tscn`, which instances `scenes/bootstrap.tscn`.
+- Handoff between the scenes: `PendingNewGame` (`src/Godot/Bootstrap/PendingNewGame.cs`) holds the created hero drafts until `Bootstrap` takes them; `GameScenes` and `SaveLocations` hold the scene and save paths.
 - Godot script: `src/Godot/Bootstrap/Bootstrap.cs`.
 - Core bootstrap factory: `src/Godot/Bootstrap/BootstrapCoreFactory.cs`.
 - JSON loader: `src/Godot/Content/JsonGameContentLoader.cs`.
@@ -42,6 +43,12 @@ Existing initial implementation:
 - Party presenter: `src/Godot/Presentation/PartyPresenter.cs`.
 - Combat presenter: `src/Godot/Presentation/CombatPresenter.cs`.
 - Godot C# project: `Rymora-Land-of-Heroes.csproj`, referencing `src/Core/RymoraLandOfHeroes.Core.csproj`.
+
+### 2.1 New game
+
+- `CharacterCreationRules` (Core) validates the hero drafts; `Bootstrap` never sees a draft that did not pass `CanStart`.
+- `BootstrapCoreFactory.CreateHeroDashboardGame` builds one party per draft (`party-1`, `party-2`, `party-3`) at the Starting place through `CreatureCatalog.CreateHero(templateId, draft)` and applies `StartingKnowledge`.
+- The old save is only replaced when the new game starts, so leaving character creation keeps it.
 
 The current bootstrap loads the config/content JSON, creates a map in `TileMapLayer` if the scene is empty, converts that map into `WorldState` and tries to load `user://saves/save-1.json`. Without a save, it creates a new game, selects `party-1`, queues a smoke `Mine` action using a catalog material and prints to the console when Core adds the item to the party's inventory. With a valid save, it restores the state and doesn't queue the initial smoke action.
 

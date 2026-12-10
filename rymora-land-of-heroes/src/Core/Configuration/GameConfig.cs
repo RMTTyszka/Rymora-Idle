@@ -33,9 +33,13 @@ public sealed record GameConfig(
     public CarryingConfig Carrying { get; init; } = CarryingConfig.Default;
     public SellingConfig Selling { get; init; } = SellingConfig.Default;
     public CurrencyConfig Currency { get; init; } = CurrencyConfig.Default;
+    public CharacterCreationConfig CharacterCreation { get; init; } = CharacterCreationConfig.Default;
 
     public void Validate()
     {
+        if (CharacterCreation is null || !CharacterCreation.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(CharacterCreation), "Character creation settings are invalid.");
+
         if (Currency is null || !Currency.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Currency), "Currency settings are invalid.");
 

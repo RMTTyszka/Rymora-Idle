@@ -31,6 +31,16 @@ public sealed class JsonSaveStore
     /// </summary>
     public IReadOnlyList<string> LoadWarnings => _loadWarnings;
 
+    /// <summary>Whether a save, or the backup that stands in for it, is on disk.</summary>
+    public bool Exists() => File.Exists(_path) || File.Exists(BackupPath);
+
+    /// <summary>Removes the save and its backup, so the next game starts with nothing to continue from.</summary>
+    public void Delete()
+    {
+        File.Delete(_path);
+        File.Delete(BackupPath);
+    }
+
     public SaveData? TryLoad() => TryLoad(save => save);
 
     /// <summary>

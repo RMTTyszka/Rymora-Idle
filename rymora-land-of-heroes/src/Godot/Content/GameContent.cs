@@ -29,9 +29,11 @@ internal sealed class GameContent
         IReadOnlyList<PlaceDefinition> places, PowerCatalog powers, EffectCatalog effects, CombatValueCatalog combatValues,
         IReadOnlyDictionary<PartyActionType, HazardMaterials> hazardMaterials,
         IReadOnlyList<IEquipmentTemplate> otherEquipment,
-        IReadOnlyList<CraftingRecipe> recipes)
+        IReadOnlyList<CraftingRecipe> recipes,
+        IReadOnlyList<Race> races)
     {
         Recipes = recipes;
+        Races = races;
         Config = config;
         Weapons = weapons;
         Materials = materials;
@@ -55,6 +57,7 @@ internal sealed class GameContent
     public IReadOnlyDictionary<PartyActionType, HazardMaterials> HazardMaterials { get; }
     public IReadOnlyList<IEquipmentTemplate> OtherEquipment { get; }
     public IReadOnlyList<CraftingRecipe> Recipes { get; }
+    public IReadOnlyList<Race> Races { get; }
     public GameConfig Config { get; }
     public RuntimeWeaponCatalog Weapons { get; }
     public RuntimeMaterialCatalog Materials { get; }

@@ -94,7 +94,7 @@ internal static class JsonGameContentLoader
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, items, encounters, regions, zones, creatures, terrainTiles, places, powers, effects, combatValues, hazardMaterials, otherEquipment, recipes);
+        return new GameContent(config, weapons, materials, items, encounters, regions, zones, creatures, terrainTiles, places, powers, effects, combatValues, hazardMaterials, otherEquipment, recipes, races);
     }
 
     /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>
@@ -254,7 +254,8 @@ internal static class JsonGameContentLoader
             Sawing = config.Sawing,
             Carrying = config.Carrying,
             Selling = config.Selling.ToConfig(),
-            Currency = config.Currency
+            Currency = config.Currency,
+            CharacterCreation = config.CharacterCreation
         };
 
         gameConfig.Validate();
@@ -717,6 +718,7 @@ internal static class JsonGameContentLoader
         public CarryingConfig Carrying { get; set; } = CarryingConfig.Default;
         public SellingConfigDto Selling { get; set; } = new();
         public CurrencyConfig Currency { get; set; } = CurrencyConfig.Default;
+        public CharacterCreationConfig CharacterCreation { get; set; } = CharacterCreationConfig.Default;
         public string StandardEquipmentOre { get; set; } = string.Empty;
     }
 

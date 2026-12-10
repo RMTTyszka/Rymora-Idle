@@ -41,6 +41,18 @@ public sealed class EquipmentPool
         RequireOneSourcePerSlot();
     }
 
+    /// <summary>
+    /// The same pool with <paramref name="weapon"/> as the only main-hand item, made of the same material as the other items.
+    /// A natural weapon gives way to it.
+    /// </summary>
+    public EquipmentPool WithMainHand(IEquipmentTemplate weapon)
+    {
+        var candidates = _slots.Where(entry => entry.Slot != EquipmentSlot.MainHand)
+            .ToDictionary(entry => entry.Slot, entry => (IReadOnlyList<IEquipmentTemplate>)entry.Items);
+        candidates[EquipmentSlot.MainHand] = [weapon];
+        return new EquipmentPool(candidates, _materialOf, naturalWeapon: null, _naturalArmor);
+    }
+
     public bool HasMainHand => _naturalWeapon is not null || _slots.Any(entry => entry.Slot == EquipmentSlot.MainHand);
 
     public Equipment CreateEquipment(IRandomSource random, int level)
