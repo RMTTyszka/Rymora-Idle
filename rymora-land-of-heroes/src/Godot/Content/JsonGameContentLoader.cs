@@ -555,6 +555,8 @@ internal static class JsonGameContentLoader
             throw new InvalidOperationException("Only one place can be the starting place.");
         }
 
+        MasterRules.ValidateDistinctPowers(places.SelectMany(place => place.Masters ?? []));
+
         return places.AsReadOnly();
     }
 

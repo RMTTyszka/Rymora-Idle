@@ -192,8 +192,7 @@ public partial class HeroStatusPresenter : PanelContainer
         }
 
         var knowledge = hero.Knowledge;
-        AddKnowledgeGroup("Powers", "No powers learned", DisplayOrder.ByName(
-            _application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)).Select(power => power.Name), name => name));
+        AddPowerGroup(hero, DisplayOrder.ByName(_application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)), power => power.Name));
         AddKnowledgeGroup("Conditions", "No conditions learned", DisplayOrder.ByName(knowledge.Conditions.Select(CombatStrategyLabels.Condition), name => name));
         AddKnowledgeGroup("Values", "No values learned", knowledge.Values.OrderBy(value => value.Kind)
             .ThenBy(value => value.Kind == CombatValueKind.LifePercent ? value.LifePercent : 0)
@@ -207,17 +206,62 @@ public partial class HeroStatusPresenter : PanelContainer
         var names = entries.ToArray();
         if (names.Length == 0)
         {
-            _knowledge.AddChild(new Label
-            {
-                Text = emptyText, ThemeTypeVariation = "SecondaryLabel", CustomMinimumSize = new Vector2(0, 27)
-            });
+            AddEmptyKnowledgeLabel(emptyText);
         }
         foreach (var name in names)
         {
             _knowledge.AddChild(new Label { Text = name, CustomMinimumSize = new Vector2(0, 27) });
         }
-        _knowledge.AddChild(new Control { CustomMinimumSize = new Vector2(0, 8) });
+        AddKnowledgeSpacer();
     }
+
+    /// <summary>Each power gets an Unlearn button, because a power can be learned by only one hero.</summary>
+    private void AddPowerGroup(Creature hero, IEnumerable<PowerDefinition> powers)
+    {
+        AddStatRow(_knowledge, "Powers", "", heading: true);
+        var learned = powers.ToArray();
+        if (learned.Length == 0)
+        {
+            AddEmptyKnowledgeLabel("No powers learned");
+        }
+        foreach (var power in learned)
+        {
+            var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 33) };
+            row.AddChild(new Label { Text = power.Name, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter });
+            var unlearn = new Button { Text = "Unlearn", CustomMinimumSize = new Vector2(100, 0) };
+            unlearn.Pressed += () => ConfirmUnlearn(hero, power);
+            row.AddChild(unlearn);
+            _knowledge.AddChild(row);
+        }
+        AddKnowledgeSpacer();
+    }
+
+    private void ConfirmUnlearn(Creature hero, PowerDefinition power)
+    {
+        var dialog = new ConfirmationDialog
+        {
+            Title = "Unlearn power",
+            DialogText = $"{hero.Name} will unlearn {power.Name}. The strategy rules that use it will be removed.",
+            OkButtonText = "Unlearn"
+        };
+        dialog.Confirmed += () =>
+        {
+            if (_application.UnlearnPower(hero, power.Id))
+            {
+                _knowledgeShownFor = null;
+                Sync();
+            }
+        };
+        dialog.Canceled += dialog.QueueFree;
+        dialog.Confirmed += dialog.QueueFree;
+        AddChild(dialog);
+        dialog.PopupCentered();
+    }
+
+    private void AddEmptyKnowledgeLabel(string text) =>
+        _knowledge.AddChild(new Label { Text = text, ThemeTypeVariation = "SecondaryLabel", CustomMinimumSize = new Vector2(0, 27) });
+
+    private void AddKnowledgeSpacer() => _knowledge.AddChild(new Control { CustomMinimumSize = new Vector2(0, 8) });
 
     private GameParty? FindParty(Creature hero) =>
         _application.Parties.All.FirstOrDefault(party => party.Members.Contains(hero));

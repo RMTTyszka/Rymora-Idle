@@ -73,12 +73,19 @@ public partial class HeroMastersPresenter : PanelContainer
             button.Text = availability switch
             {
                 TrainingAvailability.AlreadyKnown => "Learned",
+                TrainingAvailability.PowerKnownByOtherHero => PowerHolderText(technique),
+                TrainingAvailability.MasterBusy => "Master busy",
                 TrainingAvailability.NotEnoughCoins => "Not enough coins",
                 TrainingAvailability.PartyBusy => "Party busy",
                 _ => "Train"
             };
         }
     }
+
+    private string PowerHolderText(TechniqueDefinition technique) =>
+        technique.PowerId is { } powerId && _application.FindPowerHolder(powerId) is { } holder
+            ? $"Learned by {holder.Name}"
+            : "Learned";
 
     private string TraineeText(GameParty party)
     {
@@ -169,7 +176,7 @@ public partial class HeroMastersPresenter : PanelContainer
                 + $"test every {TrainingLabels.Duration(training.GetTestSeconds(technique.TrainingSeconds))}",
             ThemeTypeVariation = "SecondaryLabel"
         });
-        var button = new Button { Text = "Train", CustomMinimumSize = new Vector2(120, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var button = new Button { Text = "Train", CustomMinimumSize = new Vector2(170, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         button.Pressed += () => StartTraining(master.Id, technique.Id);
         row.AddChild(labels);
         row.AddChild(button);

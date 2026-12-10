@@ -432,7 +432,10 @@ func _save_place() -> void:
 			_status.text = "A place already exists at these coordinates."
 			return
 
-	var masters := _master_fields.serialize()
+	var other_places := _places.duplicate()
+	if current_index >= 0:
+		other_places.remove_at(current_index)
+	var masters := _master_fields.serialize(other_places)
 	var merchants := _merchant_fields.serialize()
 	var churches := _church_fields.serialize()
 	var workshops := {}

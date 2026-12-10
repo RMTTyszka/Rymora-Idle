@@ -155,6 +155,25 @@ public sealed class GameApplication
         hero.SetCombatStrategy(strategy);
     }
 
+    /// <summary>The hero who has learned the power, if any. A power can be learned by one hero at a time.</summary>
+    public Creature? FindPowerHolder(string powerId) =>
+        Parties.All.SelectMany(party => party.Members).FirstOrDefault(hero => hero.Knowledge.KnowsPower(powerId));
+
+    /// <summary>
+    /// A hero gives up a power, for free and at once. Its strategy rules that use the power are removed, and the power
+    /// can be taught again, to this hero or to another one. Returns whether the hero knew it.
+    /// </summary>
+    public bool UnlearnPower(Creature hero, string powerId)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (!Parties.All.Any(party => party.Members.Contains(hero)))
+        {
+            throw new ArgumentException($"Creature {hero.Name} is not a hero of any party.", nameof(hero));
+        }
+
+        return hero.UnlearnPower(powerId, Powers);
+    }
+
     public SaveData CreateSaveData(DateTimeOffset savedAtUtc)
     {
         return SaveSnapshotBuilder.Create(this, savedAtUtc);
@@ -631,13 +650,26 @@ public sealed class GameApplication
         {
             return TrainingAvailability.AlreadyKnown;
         }
+        if (technique.PowerId is { } powerId && FindPowerHolder(powerId) is not null)
+        {
+            return TrainingAvailability.PowerKnownByOtherHero;
+        }
         if (!CanStartLocalActivity(party))
         {
             return TrainingAvailability.PartyBusy;
         }
+        if (IsMasterTraining(masterId))
+        {
+            return TrainingAvailability.MasterBusy;
+        }
 
         return party.Coins < technique.Price ? TrainingAvailability.NotEnoughCoins : TrainingAvailability.Available;
     }
+
+    /// <summary>A master trains one hero at a time, whichever party the hero belongs to.</summary>
+    private bool IsMasterTraining(string masterId) =>
+        Parties.All.Any(party => party.ActionQueue.CurrentOrNextRequest?.Lesson is { } lesson
+            && string.Equals(lesson.MasterId, masterId, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Progress the group's owner adds on average with each training test; 0 when the owner is absent.</summary>
     public float GetTrainingAverageProgress(string partyId) =>

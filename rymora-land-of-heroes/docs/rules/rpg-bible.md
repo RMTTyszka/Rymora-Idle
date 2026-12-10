@@ -1100,6 +1100,10 @@ Conditions (confirmed):
 - Saves from before typed values still load: a saved life percent becomes a life value.
 
 - A new hero starts without any power.
+- One hero per power (Ramiro, 2026-12-10): a power can be learned by only one hero at a time, counting every hero of the save, whatever their party. Conditions and Values have no such limit: every hero can learn all of them.
+- Unlearn (Ramiro, 2026-12-10): the Powers list of the hero sheet has an Unlearn button on each power. For now unlearning is free and instant. The strategy rules of that hero that use the power are removed, and the power can be learned again, by this hero or another one, from its master. Only Powers can be unlearned.
+- A save where several heroes already have the same power keeps it with the first hero in the save (parties and members in save order); the others forget it and lose the strategy rules that used it.
+- Monsters keep their own list of Powers and are not limited by this rule.
 - Power target (Ramiro, 2026-12-09): each power has a Target, "Free" (the strategy chooses among the targets of its effect) or "Caster only" (the strategy can only aim it at Self). A power that deals damage cannot be Caster only. Casting on yourself with a Resistance makes the caster resist itself, and training works as in any other test.
 
 Monster strategy (confirmed, Ramiro 2026-12-09):
@@ -1116,6 +1120,9 @@ Masters and training (confirmed):
 - Masters are added directly to the place, in the place editor. There is no separate master catalog.
 - Each master has a name and a list of Powers to teach. Each entry is a power, a condition or a value and has its own price and training time.
 - Training is a party activity. Only the party owner (the hero the party is named after) trains, one entry at a time. To train another hero, the player splits the parties.
+- A power is taught by one master only (Ramiro, 2026-12-10): the content loader rejects content where two masters teach the same power, and the place editor refuses to save a place whose master teaches a power another master already teaches. Conditions and Values can be on several masters.
+- A master trains one hero at a time (Ramiro, 2026-12-10), whichever party the hero belongs to. While a lesson is under way, the master's other entries show "Master busy" for every other party.
+- A power that another hero has learned shows on the Masters screen as blocked, "Learned by {hero}", and cannot be trained.
 - Training is paid with the party's coins when it starts.
 - Training is a series of Lore tests (1 to 100 + Lore points + Wisdom points) against 50. Each test adds to the progress how far the total went past 50 (a failure adds 0). The entry is learned at 500 progress.
 - A test happens every 1/10 of the entry's time. A hero who beats 50 by 50 on average learns in the listed time; any hero can learn, and more Lore makes it faster.

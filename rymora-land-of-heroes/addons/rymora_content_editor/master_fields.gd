@@ -58,7 +58,8 @@ func load_masters(value: Variant) -> void:
 	_refresh_empty()
 
 
-func serialize() -> Dictionary:
+## `other_places` are the saved places besides this one: a power can be taught by one master only.
+func serialize(other_places: Array = []) -> Dictionary:
 	if not _load_error.is_empty():
 		return {"error": _load_error}
 	if not _power_error.is_empty() and _uses_powers():
@@ -82,7 +83,42 @@ func serialize() -> Dictionary:
 		_set_field(entry, "name", master_name)
 		_set_field(entry, "techniques", techniques)
 		result.append(entry)
-	return {"error": "", "masters": result}
+	return {"error": _shared_power_error(result, other_places), "masters": result}
+
+
+func _shared_power_error(masters: Array, other_places: Array) -> String:
+	var teachers := {}
+	for master in masters:
+		var master_name := str(_field(master, "name", ""))
+		for power in _taught_powers(master):
+			if teachers.has(power):
+				return "%s is taught by %s and by %s." % [_powers.get(power, power), teachers[power], master_name]
+			teachers[power] = master_name
+	for place in other_places:
+		var other_masters: Variant = _field(place, "masters", []) if place is Dictionary else []
+		if other_masters is not Array:
+			continue
+		for master in other_masters:
+			if master is not Dictionary:
+				continue
+			for power in _taught_powers(master):
+				if teachers.has(power):
+					return "%s is already taught by %s, at %s." % [
+						_powers.get(power, power), _field(master, "name", ""), _field(place, "name", "another place")]
+	return ""
+
+
+static func _taught_powers(master: Dictionary) -> Array:
+	var powers := []
+	var techniques: Variant = _field(master, "techniques", [])
+	if techniques is not Array:
+		return powers
+	for technique in techniques:
+		if technique is Dictionary and str(_field(technique, "kind", "")) == "Power":
+			var power := str(_field(technique, "powerId", ""))
+			if not power.is_empty() and not powers.has(power):
+				powers.append(power)
+	return powers
 
 
 func _add_master(original: Dictionary) -> void:

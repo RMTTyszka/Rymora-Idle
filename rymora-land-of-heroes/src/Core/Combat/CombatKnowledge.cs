@@ -60,6 +60,13 @@ public sealed class CombatKnowledge
         _powerIds.Add(powerId);
     }
 
+    /// <summary>Forgets a power. Returns whether the creature knew it.</summary>
+    public bool UnlearnPower(string powerId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(powerId);
+        return _powerIds.Remove(powerId);
+    }
+
     public void LearnCondition(CombatRuleCondition condition)
     {
         if (!Enum.IsDefined(condition))

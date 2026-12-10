@@ -130,6 +130,22 @@ public sealed class Creature
         CombatStrategy = Array.AsReadOnly(strategy);
     }
 
+    /// <summary>
+    /// Forgets a power. Every strategy rule that used it goes too, because a strategy is built only from what the
+    /// creature knows. Returns whether the creature knew the power.
+    /// </summary>
+    public bool UnlearnPower(string powerId, PowerCatalog powers)
+    {
+        ArgumentNullException.ThrowIfNull(powers);
+        if (!Knowledge.UnlearnPower(powerId))
+        {
+            return false;
+        }
+
+        CombatStrategy = Array.AsReadOnly(CombatStrategy.Where(rule => Knowledge.Allows(rule, powers)).ToArray());
+        return true;
+    }
+
     internal void IncreaseMaxLifeForVitalityPoint()
     {
         _baseMaxLife += VitalityLifeMultiplier / Attributes[AttributeType.Vitality].ValueDivisor;

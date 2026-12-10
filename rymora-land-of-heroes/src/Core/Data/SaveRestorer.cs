@@ -65,6 +65,7 @@ public static class SaveRestorer
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
         var equipmentNamesById = CurrentEquipmentNames(equipmentById.Values, currentWeapons ?? []);
         var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById, equipmentNamesById, currentItems, powers, combatValues, save.PlayTimeSeconds)).ToArray();
+        KeepEachPowerWithItsFirstHero(parties, powers);
         var application = new GameApplication(
             world,
             parties,
@@ -247,6 +248,25 @@ public static class SaveRestorer
             ? knowledge
             : knowledge with { Values = knowledge.Values?.Where(combatValues.Contains).ToArray() });
         hero.SetCombatStrategy(hero.CombatStrategy.Where(rule => hero.Knowledge.Allows(rule, powers)));
+    }
+
+    /// <summary>
+    /// A power belongs to one hero. Saves from before that rule can have it on several heroes: the first one in the
+    /// save keeps it, the others forget it together with the strategy rules that used it.
+    /// </summary>
+    private static void KeepEachPowerWithItsFirstHero(IEnumerable<GameParty> parties, PowerCatalog powers)
+    {
+        var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var hero in parties.SelectMany(party => party.Members))
+        {
+            foreach (var powerId in hero.Knowledge.PowerIds.ToArray())
+            {
+                if (!taken.Add(powerId))
+                {
+                    hero.UnlearnPower(powerId, powers);
+                }
+            }
+        }
     }
 
     private static StatBlock<TStat> RestoreStats<TStat>(IReadOnlyDictionary<string, StatSaveData> save)

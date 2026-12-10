@@ -87,19 +87,23 @@ public sealed class CombatStrategySaveTests
     {
         var application = CreateApplication();
         var heroes = application.Parties.Get("party-1").Members;
+        // A power belongs to one hero, so each hero keeps a different one.
+        application.UnlearnPower(heroes[0], "GoblinPunch");
+        application.UnlearnPower(heroes[1], "Heal");
         CombatStrategyRule[] rules =
         [
             new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(40)),
+            new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(20)),
             new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtLeast, CombatRuleValue.Life(70))
         ];
-        heroes[0].SetCombatStrategy(rules);
-        heroes[1].SetCombatStrategy([rules[1]]);
+        heroes[0].SetCombatStrategy(rules[..2]);
+        heroes[1].SetCombatStrategy([rules[2]]);
 
         var restored = Restore(application, RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch)));
         var restoredHeroes = restored.Parties.Get("party-1").Members;
 
-        Assert.Equal(rules, restoredHeroes[0].CombatStrategy);
-        Assert.Equal(rules[1], Assert.Single(restoredHeroes[1].CombatStrategy));
+        Assert.Equal(rules[..2], restoredHeroes[0].CombatStrategy);
+        Assert.Equal(rules[2], Assert.Single(restoredHeroes[1].CombatStrategy));
     }
 
     [Theory]

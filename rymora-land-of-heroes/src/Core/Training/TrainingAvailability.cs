@@ -6,6 +6,8 @@ public enum TrainingAvailability
     Unavailable,
     OwnerAbsent,
     AlreadyKnown,
+    PowerKnownByOtherHero,
+    MasterBusy,
     PartyBusy,
     NotEnoughCoins
 }

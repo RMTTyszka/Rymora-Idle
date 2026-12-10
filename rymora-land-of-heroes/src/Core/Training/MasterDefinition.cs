@@ -94,5 +94,27 @@ public sealed record MasterDefinition(string Id, string Name, IReadOnlyList<Tech
     }
 }
 
+/// <summary>Rules that involve several masters at once.</summary>
+public static class MasterRules
+{
+    /// <summary>A power is taught by one master only, so that a single hero can have it and one place offers it.</summary>
+    public static void ValidateDistinctPowers(IEnumerable<MasterDefinition> masters)
+    {
+        ArgumentNullException.ThrowIfNull(masters);
+        var teachers = new Dictionary<string, MasterDefinition>(StringComparer.OrdinalIgnoreCase);
+        foreach (var master in masters)
+        {
+            foreach (var powerId in master.Techniques.Select(technique => technique.PowerId).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!teachers.TryAdd(powerId, master))
+                {
+                    throw new InvalidOperationException(
+                        $"Power {powerId} is taught by two masters: {teachers[powerId].Name} and {master.Name}.");
+                }
+            }
+        }
+    }
+}
+
 /// <summary>A paid lesson in progress: who teaches, what is taught and which hero learns it.</summary>
 public sealed record TrainingLesson(string MasterId, string MasterName, TechniqueDefinition Technique, string HeroId);
