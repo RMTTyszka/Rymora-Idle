@@ -1099,7 +1099,7 @@ Conditions (confirmed):
 - Every condition and every value is learned from masters like the first two conditions; none of the new ones is part of the starting knowledge.
 - Saves from before typed values still load: a saved life percent becomes a life value.
 
-- A new hero starts without any power.
+- A new hero starts without any power, always (Ramiro, 2026-12-10). `startingKnowledge.powerIds` in `game_config.json` must stay empty: the game refuses to load a config that lists a power there.
 - One hero per power (Ramiro, 2026-12-10): a power can be learned by only one hero at a time, counting every hero of the save, whatever their party. Conditions and Values have no such limit: every hero can learn all of them.
 - Unlearn (Ramiro, 2026-12-10): the Powers list of the hero sheet has an Unlearn button on each power. For now unlearning is free and instant. The strategy rules of that hero that use the power are removed, and the power can be learned again, by this hero or another one, from its master. Only Powers can be unlearned.
 - A save where several heroes already have the same power keeps it with the first hero in the save (parties and members in save order); the others forget it and lose the strategy rules that used it.

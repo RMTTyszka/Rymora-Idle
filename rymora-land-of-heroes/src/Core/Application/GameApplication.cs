@@ -55,11 +55,6 @@ public sealed class GameApplication
 
         config.Validate();
         powers ??= PowerCatalog.Default;
-        if (config.StartingKnowledge.PowerIds?.FirstOrDefault(id => !powers.Contains(id)) is { } unknownPower)
-        {
-            throw new ArgumentException($"Starting knowledge uses an unknown power: {unknownPower}.", nameof(config));
-        }
-
         effects ??= EffectCatalog.Empty;
         powers.ValidateEffects(effects);
         combatValues ??= new CombatValueCatalog(config.CombatStrategy.LifePercents, [], effects.All);

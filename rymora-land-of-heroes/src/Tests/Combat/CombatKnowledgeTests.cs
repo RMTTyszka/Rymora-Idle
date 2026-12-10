@@ -96,9 +96,9 @@ public sealed class CombatKnowledgeTests
     }
 
     [Fact]
-    public void Starting_knowledge_with_an_unknown_power_is_rejected()
+    public void Starting_knowledge_with_a_power_is_rejected_because_heroes_start_without_powers()
     {
-        var config = TestObjectMother.CreateGameConfig() with { StartingKnowledge = StartingKnowledge with { PowerIds = ["missing"] } };
+        var config = TestObjectMother.CreateGameConfig() with { StartingKnowledge = StartingKnowledge with { PowerIds = ["GoblinPunch"] } };
 
         Assert.Throws<ArgumentException>(() => new GameApplication(
             TestObjectMother.CreateWorld(new SequenceRandomSource()), [], config, (template, _) => TestObjectMother.CreateMonster(template)));
@@ -128,13 +128,12 @@ public sealed class CombatKnowledgeTests
         application.SetCombatStrategy(hero, [HealBelowHalf, keptRule, HealBelowHalf with { Value = CombatRuleValue.Life(30) }]);
         var json = JsonSerializer.SerializeToNode(application.CreateSaveData(DateTimeOffset.UnixEpoch))!;
         json["Parties"]![0]!["Members"]![0]!.AsObject().Remove(nameof(CreatureSaveData.Knowledge));
-        var config = application.Config with { StartingKnowledge = StartingKnowledge with { PowerIds = ["GoblinPunch"] } };
 
-        var restored = SaveRestorer.Restore(json.Deserialize<SaveData>()!, application.World, config, TestObjectMother.CreateMonster);
+        var restored = SaveRestorer.Restore(json.Deserialize<SaveData>()!, application.World, application.Config, TestObjectMother.CreateMonster);
         var restoredHero = restored.Parties.Get("party-1").Members[0];
 
-        Assert.Equal(keptRule, Assert.Single(restoredHero.CombatStrategy));
-        Assert.Equal(["GoblinPunch"], restoredHero.Knowledge.PowerIds);
+        Assert.Empty(restoredHero.CombatStrategy);
+        Assert.Empty(restoredHero.Knowledge.PowerIds);
         Assert.Equal([CombatRuleValue.Life(50)], restoredHero.Knowledge.Values);
     }
 

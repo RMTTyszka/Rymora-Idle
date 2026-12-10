@@ -74,6 +74,11 @@ public sealed record GameConfig(
             throw new ArgumentException("Starting knowledge contains an invalid entry.", nameof(StartingKnowledge));
         }
 
+        if (StartingKnowledge.PowerIds is { Count: > 0 })
+        {
+            throw new ArgumentException("Heroes always start without powers.", nameof(StartingKnowledge));
+        }
+
         if (!float.IsFinite(EncounterInterval) || EncounterInterval <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(EncounterInterval), "Encounter interval must be finite and positive.");
