@@ -108,16 +108,16 @@ public sealed class HazardGatheringTests
     }
 
     [Fact]
-    public void A_failed_collection_gets_a_second_chance_with_the_material_rolled_again()
+    public void A_failed_collection_gets_a_second_chance_with_the_same_material()
     {
         var world = CreateWorld(hazard: 10, forestPositions: [Ground]);
-        var (app, party) = CreateApplication(world, HardToCollect, 95, 1, 1, 31, 100);
+        var (app, party) = CreateApplication(world, HardToCollect, 95, 1, 1, 100);
 
         Assert.True(app.StartGatheringActivity(party.Id, PartyActionType.CutWood, null));
         app.Update(1);
 
         var inventory = party.Leader!.Inventory;
-        Assert.Equal((0, 1), (inventory.GetQuantity(BurningOak.Id, 10), inventory.GetQuantity(HardPictus.Id, 9)));
+        Assert.Equal((1, 0), (inventory.GetQuantity(BurningOak.Id, 10), inventory.GetQuantity(HardPictus.Id, 9)));
         Assert.Equal(1, party.ActionQueue.Current!.ExecutedCount);
     }
 
@@ -125,7 +125,7 @@ public sealed class HazardGatheringTests
     public void Nothing_is_collected_when_both_chances_fail()
     {
         var world = CreateWorld(hazard: 10, forestPositions: [Ground]);
-        var (app, party) = CreateApplication(world, HardToCollect, 95, 1, 1, 31, 1);
+        var (app, party) = CreateApplication(world, HardToCollect, 95, 1, 1, 1);
 
         Assert.True(app.StartGatheringActivity(party.Id, PartyActionType.CutWood, null));
         app.Update(1);

@@ -621,7 +621,7 @@ Confirmed (gathering):
 - Rare herbs (Ramiro, 2026-12-08): there will be one rare herb per biome, marked "Rare" with its terrains in the editor.
   It is collected at the hazard level of the tile (any hazard from 1 to 20) with the usual rare chance (1%, taken from
   the highest level), and rare herbs of the same terrain share that chance evenly.
-- A failed collection test gets a second chance (Ramiro, 2026-12-08): the material is rolled again and a new test is made against the new material. Only when both fail does the hero get nothing for that cycle.
+- A failed collection test gets a second chance (Ramiro, 2026-12-08): the cycle's material stays the same (Ramiro, 2026-12-10) and a new test is made against it. Only when both fail does the hero get nothing for that cycle.
 - When the kind has a rare material for the hazard level, it takes 1% from the newest level. A rare material covers the
   hazard levels from the previous rare level up to its own (Rare Ore I, level 5, covers hazards 1 to 5). The percentages
   and the rare chance are in `collection` in game_config.json.

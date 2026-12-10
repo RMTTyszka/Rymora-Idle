@@ -1628,18 +1628,7 @@ public sealed class GameApplication
                 break;
             }
 
-            var collected = TryCollect(material);
-            if (!collected)
-            {
-                material = SelectGatheredMaterial();
-                if (!Config.Carrying.CanCarry(gatherer, material.Weight))
-                {
-                    inventoryFull = true;
-                    break;
-                }
-
-                collected = TryCollect(material);
-            }
+            var collected = TryCollect(material) || TryCollect(material);
 
             if (collected)
             {
