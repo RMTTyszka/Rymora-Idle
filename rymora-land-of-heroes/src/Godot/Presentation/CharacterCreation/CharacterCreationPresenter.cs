@@ -41,7 +41,7 @@ public partial class CharacterCreationPresenter : Control
     {
         var config = content.Config;
         _heroFactory = new HeroFactory(config.Progression);
-        _rules = new CharacterCreationRules(config.CharacterCreation, _heroFactory);
+        _rules = new CharacterCreationRules(config.CharacterCreation, config.Progression, _heroFactory);
 
         _name = GetNode<LineEdit>("%HeroName");
         _name.MaxLength = _rules.NameMaxLength;

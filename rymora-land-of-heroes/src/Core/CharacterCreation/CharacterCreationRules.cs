@@ -3,12 +3,14 @@ using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.Core.CharacterCreation;
 
-public sealed class CharacterCreationRules(CharacterCreationConfig config, HeroFactory heroFactory)
+public sealed class CharacterCreationRules(CharacterCreationConfig config, ProgressionConfig progression, HeroFactory heroFactory)
 {
     public int HeroCount => config.HeroCount;
     public int NameMaxLength => config.NameMaxLength;
 
-    public HeroDraft CreateDraft() => new(config);
+    public HeroDraft CreateDraft() => new(
+        new PointAllocation<AttributeType>(config.AttributePointsToDistribute, config.MaxDistributedPointsPerAttribute(progression)),
+        new PointAllocation<SkillType>(config.SkillPointsToDistribute, config.MaxDistributedPointsPerSkill(progression)));
 
     /// <summary>
     /// What stops <paramref name="draft"/> from starting the game. Names are compared without surrounding whitespace and

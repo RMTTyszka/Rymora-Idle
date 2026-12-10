@@ -234,7 +234,7 @@ public sealed class ArmorTemplate
 
 ### 6.3 Hero creation
 
-The player builds each starting hero from a `HeroDraft` (`src/Core/CharacterCreation/`): name, race, main-hand weapon and two `PointAllocation<T>` (attributes and skills). The allocation holds the distributed points only; it refuses a point above the per-stat cap or the budget.
+The player builds each starting hero from a `HeroDraft` (`src/Core/CharacterCreation/`): name, race, main-hand weapon and two `PointAllocation<T>` (attributes and skills). The allocation holds the distributed points only; it refuses a point above the per-stat limit or the budget. `CharacterCreationRules.CreateDraft` sets that limit to the maximum attribute or skill value of `characterCreation` minus the initial points, so the cap counts the initial points and leaves out the race.
 
 - `CharacterCreationRules.Validate(draft, party)` returns `HeroDraftIssue` values: name missing, too long or taken (trimmed, case-insensitive), race missing or not a hero race, weapon missing or not for the main hand, attribute or skill points left unspent, an attribute at 0.
 - `CharacterCreationRules.CanStart(party)` is true when the party has `HeroCount` drafts and none has an issue.

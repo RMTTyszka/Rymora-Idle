@@ -37,7 +37,7 @@ public sealed record GameConfig(
 
     public void Validate()
     {
-        if (CharacterCreation is null || !CharacterCreation.IsValid())
+        if (CharacterCreation is null || !CharacterCreation.IsValid(Progression))
             throw new ArgumentOutOfRangeException(nameof(CharacterCreation), "Character creation settings are invalid.");
 
         if (Currency is null || !Currency.IsValid())

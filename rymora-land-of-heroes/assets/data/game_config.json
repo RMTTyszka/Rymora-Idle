@@ -129,9 +129,9 @@
   "characterCreation": {
 	"heroCount": 3,
 	"attributePointsToDistribute": 20,
-	"maxDistributedPointsPerAttribute": 15,
+	"maxAttributeValue": 15,
 	"skillPointsToDistribute": 50,
-	"maxDistributedPointsPerSkill": 30,
+	"maxSkillValue": 30,
 	"nameMaxLength": 50
   },
   "standardEquipmentOre": "27c6282b-19b4-414b-b929-6aaf81f44ab1",

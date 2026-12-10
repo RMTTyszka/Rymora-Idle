@@ -10,8 +10,11 @@ public sealed class CharacterCreationRulesTests
     private static readonly Race Human = new("human", "Human", isHeroRace: true);
     private static readonly WeaponTemplate Longsword = new("Longsword", WeaponSize.Medium, WeaponDamageCategory.Cutting);
 
+    private static readonly ProgressionConfig Progression = new(5, 5, 5, 5);
+
     private readonly CharacterCreationConfig _config = CharacterCreationConfig.Default;
-    private readonly CharacterCreationRules _rules = new(CharacterCreationConfig.Default, new HeroFactory(new ProgressionConfig(5, 5, 5, 5)));
+    private readonly CharacterCreationRules _rules = new(CharacterCreationConfig.Default, Progression, new HeroFactory(Progression));
+    private readonly HeroFactory _heroFactory = new(Progression);
 
     [Fact]
     public void A_draft_with_everything_chosen_and_all_points_spent_has_no_issues()
@@ -38,9 +41,52 @@ public sealed class CharacterCreationRulesTests
         var draft = _rules.CreateDraft();
 
         Assert.Equal(20, draft.Attributes.Budget);
-        Assert.Equal(15, draft.Attributes.MaxPerStat);
+        Assert.Equal(10, draft.Attributes.MaxPerStat);
         Assert.Equal(50, draft.Skills.Budget);
-        Assert.Equal(30, draft.Skills.MaxPerStat);
+        Assert.Equal(25, draft.Skills.MaxPerStat);
+    }
+
+    [Fact]
+    public void An_attribute_can_take_ten_points_to_reach_fifteen_before_the_race_and_not_an_eleventh()
+    {
+        var draft = _rules.CreateDraft();
+
+        for (var point = 0; point < 10; point++)
+        {
+            Assert.True(draft.Attributes.TryAdd(AttributeType.Strength));
+        }
+
+        Assert.False(draft.Attributes.CanAdd(AttributeType.Strength));
+        Assert.False(draft.Attributes.TryAdd(AttributeType.Strength));
+        Assert.Equal(15, _heroFactory.CreateAttributes(null, draft.Attributes)[AttributeType.Strength].Points);
+    }
+
+    [Fact]
+    public void A_skill_can_take_twenty_five_points_to_reach_thirty_and_not_a_twenty_sixth()
+    {
+        var draft = _rules.CreateDraft();
+
+        for (var point = 0; point < 25; point++)
+        {
+            Assert.True(draft.Skills.TryAdd(SkillType.Alchemy));
+        }
+
+        Assert.False(draft.Skills.CanAdd(SkillType.Alchemy));
+        Assert.False(draft.Skills.TryAdd(SkillType.Alchemy));
+        Assert.Equal(30, _heroFactory.CreateSkills(draft.Skills)[SkillType.Alchemy].Points);
+    }
+
+    [Fact]
+    public void A_race_bonus_goes_on_top_of_an_attribute_at_its_maximum_value()
+    {
+        var draft = _rules.CreateDraft();
+        draft.Race = new Race("strong", "Strong", new Dictionary<AttributeType, float> { [AttributeType.Strength] = 2 }, isHeroRace: true);
+        for (var point = 0; point < 10; point++)
+        {
+            draft.Attributes.TryAdd(AttributeType.Strength);
+        }
+
+        Assert.Equal(17, _heroFactory.CreateAttributes(draft.Race, draft.Attributes)[AttributeType.Strength].Points);
     }
 
     [Fact]

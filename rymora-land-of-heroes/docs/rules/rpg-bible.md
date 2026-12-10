@@ -112,15 +112,15 @@ Confirmed (Ramiro, 2026-12-10):
 - Starting a new game replaces the old save only when the player confirms the creation; going back from the creation screen keeps the old save.
 - On a new game the player creates all three heroes at once. Each hero starts in its own party at the Starting place.
 - For each hero the player chooses a name, a race (hero races only) and a starting main-hand weapon (any weapon of the catalog, made of iron like today's starting weapon).
-- Every attribute starts at 5 and the player distributes 20 points among the attributes. At most 15 distributed points can go into one attribute, so an attribute can reach 5 + 15 = 20 before the race. The cap counts only distributed points.
-- The race bonus or penalty is applied on top and is not limited by the cap. A race penalty is never more than 5 on one attribute.
+- Every attribute starts at 5 and the player distributes 20 points among the attributes. An attribute's value is at most 15 before the race, counting the initial 5, so at most 10 distributed points can go into one attribute (Ramiro, 2026-12-10).
+- The race bonus or penalty is applied on top and is not limited by the cap (a +2 Strength race with Strength at 15 gives 17). A race penalty is never more than 5 on one attribute.
 - Heroes have no attribute floor: a hero's attribute is 5 + race bonus or penalty + distributed points. A hero cannot start while any attribute is 0, so the player must put points there (Ramiro, 2026-12-10).
-- Every skill starts at 5 and the player distributes 50 points among the skills. At most 30 distributed points can go into one skill, so a skill can reach 5 + 30 = 35. All skills can receive points.
+- Every skill starts at 5 and the player distributes 50 points among the skills. A skill's value is at most 30, counting the initial 5, so at most 25 distributed points can go into one skill. All skills can receive points.
 - All attribute points and all skill points must be spent for every hero before the game can start.
 - A name is required, at most 50 characters and different from the other two heroes' names.
 - Heroes start with no powers. The starting knowledge in game_config.json is applied as before.
 - There is no appearance or portrait choice for now.
-- The values (hero count, points to distribute, caps, name length) live in `characterCreation` in game_config.json.
+- The values (hero count, points to distribute, maximum attribute and skill values, name length) live in `characterCreation` in game_config.json.
 
 Implementation choice (not a rule): names are trimmed and compared ignoring case.
 

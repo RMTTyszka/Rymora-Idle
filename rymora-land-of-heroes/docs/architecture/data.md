@@ -161,13 +161,13 @@ public sealed record TargetingConfig
 public sealed record CharacterCreationConfig(
     int HeroCount,                         // heroes the player creates
     int AttributePointsToDistribute,       // per hero
-    int MaxDistributedPointsPerAttribute,  // cap on distributed points only
+    int MaxAttributeValue,                 // highest value before the race, initial points included
     int SkillPointsToDistribute,           // per hero
-    int MaxDistributedPointsPerSkill,      // cap on distributed points only
+    int MaxSkillValue,                     // highest value before the race, initial points included
     int NameMaxLength);
 ```
 
-`characterCreation` in `game_config.json` holds these values (3, 20, 15, 50, 30, 50). The base points come from `progression.initialAttributePoints` and `progression.initialSkillPoints`. `GameConfig.Validate` requires positive values, caps not above the budgets and budgets that the stats can take in full.
+`characterCreation` in `game_config.json` holds these values (3, 20, 15, 50, 30, 50). The base points come from `progression.initialAttributePoints` and `progression.initialSkillPoints`; the points one stat can take from the player are its maximum value minus the initial points (10 per attribute, 25 per skill). `GameConfig.Validate` requires positive values, a maximum value above the initial points, distributable limits not above the budgets and budgets that the stats can take in full.
 
 Loaded from `assets/data/game_config.json` by the Godot adapter.
 
