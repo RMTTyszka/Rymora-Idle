@@ -202,6 +202,28 @@ public sealed class HeroPartyTests
         Assert.Single(ayla.Members);
     }
 
+    [Fact]
+    public void A_hero_joining_an_empty_party_takes_it_to_where_the_hero_is()
+    {
+        var (application, ayla, bram, nara) = CreateApplication();
+        var hero = ayla.Leader!;
+        Assert.True(application.MoveHero(bram.Id, bram.Leader!, ayla.Id));
+        Assert.Empty(bram.Members);
+
+        Assert.True(application.StartTravelActivity(ayla.Id, Town));
+        application.Update(3);
+        Assert.Equal(Town, ayla.Position);
+        Assert.Equal(Mine, bram.Position);
+
+        Assert.Equal(new HeroMoveCheck(HeroMoveRefusal.None, null), application.CheckHeroMove(nara.Id, nara.Leader!, bram.Id));
+        Assert.True(application.MoveHero(nara.Id, nara.Leader!, bram.Id));
+
+        Assert.Equal(Town, bram.Position);
+        Assert.Empty(nara.Members);
+        Assert.Equal(Town, ayla.Position);
+        Assert.Same(hero, ayla.Leader);
+    }
+
     private static (GameApplication Application, GameParty Ayla, GameParty Bram, GameParty Nara) CreateApplication()
     {
         var ayla = new GameParty("ayla", Mine);

@@ -195,7 +195,10 @@ public sealed class GameApplication
     public bool CanMoveHero(string sourcePartyId, Creature hero, string targetPartyId) =>
         CheckHeroMove(sourcePartyId, hero, targetPartyId).Refusal == HeroMoveRefusal.None;
 
-    /// <summary>Why a hero can't move between two parties right now: the location is checked first, then each party's activity.</summary>
+    /// <summary>
+    /// Why a hero can't move between two parties right now: the location is checked first, then each party's activity.
+    /// An empty party has no location, so any hero can join it.
+    /// </summary>
     public HeroMoveCheck CheckHeroMove(string sourcePartyId, Creature hero, string targetPartyId)
     {
         if (sourcePartyId == targetPartyId || !Parties.TryGet(sourcePartyId, out var source)
@@ -204,7 +207,7 @@ public sealed class GameApplication
             return new HeroMoveCheck(HeroMoveRefusal.Invalid, null);
         }
 
-        if (source.Position != target.Position)
+        if (target.HasHero && source.Position != target.Position)
         {
             return new HeroMoveCheck(HeroMoveRefusal.DifferentLocation, null);
         }
@@ -225,6 +228,11 @@ public sealed class GameApplication
         var target = Parties.Get(targetPartyId);
         RecordActivity(source, ActivityEventKind.HeroLeftParty, subject: source.Name, actor: hero);
         source.RemoveMember(hero);
+        if (!target.HasHero)
+        {
+            target.Position = source.Position;
+        }
+
         target.AddMember(hero);
         RecordActivity(target, ActivityEventKind.HeroJoinedParty, subject: target.Name, actor: hero);
 

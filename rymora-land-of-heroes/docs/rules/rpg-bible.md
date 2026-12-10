@@ -47,9 +47,9 @@ Confirmed:
 - A party can have zero, one or more heroes.
 - If a party has no hero, it stays idle.
 - A party without a hero has no inventory (items belong to the heroes) and can only have its action programming adjusted.
-- A hero can only leave a party when at the same location as the other party they will join.
+- A hero can only leave a party when at the same location as the other party they will join. An empty party has no location (Ramiro, 2026-12-10): any hero can join it, and the party goes to where that hero is.
 - Parties are managed on a Parties screen that shows every party side by side. The player drags a hero card onto another party to move the hero (Ramiro, 2026-12-10).
-- Any hero can be picked up, whatever the parties are doing. The move is only validated when the hero is dropped: the parties must be at the same location, and neither can be in combat, traveling or training. A refused drop leaves the hero where they were and shows the reason (location first, then the busy party).
+- Any hero can be picked up, whatever the parties are doing. The move is only validated when the hero is dropped: the parties must be at the same location (unless the target is empty), and neither can be in combat, traveling or training. A refused drop leaves the hero where they were and shows the reason (location first, then the busy party).
 - A party can be left empty by dragging out its only hero; an empty party is a valid drop target.
 - Each party's leader is shown on its hero card; any other living hero has a "Make leader" button, available under the same busy rules.
 - When a hero joins another hero's party, they take their equipment and the items they carry.

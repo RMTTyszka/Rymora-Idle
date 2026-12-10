@@ -110,7 +110,7 @@ internal sealed partial class PartyColumn : PanelContainer
         var header = new VBoxContainer();
         header.AddThemeConstantOverride("separation", 2);
         header.AddChild(new Label { Text = PartyBoardLabels.Title(party), ThemeTypeVariation = "SectionTitle" });
-        header.AddChild(new Label { Text = location, ThemeTypeVariation = "SecondaryLabel" });
+        header.AddChild(new Label { Text = location, ThemeTypeVariation = "SecondaryLabel", Visible = party.HasHero });
         var activity = PartyBoardLabels.Activity(party);
         header.AddChild(new Label
         {
