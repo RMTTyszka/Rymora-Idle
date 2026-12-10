@@ -31,7 +31,6 @@ const ENCOUNTER_CHANCES := "encounterChances"
 
 var _places: Array = []
 var _expected_source := ""
-var _custom_encounters := CheckBox.new()
 var _encounter_hint: Label
 var _encounter_fields := EncounterListFields.new()
 var _editing_id := ""
@@ -208,9 +207,6 @@ func _add_input(parent: Control, title: String) -> LineEdit:
 
 func _add_encounter_section(form: Control) -> void:
 	form.add_child(HSeparator.new())
-	_custom_encounters.text = "Customize encounters"
-	_custom_encounters.toggled.connect(_on_custom_encounters_toggled)
-	form.add_child(_custom_encounters)
 	_encounter_hint = _add_label(form, "")
 	_encounter_fields.changed.connect(_mark_dirty)
 	form.add_child(_encounter_fields)
@@ -277,9 +273,7 @@ func _load_form(place: Dictionary) -> void:
 	_x_input.text = _coordinate_text(place.get("x"))
 	_y_input.text = _coordinate_text(place.get("y"))
 	_choose_position.button_pressed = false
-	var encounter_ids: Variant = place.get(_field_key(place, ENCOUNTER_IDS))
-	_custom_encounters.set_pressed_no_signal(encounter_ids is Array)
-	_encounter_fields.show_encounters(encounter_ids, place.get(_field_key(place, ENCOUNTER_CHANCES)))
+	_encounter_fields.show_encounters(place.get(_field_key(place, ENCOUNTER_IDS)), place.get(_field_key(place, ENCOUNTER_CHANCES)))
 	_master_fields.load_masters(place.get(_field_key(place, MASTERS)))
 	_merchant_fields.load_entries(place.get(_field_key(place, MERCHANTS)))
 	_church_fields.load_entries(place.get(_field_key(place, CHURCHES)))
@@ -384,10 +378,8 @@ func _allows_encounters(info: Dictionary) -> bool:
 
 func _refresh_encounters(info: Dictionary) -> void:
 	var allowed := _allows_encounters(info)
-	var customizing := _custom_encounters.button_pressed
-	_custom_encounters.disabled = not allowed and not customizing
 	_set_hint(_encounter_hint, "Unavailable on this terrain." if not allowed else "")
-	_encounter_fields.visible = allowed and customizing
+	_encounter_fields.visible = allowed
 
 
 func _set_hint(hint: Label, text: String) -> void:
@@ -401,12 +393,6 @@ static func _field_key(record: Dictionary, key: String) -> String:
 			if str(existing).nocasecmp_to(key) == 0:
 				return existing
 	return key
-
-
-func _on_custom_encounters_toggled(_enabled: bool) -> void:
-	_mark_dirty()
-	var cell: Variant = _current_cell()
-	_refresh_encounters(_map.cell_info(cell) if cell is Vector2i else {})
 
 
 func _mark_dirty() -> void:
@@ -472,22 +458,16 @@ func _save_place() -> void:
 	else:
 		place[_field_key(place, "level")] = level_text.to_int()
 	place.erase(_field_key(place, LEGACY_WOODCUTTING))
-	var ids_key := _field_key(place, ENCOUNTER_IDS)
-	var chances_key := _field_key(place, ENCOUNTER_CHANCES)
-	if not _custom_encounters.button_pressed:
-		place.erase(ids_key)
-		place.erase(chances_key)
-	else:
-		var encounters: Dictionary = _encounter_fields.validated()
-		if not encounters.ok:
-			_status.text = encounters.error
-			return
-		if not encounters.ids.is_empty() and not _allows_encounters(info):
-			_status.text = "Encounters are incompatible with the terrain."
-			_refresh_cell()
-			return
-		place.erase(chances_key)
-		EncounterListFields.store(place, encounters, true)
+	var encounters: Dictionary = _encounter_fields.validated()
+	if not encounters.ok:
+		_status.text = encounters.error
+		return
+	if not encounters.ids.is_empty() and not _allows_encounters(info):
+		_status.text = "Encounters are incompatible with the terrain."
+		_refresh_cell()
+		return
+	place.erase(_field_key(place, ENCOUNTER_CHANCES))
+	EncounterListFields.store(place, encounters)
 
 	var updated := _places.duplicate()
 	if current_index >= 0:

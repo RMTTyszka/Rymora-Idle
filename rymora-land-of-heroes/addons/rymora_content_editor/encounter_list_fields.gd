@@ -71,9 +71,9 @@ func validated() -> Dictionary:
 	return {"ok": true, "ids": _added.duplicate(), "chances": validation.chances}
 
 
-## Writes the validated encounters into a record, leaving out whatever is empty unless an empty list must be kept.
-static func store(record: Dictionary, validation: Dictionary, keep_empty_list := false) -> void:
-	if validation.ids.is_empty() and not keep_empty_list:
+## Writes the validated encounters into a record, leaving out whatever is empty.
+static func store(record: Dictionary, validation: Dictionary) -> void:
+	if validation.ids.is_empty():
 		record.erase("encounterIds")
 	else:
 		record["encounterIds"] = validation.ids
