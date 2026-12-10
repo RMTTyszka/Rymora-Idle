@@ -58,5 +58,20 @@
         "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
       }
     ]
+  },
+  {
+    "id": "84a4b7e9-8a13-4a63-ad82-8f3a57ffc8c8",
+    "name": "Balanced Ents Group",
+    "monsters": [
+      {
+        "creatureId": "2ea1d98f-e174-4f92-a89e-687698e63aba"
+      },
+      {
+        "creatureId": "42813d25-3f0d-48b2-a2c0-1c0894d16ae6"
+      },
+      {
+        "creatureId": "2c96652b-f93f-4f68-8901-a4be8157b05a"
+      }
+    ]
   }
 ]

@@ -80,11 +80,6 @@
     "terrain": "Mountain"
   },
   {
-    "x": 1,
-    "y": 0,
-    "terrain": "Hills"
-  },
-  {
     "x": 0,
     "y": -1,
     "terrain": "Hills"
@@ -320,8 +315,13 @@
     "terrain": "Mountain"
   },
   {
+    "x": 1,
+    "y": 0,
+    "terrain": "Caatinga"
+  },
+  {
     "x": 5,
     "y": 0,
-    "terrain": "Plain"
+    "terrain": "Building"
   }
 ]

@@ -64,5 +64,61 @@
       "coefficient": 1
     },
     "isDefault": true
+  },
+  {
+    "id": "4e593b6e-11fa-4abe-af44-7e6ccacf8a05",
+    "name": "Fertilize",
+    "category": "Technique",
+    "behavior": "ApplyEffects",
+    "castingTime": 6,
+    "minimum": 0,
+    "maximum": 0,
+    "terms": [],
+    "testSkill": "Gathering",
+    "testAttribute": "Vitality",
+    "effects": [
+      {
+        "effectId": "9b15b7b7-0454-479f-a9e3-4bc97cc1dd70"
+      }
+    ],
+    "lifeScaling": null
+  },
+  {
+    "id": "a415020d-4773-4c4b-85b9-07fe1f55c521",
+    "name": "Tackle",
+    "category": "Technique",
+    "behavior": "GoblinPunch",
+    "castingTime": 6,
+    "minimum": 10,
+    "maximum": 15,
+    "terms": [],
+    "testSkill": "Wrestling",
+    "testAttribute": "Vitality",
+    "resistance": "Vigor",
+    "lifeScaling": null,
+    "effects": [
+      {
+        "effectId": "01ef7761-129e-41f7-87f1-2f5670bc050e"
+      }
+    ]
+  },
+  {
+    "id": "09d0de16-df5e-492d-a256-c9eeed624ef7",
+    "name": "Hard Shell",
+    "category": "Technique",
+    "behavior": "ApplyEffects",
+    "castingTime": 6,
+    "minimum": 0,
+    "maximum": 0,
+    "terms": [],
+    "testSkill": "Vigor",
+    "testAttribute": "Vitality",
+    "target": "Caster",
+    "effects": [
+      {
+        "effectId": "6124f5d9-91ff-45eb-aa03-a44e5ece736b"
+      }
+    ],
+    "lifeScaling": null
   }
 ]

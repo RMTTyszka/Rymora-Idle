@@ -101,7 +101,7 @@
     "name": "Hazard 2",
     "level": 2,
     "encounterProbabilityModifier": 5,
-    "color": "#ffea80",
+    "color": "#fee771",
     "cells": [
       {
         "x": 0,

@@ -9,7 +9,13 @@
         "id": "57583596-555f-4b77-9b5b-f23278ec6f69",
         "name": "Merchant",
         "buysOre": true,
-        "buysWood": true
+        "buysWood": true,
+        "buysLeather": true,
+        "buysFish": true,
+        "buysHerbs": true,
+        "buysGems": true,
+        "buysEquipment": true,
+        "buysItems": true
       }
     ],
     "churches": [
@@ -32,8 +38,20 @@
     "name": "Forest",
     "x": 4,
     "y": 2,
-    "encounterIds": [
-      "dd148175-af4d-46dc-ab08-9a32701930e6"
+    "masters": [
+      {
+        "id": "4818374d-dd56-4c82-8642-8d1b929cc4f5",
+        "name": "Jhigor",
+        "techniques": [
+          {
+            "powerId": "1c480990-449a-4967-a5ff-484c86495817",
+            "id": "80bfbcc8-6b0c-4d57-a98b-82bf219eaa02",
+            "kind": "Power",
+            "price": 0,
+            "trainingSeconds": 60
+          }
+        ]
+      }
     ]
   }
 ]

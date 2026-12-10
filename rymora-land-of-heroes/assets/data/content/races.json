@@ -3,5 +3,16 @@
     "id": "9aa6d97d-0004-428b-8626-21a966adc625",
     "name": "Human",
     "isHeroRace": true
+  },
+  {
+    "id": "57e10324-4049-4818-acdd-2fbf94361db1",
+    "name": "Plant",
+    "attributeBonuses": {
+      "Agility": -3,
+      "Intuition": 3,
+      "Strength": 2,
+      "Vitality": 5
+    },
+    "isHeroRace": false
   }
 ]

@@ -7,9 +7,88 @@
     "archetype": "450bb7be-ffc4-4b2a-897a-51c9fb405491"
   },
   {
-    "name": "Goblin",
+    "name": "Goblin Headhunter",
+    "archetype": "1674857d-7ab3-4db2-affc-c496bb4ec629",
+    "id": "f1884317-713e-4c29-87f9-3562de4d716a",
+    "attributeBonuses": {},
+    "skillBonuses": {},
+    "equipmentPools": {
+      "MainHand": [
+        "c456cf1f-6505-4d8d-8bf6-25ef43199fbf"
+      ],
+      "Chest": [
+        "dfc354dd-0aba-4db1-81bb-1ccfec6d192e",
+        "9864354c-8913-404d-83d4-c1aae1ef9e38"
+      ]
+    }
+  },
+  {
+    "id": "2ea1d98f-e174-4f92-a89e-687698e63aba",
+    "name": "Oak Ent",
+    "race": "57e10324-4049-4818-acdd-2fbf94361db1",
     "archetype": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
-    "mainHandWeapon": "c456cf1f-6505-4d8d-8bf6-25ef43199fbf",
-    "id": "f1884317-713e-4c29-87f9-3562de4d716a"
+    "attributeBonuses": {},
+    "skillBonuses": {},
+    "equipmentPools": {},
+    "naturalWeapon": {
+      "size": "Medium",
+      "damageCategory": "Smashing"
+    },
+    "naturalArmor": "Medium",
+    "powerIds": [
+      "a415020d-4773-4c4b-85b9-07fe1f55c521"
+    ],
+    "strategy": [
+      {
+        "power": "GoblinPunch",
+        "powerId": "a415020d-4773-4c4b-85b9-07fe1f55c521",
+        "target": "Enemies",
+        "condition": "HighestAggro"
+      }
+    ]
+  },
+  {
+    "id": "2c96652b-f93f-4f68-8901-a4be8157b05a",
+    "name": "Cypress Ent",
+    "archetype": "5a30fdb8-0104-45a0-86cb-d727d2800a6b",
+    "attributeBonuses": {},
+    "skillBonuses": {},
+    "equipmentPools": {},
+    "naturalWeapon": {
+      "size": "Light",
+      "damageCategory": "Piercing"
+    },
+    "naturalArmor": "Light"
+  },
+  {
+    "id": "42813d25-3f0d-48b2-a2c0-1c0894d16ae6",
+    "name": "Mahogany Ent",
+    "race": "57e10324-4049-4818-acdd-2fbf94361db1",
+    "archetype": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
+    "attributeBonuses": {
+      "Vitality": 5
+    },
+    "skillBonuses": {},
+    "equipmentPools": {},
+    "naturalWeapon": {
+      "size": "Medium",
+      "damageCategory": "Smashing"
+    },
+    "naturalArmor": "Heavy",
+    "powerIds": [
+      "09d0de16-df5e-492d-a256-c9eeed624ef7"
+    ],
+    "strategy": [
+      {
+        "power": "ApplyEffects",
+        "powerId": "09d0de16-df5e-492d-a256-c9eeed624ef7",
+        "target": "Self",
+        "condition": "LacksEffect",
+        "value": {
+          "kind": "Effect",
+          "key": "6124f5d9-91ff-45eb-aa03-a44e5ece736b"
+        }
+      }
+    ]
   }
 ]

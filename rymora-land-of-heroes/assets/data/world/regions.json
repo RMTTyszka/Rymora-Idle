@@ -11,14 +11,6 @@
     "color": "#B0472D"
   },
   {
-    "atlasX": 1,
-    "atlasY": 0,
-    "id": "8fb0ee6f-27f2-4860-a391-a390f22ce403",
-    "name": "Rymora Crossing",
-    "encounterProbabilityModifier": 0,
-    "color": "#D8B45B"
-  },
-  {
     "atlasX": 2,
     "atlasY": 0,
     "id": "8f27daa7-59c5-4f57-a8b9-350d100ede38",
@@ -28,5 +20,16 @@
       "59d4a831-cac5-4fe5-9174-ea8b6486a046"
     ],
     "color": "#6B5F5A"
+  },
+  {
+    "atlasX": 3,
+    "atlasY": 0,
+    "id": "b4a908e1-7825-4ea2-9391-da6b51a21bd1",
+    "name": "Gnomes Forest",
+    "encounterProbabilityModifier": 0,
+    "color": "#5CA2CC",
+    "encounterIds": [
+      "84a4b7e9-8a13-4a63-ad82-8f3a57ffc8c8"
+    ]
   }
 ]

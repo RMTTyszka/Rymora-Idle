@@ -101,7 +101,7 @@
     "atlasX": 10,
     "atlasY": 0,
     "type": "Water",
-    "isWalkable": true,
+    "isWalkable": false,
     "moveSpeed": 20,
     "quality": 1,
     "encounterRateModifier": 0,
@@ -109,7 +109,9 @@
     "allowsWoodcutting": false,
     "allowsHunting": false,
     "isPlace": false,
-    "color": "#2B72B8"
+    "color": "#2b72b8",
+    "allowsFishing": false,
+    "allowsProspecting": false
   },
   {
     "atlasX": 11,

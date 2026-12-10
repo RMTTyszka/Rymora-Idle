@@ -1,1 +1,153 @@
-[]
+[
+  {
+    "id": "4501f572-667a-43ca-a3e1-40dab87e3a15",
+    "name": "Poison",
+    "nature": "Harmful",
+    "minimumDuration": 20,
+    "parts": [
+      {
+        "kind": "DamageOnAttack",
+        "damage": 10
+      }
+    ]
+  },
+  {
+    "id": "599eec8d-71dc-458d-9aa9-e6925d787ad3",
+    "name": "Regen",
+    "nature": "Beneficial",
+    "minimumDuration": 12,
+    "parts": [
+      {
+        "kind": "HealOverTime",
+        "mode": "Fixed",
+        "amount": 10,
+        "intervalSeconds": 4
+      }
+    ]
+  },
+  {
+    "id": "93a61d71-84b9-4ab6-a9c4-f5300d0275ca",
+    "name": "Renewal",
+    "nature": "Beneficial",
+    "minimumDuration": 8,
+    "parts": [
+      {
+        "kind": "HealOverTime",
+        "mode": "Fixed",
+        "amount": 5,
+        "intervalSeconds": 2
+      }
+    ]
+  },
+  {
+    "id": "9b15b7b7-0454-479f-a9e3-4bc97cc1dd70",
+    "name": "Regrowth",
+    "nature": "Beneficial",
+    "minimumDuration": 24,
+    "parts": [
+      {
+        "kind": "HealOverTime",
+        "mode": "Fixed",
+        "amount": 5,
+        "intervalSeconds": 4
+      }
+    ]
+  },
+  {
+    "id": "a6fcc3ac-ebd4-4032-8b83-581373b93b9a",
+    "name": "Rejuvenation",
+    "nature": "Beneficial",
+    "minimumDuration": 12,
+    "parts": [
+      {
+        "kind": "HealOverTime",
+        "mode": "PercentOfMaxLife",
+        "amount": 2,
+        "intervalSeconds": 4
+      }
+    ]
+  },
+  {
+    "id": "96ae121c-6c50-437d-a665-c03597b8dd45",
+    "name": "Burn",
+    "nature": "Harmful",
+    "minimumDuration": 12,
+    "parts": [
+      {
+        "kind": "DamageOverTime",
+        "mode": "PercentOfMaxLife",
+        "amount": 2,
+        "intervalSeconds": 4
+      }
+    ]
+  },
+  {
+    "id": "01ef7761-129e-41f7-87f1-2f5670bc050e",
+    "name": "Dizzy",
+    "nature": "Harmful",
+    "minimumDuration": 2,
+    "parts": [
+      {
+        "kind": "PropertyModifier",
+        "property": "AttackSpeed",
+        "value": 0.5
+      }
+    ]
+  },
+  {
+    "id": "af900ff8-9123-4e91-8230-2597c9cb5d1f",
+    "name": "Stun",
+    "nature": "Harmful",
+    "minimumDuration": 2,
+    "parts": [
+      {
+        "kind": "Restriction",
+        "restriction": "Stun"
+      }
+    ]
+  },
+  {
+    "id": "f3e25f7f-c6cc-4eca-81ca-1456c467d3f6",
+    "name": "Anxiety",
+    "nature": "Harmful",
+    "minimumDuration": 8,
+    "parts": [
+      {
+        "kind": "PropertyModifier",
+        "property": "CastingSpeed",
+        "value": 0.5
+      }
+    ]
+  },
+  {
+    "id": "2c404a82-ec85-4964-9168-ca0b026d1368",
+    "name": "Lethargy",
+    "nature": "Harmful",
+    "minimumDuration": 8,
+    "parts": [
+      {
+        "kind": "PropertyModifier",
+        "property": "AttackSpeed",
+        "value": 0.5
+      }
+    ]
+  },
+  {
+    "id": "6124f5d9-91ff-45eb-aa03-a44e5ece736b",
+    "name": "Sturdy",
+    "nature": "Harmful",
+    "minimumDuration": 12,
+    "parts": [
+      {
+        "kind": "PropertyModifier",
+        "property": "Protection",
+        "value": 4
+      },
+      {
+        "kind": "PropertyModifier",
+        "property": "Threat",
+        "value": 10
+      }
+    ]
+  }
+]
