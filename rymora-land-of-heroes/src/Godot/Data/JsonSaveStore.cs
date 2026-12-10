@@ -34,9 +34,17 @@ public sealed class JsonSaveStore
     /// <summary>Whether a save, or the backup that stands in for it, is on disk.</summary>
     public bool Exists() => File.Exists(_path) || File.Exists(BackupPath);
 
-    /// <summary>Removes the save and its backup, so the next game starts with nothing to continue from.</summary>
+    /// <summary>
+    /// Removes the save and its backup, so the next game starts with nothing to continue from. Nothing is
+    /// required to exist, not even the folder: a first game has no saves folder yet.
+    /// </summary>
     public void Delete()
     {
+        if (!Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(_path))))
+        {
+            return;
+        }
+
         File.Delete(_path);
         File.Delete(BackupPath);
     }

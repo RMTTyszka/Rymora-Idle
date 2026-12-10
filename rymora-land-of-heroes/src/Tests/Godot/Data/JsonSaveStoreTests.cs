@@ -178,6 +178,17 @@ public sealed class JsonSaveStoreTests
         new JsonSaveStore(directory.SavePath).Delete();
     }
 
+    [Fact]
+    public void Delete_when_the_saves_folder_does_not_exist_does_nothing()
+    {
+        using var directory = new TempDirectory();
+        var missingFolderPath = Path.Combine(directory.Path, "saves", "save-1.json");
+
+        new JsonSaveStore(missingFolderPath).Delete();
+
+        Assert.False(Directory.Exists(Path.Combine(directory.Path, "saves")));
+    }
+
     private static SaveData CreateSave(double playTimeSeconds) => new(
         SaveData.CurrentVersion,
         DateTimeOffset.UnixEpoch,
