@@ -282,6 +282,32 @@ public sealed class CombatStrategySaveTests
         Assert.Equal("flame", hit.PowerId);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_power_removed_from_the_content_is_forgotten_by_the_save(bool monsterCaster)
+    {
+        var flame = new PowerDefinition("flame", "Flame", CombatPower.GoblinPunch, 6, 8, 8, [], LifeScaling: new(50, 1)).WithTest();
+        var powers = new PowerCatalog(PowerCatalog.Default.All.Append(flame));
+        var application = CreateApplication(weaponAttackTime: 30, powers: powers);
+        var combat = application.ActiveCombats["party-1"];
+        var caster = monsterCaster ? combat.Monsters[0] : combat.Heroes[0];
+        caster.Creature.SetCombatStrategy([
+            new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, PowerId: "flame"),
+            new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always)]);
+        application.Update(2);
+        Assert.NotNull(caster.ActiveCast);
+        var save = RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch));
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster);
+
+        var restoredCombat = restored.ActiveCombats["party-1"];
+        var restoredCaster = monsterCaster ? restoredCombat.Monsters[0] : restoredCombat.Heroes[0];
+        Assert.Null(restoredCaster.ActiveCast);
+        Assert.DoesNotContain(restoredCaster.Creature.CombatStrategy, rule => rule.PowerId == "flame");
+        Assert.DoesNotContain("flame", restoredCaster.Creature.Knowledge.PowerIds);
+    }
+
     private static GameApplication CreateApplication(float weaponAttackTime = 1, PowerCatalog? powers = null)
     {
         var party = new GameParty("party-1", new TilePosition(0, 0));

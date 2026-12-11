@@ -38,6 +38,7 @@ public static class SaveRestorer
         powers ??= PowerCatalog.Default;
         currentItems ??= ItemCatalog.Empty;
         effects ??= EffectCatalog.Empty;
+        save = SaveRemovedPowers.Forget(save, powers);
         SaveValidation.Validate(save, powers);
         progressionRandomSource ??= new SystemRandomSource();
 

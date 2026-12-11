@@ -5,6 +5,7 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
+const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.gd")
 const PATH := "res://assets/data/content/powers.json"
 const CATEGORIES := {"Technique": "Techniques", "Spell": "Spells"}
 const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage", "ApplyEffects": "Apply effects"}
@@ -49,8 +50,10 @@ var _resistance_row := VBoxContainer.new()
 var _resistance := OptionButton.new()
 var _effects := VBoxContainer.new()
 var _save := Button.new()
+var _remove := Button.new()
 var _status := Label.new()
 var _confirm := ConfirmationDialog.new()
+var _remove_confirm := ConfirmationDialog.new()
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
@@ -139,9 +142,14 @@ func _ready() -> void:
 		_mark_dirty()
 		_update_visibility()
 	)
+	var buttons := HBoxContainer.new()
+	detail.add_child(buttons)
 	_save.text = "Save power"
 	_save.pressed.connect(_save_power)
-	detail.add_child(_save)
+	buttons.add_child(_save)
+	_remove.text = "Remove power"
+	_remove.pressed.connect(_ask_removal)
+	buttons.add_child(_remove)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(_status)
 	_confirm.title = "Unsaved changes"
@@ -155,6 +163,11 @@ func _ready() -> void:
 		if action.is_valid(): action.call()
 	)
 	add_child(_confirm)
+	_remove_confirm.title = "Remove power"
+	_remove_confirm.get_ok_button().text = "Remove"
+	_remove_confirm.get_cancel_button().text = "Cancel"
+	_remove_confirm.confirmed.connect(_remove_power)
+	add_child(_remove_confirm)
 	reload_data()
 
 func reload_data() -> void:
@@ -176,6 +189,7 @@ func _load(snapshot: Dictionary, selected_id: String) -> void:
 	_records = snapshot.data
 	_form.visible = snapshot.ok
 	_save.disabled = not snapshot.ok
+	_remove.disabled = true
 	if not snapshot.ok:
 		_status.text = snapshot.error
 		return
@@ -207,6 +221,7 @@ func _display(index: int) -> void:
 	if not _form.visible: return
 	_loading = true
 	_selected = index
+	_remove.disabled = index < 0
 	_restore_selection()
 	var record: Dictionary = _records[index] if index >= 0 else {}
 	_title.text = "New power" if index < 0 else "Edit power"
@@ -421,6 +436,17 @@ func _save_power() -> void:
 		return
 	_load(Files.read_array(PATH), id)
 	_status.text = "Power saved. Restart the game to load the changes."
+
+func _ask_removal() -> void:
+	if _selected < 0: return
+	_remove_confirm.dialog_text = "Remove %s? Masters, monsters and encounters that use it lose it too." % _read_field(_records[_selected], "name", "this power")
+	_remove_confirm.popup_centered()
+
+func _remove_power() -> void:
+	var result := PowerRemoval.remove(_selected_id())
+	_dirty = false
+	_load(Files.read_array(PATH), "")
+	_status.text = str(result.error) if not str(result.error).is_empty() else "Power removed. Restart the game to load the changes.%s" % result.summary
 
 func _field(title: String, control: Control, parent: Control = _form) -> void:
 	var label := Label.new()

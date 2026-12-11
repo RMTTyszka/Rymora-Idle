@@ -1,0 +1,63 @@
+extends SceneTree
+
+const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.gd")
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const FOLDER := "user://power_removal_check"
+const SHELL := "shell"
+const PUNCH := "punch"
+var _failed := false
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	DirAccess.make_dir_recursive_absolute(FOLDER)
+	var catalogs := {}
+	for catalog in ["powers", "creatures", "encounters", "places"]:
+		catalogs[catalog] = "%s/%s.json" % [FOLDER, catalog]
+	_write(catalogs.powers, [{"id": SHELL, "name": "Shell", "behavior": "ApplyEffects"},
+		{"id": PUNCH, "name": "Punch", "behavior": "GoblinPunch", "isDefault": true}])
+	_write(catalogs.creatures, [
+		{"id": "ent", "powerIds": [SHELL.to_upper()], "strategy": [{"power": "ApplyEffects", "powerId": SHELL}]},
+		{"id": "goblin", "powerIds": [SHELL, PUNCH], "strategy": [
+			{"power": "ApplyEffects", "powerId": SHELL}, {"power": "GoblinPunch"}, {"power": "GoblinPunch", "powerId": PUNCH}]},
+		{"id": "bat"}])
+	_write(catalogs.encounters, [{"id": "grove", "monsters": [
+		{"creatureId": "ent", "strategy": [{"power": "ApplyEffects", "powerId": SHELL}]}, {"creatureId": "goblin"}]}])
+	_write(catalogs.places, [{"id": "forest", "masters": [{"id": "master", "techniques": [
+		{"kind": "Power", "powerId": SHELL}, {"kind": "Power", "powerId": PUNCH}, {"kind": "Condition", "condition": "Always"}]}]}])
+
+	var result := PowerRemoval.remove(SHELL, catalogs)
+	_check(str(result.error).is_empty(), "A power in use is removed")
+	_check(Files.read_array(catalogs.powers).data.size() == 1, "The power leaves the catalog")
+	var creatures: Array = Files.read_array(catalogs.creatures).data
+	_check(not creatures[0].has("powerIds") and not creatures[0].has("strategy"), "A monster left with nothing keeps no empty lists")
+	_check(creatures[1].powerIds == [PUNCH] and creatures[1].strategy.size() == 2, "Other powers and rules of a monster stay")
+	var override: Dictionary = Files.read_array(catalogs.encounters).data[0].monsters[0]
+	_check(not override.has("strategy"), "An encounter override of the power is removed")
+	var techniques: Array = Files.read_array(catalogs.places).data[0].masters[0].techniques
+	_check(techniques.size() == 2 and techniques[0].powerId == PUNCH, "The master stops teaching the power")
+	_check("3 strategy rules" in result.summary and "1 master technique" in result.summary, "The result says what else was removed")
+
+	result = PowerRemoval.remove(PUNCH, catalogs)
+	creatures = Files.read_array(catalogs.creatures).data
+	_check(not creatures[1].has("strategy"), "A default power takes the rules that name only its effect")
+	_check(Files.read_array(catalogs.powers).data.is_empty(), "The last power can be removed")
+
+	result = PowerRemoval.remove("missing", catalogs)
+	_check(not str(result.error).is_empty(), "A power that is not in the catalog is reported")
+	quit(1 if _failed else 0)
+
+
+func _write(path: String, entries: Array) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(entries, "  ") + "\n")
+	file.close()
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failed = true
+		push_error(message)

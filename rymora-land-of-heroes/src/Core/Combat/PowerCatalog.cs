@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
@@ -104,14 +105,16 @@ public sealed class PowerCatalog
 
     public PowerDefinition? Find(string id) => _powers.GetValueOrDefault(id);
 
-    public PowerDefinition Get(CombatPower behavior, string? id = null)
+    public PowerDefinition Get(CombatPower behavior, string? id = null) =>
+        TryGet(behavior, id, out var definition)
+            ? definition
+            : throw new InvalidOperationException($"Power {id ?? behavior.ToString()} is missing or has an incompatible effect.");
+
+    /// <summary>Whether the power exists with the given effect. Without an id it is the default power of that effect.</summary>
+    public bool TryGet(CombatPower behavior, string? id, [NotNullWhen(true)] out PowerDefinition? definition)
     {
         var key = id ?? _defaults.GetValueOrDefault(behavior, behavior.ToString());
-        if (!_powers.TryGetValue(key, out var definition) || definition.Behavior != behavior)
-        {
-            throw new InvalidOperationException($"Power {key} is missing or has an incompatible effect.");
-        }
-        return definition;
+        return _powers.TryGetValue(key, out definition) && definition.Behavior == behavior;
     }
 
     public static void Validate(PowerDefinition definition)

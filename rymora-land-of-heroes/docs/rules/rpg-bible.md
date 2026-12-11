@@ -1129,6 +1129,7 @@ Conditions (confirmed):
 - Unlearn (Ramiro, 2026-12-10): the Powers list of the hero sheet has an Unlearn button on each power. For now unlearning is free and instant. The strategy rules of that hero that use the power are removed, and the power can be learned again, by this hero or another one, from its master. Only Powers can be unlearned.
 - A save where several heroes already have the same power keeps it with the first hero in the save (parties and members in save order); the others forget it and lose the strategy rules that used it.
 - Monsters keep their own list of Powers and are not limited by this rule.
+- Removing a power (Ramiro, 2026-12-11): the Powers editor has a Remove power button. Removing a power also removes it everywhere: the techniques that masters teach, the powers of monsters, and the strategy rules of monsters and encounter overrides that use it. Any power can be removed, including the original Heal and Goblin Punch. A save written before the removal forgets the power on load: heroes and monsters no longer know it, their strategy rules that used it are dropped, and a cast of it still being prepared is cancelled.
 - Power target (Ramiro, 2026-12-09): each power has a Target, "Free" (the strategy chooses among the targets of its effect) or "Caster only" (the strategy can only aim it at Self). A power that deals damage cannot be Caster only. Casting on yourself with a Resistance makes the caster resist itself, and training works as in any other test.
 
 Monster strategy (confirmed, Ramiro 2026-12-09):

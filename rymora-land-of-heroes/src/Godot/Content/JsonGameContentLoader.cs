@@ -32,8 +32,6 @@ internal static class JsonGameContentLoader
     {
         var (config, monsterPoints, standardEquipmentOre) = LoadConfig("res://assets/data/game_config.json");
         var powers = new PowerCatalog(ReadJson<List<PowerDefinition>>("res://assets/data/content/powers.json"));
-        powers.Get(CombatPower.Heal);
-        powers.Get(CombatPower.GoblinPunch);
         var effects = new EffectCatalog(ReadJson<List<EffectDefinition>>("res://assets/data/content/effects.json"));
         powers.ValidateEffects(effects);
         var weaponTemplates = LoadWeapons(WeaponsPath);
