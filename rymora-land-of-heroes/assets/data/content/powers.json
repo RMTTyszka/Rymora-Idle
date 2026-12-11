@@ -120,5 +120,23 @@
       }
     ],
     "lifeScaling": null
+  },
+  {
+    "id": "5617ccad-f0e8-430f-9999-1ad1648498d5",
+    "name": "Fertilize",
+    "category": "Spell",
+    "behavior": "ApplyEffects",
+    "castingTime": 6,
+    "minimum": 0,
+    "maximum": 0,
+    "terms": [],
+    "testSkill": "Vigor",
+    "testAttribute": "Vitality",
+    "effects": [
+      {
+        "effectId": "9b15b7b7-0454-479f-a9e3-4bc97cc1dd70"
+      }
+    ],
+    "lifeScaling": null
   }
 ]

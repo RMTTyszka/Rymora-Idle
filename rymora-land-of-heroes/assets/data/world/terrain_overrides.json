@@ -80,16 +80,6 @@
     "terrain": "Mountain"
   },
   {
-    "x": 0,
-    "y": -1,
-    "terrain": "Hills"
-  },
-  {
-    "x": 0,
-    "y": -2,
-    "terrain": "Hills"
-  },
-  {
     "x": 1,
     "y": 1,
     "terrain": "Hills"
@@ -222,11 +212,6 @@
   {
     "x": -2,
     "y": 0,
-    "terrain": "Plain"
-  },
-  {
-    "x": -2,
-    "y": -1,
     "terrain": "Plain"
   },
   {
@@ -322,6 +307,31 @@
   {
     "x": 5,
     "y": 0,
+    "terrain": "Building"
+  },
+  {
+    "x": 0,
+    "y": -1,
+    "terrain": "Building"
+  },
+  {
+    "x": 0,
+    "y": -2,
+    "terrain": "Building"
+  },
+  {
+    "x": -2,
+    "y": -1,
+    "terrain": "Plain"
+  },
+  {
+    "x": -1,
+    "y": -1,
+    "terrain": "Building"
+  },
+  {
+    "x": -1,
+    "y": -2,
     "terrain": "Building"
   }
 ]
