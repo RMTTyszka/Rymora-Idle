@@ -24,7 +24,8 @@ public enum RollKind
     MaterialSelection,
     PowerTest,
     PowerResistance,
-    EffectTest
+    EffectTest,
+    Gossip
 }
 
 public readonly record struct RollResult(

@@ -125,7 +125,7 @@ public partial class Bootstrap : Node2D
         {
             terrainLayer.Hide();
             GetNode<CanvasLayer>("UiLayer").Hide();
-            _heroDashboard.Bind(_application, _content, _macrosPresenter);
+            _heroDashboard.Bind(_application, _content, _macrosPresenter, terrainLayer);
             if (newGameHeroes is not null)
             {
                 _saveStore.Delete();

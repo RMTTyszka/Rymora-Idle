@@ -493,6 +493,7 @@ internal static class JsonGameContentLoader
         var merchantIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var churchIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var workshopIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var tavernIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var places = new List<PlaceDefinition>(entries.Count);
         foreach (var entry in entries)
         {
@@ -515,21 +516,27 @@ internal static class JsonGameContentLoader
                 throw new InvalidOperationException($"Duplicate place coordinates: {position}.");
             }
 
-            foreach (var master in entry.Masters ?? [])
+            var masters = entry.Masters?.ConvertAll(master =>
             {
                 if (master is null)
                 {
                     throw new InvalidOperationException($"Place {entry.Id} has an empty master entry.");
                 }
+                master = master with { Name = ServiceName(master.Name, "Master") };
                 master.Validate(powers, combatValues);
                 if (!masterIds.Add(master.Id))
                 {
                     throw new InvalidOperationException($"Duplicate master id: {master.Id}.");
                 }
-            }
+                return master;
+            });
 
-            var merchants = ReadPlaceServices(entry.Merchants, entry.Id, "merchant", merchantIds);
-            var churches = ReadPlaceServices(entry.Churches, entry.Id, "church", churchIds);
+            var merchants = ReadPlaceServices(entry.Merchants, entry.Id, "merchant", merchantIds,
+                merchant => merchant with { Name = ServiceName(merchant.Name, "Merchant") });
+            var churches = ReadPlaceServices(entry.Churches, entry.Id, "church", churchIds,
+                church => church with { Name = ServiceName(church.Name, "Church") });
+            var taverns = ReadPlaceServices(entry.Taverns, entry.Id, "tavern", tavernIds,
+                tavern => tavern with { Name = ServiceName(tavern.Name, "Tavern") });
             var workshops = ReadWorkshops(entry.Forges, Workshop.Forge, entry.Id, workshopIds)
                 .Concat(ReadWorkshops(entry.Tanneries, Workshop.Tannery, entry.Id, workshopIds))
                 .Concat(ReadWorkshops(entry.Sawmills, Workshop.Sawmill, entry.Id, workshopIds))
@@ -540,8 +547,8 @@ internal static class JsonGameContentLoader
                 entry.Id, entry.Name, position,
                 Encounters: ResolveReferences(entry.EncounterIds, encounters.GetEncounter, $"Place {entry.Id}", "encounter"),
                 Level: entry.Level, IsSafe: entry.IsSafe, IsStart: entry.IsStart,
-                Masters: entry.Masters?.Cast<MasterDefinition>().ToArray(),
-                Merchants: merchants, Churches: churches, Workshops: workshops)
+                Masters: masters?.ToArray(),
+                Merchants: merchants, Churches: churches, Workshops: workshops, Taverns: taverns)
             {
                 EncounterChances = entry.EncounterChances
             };
@@ -555,19 +562,48 @@ internal static class JsonGameContentLoader
         }
 
         MasterRules.ValidateDistinctPowers(places.SelectMany(place => place.Masters ?? []));
+        ValidateGossip(places, ids);
 
         return places.AsReadOnly();
     }
 
+    private static void ValidateGossip(IEnumerable<PlaceDefinition> places, HashSet<string> knownPlaceIds)
+    {
+        var gossipIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var tavern in places.SelectMany(place => place.Taverns ?? []))
+        {
+            foreach (var gossip in tavern.Gossips ?? [])
+            {
+                if (gossip is null || string.IsNullOrWhiteSpace(gossip.Id) || string.IsNullOrWhiteSpace(gossip.Text)
+                    || !gossipIds.Add(gossip.Id))
+                {
+                    throw new InvalidOperationException($"Tavern {tavern.Id} has an invalid or duplicate gossip.");
+                }
+
+                var placeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var placeId in gossip.PlaceIds ?? [])
+                {
+                    if (!knownPlaceIds.Contains(placeId) || !placeIds.Add(placeId))
+                    {
+                        throw new InvalidOperationException($"Gossip {gossip.Id} references an unknown or duplicate place '{placeId}'.");
+                    }
+                }
+            }
+        }
+    }
+
     private static IEnumerable<WorkshopDefinition> ReadWorkshops(List<PlaceServiceDto?>? entries, Workshop kind, string placeId,
         HashSet<string> knownIds) =>
-        ReadPlaceServices(entries, placeId, kind.ToString().ToLowerInvariant(), knownIds)?
-            .Select(entry => new WorkshopDefinition(entry.Id, entry.Name, kind)) ?? [];
+        ReadPlaceServices(entries, placeId, kind.ToString().ToLowerInvariant(), knownIds,
+            entry => new WorkshopDefinition(entry.Id, ServiceName(entry.Name, kind.ToString()), kind)) ?? [];
 
     private sealed record PlaceServiceDto(string Id, string Name) : IPlaceService;
 
-    private static IReadOnlyList<T>? ReadPlaceServices<T>(
-        List<T?>? entries, string placeId, string serviceType, HashSet<string> knownIds)
+    private static string ServiceName(string? name, string defaultName) =>
+        string.IsNullOrWhiteSpace(name) ? defaultName : name;
+
+    private static IReadOnlyList<TService>? ReadPlaceServices<T, TService>(
+        List<T?>? entries, string placeId, string serviceType, HashSet<string> knownIds, Func<T, TService> toService)
         where T : class, IPlaceService
     {
         if (entries is null)
@@ -575,10 +611,10 @@ internal static class JsonGameContentLoader
             return null;
         }
 
-        var services = new List<T>(entries.Count);
+        var services = new List<TService>(entries.Count);
         foreach (var entry in entries)
         {
-            if (entry is null || string.IsNullOrWhiteSpace(entry.Id) || string.IsNullOrWhiteSpace(entry.Name))
+            if (entry is null || string.IsNullOrWhiteSpace(entry.Id))
             {
                 throw new InvalidOperationException($"Place {placeId} has an invalid {serviceType}.");
             }
@@ -586,7 +622,7 @@ internal static class JsonGameContentLoader
             {
                 throw new InvalidOperationException($"Duplicate {serviceType} id: {entry.Id}.");
             }
-            services.Add(entry);
+            services.Add(toService(entry));
         }
 
         return services.AsReadOnly();
@@ -683,6 +719,7 @@ internal static class JsonGameContentLoader
         public List<MasterDefinition?>? Masters { get; set; }
         public List<MerchantDefinition?>? Merchants { get; set; }
         public List<ChurchDefinition?>? Churches { get; set; }
+        public List<TavernDefinition?>? Taverns { get; set; }
         public List<PlaceServiceDto?>? Forges { get; set; }
         public List<PlaceServiceDto?>? Tanneries { get; set; }
         public List<PlaceServiceDto?>? Sawmills { get; set; }
@@ -777,10 +814,17 @@ internal static class JsonGameContentLoader
         public SkillTestProfile GatheringAndCrafting { get; set; } = SkillTestConfig.Default.GatheringAndCrafting;
         public Dictionary<string, string>? Attributes { get; set; }
 
-        public SkillTestConfig ToConfig() => new(BaseDifficulty, DifficultyPerLevel, Attributes is null
-            ? SkillTestConfig.Default.Attributes
-            : Attributes.ToDictionary(entry => ParseEnum<SkillType>(entry.Key), entry => ParseEnum<AttributeType>(entry.Value)),
-            GatheringAndCrafting);
+        public SkillTestConfig ToConfig()
+        {
+            if (Attributes is null)
+            {
+                return new SkillTestConfig(BaseDifficulty, DifficultyPerLevel, SkillTestConfig.Default.Attributes, GatheringAndCrafting);
+            }
+
+            var attributes = Attributes.ToDictionary(entry => ParseEnum<SkillType>(entry.Key), entry => ParseEnum<AttributeType>(entry.Value));
+            attributes.TryAdd(SkillType.Persuasion, SkillTestConfig.Default.GetAttribute(SkillType.Persuasion));
+            return new SkillTestConfig(BaseDifficulty, DifficultyPerLevel, attributes, GatheringAndCrafting);
+        }
     }
 
     private sealed class CollectionConfigDto

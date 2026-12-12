@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Godot/Presentation/HeroTravelMapPresenter.cs" id="1_presenter"]
+
+[node name="HeroTravelMap" type="PanelContainer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = 24.0
+offset_right = -26.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_presenter")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeroName"
+text = "Map"
+
+[node name="TravelMapBack" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Back"
+
+[node name="Divider" type="HSeparator" parent="Content"]
+layout_mode = 2
+
+[node name="TravelMapCanvas" type="Control" parent="Content"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Footer" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TravelMapSelection" type="Label" parent="Content/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="TravelMapConfirm" type="Button" parent="Content/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(106, 36)
+layout_mode = 2
+disabled = true
+text = "Travel"

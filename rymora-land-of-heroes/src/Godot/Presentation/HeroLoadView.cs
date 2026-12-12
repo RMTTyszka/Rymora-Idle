@@ -7,9 +7,20 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 /// <summary>Shows how much a hero carries against what their Strength lets them carry, and how the weight affects them.</summary>
 internal sealed class HeroLoadView
 {
-    private readonly Label _name = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+    private readonly Label _name = new()
+    {
+        SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        ThemeTypeVariation = "SectionTitle",
+        TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+    };
     private readonly Label _load = new() { ThemeTypeVariation = "SecondaryLabel" };
-    private readonly ProgressBar _bar = new() { Step = 0, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) };
+    private readonly ProgressBar _bar = new()
+    {
+        Step = 0,
+        ShowPercentage = false,
+        CustomMinimumSize = new Vector2(0, 8),
+        MouseFilter = Control.MouseFilterEnum.Ignore
+    };
     private readonly Label _status = new();
     private Encumbrance? _shownEncumbrance;
 

@@ -280,6 +280,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             RollKind.Initiative => ("Initiative", ""),
             RollKind.Cautious => ("Cautious stealth", ">"),
             RollKind.Training => ("Training test", ">"),
+            RollKind.Gossip => ("Gossip", ">"),
             RollKind.Crafting => ("Crafting", ">"),
             RollKind.PowerTest => ("Power test", "≥"),
             RollKind.PowerResistance => ("Power resistance", ">"),

@@ -57,6 +57,7 @@ public sealed class WorldState
     public IReadOnlyList<MasterDefinition> GetMasters(TilePosition position) => FindPlace(position)?.Masters ?? [];
     public IReadOnlyList<MerchantDefinition> GetMerchants(TilePosition position) => FindPlace(position)?.Merchants ?? [];
     public IReadOnlyList<ChurchDefinition> GetChurches(TilePosition position) => FindPlace(position)?.Churches ?? [];
+    public IReadOnlyList<TavernDefinition> GetTaverns(TilePosition position) => FindPlace(position)?.Taverns ?? [];
     public bool HasMerchant(TilePosition position) => GetMerchants(position).Count > 0;
     public MerchantDefinition? FindBuyer(TilePosition position, Item item) =>
         GetMerchants(position).FirstOrDefault(merchant => merchant.Buys(item));
@@ -70,7 +71,7 @@ public sealed class WorldState
 
     private static bool IsSafe(WorldTile tile) => tile.Place?.IsSafe == true;
 
-    private PlaceDefinition? FindPlace(TilePosition position) => _tiles.TryGetValue(position, out var tile) ? tile.Place : null;
+    internal PlaceDefinition? FindPlace(TilePosition position) => _tiles.TryGetValue(position, out var tile) ? tile.Place : null;
 
     public RegionData? GetRegion(TilePosition position) => GetTile(position).Region;
 

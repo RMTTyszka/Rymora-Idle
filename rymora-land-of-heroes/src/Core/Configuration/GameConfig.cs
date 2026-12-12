@@ -158,6 +158,7 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
         [SkillType.Leatherworking] = AttributeType.Agility,
         [SkillType.Stealth] = AttributeType.Agility,
         [SkillType.Lore] = AttributeType.Wisdom,
+        [SkillType.Persuasion] = AttributeType.Charisma,
         [SkillType.Fishing] = AttributeType.Intuition,
         [SkillType.Gathering] = AttributeType.Wisdom,
         [SkillType.Prospecting] = AttributeType.Wisdom,

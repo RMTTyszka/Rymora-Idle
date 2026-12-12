@@ -10,6 +10,7 @@ public sealed class Creature
     /// <summary>A Vitality penalty can take the maximum life down to this and no further, so it never kills by itself.</summary>
     private const float MinimumPenalizedMaxLife = 1;
 
+    private readonly HashSet<string> _knownPlaceIds = new(StringComparer.OrdinalIgnoreCase);
     private float _baseMaxLife;
     private float _maxLifeBonus;
 
@@ -118,6 +119,10 @@ public sealed class Creature
 
     public CombatKnowledge Knowledge { get; } = new();
     public IReadOnlyList<CombatStrategyRule> CombatStrategy { get; private set; } = [];
+    internal IReadOnlyCollection<string> KnownPlaceIds => _knownPlaceIds;
+
+    internal void LearnPlaces(IEnumerable<string> placeIds) => _knownPlaceIds.UnionWith(placeIds);
+    internal bool KnowsPlace(string placeId) => _knownPlaceIds.Contains(placeId);
 
     public void SetCombatStrategy(IEnumerable<CombatStrategyRule> rules)
     {

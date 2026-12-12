@@ -10,12 +10,14 @@ const EncounterListFields = preload("res://addons/rymora_content_editor/encounte
 const MasterFields = preload("res://addons/rymora_content_editor/master_fields.gd")
 const MerchantFields = preload("res://addons/rymora_content_editor/merchant_fields.gd")
 const ChurchFields = preload("res://addons/rymora_content_editor/church_fields.gd")
+const TavernFields = preload("res://addons/rymora_content_editor/tavern_fields.gd")
 const PlaceServiceFields = preload("res://addons/rymora_content_editor/place_service_fields.gd")
 
 const PLACES := "res://assets/data/world/places.json"
 const MASTERS := "masters"
 const MERCHANTS := "merchants"
 const CHURCHES := "churches"
+const TAVERNS := "taverns"
 const WORKSHOPS := {
 	"forges": ["Forges", "Forge", "No forges at this place."],
 	"tanneries": ["Tanneries", "Tannery", "No tanneries at this place."],
@@ -55,6 +57,7 @@ var _choose_position := CheckButton.new()
 var _master_fields := MasterFields.new()
 var _merchant_fields := MerchantFields.new()
 var _church_fields := ChurchFields.new()
+var _tavern_fields := TavernFields.new()
 var _workshop_fields := {}
 
 
@@ -114,7 +117,7 @@ func _ready() -> void:
 	for key in WORKSHOPS:
 		var labels: Array = WORKSHOPS[key]
 		_workshop_fields[key] = PlaceServiceFields.new(labels[0], labels[1], labels[2])
-	for fields in [_merchant_fields, _church_fields] + _workshop_fields.values() + [_master_fields]:
+	for fields in [_merchant_fields, _church_fields, _tavern_fields] + _workshop_fields.values() + [_master_fields]:
 		form.add_child(HSeparator.new())
 		fields.edited.connect(_mark_dirty)
 		form.add_child(fields)
@@ -277,6 +280,7 @@ func _load_form(place: Dictionary) -> void:
 	_master_fields.load_masters(place.get(_field_key(place, MASTERS)))
 	_merchant_fields.load_entries(place.get(_field_key(place, MERCHANTS)))
 	_church_fields.load_entries(place.get(_field_key(place, CHURCHES)))
+	_tavern_fields.load_taverns(place.get(_field_key(place, TAVERNS)), _places)
 	for key in _workshop_fields:
 		_workshop_fields[key].load_entries(place.get(_field_key(place, key)))
 	_dirty = false
@@ -438,10 +442,11 @@ func _save_place() -> void:
 	var masters := _master_fields.serialize(other_places)
 	var merchants := _merchant_fields.serialize()
 	var churches := _church_fields.serialize()
+	var taverns := _tavern_fields.serialize()
 	var workshops := {}
 	for key in _workshop_fields:
 		workshops[key] = _workshop_fields[key].serialize()
-	for result in [masters, merchants, churches] + workshops.values():
+	for result in [masters, merchants, churches, taverns] + workshops.values():
 		if not str(result.error).is_empty():
 			_status.text = result.error
 			return
@@ -450,6 +455,7 @@ func _save_place() -> void:
 	_set_list(place, MASTERS, masters.masters)
 	_set_list(place, MERCHANTS, merchants.entries)
 	_set_list(place, CHURCHES, churches.entries)
+	_set_list(place, TAVERNS, taverns.entries)
 	for key in workshops:
 		_set_list(place, key, workshops[key].entries)
 	place.merge({"id": id, "name": place_name, "x": cell.x, "y": cell.y}, true)

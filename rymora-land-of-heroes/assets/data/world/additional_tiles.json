@@ -23,5 +23,430 @@
     "x": -7,
     "y": -4,
     "terrain": "Building"
+  },
+  {
+    "x": 6,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": 5,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": 4,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": 3,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": 2,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": 1,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": 0,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": -1,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": -2,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": -1,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": -2,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": 0,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": 1,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": 2,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": 3,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": 4,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": 5,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": 6,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": 7,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": 8,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": 7,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": 8,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": 8,
+    "y": 8,
+    "terrain": "Water"
+  },
+  {
+    "x": 7,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": 6,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": 7,
+    "y": 8,
+    "terrain": "Water"
+  },
+  {
+    "x": 5,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": 6,
+    "y": 8,
+    "terrain": "Water"
+  },
+  {
+    "x": 4,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": 5,
+    "y": 8,
+    "terrain": "Water"
+  },
+  {
+    "x": 3,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": 4,
+    "y": 8,
+    "terrain": "Water"
+  },
+  {
+    "x": 2,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": 1,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": 0,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": -1,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": -2,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": -3,
+    "y": 7,
+    "terrain": "Water"
+  },
+  {
+    "x": -3,
+    "y": 6,
+    "terrain": "Water"
+  },
+  {
+    "x": -3,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": -4,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": -5,
+    "y": 5,
+    "terrain": "Beach"
+  },
+  {
+    "x": -4,
+    "y": 6,
+    "terrain": "Beach"
+  },
+  {
+    "x": -4,
+    "y": 7,
+    "terrain": "Mangrove"
+  },
+  {
+    "x": -3,
+    "y": 8,
+    "terrain": "Mangrove"
+  },
+  {
+    "x": -2,
+    "y": 8,
+    "terrain": "Mangrove"
+  },
+  {
+    "x": -1,
+    "y": 8,
+    "terrain": "Mangrove"
+  },
+  {
+    "x": 0,
+    "y": 8,
+    "terrain": "Mangrove"
+  },
+  {
+    "x": 0,
+    "y": 9,
+    "terrain": "Beach"
+  },
+  {
+    "x": 0,
+    "y": 10,
+    "terrain": "Beach"
+  },
+  {
+    "x": -1,
+    "y": 11,
+    "terrain": "Beach"
+  },
+  {
+    "x": 0,
+    "y": 11,
+    "terrain": "Beach"
+  },
+  {
+    "x": 1,
+    "y": 10,
+    "terrain": "Water"
+  },
+  {
+    "x": 1,
+    "y": 9,
+    "terrain": "Water"
+  },
+  {
+    "x": 1,
+    "y": 8,
+    "terrain": "Water"
+  },
+  {
+    "x": 2,
+    "y": 8,
+    "terrain": "Water"
+  },
+  {
+    "x": 3,
+    "y": 8,
+    "terrain": "Water"
+  },
+  {
+    "x": -1,
+    "y": 9,
+    "terrain": "Plain"
+  },
+  {
+    "x": -1,
+    "y": 10,
+    "terrain": "Plain"
+  },
+  {
+    "x": -2,
+    "y": 11,
+    "terrain": "Plain"
+  },
+  {
+    "x": -2,
+    "y": 10,
+    "terrain": "Plain"
+  },
+  {
+    "x": -2,
+    "y": 9,
+    "terrain": "Plain"
+  },
+  {
+    "x": -3,
+    "y": 9,
+    "terrain": "Plain"
+  },
+  {
+    "x": -4,
+    "y": 9,
+    "terrain": "Plain"
+  },
+  {
+    "x": -3,
+    "y": 10,
+    "terrain": "Plain"
+  },
+  {
+    "x": -4,
+    "y": 8,
+    "terrain": "Plain"
+  },
+  {
+    "x": -5,
+    "y": 7,
+    "terrain": "Plain"
+  },
+  {
+    "x": -5,
+    "y": 6,
+    "terrain": "Plain"
+  },
+  {
+    "x": -6,
+    "y": 5,
+    "terrain": "Plain"
+  },
+  {
+    "x": -6,
+    "y": 4,
+    "terrain": "Plain"
+  },
+  {
+    "x": -6,
+    "y": 3,
+    "terrain": "Plain"
+  },
+  {
+    "x": -6,
+    "y": 0,
+    "terrain": "Plain"
+  },
+  {
+    "x": -6,
+    "y": 1,
+    "terrain": "Plain"
+  },
+  {
+    "x": -7,
+    "y": -1,
+    "terrain": "Plain"
+  },
+  {
+    "x": -7,
+    "y": -3,
+    "terrain": "Plain"
+  },
+  {
+    "x": -7,
+    "y": -2,
+    "terrain": "Plain"
+  },
+  {
+    "x": 2,
+    "y": 9,
+    "terrain": "Ice"
+  },
+  {
+    "x": 2,
+    "y": 10,
+    "terrain": "Ice"
+  },
+  {
+    "x": 1,
+    "y": 11,
+    "terrain": "Ice"
+  },
+  {
+    "x": 3,
+    "y": 9,
+    "terrain": "Ice"
+  },
+  {
+    "x": 4,
+    "y": 9,
+    "terrain": "Ice"
+  },
+  {
+    "x": 5,
+    "y": 9,
+    "terrain": "Ice"
+  },
+  {
+    "x": 6,
+    "y": 9,
+    "terrain": "Ice"
+  },
+  {
+    "x": 7,
+    "y": 9,
+    "terrain": "Ice"
+  },
+  {
+    "x": 8,
+    "y": 9,
+    "terrain": "Ice"
   }
 ]

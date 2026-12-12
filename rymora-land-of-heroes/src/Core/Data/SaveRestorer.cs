@@ -142,6 +142,7 @@ public static class SaveRestorer
         {
             var hero = RestoreCreature(member, weaponsByName, config.Progression, config.Life.VitalityLifeMultiplier);
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers, combatValues);
+            hero.LearnPlaces(member.KnownPlaceIds ?? []);
             RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById, items, playTimeSeconds);
             party.AddMember(hero);
         }

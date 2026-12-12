@@ -22,5 +22,7 @@ public enum TerrainType
     DenseForest,
     Marsh,
     Trail,
-    Caatinga
+    Caatinga,
+    Beach,
+    Mangrove
 }

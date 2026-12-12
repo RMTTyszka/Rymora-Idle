@@ -23,7 +23,7 @@ const TERRAIN_LABELS := {
 var _cells: Dictionary = {}
 var _candidates: Dictionary = {}
 var _expanded_bounds := Rect2()
-var _adding_tiles := false
+var _terrain_candidates_visible := false
 var _places: Dictionary = {}
 var _outline := PackedVector2Array()
 var _bounds := Rect2()
@@ -201,9 +201,10 @@ func used_cells() -> Array:
 	return _cells.keys()
 
 
-func set_adding_tiles(enabled: bool) -> void:
-	_adding_tiles = enabled
-	queue_redraw()
+func set_terrain_candidates_visible(value: bool) -> void:
+	if _terrain_candidates_visible != value:
+		_terrain_candidates_visible = value
+		_clear_hover()
 
 
 func is_candidate(cell: Vector2i) -> bool:
@@ -376,7 +377,7 @@ func _draw() -> void:
 	if _cells.is_empty():
 		return
 	var map_transform := _map_transform()
-	if _adding_tiles:
+	if _terrain_candidates_visible:
 		for cell in _candidates:
 			var border := _tile_polygon(_candidates[cell], map_transform)
 			draw_colored_polygon(border, Color(0.28, 0.3, 0.32, 0.7))
@@ -515,7 +516,7 @@ func _cell_at(at_position: Vector2) -> Variant:
 		var center: Vector2 = _cells[cell].center
 		if Geometry2D.is_point_in_polygon(point - center, _outline):
 			return cell
-	if _adding_tiles:
+	if _terrain_candidates_visible:
 		for cell in _candidates:
 			if Geometry2D.is_point_in_polygon(point - _candidates[cell], _outline):
 				return cell
@@ -524,7 +525,7 @@ func _cell_at(at_position: Vector2) -> Variant:
 
 func _map_transform() -> Transform2D:
 	var room := (size - Vector2(18, 18)).max(Vector2.ONE)
-	var bounds := _expanded_bounds if _adding_tiles else _bounds
+	var bounds := _expanded_bounds if _terrain_candidates_visible else _bounds
 	var fit := minf(room.x / bounds.size.x, room.y / bounds.size.y)
 	var origin := size / 2 - bounds.get_center() * fit
 	return Transform2D(Vector2(fit, 0), Vector2(0, fit), origin)

@@ -142,6 +142,11 @@ public static class SaveValidation
             throw new InvalidOperationException($"Creature {creature.Name} has invalid combat knowledge.");
         }
 
+        if (creature.KnownPlaceIds?.Any(string.IsNullOrWhiteSpace) == true)
+        {
+            throw new InvalidOperationException($"Creature {creature.Name} has invalid known place IDs.");
+        }
+
         if (powers is not null)
         {
             foreach (var rule in creature.CombatStrategy ?? [])

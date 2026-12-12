@@ -180,31 +180,6 @@
     "terrain": "Plain"
   },
   {
-    "x": 2,
-    "y": 1,
-    "terrain": "Plain"
-  },
-  {
-    "x": 2,
-    "y": 2,
-    "terrain": "Plain"
-  },
-  {
-    "x": -2,
-    "y": 3,
-    "terrain": "Plain"
-  },
-  {
-    "x": -3,
-    "y": 3,
-    "terrain": "Plain"
-  },
-  {
-    "x": -3,
-    "y": 2,
-    "terrain": "Plain"
-  },
-  {
     "x": -3,
     "y": 1,
     "terrain": "Plain"
@@ -217,16 +192,6 @@
   {
     "x": -2,
     "y": -3,
-    "terrain": "Plain"
-  },
-  {
-    "x": -3,
-    "y": -3,
-    "terrain": "Plain"
-  },
-  {
-    "x": -2,
-    "y": -2,
     "terrain": "Plain"
   },
   {
@@ -290,33 +255,13 @@
     "terrain": "DenseForest"
   },
   {
-    "x": -3,
-    "y": 4,
-    "terrain": "DenseForest"
-  },
-  {
     "x": 0,
     "y": 0,
     "terrain": "Mountain"
   },
   {
-    "x": 1,
-    "y": 0,
-    "terrain": "Caatinga"
-  },
-  {
     "x": 5,
     "y": 0,
-    "terrain": "Building"
-  },
-  {
-    "x": 0,
-    "y": -1,
-    "terrain": "Building"
-  },
-  {
-    "x": 0,
-    "y": -2,
     "terrain": "Building"
   },
   {
@@ -325,13 +270,263 @@
     "terrain": "Plain"
   },
   {
+    "x": 0,
+    "y": -2,
+    "terrain": "Hills"
+  },
+  {
     "x": -1,
     "y": -1,
-    "terrain": "Building"
+    "terrain": "Hills"
+  },
+  {
+    "x": 0,
+    "y": -1,
+    "terrain": "Hills"
+  },
+  {
+    "x": 1,
+    "y": 0,
+    "terrain": "Hills"
   },
   {
     "x": -1,
     "y": -2,
+    "terrain": "Plain"
+  },
+  {
+    "x": 6,
+    "y": 4,
+    "terrain": "Beach"
+  },
+  {
+    "x": 5,
+    "y": 4,
+    "terrain": "Beach"
+  },
+  {
+    "x": 4,
+    "y": 4,
+    "terrain": "Beach"
+  },
+  {
+    "x": 3,
+    "y": 4,
+    "terrain": "Beach"
+  },
+  {
+    "x": 2,
+    "y": 4,
+    "terrain": "Beach"
+  },
+  {
+    "x": 1,
+    "y": 4,
+    "terrain": "Beach"
+  },
+  {
+    "x": 0,
+    "y": 4,
+    "terrain": "Beach"
+  },
+  {
+    "x": -1,
+    "y": 4,
+    "terrain": "Beach"
+  },
+  {
+    "x": -2,
+    "y": 4,
+    "terrain": "Mangrove"
+  },
+  {
+    "x": -3,
+    "y": 4,
+    "terrain": "Mangrove"
+  },
+  {
+    "x": -4,
+    "y": 4,
+    "terrain": "Mangrove"
+  },
+  {
+    "x": -5,
+    "y": 4,
+    "terrain": "Mangrove"
+  },
+  {
+    "x": -5,
+    "y": 5,
+    "terrain": "Mangrove"
+  },
+  {
+    "x": -4,
+    "y": 6,
+    "terrain": "Mangrove"
+  },
+  {
+    "x": 0,
+    "y": 11,
+    "terrain": "Water"
+  },
+  {
+    "x": -5,
+    "y": 3,
+    "terrain": "Plain"
+  },
+  {
+    "x": -4,
+    "y": 3,
+    "terrain": "Plain"
+  },
+  {
+    "x": -4,
+    "y": 2,
+    "terrain": "Plain"
+  },
+  {
+    "x": -5,
+    "y": 2,
+    "terrain": "Plain"
+  },
+  {
+    "x": -4,
+    "y": 1,
+    "terrain": "Plain"
+  },
+  {
+    "x": -5,
+    "y": 1,
+    "terrain": "Plain"
+  },
+  {
+    "x": -4,
+    "y": 0,
+    "terrain": "Plain"
+  },
+  {
+    "x": -5,
+    "y": 0,
+    "terrain": "Plain"
+  },
+  {
+    "x": -5,
+    "y": -1,
+    "terrain": "Plain"
+  },
+  {
+    "x": -6,
+    "y": -1,
+    "terrain": "Plain"
+  },
+  {
+    "x": -6,
+    "y": -2,
+    "terrain": "Plain"
+  },
+  {
+    "x": -5,
+    "y": -2,
+    "terrain": "Plain"
+  },
+  {
+    "x": -5,
+    "y": -3,
+    "terrain": "Plain"
+  },
+  {
+    "x": -4,
+    "y": -4,
+    "terrain": "Plain"
+  },
+  {
+    "x": -5,
+    "y": -4,
+    "terrain": "Plain"
+  },
+  {
+    "x": -6,
+    "y": -3,
+    "terrain": "Plain"
+  },
+  {
+    "x": -6,
+    "y": -4,
+    "terrain": "Plain"
+  },
+  {
+    "x": -7,
+    "y": -4,
+    "terrain": "Plain"
+  },
+  {
+    "x": -7,
+    "y": -2,
     "terrain": "Building"
+  },
+  {
+    "x": 2,
+    "y": 1,
+    "terrain": "Trail"
+  },
+  {
+    "x": 2,
+    "y": 2,
+    "terrain": "Trail"
+  },
+  {
+    "x": 1,
+    "y": 3,
+    "terrain": "Trail"
+  },
+  {
+    "x": 0,
+    "y": 3,
+    "terrain": "Trail"
+  },
+  {
+    "x": -1,
+    "y": 3,
+    "terrain": "Trail"
+  },
+  {
+    "x": -2,
+    "y": 3,
+    "terrain": "Trail"
+  },
+  {
+    "x": -3,
+    "y": 3,
+    "terrain": "Trail"
+  },
+  {
+    "x": -3,
+    "y": 2,
+    "terrain": "Trail"
+  },
+  {
+    "x": -4,
+    "y": -1,
+    "terrain": "DenseForest"
+  },
+  {
+    "x": -4,
+    "y": -2,
+    "terrain": "DenseForest"
+  },
+  {
+    "x": -4,
+    "y": -3,
+    "terrain": "DenseForest"
+  },
+  {
+    "x": -3,
+    "y": -3,
+    "terrain": "DenseForest"
+  },
+  {
+    "x": -2,
+    "y": -2,
+    "terrain": "DenseForest"
   }
 ]

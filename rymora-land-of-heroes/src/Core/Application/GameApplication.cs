@@ -469,7 +469,7 @@ public sealed class GameApplication
     public bool StartExplorationActivity(string partyId)
     {
         var party = Parties.Get(partyId);
-        if (!CanStartLocalActivity(party) || !CanExploreAt(party.Position) || Config.Carrying.IsImmobile(party.Members)
+        if (!CanStartLocalActivity(party) || !CanExploreCurrentPlace(party) || Config.Carrying.IsImmobile(party.Members)
             || party.ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Explore)
         {
             return false;
@@ -483,12 +483,20 @@ public sealed class GameApplication
     public float GetExplorationEncounterChance(string partyId)
     {
         var party = Parties.Get(partyId);
+        if (!CanExploreCurrentPlace(party))
+        {
+            return 0;
+        }
+
         var baseChance = GetExplorationBaseChance(party.ActionQueue.Current);
         return World.GetEncounterProbability(party.Position, baseChance, Config.EncounterPolicy, EncounterContext.Exploration);
     }
 
-    private bool CanExploreAt(TilePosition position) => World.IsWalkable(position)
-        && World.GetEncounters(position, EncounterContext.Exploration).Count > 0;
+    public bool CanExploreCurrentPlace(string partyId) => CanExploreCurrentPlace(Parties.Get(partyId));
+
+    private bool CanExploreCurrentPlace(GameParty party) => KnowsPlace(party.Id, party.Position)
+        && World.IsWalkable(party.Position)
+        && World.GetEncounters(party.Position, EncounterContext.Exploration).Count > 0;
 
     /// <summary>Sells items <paramref name="seller"/> carries; the coins go to their group.</summary>
     public bool SellItem(string partyId, Creature seller, string itemName, int itemLevel, int quantity)
@@ -657,6 +665,32 @@ public sealed class GameApplication
 
     private static bool CanStartLocalActivity(GameParty party) =>
         party.CanRunMapActions && !party.IsTraveling && !party.IsTraining;
+
+    public bool KnowsPlace(string partyId, TilePosition position) =>
+        World.FindPlace(position) is { } place && Parties.Get(partyId).Members.Any(hero => hero.KnowsPlace(place.Id));
+
+    public string? Gossip(string partyId, string tavernId)
+    {
+        var party = Parties.Get(partyId);
+        var tavern = World.GetTaverns(party.Position).FirstOrDefault(tavern =>
+            string.Equals(tavern.Id, tavernId, StringComparison.OrdinalIgnoreCase));
+        if (!CanStartLocalActivity(party) || tavern?.Gossips is not { Count: > 0 } gossips)
+        {
+            return null;
+        }
+
+        var hero = party.Leader!;
+        var test = _skillTests.Roll(hero, SkillType.Persuasion, TrainingConfig.TestLevel, RollKind.Gossip,
+            CreateRollRecorder(party), tavern.Name, Config.Training.ProgressionLevel);
+        if (!test.Passed)
+        {
+            return null;
+        }
+
+        var gossip = gossips[_randomSource.NextInclusive(0, gossips.Count - 1)];
+        hero.LearnPlaces(gossip.PlaceIds ?? []);
+        return gossip.Text;
+    }
 
     public IReadOnlyList<MasterDefinition> GetMasters(string partyId) => World.GetMasters(Parties.Get(partyId).Position);
 
@@ -1192,7 +1226,7 @@ public sealed class GameApplication
         {
             return request.EndType == PartyActionEndType.UntilStopped && float.IsFinite(request.TimeToExecute)
                 && request.TimeToExecute > 0 && request.TravelStepTimes is null && !request.IsDirectGathering
-                && CanExploreAt(party.Position) ? request : null;
+                && CanExploreCurrentPlace(party) ? request : null;
         }
 
         if (request.ActionType != PartyActionType.Travel)
@@ -1284,7 +1318,7 @@ public sealed class GameApplication
             return;
         }
 
-        if (current.Request.ActionType == PartyActionType.Explore && !CanExploreAt(party.Position))
+        if (current.Request.ActionType == PartyActionType.Explore && !CanExploreCurrentPlace(party))
         {
             party.ActionQueue.Clear();
             return;

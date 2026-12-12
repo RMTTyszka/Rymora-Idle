@@ -29,9 +29,10 @@
   },
   {
     "id": "6629f2b8-895b-4af7-8042-e899652dbe5f",
-    "name": "Mine",
+    "name": "Troll Lair",
     "x": 0,
-    "y": 0
+    "y": 0,
+    "level": 4
   },
   {
     "id": "141cc205-92fb-48f7-a891-0524667f6504",
@@ -53,5 +54,65 @@
         ]
       }
     ]
+  },
+  {
+    "masters": [
+      {
+        "id": "bb5391a4-dfd6-44c6-9824-8dd75715591c",
+        "name": "Ghuuth",
+        "techniques": [
+          {
+            "powerId": "09d0de16-df5e-492d-a256-c9eeed624ef7",
+            "id": "590a9af2-b7fb-4b93-8d4f-7189f052db0c",
+            "kind": "Power",
+            "price": 0,
+            "trainingSeconds": 60
+          }
+        ]
+      }
+    ],
+    "merchants": [
+      {
+        "id": "8251a7ff-3959-4036-bd90-eb63ed1a028c",
+        "buysOre": true,
+        "buysWood": true,
+        "buysLeather": true,
+        "buysFish": true,
+        "buysHerbs": true,
+        "buysGems": true,
+        "buysEquipment": true,
+        "buysItems": true
+      }
+    ],
+    "churches": [
+      {
+        "id": "b3d21e23-773b-4f51-8d70-6e49c870f636"
+      }
+    ],
+    "forges": [
+      {
+        "id": "fa9b0c3b-5692-4219-94d8-056ad90178be"
+      }
+    ],
+    "tanneries": [
+      {
+        "id": "8fc79c8a-0f46-4e11-b0ef-6bd25483965d"
+      }
+    ],
+    "sawmills": [
+      {
+        "id": "787017c5-8d19-4d66-9a77-b06f861255ca"
+      }
+    ],
+    "jewelers": [
+      {
+        "id": "ce6bec8c-f75f-4c54-a9d7-bb0d095e9521"
+      }
+    ],
+    "id": "099518b3-f376-4def-8cf6-b4b2582ede7e",
+    "name": "Pilpothar",
+    "x": -7,
+    "y": -2,
+    "isSafe": true
   }
 ]

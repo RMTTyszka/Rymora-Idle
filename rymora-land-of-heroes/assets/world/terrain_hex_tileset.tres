@@ -1,7 +1,7 @@
 [gd_resource type="TileSet" format=3 uid="uid://beei3f8b3856f"]
 
 [ext_resource type="Texture2D" uid="uid://x4yhdim1rfja" path="res://assets/art/world/terrain_hex_atlas.png" id="1_terrain_atlas"]
-[ext_resource type="Texture2D" path="res://assets/art/world/extra_terrain_hex_atlas.svg" id="2_extra_atlas"]
+[ext_resource type="Texture2D" uid="uid://xag4ctnh3326" path="res://assets/art/world/extra_terrain_hex_atlas.svg" id="2_extra_atlas"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_terrain"]
 texture = ExtResource("1_terrain_atlas")
@@ -31,6 +31,8 @@ texture_region_size = Vector2i(96, 96)
 18:0/0 = 0
 19:0/0 = 0
 20:0/0 = 0
+21:0/0 = 0
+22:0/0 = 0
 
 [resource]
 tile_shape = 3

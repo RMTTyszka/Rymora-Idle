@@ -8,10 +8,10 @@
 [ext_resource type="PackedScene" path="res://scenes/hero_combat_strategy.tscn" id="6_combat_strategy"]
 [ext_resource type="PackedScene" path="res://scenes/hero_masters.tscn" id="7_masters"]
 [ext_resource type="PackedScene" path="res://scenes/hero_workshop.tscn" id="8_workshop"]
-[ext_resource type="PackedScene" path="res://scenes/hero_exchange.tscn" id="9_exchange"]
-[ext_resource type="Script" path="res://src/Godot/Presentation/HeroInventoryPresenter.cs" id="10_inventory"]
+[ext_resource type="PackedScene" path="res://scenes/hero_inventory.tscn" id="10_inventory"]
 [ext_resource type="PackedScene" path="res://scenes/hero_empty_backpack.tscn" id="11_empty_backpack"]
 [ext_resource type="Theme" path="res://assets/ui/dashboard_theme.tres" id="12_theme"]
+[ext_resource type="PackedScene" path="res://scenes/hero_travel_map.tscn" id="13_travel_map"]
 
 [node name="HeroDashboard" type="Control"]
 layout_mode = 3
@@ -84,6 +84,11 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 text = "Manage party"
+
+[node name="InventoryButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Inventory"
 
 [node name="StatusButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
 unique_name_in_owner = true
@@ -201,6 +206,11 @@ layout_mode = 2
 theme_type_variation = &"SectionTitle"
 text = "Places"
 
+[node name="TravelMapButton" type="Button" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Places/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Map"
+
 [node name="TravelBlocked" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Places/Rows"]
 unique_name_in_owner = true
 visible = false
@@ -212,46 +222,6 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
-
-[node name="Bag" type="PanelContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("10_inventory")
-
-[node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Heading" type="HBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag/Rows"]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag/Rows/Heading"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"SectionTitle"
-text = "Inventory"
-
-[node name="Coins" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag/Rows/Heading"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"StatusLabel"
-
-[node name="BagHeroes" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="BagExchange" type="Button" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-text = "Trade items"
-
-[node name="BagEmpty" type="Button" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Bag/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-text = "Empty backpack"
 
 [node name="Tracking" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details"]
 custom_minimum_size = Vector2(315, 0)
@@ -333,6 +303,8 @@ text = "Revive at the church"
 
 [node name="HeroWorkshop" parent="." instance=ExtResource("8_workshop")]
 
-[node name="HeroExchange" parent="." instance=ExtResource("9_exchange")]
+[node name="HeroInventory" parent="." instance=ExtResource("10_inventory")]
 
 [node name="HeroEmptyBackpack" parent="." instance=ExtResource("11_empty_backpack")]
+
+[node name="HeroTravelMap" parent="." instance=ExtResource("13_travel_map")]

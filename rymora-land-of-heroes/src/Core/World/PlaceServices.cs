@@ -38,3 +38,7 @@ public sealed record ChurchDefinition(string Id, string Name, string? God = null
 
 /// <summary>A workshop, such as a forge, lets groups in its place process and craft the materials they carry.</summary>
 public sealed record WorkshopDefinition(string Id, string Name, Workshop Kind) : IPlaceService;
+
+public sealed record TavernDefinition(string Id, string Name, IReadOnlyList<GossipDefinition>? Gossips = null) : IPlaceService;
+
+public sealed record GossipDefinition(string Id, string Text, IReadOnlyList<string>? PlaceIds = null);

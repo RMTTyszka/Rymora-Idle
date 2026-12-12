@@ -2,7 +2,7 @@
 extends VBoxContainer
 
 signal map_changed
-signal adding_changed(enabled: bool)
+signal operation_changed
 signal terrain_changed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
@@ -17,7 +17,6 @@ const BLOCKED := "res://assets/data/world/blocked_tiles.json"
 var _map: MapPicker
 var _zones_editor: Control
 var _terrain := ItemList.new()
-var _add_mode := CheckButton.new()
 var _operation := OptionButton.new()
 var _status := Label.new()
 var _tiles := {}
@@ -48,12 +47,8 @@ func _ready() -> void:
 	_operation.add_item("Unblock terrain", 2)
 	_operation.add_item("Paint terrain", 0)
 	_operation.select(_operation.get_item_index(0))
+	_operation.item_selected.connect(func(_index: int) -> void: operation_changed.emit())
 	add_child(_operation)
-	_add_mode.text = "Add terrain"
-	_add_mode.toggled.connect(func(enabled: bool) -> void:
-		adding_changed.emit(enabled)
-	)
-	add_child(_add_mode)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_status)
 	_config.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -71,23 +66,30 @@ func reload_data() -> void:
 	for catalog in [terrain, _tiles, _terrain_snapshot, _blocked_snapshot]:
 		if not catalog.ok:
 			_status.text = catalog.error
-			_add_mode.disabled = true
+			_operation.disabled = true
 			return
 	_terrain_entries = terrain.data
 	_fill_terrain()
 	_config.reload_data()
 	_config.select_terrain(str(_selected_terrain().get("type", "")))
-	_add_mode.disabled = _terrain.item_count == 0
+	_operation.disabled = _terrain.item_count == 0
+
+
+func can_add_terrain() -> bool:
+	return not _operation.disabled and _operation.get_selected_id() == 0
 
 
 func add_cell(cell: Vector2i) -> void:
-	if not _add_mode.button_pressed or not _map.is_candidate(cell):
+	if not can_add_terrain() or not _map.is_candidate(cell):
+		return
+	var terrain := _selected_terrain()
+	if terrain.is_empty():
 		return
 	if _zones_editor.has_pending_changes():
 		_status.text = "Save or discard the hazard changes before adding terrain."
 		return
 	var updated: Array = _tiles.data.duplicate(true)
-	updated.append({"x": cell.x, "y": cell.y, "terrain": _selected_terrain().get("type", "")})
+	updated.append({"x": cell.x, "y": cell.y, "terrain": terrain.type})
 	var error := Files.save_array(TILES, updated, _tiles.source)
 	if not error.is_empty():
 		_status.text = error
@@ -97,11 +99,9 @@ func add_cell(cell: Vector2i) -> void:
 	_status.text = "Terrain (%d, %d) added." % [cell.x, cell.y]
 
 
-func stop_adding() -> void:
-	_add_mode.button_pressed = false
-
-
 func paint_cell(cell: Vector2i) -> void:
+	if _operation.disabled:
+		return
 	var info: Dictionary = _map.cell_info(cell)
 	if _operation.get_selected_id() != 0:
 		_paint_blocked(cell, info, _operation.get_selected_id() == 1)

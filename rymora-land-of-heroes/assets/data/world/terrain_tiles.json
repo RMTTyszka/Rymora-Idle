@@ -53,7 +53,9 @@
     "allowsWoodcutting": false,
     "allowsHunting": false,
     "isPlace": false,
-    "color": "#9E854F"
+    "color": "#9d047b",
+    "allowsFishing": false,
+    "allowsProspecting": false
   },
   {
     "atlasX": 6,
@@ -213,7 +215,9 @@
     "allowsWoodcutting": false,
     "allowsHunting": false,
     "isPlace": false,
-    "color": "#AD925E"
+    "color": "#ad925e",
+    "allowsFishing": false,
+    "allowsProspecting": false
   },
   {
     "atlasX": 20,
@@ -229,5 +233,37 @@
     "isPlace": false,
     "color": "#BD905C",
     "sourceId": 1
+  },
+  {
+    "atlasX": 21,
+    "atlasY": 0,
+    "sourceId": 1,
+    "type": "Beach",
+    "isWalkable": false,
+    "moveSpeed": 30,
+    "quality": 1,
+    "encounterRateModifier": 0,
+    "allowsMining": false,
+    "allowsWoodcutting": false,
+    "allowsHunting": false,
+    "isPlace": false,
+    "color": "#e5cb8b",
+    "allowsFishing": false,
+    "allowsProspecting": false
+  },
+  {
+    "atlasX": 22,
+    "atlasY": 0,
+    "sourceId": 1,
+    "type": "Mangrove",
+    "isWalkable": true,
+    "moveSpeed": 50,
+    "quality": 1,
+    "encounterRateModifier": 10,
+    "allowsMining": false,
+    "allowsWoodcutting": false,
+    "allowsHunting": false,
+    "isPlace": false,
+    "color": "#246F62"
   }
 ]

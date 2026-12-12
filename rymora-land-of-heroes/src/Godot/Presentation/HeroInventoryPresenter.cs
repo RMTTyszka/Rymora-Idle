@@ -6,63 +6,112 @@ using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
-using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
 /// <summary>
-/// Shows the group's coins and, for each hero, what they carry and how heavy it is. Each stack has a lock that keeps it from
-/// being sold or discarded.
+/// Shows every hero's backpack and lets nearby heroes hand items to each other.
 /// </summary>
 public partial class HeroInventoryPresenter : PanelContainer
 {
-    internal event Action? ExchangeRequested;
+    internal event Action? Closed;
     internal event Action? EmptyRequested;
 
-    private readonly List<HeroBag> _bags = new();
+    private readonly Dictionary<Creature, HeroBag> _bags = new();
     private GameApplication _application = null!;
+    private Func<TilePosition, string> _locationName = null!;
     private Label _coins = null!;
-    private VBoxContainer _heroes = null!;
-    private Button _exchange = null!;
+    private HBoxContainer _heroes = null!;
     private Button _empty = null!;
+    private ConfirmationDialog _quantityDialog = null!;
+    private SpinBox _quantity = null!;
+    private (Creature Hero, Item Stack)? _quantitySource;
 
-    internal void Bind(GameApplication application)
+    internal void Bind(GameApplication application, Func<TilePosition, string> locationName)
     {
         _application = application;
-        _coins = GetNode<Label>("%Coins");
-        _heroes = GetNode<VBoxContainer>("%BagHeroes");
-        _exchange = GetNode<Button>("%BagExchange");
-        _exchange.Pressed += () => ExchangeRequested?.Invoke();
-        _empty = GetNode<Button>("%BagEmpty");
+        _locationName = locationName;
+        _coins = GetNode<Label>("%InventoryCoins");
+        _heroes = GetNode<HBoxContainer>("%InventoryColumns");
+        _empty = GetNode<Button>("%InventoryEmpty");
         _empty.Pressed += () => EmptyRequested?.Invoke();
+        _quantityDialog = GetNode<ConfirmationDialog>("%InventoryQuantityDialog");
+        _quantity = GetNode<SpinBox>("%InventoryQuantity");
+        _quantityDialog.RegisterTextEnter(_quantity.GetLineEdit());
+        _quantityDialog.Confirmed += PickUpQuantity;
+        _quantityDialog.Canceled += () => _quantitySource = null;
+        GetNode<Button>("%InventoryBack").Pressed += () =>
+        {
+            Hide();
+            Closed?.Invoke();
+        };
     }
 
-    internal void Sync(GameParty party)
+    internal void Open()
     {
-        _coins.Text = CoinLabels.Format(party.Coins, _application.Config.Currency);
-        if (!_bags.Select(bag => bag.Hero).SequenceEqual(party.Members))
+        Show();
+        Sync();
+    }
+
+    private void ChooseQuantity(Creature hero, Item stack)
+    {
+        _quantitySource = (hero, stack);
+        _quantityDialog.DialogText = HeroDashboardPresenter.ItemName(stack);
+        _quantity.MaxValue = stack.Quantity;
+        _quantity.Value = 1;
+        _quantityDialog.PopupCentered();
+        var input = _quantity.GetLineEdit();
+        input.GrabFocus();
+        input.SelectAll();
+    }
+
+    private void PickUpQuantity()
+    {
+        if (_quantitySource is not { } source)
         {
-            BuildBags(party.Members);
+            return;
         }
 
-        foreach (var bag in _bags)
+        _quantity.Apply();
+        var amount = (int)_quantity.Value;
+        _quantitySource = null;
+        Callable.From(() => ItemStackDrag.PickUp(this, source.Hero, source.Stack, amount)).CallDeferred();
+    }
+
+    internal void Sync()
+    {
+        if (!Visible)
         {
-            bag.Load.Sync(_application, bag.Hero);
-            var items = DisplayOrder.ByLevel(bag.Hero.Inventory.Items, item => item.Level, HeroDashboardPresenter.ItemName).ToArray();
-            if (!items.SequenceEqual(bag.ShownItems))
+            return;
+        }
+
+        var party = _application.Parties.Selected;
+        _coins.Text = party is null ? "" : CoinLabels.Format(party.Coins, _application.Config.Currency);
+        _empty.Disabled = party is not { HasHero: true, IsInCombat: false, IsTraveling: false };
+        var heroes = _application.Parties.All.SelectMany(group => group.Members.Select(hero => (Hero: hero, group.Position))).ToArray();
+        var dragging = GetViewport().GuiIsDragging();
+        if (!dragging && (_bags.Count != heroes.Length || heroes.Any(entry => !_bags.ContainsKey(entry.Hero))))
+        {
+            BuildBags(DisplayOrder.ByName(heroes, entry => entry.Hero.Name).Select(entry => entry.Hero));
+        }
+
+        foreach (var (hero, position) in heroes)
+        {
+            if (!_bags.TryGetValue(hero, out var bag))
             {
-                bag.Show(items, ToggleLock);
+                continue;
+            }
+
+            bag.Location.Text = $"{_locationName(position)} · ({position.X}, {position.Y})";
+            bag.Load.Sync(_application, hero);
+            if (!dragging)
+            {
+                bag.SyncItems();
             }
         }
-
-        _exchange.Disabled = !party.Members.Any(hero => _application.GetItemReceivers(hero).Count > 0);
-        _empty.Disabled = party.IsInCombat || party.IsTraveling;
     }
 
-    private void ToggleLock(Creature hero, Item item, bool locked) =>
-        _application.SetItemLocked(hero, string.IsNullOrEmpty(item.Id) ? item.Name : item.Id, item.Level, locked);
-
-    private void BuildBags(IReadOnlyList<Creature> heroes)
+    private void BuildBags(IEnumerable<Creature> heroes)
     {
         foreach (var child in _heroes.GetChildren())
         {
@@ -74,33 +123,54 @@ public partial class HeroInventoryPresenter : PanelContainer
         foreach (var hero in heroes)
         {
             var load = new HeroLoadView();
-            var items = new VBoxContainer();
-            items.AddThemeConstantOverride("separation", 4);
-            load.Root.AddChild(items);
-            var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
-            panel.AddChild(load.Root);
+            var location = new Label { ThemeTypeVariation = "SecondaryLabel", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            var items = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            items.AddThemeConstantOverride("separation", 8);
+            var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill };
+            scroll.AddChild(items);
+            var column = new VBoxContainer();
+            column.AddThemeConstantOverride("separation", 10);
+            column.AddChild(load.Root);
+            column.AddChild(location);
+            column.AddChild(new HSeparator());
+            column.AddChild(scroll);
+            var panel = new PanelContainer
+            {
+                ThemeTypeVariation = "ActivityRow",
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(220, 0)
+            };
+            ItemStackDrag.EnableTarget(panel, _application, () => hero);
+            ItemStackDrag.EnableTarget(scroll, _application, () => hero);
+            panel.AddChild(column);
             _heroes.AddChild(panel);
-            _bags.Add(new HeroBag(hero, load, items));
+            _bags.Add(hero, new HeroBag(_application, hero, load, location, items, ChooseQuantity));
         }
     }
 
-    private sealed class HeroBag(Creature hero, HeroLoadView load, VBoxContainer rows)
+    private sealed class HeroBag(GameApplication application, Creature hero, HeroLoadView load, Label location,
+        VBoxContainer rows, Action<Creature, Item> chooseQuantity)
     {
-        public Creature Hero { get; } = hero;
+        private IReadOnlyList<Item>? _shownItems;
         public HeroLoadView Load { get; } = load;
-        public IReadOnlyList<Item> ShownItems { get; private set; } = Array.Empty<Item>();
+        public Label Location { get; } = location;
 
-        /// <summary>Lists one row per stack with its lock, or says the backpack is empty.</summary>
-        public void Show(IReadOnlyList<Item> items, Action<Creature, Item, bool> setLocked)
+        public void SyncItems()
         {
-            ShownItems = items;
+            var items = DisplayOrder.ByLevel(hero.Inventory.Items, item => item.Level, HeroDashboardPresenter.ItemName).ToArray();
+            if (_shownItems is not null && items.SequenceEqual(_shownItems))
+            {
+                return;
+            }
+
+            _shownItems = items;
             foreach (var child in rows.GetChildren())
             {
                 rows.RemoveChild(child);
                 child.QueueFree();
             }
 
-            if (items.Count == 0)
+            if (items.Length == 0)
             {
                 rows.AddChild(new Label { Text = "Backpack empty", ThemeTypeVariation = "SecondaryLabel" });
                 return;
@@ -108,20 +178,22 @@ public partial class HeroInventoryPresenter : PanelContainer
 
             foreach (var item in items)
             {
-                rows.AddChild(CreateRow(item, setLocked));
+                rows.AddChild(CreateRow(item));
             }
         }
 
-        private HBoxContainer CreateRow(Item item, Action<Creature, Item, bool> setLocked)
+        private HBoxContainer CreateRow(Item item)
         {
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 8);
             row.AddChild(new Label
             {
-                Text = $"{HeroDashboardPresenter.ItemName(item)}   ×{item.Quantity:N0}",
+                Text = $"{HeroDashboardPresenter.ItemName(item)} · Level {item.Level}",
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart
             });
+            row.AddChild(new Label { Text = $"×{item.Quantity:N0}", ThemeTypeVariation = "SecondaryLabel" });
+            ItemStackDrag.EnableSource(row, hero, item, chooseQuantity);
             var toggle = new Button
             {
                 ToggleMode = true,
@@ -129,7 +201,8 @@ public partial class HeroInventoryPresenter : PanelContainer
                 Text = item.Locked ? "Locked" : "Lock",
                 CustomMinimumSize = new Vector2(76, 0)
             };
-            toggle.Toggled += pressed => setLocked(Hero, item, pressed);
+            toggle.Toggled += pressed => application.SetItemLocked(hero, string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id, item.Level, pressed);
+            ItemStackDrag.EnableTarget(toggle, application, () => hero);
             row.AddChild(toggle);
             return row;
         }

@@ -70,17 +70,18 @@ func serialize(other_places: Array = []) -> Dictionary:
 	for master_index in _masters.size():
 		var master := _masters[master_index]
 		var master_name: String = master.name_input.text.strip_edges()
-		if master_name.is_empty():
-			return {"error": "Master %d needs a name." % (master_index + 1)}
 		var techniques: Array = []
 		for technique_index in master.techniques.size():
 			var technique := _serialize_technique(master.techniques[technique_index])
 			if technique.is_empty():
-				return {"error": "Power %d of %s is incomplete." % [technique_index + 1, master_name]}
+				return {"error": "Power %d of %s is incomplete." % [technique_index + 1, _master_label(master_name, master_index)]}
 			techniques.append(technique)
 		var entry: Dictionary = master.source.duplicate(true)
 		_set_field(entry, "id", master.id)
-		_set_field(entry, "name", master_name)
+		if master_name.is_empty():
+			entry.erase(_field_key(entry, "name"))
+		else:
+			_set_field(entry, "name", master_name)
 		_set_field(entry, "techniques", techniques)
 		result.append(entry)
 	return {"error": _shared_power_error(result, other_places), "masters": result}
@@ -88,8 +89,9 @@ func serialize(other_places: Array = []) -> Dictionary:
 
 func _shared_power_error(masters: Array, other_places: Array) -> String:
 	var teachers := {}
-	for master in masters:
-		var master_name := str(_field(master, "name", ""))
+	for index in masters.size():
+		var master: Dictionary = masters[index]
+		var master_name := _master_label(_field(master, "name", ""), index)
 		for power in _taught_powers(master):
 			if teachers.has(power):
 				return "%s is taught by %s and by %s." % [_powers.get(power, power), teachers[power], master_name]
@@ -98,14 +100,20 @@ func _shared_power_error(masters: Array, other_places: Array) -> String:
 		var other_masters: Variant = _field(place, "masters", []) if place is Dictionary else []
 		if other_masters is not Array:
 			continue
-		for master in other_masters:
+		for index in other_masters.size():
+			var master: Variant = other_masters[index]
 			if master is not Dictionary:
 				continue
 			for power in _taught_powers(master):
 				if teachers.has(power):
 					return "%s is already taught by %s, at %s." % [
-						_powers.get(power, power), _field(master, "name", ""), _field(place, "name", "another place")]
+						_powers.get(power, power), _master_label(_field(master, "name", ""), index), _field(place, "name", "another place")]
 	return ""
+
+
+static func _master_label(value: Variant, index: int) -> String:
+	var master_name: String = value.strip_edges() if value is String else ""
+	return "Master %d" % (index + 1) if master_name.is_empty() else master_name
 
 
 static func _taught_powers(master: Dictionary) -> Array:
@@ -131,7 +139,8 @@ func _add_master(original: Dictionary) -> void:
 	rows.add_child(header)
 	var name_input := LineEdit.new()
 	name_input.placeholder_text = "Master name"
-	name_input.text = str(_field(original, "name", ""))
+	var original_name: Variant = _field(original, "name", null)
+	name_input.text = original_name if original_name is String else ""
 	name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_input.text_changed.connect(func(_value: String) -> void: edited.emit())
 	header.add_child(name_input)

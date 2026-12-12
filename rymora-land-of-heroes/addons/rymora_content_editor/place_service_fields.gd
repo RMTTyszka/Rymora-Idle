@@ -1,7 +1,7 @@
 @tool
 extends VBoxContainer
 
-## Edits a list of named entries registered directly in a place. Subclasses add their own fields to each row.
+## Edits services registered directly in a place. Subclasses add their own fields to each row.
 
 signal edited
 
@@ -65,14 +65,17 @@ func serialize() -> Dictionary:
 	for index in _entries.size():
 		var entry := _entries[index]
 		var entry_name: String = entry.name_input.text.strip_edges()
-		if entry_name.is_empty():
-			return {"error": "%s %d needs a name." % [_entry_label, index + 1]}
 		var record: Dictionary = entry.source.duplicate(true)
 		record[_field_key(record, "id")] = entry.id
-		record[_field_key(record, "name")] = entry_name
+		var name_key := _field_key(record, "name")
+		if entry_name.is_empty():
+			record.erase(name_key)
+		else:
+			record[name_key] = entry_name
 		var error := _write_details(entry, record)
 		if not error.is_empty():
-			return {"error": "%s: %s" % [entry_name, error]}
+			var label := "%s %d" % [_entry_label, index + 1] if entry_name.is_empty() else entry_name
+			return {"error": "%s: %s" % [label, error]}
 		result.append(record)
 	return {"error": "", "entries": result}
 
@@ -82,7 +85,8 @@ func _add_entry(original: Dictionary) -> void:
 	_list.add_child(row)
 	var name_input := LineEdit.new()
 	name_input.placeholder_text = "Name"
-	name_input.text = str(original.get(_field_key(original, "name"), ""))
+	var original_name: Variant = original.get(_field_key(original, "name"))
+	name_input.text = original_name if original_name is String else ""
 	name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_input.text_changed.connect(func(_value: String) -> void: edited.emit())
 	row.add_child(name_input)

@@ -31,6 +31,7 @@ public partial class MacroEditorPresenter : PanelContainer
     private OptionButton? _namedDestination;
     private CheckBox? _cautious;
     private TilePosition[] _destinationPositions = Array.Empty<TilePosition>();
+    private Func<IReadOnlyDictionary<TilePosition, string>>? _getDestinations;
     private Func<MacroAction?, string>? _formatAction;
     private readonly List<string> _actionIds = new();
 
@@ -79,17 +80,12 @@ public partial class MacroEditorPresenter : PanelContainer
         _changed = changed;
     }
 
-    internal void ConfigureDashboard(IReadOnlyDictionary<TilePosition, string> destinations, Func<MacroAction?, string> formatAction)
+    internal void ConfigureDashboard(Func<IReadOnlyDictionary<TilePosition, string>> destinations, Func<MacroAction?, string> formatAction)
     {
         _formatAction = formatAction;
-        var orderedDestinations = DisplayOrder.ByName(destinations, destination => destination.Value).ToArray();
-        _destinationPositions = orderedDestinations.Select(destination => destination.Key).ToArray();
+        _getDestinations = destinations;
         _namedDestination = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _namedDestination.Name = "EditDestination";
-        foreach (var name in orderedDestinations.Select(destination => destination.Value))
-        {
-            _namedDestination.AddItem(name);
-        }
         var moveFields = GetNode<HBoxContainer>("Margin/Rows/MoveFields");
         moveFields.AddChild(_namedDestination);
         moveFields.MoveChild(_namedDestination, 0);
@@ -107,6 +103,16 @@ public partial class MacroEditorPresenter : PanelContainer
     public void Open(string macroId)
     {
         _macroId = macroId;
+        if (_namedDestination is not null && _getDestinations is not null)
+        {
+            var destinations = DisplayOrder.ByName(_getDestinations(), destination => destination.Value).ToArray();
+            _destinationPositions = destinations.Select(destination => destination.Key).ToArray();
+            _namedDestination.Clear();
+            foreach (var destination in destinations)
+            {
+                _namedDestination.AddItem(destination.Value);
+            }
+        }
         Show();
         Refresh();
     }

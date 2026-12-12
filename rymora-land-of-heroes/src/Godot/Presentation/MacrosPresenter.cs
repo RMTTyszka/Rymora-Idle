@@ -122,7 +122,7 @@ public partial class MacrosPresenter : Control
     }
 
     internal void ConfigureDashboard(
-        IReadOnlyDictionary<TilePosition, string> destinations, Func<TilePosition, string> locationName)
+        Func<IReadOnlyDictionary<TilePosition, string>> destinations, Func<TilePosition, string> locationName)
     {
         var rows = GetNode<VBoxContainer>("Margin/Rows/Scroll/Content");
         rows.SizeFlagsHorizontal = SizeFlags.ExpandFill;

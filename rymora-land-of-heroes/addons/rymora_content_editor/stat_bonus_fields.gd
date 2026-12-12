@@ -22,6 +22,7 @@ const SKILLS := {
 	"Prospecting": "Prospecting", "Reflex": "Reflexes", "ResistSpells": "Resist spells", "Skinning": "Skinning",
 	"Stealth": "Stealth", "Swordmanship": "Swordsmanship", "SpiritSpeaking": "Spirit speaking",
 	"Tactics": "Tactics", "Tailoring": "Tailoring", "Tinkering": "Tinkering", "Vigor": "Vigor", "Wrestling": "Wrestling",
+	"Persuasion": "Persuasion",
 }
 const PROPERTIES := {
 	"Critical": "Critical", "Resiliense": "Resilience", "Hit": "Hit", "PowerAttack": "Power attack",

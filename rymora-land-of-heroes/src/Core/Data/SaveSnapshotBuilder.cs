@@ -72,7 +72,8 @@ public static class SaveSnapshotBuilder
             creature.Knowledge.ToData(),
             creature.Inventory.Items.Select(item => CreateItem(item, creature.Inventory)).ToArray(),
             creature.ArchetypeId,
-            creature.MaxLifeBonus);
+            creature.MaxLifeBonus,
+            creature.KnownPlaceIds.Count == 0 ? null : creature.KnownPlaceIds.Order(StringComparer.OrdinalIgnoreCase).ToArray());
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)

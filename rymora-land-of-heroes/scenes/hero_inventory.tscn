@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Godot/Presentation/HeroInventoryPresenter.cs" id="1_presenter"]
+
+[node name="HeroInventory" type="PanelContainer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = 24.0
+offset_right = -26.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_presenter")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeroName"
+text = "Inventory"
+
+[node name="InventoryCoins" type="Label" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+
+[node name="InventoryEmpty" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Empty backpack"
+
+[node name="InventoryBack" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Back"
+
+[node name="Divider" type="HSeparator" parent="Content"]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Content"]
+layout_mode = 2
+size_flags_vertical = 3
+vertical_scroll_mode = 0
+
+[node name="InventoryColumns" type="HBoxContainer" parent="Content/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="InventoryQuantityDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Transfer quantity"
+min_size = Vector2i(280, 100)
+visible = false
+exclusive = true
+ok_button_text = "Pick up"
+dialog_autowrap = true
+
+[node name="InventoryQuantity" type="SpinBox" parent="InventoryQuantityDialog"]
+unique_name_in_owner = true
+min_value = 1.0
+step = 1.0
+value = 1.0

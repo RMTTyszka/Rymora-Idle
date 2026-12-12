@@ -66,24 +66,6 @@
     "isDefault": true
   },
   {
-    "id": "4e593b6e-11fa-4abe-af44-7e6ccacf8a05",
-    "name": "Fertilize",
-    "category": "Technique",
-    "behavior": "ApplyEffects",
-    "castingTime": 6,
-    "minimum": 0,
-    "maximum": 0,
-    "terms": [],
-    "testSkill": "Gathering",
-    "testAttribute": "Vitality",
-    "effects": [
-      {
-        "effectId": "9b15b7b7-0454-479f-a9e3-4bc97cc1dd70"
-      }
-    ],
-    "lifeScaling": null
-  },
-  {
     "id": "a415020d-4773-4c4b-85b9-07fe1f55c521",
     "name": "Tackle",
     "category": "Technique",

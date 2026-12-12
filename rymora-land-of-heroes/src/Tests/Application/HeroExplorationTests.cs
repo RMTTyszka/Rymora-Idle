@@ -127,6 +127,7 @@ public sealed class HeroExplorationTests
         var application = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(encounterProbability: 100),
             TestObjectMother.CreateMonster);
 
+        Assert.NotNull(application.Gossip(party.Id, "tavern-0"));
         Assert.True(application.StartCombatActivity(party.Id, LoneGoblin));
         Assert.Single(application.ActiveCombats[party.Id].Monsters);
         application.StopActivity(party.Id);
@@ -210,6 +211,29 @@ public sealed class HeroExplorationTests
         Assert.Equal(5, EncounterRolls(application).Length);
     }
 
+    [Fact]
+    public void A_saved_exploration_cannot_continue_without_knowledge_of_the_place()
+    {
+        var (application, party) = CreateApplication(9999);
+        Assert.True(application.StartExplorationActivity(party.Id));
+        application.Update(0.25f);
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var oldSave = save with
+        {
+            Parties = save.Parties.Select(entry => entry with
+            {
+                Members = entry.Members.Select(hero => hero with { KnownPlaceIds = null }).ToArray()
+            }).ToArray()
+        };
+
+        var restored = SaveRestorer.Restore(oldSave, application.World, application.Config, TestObjectMother.CreateMonster);
+
+        Assert.Equal(0, restored.GetExplorationEncounterChance(party.Id));
+        restored.Update(1);
+        Assert.True(restored.Parties.Get(party.Id).ActionQueue.IsIdle);
+        Assert.Empty(EncounterRolls(restored));
+    }
+
     private static RollResult[] EncounterRolls(GameApplication application) => application.ActivityHistory.EntriesWithRolls
         .Where(entry => entry.Roll is { Kind: RollKind.EncounterCheck }).Select(entry => entry.Roll!.Value).ToArray();
 
@@ -225,9 +249,10 @@ public sealed class HeroExplorationTests
         var world = WithPlaces(source, [GoblinPatrol], new SequenceRandomSource(rolls));
         var application = new GameApplication(world,
             [party, city], TestObjectMother.CreateGameConfig(encounterProbability: 5, encounterRampPerSecond: 4, encounterRampMaxBonus: 8),
-            TestObjectMother.CreateMonster, new SequenceRandomSource(1, 1, 1, 1),
-            progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(10_000, 12).ToArray()),
+            TestObjectMother.CreateMonster, new SequenceRandomSource(1, 0, 1, 1, 1, 1),
+            progressionRandomSource: new FixedRandomSource(10_000),
             initiativeRandomSource: new SequenceRandomSource(Enumerable.Repeat(1, 8).ToArray()));
+        Assert.NotNull(application.Gossip(party.Id, "tavern-0"));
         application.SetAdvancedHistoryEnabled(true);
         return (application, party);
     }
@@ -238,7 +263,9 @@ public sealed class HeroExplorationTests
             {
                 Region = null,
                 TerrainEncounters = [],
-                Place = new PlaceDefinition($"place-{tile.Position.X}", "Place", tile.Position, Encounters: encounters)
+                Place = new PlaceDefinition($"place-{tile.Position.X}", "Place", tile.Position, Encounters: encounters,
+                    Taverns: [new TavernDefinition($"tavern-{tile.Position.X}", "Tavern",
+                        [new GossipDefinition($"gossip-{tile.Position.X}", "Two places nearby.", ["place-0", "place-1"])])])
             }
             : tile), random);
 }

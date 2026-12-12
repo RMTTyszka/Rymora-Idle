@@ -49,7 +49,8 @@ public enum SkillType
     Tailoring,
     Tinkering,
     Vigor,
-    Wrestling
+    Wrestling,
+    Persuasion
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<PropertyType>))]

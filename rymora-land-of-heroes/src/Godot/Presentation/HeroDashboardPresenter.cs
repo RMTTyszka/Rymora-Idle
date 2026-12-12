@@ -19,12 +19,13 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 public partial class HeroDashboardPresenter : Control
 {
     private readonly Dictionary<string, Button> _heroButtons = new();
-    private readonly Dictionary<TilePosition, (string Name, Label Summary, Button Button)> _destinations = new();
+    private readonly Dictionary<TilePosition, (string Name, Label Summary, Button Button, Control Row)> _destinations = new();
     private readonly HashSet<TilePosition> _reachableDestinations = new();
     private readonly List<(Button Button, PartyActionType Action, string Verb)> _gatherButtons = new();
     private Button? _exploreButton;
     private CheckBox _cautious = null!;
     private readonly List<Button> _saleButtons = new();
+    private readonly List<(Button Button, bool HasGossips)> _gossipButtons = new();
 
     private GameApplication _application = null!;
     private Label _heroName = null!;
@@ -38,7 +39,6 @@ public partial class HeroDashboardPresenter : Control
     private VBoxContainer _activityList = null!;
     private ProgressBar _cycleBar = null!;
     private HeroInventoryPresenter _inventory = null!;
-    private HeroExchangePresenter _exchange = null!;
     private HeroEmptyBackpackPresenter _emptyBackpack = null!;
     private Label _travelBlocked = null!;
     private Button _stopButton = null!;
@@ -56,14 +56,17 @@ public partial class HeroDashboardPresenter : Control
     private HeroPartyPresenter _party = null!;
     private HeroMastersPresenter _masters = null!;
     private HeroWorkshopPresenter _workshop = null!;
+    private HeroTravelMapPresenter _travelMap = null!;
     private TilePosition? _previewPosition;
     private TilePosition? _activityPosition;
+    private bool _activityPlaceKnown;
     private IReadOnlyList<SaleItem> _displayedSaleItems = Array.Empty<SaleItem>();
     private IReadOnlyList<GroundLoot> _displayedGroundLoot = Array.Empty<GroundLoot>();
     private Button? _lootButton;
     private Label? _lootDescription;
+    private AcceptDialog _gossipDialog = null!;
 
-    internal void Bind(GameApplication application, GameContent content, MacrosPresenter? macros)
+    internal void Bind(GameApplication application, GameContent content, MacrosPresenter? macros, TileMapLayer terrain)
     {
         _application = application;
         _heroName = GetNode<Label>("%HeroName");
@@ -81,6 +84,8 @@ public partial class HeroDashboardPresenter : Control
         _stopButton.Pressed += StopActivity;
         _reviveButton = GetNode<Button>("%ReviveHero");
         _reviveButton.Pressed += () => StartActivity(application.ReviveHero);
+        _gossipDialog = new AcceptDialog { Title = "Gossip", DialogAutowrap = true, Exclusive = true };
+        AddChild(_gossipDialog);
 
         var heroList = GetNode<VBoxContainer>("%HeroList");
         var heroSelection = new ButtonGroup();
@@ -117,6 +122,7 @@ public partial class HeroDashboardPresenter : Control
             AddDestination(destinationList, place.Position, place.Name);
         }
 
+        ConfigureTravelMap(terrain);
         ConfigureMacros(macros);
         ConfigureStatus();
         ConfigureHistory();
@@ -131,16 +137,14 @@ public partial class HeroDashboardPresenter : Control
     private void ConfigureInventory()
     {
         var scroll = GetNode<ScrollContainer>("Scroll");
-        _inventory = GetNode<HeroInventoryPresenter>("%Bag");
-        _inventory.Bind(_application);
-        _exchange = GetNode<HeroExchangePresenter>("HeroExchange");
-        _exchange.Bind(_application, LocationName);
-        _inventory.ExchangeRequested += () =>
+        _inventory = GetNode<HeroInventoryPresenter>("HeroInventory");
+        _inventory.Bind(_application, LocationName);
+        GetNode<Button>("%InventoryButton").Pressed += () =>
         {
             scroll.Hide();
-            _exchange.Open();
+            _inventory.Open();
         };
-        _exchange.Closed += () =>
+        _inventory.Closed += () =>
         {
             scroll.Show();
             Sync();
@@ -149,14 +153,10 @@ public partial class HeroDashboardPresenter : Control
         _emptyBackpack.Bind(_application, LocationName);
         _inventory.EmptyRequested += () =>
         {
-            scroll.Hide();
+            _inventory.Hide();
             _emptyBackpack.Open();
         };
-        _emptyBackpack.Closed += () =>
-        {
-            scroll.Show();
-            Sync();
-        };
+        _emptyBackpack.Closed += _inventory.Open;
     }
 
     private void ConfigureMasters()
@@ -206,6 +206,26 @@ public partial class HeroDashboardPresenter : Control
             _party.Open();
         };
         _party.Closed += () =>
+        {
+            scroll.Show();
+            Sync();
+        };
+    }
+
+    private void ConfigureTravelMap(TileMapLayer terrain)
+    {
+        var scroll = GetNode<ScrollContainer>("Scroll");
+        _travelMap = GetNode<HeroTravelMapPresenter>("HeroTravelMap");
+        _travelMap.Bind(_application, terrain, LocationName, destination =>
+            _application.Parties.Selected is { } party
+            && _application.StartTravelActivity(party.Id, destination, _cautious.ButtonPressed));
+        GetNode<Button>("%TravelMapButton").Pressed += () =>
+        {
+            scroll.Hide();
+            _travelMap.Open();
+            Sync();
+        };
+        _travelMap.Closed += () =>
         {
             scroll.Show();
             Sync();
@@ -293,7 +313,8 @@ public partial class HeroDashboardPresenter : Control
         macros.OffsetTop = 24;
         macros.OffsetRight = -26;
         macros.OffsetBottom = -24;
-        macros.ConfigureDashboard(_destinations.ToDictionary(entry => entry.Key, entry => entry.Value.Name), LocationName);
+        macros.ConfigureDashboard(() => _destinations.Where(entry => IsPlaceKnown(entry.Key))
+            .ToDictionary(entry => entry.Key, entry => entry.Value.Name), LocationName);
         macros.Closed += () =>
         {
             scroll.Show();
@@ -383,7 +404,9 @@ public partial class HeroDashboardPresenter : Control
         var leaderIsAlive = hero?.IsAlive == true;
         var canChoose = leaderIsAlive && canGiveOrder;
         var overloaded = !selected.IsDefeated && _application.IsOverloaded(selected.Id);
-        SyncDestinations(selected, canGiveOrder && !overloaded && (leaderIsAlive || selected.IsDefeated));
+        var canTravel = canGiveOrder && !overloaded && (leaderIsAlive || selected.IsDefeated);
+        SyncDestinations(selected, canTravel);
+        _travelMap.Sync(selected, canTravel);
         SyncTravelBlocked(selected, overloaded);
         var saleItems = selected.Members
             .SelectMany(member => DisplayOrder.ByLevel(member.Inventory.Items, item => item.Level, ItemName).Select(item => new SaleItem(member, item)))
@@ -391,13 +414,16 @@ public partial class HeroDashboardPresenter : Control
             .ToArray();
         var hasMerchant = _application.World.HasMerchant(selected.Position);
         var groundLoot = _application.Ground.At(selected.Position, _application.PlayTimeSeconds);
-        if (!isTraveling && (_activityPosition != selected.Position || (hasMerchant && !_displayedSaleItems.SequenceEqual(saleItems))
+        var knowsPlace = _application.KnowsPlace(selected.Id, selected.Position);
+        if (!isTraveling && (_activityPosition != selected.Position || _activityPlaceKnown != knowsPlace
+            || (hasMerchant && !_displayedSaleItems.SequenceEqual(saleItems))
             || !_displayedGroundLoot.SequenceEqual(groundLoot)))
         {
             _activityPosition = selected.Position;
+            _activityPlaceKnown = knowsPlace;
             _displayedSaleItems = saleItems;
             _displayedGroundLoot = groundLoot;
-            PopulateLocalActivities(selected.Position);
+            PopulateLocalActivities(selected);
         }
 
         if (_lootDescription is not null)
@@ -428,6 +454,11 @@ public partial class HeroDashboardPresenter : Control
         foreach (var button in _saleButtons)
         {
             button.Disabled = !canChoose;
+        }
+
+        foreach (var (button, hasGossips) in _gossipButtons)
+        {
+            button.Disabled = !canChoose || !hasGossips;
         }
 
         if (_lootButton is not null)
@@ -482,7 +513,7 @@ public partial class HeroDashboardPresenter : Control
         }
         else if (selected.IsDefeated && !canRevive)
         {
-            _activityDetails.Text = _reachableDestinations.Any(_application.World.HasChurch)
+            _activityDetails.Text = _reachableDestinations.Any(position => IsPlaceKnown(position) && _application.World.HasChurch(position))
                 ? "Choose Travel on a place with a church to send the spirit."
                 : "No route to a church.";
         }
@@ -491,8 +522,7 @@ public partial class HeroDashboardPresenter : Control
             _activityDetails.Text = GetActivityDetails(selected, request, action, canRevive);
         }
 
-        _inventory.Sync(selected);
-        _exchange.Sync();
+        _inventory.Sync();
         _emptyBackpack.Sync();
         _status.Sync();
         _history.Sync();
@@ -526,9 +556,11 @@ public partial class HeroDashboardPresenter : Control
 
     private void AddDestination(VBoxContainer list, TilePosition position, string name)
     {
-        var (button, summary) = AddRow(list, name, "", "Travel");
-        button.Pressed += () => StartActivity(id => _application.StartTravelActivity(id, position, _cautious.ButtonPressed));
-        _destinations.Add(position, (name, summary, button));
+        var (button, summary, row) = AddRow(list, name, "", "Travel");
+        row.Hide();
+        button.Pressed += () => StartActivity(id => _application.KnowsPlace(id, position)
+            && _application.StartTravelActivity(id, position, _cautious.ButtonPressed));
+        _destinations.Add(position, (name, summary, button, row));
     }
 
     private void SyncTravelBlocked(GameParty party, bool overloaded)
@@ -547,7 +579,7 @@ public partial class HeroDashboardPresenter : Control
         {
             _previewPosition = party.Position;
             _reachableDestinations.Clear();
-            foreach (var (position, (_, summary, _)) in _destinations)
+            foreach (var (position, (_, summary, _, _)) in _destinations)
             {
                 var route = _application.PlanTravelActivity(party.Id, position);
                 if (route?.TravelStepTimes is { } steps)
@@ -563,15 +595,18 @@ public partial class HeroDashboardPresenter : Control
             }
         }
 
-        foreach (var (position, (_, _, button)) in _destinations)
+        foreach (var (position, (_, _, button, row)) in _destinations)
         {
-            button.Disabled = !canTravel || !_reachableDestinations.Contains(position)
+            var isKnown = _application.KnowsPlace(party.Id, position);
+            row.Visible = isKnown;
+            button.Disabled = !isKnown || !canTravel || !_reachableDestinations.Contains(position)
                 || (party.IsDefeated && !_application.World.HasChurch(position));
         }
     }
 
-    private void PopulateLocalActivities(TilePosition position)
+    private void PopulateLocalActivities(GameParty party)
     {
+        var position = party.Position;
         foreach (var child in _activityList.GetChildren())
         {
             _activityList.RemoveChild(child);
@@ -580,6 +615,7 @@ public partial class HeroDashboardPresenter : Control
         _gatherButtons.Clear();
         _exploreButton = null;
         _saleButtons.Clear();
+        _gossipButtons.Clear();
         _lootButton = null;
         _lootDescription = null;
 
@@ -599,8 +635,16 @@ public partial class HeroDashboardPresenter : Control
         if (_application.World.GetMasters(position) is { Count: > 0 } masters)
         {
             var names = string.Join(", ", DisplayOrder.ByName(masters, master => master.Name).Select(master => master.Name));
-            var (button, _) = AddRow(_activityList, "Training", names, "Masters");
+            var (button, _, _) = AddRow(_activityList, "Training", names, "Masters");
             button.Pressed += OpenMasters;
+        }
+
+        foreach (var tavern in _application.World.GetTaverns(position))
+        {
+            var (button, description, _) = AddRow(_activityList, tavern.Name, "", "Gossip", "Tavern");
+            description.Hide();
+            button.Pressed += () => ShowGossip(tavern.Id);
+            _gossipButtons.Add((button, tavern.Gossips is { Count: > 0 }));
         }
 
         foreach (var workshop in Enum.GetValues<Workshop>())
@@ -608,10 +652,10 @@ public partial class HeroDashboardPresenter : Control
             AddWorkshopActivity(position, workshop);
         }
 
-        if (_application.World.GetEncounters(position, EncounterContext.Exploration).Count > 0)
+        if (_application.CanExploreCurrentPlace(party.Id))
         {
             var interval = FormatTime(_application.Config.EncounterInterval);
-            var (button, _) = AddRow(_activityList, "Surroundings", $"Searches for encounters every {interval}", "Explore");
+            var (button, _, _) = AddRow(_activityList, "Surroundings", $"Searches for encounters every {interval}", "Explore");
             button.Pressed += () => StartActivity(_application.StartExplorationActivity);
             _exploreButton = button;
         }
@@ -631,7 +675,7 @@ public partial class HeroDashboardPresenter : Control
         }
 
         var names = string.Join(", ", DisplayOrder.ByName(workshops, entry => entry.Name).Select(entry => entry.Name));
-        var (button, _) = AddRow(_activityList, HeroStatusLabels.Skill(workshop.Skill()), names, WorkshopLabels.Name(workshop));
+        var (button, _, _) = AddRow(_activityList, HeroStatusLabels.Skill(workshop.Skill()), names, WorkshopLabels.Name(workshop));
         button.Pressed += () => OpenWorkshop(workshop);
     }
 
@@ -642,7 +686,7 @@ public partial class HeroDashboardPresenter : Control
             return;
         }
 
-        var (button, description) = AddRow(_activityList, "Ground loot", DescribeGroundLoot(_displayedGroundLoot), "Loot", "Ground loot");
+        var (button, description, _) = AddRow(_activityList, "Ground loot", DescribeGroundLoot(_displayedGroundLoot), "Loot", "Ground loot");
         button.Pressed += () => StartActivity(_application.CollectGroundLoot);
         _lootButton = button;
         _lootDescription = description;
@@ -660,7 +704,7 @@ public partial class HeroDashboardPresenter : Control
     {
         if (_displayedSaleItems.Count == 0)
         {
-            var (button, _) = AddRow(_activityList, "Sell items", "Bring items in your inventory", "Sell");
+            var (button, _, _) = AddRow(_activityList, "Sell items", "Bring items in your inventory", "Sell");
             button.Disabled = true;
             return;
         }
@@ -672,7 +716,7 @@ public partial class HeroDashboardPresenter : Control
             var title = $"{ItemName(item)}  ×{item.Quantity:N0}";
             var buyer = _application.FindBuyer(position, item)!.Name;
             var description = $"{CoinLabels.Format(price, _application.Config.Currency)} for the stack · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
-            var (button, _) = AddRow(_activityList, title, description, "Sell", "Sell items", item.Level);
+            var (button, _, _) = AddRow(_activityList, title, description, "Sell", "Sell items", item.Level);
             button.Pressed += () => StartActivity(id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity));
             _saleButtons.Add(button);
         }
@@ -688,7 +732,7 @@ public partial class HeroDashboardPresenter : Control
 
         var chances = string.Join("\n", DisplayOrder.ByLevel(table.Chances, chance => chance.Level, chance => chance.Name).Select(chance =>
             $"{DescribeMaterials(chance)} · {chance.Percentage}%{(chance.IsRare ? " · rare" : "")}"));
-        var (button, _) = AddRow(_activityList, title, chances, verb);
+        var (button, _, _) = AddRow(_activityList, title, chances, verb);
         button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, null, _cautious.ButtonPressed));
         _gatherButtons.Add((button, action, verb));
     }
@@ -708,7 +752,7 @@ public partial class HeroDashboardPresenter : Control
         return chance.IsRare ? $"{names} (level {chance.Level})" : $"Level {chance.Level} {kind.ToString().ToLowerInvariant()}s";
     }
 
-    private static (Button Button, Label Description) AddRow(VBoxContainer list, string title, string description, string verb, string? category = null, int level = 0)
+    private static (Button Button, Label Description, Control Panel) AddRow(VBoxContainer list, string title, string description, string verb, string? category = null, int level = 0)
     {
         var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
         panel.SetMeta("sort_category", category ?? title);
@@ -725,7 +769,19 @@ public partial class HeroDashboardPresenter : Control
         row.AddChild(button);
         panel.AddChild(row);
         list.AddChild(panel);
-        return (button, detail);
+        return (button, detail, panel);
+    }
+
+    private void ShowGossip(string tavernId)
+    {
+        if (_application.Parties.Selected is not { } party)
+        {
+            return;
+        }
+
+        _gossipDialog.DialogText = _application.Gossip(party.Id, tavernId) ?? "No information obtained.";
+        Sync();
+        _gossipDialog.PopupCentered(new Vector2I(460, 140));
     }
 
     private void StartActivity(Func<string, bool> start)
@@ -823,7 +879,7 @@ public partial class HeroDashboardPresenter : Control
 
     private string LocationName(TilePosition position)
     {
-        if (_destinations.TryGetValue(position, out var destination))
+        if (_destinations.TryGetValue(position, out var destination) && IsPlaceKnown(position))
         {
             return destination.Name;
         }
@@ -835,6 +891,9 @@ public partial class HeroDashboardPresenter : Control
 
         return EnumLabels.Words(_application.World.GetTerrain(position).Type);
     }
+
+    private bool IsPlaceKnown(TilePosition position) => _application.Parties.Selected is { } party
+        && _application.KnowsPlace(party.Id, position);
 
     private static string FormatTime(double seconds) => $"{seconds:0.#} s";
 

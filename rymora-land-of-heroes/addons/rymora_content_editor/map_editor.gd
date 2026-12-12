@@ -54,10 +54,7 @@ func _ready() -> void:
 		_zones.reload_data()
 		_places.reload_data()
 	)
-	_tiles.adding_changed.connect(func(enabled: bool) -> void:
-		_map.set_adding_tiles(enabled)
-		_map.drag_paint_enabled = _editors.get_current_tab_control() == _tiles
-	)
+	_tiles.operation_changed.connect(_update_map_editing)
 	_tiles.terrain_changed.connect(func() -> void:
 		_places.refresh_map_details()
 		_refresh_details()
@@ -109,12 +106,11 @@ func _opacity_control(layer: String) -> Control:
 
 
 func reload_data() -> void:
-	_tiles.stop_adding()
 	_zones.reload_data()
 	_places.reload_data()
 	_tiles.reload_data()
 	_regions.reload_data()
-	_map.drag_paint_enabled = _editing_paint_layer()
+	_update_map_editing()
 	_refresh_details()
 
 
@@ -122,12 +118,13 @@ func _editing_zones() -> bool:
 	return _editors.get_current_tab_control() == _zones
 
 
-func _editing_paint_layer() -> bool:
-	return _editors.get_current_tab_control() in [_zones, _regions, _tiles]
+func _update_map_editing() -> void:
+	var active_tab := _editors.get_current_tab_control()
+	_map.set_terrain_candidates_visible(active_tab == _tiles and _tiles.can_add_terrain())
+	_map.drag_paint_enabled = active_tab in [_zones, _regions, _tiles]
 
 
 func _on_editor_changed(_index: int) -> void:
-	_tiles.stop_adding()
 	_places.stop_choosing_position()
 	var showing_regions := _editors.get_current_tab_control() == _regions
 	_map.set_region_highlight_enabled(showing_regions)
@@ -138,7 +135,7 @@ func _on_editor_changed(_index: int) -> void:
 		_regions.reload_data()
 	if _editors.get_current_tab_control() == _tiles:
 		_tiles.reload_data()
-	_map.drag_paint_enabled = _editing_paint_layer()
+	_update_map_editing()
 	if not _editing_zones():
 		_places.refresh_map_details()
 	_refresh_details()
