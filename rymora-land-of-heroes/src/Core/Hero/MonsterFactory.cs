@@ -4,7 +4,7 @@ using RymoraLandOfHeroes.Core.Content;
 
 namespace RymoraLandOfHeroes.Core.Hero;
 
-public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource random)
+public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource random, SpiritPointsConfig? spiritPointsConfig = null)
 {
     public Creature Create(MonsterTemplate template, int level, RollRange points, SpriteReference encounterSprite = default)
     {
@@ -14,7 +14,8 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
         var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses, float.NegativeInfinity);
         var sprite = string.IsNullOrWhiteSpace(encounterSprite.Id) ? template.Sprite : encounterSprite;
         var monster = new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
-            template.Equipment.CreateEquipment(random, level), template.Life, sprite, level: level, archetypeId: template.Archetype.Id);
+            template.Equipment.CreateEquipment(random, level), template.Life, sprite, level: level, archetypeId: template.Archetype.Id,
+            spiritPointsConfig: spiritPointsConfig);
         foreach (var powerId in template.PowerIds)
         {
             monster.Knowledge.LearnPower(powerId);

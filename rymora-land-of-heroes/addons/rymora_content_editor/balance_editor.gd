@@ -1,0 +1,302 @@
+@tool
+extends VBoxContainer
+
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const CONFIG_PATH := "res://assets/data/game_config.json"
+const VALIDATOR_PATH := "res://src/Godot/Content/BalanceConfigValidator.cs"
+
+const SECTIONS := {
+	"Encounters": ["encounterProbability", "encounterInterval", "encounterRampPerSecond", "encounterRampMaxBonus", "encounterPolicy", "encounterTuning"],
+	"Life and recovery": ["life", "spiritPoints", "recovery"],
+	"Combat": ["combat", "combatStrategy", "corpseDecayTime", "groundLootLifetimeSeconds"],
+	"Gathering": ["collection"],
+	"Crafting": ["crafting", "smelting", "tanning", "sawing", "bandageCrafting", "standardEquipmentOre"],
+	"Economy": ["currency", "selling", "carrying"],
+	"Progression": ["progression", "monsterProgression", "skillTests", "training", "characterCreation", "startingKnowledge"],
+	"Travel": ["travel", "cautious"],
+	"Saving": ["save"],
+}
+const LABELS := {
+	"encounterProbability": "Base encounter chance",
+	"encounterInterval": "Exploration cycle",
+	"encounterRampPerSecond": "Encounter chance gained per second",
+	"encounterRampMaxBonus": "Maximum encounter chance bonus",
+	"encounterTuning.oneCreatureChance": "Chance to draw one creature",
+	"encounterTuning.twoCreaturesChance": "Chance to draw two creatures",
+	"encounterTuning.secondaryPoolChance": "Chance to use the secondary encounter pool",
+	"encounterTuning.gatheringChanceMultiplier": "Gathering encounter chance multiplier",
+	"encounterTuning.cautiousChanceMultiplier": "Cautious encounter chance multiplier",
+	"corpseDecayTime": "Corpse decay time (reserved)",
+	"combat.channelingProgressLossPercent": "Channeling progress lost per hit",
+	"spiritPoints.defaultPowerCost": "Default cost for powers without a cost set",
+}
+const UNITS := {
+	"encounterProbability": "%",
+	"encounterInterval": "s",
+	"encounterRampPerSecond": "percentage points / s",
+	"encounterRampMaxBonus": "percentage points",
+	"collection.levelChances": "%",
+	"combatStrategy.lifePercents": "%",
+	"selling.basePrices": "copper",
+}
+
+var config_path := CONFIG_PATH
+var _config: Dictionary = {}
+var _source := ""
+var _dirty := false
+var _fields: Array[Dictionary] = []
+var _sections: Dictionary = {}
+
+var _search := LineEdit.new()
+var _category := OptionButton.new()
+var _save := Button.new()
+var _status := Label.new()
+var _form := VBoxContainer.new()
+var _empty := Label.new()
+var _confirm_reload := ConfirmationDialog.new()
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 10)
+	var toolbar := HBoxContainer.new()
+	_search.placeholder_text = "Search global settings"
+	_search.clear_button_enabled = true
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search.text_changed.connect(func(_text: String) -> void: _filter())
+	toolbar.add_child(_search)
+	_category.item_selected.connect(func(_index: int) -> void: _filter())
+	toolbar.add_child(_category)
+	_save.text = "Save"
+	_save.disabled = true
+	_save.pressed.connect(_save_config)
+	toolbar.add_child(_save)
+	var reload := Button.new()
+	reload.text = "Reload"
+	reload.pressed.connect(func() -> void:
+		if _dirty:
+			_confirm_reload.popup_centered()
+		else:
+			_load_config()
+	)
+	toolbar.add_child(reload)
+	add_child(toolbar)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_status)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_form.add_theme_constant_override("separation", 14)
+	scroll.add_child(_form)
+	add_child(scroll)
+	_empty.text = "No matching settings."
+	_empty.hide()
+	add_child(_empty)
+	_confirm_reload.title = "Reload balance settings"
+	_confirm_reload.dialog_text = "Discard unsaved changes and reload the settings from disk?"
+	_confirm_reload.confirmed.connect(_load_config)
+	add_child(_confirm_reload)
+
+
+func reload_data() -> void:
+	if not _dirty:
+		_load_config()
+
+
+func _load_config() -> void:
+	var result := Files.read_object(config_path)
+	if not result.ok:
+		_status.text = result.error
+		return
+	if not _dirty and not _source.is_empty() and _source == result.source:
+		return
+	_config = result.data
+	_source = result.source
+	_dirty = false
+	_save.disabled = true
+	_build_form()
+	_status.text = "Changes take effect when the game starts again."
+
+
+func _build_form() -> void:
+	var current_category := _category.get_item_text(_category.selected) if _category.selected >= 0 else ""
+	_category.clear()
+	_category.add_item("All categories")
+	for child in _form.get_children():
+		_form.remove_child(child)
+		child.queue_free()
+	_fields.clear()
+	_sections.clear()
+	var remaining := _config.keys()
+	for section: String in SECTIONS:
+		for key: String in SECTIONS[section]:
+			var actual := Files.field_key(_config, key)
+			if _config.has(actual):
+				_add_setting(section, [actual], [key], _config[actual])
+				remaining.erase(actual)
+	for key: String in remaining:
+		_add_setting("Other global settings", [key], [key], _config[key])
+	for section: String in _sections:
+		_category.add_item(section)
+		if section == current_category:
+			_category.select(_category.item_count - 1)
+	_filter()
+
+
+func _add_setting(section: String, path: Array, labels: Array, value: Variant) -> void:
+	if value is Dictionary:
+		for key: String in value:
+			_add_setting(section, path + [key], labels + [key], value[key])
+		return
+	if value is Array:
+		for index in value.size():
+			_add_setting(section, path + [index], labels + [str(index + 1)], value[index])
+		return
+	if value == null:
+		return
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var label := Label.new()
+	var field_path := ".".join(labels)
+	label.text = LABELS.get(field_path, _display_path(labels))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.tooltip_text = field_path
+	row.add_child(label)
+
+	var input: Control
+	var original_text := str(value)
+	if value is bool:
+		var toggle := CheckBox.new()
+		toggle.button_pressed = value
+		toggle.toggled.connect(func(_enabled: bool) -> void: _mark_dirty())
+		input = toggle
+	else:
+		var field := LineEdit.new()
+		if value is float or value is int:
+			original_text = Files.compact_json(value)
+		field.text = original_text
+		field.text_changed.connect(func(_text: String) -> void: _mark_dirty())
+		input = field
+	input.custom_minimum_size.x = 180
+	input.tooltip_text = field_path
+	row.add_child(input)
+
+	var unit := Label.new()
+	unit.text = _unit(labels)
+	unit.custom_minimum_size.x = 115
+	row.add_child(unit)
+	_section(section).add_child(row)
+	_fields.append({
+		"section": section, "path": path, "input": input, "row": row, "type": typeof(value),
+		"original": original_text, "label": label.text,
+		"search": ("%s %s %s %s" % [section, label.text, field_path, unit.text]).to_lower(),
+	})
+
+
+func _section(title: String) -> VBoxContainer:
+	if not _sections.has(title):
+		var section := VBoxContainer.new()
+		section.add_theme_constant_override("separation", 5)
+		var heading := Label.new()
+		heading.text = title
+		heading.add_theme_font_size_override("font_size", 18)
+		section.add_child(heading)
+		_form.add_child(section)
+		_sections[title] = section
+	return _sections[title]
+
+
+func _filter() -> void:
+	var selected := _category.get_item_text(_category.selected) if _category.selected > 0 else ""
+	var words := Array(_search.text.to_lower().strip_edges().split(" ", false))
+	var visible_sections := {}
+	for field in _fields:
+		var matches: bool = (selected.is_empty() or selected == field.section) \
+			and words.all(func(word: String) -> bool: return word in field.search)
+		field.row.visible = matches
+		if matches:
+			visible_sections[field.section] = true
+	for section in _sections:
+		_sections[section].visible = visible_sections.has(section)
+	_empty.visible = visible_sections.is_empty() and not _source.is_empty()
+
+
+func _mark_dirty() -> void:
+	_dirty = true
+	_save.disabled = false
+	_status.text = "Unsaved changes."
+
+
+func _save_config() -> void:
+	if not _dirty:
+		return
+	var candidate := _config.duplicate(true)
+	for field in _fields:
+		var value: Variant
+		if field.type == TYPE_BOOL:
+			value = field.input.button_pressed
+		else:
+			var input: String = field.input.text
+			if input == field.original:
+				continue
+			if field.type == TYPE_FLOAT or field.type == TYPE_INT:
+				input = input.strip_edges().replace(",", ".")
+				if not input.is_valid_float() or not is_finite(input.to_float()):
+					_status.text = "%s needs a finite number." % field.label
+					return
+				value = input.to_int() if input.is_valid_int() else input.to_float()
+			else:
+				value = input
+		_set_value(candidate, field.path, value)
+
+	var script := load(VALIDATOR_PATH) as Script
+	if script == null or not script.can_instantiate():
+		_status.text = "Build the Godot C# project to enable validation, then save again."
+		return
+	var validator: Object = script.new()
+	if not is_instance_valid(validator) or not validator.has_method("ValidateJson"):
+		_status.text = "Build the Godot C# project to enable validation, then save again."
+		return
+	var error: String = validator.call("ValidateJson", Files.compact_json(candidate))
+	if error.is_empty():
+		error = Files.save_object(config_path, candidate, _source)
+	if not error.is_empty():
+		_status.text = error
+		return
+	_dirty = false
+	_load_config()
+	_status.text = "Global settings saved. Changes take effect when the game starts again."
+
+
+static func _set_value(root: Dictionary, path: Array, value: Variant) -> void:
+	var parent: Variant = root
+	for index in path.size() - 1:
+		parent = parent[path[index]]
+	parent[path[-1]] = value
+
+
+static func _display_path(path: Array) -> String:
+	var names := PackedStringArray()
+	for part: String in path:
+		names.append(part.capitalize())
+	return " / ".join(names)
+
+
+static func _unit(path: Array) -> String:
+	var key: String = path[-1]
+	var prefix := ""
+	for part: String in path:
+		prefix = part if prefix.is_empty() else "%s.%s" % [prefix, part]
+		if UNITS.has(prefix):
+			return UNITS[prefix]
+	if key.ends_with("Seconds") or key.ends_with("Time"):
+		return "s"
+	if key.ends_with("Chance") or key.ends_with("Percent"):
+		return "%"
+	if key.ends_with("Multiplier") or key.ends_with("Ratio"):
+		return "×"
+	if key == "points" and path[0] == "recovery":
+		return "points / cycle"
+	return ""

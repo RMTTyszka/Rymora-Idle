@@ -186,6 +186,8 @@ public sealed class GodotWeaponCatalog : IWeaponCatalog
 
 ## 5. Initial content (v1)
 
+In the Godot editor, open **Content → Balance** to search and edit the global settings in `assets/data/game_config.json`. The editor validates the proposed settings before saving. The game loads them on the next launch.
+
 Based on the legacy project:
 
 | Type | Items |

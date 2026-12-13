@@ -21,6 +21,7 @@ public sealed record GameConfig(
     CombatConfig Combat,
     SaveConfig Save)
 {
+    private const float MinRepeatingCycleSeconds = 0.001f;
     public SkillTestConfig SkillTests { get; init; } = SkillTestConfig.Default;
     public CautiousConfig Cautious { get; init; } = CautiousConfig.Default;
     public CombatKnowledgeData StartingKnowledge { get; init; } = CombatKnowledgeData.Empty;
@@ -35,9 +36,50 @@ public sealed record GameConfig(
     public SellingConfig Selling { get; init; } = SellingConfig.Default;
     public CurrencyConfig Currency { get; init; } = CurrencyConfig.Default;
     public CharacterCreationConfig CharacterCreation { get; init; } = CharacterCreationConfig.Default;
+    public RecoveryConfig Recovery { get; init; } = RecoveryConfig.Default;
+    public SpiritPointsConfig SpiritPoints { get; init; } = SpiritPointsConfig.Default;
+    public EncounterTuningConfig EncounterTuning { get; init; } = EncounterTuningConfig.Default;
+    public double GroundLootLifetimeSeconds { get; init; } = Loot.LootGround.LifetimeSeconds;
 
     public void Validate()
     {
+        if (SpiritPoints is null || !SpiritPoints.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(SpiritPoints), "Spirit Point amounts and the default cost must be non-negative.");
+
+        if (Recovery is null || !Recovery.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Recovery), "Recovery needs non-negative points and a positive interval for each cycle.");
+
+        if (EncounterTuning is null || !EncounterTuning.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(EncounterTuning), "Encounter chances must be valid percentages, and the chances for one and two creatures must total at most 100%.");
+
+        if (!double.IsFinite(GroundLootLifetimeSeconds) || GroundLootLifetimeSeconds <= 0)
+            throw new ArgumentOutOfRangeException(nameof(GroundLootLifetimeSeconds), "Ground loot lifetime must be positive.");
+
+        if (!float.IsFinite(Combat.ChannelingProgressLossPercent) || Combat.ChannelingProgressLossPercent is < 0 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(Combat), "Channeling loss must be a percentage between 0 and 100.");
+
+        if (!float.IsFinite(Combat.BaseCriticalMultiplier) || Combat.BaseCriticalMultiplier < 0
+            || !float.IsFinite(Combat.Targeting.LowLifeWeight) || !float.IsFinite(Combat.Targeting.ThreatWeight))
+            throw new ArgumentOutOfRangeException(nameof(Combat), "Combat weights must be finite and the critical multiplier must be non-negative.");
+        Combat.HitRollRange.Validate();
+
+        if (!float.IsFinite(Progression.AttributeValueDivisor) || Progression.AttributeValueDivisor <= 0
+            || !float.IsFinite(Progression.SkillValueDivisor) || Progression.SkillValueDivisor <= 0)
+            throw new ArgumentOutOfRangeException(nameof(Progression), "Attribute and skill divisors must be finite and positive.");
+
+        if (!float.IsFinite(Life.BaseLife) || Life.BaseLife <= 0
+            || !float.IsFinite(Life.VitalityLifeMultiplier) || Life.VitalityLifeMultiplier < 0)
+            throw new ArgumentOutOfRangeException(nameof(Life), "Base life must be positive and the vitality multiplier must be non-negative.");
+
+        if (!float.IsFinite(EncounterProbability) || EncounterProbability is < 0 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(EncounterProbability), "Base encounter chance must be a percentage between 0 and 100.");
+
+        if (!float.IsFinite(Travel.ActionTime) || Travel.ActionTime <= 0)
+            throw new ArgumentOutOfRangeException(nameof(Travel), "Travel cycle duration must be positive.");
+
+        if (!float.IsFinite(Save.AutoSaveIntervalSeconds) || Save.AutoSaveIntervalSeconds < 0)
+            throw new ArgumentOutOfRangeException(nameof(Save), "Autosave interval must be non-negative. Zero disables autosave.");
+
         if (CharacterCreation is null || !CharacterCreation.IsValid(Progression))
             throw new ArgumentOutOfRangeException(nameof(CharacterCreation), "Character creation settings are invalid.");
 
@@ -69,6 +111,13 @@ public sealed record GameConfig(
         if (Collection.HuntingBonus is { IsValid: false } || Collection.HerbGatheringBonus is { IsValid: false })
             throw new ArgumentOutOfRangeException(nameof(Collection), "A gathering bonus needs a material id and a chance from 0 to 100.");
 
+        foreach (var action in GatheringAction.All)
+        {
+            if (Collection.GetGatheringActionTime(action.ActionType) < MinRepeatingCycleSeconds
+                || !float.IsFinite(Collection.GetProgressionChanceMultiplier(action.ActionType)))
+                throw new ArgumentOutOfRangeException(nameof(Collection), $"Gathering action {action.ActionType} needs a cycle of at least 0.001 seconds and a finite progression multiplier.");
+        }
+
         if (Training is null || !Training.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Training), "Training settings are invalid.");
 
@@ -90,9 +139,9 @@ public sealed record GameConfig(
             throw new ArgumentException("Heroes always start without powers.", nameof(StartingKnowledge));
         }
 
-        if (!float.IsFinite(EncounterInterval) || EncounterInterval <= 0)
+        if (!float.IsFinite(EncounterInterval) || EncounterInterval < MinRepeatingCycleSeconds)
         {
-            throw new ArgumentOutOfRangeException(nameof(EncounterInterval), "Encounter interval must be finite and positive.");
+            throw new ArgumentOutOfRangeException(nameof(EncounterInterval), "Exploration cycle must be finite and at least 0.001 seconds.");
         }
 
         if (!float.IsFinite(EncounterRampPerSecond) || EncounterRampPerSecond < 0)
@@ -118,6 +167,43 @@ public sealed record GameConfig(
             throw new ArgumentOutOfRangeException(nameof(Combat), "Weapon trait threat modifiers must be finite.");
         }
     }
+
+    public void ValidateStartingKnowledge(CombatValueCatalog combatValues)
+    {
+        if (StartingKnowledge.Values?.FirstOrDefault(value => !combatValues.Contains(value)) is { } unknownValue)
+            throw new ArgumentException($"Starting knowledge uses an unknown value: {unknownValue.Key}.", nameof(StartingKnowledge));
+    }
+}
+
+public sealed record SpiritPointsConfig(int BasePoints, int PointsPerIntuitionModifier,
+    int DefaultPowerCost = PowerDefinition.DefaultSpiritPointCost)
+{
+    public static SpiritPointsConfig Default { get; } = new(50, 10);
+
+    public bool IsValid() => BasePoints >= 0 && PointsPerIntuitionModifier >= 0 && DefaultPowerCost >= 0;
+}
+
+public sealed record RecoveryCycle(int Points, float IntervalSeconds)
+{
+    public bool IsValid() => Points >= 0 && float.IsFinite(IntervalSeconds) && IntervalSeconds > 0;
+}
+
+public sealed record RecoveryConfig(RecoveryCycle PassiveLife, RecoveryCycle PassiveSpirit, RecoveryCycle RestLife, RecoveryCycle RestSpirit)
+{
+    public static RecoveryConfig Default { get; } = new(new(1, 10), new(1, 10), new(10, 10), new(10, 5));
+
+    public bool IsValid() => PassiveLife is { } life && life.IsValid() && PassiveSpirit is { } spirit && spirit.IsValid()
+        && RestLife is { } restLife && restLife.IsValid() && RestSpirit is { } restSpirit && restSpirit.IsValid();
+}
+
+public sealed record EncounterTuningConfig(int OneCreatureChance, int TwoCreaturesChance, int SecondaryPoolChance,
+    float GatheringChanceMultiplier, float CautiousChanceMultiplier)
+{
+    public static EncounterTuningConfig Default { get; } = new(94, 5, 10, 0.5f, 0.5f);
+
+    public bool IsValid() => OneCreatureChance is >= 0 and <= 100 && TwoCreaturesChance is >= 0 and <= 100
+        && OneCreatureChance + TwoCreaturesChance <= 100 && SecondaryPoolChance is >= 0 and <= 100
+        && GatheringChanceMultiplier is >= 0 and <= 1 && CautiousChanceMultiplier is >= 0 and <= 1;
 }
 
 /// <summary>The life percents a master can teach for the life conditions.</summary>
@@ -154,6 +240,7 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
     SkillTestProfile GatheringAndCrafting)
 {
     public const float FirstLevel = 1;
+    public StatGainConfig StatGain { get; init; } = StatGainConfig.Default;
 
     public static SkillTestConfig Default { get; } = new(BaseDifficulty: 50, DifficultyPerLevel: 10, new Dictionary<SkillType, AttributeType>
     {
@@ -174,13 +261,24 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
 
     public SkillTestProfile General => new(PointsMultiplier: 1, BaseDifficulty, DifficultyPerLevel);
 
-    public bool IsValid() => General.IsValid() && Attributes is not null && GatheringAndCrafting is { } profile && profile.IsValid();
+    public bool IsValid() => General.IsValid() && Attributes is not null && GatheringAndCrafting is { } profile && profile.IsValid()
+        && StatGain is { } gain && gain.IsValid();
 
     public float GetDifficulty(float targetLevel) => General.GetDifficulty(targetLevel);
 
     public AttributeType GetAttribute(SkillType skill) => Attributes.TryGetValue(skill, out var attribute)
         ? attribute
         : throw new InvalidOperationException($"Skill {skill} has no attribute for its tests.");
+}
+
+public sealed record StatGainConfig(float PointsPerChallengeLevel, float SkillDifficulty, float AttributeDifficulty,
+    float BaseChancePercent, float FirstPointChancePercent)
+{
+    public static StatGainConfig Default { get; } = new(5, 5, 10, 10, 100);
+
+    public bool IsValid() => float.IsFinite(PointsPerChallengeLevel) && PointsPerChallengeLevel > 0
+        && float.IsFinite(SkillDifficulty) && SkillDifficulty > 0 && float.IsFinite(AttributeDifficulty) && AttributeDifficulty > 0
+        && BaseChancePercent is >= 0 and <= 100 && FirstPointChancePercent is >= 0 and <= 100;
 }
 
 /// <summary>
@@ -319,8 +417,11 @@ public sealed record CarryingConfig(float BaseCapacity, float CapacityPerStrengt
 public sealed record CautiousConfig(float MarginForMaximum)
 {
     public static CautiousConfig Default { get; } = new(MarginForMaximum: 50);
+    public float MinimumSpeedMultiplier { get; init; } = 0.6f;
+    public float MaximumSpeedMultiplier { get; init; } = 0.8f;
 
-    public bool IsValid() => float.IsFinite(MarginForMaximum) && MarginForMaximum > 0;
+    public bool IsValid() => float.IsFinite(MarginForMaximum) && MarginForMaximum > 0
+        && MinimumSpeedMultiplier is > 0 and <= 1 && MaximumSpeedMultiplier >= MinimumSpeedMultiplier && MaximumSpeedMultiplier <= 1;
 }
 
 public sealed record ProgressionConfig(
@@ -410,6 +511,7 @@ public sealed record CombatConfig(
     TargetingConfig Targeting)
 {
     public PowerTestConfig PowerTests { get; init; } = PowerTestConfig.Default;
+    public float ChannelingProgressLossPercent { get; init; } = 20;
 }
 
 /// <summary>

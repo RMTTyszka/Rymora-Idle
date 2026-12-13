@@ -12,6 +12,18 @@ public sealed class SkillTesterTests
     private static readonly SkillTestConfig Config = SkillTestConfig.Default;
 
     [Fact]
+    public void A_passed_test_uses_the_global_progression_chance()
+    {
+        var hero = CreateHero();
+        var config = Config with { StatGain = StatGainConfig.Default with { BaseChancePercent = 0 } };
+        var tester = new SkillTester(config, new SequenceRandomSource(100), new SequenceRandomSource(Gain, Gain));
+
+        tester.Roll(hero, SkillType.Mining, targetLevel: 1, RollKind.Collection);
+
+        Assert.Equal(5, hero.Skills[SkillType.Mining].Points);
+    }
+
+    [Fact]
     public void Total_adds_the_points_of_the_skill_and_of_its_attribute_to_the_die()
     {
         var hero = CreateHero(mining: 20, strength: 15);

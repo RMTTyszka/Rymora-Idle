@@ -93,12 +93,13 @@ public sealed class SkillTester
 
     private void Train(Creature hero, SkillType skill, AttributeType? attribute, float targetLevel, float chanceMultiplier, Action<RollResult>? record)
     {
-        if (StatProgression.TrainSkill(hero.Skills[skill], targetLevel, _progressionRandom, chanceMultiplier) is { } skillRoll)
+        if (StatProgression.TrainSkill(hero.Skills[skill], targetLevel, _progressionRandom, _config.StatGain, chanceMultiplier) is { } skillRoll)
         {
             record?.Invoke(skillRoll with { Actor = hero.Name, Subject = skill.ToString() });
         }
 
-        if (attribute is { } paired && StatProgression.TrainAttribute(hero, paired, targetLevel, _progressionRandom, chanceMultiplier) is { } attributeRoll)
+        if (attribute is { } paired
+            && StatProgression.TrainAttribute(hero, paired, targetLevel, _progressionRandom, _config.StatGain, chanceMultiplier) is { } attributeRoll)
         {
             record?.Invoke(attributeRoll with { Actor = hero.Name, Subject = paired.ToString() });
         }

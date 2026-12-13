@@ -6,8 +6,8 @@ namespace RymoraLandOfHeroes.Core.Loot;
 /// <summary>A stack of loot lying in a place until <see cref="ExpiresAtSeconds"/> of play time.</summary>
 public sealed record GroundLoot(TilePosition Position, Item Item, double ExpiresAtSeconds);
 
-/// <summary>The loot nobody could carry, which stays where it dropped for <see cref="LifetimeSeconds"/> of play time.</summary>
-public sealed class LootGround
+/// <summary>The loot nobody could carry, which stays where it dropped for the configured play time.</summary>
+public sealed class LootGround(double lifetimeSeconds = LootGround.LifetimeSeconds)
 {
     public const double LifetimeSeconds = 600;
 
@@ -16,7 +16,7 @@ public sealed class LootGround
     public IReadOnlyList<GroundLoot> All => _loot;
 
     public void Drop(TilePosition position, Item item, double nowSeconds) =>
-        _loot.Add(new GroundLoot(position, item, nowSeconds + LifetimeSeconds));
+        _loot.Add(new GroundLoot(position, item, nowSeconds + lifetimeSeconds));
 
     public void Restore(IEnumerable<GroundLoot> loot)
     {

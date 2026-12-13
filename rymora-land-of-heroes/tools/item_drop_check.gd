@@ -81,9 +81,40 @@ func _check_drops() -> void:
 	record = {"drops": [{"item": "fang-id", "chance": 1}]}
 	_check(monsters._apply_fields(record).is_empty() and not record.has("drops"), "Removing every drop removes the list")
 	_check(drops._empty.visible, "An empty drop list says so")
+	_check_anima_stone(monsters)
 
 	drops.display({"drops": [{"item": "lost-id", "chance": 5}]})
 	_check(not monsters._apply_fields({}).is_empty(), "A drop of a deleted item is rejected")
+
+
+func _check_anima_stone(monsters: Node) -> void:
+	var powers: Node = monsters._monster_powers
+	powers._power_names = {"heal": {"id": "heal", "name": "Heal"}, "punch": {"id": "punch", "name": "Punch"}}
+	powers.display({"powerIds": ["punch"]})
+	_check(not powers._anima_enabled.button_pressed, "Anima Stones are optional")
+	powers._anima_enabled.button_pressed = true
+	_check(_texts(powers._anima_power) == ["Punch"], "Anima Stones can teach only the monster's powers")
+	powers._anima_power.select(0)
+	powers._anima_power.item_selected.emit(0)
+	powers._anima_chance.text = "2,5"
+	powers._anima_quantity.text = "3"
+	var record := {}
+	_check(monsters._apply_fields(record).is_empty(), "The monster editor accepts an Anima Stone")
+	var stone: Dictionary = record.get("animaStone", {})
+	_check(stone.get("powerId") == "punch" and stone.get("chance") == 2.5 and stone.get("requiredQuantity") == 3,
+		"The linked power, chance and quantity are saved")
+	powers.display(JSON.parse_string(JSON.stringify(record)))
+	_check(monsters._apply_fields(record).is_empty() and record.get("animaStone", {}) == stone,
+		"The editor reopens the stone and preserves its item ID")
+	powers.display({"PowerIds": ["punch"], "AnimaStone": {
+		"ItemId": stone.get("itemId"), "PowerId": "punch", "Chance": 2.5, "RequiredQuantity": 3,
+	}})
+	_check(monsters._apply_fields(record).is_empty() and record.get("animaStone", {}) == stone,
+		"Anima Stone fields with different casing preserve their values")
+	powers._remove_power("punch")
+	_check(not monsters._apply_fields(record).is_empty(), "A stone requires a power the monster still knows")
+	powers._anima_enabled.button_pressed = false
+	_check(monsters._apply_fields(record).is_empty() and not record.has("animaStone"), "Disabling the drop removes its configuration")
 
 
 func _row(item: String) -> Dictionary:

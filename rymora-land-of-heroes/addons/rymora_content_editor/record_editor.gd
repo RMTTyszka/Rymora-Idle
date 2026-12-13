@@ -14,6 +14,7 @@ const MaterialFields = preload("res://addons/rymora_content_editor/material_fiel
 const ItemFields = preload("res://addons/rymora_content_editor/item_fields.gd")
 const DropFields = preload("res://addons/rymora_content_editor/monster_drop_fields.gd")
 const PowerFields = preload("res://addons/rymora_content_editor/monster_power_fields.gd")
+const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.gd")
 
 enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, ARCHETYPES, RACES, ITEMS }
 
@@ -44,6 +45,7 @@ var _reference_names: Dictionary = {}
 var _reference_error := ""
 var _archetypes: Dictionary = {}
 var _races: Dictionary = {}
+var _race_defaults: Dictionary = {}
 var _pending_action := Callable()
 var _member_rows: Array[Dictionary] = []
 
@@ -58,7 +60,9 @@ var _material_fields: MaterialFields
 var _monster_fields: MonsterFields
 var _drop_fields: DropFields
 var _monster_powers: PowerFields
+var _race_powers: PowerFields
 var _monster_strategy: StrategyFields
+var _current_race_power_ids: Array[String] = []
 var _creature_defaults: Dictionary = {}
 var _item_fields: ItemFields
 var _sprite: LineEdit
@@ -215,6 +219,7 @@ func _build_fields() -> void:
 			_sprite = LineEdit.new()
 			_monster_race = SearchablePicker.option()
 			_add_field(_form, "Race", _monster_race)
+			_monster_race.item_selected.connect(func(_index: int) -> void: _sync_monster_powers(true))
 			_monster_archetype = SearchablePicker.option()
 			_add_field(_form, "Archetype", _monster_archetype)
 			_add_field(_form, "Sprite ID (optional)", _sprite)
@@ -223,12 +228,13 @@ func _build_fields() -> void:
 			_form.add_child(_monster_fields)
 			_monster_powers = PowerFields.new()
 			_monster_powers.edited.connect(func() -> void:
-				_monster_strategy.restrict_powers(_monster_powers.learned_ids())
+				_sync_monster_powers()
 				_mark_dirty()
 			)
 			_form.add_child(_monster_powers)
 			_monster_strategy = StrategyFields.new()
 			_monster_strategy.edited.connect(_mark_dirty)
+			_monster_powers.exclusive_removed.connect(_monster_strategy.forget_powers)
 			_form.add_child(_monster_strategy)
 			_drop_fields = DropFields.new()
 			_drop_fields.edited.connect(_mark_dirty)
@@ -265,6 +271,10 @@ func _build_fields() -> void:
 			_race_attributes = StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, true, -RACE_MAX_ATTRIBUTE_PENALTY)
 			_race_attributes.edited.connect(_mark_dirty)
 			_form.add_child(_race_attributes)
+			_race_powers = PowerFields.new()
+			_race_powers.configure_race()
+			_race_powers.edited.connect(_mark_dirty)
+			_form.add_child(_race_powers)
 
 
 ## Whether materials of [param kind] carry a level; herbs take theirs from the hazard level where they are gathered.
@@ -323,7 +333,7 @@ func _display_record(index: int) -> void:
 			_fill_archetype_option(_get_string(record, "archetype"))
 			_monster_fields.display(record)
 			_monster_powers.display(record)
-			_monster_strategy.restrict_powers(_monster_powers.learned_ids())
+			_sync_monster_powers()
 			_monster_strategy.load_rules(_get_field(record, "strategy", []))
 			_drop_fields.display(record)
 		Catalog.ITEMS:
@@ -339,6 +349,7 @@ func _display_record(index: int) -> void:
 			_record_name.text = _get_string(record, "name")
 			_hero_race.button_pressed = _get_field(record, "isHeroRace", false) == true
 			_race_attributes.display(_get_field(record, "attributeBonuses", {}))
+			_race_powers.display(record)
 	_loading = false
 	_dirty = false
 	_save.disabled = index < 0
@@ -350,7 +361,6 @@ func _refresh_references() -> void:
 		_reference_error = _monster_fields.reload_equipment()
 		var powers_error := _monster_powers.reload_powers()
 		_monster_strategy.reload_catalogs()
-		_monster_strategy.restrict_powers(_monster_powers.learned_ids())
 		var items_error := _drop_fields.reload_items()
 		if _reference_error.is_empty():
 			_reference_error = items_error if not items_error.is_empty() else powers_error
@@ -360,12 +370,14 @@ func _refresh_references() -> void:
 			_fill_archetype_option(_option_value(_monster_archetype))
 		if _monster_race.item_count > 0:
 			_fill_race_option(_option_value(_monster_race))
+		_sync_monster_powers(true)
 		return
 	if _catalog != Catalog.ENCOUNTERS:
 		return
 	var weapons := Files.read_array(MonsterFields.WEAPONS_PATH)
 	var result := Files.read_array(PATHS[Catalog.MONSTERS])
 	_reference_error = weapons.error if not weapons.ok else result.error
+	_reload_named_records(Catalog.RACES, _races)
 	var main_weapons := MonsterFields.main_hand_weapons(weapons.data)
 	_reference_names.clear()
 	_creature_defaults.clear()
@@ -385,12 +397,16 @@ func _reload_named_records(catalog: int, names: Dictionary) -> void:
 	if not snapshot.ok:
 		_reference_error = snapshot.error
 	names.clear()
+	if catalog == Catalog.RACES:
+		_race_defaults.clear()
 	for entry in snapshot.data:
 		if entry is Dictionary:
 			var id := _get_string(entry, "id")
 			var display_name := _get_string(entry, "name")
 			if not id.is_empty() and not display_name.is_empty():
 				names[id] = display_name
+				if catalog == Catalog.RACES:
+					_race_defaults[id.to_lower()] = entry
 
 
 func _fill_composition(monsters: Variant) -> void:
@@ -431,10 +447,10 @@ func _add_member_row(original: Dictionary) -> void:
 	var strategy := StrategyFields.new()
 	strategy.edited.connect(_mark_dirty)
 	rows.add_child(strategy)
-	strategy.load_rules(_get_field(original, "strategy", []))
-	strategy.visible = override.button_pressed
 	var slot := {"creature": creature, "strategy": strategy}
 	_restrict_slot_powers(slot)
+	strategy.load_rules(_get_field(original, "strategy", []))
+	strategy.visible = override.button_pressed
 	creature.item_selected.connect(func(_index: int) -> void: _restrict_slot_powers(slot))
 	override.toggled.connect(func(enabled: bool) -> void:
 		strategy.visible = enabled
@@ -526,6 +542,11 @@ func _save_record() -> void:
 	else:
 		entries[_selected] = record
 	var path: String = PATHS[_catalog]
+	if _selected >= 0 and _catalog in [Catalog.MONSTERS, Catalog.RACES]:
+		message = _resolve_exclusive_power_changes(_record_at(_selected), record, path)
+		if not message.is_empty():
+			_status.text = message
+			return
 	message = Files.save_array(path, entries, _source)
 	if not message.is_empty():
 		_status.text = message
@@ -533,6 +554,41 @@ func _save_record() -> void:
 	_load_snapshot(Files.read_array(path), _record_identity(record))
 	if _available:
 		_status.text = "Record saved in %s." % path.get_file()
+
+
+func _resolve_exclusive_power_changes(previous: Dictionary, updated: Dictionary, path: String) -> String:
+	var before := _exclusive_powers(previous)
+	var after := _exclusive_powers(updated)
+	var caster_only := {}
+	var before_by_id := {}
+	for power in before:
+		if power is Dictionary:
+			before_by_id[_get_string(power, "id").to_lower()] = power
+	for power in after:
+		if power is not Dictionary:
+			continue
+		var id := _get_string(power, "id").to_lower()
+		if before_by_id.has(id) and _get_string(power, "target").nocasecmp_to("Caster") == 0 \
+			and _get_string(before_by_id[id], "target").nocasecmp_to("Caster") != 0:
+			caster_only[id] = _get_string(power, "name")
+	var monster_id := ""
+	if _catalog == Catalog.MONSTERS:
+		monster_id = _get_string(previous, "id")
+		before += _racial_powers(_get_string(previous, "race"))
+		after += _racial_powers(_get_string(updated, "race"))
+	var remaining := PowerFields.exclusive_ids(after)
+	var removed := PowerFields.exclusive_ids(before).filter(func(id: String) -> bool: return not remaining.has(id))
+	if removed.is_empty() and caster_only.is_empty():
+		return ""
+	var current := Files.read_array(path)
+	if not current.ok:
+		return current.error
+	if current.source != _source:
+		return "%s changed on disk. Reload the catalog before saving." % path.get_file()
+	var error := PowerRemoval.validate_scoped_targets(caster_only, monster_id)
+	if not error.is_empty():
+		return error
+	return PowerRemoval.remove_scope_links(removed, monster_id)
 
 
 func _apply_fields(record: Dictionary) -> String:
@@ -574,13 +630,9 @@ func _apply_fields(record: Dictionary) -> String:
 					_set_field(record, field, template.natural[field])
 				else:
 					record.erase(_field_key(record, field))
-			var powers := _monster_powers.serialize()
-			if not powers.error.is_empty():
-				return powers.error
-			if powers.powerIds.is_empty():
-				record.erase(_field_key(record, "powerIds"))
-			else:
-				_set_field(record, "powerIds", powers.powerIds)
+			var power_error := _apply_power_fields(record, _monster_powers)
+			if not power_error.is_empty():
+				return power_error
 			var strategy := _monster_strategy.serialize()
 			if not strategy.error.is_empty():
 				return strategy.error
@@ -625,6 +677,7 @@ func _apply_fields(record: Dictionary) -> String:
 			_set_field(record, "name", display_name)
 			_set_field(record, "attributeBonuses", attributes.values)
 			_set_field(record, "isHeroRace", _hero_race.button_pressed)
+			return _apply_power_fields(record, _race_powers)
 	return ""
 
 
@@ -642,7 +695,40 @@ func _apply_strategy_override(monster: Dictionary, row: Dictionary) -> String:
 
 ## Limits the strategy of an encounter slot to the powers its monster has learned.
 func _restrict_slot_powers(slot: Dictionary) -> void:
-	slot.strategy.restrict_powers(_creature_field(_option_value(slot.creature), "powerIds"))
+	var id := _option_value(slot.creature)
+	var creature: Dictionary = _creature_defaults.get(id, {})
+	var exclusive := _exclusive_powers(creature) + _racial_powers(_get_string(creature, "race"))
+	slot.strategy.restrict_powers(_creature_field(id, "powerIds") + PowerFields.exclusive_ids(exclusive), exclusive)
+
+
+func _sync_monster_powers(remove_previous_race := false) -> void:
+	var racial := _racial_powers(_option_value(_monster_race))
+	var race_power_ids := PowerFields.exclusive_ids(racial)
+	if remove_previous_race:
+		_monster_strategy.forget_powers(_current_race_power_ids.filter(func(id: String) -> bool: return not race_power_ids.has(id)))
+	_current_race_power_ids = race_power_ids
+	_monster_strategy.restrict_powers(_monster_powers.learned_ids() + race_power_ids, _monster_powers.exclusive_powers() + racial)
+
+
+func _racial_powers(race_id: String) -> Array:
+	return _exclusive_powers(_race_defaults.get(race_id.to_lower(), {}))
+
+
+static func _exclusive_powers(record: Dictionary) -> Array:
+	var value: Variant = _get_field(record, "exclusivePowers", [])
+	return value if value is Array else []
+
+
+static func _apply_power_fields(record: Dictionary, fields: PowerFields) -> String:
+	var powers := fields.serialize()
+	if not powers.error.is_empty():
+		return powers.error
+	for key in ["powerIds", "exclusivePowers", "animaStone"]:
+		if powers[key].is_empty():
+			record.erase(_field_key(record, key))
+		else:
+			_set_field(record, key, powers[key])
+	return ""
 
 
 ## A list kept by the monster of the catalog, such as its learned powers or its default strategy; empty when it has none.
@@ -784,11 +870,7 @@ static func _set_field(record: Dictionary, key: String, value: Variant) -> void:
 
 
 static func _field_key(record: Dictionary, key: String) -> String:
-	if not record.has(key):
-		for existing in record:
-			if str(existing).nocasecmp_to(key) == 0:
-				return existing
-	return key
+	return Files.field_key(record, key)
 
 
 static func _fill_enum(option: OptionButton, choices: Dictionary, selected: String) -> void:

@@ -181,6 +181,20 @@ public sealed class HeroExplorationTests
     }
 
     [Fact]
+    public void Changing_the_exploration_interval_keeps_the_saved_encounter_chance()
+    {
+        var (application, party) = CreateApplication(9999);
+        application.StartExplorationActivity(party.Id);
+        application.Update(1.5f);
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var changedConfig = application.Config with { EncounterInterval = 2 };
+
+        var restored = SaveRestorer.Restore(save, application.World, changedConfig, TestObjectMother.CreateMonster);
+
+        Assert.Equal(9, restored.GetExplorationEncounterChance(party.Id));
+    }
+
+    [Fact]
     public void Exploration_pauses_during_combat_restarts_the_chance_on_victory_and_stops_on_retreat()
     {
         var (application, party) = CreateApplication(9999, 9999, 1, 0, 9999, 1, 0);

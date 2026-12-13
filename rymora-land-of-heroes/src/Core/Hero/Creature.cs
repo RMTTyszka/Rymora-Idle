@@ -9,11 +9,8 @@ public sealed class Creature
 {
     /// <summary>A Vitality penalty can take the maximum life down to this and no further, so it never kills by itself.</summary>
     private const float MinimumPenalizedMaxLife = 1;
-    private const int BaseSpiritPoints = 50;
-    private const int SpiritPointsPerIntuitionModifier = 10;
-    private const double PassiveRecoveryInterval = 10;
-
     private readonly HashSet<string> _knownPlaceIds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SpiritPointsConfig _spiritPointsConfig;
     private float _baseMaxLife;
     private float _maxLifeBonus;
     private int _spiritPoints;
@@ -27,9 +24,11 @@ public sealed class Creature
         LifeConfig lifeConfig,
         SpriteReference sprite = default,
         int level = 1,
-        string? archetypeId = null)
+        string? archetypeId = null,
+        SpiritPointsConfig? spiritPointsConfig = null)
         : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, maxLifeBonus: 0, id: null, level: level,
-            archetypeId: archetypeId, spiritPoints: null, passiveSpiritRecoverySeconds: 0, passiveLifeRecoverySeconds: 0)
+            archetypeId: archetypeId, spiritPoints: null, passiveSpiritRecoverySeconds: 0, passiveLifeRecoverySeconds: 0,
+            spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default)
     {
     }
 
@@ -49,7 +48,8 @@ public sealed class Creature
         string? archetypeId,
         int? spiritPoints,
         double passiveSpiritRecoverySeconds,
-        double passiveLifeRecoverySeconds)
+        double passiveLifeRecoverySeconds,
+        SpiritPointsConfig spiritPointsConfig)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
@@ -68,6 +68,7 @@ public sealed class Creature
         _baseMaxLife = maxLife ?? calculatedMaxLife;
         _maxLifeBonus = maxLifeBonus;
         Life = life ?? MaxLife;
+        _spiritPointsConfig = spiritPointsConfig;
         _spiritPoints = Math.Min(spiritPoints ?? MaxSpiritPoints, MaxSpiritPoints);
         PassiveSpiritRecoverySeconds = passiveSpiritRecoverySeconds;
         PassiveLifeRecoverySeconds = passiveLifeRecoverySeconds;
@@ -89,7 +90,8 @@ public sealed class Creature
         float maxLifeBonus = 0,
         int? spiritPoints = null,
         double passiveSpiritRecoverySeconds = 0,
-        double passiveLifeRecoverySeconds = 0)
+        double passiveLifeRecoverySeconds = 0,
+        SpiritPointsConfig? spiritPointsConfig = null)
     {
         if (!float.IsFinite(maxLife) || !float.IsFinite(maxLifeBonus) || !float.IsFinite(life) || maxLife < 0 || life < 0
             || life > MaxLifeFor(maxLife, maxLifeBonus))
@@ -113,7 +115,8 @@ public sealed class Creature
         }
 
         return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier),
-            sprite, life, maxLife, maxLifeBonus, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds, passiveLifeRecoverySeconds);
+            sprite, life, maxLife, maxLifeBonus, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds,
+            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default);
     }
 
     public string Id { get; }
@@ -135,7 +138,7 @@ public sealed class Creature
     public float VitalityLifeMultiplier { get; }
     public int SpiritPoints => Math.Min(_spiritPoints, MaxSpiritPoints);
     public int MaxSpiritPoints => Math.Max(0, int.CreateSaturating(
-        BaseSpiritPoints + SpiritPointsPerIntuitionModifier * Math.Truncate(Attributes[AttributeType.Intuition].GetValue())));
+        _spiritPointsConfig.BasePoints + _spiritPointsConfig.PointsPerIntuitionModifier * Math.Truncate(Attributes[AttributeType.Intuition].GetValue())));
     internal double PassiveSpiritRecoverySeconds { get; private set; }
     internal double PassiveLifeRecoverySeconds { get; private set; }
     public StatBlock<AttributeType> Attributes { get; }
@@ -252,19 +255,19 @@ public sealed class Creature
         return recovered;
     }
 
-    internal void AdvancePassiveSpiritRecovery(float deltaTime)
+    internal void AdvancePassiveSpiritRecovery(float deltaTime, RecoveryCycle recovery)
     {
         if (!IsAlive || SpiritPoints >= MaxSpiritPoints)
         {
             return;
         }
 
-        var (cycles, progress) = AdvancePassiveRecovery(PassiveSpiritRecoverySeconds, deltaTime);
+        var (cycles, progress) = AdvancePassiveRecovery(PassiveSpiritRecoverySeconds, deltaTime, recovery.IntervalSeconds);
         PassiveSpiritRecoverySeconds = progress;
-        RecoverSpiritPoints(cycles);
+        RecoverSpiritPoints(int.CreateSaturating((long)cycles * recovery.Points));
     }
 
-    internal void AdvancePassiveLifeRecovery(float deltaTime)
+    internal void AdvancePassiveLifeRecovery(float deltaTime, RecoveryCycle recovery)
     {
         if (!IsAlive || Life >= MaxLife)
         {
@@ -272,22 +275,20 @@ public sealed class Creature
             return;
         }
 
-        var (cycles, progress) = AdvancePassiveRecovery(PassiveLifeRecoverySeconds, deltaTime);
+        var (cycles, progress) = AdvancePassiveRecovery(PassiveLifeRecoverySeconds, deltaTime, recovery.IntervalSeconds);
         PassiveLifeRecoverySeconds = progress;
         if (cycles > 0)
         {
-            Heal(cycles);
+            Heal((float)Math.Min((double)cycles * recovery.Points, MaxLife));
         }
     }
 
-    internal static bool IsValidPassiveRecoveryProgress(double seconds) =>
-        seconds is >= 0 and < PassiveRecoveryInterval;
+    internal static bool IsValidPassiveRecoveryProgress(double seconds) => double.IsFinite(seconds) && seconds >= 0;
 
-    private static (int Cycles, double Progress) AdvancePassiveRecovery(double progress, float deltaTime)
+    private static (int Cycles, double Progress) AdvancePassiveRecovery(double progress, float deltaTime, float interval)
     {
-        const double tolerance = 0.000001;
+        var tolerance = Math.Min(1, interval) * 0.000001;
         var elapsed = progress + deltaTime + tolerance;
-        return (int.CreateSaturating(Math.Floor(elapsed / PassiveRecoveryInterval)),
-            Math.Max(0, elapsed % PassiveRecoveryInterval - tolerance));
+        return (int.CreateSaturating(Math.Floor(elapsed / interval)), Math.Max(0, elapsed % interval - tolerance));
     }
 }

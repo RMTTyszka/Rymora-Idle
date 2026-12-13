@@ -115,7 +115,8 @@ public static class SaveSnapshotBuilder
             state.ExecutedCount,
             state.Started,
             state.CautiousSpeed,
-            state.ConsecutiveFailures);
+            state.ConsecutiveFailures,
+            state.Request.ActionType == PartyActionType.Explore ? state.ExplorationSecondsSinceReset : null);
     }
 
     private static PartyActionRequestSaveData CreateRequest(PartyActionRequest request)

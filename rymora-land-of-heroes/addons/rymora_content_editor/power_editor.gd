@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+signal scoped_powers_changed(records: Array)
+
 const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
@@ -21,6 +23,7 @@ const MATERIALS := {"": "None", "Bandages": "Bandages", "Cotton": "Cotton", "Fis
 const MAX_FLOAT := 3.4028234663852886e38
 
 var _snapshot := {}
+var _scoped := false
 var _records: Array = []
 var _selected := -1
 var _dirty := false
@@ -65,6 +68,17 @@ var _status := Label.new()
 var _confirm := ConfirmationDialog.new()
 var _remove_confirm := ConfirmationDialog.new()
 
+func configure_scoped() -> void:
+	_scoped = true
+
+func display_scoped(records: Array) -> void:
+	if not records.is_empty():
+		_categories.select(str(_read_field(records[0], "category", "Technique")))
+	_load({"ok": true, "data": records.duplicate(true), "error": "", "source": ""}, "")
+
+func close_scoped(close_window: Callable) -> void:
+	_discard_or(close_window)
+
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	_categories.change_requested.connect(func(category: String) -> void:
@@ -79,7 +93,8 @@ func _ready() -> void:
 	var actions := HBoxContainer.new()
 	browser.add_child(actions)
 	_button(actions, "New", func() -> void: _discard_or(func() -> void: _display(-1)))
-	_button(actions, "Reload", func() -> void: _discard_or(func() -> void: _load(Files.read_array(PATH), _selected_id())))
+	if not _scoped:
+		_button(actions, "Reload", func() -> void: _discard_or(func() -> void: _load(Files.read_array(PATH), _selected_id())))
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.item_selected.connect(func(index: int) -> void:
 		var record_index: int = _list.get_item_metadata(index)
@@ -163,7 +178,7 @@ func _ready() -> void:
 	)
 	var buttons := HBoxContainer.new()
 	detail.add_child(buttons)
-	_save.text = "Save power"
+	_save.text = "Apply power" if _scoped else "Save power"
 	_save.pressed.connect(_save_power)
 	buttons.add_child(_save)
 	_remove.text = "Remove power"
@@ -187,7 +202,8 @@ func _ready() -> void:
 	_remove_confirm.get_cancel_button().text = "Cancel"
 	_remove_confirm.confirmed.connect(_remove_power)
 	add_child(_remove_confirm)
-	reload_data()
+	if not _scoped:
+		reload_data()
 
 func reload_data() -> void:
 	var fresh := Files.read_array(PATH)
@@ -244,7 +260,7 @@ func _display(index: int) -> void:
 	_restore_selection()
 	var record: Dictionary = _records[index] if index >= 0 else {}
 	_title.text = "New power" if index < 0 else "Edit power"
-	_id.editable = index < 0
+	_id.editable = index < 0 and not _scoped
 	_behavior.disabled = index >= 0
 	_id.text = str(_read_field(record, "id", ""))
 	if index < 0:
@@ -253,7 +269,7 @@ func _display(index: int) -> void:
 	_select(_behavior, str(_read_field(record, "behavior", "Heal")))
 	_casting.text = str(_read_field(record, "castingTime", 6))
 	_channeling.set_pressed_no_signal(bool(_read_field(record, "channeling", false)))
-	_spirit_cost.text = _integer_text(_read_field(record, "spiritPointCost", 20))
+	_spirit_cost.text = _integer_text(_read_field(record, "spiritPointCost", _default_spirit_cost()))
 	var raw_material: Variant = _read_field(record, "materialCost", null)
 	var material: Dictionary = raw_material if raw_material is Dictionary else {}
 	_select(_material_kind, str(_read_field(material, "kind", "")))
@@ -452,7 +468,9 @@ func _build_record() -> Dictionary:
 	_write_field(record, "behavior", _value(_behavior))
 	_write_field(record, "castingTime", casting)
 	_write_optional(record, "channeling", true, _channeling.button_pressed)
-	_write_field(record, "spiritPointCost", spirit_cost.to_int())
+	if _read_field(record, "spiritPointCost", null) != null or _value(_behavior) == "Meditate" \
+		or spirit_cost.to_int() != int(_default_spirit_cost()):
+		_write_field(record, "spiritPointCost", spirit_cost.to_int())
 	_write_optional(record, "materialCost", {"kind": material_kind, "quantity": material_amount.to_int()}, not material_kind.is_empty())
 	_write_field(record, "minimum", minimum.to_int())
 	_write_field(record, "maximum", maximum.to_int())
@@ -476,6 +494,11 @@ func _save_power() -> void:
 	var entries := _records.duplicate(true)
 	if _selected < 0: entries.append(record)
 	else: entries[_selected] = record
+	if _scoped:
+		_load({"ok": true, "data": entries, "error": "", "source": ""}, id)
+		scoped_powers_changed.emit(entries)
+		_status.text = "Power applied to the record. Save the monster or race to keep it."
+		return
 	var error := Files.save_array(PATH, entries, _snapshot.source)
 	if not error.is_empty():
 		_status.text = error
@@ -485,10 +508,19 @@ func _save_power() -> void:
 
 func _ask_removal() -> void:
 	if _selected < 0: return
-	_remove_confirm.dialog_text = "Remove %s? Masters, monsters and encounters that use it lose it too." % _read_field(_records[_selected], "name", "this power")
+	var title := str(_read_field(_records[_selected], "name", "this power"))
+	_remove_confirm.dialog_text = ("Remove %s and its Anima Stone and strategy links?" if _scoped
+		else "Remove %s? Masters, monsters and encounters that use it lose it too.") % title
 	_remove_confirm.popup_centered()
 
 func _remove_power() -> void:
+	if _scoped:
+		var entries := _records.duplicate(true)
+		entries.remove_at(_selected)
+		_load({"ok": true, "data": entries, "error": "", "source": ""}, "")
+		scoped_powers_changed.emit(entries)
+		_status.text = "Power removed from the record. Save the monster or race to keep the change."
+		return
 	var result := PowerRemoval.remove(_selected_id())
 	_dirty = false
 	_load(Files.read_array(PATH), "")
@@ -523,6 +555,12 @@ func _restore_selection() -> void:
 
 func _selected_id() -> String:
 	return str(_read_field(_records[_selected], "id", "")) if _selected >= 0 and _selected < _records.size() and _records[_selected] is Dictionary else ""
+
+static func _default_spirit_cost() -> Variant:
+	var config := Files.read_object("res://assets/data/game_config.json")
+	var settings: Variant = _read_field(config.data, "spiritPoints", {}) if config.ok else {}
+	return _read_field(settings, "defaultPowerCost", 20) if settings is Dictionary else 20
+
 
 static func _integer_text(value: Variant) -> String:
 	if value is float and is_finite(value) and value == floorf(value) and absf(value) <= 2147483647:

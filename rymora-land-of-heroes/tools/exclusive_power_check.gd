@@ -1,0 +1,99 @@
+extends SceneTree
+
+const Records = preload("res://addons/rymora_content_editor/record_editor.gd")
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const CombatValues = preload("res://addons/rymora_content_editor/combat_values.gd")
+const PLANT := "57e10324-4049-4818-acdd-2fbf94361db1"
+
+var _failed := false
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var shared: String = Files.read_array("res://assets/data/content/powers.json").source
+	var races := Records.new()
+	races.configure(Records.Catalog.RACES)
+	root.add_child(races)
+	races.reload_data()
+	races._display_record(_record_index(races, "Plant"))
+	var racial_id := _create_power(races._race_powers, "Plant Bloom")
+	_configure_stone(races._race_powers, racial_id)
+	var race_record := races._record_at(races._selected).duplicate(true)
+	_check(races._apply_fields(race_record).is_empty(), "A race can create a power and link it to its Anima Stone.")
+	_check(race_record.get("animaStone", {}).get("powerId") == racial_id, "The race stores one shared stone for its own power.")
+
+	var monsters := Records.new()
+	monsters.configure(Records.Catalog.MONSTERS)
+	root.add_child(monsters)
+	monsters.reload_data()
+	monsters._race_defaults[PLANT] = race_record
+	monsters._display_record(_record_index(monsters, "Oak Ent"))
+	var personal_id := _create_power(monsters._monster_powers, "Oak Mend")
+	_configure_stone(monsters._monster_powers, personal_id)
+	_check(monsters._monster_strategy._available_powers().has(racial_id), "A monster's strategy can use the powers of its race.")
+	_check(monsters._monster_strategy._available_powers().has(personal_id), "A monster's strategy can use its own exclusive power.")
+	_check(not monsters._monster_powers._anima_choices().has(racial_id), "The racial power uses the racial stone.")
+
+	monsters._monster_strategy._add_rule({"powerId": personal_id, "power": "Heal", "target": "Self", "condition": "Always"})
+	var monster_record := monsters._record_at(monsters._selected).duplicate(true)
+	_check(monsters._apply_fields(monster_record).is_empty(), "The editor saves the exclusive power, its rule and its stone together.")
+	_check(monster_record.get("animaStone", {}).get("powerId") == personal_id, "The personal stone points to the monster's power.")
+	_check(not monster_record.get("powerIds", []).has(personal_id), "Exclusive definitions stay inside their owner records.")
+
+	monsters._display_record(_record_index(monsters, "Mahogany Ent"))
+	_check(monsters._monster_strategy._available_powers().has(racial_id), "Another monster of that race inherits the same race power.")
+	_check(not monsters._monster_strategy._available_powers().has(personal_id), "A same-race monster cannot use another monster's exclusive power.")
+	monsters._display_record(_record_index(monsters, "Goblin Headhunter"))
+	_check(not monsters._monster_strategy._available_powers().has(racial_id), "A monster of another race cannot use the race power.")
+
+	var values: Array = CombatValues.load_values().values
+	_check(not values.any(func(value: Dictionary) -> bool: return value.key in [racial_id, personal_id]), "Shared power value lists omit both exclusive powers.")
+	_check(FileAccess.get_file_as_string("res://assets/data/content/powers.json") == shared, "Staging exclusive powers leaves the shared file untouched.")
+
+	races.queue_free()
+	monsters.queue_free()
+	await process_frame
+	if not _failed:
+		print("Exclusive monster and race power editor checks passed")
+	quit(1 if _failed else 0)
+
+
+func _create_power(fields: Node, power_name: String) -> String:
+	fields._open_exclusive_editor()
+	var power_editor: Node = fields._editor
+	var id: String = power_editor._id.text
+	power_editor._name.text = power_name
+	power_editor._mark_dirty()
+	power_editor._save_power()
+	_check(fields.exclusive_powers().size() == 1, "Applying a power stages it in the selected record.")
+	fields._window.hide()
+	return id
+
+
+func _configure_stone(fields: Node, power_id: String) -> void:
+	fields._anima_enabled.button_pressed = true
+	for index in fields._anima_power.item_count:
+		if fields._anima_power.get_item_metadata(index) == power_id:
+			fields._anima_power.select(index)
+			fields._anima_power.item_selected.emit(index)
+			break
+	fields._anima_chance.text = "100"
+	fields._anima_quantity.text = "2"
+
+
+func _record_index(editor: Node, display_name: String) -> int:
+	for index in editor._records.size():
+		if editor._record_at(index).get("name") == display_name:
+			return index
+	push_error("No record found for %s." % display_name)
+	_failed = true
+	return -1
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failed = true
+		push_error(message)

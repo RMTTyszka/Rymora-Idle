@@ -9,7 +9,6 @@ namespace RymoraLandOfHeroes.Core.Combat;
 public sealed partial class CombatInstance
 {
     private const int RecentEventCapacity = 100;
-    private const float ChannelingProgressLoss = 0.2f;
     private const float CastTimerTolerance = 0.000001f;
 
     private readonly CombatConfig _config;
@@ -472,7 +471,7 @@ public sealed partial class CombatInstance
         if (target.Creature.IsAlive && target.Creature.Life < lifeBefore
             && target.ActiveCast is { } cast && _powers.Get(cast).Channeling)
         {
-            cast.RemainingSeconds += (cast.TotalSeconds - cast.RemainingSeconds) * ChannelingProgressLoss;
+            cast.RemainingSeconds += (cast.TotalSeconds - cast.RemainingSeconds) * (_config.ChannelingProgressLossPercent / 100);
         }
     }
 
@@ -607,7 +606,7 @@ public sealed partial class CombatInstance
     private void TrainSkill(Combatant combatant, SkillType skill, float challengeLevel, Action<RollResult>? recordRoll)
     {
         if (challengeLevel > 0 && Heroes.Contains(combatant)
-            && StatProgression.TrainSkill(combatant.Creature.Skills[skill], challengeLevel, _progressionRandomSource) is { } result)
+            && StatProgression.TrainSkill(combatant.Creature.Skills[skill], challengeLevel, _progressionRandomSource, _skillTests.StatGain) is { } result)
         {
             recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = skill.ToString() });
         }
@@ -616,7 +615,7 @@ public sealed partial class CombatInstance
     private void TrainAttribute(Combatant combatant, AttributeType attribute, float challengeLevel, Action<RollResult>? recordRoll)
     {
         if (challengeLevel > 0 && Heroes.Contains(combatant)
-            && StatProgression.TrainAttribute(combatant.Creature, attribute, challengeLevel, _progressionRandomSource) is { } result)
+            && StatProgression.TrainAttribute(combatant.Creature, attribute, challengeLevel, _progressionRandomSource, _skillTests.StatGain) is { } result)
         {
             recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = attribute.ToString() });
         }

@@ -6,6 +6,7 @@ const MapEditor = preload("res://addons/rymora_content_editor/map_editor.gd")
 const EquipmentEditor = preload("res://addons/rymora_content_editor/equipment_editor.gd")
 const PowerEditor = preload("res://addons/rymora_content_editor/power_editor.gd")
 const EffectEditor = preload("res://addons/rymora_content_editor/effect_editor.gd")
+const BalanceEditor = preload("res://addons/rymora_content_editor/balance_editor.gd")
 
 var _tabs := TabContainer.new()
 
@@ -15,6 +16,9 @@ func _ready() -> void:
 		add_theme_constant_override("margin_" + side, 12)
 	add_child(_tabs)
 	_add_catalog("Archetypes", RecordEditor.Catalog.ARCHETYPES)
+	var balance := BalanceEditor.new()
+	balance.name = "Balance"
+	_tabs.add_child(balance)
 	var effects := EffectEditor.new()
 	effects.name = "Effects"
 	_tabs.add_child(effects)

@@ -77,10 +77,10 @@ public sealed class PartyActionState
         float currentTime,
         double passedTime,
         int executedCount,
-        bool started, float? cautiousSpeed = null, int consecutiveFailures = 0)
+        bool started, float? cautiousSpeed = null, int consecutiveFailures = 0, double explorationSecondsSinceReset = 0)
     {
         if (!float.IsFinite(currentTime) || !double.IsFinite(passedTime) || currentTime < 0 || passedTime < 0 || executedCount < 0
-            || consecutiveFailures < 0)
+            || consecutiveFailures < 0 || !double.IsFinite(explorationSecondsSinceReset) || explorationSecondsSinceReset < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(currentTime), "Action state values cannot be negative.");
         }
@@ -92,7 +92,8 @@ public sealed class PartyActionState
             ExecutedCount = executedCount,
             Started = started,
             CautiousSpeed = cautiousSpeed,
-            ConsecutiveFailures = consecutiveFailures
+            ConsecutiveFailures = consecutiveFailures,
+            ExplorationSecondsSinceReset = explorationSecondsSinceReset
         };
     }
 
@@ -100,6 +101,7 @@ public sealed class PartyActionState
     public float CurrentTime { get; private set; }
     public double PassedTime { get; private set; }
     public int ExecutedCount { get; private set; }
+    internal double ExplorationSecondsSinceReset { get; private set; }
     public bool Started { get; private set; }
     public float? CautiousSpeed { get; private set; }
 
@@ -145,12 +147,14 @@ public sealed class PartyActionState
         var duration = Request.TimeToExecute;
         var completed = CompletedFixedCycles(duration);
         PassedTime += deltaTime;
-        var elapsed = PassedTime + TimerTolerance;
-        CurrentTime = (float)Math.Max(0, elapsed % duration - TimerTolerance);
+        var tolerance = FixedCycleTolerance(duration);
+        CurrentTime = (float)Math.Max(0, (PassedTime + tolerance) % duration - tolerance);
         return int.CreateSaturating(CompletedFixedCycles(duration) - completed);
     }
 
-    internal double CompletedFixedCycles(float duration) => Math.Floor((PassedTime + TimerTolerance) / duration);
+    internal double CompletedFixedCycles(float duration) => Math.Floor((PassedTime + FixedCycleTolerance(duration)) / duration);
+
+    private static double FixedCycleTolerance(float duration) => Math.Min(1, duration) * (double)TimerTolerance;
 
     /// <summary>Ends the current cycle and counts <paramref name="count"/> toward the action's limit.</summary>
     public void MarkExecuted(int count = 1)
@@ -173,7 +177,17 @@ public sealed class PartyActionState
 
     public void ClearFailures() => ConsecutiveFailures = 0;
 
-    internal void ResetExecutedCount() => ExecutedCount = 0;
+    internal void CompleteExplorationCycle()
+    {
+        ExplorationSecondsSinceReset += CurrentDuration;
+        MarkExecuted();
+    }
+
+    internal void ResetExplorationCycles()
+    {
+        ExecutedCount = 0;
+        ExplorationSecondsSinceReset = 0;
+    }
 
     public bool IsComplete(int currentItemQuantity = 0)
     {

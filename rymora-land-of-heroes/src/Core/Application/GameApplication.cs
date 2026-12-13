@@ -18,12 +18,6 @@ namespace RymoraLandOfHeroes.Core.Application;
 
 public sealed class GameApplication
 {
-    internal const float RestCycleSeconds = 5;
-    private const int SpiritPointsPerRestCycle = 10;
-    private const float RestLifeCycleSeconds = 10;
-    private const int LifePointsPerRestCycle = 10;
-    private const float GatheringEncounterChanceMultiplier = 0.5f;
-
     private readonly Dictionary<string, CombatInstance> _combats = new();
     private readonly Func<CreatureTemplate, int, Creature> _monsterFactory;
     private readonly IRandomSource _randomSource;
@@ -31,6 +25,7 @@ public sealed class GameApplication
     private readonly IRandomSource _initiativeRandomSource;
     private readonly SkillTester _skillTests;
     private readonly SkillTester _gatheringAndCraftingTests;
+    private readonly ItemCatalog _items;
     private readonly IMonsterDrops _monsterDrops;
     private readonly LootRoller _lootRoller;
     private readonly LootDistributor _lootDistributor;
@@ -62,10 +57,7 @@ public sealed class GameApplication
         effects ??= EffectCatalog.Empty;
         powers.ValidateEffects(effects);
         combatValues ??= new CombatValueCatalog(config.CombatStrategy.LifePercents, [], effects.All, powers.All);
-        if (config.StartingKnowledge.Values?.FirstOrDefault(value => !combatValues.Contains(value)) is { } unknownValue)
-        {
-            throw new ArgumentException($"Starting knowledge uses an unknown value: {unknownValue.Key}.", nameof(config));
-        }
+        config.ValidateStartingKnowledge(combatValues);
 
         recipes ??= [];
         if (recipes.Any(recipe => recipe is null || !recipe.IsValid())
@@ -84,6 +76,7 @@ public sealed class GameApplication
         CraftingRecipes = [.. recipes, .. CraftingRecipe.Processing(config)];
         Parties = new PartyRegistry(parties);
         Config = config;
+        Ground = new LootGround(config.GroundLootLifetimeSeconds);
         Powers = powers;
         Effects = effects;
         CombatValues = combatValues;
@@ -94,7 +87,8 @@ public sealed class GameApplication
         _initiativeRandomSource = initiativeRandomSource ?? new SystemRandomSource();
         _skillTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource);
         _gatheringAndCraftingTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource, config.SkillTests.GatheringAndCrafting);
-        Pricing = new ItemPricing(config.Selling, world.RareMaterials, CraftingRecipes, items);
+        _items = items ?? ItemCatalog.Empty;
+        Pricing = new ItemPricing(config.Selling, world.RareMaterials, CraftingRecipes, _items);
         _monsterDrops = monsterDrops ?? NoMonsterDrops.Instance;
         _lootRoller = new LootRoller(_randomSource);
         _lootDistributor = new LootDistributor(config.Carrying);
@@ -116,7 +110,7 @@ public sealed class GameApplication
     public ItemPricing Pricing { get; }
 
     /// <summary>The loot nobody could carry, lying where the combat was won.</summary>
-    public LootGround Ground { get; } = new();
+    public LootGround Ground { get; }
     public ActivityHistory ActivityHistory { get; } = new();
     public CombatStatistics CombatStatistics { get; } = new();
     public IReadOnlyDictionary<string, CombatInstance> ActiveCombats => _combats;
@@ -157,6 +151,46 @@ public sealed class GameApplication
     /// <summary>The hero who knows the power, if any. A power can have only one holder.</summary>
     public Creature? FindPowerHolder(string powerId) =>
         Parties.All.SelectMany(party => party.Members).FirstOrDefault(hero => hero.Knowledge.KnowsPower(powerId));
+
+    public AnimaStoneLearning? GetAnimaStoneLearning(string? itemId) =>
+        !string.IsNullOrWhiteSpace(itemId) && _items.TryGet(itemId, out var item) ? item.AnimaStone : null;
+
+    public bool CanLearnFromAnimaStone(Creature hero, string? itemId) =>
+        FindUsableAnimaStone(hero, itemId) is not null;
+
+    public bool TryLearnFromAnimaStone(Creature hero, string? itemId)
+    {
+        if (FindUsableAnimaStone(hero, itemId) is not { } usable
+            || !hero.Inventory.RemoveItem(usable.Stack.Id, usable.Stack.Level, usable.Learning.RequiredQuantity))
+        {
+            return false;
+        }
+
+        hero.Knowledge.LearnPower(usable.Learning.PowerId);
+        return true;
+    }
+
+    private (Item Stack, AnimaStoneLearning Learning)? FindUsableAnimaStone(Creature hero, string? itemId)
+    {
+        if (string.IsNullOrWhiteSpace(itemId) || !_items.TryGet(itemId, out var stone) || stone.AnimaStone is not { } learning
+            || !hero.IsAlive || FindParty(hero) is null
+            || !Powers.Contains(learning.PowerId) || FindPowerHolder(learning.PowerId) is not null)
+        {
+            return null;
+        }
+
+        var stack = hero.Inventory.Items.FirstOrDefault(item => item.Level == stone.Level
+            && item.Quantity >= learning.RequiredQuantity && string.Equals(item.Id, stone.Id, StringComparison.OrdinalIgnoreCase));
+        if (stack is null)
+        {
+            return null;
+        }
+
+        // A paid lesson already in progress must be able to finish without teaching the power to a second hero.
+        var beingTaught = Parties.All.Any(party => string.Equals(
+            party.ActionQueue.CurrentOrNextRequest?.Lesson?.Technique.PowerId, learning.PowerId, StringComparison.OrdinalIgnoreCase));
+        return beingTaught ? null : (stack, learning);
+    }
 
     /// <summary>
     /// A hero gives up a power, for free and at once. Its strategy rules that use the power are removed, and the power
@@ -494,7 +528,8 @@ public sealed class GameApplication
         }
 
         ClearActionQueueForManualAction(partyId);
-        party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Rest, PartyActionEndType.UntilStopped, RestCycleSeconds));
+        party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Rest, PartyActionEndType.UntilStopped,
+            Config.Recovery.RestSpirit.IntervalSeconds));
         return true;
     }
 
@@ -717,6 +752,10 @@ public sealed class GameApplication
     {
         var party = Parties.Get(partyId);
         if (FindTechnique(party, masterId, techniqueId) is not { Technique: var technique })
+        {
+            return TrainingAvailability.Unavailable;
+        }
+        if (technique.PowerId is { } exclusiveId && Powers.Find(exclusiveId) is { Owner: not null })
         {
             return TrainingAvailability.Unavailable;
         }
@@ -1144,8 +1183,8 @@ public sealed class GameApplication
             {
                 foreach (var hero in party.Members)
                 {
-                    hero.AdvancePassiveSpiritRecovery(deltaTime);
-                    hero.AdvancePassiveLifeRecovery(deltaTime);
+                    hero.AdvancePassiveSpiritRecovery(deltaTime, Config.Recovery.PassiveSpirit);
+                    hero.AdvancePassiveLifeRecovery(deltaTime, Config.Recovery.PassiveLife);
                 }
             }
             if (party.IsInCombat)
@@ -1361,12 +1400,13 @@ public sealed class GameApplication
                 return;
             }
 
-            var previousLifeCycles = current.CompletedFixedCycles(RestLifeCycleSeconds);
+            var lifeCycle = Config.Recovery.RestLife;
+            var previousLifeCycles = current.CompletedFixedCycles(lifeCycle.IntervalSeconds);
             var spiritCycles = current.AdvanceFixedCycles(deltaTime);
-            var lifeRecovery = (current.CompletedFixedCycles(RestLifeCycleSeconds) - previousLifeCycles) * LifePointsPerRestCycle;
+            var lifeRecovery = (current.CompletedFixedCycles(lifeCycle.IntervalSeconds) - previousLifeCycles) * lifeCycle.Points;
             if (spiritCycles > 0 || lifeRecovery > 0)
             {
-                var spiritRecovery = int.CreateSaturating((long)spiritCycles * SpiritPointsPerRestCycle);
+                var spiritRecovery = int.CreateSaturating((long)spiritCycles * Config.Recovery.RestSpirit.Points);
                 foreach (var hero in party.Members.Where(hero => hero.IsAlive))
                 {
                     hero.RecoverSpiritPoints(spiritRecovery);
@@ -1619,7 +1659,8 @@ public sealed class GameApplication
             return;
         }
 
-        TryStartEncounter(party, GetEncounterBaseChance(party.EncounterState.TravelSecondsSinceReset), EncounterContext.Travel, state.Request.Cautious ? 0.5f : 1);
+        TryStartEncounter(party, GetEncounterBaseChance(party.EncounterState.TravelSecondsSinceReset), EncounterContext.Travel,
+            state.Request.Cautious ? Config.EncounterTuning.CautiousChanceMultiplier : 1);
     }
 
     private void AdvanceTravelActivity(GameParty party, PartyActionState travel, float deltaTime)
@@ -1652,15 +1693,16 @@ public sealed class GameApplication
         if (state.CautiousSpeed is { } existing)
             return existing;
 
+        var cautious = Config.Cautious;
         var zone = World.GetZone(position);
         if (zone is null)
         {
-            state.SetCautiousSpeed(0.6f);
-            return 0.6f;
+            state.SetCautiousSpeed(cautious.MinimumSpeedMultiplier);
+            return cautious.MinimumSpeedMultiplier;
         }
         var test = _skillTests.Roll(party.Leader!, SkillType.Stealth, zone.Level, RollKind.Cautious, CreateRollRecorder(party));
-        var margin = Math.Clamp(test.Margin / Config.Cautious.MarginForMaximum, 0, 1);
-        var speed = 0.6f + 0.2f * margin;
+        var margin = Math.Clamp(test.Margin / cautious.MarginForMaximum, 0, 1);
+        var speed = cautious.MinimumSpeedMultiplier + (cautious.MaximumSpeedMultiplier - cautious.MinimumSpeedMultiplier) * margin;
         state.SetCautiousSpeed(speed);
         return speed;
     }
@@ -1677,10 +1719,10 @@ public sealed class GameApplication
             }
 
             var baseChance = GetExplorationBaseChance(exploration);
-            exploration.MarkExecuted();
+            exploration.CompleteExplorationCycle();
             if (TryStartEncounter(party, baseChance, EncounterContext.Exploration))
             {
-                exploration.ResetExecutedCount();
+                exploration.ResetExplorationCycles();
                 return;
             }
 
@@ -1701,20 +1743,20 @@ public sealed class GameApplication
 
     /// <summary>Picks which creatures of an encounter take part: everywhere but when exploring a place.</summary>
     private EncounterTemplate DrawCreatures(GameParty party, EncounterTemplate encounter) =>
-        World.DrawCreatures(encounter, CreateRollRecorder(party));
+        World.DrawCreatures(encounter, CreateRollRecorder(party), Config.EncounterTuning);
 
     private EncounterTemplate? RollEncounter(GameParty party, float baseChance, EncounterContext context, float chanceMultiplier = 1)
     {
         var recordRoll = CreateRollRecorder(party);
         return World.ShouldTriggerEncounter(party.Position, baseChance, Config.EncounterPolicy, recordRoll, context, chanceMultiplier)
-            ? World.SelectRandomEncounter(party.Position, recordRoll, context)
+            ? World.SelectRandomEncounter(party.Position, recordRoll, context, Config.EncounterTuning.SecondaryPoolChance)
             : null;
     }
 
     private float GetExplorationBaseChance(PartyActionState? exploration)
     {
         var seconds = exploration?.Request.ActionType == PartyActionType.Explore
-            ? exploration.ExecutedCount * exploration.CurrentDuration
+            ? (float)exploration.ExplorationSecondsSinceReset
             : 0;
         return GetEncounterBaseChance(seconds);
     }
@@ -1804,7 +1846,8 @@ public sealed class GameApplication
             {
                 party.EncounterState.AddGatheringTime(state.CurrentDuration);
                 var baseChance = GetEncounterBaseChance(party.EncounterState.GatheringSecondsSinceReset);
-                ambush = RollEncounter(party, baseChance, EncounterContext.Travel, GatheringEncounterChanceMultiplier * (request.Cautious ? 0.5f : 1));
+                ambush = RollEncounter(party, baseChance, EncounterContext.Travel, Config.EncounterTuning.GatheringChanceMultiplier
+                    * (request.Cautious ? Config.EncounterTuning.CautiousChanceMultiplier : 1));
             }
 
             deltaTime -= elapsed;

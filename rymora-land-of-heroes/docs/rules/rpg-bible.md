@@ -376,8 +376,7 @@ Confirmed:
 - In the prototype, each effective point of Vitality adds maximum life.
 - A character is alive when their current life is greater than zero.
 - When taking damage that would bring life below zero, life stays at zero.
-- A living hero regains 10 life every 10 seconds while resting at a Safe place.
-- A living hero regains 1 life every 10 seconds outside Rest, including during combat.
+- By default, a living hero regains 10 life every 10 seconds while resting at a Safe place, and 1 life every 10 seconds outside Rest, including during combat. Both rates are configurable under `recovery`.
 - Life recovery stops at maximum life. Rest and passive recovery cannot revive a fallen hero.
 
 Pending decision:
@@ -894,6 +893,8 @@ Confirmed:
 - A natural weapon has a size (Light, Medium or Heavy) and a damage type (Smashing, Piercing or Cutting, the same types the weapon editor offers). Its combat numbers come from the size table and its skill and attributes from the damage type, exactly as for a real weapon. A natural armor has a category (Light, Medium or Heavy) and its protection and evasion come from the armor table.
 - Each slot uses one source or the other, never both. A creature can wear real armor and carry a shield and still attack with natural claws. A monster still needs a main hand, which can be a natural weapon.
 - Natural gear is not an item: it has no material, never drops and is instanced at the monster's level. The monster's drops stay the list set in the editor.
+- A monster can have its own Anima Stone. The monster editor sets the chance to drop one stone, the number of stones needed to learn, and which of that monster's powers the stone teaches. A hero can use the required stones from their inventory to learn that power. The one-hero-per-power rule applies to Anima Stones as well.
+- Exclusive powers can be created within a monster or race record. A monster's own powers are available in its strategies. Every monster of a race can use that race's powers, and if the race has an Anima Stone, those monsters roll its drop chance for the same item. A monster can also drop its own configured stone. A hero of any race can learn either kind of exclusive power through the corresponding stone. Once learned, it appears in that hero's powers and strategy options. Exclusive powers are absent from the shared Powers catalog and from master lessons.
 - Heroes also have a race (Ramiro, 2026-12-07). The player picks it for each hero when creating the character (Ramiro, 2026-12-10).
 - A race has a "hero race" flag (Ramiro, 2026-12-08). Any race can be given to monsters, including hero races. Only hero races can be picked for a hero.
 - A hero can only have a race marked as a hero race; creating a hero with any other race is an error.
@@ -1114,7 +1115,7 @@ A power can have a Spirit Points cost, a material cost, or both. The caster pays
 
 Apply Bandages is a healing technique that can target the caster or an ally. It costs 1 Bandages and zero Spirit Points. Its initial setup uses the same six-second cast and 5–15 base roll as Heal, plus twice Intuition and twice Healing.
 
-Living heroes recover 1 Spirit Point every 10 seconds outside of Rest. A party can Rest at a Safe place, where each living member recovers 10 Spirit Points every 5 seconds. Recovery stops at the hero's maximum.
+By default, living heroes recover 1 Spirit Point every 10 seconds outside Rest and 10 Spirit Points every 5 seconds while resting at a Safe place. Both rates are configurable under `recovery`. Recovery stops at the hero's maximum.
 
 Meditate is a self-targeted power learned through the normal training rules. Its current setup restores the value of SpiritSpeaking in whole Spirit Points at the end of each one-second cast. It uses Channeling.
 

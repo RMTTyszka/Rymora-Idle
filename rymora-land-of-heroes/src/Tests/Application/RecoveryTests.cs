@@ -1,6 +1,7 @@
 using System.Text.Json;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Hero;
@@ -12,6 +13,38 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 
 public sealed class RecoveryTests
 {
+    [Fact]
+    public void Passive_spirit_recovery_uses_the_global_amount_and_interval()
+    {
+        var config = TestObjectMother.CreateGameConfig() with
+        {
+            Recovery = RecoveryConfig.Default with { PassiveSpirit = new RecoveryCycle(3, 2.5f) }
+        };
+        var application = CreateApplication(isSafe: false, config);
+
+        application.Update(7.5f);
+
+        Assert.Equal(9, application.Parties.Get("party").Leader!.SpiritPoints);
+    }
+
+    [Fact]
+    public void A_saved_rest_uses_the_new_global_interval_after_loading()
+    {
+        var application = CreateApplication(isSafe: true);
+        application.StartRestingActivity("party");
+        application.Update(1);
+        var config = application.Config with
+        {
+            Recovery = RecoveryConfig.Default with { RestSpirit = new RecoveryCycle(4, 2) }
+        };
+        var restored = SaveRestorer.Restore(application.CreateSaveData(DateTimeOffset.UnixEpoch), application.World,
+            config, TestObjectMother.CreateMonster);
+
+        restored.Update(1);
+
+        Assert.Equal(4, restored.Parties.Get("party").Leader!.SpiritPoints);
+    }
+
     [Fact]
     public void Passive_recovery_ticks_every_ten_seconds_and_retains_elapsed_time_in_the_save()
     {
@@ -117,7 +150,7 @@ public sealed class RecoveryTests
         Assert.Equal(injuredLife + 1, hero.Life);
     }
 
-    private static GameApplication CreateApplication(bool isSafe)
+    private static GameApplication CreateApplication(bool isSafe, GameConfig? config = null)
     {
         var position = new TilePosition(0, 0);
         var tile = new WorldTile(position, new TerrainData(TerrainType.Plain, true, 100, 1, 0, false, false, false), null, null)
@@ -127,7 +160,7 @@ public sealed class RecoveryTests
         var party = new GameParty("party", position);
         party.AddMember(TestObjectMother.CreateCreature("Hero"));
         var application = new GameApplication(new WorldState([tile], new SequenceRandomSource(1)), [party],
-            TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster);
+            config ?? TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster);
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
         var savedParty = Assert.Single(save.Parties);
         var savedHero = Assert.Single(savedParty.Members);

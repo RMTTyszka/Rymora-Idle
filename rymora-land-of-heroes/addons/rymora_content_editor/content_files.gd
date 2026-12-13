@@ -10,6 +10,14 @@ static func new_guid() -> String:
 	return "%s-%s-%s-%s-%s" % [value.substr(0, 8), value.substr(8, 4), value.substr(12, 4), value.substr(16, 4), value.substr(20, 12)]
 
 
+static func field_key(record: Dictionary, key: String) -> String:
+	if not record.has(key):
+		for existing in record:
+			if str(existing).nocasecmp_to(key) == 0:
+				return existing
+	return key
+
+
 static func name_before(first: String, second: String) -> bool:
 	var left := _sort_key(first)
 	var right := _sort_key(second)
@@ -46,6 +54,20 @@ static func terrain_types() -> Array[String]:
 
 
 static func read_array(path: String) -> Dictionary:
+	var result := _read_json(path)
+	if result.ok and result.data is not Array:
+		return _read_error("%s must contain a JSON list." % path.get_file())
+	return result
+
+
+static func read_object(path: String) -> Dictionary:
+	var result := _read_json(path)
+	if result.ok and result.data is not Dictionary:
+		return _read_error("%s must contain a JSON object." % path.get_file())
+	return result
+
+
+static func _read_json(path: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return _read_error("Couldn't read %s (%s)." % [path.get_file(), error_string(FileAccess.get_open_error())])
@@ -54,19 +76,32 @@ static func read_array(path: String) -> Dictionary:
 	var json := JSON.new()
 	if json.parse(source) != OK:
 		return _read_error("Invalid JSON in %s, line %d: %s" % [path.get_file(), json.get_error_line(), json.get_error_message()])
-	if not json.data is Array:
-		return _read_error("%s must contain a JSON list." % path.get_file())
 	return {"ok": true, "data": json.data, "error": "", "source": source}
 
 
 static func save_array(path: String, entries: Array, expected_source: String) -> String:
-	var current := read_array(path)
+	return _save_json(path, entries, expected_source)
+
+
+static func save_object(path: String, data: Dictionary, expected_source: String) -> String:
+	return _save_json(path, data, expected_source)
+
+
+static func compact_json(value: Variant) -> String:
+	return JSON.stringify(_json_numbers(value))
+
+
+static func _save_json(path: String, value: Variant, expected_source: String) -> String:
+	var current := _read_json(path)
 	if not current.ok:
 		return current.error
 	if current.source != expected_source:
 		return _conflict_message(path)
 
-	var source := _compact_empty_containers(JSON.stringify(_json_numbers(entries), "  ", false, true)) + "\n"
+	if typeof(current.data) != typeof(value):
+		return "%s has an unexpected JSON type." % path.get_file()
+
+	var source := _compact_empty_containers(JSON.stringify(_json_numbers(value), "  ", false, true)) + "\n"
 	if "\r\n" in expected_source:
 		source = source.replace("\n", "\r\n")
 	var temp_path := "%s.%d.rymora-tmp" % [path, Time.get_ticks_usec()]
@@ -82,7 +117,7 @@ static func save_array(path: String, entries: Array, expected_source: String) ->
 		DirAccess.remove_absolute(temp_absolute)
 		return "The temporary write of %s failed." % path.get_file()
 
-	current = read_array(path)
+	current = _read_json(path)
 	if not current.ok or current.source != expected_source:
 		DirAccess.remove_absolute(temp_absolute)
 		return _conflict_message(path)

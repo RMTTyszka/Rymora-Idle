@@ -11,6 +11,7 @@ using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Economy;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
 using RymoraLandOfHeroes.Core.World;
@@ -28,26 +29,35 @@ internal static class JsonGameContentLoader
     private const string WeaponsPath = "res://assets/data/content/weapons.json";
     private const string EquipmentPath = "res://assets/data/content/equipment.json";
 
-    public static GameContent LoadDefault()
+    public static GameContent LoadDefault(string? balanceJson = null)
     {
-        var (config, monsterPoints, standardEquipmentOre) = LoadConfig("res://assets/data/game_config.json");
-        var powers = new PowerCatalog(ReadJson<List<PowerDefinition>>("res://assets/data/content/powers.json"));
+        var (config, monsterPoints, standardEquipmentOre) = LoadConfig(balanceJson is null
+            ? ReadJson<GameConfigDto>("res://assets/data/game_config.json")
+            : JsonSerializer.Deserialize<GameConfigDto>(balanceJson, JsonOptions)
+                ?? throw new InvalidOperationException("The game configuration is empty."));
+        var creatureRecords = ReadJson<List<CreatureDto>>("res://assets/data/content/creatures.json");
+        var raceRecords = ReadJson<List<RaceDto>>("res://assets/data/content/races.json");
+        var powers = LoadPowers(config.SpiritPoints.DefaultPowerCost, creatureRecords, raceRecords);
         var effects = new EffectCatalog(ReadJson<List<EffectDefinition>>("res://assets/data/content/effects.json"));
         powers.ValidateEffects(effects);
         var weaponTemplates = LoadWeapons(WeaponsPath);
         var otherEquipment = LoadEquipment(EquipmentPath);
         var materialRecords = ReadJson<List<MaterialDto>>("res://assets/data/content/materials.json");
         var materialItems = ToMaterials(materialRecords);
-        var items = LoadItems("res://assets/data/content/items.json");
-        var creatureDefinitions = LoadCreatures("res://assets/data/content/creatures.json");
+        var creatureDefinitions = LoadCreatures(creatureRecords, powers);
+        var raceStones = LoadRaceStones(raceRecords, powers);
         var encounterTemplates = LoadEncounters("res://assets/data/content/encounters.json", creatureDefinitions);
         ValidateMonsterPowers(creatureDefinitions, encounterTemplates, powers);
+        var items = new ItemCatalog(LoadItems("res://assets/data/content/items.json")
+            .Concat(creatureDefinitions.Where(creature => creature.AnimaStone is not null)
+                .Select(creature => creature.AnimaStone!.Item))
+            .Concat(raceStones.Values.Select(drop => drop.Item)));
         var regionDefinitions = LoadRegions("res://assets/data/world/regions.json");
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
         if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
             throw new InvalidOperationException("The map requires exactly one hazard level from 1 to 20.");
         var archetypes = LoadMonsterArchetypes("res://assets/data/content/monster_archetypes.json");
-        var races = LoadRaces("res://assets/data/content/races.json");
+        var races = LoadRaces(raceRecords);
         var terrainTileDefinitions = LoadTerrainTiles("res://assets/data/world/terrain_tiles.json", encounterTemplates);
 
         ContentValidator.Validate(CreateValidationData(
@@ -73,11 +83,13 @@ internal static class JsonGameContentLoader
             races,
             items,
             creatureDefinitions,
+            raceStones,
             monsterPoints.GetRange,
             standardMaterial.For);
         creatures.ValidateEncounters(encounterTemplates);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
         var combatValues = new CombatValueCatalog(config.CombatStrategy.LifePercents, archetypes, effects.All, powers.All);
+        config.ValidateStartingKnowledge(combatValues);
         var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, powers, combatValues);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
@@ -215,9 +227,8 @@ internal static class JsonGameContentLoader
                 tile.Terrain.Type.ToString())).ToArray());
     }
 
-    private static (GameConfig Config, MonsterStatProgression MonsterPoints, string StandardEquipmentOre) LoadConfig(string path)
+    private static (GameConfig Config, MonsterStatProgression MonsterPoints, string StandardEquipmentOre) LoadConfig(GameConfigDto config)
     {
-        var config = ReadJson<GameConfigDto>(path);
         var gameConfig = new GameConfig(
             config.EncounterProbability,
             config.EncounterInterval,
@@ -252,7 +263,8 @@ internal static class JsonGameContentLoader
                 new TargetingConfig(config.Combat.Targeting.LowLifeWeight, config.Combat.Targeting.ThreatWeight,
                     config.Combat.Targeting.RangedThreatModifier, config.Combat.Targeting.ExoticThreatModifier))
             {
-                PowerTests = config.Combat.PowerTests
+                PowerTests = config.Combat.PowerTests,
+                ChannelingProgressLossPercent = config.Combat.ChannelingProgressLossPercent
             },
             new SaveConfig(config.Save.AutoSaveIntervalSeconds))
         {
@@ -269,13 +281,32 @@ internal static class JsonGameContentLoader
             Carrying = config.Carrying,
             Selling = config.Selling.ToConfig(),
             Currency = config.Currency,
-            CharacterCreation = config.CharacterCreation
+            CharacterCreation = config.CharacterCreation,
+            Recovery = config.Recovery,
+            SpiritPoints = config.SpiritPoints,
+            EncounterTuning = config.EncounterTuning,
+            GroundLootLifetimeSeconds = config.GroundLootLifetimeSeconds
         };
 
         gameConfig.Validate();
         var monsterPoints = new MonsterStatProgression(config.MonsterProgression.PointsPerLevel,
             config.MonsterProgression.RangesByLevel.ToDictionary(entry => entry.Key, entry => new RollRange(entry.Value.Min, entry.Value.Max)));
         return (gameConfig, monsterPoints, config.StandardEquipmentOre);
+    }
+
+    private static PowerCatalog LoadPowers(int defaultSpiritPointCost, IReadOnlyList<CreatureDto> creatures, IReadOnlyList<RaceDto> races) =>
+        new(ReadJson<List<JsonElement>>("res://assets/data/content/powers.json").Select(entry => ReadPower(entry, defaultSpiritPointCost))
+            .Concat(creatures.SelectMany(creature => (creature.ExclusivePowers ?? [])
+                .Select(entry => ReadPower(entry, defaultSpiritPointCost, new PowerOwner(PowerOwnerKind.Monster, creature.Id)))))
+            .Concat(races.SelectMany(race => (race.ExclusivePowers ?? [])
+                .Select(entry => ReadPower(entry, defaultSpiritPointCost, new PowerOwner(PowerOwnerKind.Race, race.Id))))));
+
+    private static PowerDefinition ReadPower(JsonElement entry, int defaultSpiritPointCost, PowerOwner? owner = null)
+    {
+        var power = entry.Deserialize<PowerDefinition>(JsonOptions)
+            ?? throw new InvalidOperationException("The powers catalog contains an empty entry.");
+        var costIsSet = entry.EnumerateObject().Any(property => property.Name.Equals("spiritPointCost", StringComparison.OrdinalIgnoreCase));
+        return power with { Owner = owner, SpiritPointCost = costIsSet ? power.SpiritPointCost : defaultSpiritPointCost };
     }
 
     private static IReadOnlyList<WeaponTemplate> LoadWeapons(string path)
@@ -355,25 +386,41 @@ internal static class JsonGameContentLoader
             return new MaterialItem(material.Name, kind.HasCatalogLevel() ? material.Level : 0, material.Weight, material.Id, kind, material.Rare);
         });
 
-    private static ItemCatalog LoadItems(string path) =>
-        new(ReadJson<List<ItemDto>>(path).ConvertAll(item => new ItemTemplate(item.Id, item.Name, item.Level, item.Weight,
+    private static IReadOnlyList<ItemTemplate> LoadItems(string path) =>
+        ReadJson<List<ItemDto>>(path).ConvertAll(item => new ItemTemplate(item.Id, item.Name, item.Level, item.Weight,
             (item.Ingredient ? ItemUses.Ingredient : ItemUses.None)
             | (item.Sellable ? ItemUses.Sellable : ItemUses.None)
             | (item.Consumable ? ItemUses.Consumable : ItemUses.None),
-            item.BasePrice, item.Icon)));
+            item.BasePrice, item.Icon));
 
     private static IReadOnlyList<MonsterArchetype> LoadMonsterArchetypes(string path) =>
         ReadJson<List<MonsterArchetypeDto>>(path).ConvertAll(archetype => new MonsterArchetype(archetype.Id, archetype.Name,
             archetype.SkillBonuses?.ToDictionary(item => ParseEnum<SkillType>(item.Key), item => item.Value)));
 
-    private static IReadOnlyList<Race> LoadRaces(string path) =>
-        ReadJson<List<RaceDto>>(path).ConvertAll(race => new Race(race.Id, race.Name,
+    private static IReadOnlyList<Race> LoadRaces(List<RaceDto> races) =>
+        races.ConvertAll(race => new Race(race.Id, race.Name,
             race.AttributeBonuses?.ToDictionary(item => ParseEnum<AttributeType>(item.Key), item => item.Value), race.IsHeroRace));
 
-    private static IReadOnlyList<CreatureDefinition> LoadCreatures(string path)
+    private static IReadOnlyDictionary<string, ItemDrop> LoadRaceStones(IEnumerable<RaceDto> races, PowerCatalog powers)
     {
-        var creatures = ReadJson<List<CreatureDto>>(path);
-        return creatures.ConvertAll(creature => new CreatureDefinition(
+        var stones = new Dictionary<string, ItemDrop>(StringComparer.OrdinalIgnoreCase);
+        foreach (var race in races)
+        {
+            if (race.AnimaStone is not { } stone)
+                continue;
+
+            if (powers.Find(stone.PowerId)?.Owner is not { Kind: PowerOwnerKind.Race } owner
+                || !StringComparer.OrdinalIgnoreCase.Equals(owner.Id, race.Id))
+                throw new InvalidOperationException($"Race {race.Name} can teach only one of its own powers through an Anima Stone.");
+
+            stones.Add(race.Id, CreateAnimaStone(race.Name, stone));
+        }
+
+        return stones;
+    }
+
+    private static IReadOnlyList<CreatureDefinition> LoadCreatures(List<CreatureDto> creatures, PowerCatalog powers) =>
+        creatures.ConvertAll(creature => new CreatureDefinition(
             creature.Name,
             creature.Archetype,
             creature.Race,
@@ -394,7 +441,17 @@ internal static class JsonGameContentLoader
                 : null,
             creature.NaturalArmor is { } armor ? ParseEnum<ArmorCategory>(armor) : null,
             creature.Strategy?.ToArray(),
-            creature.PowerIds?.ToArray()));
+            (creature.PowerIds ?? []).Concat(powers.All.Where(power => power.Owner is not null
+                && powers.CanMonsterUse(power.Id, creature.Id, creature.Race)).Select(power => power.Id))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            creature.AnimaStone is { } stone ? CreateAnimaStone(creature.Name, stone) : null));
+
+    private static ItemDrop CreateAnimaStone(string ownerName, AnimaStoneDto stone)
+    {
+        var learning = new AnimaStoneLearning(stone.PowerId, stone.RequiredQuantity);
+        var item = new ItemTemplate(stone.ItemId, $"{ownerName} Anima Stone", 1, 0, ItemUses.Consumable,
+            animaStone: learning);
+        return new ItemDrop(item, stone.Chance);
     }
 
     /// <summary>A monster's strategy, and an encounter slot's override of it, can only use powers the monster has learned.</summary>
@@ -407,10 +464,14 @@ internal static class JsonGameContentLoader
             var learned = new CombatKnowledge();
             foreach (var powerId in creature.PowerIds ?? [])
             {
-                if (!powers.Contains(powerId))
-                    throw new InvalidOperationException($"Creature {creature.Name} has unknown power {powerId}.");
+                if (!powers.CanMonsterUse(powerId, creature.Id, creature.Race))
+                    throw new InvalidOperationException($"Creature {creature.Name} has an unknown or unavailable power: {powerId}.");
                 learned.LearnPower(powerId);
             }
+
+            if (creature.AnimaStone?.Item.AnimaStone is { } stone
+                && (!learned.KnowsPower(stone.PowerId) || powers.Find(stone.PowerId)?.Owner is { Kind: PowerOwnerKind.Race }))
+                throw new InvalidOperationException($"Creature {creature.Name} must use its own Anima Stone for a learned shared or monster power: {stone.PowerId}.");
 
             ValidateStrategyPowers(creature.Name, creature.Strategy, learned, powers);
             knowledge[string.IsNullOrWhiteSpace(creature.Id) ? creature.Name : creature.Id] = learned;
@@ -775,6 +836,10 @@ internal static class JsonGameContentLoader
         public SellingConfigDto Selling { get; set; } = new();
         public CurrencyConfig Currency { get; set; } = CurrencyConfig.Default;
         public CharacterCreationConfig CharacterCreation { get; set; } = CharacterCreationConfig.Default;
+        public RecoveryConfig Recovery { get; set; } = RecoveryConfig.Default;
+        public SpiritPointsConfig SpiritPoints { get; set; } = SpiritPointsConfig.Default;
+        public EncounterTuningConfig EncounterTuning { get; set; } = EncounterTuningConfig.Default;
+        public double GroundLootLifetimeSeconds { get; set; } = LootGround.LifetimeSeconds;
         public string StandardEquipmentOre { get; set; } = string.Empty;
     }
 
@@ -833,18 +898,16 @@ internal static class JsonGameContentLoader
         public float BaseDifficulty { get; set; } = SkillTestConfig.Default.BaseDifficulty;
         public float DifficultyPerLevel { get; set; } = SkillTestConfig.Default.DifficultyPerLevel;
         public SkillTestProfile GatheringAndCrafting { get; set; } = SkillTestConfig.Default.GatheringAndCrafting;
+        public StatGainConfig StatGain { get; set; } = StatGainConfig.Default;
         public Dictionary<string, string>? Attributes { get; set; }
 
         public SkillTestConfig ToConfig()
         {
-            if (Attributes is null)
-            {
-                return new SkillTestConfig(BaseDifficulty, DifficultyPerLevel, SkillTestConfig.Default.Attributes, GatheringAndCrafting);
-            }
-
-            var attributes = Attributes.ToDictionary(entry => ParseEnum<SkillType>(entry.Key), entry => ParseEnum<AttributeType>(entry.Value));
+            var attributes = Attributes is null
+                ? new Dictionary<SkillType, AttributeType>(SkillTestConfig.Default.Attributes)
+                : Attributes.ToDictionary(entry => ParseEnum<SkillType>(entry.Key), entry => ParseEnum<AttributeType>(entry.Value));
             attributes.TryAdd(SkillType.Persuasion, SkillTestConfig.Default.GetAttribute(SkillType.Persuasion));
-            return new SkillTestConfig(BaseDifficulty, DifficultyPerLevel, attributes, GatheringAndCrafting);
+            return new SkillTestConfig(BaseDifficulty, DifficultyPerLevel, attributes, GatheringAndCrafting) { StatGain = StatGain };
         }
     }
 
@@ -876,6 +939,7 @@ internal static class JsonGameContentLoader
         public float BaseCriticalMultiplier { get; set; }
         public TargetingConfigDto Targeting { get; set; } = new();
         public PowerTestConfig PowerTests { get; set; } = PowerTestConfig.Default;
+        public float ChannelingProgressLossPercent { get; set; } = 20;
     }
 
     private sealed class SaveConfigDto
@@ -947,6 +1011,16 @@ internal static class JsonGameContentLoader
         public string? NaturalArmor { get; set; }
         public List<CombatStrategyRule>? Strategy { get; set; }
         public List<string>? PowerIds { get; set; }
+        public List<JsonElement>? ExclusivePowers { get; set; }
+        public AnimaStoneDto? AnimaStone { get; set; }
+    }
+
+    private sealed class AnimaStoneDto
+    {
+        public string ItemId { get; set; } = string.Empty;
+        public string PowerId { get; set; } = string.Empty;
+        public double Chance { get; set; }
+        public int RequiredQuantity { get; set; }
     }
 
     private sealed class NaturalWeaponDto
@@ -988,6 +1062,8 @@ internal static class JsonGameContentLoader
         public string Name { get; set; } = string.Empty;
         public bool IsHeroRace { get; set; }
         public Dictionary<string, float>? AttributeBonuses { get; set; }
+        public List<JsonElement>? ExclusivePowers { get; set; }
+        public AnimaStoneDto? AnimaStone { get; set; }
     }
 
     private sealed class EncounterDto

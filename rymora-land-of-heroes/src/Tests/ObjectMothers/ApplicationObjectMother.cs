@@ -1,7 +1,10 @@
 using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
@@ -9,6 +12,33 @@ namespace RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 
 internal static class ApplicationObjectMother
 {
+    public static (GameApplication Application, Creature Hero, ItemTemplate Stone, ItemCatalog Items) WithAnimaStones(
+        int quantity, bool powerAlreadyKnown = false, bool exclusive = false)
+    {
+        var source = PowerCatalog.Default.Find("GoblinPunch")!;
+        var power = exclusive
+            ? source with { Id = "headbutt-id", Name = "Headbutt", IsDefault = false, Owner = new(PowerOwnerKind.Monster, "goblin-id") }
+            : source;
+        var stone = new ItemTemplate("goblin-anima-stone", "Goblin Anima Stone", 1, 0, ItemUses.Consumable,
+            animaStone: new AnimaStoneLearning(power.Id, 3));
+        var items = new ItemCatalog([stone]);
+        var hero = TestObjectMother.CreateCreature("Hero");
+        hero.Inventory.AddItem(Item.FromTemplate(stone, quantity));
+        var party = new GameParty("party", new TilePosition(0, 0));
+        party.AddMember(hero);
+        if (powerAlreadyKnown)
+        {
+            var other = TestObjectMother.CreateCreature("Other Hero");
+            other.Knowledge.LearnPower(power.Id);
+            party.AddMember(other);
+        }
+
+        var application = new GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource()), [party],
+            TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster, items: items,
+            powers: exclusive ? new PowerCatalog([.. PowerCatalog.Default.All, power]) : PowerCatalog.Default);
+        return (application, hero, stone, items);
+    }
+
     public static MiningUpdateScenario ApplicationWithMineActionQueued()
     {
         var party = new GameParty("party-1", new TilePosition(0, 0));

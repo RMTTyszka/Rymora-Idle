@@ -15,6 +15,7 @@ namespace RymoraLandOfHeroes.GodotAdapter.Content;
 internal sealed class CreatureCatalog : IMonsterDrops
 {
     private readonly ProgressionConfig _progression;
+    private readonly SpiritPointsConfig _spiritPoints;
     private readonly IRandomSource _random = new SystemRandomSource();
     private readonly MonsterFactory _monsterFactory;
     private readonly HeroFactory _heroFactory;
@@ -23,11 +24,13 @@ internal sealed class CreatureCatalog : IMonsterDrops
 
     /// <param name="materialOf">The material the equipment of a new creature is made of.</param>
     public CreatureCatalog(GameConfig config, IEnumerable<IEquipmentTemplate> equipment, IEnumerable<MonsterArchetype> archetypes,
-        IEnumerable<Race> races, ItemCatalog items, IEnumerable<CreatureDefinition> creatures, Func<int, RollRange> monsterPoints,
+        IEnumerable<Race> races, ItemCatalog items, IEnumerable<CreatureDefinition> creatures,
+        IReadOnlyDictionary<string, ItemDrop> raceStones, Func<int, RollRange> monsterPoints,
         Func<IEquipmentTemplate, MaterialItem?> materialOf)
     {
         _progression = config.Progression;
-        _monsterFactory = new MonsterFactory(_progression, _random);
+        _spiritPoints = config.SpiritPoints;
+        _monsterFactory = new MonsterFactory(_progression, _random, _spiritPoints);
         _heroFactory = new HeroFactory(_progression);
         _monsterPoints = monsterPoints;
         var gear = new Dictionary<string, IEquipmentTemplate>(StringComparer.OrdinalIgnoreCase);
@@ -47,7 +50,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
             ResolveArchetype(creature, archetypesById),
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
             creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses,
-            ResolveRace(creature, racesById), ResolveDrops(creature, items), creature.Strategy, creature.PowerIds),
+            ResolveRace(creature, racesById), ResolveDrops(creature, items, raceStones), creature.Strategy, creature.PowerIds),
             StringComparer.OrdinalIgnoreCase);
     }
 
@@ -85,10 +88,22 @@ internal sealed class CreatureCatalog : IMonsterDrops
     public IReadOnlyList<ItemDrop> DropsOf(string monsterTemplateId) =>
         _creatures.TryGetValue(monsterTemplateId, out var creature) ? creature.Drops : [];
 
-    private static IReadOnlyList<ItemDrop> ResolveDrops(CreatureDefinition creature, ItemCatalog items) =>
-        creature.Drops.Select(drop => items.TryGet(drop.Item, out var item)
+    private static IReadOnlyList<ItemDrop> ResolveDrops(CreatureDefinition creature, ItemCatalog items, IReadOnlyDictionary<string, ItemDrop> raceStones)
+    {
+        var drops = creature.Drops.Select(drop => items.TryGet(drop.Item, out var item) && item.AnimaStone is null
             ? new ItemDrop(item, drop.Chance, drop.Quantity)
-            : throw new InvalidOperationException($"Creature {creature.Name} drops unknown item {drop.Item}.")).ToArray();
+            : throw new InvalidOperationException($"Creature {creature.Name} drops unknown item {drop.Item}.")).ToList();
+        if (creature.AnimaStone is { } stone)
+        {
+            drops.Add(stone);
+        }
+        if (creature.Race is { } raceId && raceStones.TryGetValue(raceId, out var raceStone))
+        {
+            drops.Add(raceStone);
+        }
+
+        return drops;
+    }
 
     public void ValidateEncounters(IEnumerable<EncounterTemplate> encounters)
     {
@@ -135,7 +150,8 @@ internal sealed class CreatureCatalog : IMonsterDrops
 
     private Creature CreateHero(MonsterTemplate template, string name, StatBlock<AttributeType> attributes, StatBlock<SkillType> skills,
         EquipmentPool equipment) =>
-        new(name, attributes, skills, StatBlock<PropertyType>.Create(0, 1), equipment.CreateEquipment(_random, 1), template.Life, template.Sprite);
+        new(name, attributes, skills, StatBlock<PropertyType>.Create(0, 1), equipment.CreateEquipment(_random, 1), template.Life,
+            template.Sprite, spiritPointsConfig: _spiritPoints);
 
     public Creature CreateCreature(CreatureTemplate reference, int level)
     {
@@ -197,7 +213,8 @@ internal sealed record CreatureDefinition(
     NaturalWeapon? NaturalWeapon = null,
     ArmorCategory? NaturalArmor = null,
     IReadOnlyList<CombatStrategyRule>? Strategy = null,
-    IReadOnlyList<string>? PowerIds = null);
+    IReadOnlyList<string>? PowerIds = null,
+    ItemDrop? AnimaStone = null);
 
 /// <summary>A drop list entry as the content stores it: the item id, the percent chance and the units that drop.</summary>
 internal sealed record DropDefinition(string Item, double Chance, int Quantity);

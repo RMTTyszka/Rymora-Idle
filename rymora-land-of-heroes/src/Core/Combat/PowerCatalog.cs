@@ -41,6 +41,14 @@ public enum PowerTarget
 /// <summary>An effect a power applies to its target.</summary>
 public sealed record PowerEffect(string EffectId);
 
+public enum PowerOwnerKind
+{
+    Monster,
+    Race
+}
+
+public sealed record PowerOwner(PowerOwnerKind Kind, string Id);
+
 /// <param name="TestSkill">The skill the caster tests with. Required when the power deals damage or applies effects.</param>
 /// <param name="TestAttribute">The attribute paired with <paramref name="TestSkill"/>.</param>
 /// <param name="Resistance">The skill the target resists the power with. Without it the power tests against a difficulty instead. Required when the power deals damage.</param>
@@ -63,6 +71,9 @@ public sealed record PowerDefinition(
     PowerTarget Target = PowerTarget.Free)
 {
     public const int DefaultSpiritPointCost = 20;
+
+    [JsonIgnore]
+    public PowerOwner? Owner { get; init; }
 
     public int SpiritPointCost { get; init; } = DefaultSpiritPointCost;
 
@@ -116,6 +127,17 @@ public sealed class PowerCatalog
 
     public PowerDefinition? Find(string id) => _powers.GetValueOrDefault(id);
 
+    public bool IsSharedPower(string id) => Find(id) is { Owner: null };
+
+    public bool CanMonsterUse(string powerId, string monsterId, string? raceId) =>
+        Find(powerId) switch
+        {
+            { Owner: null } => true,
+            { Owner: { Kind: PowerOwnerKind.Monster } owner } => StringComparer.OrdinalIgnoreCase.Equals(owner.Id, monsterId),
+            { Owner: { Kind: PowerOwnerKind.Race } owner } => StringComparer.OrdinalIgnoreCase.Equals(owner.Id, raceId),
+            _ => false
+        };
+
     public PowerDefinition Get(CombatPower behavior, string? id = null) =>
         TryGet(behavior, id, out var definition)
             ? definition
@@ -124,13 +146,14 @@ public sealed class PowerCatalog
     internal PowerDefinition Get(CombatPowerCast cast) => cast.Definition ?? Get(cast.Power, cast.PowerId);
 
     public bool SupportsValue(CombatRuleValue? value) => value is not { Kind: CombatValueKind.Power }
-        || value == CombatRuleValue.AnyPower || (value.Key is not null && Contains(value.Key));
+        || value == CombatRuleValue.AnyPower || (value.Key is not null && IsSharedPower(value.Key));
 
     /// <summary>Whether the power exists with the given effect. Without an id it is the default power of that effect.</summary>
     public bool TryGet(CombatPower behavior, string? id, [NotNullWhen(true)] out PowerDefinition? definition)
     {
         var key = id ?? _defaults.GetValueOrDefault(behavior, behavior.ToString());
-        return _powers.TryGetValue(key, out definition) && definition.Behavior == behavior;
+        return _powers.TryGetValue(key, out definition) && definition.Behavior == behavior
+            && (id is not null || definition.Owner is null);
     }
 
     public static void Validate(PowerDefinition definition)
@@ -142,7 +165,8 @@ public sealed class PowerCatalog
             || definition.SpiritPointCost < 0 || (definition.Behavior == CombatPower.Meditate && definition.SpiritPointCost != 0)
             || (definition.MaterialCost is { } cost && (!Enum.IsDefined(cost.Kind) || cost.Quantity <= 0))
             || definition.Minimum < 0 || definition.Maximum < definition.Minimum
-            || definition.Terms is null || definition.Effects is null)
+            || definition.Terms is null || definition.Effects is null
+            || definition.Owner is { } owner && (definition.IsDefault || !Enum.IsDefined(owner.Kind) || string.IsNullOrWhiteSpace(owner.Id)))
         {
             throw new ArgumentException($"Power {definition.Id} has invalid data.", nameof(definition));
         }

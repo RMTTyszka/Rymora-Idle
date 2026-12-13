@@ -15,6 +15,7 @@ const BEHAVIOR_TARGETS := {"Heal": HEAL_TARGETS, "GoblinPunch": ATTACK_TARGETS, 
 
 var _powers: Dictionary = {}
 var _allowed_powers: Variant = null
+var _exclusive_powers: Array = []
 var _power_behaviors: Dictionary = {}
 var _caster_only_powers: Dictionary = {}
 var _default_powers: Dictionary = {}
@@ -58,10 +59,21 @@ func load_rules(value: Variant) -> void:
 
 
 ## Limits the rules to these power ids, the powers the monster has learned. Without a limit every power can be used.
-func restrict_powers(ids: Array) -> void:
+func restrict_powers(ids: Array, exclusive_powers: Array = []) -> void:
 	_allowed_powers = ids.map(func(id: Variant) -> String: return str(id).to_lower())
+	if _exclusive_powers != exclusive_powers:
+		_exclusive_powers = exclusive_powers.duplicate(true)
+		reload_catalogs()
+		return
 	_refill_power_options()
 	_refresh_add_button()
+
+
+func forget_powers(ids: Array) -> void:
+	var removed := ids.map(func(id: String) -> String: return id.to_lower())
+	for row in _rules.duplicate():
+		if removed.has(_option_value(row.power).to_lower()):
+			_remove_rule(row.panel)
 
 
 func serialize() -> Dictionary:
@@ -269,7 +281,7 @@ func reload_catalogs() -> void:
 	if not catalog.error.is_empty() and _power_error.is_empty():
 		_power_error = catalog.error
 	if snapshot.ok:
-		for entry in snapshot.data:
+		for entry in snapshot.data + _exclusive_powers:
 			if entry is not Dictionary:
 				_power_error = "Invalid power catalog."
 				break
@@ -282,7 +294,7 @@ func reload_catalogs() -> void:
 			_power_behaviors[id] = behavior
 			if str(_field(entry, "target", "Free")).nocasecmp_to("Caster") == 0:
 				_caster_only_powers[id] = true
-			if bool(_field(entry, "isDefault", false)) or not _default_powers.has(behavior):
+			if entry in snapshot.data and (bool(_field(entry, "isDefault", false)) or not _default_powers.has(behavior)):
 				_default_powers[behavior] = id
 	_refill_power_options()
 	_refresh_add_button()

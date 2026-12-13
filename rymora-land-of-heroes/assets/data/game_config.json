@@ -6,6 +6,14 @@
   "encounterPolicy": {
 	"terrainModifierMode": "None"
   },
+  "encounterTuning": {
+	"oneCreatureChance": 94,
+	"twoCreaturesChance": 5,
+	"secondaryPoolChance": 10,
+	"gatheringChanceMultiplier": 0.5,
+	"cautiousChanceMultiplier": 0.5
+  },
+  "groundLootLifetimeSeconds": 600,
   "corpseDecayTime": 60,
   "progression": {
 	"initialAttributePoints": 5,
@@ -17,6 +25,17 @@
 	"baseLife": 100,
 	"vitalityLifeMultiplier": 10
   },
+  "spiritPoints": {
+	"basePoints": 50,
+	"pointsPerIntuitionModifier": 10,
+	"defaultPowerCost": 20
+  },
+  "recovery": {
+	"passiveLife": { "points": 1, "intervalSeconds": 10 },
+	"passiveSpirit": { "points": 1, "intervalSeconds": 10 },
+	"restLife": { "points": 10, "intervalSeconds": 10 },
+	"restSpirit": { "points": 10, "intervalSeconds": 5 }
+  },
   "monsterProgression": {
 	"pointsPerLevel": 5,
 	"rangesByLevel": {
@@ -26,6 +45,13 @@
   "skillTests": {
 	"baseDifficulty": 50,
 	"difficultyPerLevel": 10,
+	"statGain": {
+	  "pointsPerChallengeLevel": 5,
+	  "skillDifficulty": 5,
+	  "attributeDifficulty": 10,
+	  "baseChancePercent": 10,
+	  "firstPointChancePercent": 100
+	},
 	"gatheringAndCrafting": {
 	  "pointsMultiplier": 4,
 	  "baseDifficulty": 120,
@@ -77,6 +103,7 @@
 	},
 	"defenseBase": 50,
 	"baseCriticalMultiplier": 1.5,
+	"channelingProgressLossPercent": 20,
 	"powerTests": {
 	  "resistanceAttributes": {
 		"ResistSpells": "Wisdom",
@@ -156,7 +183,9 @@
 	"slowSpeedMultiplier": 0.5
   },
   "cautious": {
-	"marginForMaximum": 50
+	"marginForMaximum": 50,
+	"minimumSpeedMultiplier": 0.6,
+	"maximumSpeedMultiplier": 0.8
   },
   "currency": {
 	"copperPerSilver": 100,

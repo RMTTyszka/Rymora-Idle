@@ -82,9 +82,9 @@ public sealed record MasterDefinition(string Id, string Name, IReadOnlyList<Tech
             {
                 throw new InvalidOperationException($"Master {Name} has an invalid or duplicated technique.");
             }
-            if (technique.PowerId is { } powerId && !powers.Contains(powerId))
+            if (technique.PowerId is { } powerId && !powers.IsSharedPower(powerId))
             {
-                throw new InvalidOperationException($"Master {Name} teaches an unknown power: {powerId}.");
+                throw new InvalidOperationException($"Master {Name} can teach only shared powers: {powerId}.");
             }
             if (technique.Value is { } value && !values.Contains(value))
             {

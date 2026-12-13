@@ -143,7 +143,7 @@ public static class SaveRestorer
 
         foreach (var member in save.Members)
         {
-            var hero = RestoreCreature(member, weaponsByName, config.Progression, config.Life.VitalityLifeMultiplier);
+            var hero = RestoreCreature(member, weaponsByName, config, config.Life.VitalityLifeMultiplier);
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers, combatValues);
             hero.LearnPlaces(member.KnownPlaceIds ?? []);
             RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById, items, playTimeSeconds);
@@ -152,8 +152,8 @@ public static class SaveRestorer
 
         var current = save.ActionQueue.Current;
         party.ActionQueue.Restore(
-            current is not null ? RestoreActionState(current, config.Collection, materialsById) : null,
-            save.ActionQueue.Pending.Select(request => RestoreRequest(request, config.Collection, materialsById)));
+            current is not null ? RestoreActionState(current, config, materialsById) : null,
+            save.ActionQueue.Pending.Select(request => RestoreRequest(request, config, materialsById)));
 
         party.Automation.Restore(
             save.Automation.Macros.Select(macro => RestoreMacro(macro, materialsById)),
@@ -207,7 +207,7 @@ public static class SaveRestorer
     private static Creature RestoreCreature(
         CreatureSaveData save,
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
-        ProgressionConfig progression,
+        GameConfig config,
         float legacyVitalityLifeMultiplier = 0)
     {
         var equipment = new Equipment
@@ -224,7 +224,7 @@ public static class SaveRestorer
         var creature = Creature.Restore(
             save.Name,
             RestoreStats<AttributeType>(save.Attributes),
-            RestoreSkills(save.Skills, progression),
+            RestoreSkills(save.Skills, config.Progression),
             RestoreStats<PropertyType>(save.Properties),
             equipment,
             new SpriteReference(save.SpriteId),
@@ -237,7 +237,8 @@ public static class SaveRestorer
             save.MaxLifeBonus,
             save.SpiritPoints,
             save.PassiveSpiritRecoverySeconds,
-            save.PassiveLifeRecoverySeconds);
+            save.PassiveLifeRecoverySeconds,
+            config.SpiritPoints);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
     }
@@ -303,12 +304,19 @@ public static class SaveRestorer
             pair => ParseEnum<TStat>(pair.Key),
             pair => new StatInstance(pair.Value.Points, pair.Value.ValueDivisor));
 
-    private static PartyActionState RestoreActionState(PartyActionStateSaveData save, CollectionConfig collection, IReadOnlyDictionary<string, MaterialItem> materials)
+    private static PartyActionState RestoreActionState(PartyActionStateSaveData save, GameConfig config, IReadOnlyDictionary<string, MaterialItem> materials)
     {
-        var request = RestoreRequest(save.Request, collection, materials);
-        var currentTime = request.TimeToExecute == save.Request.TimeToExecute
-            ? save.CurrentTime
-            : save.CurrentTime / save.Request.TimeToExecute * request.TimeToExecute;
+        var request = RestoreRequest(save.Request, config, materials);
+        var currentTime = save.CurrentTime;
+        if (request.TimeToExecute != save.Request.TimeToExecute)
+        {
+            currentTime = request.ActionType == PartyActionType.Rest
+                ? (float)(save.PassedTime % request.TimeToExecute)
+                : save.CurrentTime / save.Request.TimeToExecute * request.TimeToExecute;
+        }
+        var explorationSeconds = request.ActionType == PartyActionType.Explore
+            ? save.ExplorationSecondsSinceReset ?? (double)save.ExecutedCount * save.Request.TimeToExecute
+            : 0;
         return PartyActionState.Restore(
             request,
             currentTime,
@@ -316,16 +324,23 @@ public static class SaveRestorer
             save.ExecutedCount,
             save.Started,
             save.CautiousSpeed,
-            save.ConsecutiveFailures);
+            save.ConsecutiveFailures,
+            explorationSeconds);
     }
 
-    private static PartyActionRequest RestoreRequest(PartyActionRequestSaveData save, CollectionConfig collection, IReadOnlyDictionary<string, MaterialItem> materials)
+    private static PartyActionRequest RestoreRequest(PartyActionRequestSaveData save, GameConfig config, IReadOnlyDictionary<string, MaterialItem> materials)
     {
         var action = ParseEnum<PartyActionType>(save.ActionType);
+        var duration = action switch
+        {
+            PartyActionType.Rest => config.Recovery.RestSpirit.IntervalSeconds,
+            PartyActionType.Explore => config.EncounterInterval,
+            _ => save.IsDirectGathering ? config.Collection.GetGatheringActionTime(action) : save.TimeToExecute
+        };
         return new PartyActionRequest(
             action,
             ParseEnum<PartyActionEndType>(save.EndType),
-            save.IsDirectGathering ? collection.GetGatheringActionTime(action) : save.TimeToExecute,
+            duration,
             save.LimitCount,
             save.EndTime,
             ResolveMaterialName(save.ItemId, save.ItemName, materials),
@@ -423,7 +438,7 @@ public static class SaveRestorer
         EffectCatalog effects)
     {
         var heroes = save.Heroes.Select(hero => RestoreHeroCombatant(hero, party, weaponsByName)).ToArray();
-        var monsters = save.Monsters.Select(monster => RestoreMonsterCombatant(monster, weaponsByName, config.Progression)).ToArray();
+        var monsters = save.Monsters.Select(monster => RestoreMonsterCombatant(monster, weaponsByName, config)).ToArray();
         for (var index = 0; index < heroes.Length; index++)
         {
             if (save.Heroes[index].ActiveCast is { } cast)
@@ -476,10 +491,10 @@ public static class SaveRestorer
     private static Combatant RestoreMonsterCombatant(
         MonsterCombatantSaveData save,
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
-        ProgressionConfig progression)
+        GameConfig config)
     {
         var cooldowns = RestoreCooldowns(save.Cooldowns, weaponsByName);
-        var monster = Combatant.Restore(RestoreCreature(save.Creature, weaponsByName, progression), cooldowns.MainHand, cooldowns.Offhand);
+        var monster = Combatant.Restore(RestoreCreature(save.Creature, weaponsByName, config), cooldowns.MainHand, cooldowns.Offhand);
         monster.MonsterTemplateName = save.TemplateName ?? save.Creature.Name;
         monster.MonsterTemplateId = save.TemplateId ?? monster.MonsterTemplateName;
         return monster;

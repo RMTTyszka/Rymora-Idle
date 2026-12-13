@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 
@@ -5,6 +6,19 @@ namespace RymoraLandOfHeroes.Core.Tests.Hero;
 
 public sealed class CreatureTests
 {
+    [Fact]
+    public void Constructor_uses_the_global_spirit_point_pool()
+    {
+        var scenario = HeroObjectMother.CreatureConstructorInput();
+        var settings = new SpiritPointsConfig(20, 3);
+        var intuition = (int)scenario.InputAttributes[AttributeType.Intuition].GetValue();
+
+        var creature = new Creature(scenario.InputName, scenario.InputAttributes, scenario.InputSkills, scenario.InputProperties,
+            scenario.InputEquipment, scenario.InputLifeConfig, scenario.InputSprite, spiritPointsConfig: settings);
+
+        Assert.Equal(20 + 3 * intuition, creature.SpiritPoints);
+    }
+
     [Fact]
     public void Constructor_calculates_max_life_from_life_config()
     {

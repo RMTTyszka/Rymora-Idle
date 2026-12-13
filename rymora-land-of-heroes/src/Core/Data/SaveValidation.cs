@@ -317,7 +317,7 @@ public static class SaveValidation
         }
 
         if (request.ActionType == nameof(PartyActionType.Rest)
-            && (request.EndType != nameof(PartyActionEndType.UntilStopped) || request.TimeToExecute != GameApplication.RestCycleSeconds))
+            && (request.EndType != nameof(PartyActionEndType.UntilStopped) || request.TimeToExecute <= 0))
         {
             throw new InvalidOperationException($"Party {partyId} has an invalid rest action.");
         }
@@ -379,12 +379,13 @@ public static class SaveValidation
     private static void ValidateState(string partyId, PartyActionStateSaveData state)
     {
         if (!float.IsFinite(state.CurrentTime) || !double.IsFinite(state.PassedTime) || state.CurrentTime < 0 || state.PassedTime < 0 || state.ExecutedCount < 0
-            || state.ConsecutiveFailures < 0)
+            || state.ConsecutiveFailures < 0 || state.ExplorationSecondsSinceReset is { } explorationSeconds
+                && (!double.IsFinite(explorationSeconds) || explorationSeconds < 0))
         {
             throw new InvalidOperationException($"Party {partyId} action state has invalid progress values.");
         }
 
-        if (state.CautiousSpeed is { } speed && (!state.Request.Cautious || !float.IsFinite(speed) || speed < 0.6f || speed > 0.8f))
+        if (state.CautiousSpeed is { } speed && (!state.Request.Cautious || !float.IsFinite(speed) || speed <= 0 || speed > 1))
         {
             throw new InvalidOperationException($"Party {partyId} has invalid cautious speed.");
         }

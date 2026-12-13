@@ -182,7 +182,7 @@ public sealed class WorldState
     }
 
     public EncounterTemplate? SelectRandomEncounter(TilePosition position, Action<RollResult>? recordRoll = null,
-        EncounterContext context = EncounterContext.Travel)
+        EncounterContext context = EncounterContext.Travel, int? secondaryPoolChance = null)
     {
         var pools = GetEncounterPools(GetTile(position), context);
         if (pools.Count == 0)
@@ -193,7 +193,7 @@ public sealed class WorldState
         var pool = pools[0];
         if (pools.Count > 1)
         {
-            const int secondaryChance = 10;
+            var secondaryChance = secondaryPoolChance ?? EncounterTuningConfig.Default.SecondaryPoolChance;
             var sourceRoll = _randomSource.NextInclusive(1, 100);
             var useSecondary = sourceRoll <= secondaryChance;
             pool = useSecondary ? pools[1] : pools[0];
@@ -205,8 +205,8 @@ public sealed class WorldState
     }
 
     /// <summary>Picks which creatures of <paramref name="encounter"/> take part when it starts outside exploration.</summary>
-    public EncounterTemplate DrawCreatures(EncounterTemplate encounter, Action<RollResult>? recordRoll = null) =>
-        EncounterCreatureDraw.Draw(encounter, _randomSource, recordRoll);
+    public EncounterTemplate DrawCreatures(EncounterTemplate encounter, Action<RollResult>? recordRoll = null,
+        EncounterTuningConfig? tuning = null) => EncounterCreatureDraw.Draw(encounter, _randomSource, recordRoll, tuning);
 
     public float GetEncounterProbability(TilePosition position, float baseProbability, EncounterPolicy policy,
         EncounterContext context = EncounterContext.Travel)

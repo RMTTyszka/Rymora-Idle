@@ -18,13 +18,28 @@ public static class ItemUsesExtensions
     public static bool IsValid(this ItemUses uses) => (uses & ~AllUses) == 0;
 }
 
+public sealed record AnimaStoneLearning
+{
+    public AnimaStoneLearning(string powerId, int requiredQuantity)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(powerId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(requiredQuantity);
+        PowerId = powerId;
+        RequiredQuantity = requiredQuantity;
+    }
+
+    public string PowerId { get; }
+    public int RequiredQuantity { get; }
+}
+
 /// <summary>
 /// An item from the items catalog: anything a hero can carry that is neither equipment nor a material, such as what
 /// monsters drop. <see cref="Icon"/> is the resource path of its picture, or empty when it has none.
 /// </summary>
 public sealed record ItemTemplate
 {
-    public ItemTemplate(string id, string name, int level, float weight, ItemUses uses, long basePrice = 0, string icon = "")
+    public ItemTemplate(string id, string name, int level, float weight, ItemUses uses, long basePrice = 0,
+        string icon = "", AnimaStoneLearning? animaStone = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -47,6 +62,7 @@ public sealed record ItemTemplate
         Uses = uses;
         BasePrice = basePrice;
         Icon = icon ?? string.Empty;
+        AnimaStone = animaStone;
     }
 
     public string Id { get; }
@@ -58,6 +74,7 @@ public sealed record ItemTemplate
     /// <summary>What a merchant pays for one unit at level 1, in the smallest coin. Higher levels follow the selling curve.</summary>
     public long BasePrice { get; }
     public string Icon { get; }
+    public AnimaStoneLearning? AnimaStone { get; }
 
     public bool Has(ItemUses use) => (Uses & use) == use;
 }

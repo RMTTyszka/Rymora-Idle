@@ -152,6 +152,7 @@ public partial class HeroInventoryPresenter : PanelContainer
         VBoxContainer rows, Action<Creature, Item> chooseQuantity)
     {
         private IReadOnlyList<Item>? _shownItems;
+        private readonly List<(Button Button, string ItemId)> _learningButtons = new();
         public HeroLoadView Load { get; } = load;
         public Label Location { get; } = location;
 
@@ -160,10 +161,15 @@ public partial class HeroInventoryPresenter : PanelContainer
             var items = DisplayOrder.ByLevel(hero.Inventory.Items, item => item.Level, HeroDashboardPresenter.ItemName).ToArray();
             if (_shownItems is not null && items.SequenceEqual(_shownItems))
             {
+                foreach (var (button, itemId) in _learningButtons)
+                {
+                    button.Disabled = !application.CanLearnFromAnimaStone(hero, itemId);
+                }
                 return;
             }
 
             _shownItems = items;
+            _learningButtons.Clear();
             foreach (var child in rows.GetChildren())
             {
                 rows.RemoveChild(child);
@@ -182,7 +188,7 @@ public partial class HeroInventoryPresenter : PanelContainer
             }
         }
 
-        private HBoxContainer CreateRow(Item item)
+        private Control CreateRow(Item item)
         {
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 8);
@@ -204,7 +210,27 @@ public partial class HeroInventoryPresenter : PanelContainer
             toggle.Toggled += pressed => application.SetItemLocked(hero, string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id, item.Level, pressed);
             ItemStackDrag.EnableTarget(toggle, application, () => hero);
             row.AddChild(toggle);
-            return row;
+
+            if (application.GetAnimaStoneLearning(item.Id) is not { } learning
+                || application.Powers.Find(learning.PowerId) is not { } power)
+            {
+                return row;
+            }
+
+            var stack = new VBoxContainer();
+            stack.AddChild(row);
+            var learn = new Button
+            {
+                Text = $"Learn {power.Name} ({learning.RequiredQuantity:N0})",
+                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                TooltipText = $"Learn {power.Name} using {learning.RequiredQuantity:N0} Anima Stones.",
+                Disabled = !application.CanLearnFromAnimaStone(hero, item.Id)
+            };
+            learn.Pressed += () => application.TryLearnFromAnimaStone(hero, item.Id);
+            ItemStackDrag.EnableTarget(learn, application, () => hero);
+            stack.AddChild(learn);
+            _learningButtons.Add((learn, item.Id));
+            return stack;
         }
     }
 }
