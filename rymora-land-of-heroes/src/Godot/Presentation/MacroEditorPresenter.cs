@@ -84,7 +84,7 @@ public partial class MacroEditorPresenter : PanelContainer
     {
         _formatAction = formatAction;
         _getDestinations = destinations;
-        _namedDestination = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _namedDestination = GD.Load<PackedScene>("res://scenes/searchable_picker.tscn").Instantiate<OptionButton>();
         _namedDestination.Name = "EditDestination";
         var moveFields = GetNode<HBoxContainer>("Margin/Rows/MoveFields");
         moveFields.AddChild(_namedDestination);

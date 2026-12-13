@@ -1,6 +1,8 @@
 @tool
 extends "res://addons/rymora_content_editor/place_service_fields.gd"
 
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
+
 var _places := {}
 
 
@@ -54,7 +56,7 @@ func _add_gossip(tavern: Dictionary, original: Dictionary) -> void:
 	fields.add_child(text)
 	var controls := HBoxContainer.new()
 	fields.add_child(controls)
-	var places := MenuButton.new()
+	var places := SearchablePicker.menu()
 	places.text = "Places"
 	controls.add_child(places)
 	var popup := places.get_popup()

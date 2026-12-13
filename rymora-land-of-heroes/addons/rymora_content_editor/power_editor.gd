@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
+
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
@@ -44,7 +46,7 @@ var _life_direction := OptionButton.new()
 var _terms := VBoxContainer.new()
 var _values := VBoxContainer.new()
 var _test := VBoxContainer.new()
-var _test_skill := OptionButton.new()
+var _test_skill := SearchablePicker.option()
 var _test_attribute := OptionButton.new()
 var _target_row := VBoxContainer.new()
 var _target := OptionButton.new()
@@ -291,7 +293,7 @@ func _add_term(original: Dictionary) -> void:
 	panel.add_theme_constant_override("h_separation", 8)
 	_terms.add_child(panel)
 	var kind := OptionButton.new()
-	var stat := OptionButton.new()
+	var stat := SearchablePicker.option()
 	var multiplier := LineEdit.new()
 	multiplier.custom_minimum_size.x = 90
 	_fill(kind, KINDS, str(_read_field(original, "kind", "Attribute")))
@@ -323,7 +325,7 @@ func _add_effect(original: Dictionary) -> void:
 	var panel := HFlowContainer.new()
 	panel.add_theme_constant_override("h_separation", 8)
 	_effects.add_child(panel)
-	var effect := OptionButton.new()
+	var effect := SearchablePicker.option()
 	for option in _effect_options:
 		effect.add_item(option.name)
 		effect.set_item_metadata(effect.item_count - 1, option.id)

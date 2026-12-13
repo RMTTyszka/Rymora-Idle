@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
+
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
@@ -103,10 +105,10 @@ func _add_rule(original: Dictionary) -> void:
 	fields.add_theme_constant_override("v_separation", 6)
 	panel.add_child(fields)
 	_rule_list.add_child(panel)
-	var power := OptionButton.new()
+	var power := SearchablePicker.option()
 	var target := OptionButton.new()
-	var condition := OptionButton.new()
-	var value := OptionButton.new()
+	var condition := SearchablePicker.option()
+	var value := SearchablePicker.option()
 	value.custom_minimum_size.x = 174
 	var saved_power := str(_field(original, "powerId", _field(original, "power", "Heal")))
 	if not _powers.has(saved_power):

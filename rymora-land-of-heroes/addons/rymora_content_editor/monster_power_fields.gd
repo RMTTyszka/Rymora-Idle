@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
+
 ## Edits the powers a monster has learned: a power picker with Add, and one row per learned power with Remove.
 
 signal edited
@@ -8,7 +10,7 @@ signal edited
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const POWERS_PATH := "res://assets/data/content/powers.json"
 
-var _picker := OptionButton.new()
+var _picker := SearchablePicker.option()
 var _add := Button.new()
 var _list := VBoxContainer.new()
 var _empty := Label.new()

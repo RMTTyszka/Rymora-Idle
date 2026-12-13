@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/Godot/Presentation/CharacterCreation/CharacterCreationPresenter.cs" id="1_presenter"]
 [ext_resource type="Theme" path="res://assets/ui/dashboard_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://src/Godot/Presentation/searchable_picker.gd" id="3_search"]
 
 [node name="CharacterCreation" type="Control"]
 visible = false
@@ -94,6 +95,7 @@ text = "Race"
 [node name="RaceChoice" type="OptionButton" parent="Margin/Page/Identity/Fields/Race"]
 unique_name_in_owner = true
 layout_mode = 2
+script = ExtResource("3_search")
 
 [node name="RaceBonuses" type="Label" parent="Margin/Page/Identity/Fields/Race"]
 unique_name_in_owner = true
@@ -113,6 +115,7 @@ text = "Weapon"
 [node name="WeaponChoice" type="OptionButton" parent="Margin/Page/Identity/Fields/Weapon"]
 unique_name_in_owner = true
 layout_mode = 2
+script = ExtResource("3_search")
 
 [node name="WeaponInfo" type="Label" parent="Margin/Page/Identity/Fields/Weapon"]
 unique_name_in_owner = true

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/Godot/Presentation/HeroCombatStrategyPresenter.cs" id="1_presenter"]
+[ext_resource type="Script" path="res://src/Godot/Presentation/searchable_picker.gd" id="2_search"]
 
 [node name="HeroCombatStrategy" type="PanelContainer"]
 visible = false
@@ -153,6 +154,7 @@ text = "Power"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(135, 36)
 layout_mode = 2
+script = ExtResource("2_search")
 
 [node name="TargetField" type="VBoxContainer" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields"]
 layout_mode = 2
@@ -179,6 +181,7 @@ text = "Condition"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
 layout_mode = 2
+script = ExtResource("2_search")
 
 [node name="StrategyValueField" type="VBoxContainer" parent="Content/Scroll/Rows/StrategyEditor/EditorRows/Fields"]
 unique_name_in_owner = true
@@ -193,6 +196,7 @@ text = "Value"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
 layout_mode = 2
+script = ExtResource("2_search")
 
 [node name="StrategyApply" type="Button" parent="Content/Scroll/Rows/StrategyEditor/EditorRows"]
 unique_name_in_owner = true

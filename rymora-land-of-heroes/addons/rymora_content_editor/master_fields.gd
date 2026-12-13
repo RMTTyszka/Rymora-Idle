@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
+
 ## Edits the masters that live in one place and the techniques each of them teaches.
 
 signal edited
@@ -167,9 +169,9 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	fields.add_theme_constant_override("v_separation", 6)
 	master.list.add_child(fields)
 	var kind := OptionButton.new()
-	var power := OptionButton.new()
-	var condition := OptionButton.new()
-	var value := OptionButton.new()
+	var power := SearchablePicker.option()
+	var condition := SearchablePicker.option()
+	var value := SearchablePicker.option()
 	var price := _spin(0, MAX_PRICE, "cobre", 140)
 	var time := _spin(1, MAX_TRAINING_SECONDS, "s", 120)
 	kind.custom_minimum_size.x = KIND_WIDTH

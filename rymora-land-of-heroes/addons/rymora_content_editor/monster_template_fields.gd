@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
+
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
@@ -34,7 +36,7 @@ var _source := OptionButton.new()
 var _picker_row := HBoxContainer.new()
 var _natural_fields: Dictionary = {}
 var _natural_slots: Dictionary = {}
-var _pool_picker := OptionButton.new()
+var _pool_picker := SearchablePicker.option()
 var _pool_add := Button.new()
 var _pool_list := VBoxContainer.new()
 var _pool_empty := Label.new()

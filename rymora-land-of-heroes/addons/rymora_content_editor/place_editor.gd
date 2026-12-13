@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
+
 signal place_position_selected(cell: Variant)
 signal places_changed
 
@@ -69,7 +71,7 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	var toolbar := HBoxContainer.new()
 	add_child(toolbar)
-	_place_list = OptionButton.new()
+	_place_list = SearchablePicker.option()
 	_place_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_place_list.fit_to_longest_item = false
 	_place_list.item_selected.connect(_on_place_selected)

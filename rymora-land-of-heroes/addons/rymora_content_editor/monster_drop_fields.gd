@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
+
 ## Edits what a monster drops: an item picker with Add, and one row per added item with its chance and quantity.
 
 signal edited
@@ -10,7 +12,7 @@ const ITEMS_PATH := "res://assets/data/content/items.json"
 const MAX_CHANCE := 100.0
 const INT_MAX := 2147483647
 
-var _picker := OptionButton.new()
+var _picker := SearchablePicker.option()
 var _add := Button.new()
 var _grid := GridContainer.new()
 var _empty := Label.new()

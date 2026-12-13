@@ -1,14 +1,16 @@
 @tool
 extends VBoxContainer
+
 ## Adds encounters from the catalog one by one, each with the chance it has. Regions, places and terrains use it.
 
 signal changed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const EncounterChances = preload("res://addons/rymora_content_editor/encounter_chances.gd")
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
 const ENCOUNTERS := "res://assets/data/content/encounters.json"
 
-var _picker := OptionButton.new()
+var _picker := SearchablePicker.option()
 var _add := Button.new()
 var _rows := VBoxContainer.new()
 var _empty := Label.new()

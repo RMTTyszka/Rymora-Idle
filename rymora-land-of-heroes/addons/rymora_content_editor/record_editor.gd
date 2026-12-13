@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
+
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
@@ -210,9 +212,9 @@ func _build_fields() -> void:
 			_form.add_child(_material_fields)
 		Catalog.MONSTERS:
 			_sprite = LineEdit.new()
-			_monster_race = OptionButton.new()
+			_monster_race = SearchablePicker.option()
 			_add_field(_form, "Race", _monster_race)
-			_monster_archetype = OptionButton.new()
+			_monster_archetype = SearchablePicker.option()
 			_add_field(_form, "Archetype", _monster_archetype)
 			_add_field(_form, "Sprite ID (optional)", _sprite)
 			_monster_fields = MonsterFields.new()
@@ -411,7 +413,7 @@ func _add_member_row(original: Dictionary) -> void:
 	fields.add_theme_constant_override("v_separation", 6)
 	rows.add_child(fields)
 	_composition.add_child(panel)
-	var creature := OptionButton.new()
+	var creature := SearchablePicker.option()
 	creature.custom_minimum_size.x = 160
 	creature.fit_to_longest_item = false
 	_fill_reference(creature, str(_get_field(original, "creatureId", _get_string(original, "creatureName"))), "Select a monster")

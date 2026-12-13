@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Godot/Presentation/searchable_picker.gd" id="1_search"]
+
+[node name="SearchablePicker" type="OptionButton"]
+size_flags_horizontal = 3
+script = ExtResource("1_search")

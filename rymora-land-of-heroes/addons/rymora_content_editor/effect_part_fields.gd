@@ -1,6 +1,8 @@
 @tool
 extends HFlowContainer
 
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
+
 ## One part of an effect: its kind and the values that kind needs.
 
 signal edited
@@ -95,7 +97,7 @@ func _build_details(original: Dictionary) -> void:
 		return
 	if CHOICES.has(kind):
 		var choice: Array = CHOICES[kind]
-		_choice = OptionButton.new()
+		_choice = SearchablePicker.option()
 		_fill(_choice, _choice_options(kind), str(_read(original, choice[0], "")))
 		_choice.item_selected.connect(func(_index: int) -> void: edited.emit())
 		_add_labelled(choice[1], _choice)
