@@ -132,10 +132,10 @@ public static class SaveValidation
             throw new InvalidOperationException($"Creature {creature.Name} has an invalid level.");
         }
 
-        if (creature.SpiritPoints is < 0 || !double.IsFinite(creature.PassiveSpiritRecoverySeconds)
-            || creature.PassiveSpiritRecoverySeconds is < 0 or >= Creature.PassiveSpiritRecoveryInterval)
+        if (creature.SpiritPoints is < 0 || !Creature.IsValidPassiveRecoveryProgress(creature.PassiveSpiritRecoverySeconds)
+            || !Creature.IsValidPassiveRecoveryProgress(creature.PassiveLifeRecoverySeconds))
         {
-            throw new InvalidOperationException($"Creature {creature.Name} has invalid Spirit Points or recovery progress.");
+            throw new InvalidOperationException($"Creature {creature.Name} has invalid Spirit Points or passive recovery progress.");
         }
 
         if (creature.CombatStrategy?.Any(rule => rule is null || !rule.IsValid()) == true)

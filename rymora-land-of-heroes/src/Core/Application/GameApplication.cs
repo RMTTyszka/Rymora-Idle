@@ -20,6 +20,8 @@ public sealed class GameApplication
 {
     internal const float RestCycleSeconds = 5;
     private const int SpiritPointsPerRestCycle = 10;
+    private const float RestLifeCycleSeconds = 10;
+    private const int LifePointsPerRestCycle = 10;
     private const float GatheringEncounterChanceMultiplier = 0.5f;
 
     private readonly Dictionary<string, CombatInstance> _combats = new();
@@ -1141,6 +1143,7 @@ public sealed class GameApplication
                 foreach (var hero in party.Members)
                 {
                     hero.AdvancePassiveSpiritRecovery(deltaTime);
+                    hero.AdvancePassiveLifeRecovery(deltaTime);
                 }
             }
             if (party.IsInCombat)
@@ -1356,13 +1359,19 @@ public sealed class GameApplication
                 return;
             }
 
-            var cycles = current.AdvanceFixedCycles(deltaTime);
-            if (cycles > 0)
+            var previousLifeCycles = current.CompletedFixedCycles(RestLifeCycleSeconds);
+            var spiritCycles = current.AdvanceFixedCycles(deltaTime);
+            var lifeRecovery = (current.CompletedFixedCycles(RestLifeCycleSeconds) - previousLifeCycles) * LifePointsPerRestCycle;
+            if (spiritCycles > 0 || lifeRecovery > 0)
             {
-                var recovery = int.CreateSaturating((long)cycles * SpiritPointsPerRestCycle);
+                var spiritRecovery = int.CreateSaturating((long)spiritCycles * SpiritPointsPerRestCycle);
                 foreach (var hero in party.Members.Where(hero => hero.IsAlive))
                 {
-                    hero.RecoverSpiritPoints(recovery);
+                    hero.RecoverSpiritPoints(spiritRecovery);
+                    if (lifeRecovery > 0)
+                    {
+                        hero.Heal((float)Math.Min(lifeRecovery, hero.MaxLife));
+                    }
                 }
             }
             return;

@@ -376,14 +376,15 @@ Confirmed:
 - In the prototype, each effective point of Vitality adds maximum life.
 - A character is alive when their current life is greater than zero.
 - When taking damage that would bring life below zero, life stays at zero.
+- A living hero regains 10 life every 10 seconds while resting at a Safe place.
+- A living hero regains 1 life every 10 seconds outside Rest, including during combat.
+- Life recovery stops at maximum life. Rest and passive recovery cannot revive a fallen hero.
 
 Pending decision:
 
 - Define the final base life value.
 - Define how much Vitality increases maximum life.
 - Define whether Life also changes maximum life.
-- Define whether there is natural regeneration.
-- Define whether there is healing outside combat.
 
 ## Inventory
 

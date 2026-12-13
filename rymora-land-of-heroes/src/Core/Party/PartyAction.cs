@@ -143,12 +143,14 @@ public sealed class PartyActionState
     internal int AdvanceFixedCycles(float deltaTime)
     {
         var duration = Request.TimeToExecute;
-        var completed = Math.Floor((PassedTime + TimerTolerance) / duration);
+        var completed = CompletedFixedCycles(duration);
         PassedTime += deltaTime;
         var elapsed = PassedTime + TimerTolerance;
         CurrentTime = (float)Math.Max(0, elapsed % duration - TimerTolerance);
-        return int.CreateSaturating(Math.Floor(elapsed / duration) - completed);
+        return int.CreateSaturating(CompletedFixedCycles(duration) - completed);
     }
+
+    internal double CompletedFixedCycles(float duration) => Math.Floor((PassedTime + TimerTolerance) / duration);
 
     /// <summary>Ends the current cycle and counts <paramref name="count"/> toward the action's limit.</summary>
     public void MarkExecuted(int count = 1)

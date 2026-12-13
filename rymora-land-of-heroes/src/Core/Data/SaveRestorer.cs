@@ -236,7 +236,8 @@ public static class SaveRestorer
             save.ArchetypeId,
             save.MaxLifeBonus,
             save.SpiritPoints,
-            save.PassiveSpiritRecoverySeconds);
+            save.PassiveSpiritRecoverySeconds,
+            save.PassiveLifeRecoverySeconds);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
     }

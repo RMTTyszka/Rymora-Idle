@@ -75,7 +75,8 @@ public static class SaveSnapshotBuilder
             creature.MaxLifeBonus,
             creature.KnownPlaceIds.Count == 0 ? null : creature.KnownPlaceIds.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
             creature.SpiritPoints,
-            creature.PassiveSpiritRecoverySeconds);
+            creature.PassiveSpiritRecoverySeconds,
+            creature.PassiveLifeRecoverySeconds);
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)
