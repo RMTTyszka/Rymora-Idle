@@ -28,6 +28,7 @@ public partial class HeroStatusPresenter : PanelContainer
     private Label _location = null!;
     private Label _program = null!;
     private Label _life = null!;
+    private Label _spiritPoints = null!;
     private ProgressBar _lifeBar = null!;
     private Label _mainHand = null!;
     private Label _offHand = null!;
@@ -59,6 +60,7 @@ public partial class HeroStatusPresenter : PanelContainer
         _location = GetNode<Label>("%StatusLocation");
         _program = GetNode<Label>("%StatusProgram");
         _life = GetNode<Label>("%StatusLife");
+        _spiritPoints = GetNode<Label>("%StatusSpiritPoints");
         _lifeBar = GetNode<ProgressBar>("%StatusLifeBar");
         _mainHand = GetNode<Label>("%StatusMainHand");
         _offHand = GetNode<Label>("%StatusOffHand");
@@ -154,6 +156,7 @@ public partial class HeroStatusPresenter : PanelContainer
             ? "Recording macro"
             : program.Program.Steps.Count == 0 ? "No program" : $"Program   {MacrosPresenter.FormatProgramState(program.Runner.State)}";
         _life.Text = $"Life   {FormatLife(hero)}";
+        _spiritPoints.Text = $"Spirit Points   {hero.SpiritPoints} / {hero.MaxSpiritPoints}";
         _lifeBar.MaxValue = hero.MaxLife;
         _lifeBar.Value = hero.Life;
         _mainHand.Text = FormatEquipment(hero.Equipment.MainHand);
@@ -215,7 +218,7 @@ public partial class HeroStatusPresenter : PanelContainer
         AddKnowledgeSpacer();
     }
 
-    /// <summary>Each power gets an Unlearn button, because a power can be learned by only one hero.</summary>
+    /// <summary>Trained powers can be unlearned so they can be taught to another hero.</summary>
     private void AddPowerGroup(Creature hero, IEnumerable<PowerDefinition> powers)
     {
         AddStatRow(_knowledge, "Powers", "", heading: true);

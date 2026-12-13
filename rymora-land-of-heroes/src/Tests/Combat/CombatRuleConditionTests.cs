@@ -176,6 +176,33 @@ public sealed class CombatRuleConditionTests
     }
 
     [Theory]
+    [InlineData(CombatRuleCondition.IsCasting, true, "*", true)]
+    [InlineData(CombatRuleCondition.IsCasting, false, "current-heal", true)]
+    [InlineData(CombatRuleCondition.IsCasting, true, "other-heal", false)]
+    [InlineData(CombatRuleCondition.IsChanneling, true, "*", true)]
+    [InlineData(CombatRuleCondition.IsChanneling, true, "current-heal", true)]
+    [InlineData(CombatRuleCondition.IsChanneling, false, "*", false)]
+    [InlineData(CombatRuleCondition.IsChanneling, true, "other-heal", false)]
+    public void Cast_conditions_match_an_active_cast_by_power_id_and_channeling(
+        CombatRuleCondition condition, bool channeling, string powerId, bool expected)
+    {
+        var responder = new Combatant(Monster("Responder"));
+        var target = new Combatant(Monster("Target"));
+        var other = new Combatant(Monster("Idle"));
+        var current = new PowerDefinition("current-heal", "Current", CombatPower.Heal, 2, 1, 1, []) { Channeling = channeling };
+        var powers = new PowerCatalog([.. PowerCatalog.Default.All, current, current with { Id = "other-heal" }]);
+        target.Creature.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always, PowerId: current.Id)]);
+        var combat = CombatInstance.Restore([responder], [other, target], TestObjectMother.CreateGameConfig().Combat,
+            new FixedRandomSource(1), powers: powers);
+
+        combat.RunTurn(0.25f);
+        responder.Creature.SetCombatStrategy([Punch(condition, CombatRuleValue.Power(powerId))]);
+        combat.RunTurn(0.25f);
+
+        Assert.Equal(expected ? target : null, responder.ActiveCast?.Target);
+    }
+
+    [Theory]
     [MemberData(nameof(InvalidRules))]
     public void Rules_with_a_missing_wrong_or_unneeded_value_or_a_forbidden_target_are_invalid(CombatStrategyRule rule)
     {
@@ -198,6 +225,8 @@ public sealed class CombatRuleConditionTests
         new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always, CombatRuleValue.Life(50)),
         new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.HighestAggro, CombatRuleValue.Life(50)),
         new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.ArchetypeIs, CombatRuleValue.Archetype(" ")),
+        new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.IsCasting),
+        new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.IsChanneling, CombatRuleValue.Effect("slow")),
         new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.ArchetypeIs, CombatRuleValue.Archetype("fighter-id")),
         new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.ArchetypeIs, CombatRuleValue.Archetype("fighter-id")),
         new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.HighestAggro),

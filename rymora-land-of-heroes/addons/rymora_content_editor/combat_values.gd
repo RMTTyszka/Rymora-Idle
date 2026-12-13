@@ -4,21 +4,26 @@ extends RefCounted
 const CONFIG_PATH := "res://assets/data/game_config.json"
 const ARCHETYPES_PATH := "res://assets/data/content/monster_archetypes.json"
 const EFFECTS_PATH := "res://assets/data/content/effects.json"
+const POWERS_PATH := "res://assets/data/content/powers.json"
+const ANY_POWER_KEY := "*"
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const CONDITIONS := {
 	"Always": "Always", "LifeAtMost": "Life at most", "LifeAtLeast": "Life at least",
 	"ArmorIs": "Armor is", "WeaponSizeIs": "Weapon size is", "WeaponTypeIs": "Weapon type is",
 	"HasEffect": "Has effect", "LacksEffect": "Lacks effect",
 	"HighestAggro": "Highest aggro", "LowestAggro": "Lowest aggro", "ArchetypeIs": "Archetype is",
+	"IsCasting": "Is casting", "IsChanneling": "Is channeling",
 }
 const CONDITION_VALUE_KINDS := {
 	"LifeAtMost": "LifePercent", "LifeAtLeast": "LifePercent", "ArmorIs": "Armor",
 	"WeaponSizeIs": "WeaponSize", "WeaponTypeIs": "WeaponType",
 	"HasEffect": "Effect", "LacksEffect": "Effect", "ArchetypeIs": "Archetype",
+	"IsCasting": "Power", "IsChanneling": "Power",
 }
 const KIND_LABELS := {
 	"LifePercent": "Life", "Armor": "Armor", "WeaponSize": "Weapon size",
 	"WeaponType": "Weapon type", "Effect": "Effect", "Archetype": "Archetype",
+	"Power": "Power",
 }
 const NAMED_VALUES := {
 	"Armor": ["Light", "Medium", "Heavy"],
@@ -49,7 +54,8 @@ static func load_values() -> Dictionary:
 	var percents := _life_percents()
 	var archetypes := Files.read_array(ARCHETYPES_PATH)
 	var effects := Files.read_array(EFFECTS_PATH)
-	if percents.is_empty() or not archetypes.ok or not effects.ok:
+	var powers := Files.read_array(POWERS_PATH)
+	if percents.is_empty() or not archetypes.ok or not effects.ok or not powers.ok:
 		return {"error": "Combat values could not be loaded.", "values": []}
 	var values: Array[Dictionary] = []
 	for percent in percents:
@@ -57,7 +63,8 @@ static func load_values() -> Dictionary:
 	for kind in NAMED_VALUES:
 		for key in NAMED_VALUES[kind]:
 			values.append(_value(kind, key, key))
-	for catalog in [["Effect", effects.data], ["Archetype", archetypes.data]]:
+	values.append(_value("Power", ANY_POWER_KEY, "Any Power"))
+	for catalog in [["Effect", effects.data], ["Archetype", archetypes.data], ["Power", powers.data]]:
 		for entry in catalog[1]:
 			if entry is not Dictionary or not entry.has("id") or not entry.has("name"):
 				return {"error": "Combat values could not be loaded.", "values": []}
@@ -70,7 +77,8 @@ static func choices(values: Array, kind := "") -> Dictionary:
 	var result := {}
 	for value in values:
 		if kind.is_empty():
-			result[value_id(value.kind, value.key)] = "%s %s" % [KIND_LABELS[value.kind], value.label]
+			result[value_id(value.kind, value.key)] = value.label if value.kind == "Power" and value.key == ANY_POWER_KEY \
+				else "%s %s" % [KIND_LABELS[value.kind], value.label]
 		elif value.kind == kind:
 			result[value_id(value.kind, value.key)] = value.label
 	return result

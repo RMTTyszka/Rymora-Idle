@@ -16,7 +16,8 @@ public enum PartyActionType
     Craft,
     Fish,
     GatherHerbs,
-    Prospect
+    Prospect,
+    Rest
 }
 
 public enum PartyActionEndType
@@ -137,6 +138,16 @@ public sealed class PartyActionState
 
         CurrentTime += deltaTime * performance;
         PassedTime += deltaTime;
+    }
+
+    internal int AdvanceFixedCycles(float deltaTime)
+    {
+        var duration = Request.TimeToExecute;
+        var completed = Math.Floor((PassedTime + TimerTolerance) / duration);
+        PassedTime += deltaTime;
+        var elapsed = PassedTime + TimerTolerance;
+        CurrentTime = (float)Math.Max(0, elapsed % duration - TimerTolerance);
+        return int.CreateSaturating(Math.Floor(elapsed / duration) - completed);
     }
 
     /// <summary>Ends the current cycle and counts <paramref name="count"/> toward the action's limit.</summary>

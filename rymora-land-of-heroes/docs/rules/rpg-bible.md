@@ -198,6 +198,7 @@ Confirmed:
 - Fishing.
 - Prospecting.
 - Tinkering.
+- Persuasion.
 
 Confirmed:
 
@@ -217,6 +218,8 @@ Confirmed:
 - Tactics contributes to evasion.
 - Parry contributes to fortitude.
 - Armslore contributes to weapon damage.
+- Persuasion uses Charisma for Gossip tests.
+- SpiritSpeaking determines how many Spirit Points Meditate restores.
 
 Confirmed:
 
@@ -224,11 +227,11 @@ Confirmed:
 
 Confirmed:
 
-- Final English names: Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling, Fishing, Prospecting, Tinkering.
+- The skill identifiers are Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling, Fishing, Prospecting, Tinkering and Persuasion.
 
 Confirmed:
 
-- All 34 skills are in the first version of the game.
+- All 35 listed skills are in the first version of the game.
 - Progression by use (confirmed earlier).
 
 Pending decision:
@@ -284,7 +287,6 @@ Pending decision:
 
 - Define the final meaning of PowerAttack.
 - Define the final meaning of PowerDefense.
-- Define the final meaning of SpiritPoints.
 - Define the final meaning of ValiantPoints.
 - Define the final meaning of CastingSpeed.
 - Define the final meaning of Reaction.
@@ -397,6 +399,8 @@ Confirmed:
 - Each hero carries their own things: the inventory belongs to the hero, not the party.
 - When a hero changes party, they take their equipment and the items they carry.
 - Heroes at the same location can pass items to each other, in the same party or another, when neither party is in combat or traveling.
+- The Inventory view shows all three heroes' inventories. Drag a stack onto another hero's inventory to transfer it. An invalid drop leaves the items with the sender.
+- A regular drag picks up the whole stack. Shift-click opens the quantity selector. Ctrl-click picks up one unit. Right-click picks up half the stack, rounded up.
 - Coins still belong to the party.
 - Identical items stack by name and level.
 - Loot (combat drops) goes to the living heroes in order, each taking units until the next one would slow them down. What nobody can carry stays on the ground at that place for 600 seconds of play time and can be collected by a party standing there.
@@ -691,6 +695,7 @@ Confirmed:
 Confirmed:
 
 - Each terrain/biome type must have a configurable hex tile.
+- Beach and Mangrove each have their own terrain tile.
 - Forest allows woodcutting.
 - Mountain allows mining.
 - Place may allow entering a dungeon in the future; `Dungeon`/`EnterDungeon` is postponed as a late TODO.
@@ -737,6 +742,7 @@ Confirmed:
 - When it reaches the point, that destination is removed from the queue.
 - If the party tries to walk over invalid terrain, the trip is canceled.
 - Movement speed depends on the current terrain.
+- A living party can choose any walkable hex it can reach. It can travel there before learning about a place on that hex.
 
 Confirmed:
 
@@ -769,7 +775,9 @@ Confirmed:
   - Fish.
   - GatherHerbs.
   - Prospect.
-  - Explore (at a place with encounters).
+  - Explore (at a known, walkable place with exploration encounters).
+  - Rest (at a Safe place).
+  - Gossip (at a tavern).
   - Train (with a master).
   - Craft (at a workshop).
 - Programs (macros) can also use the steps Move to, the gathering actions, Sell and Empty backpack.
@@ -1087,15 +1095,26 @@ Confirmed:
 - PowerAttack appears as a possible action, but without a defined rule.
 - CastingSpeed exists as a property.
 - Catalyst uses Magery, Intuition and Wisdom.
-- Each power is either a Technique or a Spell. For now the category only organizes the content editor; it has no effect in the game.
+- Each power is either a Technique or a Spell. Combat effects can restrict either category.
 
 Pending decision:
 
 - Define the magic system.
-- Define the powers system.
-- Define whether SpiritPoints is a magic resource, a spiritual resource or something else.
+- Define the rest of the powers system.
 - Define whether ValiantPoints is a heroic resource, morale, courage or something else.
 - Define whether every hero can use magic.
+
+## Spirit Points
+
+Every creature has Spirit Points. The maximum is 50 plus 10 times the whole-number modifier of Intuition. A new creature starts with a full pool. The current points are saved.
+
+A power spends its cost when the cast begins. Interrupting the cast does not return the points. When a creature lacks the Spirit Points for a power, its combat strategy can try the next eligible rule. The initial cost is 20 Spirit Points per power, with Meditate costing zero.
+
+Living heroes recover 1 Spirit Point every 10 seconds outside of Rest. A party can Rest at a Safe place, where each living member recovers 10 Spirit Points every 5 seconds. Recovery stops at the hero's maximum.
+
+Meditate is a self-targeted power learned through the normal training rules. Its current setup restores the value of SpiritSpeaking in whole Spirit Points at the end of each one-second cast. It uses Channeling.
+
+The master, price and training duration for Meditate still need to be set.
 
 ## Combat Strategy and Powers
 
@@ -1119,6 +1138,7 @@ Conditions (confirmed):
 - "Weapon size is": value is a weapon size (Light, Medium or Heavy). It looks at the main-hand weapon, so a target without a main-hand weapon never matches.
 - "Weapon type is": value is a weapon damage type (Smashing, Piercing or Cutting, the types the weapon editor offers). It looks at the main-hand weapon, so a target without a main-hand weapon never matches.
 - "Has effect" and "Lacks effect": value is an effect from the Effects catalog (see "Effects and Conditions"). New effects become teachable values automatically. The former values Stunned, Poisoned, Frozen and Scared were removed; they will be created in the catalog when designed.
+- "Is casting" matches a target with an active cast, including a channeled cast. "Is channeling" matches an active cast of a power that has Channeling enabled. Both conditions take a specific power or "Any Power" as their value. Heroes learn the conditions and their values through the regular training rules.
 - "Highest aggro" and "Lowest aggro": no value. Among the living candidates of the target side, they pick the one with the highest or lowest aggro (the aggro that decides who monsters attack). A tie goes to the first name in ordinal order. They can't be used with the target Self.
 - "Archetype is": value is a monster archetype from `assets/data/content/monster_archetypes.json`. Only monsters have archetypes, so it can only be used with the target Enemies. New archetypes become teachable values automatically.
 - Every condition and every value is learned from masters like the first two conditions; none of the new ones is part of the starting knowledge.
@@ -1131,6 +1151,8 @@ Conditions (confirmed):
 - Monsters keep their own list of Powers and are not limited by this rule.
 - Removing a power (Ramiro, 2026-12-11): the Powers editor has a Remove power button. Removing a power also removes it everywhere: the techniques that masters teach, the powers of monsters, and the strategy rules of monsters and encounter overrides that use it. Any power can be removed, including the original Heal and Goblin Punch. A save written before the removal forgets the power on load: heroes and monsters no longer know it, their strategy rules that used it are dropped, and a cast of it still being prepared is cancelled.
 - Power target (Ramiro, 2026-12-09): each power has a Target, "Free" (the strategy chooses among the targets of its effect) or "Caster only" (the strategy can only aim it at Self). A power that deals damage cannot be Caster only. Casting on yourself with a Resistance makes the caster resist itself, and training works as in any other test.
+- Channeling is configured per power. While a creature channels, it pauses automatic attacks from both hands and cannot counterattack. Its attack timers resume from the same point when the cast finishes or is interrupted.
+- Damage that reduces the channeler's life removes 20% of the progress already on the casting bar at that moment. A bar at 50% drops to 40%. Each instance of damage applies the loss again, including damage over time.
 
 Monster strategy (confirmed, Ramiro 2026-12-09):
 
@@ -1188,7 +1210,7 @@ Confirmed (2026-12-08):
   - A Vitality penalty never takes the maximum life below 1, so it does not kill by itself (Ramiro, 2026-12-09).
 - A Strength bonus or penalty changes the carrying capacity for as long as the effect lasts, so it can free a slowed hero or slow a free one in the middle of the combat. It only acts through the existing weight slowdown; there is no new speed rule (Ramiro, 2026-12-09).
 - "Has effect" and "Lacks effect" match the effect; each effect is one value to learn.
-- The properties Life, SpiritPoints, ValiantPoints and Reaction have no function yet and are not offered in the Effects editor.
+- Timed effects cannot modify the Life, SpiritPoints, ValiantPoints or Reaction properties directly.
 
 Power test (2026-12-08):
 
@@ -1236,8 +1258,9 @@ Confirmed:
 - The concept of a city no longer exists. What a place offers is added directly to it, at any place (for example, a merchant or a church inside a cave).
 - A place can be marked as Safe: no encounters happen there.
 - Regions have no Safe flag: only places do.
-- A place can have several merchants. Each merchant has a name and marks whether it buys ore and whether it buys wood. An item can only be sold where there is a merchant who buys its kind.
-- A place can have several churches, including churches of different gods. Each church has a name and, optionally, the name of its god. For now the god is only descriptive.
+- A place can have several merchants. Each merchant defines the kinds of items it buys. An item can only be sold where a merchant buys its kind.
+- A place can have several churches, including churches of different gods. A church can have a god's name for description.
+- Merchants, churches, taverns, masters and workshops can use their service labels as names.
 - Heroes are only resurrected at a place with a church. The spirit doesn't travel by itself: the player has to make the spirit travel to a place with a church.
 - A single place is marked as the Starting place; the game starts there.
 - Dungeon/EnterDungeon is outside the immediate focus and stays a late TODO.
@@ -1246,6 +1269,14 @@ Confirmed:
 Pending decision:
 
 - Define whether merchants sell items to the player and whether each one has its own prices.
+
+## Place Knowledge and Gossip
+
+A place is revealed on the map when a hero in the selected party knows about it. Heroes keep this knowledge when changing parties, and it is saved with them. Traveling through an unknown place leaves it undiscovered. The party must know a place before it can Explore there.
+
+A place can offer taverns. Each tavern has its own Gossip entries. Each entry contains the text shown to the player and can reveal any configured places. An entry can give a hint without revealing a place.
+
+The party leader attempts Gossip with Persuasion and Charisma, using the same difficulty as a training test. On success, the game chooses one of the tavern's entries with equal probability, shows its text and gives the leader any places it reveals. A failed test gives the hero no information.
 
 ## Crafting and Economy
 
@@ -1321,7 +1352,7 @@ This information exists in the old prototype, but must not become a final rule w
 ## Decisions Made
 
 1. [Confirmed] Language: English kept.
-2. [Postponed] Properties (PowerAttack, SpiritPoints, etc.): keep them all, define their function later.
+2. [Postponed] Properties with pending definitions remain listed under Properties. [Confirmed] Spirit Points are spent on powers.
 3. [Confirmed] Progression: by use (attributes and skills).
 4. [Confirmed] Combat: automatic by cooldown, legacy formulas kept (values adjustable later).
 5. [Confirmed] Death: ghost, spirit moved by the player to a church, revival there. Body recovery of items is planned, not implemented yet.
@@ -1335,7 +1366,7 @@ This information exists in the old prototype, but must not become a final rule w
 
 ## Pending Decisions Still Valid
 
-- Define the function of PowerAttack, PowerDefense, SpiritPoints, ValiantPoints, Reaction, Life.
+- Define the function of PowerAttack, PowerDefense, ValiantPoints, Reaction and Life.
 - Define attribute limits beyond character creation.
 - Define skill categories (combat, gathering, crafting, magic, survival, social, knowledge).
 - Define skill limits beyond character creation.

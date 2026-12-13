@@ -9,10 +9,14 @@ public sealed class Creature
 {
     /// <summary>A Vitality penalty can take the maximum life down to this and no further, so it never kills by itself.</summary>
     private const float MinimumPenalizedMaxLife = 1;
+    private const int BaseSpiritPoints = 50;
+    private const int SpiritPointsPerIntuitionModifier = 10;
+    internal const double PassiveSpiritRecoveryInterval = 10;
 
     private readonly HashSet<string> _knownPlaceIds = new(StringComparer.OrdinalIgnoreCase);
     private float _baseMaxLife;
     private float _maxLifeBonus;
+    private int _spiritPoints;
 
     public Creature(
         string name,
@@ -25,7 +29,7 @@ public sealed class Creature
         int level = 1,
         string? archetypeId = null)
         : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, maxLifeBonus: 0, id: null, level: level,
-            archetypeId: archetypeId)
+            archetypeId: archetypeId, spiritPoints: null, passiveSpiritRecoverySeconds: 0)
     {
     }
 
@@ -42,7 +46,9 @@ public sealed class Creature
         float maxLifeBonus,
         string? id,
         int level,
-        string? archetypeId)
+        string? archetypeId,
+        int? spiritPoints,
+        double passiveSpiritRecoverySeconds)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
@@ -61,6 +67,8 @@ public sealed class Creature
         _baseMaxLife = maxLife ?? calculatedMaxLife;
         _maxLifeBonus = maxLifeBonus;
         Life = life ?? MaxLife;
+        _spiritPoints = Math.Min(spiritPoints ?? MaxSpiritPoints, MaxSpiritPoints);
+        PassiveSpiritRecoverySeconds = passiveSpiritRecoverySeconds;
     }
 
     public static Creature Restore(
@@ -76,7 +84,9 @@ public sealed class Creature
         string? id = null,
         int level = 1,
         string? archetypeId = null,
-        float maxLifeBonus = 0)
+        float maxLifeBonus = 0,
+        int? spiritPoints = null,
+        double passiveSpiritRecoverySeconds = 0)
     {
         if (!float.IsFinite(maxLife) || !float.IsFinite(maxLifeBonus) || !float.IsFinite(life) || maxLife < 0 || life < 0
             || life > MaxLifeFor(maxLife, maxLifeBonus))
@@ -84,7 +94,18 @@ public sealed class Creature
             throw new ArgumentOutOfRangeException(nameof(life), "Saved life must be between zero and max life.");
         }
 
-        return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier), sprite, life, maxLife, maxLifeBonus, id, level, archetypeId);
+        if (spiritPoints is < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(spiritPoints), "Saved Spirit Points cannot be negative.");
+        }
+
+        if (!double.IsFinite(passiveSpiritRecoverySeconds) || passiveSpiritRecoverySeconds is < 0 or >= PassiveSpiritRecoveryInterval)
+        {
+            throw new ArgumentOutOfRangeException(nameof(passiveSpiritRecoverySeconds));
+        }
+
+        return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier),
+            sprite, life, maxLife, maxLifeBonus, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds);
     }
 
     public string Id { get; }
@@ -104,6 +125,10 @@ public sealed class Creature
     /// <summary>What the Vitality of the active effects adds to the maximum life right now.</summary>
     public float MaxLifeBonus => _maxLifeBonus;
     public float VitalityLifeMultiplier { get; }
+    public int SpiritPoints => Math.Min(_spiritPoints, MaxSpiritPoints);
+    public int MaxSpiritPoints => Math.Max(0, int.CreateSaturating(
+        BaseSpiritPoints + SpiritPointsPerIntuitionModifier * Math.Truncate(Attributes[AttributeType.Intuition].GetValue())));
+    internal double PassiveSpiritRecoverySeconds { get; private set; }
     public StatBlock<AttributeType> Attributes { get; }
     public StatBlock<SkillType> Skills { get; }
     public StatBlock<PropertyType> Properties { get; }
@@ -188,5 +213,43 @@ public sealed class Creature
         }
 
         Life = Math.Min(MaxLife, Life + amount);
+    }
+
+    internal bool TrySpendSpiritPoints(int cost)
+    {
+        var current = SpiritPoints;
+        if (cost > current)
+        {
+            return false;
+        }
+
+        _spiritPoints = current - cost;
+        return true;
+    }
+
+    internal int RecoverSpiritPoints(int amount)
+    {
+        var current = SpiritPoints;
+        var recovered = Math.Min(amount, MaxSpiritPoints - current);
+        _spiritPoints = current + recovered;
+        if (_spiritPoints == MaxSpiritPoints)
+        {
+            PassiveSpiritRecoverySeconds = 0;
+        }
+        return recovered;
+    }
+
+    internal void AdvancePassiveSpiritRecovery(float deltaTime)
+    {
+        if (!IsAlive || SpiritPoints >= MaxSpiritPoints)
+        {
+            return;
+        }
+
+        const double tolerance = 0.000001;
+        var elapsed = PassiveSpiritRecoverySeconds + deltaTime + tolerance;
+        var cycles = Math.Floor(elapsed / PassiveSpiritRecoveryInterval);
+        PassiveSpiritRecoverySeconds = Math.Max(0, elapsed % PassiveSpiritRecoveryInterval - tolerance);
+        RecoverSpiritPoints(int.CreateSaturating(cycles));
     }
 }

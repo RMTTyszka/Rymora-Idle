@@ -107,7 +107,7 @@ public sealed partial class CombatInstance
     /// <summary>Effect damage ignores protection and fortitude, and a kill by it counts for whoever applied the effect.</summary>
     private void DamageFromEffect(ActiveEffect effect, Combatant bearer, float damage)
     {
-        bearer.Creature.TakeDamage(damage);
+        ApplyDamage(bearer, damage);
         Publish(new(effect.Source, bearer, CombatEventType.EffectDamage, damage, false, false,
             EffectName: effect.Name));
         PublishDeathIfNeeded(effect.Source, bearer, isCounter: false);

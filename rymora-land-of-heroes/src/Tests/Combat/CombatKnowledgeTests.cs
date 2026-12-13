@@ -96,7 +96,7 @@ public sealed class CombatKnowledgeTests
     }
 
     [Fact]
-    public void Starting_knowledge_with_a_power_is_rejected_because_heroes_start_without_powers()
+    public void Starting_knowledge_cannot_grant_powers_meant_to_be_trained()
     {
         var config = TestObjectMother.CreateGameConfig() with { StartingKnowledge = StartingKnowledge with { PowerIds = ["GoblinPunch"] } };
 

@@ -2,7 +2,7 @@
 extends RefCounted
 
 ## Removes a power from the catalog together with everything that refers to it: master techniques, monster
-## learned powers and strategy rules, and encounter strategy overrides.
+## learned powers and strategy rules, and encounter strategy overrides. A strategy value can reference the power too.
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const CATALOGS := {
@@ -69,7 +69,8 @@ static func _clean_places(places: Array, power_id: String, counts: Dictionary) -
 			var techniques: Array = _field(master, "techniques", [])
 			var before := techniques.size()
 			techniques.assign(techniques.filter(func(technique: Variant) -> bool:
-				return technique is not Dictionary or str(_field(technique, "powerId", "")).nocasecmp_to(power_id) != 0))
+				return technique is not Dictionary or (str(_field(technique, "powerId", "")).nocasecmp_to(power_id) != 0
+					and not _uses_power_value(technique, power_id))))
 			counts.techniques += before - techniques.size()
 
 
@@ -111,10 +112,18 @@ static func _clean_strategy(owner: Dictionary, power_id: String, legacy_behavior
 static func _uses_power(rule: Variant, power_id: String, legacy_behavior: String) -> bool:
 	if rule is not Dictionary:
 		return false
+	if _uses_power_value(rule, power_id):
+		return true
 	var rule_power := str(_field(rule, "powerId", ""))
 	if not rule_power.is_empty():
 		return rule_power.nocasecmp_to(power_id) == 0
 	return not legacy_behavior.is_empty() and str(_field(rule, "power", "")).nocasecmp_to(legacy_behavior) == 0
+
+
+static func _uses_power_value(entry: Dictionary, power_id: String) -> bool:
+	var value: Variant = _field(entry, "value", null)
+	return value is Dictionary and str(_field(value, "kind", "")).nocasecmp_to("Power") == 0 \
+		and str(_field(value, "key", "")).nocasecmp_to(power_id) == 0
 
 
 static func _summary(counts: Dictionary) -> String:

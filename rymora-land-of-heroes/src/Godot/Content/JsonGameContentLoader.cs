@@ -77,7 +77,7 @@ internal static class JsonGameContentLoader
             standardMaterial.For);
         creatures.ValidateEncounters(encounterTemplates);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
-        var combatValues = new CombatValueCatalog(config.CombatStrategy.LifePercents, archetypes, effects.All);
+        var combatValues = new CombatValueCatalog(config.CombatStrategy.LifePercents, archetypes, effects.All, powers.All);
         var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, powers, combatValues);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
@@ -417,6 +417,8 @@ internal static class JsonGameContentLoader
                 throw new InvalidOperationException($"Creature {creature} uses a power it has not learned: {rule.PowerId ?? rule.Power.ToString()}.");
             if (!powers.Get(rule.Power, rule.PowerId).AllowedTargets.Contains(rule.Target))
                 throw new InvalidOperationException($"Creature {creature} aims {rule.PowerId ?? rule.Power.ToString()} at a target it does not allow.");
+            if (!powers.SupportsValue(rule.Value))
+                throw new InvalidOperationException($"Creature {creature} has a strategy value for an unknown power: {rule.Value!.Key}.");
         }
     }
 

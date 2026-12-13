@@ -23,7 +23,8 @@ public partial class HeroCombatPresenter : PanelContainer
     private readonly List<CombatantRow> _combatantRows = new();
 
     private sealed record CombatantRow(
-        Combatant Combatant, Label Label, ProgressBar Life, ProgressBar MainHand, ProgressBar? Offhand, CastingBar Casting, RichTextLabel Effects);
+        Combatant Combatant, Label Label, ProgressBar Life, Label SpiritPoints, ProgressBar MainHand, ProgressBar? Offhand,
+        CastingBar Casting, RichTextLabel Effects);
 
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
@@ -236,6 +237,7 @@ public partial class HeroCombatPresenter : PanelContainer
             CombatEventType.PowerCastCancelled => $"{source} lost the target of {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)}.",
             CombatEventType.PowerHit => $"{source} used {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} on {target} for {combatEvent.Damage:0.##} damage.",
             CombatEventType.Healed => $"{source} used {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} on {target} and restored {combatEvent.HealedAmount:0.##} life.",
+            CombatEventType.SpiritPointsRecovered => $"{source} recovered {combatEvent.RecoveredSpiritPoints} SP.",
             CombatEventType.PowerResisted => $"{target} resisted {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)}.",
             CombatEventType.EffectApplied => $"{source} applied {combatEvent.EffectName} to {target}.",
             CombatEventType.EffectResisted => $"{target} resisted {combatEvent.EffectName}.",
@@ -273,12 +275,13 @@ public partial class HeroCombatPresenter : PanelContainer
             }
         }
 
-        foreach (var (combatant, label, lifeBar, mainHandBar, offhandBar, castingBar, effects) in _combatantRows)
+        foreach (var (combatant, label, lifeBar, spiritPoints, mainHandBar, offhandBar, castingBar, effects) in _combatantRows)
         {
             var creature = combatant.Creature;
             label.Text = $"{creature.Name}   {creature.Life:0.#} / {creature.MaxLife:0.#}";
             lifeBar.MaxValue = creature.MaxLife;
             lifeBar.Value = creature.Life;
+            spiritPoints.Text = $"SP   {creature.SpiritPoints} / {creature.MaxSpiritPoints}";
             mainHandBar.Value = creature.IsAlive ? combatant.MainHandCooldown.Progress : 0;
             if (offhandBar is not null && combatant.OffhandCooldown is { } offhand)
             {
@@ -322,6 +325,8 @@ public partial class HeroCombatPresenter : PanelContainer
             var life = new ProgressBar { ThemeTypeVariation = "HealthBar", ShowPercentage = false, Step = 0 };
             row.AddChild(label);
             row.AddChild(life);
+            var spiritPoints = new Label { ThemeTypeVariation = "SecondaryLabel" };
+            row.AddChild(spiritPoints);
             var mainHand = AddAttackBar(row, combatant.MainHandCooldown);
             var offhand = combatant.OffhandCooldown is { } cooldown ? AddAttackBar(row, cooldown) : null;
             var casting = new CastingBar();
@@ -330,7 +335,7 @@ public partial class HeroCombatPresenter : PanelContainer
             row.AddChild(effects);
             panel.AddChild(row);
             container.AddChild(panel);
-            _combatantRows.Add(new CombatantRow(combatant, label, life, mainHand, offhand, casting, effects));
+            _combatantRows.Add(new CombatantRow(combatant, label, life, spiritPoints, mainHand, offhand, casting, effects));
         }
     }
 

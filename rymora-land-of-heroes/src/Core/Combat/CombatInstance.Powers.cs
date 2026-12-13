@@ -14,12 +14,24 @@ public sealed partial class CombatInstance
 
     private void ResolvePower(Combatant caster, CombatPowerCast cast)
     {
-        var definition = cast.Definition ?? _powers.Get(cast.Power, cast.PowerId);
+        var definition = _powers.Get(cast);
         var effects = definition.Effects.Select(effect => _effects.Get(effect.EffectId)).ToArray();
 
         if (cast.Power == CombatPower.Heal)
         {
             Heal(caster, cast, definition);
+        }
+        else if (cast.Power == CombatPower.Meditate)
+        {
+            var amount = definition.Minimum == definition.Maximum && definition.Terms.Count == 0
+                ? definition.Minimum
+                : int.CreateSaturating(RollPowerAmount(caster, cast, definition, AverageEnemyLevel(caster)));
+            var recovered = caster.Creature.RecoverSpiritPoints(amount);
+            if (recovered > 0)
+            {
+                Publish(new(caster, cast.Target, CombatEventType.SpiritPointsRecovered, 0, false, false, cast.Power,
+                    PowerId: cast.PowerId, RecoveredSpiritPoints: recovered));
+            }
         }
 
         if (cast.Power.DealsDamage() || effects.Length > 0)
@@ -57,7 +69,7 @@ public sealed partial class CombatInstance
         if (cast.Power.DealsDamage())
         {
             var amount = RollPowerAmount(caster, cast, definition, target.Creature.Level);
-            target.Creature.TakeDamage(amount);
+            ApplyDamage(target, amount);
             Publish(new(caster, target, CombatEventType.PowerHit, amount, false, false, cast.Power, PowerId: cast.PowerId));
             PublishDeathIfNeeded(caster, target, isCounter: false);
         }
@@ -177,7 +189,7 @@ public sealed partial class CombatInstance
     /// <summary>A restriction that lands cancels the power its bearer is casting when it blocks that power's category.</summary>
     private void CancelBlockedCast(Combatant bearer)
     {
-        if (bearer.ActiveCast is not { } cast || !bearer.CannotUse(CategoryOf(cast)))
+        if (bearer.ActiveCast is not { } cast || !bearer.CannotUse(_powers.Get(cast).Category))
         {
             return;
         }
@@ -185,8 +197,6 @@ public sealed partial class CombatInstance
         bearer.ActiveCast = null;
         Publish(new(bearer, cast.Target, CombatEventType.PowerCastCancelled, 0, false, false, cast.Power, PowerId: cast.PowerId));
     }
-
-    private PowerCategory CategoryOf(CombatPowerCast cast) => (cast.Definition ?? _powers.Get(cast.Power, cast.PowerId)).Category;
 
     private void PublishEffect(CombatEventType type, Combatant source, Combatant target, EffectDefinition effect) =>
         Publish(new(source, target, type, 0, false, false, EffectName: effect.Name));

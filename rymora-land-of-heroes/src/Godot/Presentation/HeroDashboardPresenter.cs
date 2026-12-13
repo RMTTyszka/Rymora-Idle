@@ -23,6 +23,7 @@ public partial class HeroDashboardPresenter : Control
     private readonly HashSet<TilePosition> _reachableDestinations = new();
     private readonly List<(Button Button, PartyActionType Action, string Verb)> _gatherButtons = new();
     private Button? _exploreButton;
+    private Button? _restButton;
     private CheckBox _cautious = null!;
     private readonly List<Button> _saleButtons = new();
     private readonly List<(Button Button, bool HasGossips)> _gossipButtons = new();
@@ -33,6 +34,7 @@ public partial class HeroDashboardPresenter : Control
     private Label _heroLocation = null!;
     private Label _partyCompanions = null!;
     private Label _heroLife = null!;
+    private Label _heroSpiritPoints = null!;
     private ProgressBar _lifeBar = null!;
     private Label _activityDetails = null!;
     private Label _activityAvailability = null!;
@@ -74,6 +76,7 @@ public partial class HeroDashboardPresenter : Control
         _heroLocation = GetNode<Label>("%HeroLocation");
         _partyCompanions = GetNode<Label>("%PartyCompanions");
         _heroLife = GetNode<Label>("%HeroLife");
+        _heroSpiritPoints = GetNode<Label>("%HeroSpiritPoints");
         _lifeBar = GetNode<ProgressBar>("%LifeBar");
         _activityDetails = GetNode<Label>("%ActivityDetails");
         _activityAvailability = GetNode<Label>("%ActivityAvailability");
@@ -372,6 +375,7 @@ public partial class HeroDashboardPresenter : Control
         var request = selected.ActionQueue.CurrentOrNextRequest;
         var isTraveling = selected.IsTraveling;
         var isExploring = request?.ActionType == PartyActionType.Explore;
+        var isResting = request?.ActionType == PartyActionType.Rest;
         var canRevive = _application.CanReviveHero(selected.Id);
         var automationActive = SyncProgramControls(selected);
         _heroName.Text = hero?.Name ?? $"Party {selected.Name}";
@@ -383,16 +387,24 @@ public partial class HeroDashboardPresenter : Control
             _partyCompanions.Text = $"Companions · {string.Join(", ", DisplayOrder.ByName(selected.Members.Skip(1), member => member.Name).Select(member => member.Name))}";
         }
         _heroLife.Visible = hero is not null;
+        _heroSpiritPoints.Visible = hero is not null;
         _lifeBar.Visible = hero is not null;
         if (hero is not null)
         {
             _heroLife.Text = $"Life   {hero.Life:0.#} / {hero.MaxLife:0.#}";
+            _heroSpiritPoints.Text = $"Spirit Points   {hero.SpiritPoints} / {hero.MaxSpiritPoints}";
             _lifeBar.MaxValue = hero.MaxLife;
             _lifeBar.Value = hero.Life;
         }
         _stopButton.Visible = !isInCombat && request is not null && !selected.IsReturning && !selected.IsTraining
             && request.AutomationActionId is null && !automationActive;
-        _stopButton.Text = isTraveling ? "Cancel travel" : isExploring ? "Stop exploring" : "Stop activity";
+        _stopButton.Text = request?.ActionType switch
+        {
+            PartyActionType.Travel => "Cancel travel",
+            PartyActionType.Explore => "Stop exploring",
+            PartyActionType.Rest => "Stop resting",
+            _ => "Stop activity"
+        };
         _reviveButton.Visible = canRevive;
         if (canRevive)
         {
@@ -451,6 +463,11 @@ public partial class HeroDashboardPresenter : Control
             _exploreButton.Disabled = !canChoose || isExploring || overloaded;
         }
 
+        if (_restButton is not null)
+        {
+            _restButton.Disabled = !canChoose || isResting;
+        }
+
         foreach (var button in _saleButtons)
         {
             button.Disabled = !canChoose;
@@ -491,6 +508,7 @@ public partial class HeroDashboardPresenter : Control
             }
         }
 
+        _activityDetails.Visible = !isResting || isInCombat;
         if (request?.Crafting is { } order && action is not null)
         {
             _activityDetails.Text = $"{CraftedName(order)}  ·  {action.ExecutedCount} of {request.LimitCount ?? 1} done";
@@ -614,12 +632,21 @@ public partial class HeroDashboardPresenter : Control
         }
         _gatherButtons.Clear();
         _exploreButton = null;
+        _restButton = null;
         _saleButtons.Clear();
         _gossipButtons.Clear();
         _lootButton = null;
         _lootDescription = null;
 
         AddGroundLootActivity();
+        if (_application.World.IsSafe(position))
+        {
+            var (button, description, _) = AddRow(_activityList, "Rest", "", "Start");
+            description.Hide();
+            button.Pressed += () => StartActivity(_application.StartRestingActivity);
+            _restButton = button;
+        }
+
         if (_application.World.HasMerchant(position))
         {
             AddSaleActivities(position);
@@ -831,6 +858,7 @@ public partial class HeroDashboardPresenter : Control
             PartyActionType.GatherHerbs => "Gathering herbs",
             PartyActionType.Prospect => "Prospecting",
             PartyActionType.Explore => "Exploring",
+            PartyActionType.Rest => "Resting",
             PartyActionType.Train => "Training",
             PartyActionType.Craft => $"Crafting {CraftedName(request.Crafting!)}",
             PartyActionType.Travel when request is { TravelPurpose: TravelPurpose.ReturnToOrigin, Destination: { } origin } =>

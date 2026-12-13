@@ -128,6 +128,7 @@ public sealed class CombatKnowledge
         ArgumentNullException.ThrowIfNull(rule);
         ArgumentNullException.ThrowIfNull(powers);
         return rule.IsValid()
+            && powers.SupportsValue(rule.Value)
             && powers.Get(rule.Power, rule.PowerId).AllowedTargets.Contains(rule.Target)
             && KnowsPower(rule, powers)
             && KnowsCondition(rule.Condition)

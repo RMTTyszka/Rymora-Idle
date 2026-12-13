@@ -139,6 +139,33 @@ public sealed class HeroPowerOwnershipTests
     }
 
     [Fact]
+    public void Meditate_must_be_learned_from_a_master_and_keeps_its_normal_power_ownership()
+    {
+        var lesson = new TechniqueDefinition("meditate", TechniqueKind.Power, Price: 0, TrainingSeconds: 20, PowerId: "Meditate");
+        var (application, party, other) = CreateApplication([lesson]);
+        var power = application.Powers.Find("Meditate");
+        Assert.NotNull(power);
+        Assert.False(party.Owner!.Knowledge.KnowsPower(power.Id));
+        Assert.False(other.Owner.Knowledge.KnowsPower(power.Id));
+        var rule = new CombatStrategyRule(power.Behavior, CombatRuleTarget.Self, CombatRuleCondition.Always);
+        party.Owner.Knowledge.LearnCondition(CombatRuleCondition.Always);
+        Assert.Throws<InvalidOperationException>(() => application.SetCombatStrategy(party.Owner, [rule]));
+
+        Assert.True(application.StartTraining(party.Id, MasterId, lesson.Id));
+        application.Update(20);
+        application.SetCombatStrategy(party.Owner, [rule]);
+        Assert.Equal(TrainingAvailability.PowerKnownByOtherHero, application.GetTrainingAvailability(other.Party.Id, MasterId, lesson.Id));
+
+        var json = JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch));
+        var restored = SaveRestorer.Restore(JsonSerializer.Deserialize<SaveData>(json)!, application.World, application.Config,
+            TestObjectMother.CreateMonster);
+        var restoredOwner = restored.Parties.Get(party.Id).Owner!;
+        Assert.Equal(rule, Assert.Single(restoredOwner.CombatStrategy));
+        Assert.False(restored.Parties.Get(other.Party.Id).Owner!.Knowledge.KnowsPower(power.Id));
+        Assert.True(restored.UnlearnPower(restoredOwner, power.Id));
+    }
+
+    [Fact]
     public void A_power_taught_by_two_masters_is_rejected()
     {
         var first = new MasterDefinition("m1", "Kaito", [HealTechnique]);
@@ -159,9 +186,10 @@ public sealed class HeroPowerOwnershipTests
 
     private sealed record Other(GameParty Party, Creature Owner);
 
-    private static (GameApplication Application, GameParty Party, Other Other) CreateApplication()
+    private static (GameApplication Application, GameParty Party, Other Other) CreateApplication(
+        IReadOnlyList<TechniqueDefinition>? extraTechniques = null)
     {
-        var master = new MasterDefinition(MasterId, "Master Kaito", [AlwaysTechnique, HealTechnique]);
+        var master = new MasterDefinition(MasterId, "Master Kaito", [AlwaysTechnique, HealTechnique, .. extraTechniques ?? []]);
         var tiles = TestObjectMother.CreateWorld(new SequenceRandomSource()).Tiles
             .Select(tile => tile.Position == Origin
                 ? tile with { Place = new PlaceDefinition("dojo", "Dojo", Origin, Masters: [master]) }

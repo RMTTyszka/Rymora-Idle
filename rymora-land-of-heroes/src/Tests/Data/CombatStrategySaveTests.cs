@@ -41,6 +41,7 @@ public sealed class CombatStrategySaveTests
     [Theory]
     [InlineData(CombatPower.Heal, "hero")]
     [InlineData(CombatPower.GoblinPunch, "self")]
+    [InlineData(CombatPower.Meditate, "hero")]
     public void Validation_rejects_a_monster_cast_target_on_the_wrong_side(CombatPower power, string target)
     {
         var application = CreateApplication();
@@ -110,6 +111,7 @@ public sealed class CombatStrategySaveTests
     [InlineData(CombatPower.Heal, "self")]
     [InlineData(CombatPower.Heal, "ally")]
     [InlineData(CombatPower.GoblinPunch, "enemy")]
+    [InlineData(CombatPower.Meditate, "self")]
     public void Active_cast_rebinds_its_target_to_the_restored_combatant(CombatPower power, string target)
     {
         var application = CreateApplication();
@@ -138,6 +140,8 @@ public sealed class CombatStrategySaveTests
         heroes[1].TakeDamage(50);
         application.Update(2);
         var remaining = application.ActiveCombats["party-1"].Heroes[0].ActiveCast!.RemainingSeconds;
+        var expectedSpiritPoints = heroes[0].MaxSpiritPoints - PowerDefinition.DefaultSpiritPointCost;
+        Assert.Equal(expectedSpiritPoints, heroes[0].SpiritPoints);
         var save = RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch));
 
         var restored = Restore(application, save);
@@ -152,6 +156,50 @@ public sealed class CombatStrategySaveTests
 
         Assert.True(ally.Life > heroes[1].Life);
         Assert.Null(restored.ActiveCombats["party-1"].Heroes[0].ActiveCast);
+        Assert.Equal(expectedSpiritPoints, restored.Parties.Get("party-1").Members[0].SpiritPoints);
+    }
+
+    [Fact]
+    public void An_older_save_forgets_the_granted_meditate_power_and_cancels_its_cast()
+    {
+        var application = CreateApplication(weaponAttackTime: 30);
+        var hero = application.ActiveCombats["party-1"].Heroes[0];
+        hero.Creature.SetCombatStrategy([new(CombatPower.Meditate, CombatRuleTarget.Self, CombatRuleCondition.Always)]);
+        application.Update(0.25f);
+        Assert.NotNull(hero.ActiveCast);
+        var json = JsonSerializer.SerializeToNode(application.CreateSaveData(DateTimeOffset.UnixEpoch))!;
+        json["Parties"]![0]!["Members"]![0]!["Skills"]!["Meditation"] = JsonSerializer.SerializeToNode(new StatSaveData(5, 5));
+
+        var restored = Restore(application, json.Deserialize<SaveData>()!);
+        var restoredHero = restored.ActiveCombats["party-1"].Heroes[0];
+
+        Assert.False(restoredHero.Creature.Knowledge.KnowsPower("Meditate"));
+        Assert.True(restoredHero.Creature.Knowledge.KnowsPower("Heal"));
+        Assert.Empty(restoredHero.Creature.CombatStrategy);
+        Assert.Null(restoredHero.ActiveCast);
+    }
+
+    [Fact]
+    public void Removing_the_power_named_by_a_cast_condition_drops_its_value_and_rule_on_load()
+    {
+        var watched = new PowerDefinition("watched", "Watched", CombatPower.Heal, 2, 1, 1, []);
+        var powers = new PowerCatalog([.. PowerCatalog.Default.All, watched]);
+        var application = CreateApplication(powers: powers);
+        var hero = application.Parties.Get("party-1").Members[0];
+        var specific = CombatRuleValue.Power(watched.Id);
+        hero.Knowledge.LearnValue(specific);
+        hero.Knowledge.LearnValue(CombatRuleValue.AnyPower);
+        var anyRule = new CombatStrategyRule(CombatPower.GoblinPunch, CombatRuleTarget.Enemies,
+            CombatRuleCondition.IsCasting, CombatRuleValue.AnyPower);
+        application.SetCombatStrategy(hero, [anyRule with { Value = specific }, anyRule]);
+
+        var save = RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch));
+        var beforeRemoval = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster, powers: powers);
+        Assert.Equal(specific, beforeRemoval.Parties.Get("party-1").Members[0].CombatStrategy[0].Value);
+        var afterRemoval = Restore(application, save).Parties.Get("party-1").Members[0];
+        Assert.Equal(anyRule, Assert.Single(afterRemoval.CombatStrategy));
+        Assert.False(afterRemoval.Knowledge.KnowsValue(specific));
+        Assert.True(afterRemoval.Knowledge.KnowsValue(CombatRuleValue.AnyPower));
     }
 
     [Fact]
@@ -258,7 +306,8 @@ public sealed class CombatStrategySaveTests
     [InlineData(true)]
     public void Configured_power_cast_keeps_its_definition_across_a_save(bool monsterCaster)
     {
-        var definition = new PowerDefinition("flame", "Flame", CombatPower.GoblinPunch, 6, 8, 8, [], LifeScaling: new(50, 1)).WithTest();
+        var definition = new PowerDefinition("flame", "Flame", CombatPower.GoblinPunch, 6, 8, 8, [], LifeScaling: new(50, 1))
+            .WithTest() with { Channeling = true };
         var powers = new PowerCatalog(PowerCatalog.Default.All.Append(definition));
         var application = CreateApplication(weaponAttackTime: 30, powers: powers);
         var combat = application.ActiveCombats["party-1"];
@@ -267,7 +316,13 @@ public sealed class CombatStrategySaveTests
         application.Update(2);
         Assert.NotNull(caster.ActiveCast);
         var save = RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch));
-        var changed = new PowerCatalog(PowerCatalog.Default.All.Append(definition with { Minimum = 40, Maximum = 40, LifeScaling = new(70, -2) }));
+        var changed = new PowerCatalog(PowerCatalog.Default.All.Append(definition with
+        {
+            Minimum = 40,
+            Maximum = 40,
+            LifeScaling = new(70, -2),
+            Channeling = false
+        }));
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
             new SequenceRandomSource(50, 8), powers: changed);
@@ -276,6 +331,7 @@ public sealed class CombatStrategySaveTests
         Assert.Equal("flame", restoredCaster.ActiveCast!.PowerId);
         Assert.Equal(8, restoredCaster.ActiveCast.Definition!.Minimum);
         Assert.Equal(new PowerLifeScaling(50, 1), restoredCaster.ActiveCast.Definition.LifeScaling);
+        Assert.True(restoredCaster.ActiveCast.Definition.Channeling);
         restored.Update(restoredCaster.ActiveCast.RemainingSeconds);
         var hit = Assert.Single(restoredCombat.RecentEvents, entry => entry.Type == CombatEventType.PowerHit);
         Assert.Equal(8, hit.Damage);

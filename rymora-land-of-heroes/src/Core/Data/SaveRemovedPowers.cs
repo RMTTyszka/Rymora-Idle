@@ -3,36 +3,55 @@ using RymoraLandOfHeroes.Core.Combat;
 namespace RymoraLandOfHeroes.Core.Data;
 
 /// <summary>
-/// A power can be removed from the content after a save was written. The save forgets it: creatures stop knowing it,
-/// their strategy rules that used it are dropped, and a cast of it that is still being prepared is cancelled.
+/// Clears removed powers and legacy knowledge of powers that must now be learned.
 /// </summary>
 internal static class SaveRemovedPowers
 {
+    internal const string LegacyMeditationSkill = "Meditation";
+
     public static SaveData Forget(SaveData save, PowerCatalog powers) => save with
     {
         Parties = save.Parties.Select(party => party with
         {
-            Members = party.Members.Select(creature => Forget(creature, powers)).ToArray()
+            Members = party.Members.Select(hero => Forget(hero, powers, HadGrantedMeditate(hero))).ToArray()
         }).ToArray(),
-        ActiveCombats = save.ActiveCombats.Select(combat => combat with
+        ActiveCombats = save.ActiveCombats.Select(combat =>
+            Forget(combat, save.Parties.FirstOrDefault(party => party.PartyId == combat.PartyId), powers)).ToArray()
+    };
+
+    private static CombatSaveData Forget(CombatSaveData combat, PartySaveData? party, PowerCatalog powers) => combat with
+    {
+        Heroes = combat.Heroes.Select(hero => hero with
         {
-            Heroes = combat.Heroes.Select(hero => hero with { ActiveCast = Forget(hero.ActiveCast, powers) }).ToArray(),
-            Monsters = combat.Monsters.Select(monster => monster with
-            {
-                Creature = Forget(monster.Creature, powers),
-                ActiveCast = Forget(monster.ActiveCast, powers)
-            }).ToArray()
+            ActiveCast = Forget(hero.ActiveCast, powers, HadGrantedMeditate(party?.Members.ElementAtOrDefault(hero.MemberIndex)))
+        }).ToArray(),
+        Monsters = combat.Monsters.Select(monster => monster with
+        {
+            Creature = Forget(monster.Creature, powers),
+            ActiveCast = Forget(monster.ActiveCast, powers)
         }).ToArray()
     };
 
-    private static CreatureSaveData Forget(CreatureSaveData creature, PowerCatalog powers) => creature with
+    // The original automatic grant always came with a separate Meditation skill in the same save.
+    private static bool HadGrantedMeditate(CreatureSaveData? hero) =>
+        hero?.Skills.Keys.Contains(LegacyMeditationSkill, StringComparer.OrdinalIgnoreCase) == true;
+
+    private static CreatureSaveData Forget(CreatureSaveData creature, PowerCatalog powers, bool hadGrantedMeditate = false) => creature with
     {
         Knowledge = creature.Knowledge is { } knowledge
-            ? knowledge with { PowerIds = knowledge.PowerIds?.Where(powers.Contains).ToArray() }
+            ? knowledge with
+            {
+                PowerIds = knowledge.PowerIds?.Where(id => powers.Find(id) is { } power
+                    && (!hadGrantedMeditate || power.Behavior != CombatPower.Meditate)).ToArray(),
+                Values = knowledge.Values?.Where(powers.SupportsValue).ToArray()
+            }
             : null,
-        CombatStrategy = creature.CombatStrategy?.Where(rule => powers.TryGet(rule.Power, rule.PowerId, out _)).ToArray()
+        CombatStrategy = creature.CombatStrategy?.Where(rule =>
+            (!hadGrantedMeditate || rule.Power != CombatPower.Meditate) && powers.SupportsValue(rule.Value)
+            && powers.TryGet(rule.Power, rule.PowerId, out _)).ToArray()
     };
 
-    private static CombatPowerCastSaveData? Forget(CombatPowerCastSaveData? cast, PowerCatalog powers) =>
-        cast is null || powers.TryGet(cast.Power, cast.PowerId, out _) ? cast : null;
+    private static CombatPowerCastSaveData? Forget(CombatPowerCastSaveData? cast, PowerCatalog powers, bool hadGrantedMeditate = false) =>
+        cast is not null && (!hadGrantedMeditate || cast.Power != CombatPower.Meditate)
+            && powers.TryGet(cast.Power, cast.PowerId, out _) ? cast : null;
 }

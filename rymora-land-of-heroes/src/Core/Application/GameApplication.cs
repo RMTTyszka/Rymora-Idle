@@ -18,6 +18,8 @@ namespace RymoraLandOfHeroes.Core.Application;
 
 public sealed class GameApplication
 {
+    internal const float RestCycleSeconds = 5;
+    private const int SpiritPointsPerRestCycle = 10;
     private const float GatheringEncounterChanceMultiplier = 0.5f;
 
     private readonly Dictionary<string, CombatInstance> _combats = new();
@@ -57,7 +59,7 @@ public sealed class GameApplication
         powers ??= PowerCatalog.Default;
         effects ??= EffectCatalog.Empty;
         powers.ValidateEffects(effects);
-        combatValues ??= new CombatValueCatalog(config.CombatStrategy.LifePercents, [], effects.All);
+        combatValues ??= new CombatValueCatalog(config.CombatStrategy.LifePercents, [], effects.All, powers.All);
         if (config.StartingKnowledge.Values?.FirstOrDefault(value => !combatValues.Contains(value)) is { } unknownValue)
         {
             throw new ArgumentException($"Starting knowledge uses an unknown value: {unknownValue.Key}.", nameof(config));
@@ -150,7 +152,7 @@ public sealed class GameApplication
         hero.SetCombatStrategy(strategy);
     }
 
-    /// <summary>The hero who has learned the power, if any. A power can be learned by one hero at a time.</summary>
+    /// <summary>The hero who knows the power, if any. A power can have only one holder.</summary>
     public Creature? FindPowerHolder(string powerId) =>
         Parties.All.SelectMany(party => party.Members).FirstOrDefault(hero => hero.Knowledge.KnowsPower(powerId));
 
@@ -363,7 +365,7 @@ public sealed class GameApplication
     {
         var party = Parties.Get(partyId);
         if (party.IsReturning || party.IsTraining || request.TravelPurpose != TravelPurpose.Outbound
-            || request.ActionType is PartyActionType.Train or PartyActionType.Craft)
+            || request.ActionType is PartyActionType.Train or PartyActionType.Craft or PartyActionType.Rest)
         {
             return false;
         }
@@ -477,6 +479,20 @@ public sealed class GameApplication
 
         ClearActionQueueForManualAction(partyId);
         party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Explore, PartyActionEndType.UntilStopped, Config.EncounterInterval));
+        return true;
+    }
+
+    public bool StartRestingActivity(string partyId)
+    {
+        var party = Parties.Get(partyId);
+        if (!CanStartLocalActivity(party) || !World.IsSafe(party.Position)
+            || party.ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Rest)
+        {
+            return false;
+        }
+
+        ClearActionQueueForManualAction(partyId);
+        party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Rest, PartyActionEndType.UntilStopped, RestCycleSeconds));
         return true;
     }
 
@@ -1119,6 +1135,14 @@ public sealed class GameApplication
         foreach (var party in Parties.All)
         {
             var previous = party.Automation.Runner.State;
+            if (party.IsInCombat || party.ActionQueue.CurrentOrNextRequest?.ActionType != PartyActionType.Rest
+                || !World.IsSafe(party.Position))
+            {
+                foreach (var hero in party.Members)
+                {
+                    hero.AdvancePassiveSpiritRecovery(deltaTime);
+                }
+            }
             if (party.IsInCombat)
             {
                 RunCombatTurn(party, deltaTime);
@@ -1321,6 +1345,26 @@ public sealed class GameApplication
         if (current.Request.ActionType == PartyActionType.Explore && !CanExploreCurrentPlace(party))
         {
             party.ActionQueue.Clear();
+            return;
+        }
+
+        if (current.Request.ActionType == PartyActionType.Rest)
+        {
+            if (!World.IsSafe(party.Position))
+            {
+                party.ActionQueue.Clear();
+                return;
+            }
+
+            var cycles = current.AdvanceFixedCycles(deltaTime);
+            if (cycles > 0)
+            {
+                var recovery = int.CreateSaturating((long)cycles * SpiritPointsPerRestCycle);
+                foreach (var hero in party.Members.Where(hero => hero.IsAlive))
+                {
+                    hero.RecoverSpiritPoints(recovery);
+                }
+            }
             return;
         }
 
@@ -1814,6 +1858,7 @@ public sealed class GameApplication
     private void AdvanceTraining(GameParty party, PartyActionState state, float deltaTime)
     {
         if (state.Request.Lesson is not { } lesson
+            || !Powers.SupportsValue(lesson.Technique.Value)
             || party.Members.FirstOrDefault(member => member.Id == lesson.HeroId) is not { } hero)
         {
             party.ActionQueue.Clear();

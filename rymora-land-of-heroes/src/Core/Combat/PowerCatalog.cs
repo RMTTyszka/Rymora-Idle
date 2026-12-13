@@ -59,6 +59,12 @@ public sealed record PowerDefinition(
     SkillType? Resistance = null,
     PowerTarget Target = PowerTarget.Free)
 {
+    public const int DefaultSpiritPointCost = 20;
+
+    public int SpiritPointCost { get; init; } = DefaultSpiritPointCost;
+
+    public bool Channeling { get; init; }
+
     /// <summary>The skills a power can be resisted with.</summary>
     public static IReadOnlyList<SkillType> Resistances { get; } =
         [SkillType.ResistSpells, SkillType.Reflex, SkillType.Military, SkillType.Vigor, SkillType.Awareness];
@@ -110,6 +116,11 @@ public sealed class PowerCatalog
             ? definition
             : throw new InvalidOperationException($"Power {id ?? behavior.ToString()} is missing or has an incompatible effect.");
 
+    internal PowerDefinition Get(CombatPowerCast cast) => cast.Definition ?? Get(cast.Power, cast.PowerId);
+
+    public bool SupportsValue(CombatRuleValue? value) => value is not { Kind: CombatValueKind.Power }
+        || value == CombatRuleValue.AnyPower || (value.Key is not null && Contains(value.Key));
+
     /// <summary>Whether the power exists with the given effect. Without an id it is the default power of that effect.</summary>
     public bool TryGet(CombatPower behavior, string? id, [NotNullWhen(true)] out PowerDefinition? definition)
     {
@@ -120,9 +131,12 @@ public sealed class PowerCatalog
     public static void Validate(PowerDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        if (string.IsNullOrWhiteSpace(definition.Id) || string.IsNullOrWhiteSpace(definition.Name)
+        if (string.IsNullOrWhiteSpace(definition.Id) || definition.Id == CombatRuleValue.AnyPower.Key
+            || string.IsNullOrWhiteSpace(definition.Name)
             || !Enum.IsDefined(definition.Behavior) || !float.IsFinite(definition.CastingTime) || definition.CastingTime <= 0
-            || definition.Minimum < 0 || definition.Maximum < definition.Minimum || definition.Terms is null || definition.Effects is null)
+            || (definition.Behavior == CombatPower.Meditate ? definition.SpiritPointCost != 0 : definition.SpiritPointCost <= 0)
+            || definition.Minimum < 0 || definition.Maximum < definition.Minimum
+            || definition.Terms is null || definition.Effects is null)
         {
             throw new ArgumentException($"Power {definition.Id} has invalid data.", nameof(definition));
         }
@@ -189,6 +203,8 @@ public sealed class PowerCatalog
             new(PowerStatKind.Skill, "Wrestling", 1),
             new(PowerStatKind.Attribute, "Vitality", 1),
             new(PowerStatKind.Property, "PowerDamage", 1)
-        ], LifeScaling: new(50, 1), TestSkill: SkillType.Wrestling, TestAttribute: AttributeType.Strength, Resistance: SkillType.Military)
+        ], LifeScaling: new(50, 1), TestSkill: SkillType.Wrestling, TestAttribute: AttributeType.Strength, Resistance: SkillType.Military),
+        new("Meditate", "Meditate", CombatPower.Meditate, 1, 0, 0,
+            [new(PowerStatKind.Skill, nameof(SkillType.SpiritSpeaking), 1)]) { SpiritPointCost = 0, Channeling = true }
     ]);
 }

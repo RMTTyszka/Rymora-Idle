@@ -9,7 +9,8 @@ public enum CombatPower
 {
     Heal,
     GoblinPunch,
-    ApplyEffects
+    ApplyEffects,
+    Meditate
 }
 
 public static class CombatPowerExtensions
@@ -22,6 +23,7 @@ public static class CombatPowerExtensions
         CombatPower.Heal => [CombatRuleTarget.Self, CombatRuleTarget.Allies],
         CombatPower.GoblinPunch => [CombatRuleTarget.Enemies],
         CombatPower.ApplyEffects => [CombatRuleTarget.Self, CombatRuleTarget.Allies, CombatRuleTarget.Enemies],
+        CombatPower.Meditate => [CombatRuleTarget.Self],
         _ => []
     };
 }
@@ -47,7 +49,9 @@ public enum CombatRuleCondition
     LacksEffect,
     HighestAggro,
     LowestAggro,
-    ArchetypeIs
+    ArchetypeIs,
+    IsCasting,
+    IsChanneling
 }
 
 public static class CombatRuleConditionExtensions
@@ -61,6 +65,7 @@ public static class CombatRuleConditionExtensions
         CombatRuleCondition.WeaponTypeIs => CombatValueKind.WeaponType,
         CombatRuleCondition.HasEffect or CombatRuleCondition.LacksEffect => CombatValueKind.Effect,
         CombatRuleCondition.ArchetypeIs => CombatValueKind.Archetype,
+        CombatRuleCondition.IsCasting or CombatRuleCondition.IsChanneling => CombatValueKind.Power,
         _ => null
     };
 

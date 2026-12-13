@@ -54,6 +54,18 @@ public sealed class CombatValueCatalogTests
     }
 
     [Fact]
+    public void Any_power_and_catalog_power_names_are_teachable_strategy_values()
+    {
+        var catalog = new CombatValueCatalog([50], [], powers: PowerCatalog.Default.All);
+
+        Assert.True(catalog.Contains(CombatRuleValue.AnyPower));
+        Assert.Equal("Any Power", catalog.PowerName(CombatRuleValue.AnyPower.Key));
+        Assert.True(catalog.Contains(CombatRuleValue.Power("Meditate")));
+        Assert.Equal("Meditate", catalog.PowerName("Meditate"));
+        Assert.False(catalog.Contains(CombatRuleValue.Power("missing")));
+    }
+
+    [Fact]
     public void Only_configured_life_percents_are_teachable()
     {
         Assert.True(Catalog.Contains(CombatRuleValue.Life(20)));

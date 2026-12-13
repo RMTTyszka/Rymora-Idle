@@ -9,7 +9,7 @@ const POWERS_PATH := "res://assets/data/content/powers.json"
 const HEAL_TARGETS := {"Self": "Self", "Allies": "Allies"}
 const ATTACK_TARGETS := {"Enemies": "Enemies"}
 const ANY_TARGETS := {"Self": "Self", "Allies": "Allies", "Enemies": "Enemies"}
-const BEHAVIOR_TARGETS := {"Heal": HEAL_TARGETS, "GoblinPunch": ATTACK_TARGETS, "ApplyEffects": ANY_TARGETS}
+const BEHAVIOR_TARGETS := {"Heal": HEAL_TARGETS, "GoblinPunch": ATTACK_TARGETS, "ApplyEffects": ANY_TARGETS, "Meditate": {"Self": "Self"}}
 
 var _powers: Dictionary = {}
 var _allowed_powers: Variant = null

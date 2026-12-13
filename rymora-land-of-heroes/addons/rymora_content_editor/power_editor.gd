@@ -8,7 +8,7 @@ const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.g
 const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.gd")
 const PATH := "res://assets/data/content/powers.json"
 const CATEGORIES := {"Technique": "Techniques", "Spell": "Spells"}
-const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage", "ApplyEffects": "Apply effects"}
+const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage", "ApplyEffects": "Apply effects", "Meditate": "Meditate"}
 const RESISTANCES := {"ResistSpells": "Resist spells", "Reflex": "Reflexes", "Military": "Military training", "Vigor": "Vigor", "Awareness": "Awareness"}
 const TARGETS := {"Free": "Free", "Caster": "Caster only"}
 const LIFE_DIRECTIONS := {"Lower": "Stronger with less life", "Higher": "Stronger with more life"}
@@ -32,6 +32,8 @@ var _id := LineEdit.new()
 var _name := LineEdit.new()
 var _behavior := OptionButton.new()
 var _casting := LineEdit.new()
+var _channeling := CheckBox.new()
+var _spirit_cost := LineEdit.new()
 var _minimum := LineEdit.new()
 var _maximum := LineEdit.new()
 var _life_enabled := CheckBox.new()
@@ -99,6 +101,10 @@ func _ready() -> void:
 	_field("Effect", _behavior)
 	_behavior.item_selected.connect(func(_i: int) -> void: _update_visibility())
 	_field("Casting time (seconds)", _casting)
+	_channeling.text = "Channeling"
+	_channeling.toggled.connect(func(_enabled: bool) -> void: _mark_dirty())
+	_form.add_child(_channeling)
+	_field("Spirit Points cost", _spirit_cost)
 	_target_row.add_theme_constant_override("separation", 8)
 	_form.add_child(_target_row)
 	_field("Target", _target, _target_row)
@@ -233,6 +239,8 @@ func _display(index: int) -> void:
 	_name.text = str(_read_field(record, "name", ""))
 	_select(_behavior, str(_read_field(record, "behavior", "Heal")))
 	_casting.text = str(_read_field(record, "castingTime", 6))
+	_channeling.set_pressed_no_signal(bool(_read_field(record, "channeling", false)))
+	_spirit_cost.text = _integer_text(_read_field(record, "spiritPointCost", 20))
 	_minimum.text = _integer_text(_read_field(record, "minimum", 0))
 	_maximum.text = _integer_text(_read_field(record, "maximum", 0))
 	var raw_scaling: Variant = _read_field(record, "lifeScaling", null)
@@ -339,10 +347,17 @@ func _add_effect(original: Dictionary) -> void:
 	)
 
 func _update_visibility() -> void:
-	_values.visible = _value(_behavior) != "ApplyEffects"
-	_test.visible = _value(_behavior) != "Heal" or not _effect_rows.is_empty()
+	var behavior := _value(_behavior)
+	var meditating := behavior == "Meditate"
+	_spirit_cost.editable = not meditating
+	if meditating:
+		_spirit_cost.text = "0"
+	elif _spirit_cost.text == "0":
+		_spirit_cost.text = "20"
+	_values.visible = behavior != "ApplyEffects"
+	_test.visible = behavior in ["GoblinPunch", "ApplyEffects"] or not _effect_rows.is_empty()
 	_resistance_row.visible = _test.visible
-	_target_row.visible = _value(_behavior) != "GoblinPunch"
+	_target_row.visible = behavior != "GoblinPunch" and not meditating
 
 ## The record the form describes, or the error that stops it from being saved.
 func _build_record() -> Dictionary:
@@ -354,10 +369,13 @@ func _build_record() -> Dictionary:
 		if i != _selected and str(_read_field(_records[i], "id", "")).nocasecmp_to(id) == 0:
 			return {"error": "A power with this identifier already exists."}
 	var casting := _number(_casting.text)
+	var spirit_cost := _spirit_cost.text.strip_edges()
 	var minimum := _minimum.text.strip_edges()
 	var maximum := _maximum.text.strip_edges()
 	if not is_finite(casting) or casting <= 0 or casting > MAX_FLOAT:
 		return {"error": "Enter a casting time greater than zero."}
+	if _value(_behavior) != "Meditate" and (not spirit_cost.is_valid_int() or spirit_cost.to_int() <= 0 or spirit_cost.to_int() > 2147483647):
+		return {"error": "Enter a whole Spirit Points cost greater than zero."}
 	var has_values := _values.visible
 	if not has_values:
 		minimum = "0"
@@ -408,6 +426,8 @@ func _build_record() -> Dictionary:
 	_write_field(record, "category", _categories.selected)
 	_write_field(record, "behavior", _value(_behavior))
 	_write_field(record, "castingTime", casting)
+	_write_optional(record, "channeling", true, _channeling.button_pressed)
+	_write_field(record, "spiritPointCost", spirit_cost.to_int())
 	_write_field(record, "minimum", minimum.to_int())
 	_write_field(record, "maximum", maximum.to_int())
 	_write_field(record, "terms", terms)

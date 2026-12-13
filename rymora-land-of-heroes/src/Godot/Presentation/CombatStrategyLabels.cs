@@ -27,6 +27,8 @@ internal static class CombatStrategyLabels
         CombatRuleCondition.HighestAggro => "Highest aggro",
         CombatRuleCondition.LowestAggro => "Lowest aggro",
         CombatRuleCondition.ArchetypeIs => "Archetype is",
+        CombatRuleCondition.IsCasting => "Is casting",
+        CombatRuleCondition.IsChanneling => "Is channeling",
         _ => throw new ArgumentOutOfRangeException(nameof(condition))
     };
 
@@ -36,12 +38,13 @@ internal static class CombatStrategyLabels
         CombatValueKind.LifePercent => $"{value.LifePercent.ToString(CultureInfo.InvariantCulture)}%",
         CombatValueKind.Archetype => values.ArchetypeName(value.Key),
         CombatValueKind.Effect => values.EffectName(value.Key),
+        CombatValueKind.Power => values.PowerName(value.Key),
         _ => value.Key
     };
 
     /// <summary>The value with its kind, such as "Life 50%" or "Weapon type Piercing".</summary>
     public static string ValueWithContext(CombatRuleValue value, CombatValueCatalog values) =>
-        $"{ValueKind(value.Kind)} {Value(value, values)}";
+        value == CombatRuleValue.AnyPower ? values.PowerName(value.Key) : $"{ValueKind(value.Kind)} {Value(value, values)}";
 
     private static string ValueKind(CombatValueKind kind) => kind switch
     {
@@ -51,6 +54,7 @@ internal static class CombatStrategyLabels
         CombatValueKind.WeaponType => "Weapon type",
         CombatValueKind.Effect => "Effect",
         CombatValueKind.Archetype => "Archetype",
+        CombatValueKind.Power => "Power",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

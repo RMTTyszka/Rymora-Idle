@@ -16,7 +16,10 @@ namespace RymoraLandOfHeroes.Core.Data;
 
 public static class SaveRestorer
 {
-    private static readonly HashSet<string> RemovedSkills = ["Armorcrafting", "Bowcrafting"];
+    private static readonly HashSet<string> RemovedSkills = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Armorcrafting", "Bowcrafting", SaveRemovedPowers.LegacyMeditationSkill
+    };
 
     public static GameApplication Restore(
         SaveData save,
@@ -231,7 +234,9 @@ public static class SaveRestorer
             save.Id,
             save.Level,
             save.ArchetypeId,
-            save.MaxLifeBonus);
+            save.MaxLifeBonus,
+            save.SpiritPoints,
+            save.PassiveSpiritRecoverySeconds);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
     }
@@ -253,7 +258,7 @@ public static class SaveRestorer
     }
 
     /// <summary>
-    /// A power belongs to one hero. Saves from before that rule can have it on several heroes: the first one in the
+    /// A trained power belongs to one hero. Older saves can have it on several heroes: the first one in the
     /// save keeps it, the others forget it together with the strategy rules that used it.
     /// </summary>
     private static void KeepEachPowerWithItsFirstHero(IEnumerable<GameParty> parties, PowerCatalog powers)

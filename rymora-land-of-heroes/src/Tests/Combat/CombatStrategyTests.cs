@@ -179,6 +179,51 @@ public sealed class CombatStrategyTests
         Assert.True(wounded.Life < 30);
     }
 
+    [Theory]
+    [InlineData(CombatPower.Heal, CombatRuleTarget.Allies)]
+    [InlineData(CombatPower.GoblinPunch, CombatRuleTarget.Enemies)]
+    public void Starting_a_power_spends_spirit_points_and_prevents_casting_when_they_run_out(
+        CombatPower power, CombatRuleTarget target)
+    {
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
+        var enemy = TestObjectMother.CreateCreature("Enemy", new(1000, 0));
+        hero.SetCombatStrategy([new(power, target, CombatRuleCondition.Always)]);
+        var combat = new CombatInstance([hero], [enemy], TestObjectMother.CreateGameConfig().Combat);
+
+        combat.RunTurn(1);
+        Assert.Equal(40, hero.SpiritPoints);
+        combat.RunTurn(5);
+        Assert.Equal(40, hero.SpiritPoints);
+        combat.RunTurn(6);
+        combat.RunTurn(6);
+        combat.RunTurn(6);
+
+        Assert.Equal(0, hero.SpiritPoints);
+        Assert.Null(combat.Heroes[0].ActiveCast);
+        Assert.Equal(3, combat.RecentEvents.Count(entry => entry.Type == CombatEventType.PowerCastStarted));
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(10, 3)]
+    public void Meditate_channels_for_one_second_and_recovers_spirit_points_using_spirit_speaking(int extraSkillPoints, int recovery)
+    {
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
+        var enemy = TestObjectMother.CreateCreature("Enemy", new(1000, 0));
+        hero.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always)]);
+        var combat = new CombatInstance([hero], [enemy], TestObjectMother.CreateGameConfig().Combat);
+        combat.RunTurn(6);
+        Assert.Equal(40, hero.SpiritPoints);
+
+        hero.Skills[SkillType.SpiritSpeaking].AddPoints(extraSkillPoints);
+        hero.SetCombatStrategy([new(CombatPower.Meditate, CombatRuleTarget.Self, CombatRuleCondition.Always)]);
+        Assert.True(PowerCatalog.Default.Get(CombatPower.Meditate).Channeling);
+        combat.RunTurn(0.5f);
+        Assert.Equal(40, hero.SpiritPoints);
+        combat.RunTurn(0.5f);
+        Assert.Equal(40 + recovery, hero.SpiritPoints);
+    }
+
     [Fact]
     public void First_matching_rule_heals_a_living_ally_and_cast_keeps_its_target()
     {

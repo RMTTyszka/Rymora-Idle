@@ -4,6 +4,7 @@
     "name": "Heal",
     "category": "Spell",
     "behavior": "Heal",
+    "spiritPointCost": 20,
     "castingTime": 6,
     "minimum": 5,
     "maximum": 15,
@@ -29,6 +30,7 @@
   {
     "id": "870aec95-f153-4922-83de-33bedd56f7af",
     "name": "Goblin Punch",
+    "spiritPointCost": 20,
     "category": "Technique",
     "behavior": "GoblinPunch",
     "testSkill": "Wrestling",
@@ -68,6 +70,7 @@
   {
     "id": "a415020d-4773-4c4b-85b9-07fe1f55c521",
     "name": "Tackle",
+    "spiritPointCost": 20,
     "category": "Technique",
     "behavior": "GoblinPunch",
     "castingTime": 6,
@@ -87,6 +90,7 @@
   {
     "id": "09d0de16-df5e-492d-a256-c9eeed624ef7",
     "name": "Hard Shell",
+    "spiritPointCost": 20,
     "category": "Technique",
     "behavior": "ApplyEffects",
     "castingTime": 6,
@@ -106,6 +110,7 @@
   {
     "id": "5617ccad-f0e8-430f-9999-1ad1648498d5",
     "name": "Fertilize",
+    "spiritPointCost": 20,
     "category": "Spell",
     "behavior": "ApplyEffects",
     "castingTime": 6,
@@ -120,5 +125,24 @@
       }
     ],
     "lifeScaling": null
+  },
+  {
+    "id": "4edc2110-d9ea-4b29-90ce-ec1ef35beecd",
+    "name": "Meditate",
+    "category": "Technique",
+    "behavior": "Meditate",
+    "castingTime": 1,
+    "channeling": true,
+    "spiritPointCost": 0,
+    "minimum": 0,
+    "maximum": 0,
+    "terms": [
+      {
+        "kind": "Skill",
+        "stat": "SpiritSpeaking",
+        "multiplier": 1
+      }
+    ],
+    "isDefault": true
   }
 ]

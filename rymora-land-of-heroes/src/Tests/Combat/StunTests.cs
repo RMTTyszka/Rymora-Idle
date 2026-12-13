@@ -107,6 +107,7 @@ public sealed class StunTests
         Assert.True(hero.CannotAttack);
         Assert.Single(Of(combat, CombatEventType.PowerCastCancelled), entry => entry.Source == hero);
         Assert.Null(hero.ActiveCast);
+        Assert.Equal(hero.Creature.MaxSpiritPoints - PowerDefinition.DefaultSpiritPointCost, hero.Creature.SpiritPoints);
         combat.RunTurn(10);
         Assert.Empty(Of(combat, CombatEventType.Healed));
     }

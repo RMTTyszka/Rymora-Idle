@@ -6,7 +6,7 @@ namespace RymoraLandOfHeroes.Core.Combat;
 /// <summary>Tells whether a combatant satisfies the condition of a rule. Aggro conditions rank candidates instead, so any combatant satisfies them.</summary>
 internal static class CombatConditionMatcher
 {
-    public static bool Matches(CombatStrategyRule rule, Combatant combatant)
+    public static bool Matches(CombatStrategyRule rule, Combatant combatant, PowerCatalog powers)
     {
         var creature = combatant.Creature;
         var value = rule.Value;
@@ -21,7 +21,14 @@ internal static class CombatConditionMatcher
             CombatRuleCondition.HasEffect => combatant.HasEffect(value!.Key),
             CombatRuleCondition.LacksEffect => !combatant.HasEffect(value!.Key),
             CombatRuleCondition.ArchetypeIs => string.Equals(creature.ArchetypeId, value!.Key, StringComparison.OrdinalIgnoreCase),
+            CombatRuleCondition.IsCasting or CombatRuleCondition.IsChanneling =>
+                combatant.ActiveCast is { Target.Creature.IsAlive: true } cast
+                && MatchesCast(powers.Get(cast), rule.Condition, value!),
             _ => false
         };
     }
+
+    private static bool MatchesCast(PowerDefinition power, CombatRuleCondition condition, CombatRuleValue value) =>
+        (condition == CombatRuleCondition.IsCasting || power.Channeling)
+        && (value == CombatRuleValue.AnyPower || string.Equals(power.Id, value.Key, StringComparison.OrdinalIgnoreCase));
 }

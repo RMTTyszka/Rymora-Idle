@@ -1,3 +1,4 @@
+using System.Text.Json;
 using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Data;
@@ -11,8 +12,38 @@ namespace RymoraLandOfHeroes.Core.Tests.Data;
 public sealed class SaveRestorerTests
 {
     [Theory]
+    [InlineData(null, 70)]
+    [InlineData(0, 0)]
+    [InlineData(34, 34)]
+    public void Restore_preserves_saved_spirit_points_and_fills_the_pool_for_older_saves(int? savedPoints, int expectedPoints)
+    {
+        var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();
+        var application = scenario.InputApplication;
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var payload = JsonSerializer.SerializeToNode(save)!;
+        var hero = payload["Parties"]!.AsArray().Single(party => party!["PartyId"]!.GetValue<string>() == "party-1")!["Members"]![0]!;
+        hero["Attributes"]!["Intuition"] = JsonSerializer.SerializeToNode(new StatSaveData(14, 5));
+        if (savedPoints is { } points)
+        {
+            hero["SpiritPoints"] = points;
+        }
+        else
+        {
+            hero.AsObject().Remove("SpiritPoints");
+        }
+
+        var restored = SaveRestorer.Restore(payload.Deserialize<SaveData>()!, application.World, application.Config,
+            TestObjectMother.CreateMonster, new SequenceRandomSource(1));
+
+        var restoredSave = restored.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var restoredHero = restoredSave.Parties.Single(party => party.PartyId == "party-1").Members[0];
+        Assert.Equal(expectedPoints, restoredHero.SpiritPoints);
+    }
+
+    [Theory]
     [InlineData("Armorcrafting")]
     [InlineData("Bowcrafting")]
+    [InlineData("Meditation")]
     public void Skill_removed_from_the_game_is_dropped_from_an_older_save(string removedSkill)
     {
         var scenario = ApplicationObjectMother.ApplicationWithMineActionQueued();

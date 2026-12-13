@@ -132,6 +132,12 @@ public static class SaveValidation
             throw new InvalidOperationException($"Creature {creature.Name} has an invalid level.");
         }
 
+        if (creature.SpiritPoints is < 0 || !double.IsFinite(creature.PassiveSpiritRecoverySeconds)
+            || creature.PassiveSpiritRecoverySeconds is < 0 or >= Creature.PassiveSpiritRecoveryInterval)
+        {
+            throw new InvalidOperationException($"Creature {creature.Name} has invalid Spirit Points or recovery progress.");
+        }
+
         if (creature.CombatStrategy?.Any(rule => rule is null || !rule.IsValid()) == true)
         {
             throw new InvalidOperationException($"Creature {creature.Name} has an invalid combat strategy.");
@@ -209,9 +215,11 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {party.PartyId} has an invalid hero member index in combat.");
         }
 
-        var casts = combat.Heroes.Where(hero => hero.ActiveCast is not null).Select(hero => (Cast: hero.ActiveCast!, HeroCaster: true))
-            .Concat(combat.Monsters.Where(monster => monster.ActiveCast is not null).Select(monster => (Cast: monster.ActiveCast!, HeroCaster: false)));
-        foreach (var (cast, heroCaster) in casts)
+        var casts = combat.Heroes.Where(hero => hero.ActiveCast is not null)
+            .Select(hero => (Cast: hero.ActiveCast!, HeroCaster: true, CasterId: party.Members[hero.MemberIndex].Id))
+            .Concat(combat.Monsters.Where(monster => monster.ActiveCast is not null)
+                .Select(monster => (Cast: monster.ActiveCast!, HeroCaster: false, CasterId: monster.Creature.Id)));
+        foreach (var (cast, heroCaster, casterId) in casts)
         {
             if (!Enum.IsDefined(cast.Power) || string.IsNullOrWhiteSpace(cast.TargetCreatureId)
                 || (cast.PowerId is not null && string.IsNullOrWhiteSpace(cast.PowerId))
@@ -242,8 +250,13 @@ public static class SaveValidation
 
             var heroMatches = combat.Heroes.Count(candidate => party.Members[candidate.MemberIndex].Id == cast.TargetCreatureId);
             var monsterMatches = combat.Monsters.Count(candidate => candidate.Creature.Id == cast.TargetCreatureId);
-            var targetMustBeHero = cast.Power == CombatPower.Heal ? heroCaster : !heroCaster;
-            if (heroMatches + monsterMatches != 1 || (targetMustBeHero ? heroMatches != 1 : monsterMatches != 1))
+            var targetIsValid = cast.Power switch
+            {
+                CombatPower.Meditate => cast.TargetCreatureId == casterId,
+                CombatPower.Heal => heroCaster ? heroMatches == 1 : monsterMatches == 1,
+                _ => heroCaster ? monsterMatches == 1 : heroMatches == 1
+            };
+            if (heroMatches + monsterMatches != 1 || !targetIsValid)
             {
                 throw new InvalidOperationException($"Party {party.PartyId} has an invalid active combat cast target.");
             }
@@ -301,6 +314,12 @@ public static class SaveValidation
             && (request.EndType != nameof(PartyActionEndType.UntilStopped) || request.TimeToExecute <= 0))
         {
             throw new InvalidOperationException($"Party {partyId} Explore action requires a positive cycle duration and UntilStopped.");
+        }
+
+        if (request.ActionType == nameof(PartyActionType.Rest)
+            && (request.EndType != nameof(PartyActionEndType.UntilStopped) || request.TimeToExecute != GameApplication.RestCycleSeconds))
+        {
+            throw new InvalidOperationException($"Party {partyId} has an invalid rest action.");
         }
 
         var isTraining = request.ActionType == nameof(PartyActionType.Train);

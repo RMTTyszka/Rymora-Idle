@@ -9,6 +9,8 @@ namespace RymoraLandOfHeroes.Core.Combat;
 public sealed partial class CombatInstance
 {
     private const int RecentEventCapacity = 100;
+    private const float ChannelingProgressLoss = 0.2f;
+    private const float CastTimerTolerance = 0.000001f;
 
     private readonly CombatConfig _config;
     private readonly IRandomSource _randomSource;
@@ -148,10 +150,15 @@ public sealed partial class CombatInstance
 
         var bearings = SnapshotEffects();
         List<TimedAction>? actions = null;
-        TickSide(Heroes, Monsters, deltaTime, ref actions);
-        TickSide(Monsters, Heroes, deltaTime, ref actions);
+        List<ChanneledCast>? channels = null;
+        TickSide(Heroes, Monsters, deltaTime, ref actions, ref channels);
+        TickSide(Monsters, Heroes, deltaTime, ref actions, ref channels);
         ScheduleEffects(bearings, deltaTime, ref actions);
-        if (actions is not null && !ResolveActions(actions, deltaTime))
+        if (actions is null)
+        {
+            AdvanceChannels(channels, deltaTime);
+        }
+        else if (!ResolveActions(actions, channels, deltaTime))
         {
             return;
         }
@@ -160,10 +167,22 @@ public sealed partial class CombatInstance
     }
 
     /// <summary>Resolves what became due during the turn, in the order it became due. Returns false once the combat is over.</summary>
-    private bool ResolveActions(List<TimedAction> actions, float deltaTime)
+    private bool ResolveActions(List<TimedAction> actions, List<ChanneledCast>? channels, float deltaTime)
     {
-        foreach (var action in actions.OrderBy(action => action.DueAt))
+        var pending = new PriorityQueue<TimedAction, (float DueAt, int Sequence)>(actions.Count);
+        var sequence = 0;
+        void Enqueue(TimedAction action) => pending.Enqueue(action, (action.DueAt, sequence++));
+
+        foreach (var action in actions)
         {
+            Enqueue(action);
+        }
+
+        var elapsed = 0f;
+        while (pending.TryDequeue(out var action, out _))
+        {
+            AdvanceChannels(channels, action.DueAt - elapsed);
+            elapsed = action.DueAt;
             if (!action.Source.Creature.IsAlive)
             {
                 continue;
@@ -177,6 +196,21 @@ public sealed partial class CombatInstance
                     continue;
                 }
 
+                // Damage before the scheduled completion may have pushed the cast back.
+                if (cast.RemainingSeconds > CastTimerTolerance
+                    && channels?.Find(channel => channel.Cast == cast) is { Cast: not null } channel)
+                {
+                    var dueAt = elapsed + cast.RemainingSeconds / channel.Speed;
+                    if (dueAt > elapsed)
+                    {
+                        if (dueAt <= deltaTime)
+                        {
+                            Enqueue(action with { DueAt = dueAt });
+                        }
+                        continue;
+                    }
+                }
+
                 action.Source.ActiveCast = null;
                 if (cast.Target.Creature.IsAlive)
                 {
@@ -187,7 +221,7 @@ public sealed partial class CombatInstance
                     Publish(new(action.Source, cast.Target, CombatEventType.PowerCastCancelled, 0, false, false, cast.Power, PowerId: cast.PowerId));
                 }
             }
-            else if (action.Weapon is not null && action.Source.CannotAttack)
+            else if (action.Weapon is not null && (action.Source.CannotAttack || IsChanneling(action.Source)))
             {
                 continue;
             }
@@ -208,42 +242,101 @@ public sealed partial class CombatInstance
             }
 
             attackedWith?.Tick((deltaTime - action.DueAt) * action.Source.ActionSpeed);
+            if (ResumeAttacksAfterChanneling(channels, elapsed, deltaTime) is { } resumed)
+            {
+                foreach (var attack in resumed)
+                {
+                    Enqueue(attack);
+                }
+            }
         }
 
+        AdvanceChannels(channels, deltaTime - elapsed);
         return true;
     }
 
     private void TickSide(IReadOnlyList<Combatant> attackers, IReadOnlyList<Combatant> defenders, float deltaTime,
-        ref List<TimedAction>? actions)
+        ref List<TimedAction>? actions, ref List<ChanneledCast>? channels)
     {
         foreach (var attacker in attackers.Where(combatant => combatant.Creature.IsAlive))
         {
-            if (TickPowerStrategy(attacker, attackers, defenders, deltaTime) is { } cast)
+            var cast = TickPowerStrategy(attacker, attackers, defenders, deltaTime, ref channels);
+            if (cast is { } scheduledCast)
             {
-                (actions ??= []).Add(cast);
+                (actions ??= []).Add(scheduledCast);
             }
 
-            if (attacker.CannotAttack)
+            if (!attacker.CannotAttack && !IsChanneling(attacker))
             {
-                continue;
-            }
-
-            foreach (var cooldown in attacker.Cooldowns)
-            {
-                var dueAt = cooldown.CurrentCooldown / attacker.ActionSpeed;
-                cooldown.Tick(deltaTime * attacker.ActionSpeed);
-                if (cooldown.IsReady)
-                {
-                    (actions ??= []).Add(new(dueAt, attacker, defenders, Weapon: cooldown));
-                }
+                ScheduleAttacks(attacker, defenders, 0, deltaTime, ref actions);
             }
         }
     }
 
+    private static void ScheduleAttacks(Combatant attacker, IReadOnlyList<Combatant> defenders, float start, float end,
+        ref List<TimedAction>? actions)
+    {
+        var speed = attacker.ActionSpeed;
+        foreach (var cooldown in attacker.Cooldowns)
+        {
+            var dueAt = start + cooldown.CurrentCooldown / speed;
+            cooldown.Tick((end - start) * speed);
+            if (cooldown.IsReady)
+            {
+                (actions ??= []).Add(new(Math.Min(dueAt, end), attacker, defenders, Weapon: cooldown));
+            }
+        }
+    }
+
+    private static void AdvanceChannels(List<ChanneledCast>? channels, float seconds)
+    {
+        if (channels is null)
+        {
+            return;
+        }
+
+        foreach (var channel in channels)
+        {
+            channel.Cast.RemainingSeconds = Math.Max(0, channel.Cast.RemainingSeconds - seconds * channel.Speed);
+        }
+    }
+
+    private static List<TimedAction>? ResumeAttacksAfterChanneling(List<ChanneledCast>? channels, float start, float end)
+    {
+        List<TimedAction>? attacks = null;
+        if (channels is null)
+        {
+            return attacks;
+        }
+
+        for (var index = 0; index < channels.Count;)
+        {
+            var channel = channels[index];
+            if (channel.Caster.ActiveCast == channel.Cast)
+            {
+                index++;
+                continue;
+            }
+
+            channels.RemoveAt(index);
+            if (channel.Caster.Creature.IsAlive && !channel.Caster.CannotAttack)
+            {
+                ScheduleAttacks(channel.Caster, channel.Opponents, start, end, ref attacks);
+            }
+        }
+        return attacks;
+    }
+
+    private readonly record struct ChanneledCast(Combatant Caster, CombatPowerCast Cast, IReadOnlyList<Combatant> Opponents, float Speed);
+
     private readonly record struct TimedAction(float DueAt, Combatant Source, IReadOnlyList<Combatant> Opponents,
         WeaponCooldown? Weapon = null, CombatPowerCast? Cast = null, EffectMoment? Moment = null);
 
-    private TimedAction? TickPowerStrategy(Combatant caster, IReadOnlyList<Combatant> allies, IReadOnlyList<Combatant> enemies, float deltaTime)
+    private bool IsChanneling(Combatant combatant) =>
+        combatant.ActiveCast is { } cast && _powers.Get(cast).Channeling;
+
+    private TimedAction? TickPowerStrategy(Combatant caster, IReadOnlyList<Combatant> allies, IReadOnlyList<Combatant> enemies,
+        float deltaTime, ref List<ChanneledCast>? channels)
     {
         if (caster.ActiveCast is { Target.Creature.IsAlive: false } cancelled)
         {
@@ -262,7 +355,7 @@ public sealed partial class CombatInstance
                 }
 
                 var definition = _powers.Get(rule.Power, rule.PowerId);
-                if (caster.CannotUse(definition.Category))
+                if (caster.CannotUse(definition.Category) || !caster.Creature.TrySpendSpiritPoints(definition.SpiritPointCost))
                 {
                     continue;
                 }
@@ -279,15 +372,25 @@ public sealed partial class CombatInstance
         }
 
         var speed = caster.GetProperty(PropertyType.CastingSpeed);
-        var speedMultiplier = Math.Max(0.01f, 1 + speed / 100) * caster.ActionSpeed;
-        var dueAt = cast.RemainingSeconds / speedMultiplier;
-        var remaining = cast.RemainingSeconds - deltaTime * speedMultiplier;
-        if (remaining <= 0)
+        var isMeditating = cast.Power == CombatPower.Meditate;
+        var speedMultiplier = isMeditating ? 1 : Math.Max(0.01f, 1 + speed / 100) * caster.ActionSpeed;
+        var channeling = _powers.Get(cast).Channeling;
+        if (channeling)
         {
-            return new(dueAt, caster, enemies, Cast: cast);
+            (channels ??= []).Add(new(caster, cast, enemies, speedMultiplier));
         }
 
-        cast.RemainingSeconds = remaining;
+        var dueAt = cast.RemainingSeconds / speedMultiplier;
+        var remaining = cast.RemainingSeconds - deltaTime * speedMultiplier;
+        if (remaining <= (isMeditating || channeling ? CastTimerTolerance : 0))
+        {
+            return new(Math.Min(dueAt, deltaTime), caster, enemies, Cast: cast);
+        }
+
+        if (!channeling)
+        {
+            cast.RemainingSeconds = remaining;
+        }
         return null;
     }
 
@@ -296,7 +399,7 @@ public sealed partial class CombatInstance
     {
         if (rule.Target == CombatRuleTarget.Self)
         {
-            return CombatConditionMatcher.Matches(rule, caster) ? caster : null;
+            return CombatConditionMatcher.Matches(rule, caster, _powers) ? caster : null;
         }
 
         var candidates = rule.Target == CombatRuleTarget.Allies ? allies : enemies;
@@ -304,7 +407,7 @@ public sealed partial class CombatInstance
         {
             CombatRuleCondition.HighestAggro => OrderByAggro(candidates, highestFirst: true).FirstOrDefault(),
             CombatRuleCondition.LowestAggro => OrderByAggro(candidates, highestFirst: false).FirstOrDefault(),
-            _ => candidates.FirstOrDefault(candidate => candidate.Creature.IsAlive && CombatConditionMatcher.Matches(rule, candidate))
+            _ => candidates.FirstOrDefault(candidate => candidate.Creature.IsAlive && CombatConditionMatcher.Matches(rule, candidate, _powers))
         };
     }
 
@@ -357,9 +460,20 @@ public sealed partial class CombatInstance
             damage *= _config.BaseCriticalMultiplier + source.GetProperty(PropertyType.CriticalDamage);
         }
 
-        target.Creature.TakeDamage(damage);
+        ApplyDamage(target, damage);
         Publish(new CombatEvent(source, target, critical ? CombatEventType.Crit : CombatEventType.Hit, damage, critical, isCounter));
         PublishDeathIfNeeded(source, target, isCounter);
+    }
+
+    private void ApplyDamage(Combatant target, float damage)
+    {
+        var lifeBefore = target.Creature.Life;
+        target.Creature.TakeDamage(damage);
+        if (target.Creature.IsAlive && target.Creature.Life < lifeBefore
+            && target.ActiveCast is { } cast && _powers.Get(cast).Channeling)
+        {
+            cast.RemainingSeconds += (cast.TotalSeconds - cast.RemainingSeconds) * ChannelingProgressLoss;
+        }
     }
 
     private void PublishDeathIfNeeded(Combatant source, Combatant target, bool isCounter)
@@ -446,7 +560,8 @@ public sealed partial class CombatInstance
 
     private void TryCounter(Combatant source, Combatant target, bool isCounter)
     {
-        if (isCounter || !target.Creature.IsAlive || target.CannotAttack || target.Creature.Equipment.MainHand is null)
+        if (isCounter || !target.Creature.IsAlive || target.CannotAttack || IsChanneling(target)
+            || target.Creature.Equipment.MainHand is null)
         {
             return;
         }

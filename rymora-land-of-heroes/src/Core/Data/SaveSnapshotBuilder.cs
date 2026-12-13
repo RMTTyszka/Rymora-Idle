@@ -73,7 +73,9 @@ public static class SaveSnapshotBuilder
             creature.Inventory.Items.Select(item => CreateItem(item, creature.Inventory)).ToArray(),
             creature.ArchetypeId,
             creature.MaxLifeBonus,
-            creature.KnownPlaceIds.Count == 0 ? null : creature.KnownPlaceIds.Order(StringComparer.OrdinalIgnoreCase).ToArray());
+            creature.KnownPlaceIds.Count == 0 ? null : creature.KnownPlaceIds.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
+            creature.SpiritPoints,
+            creature.PassiveSpiritRecoverySeconds);
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)
