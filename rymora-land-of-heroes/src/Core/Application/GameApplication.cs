@@ -828,7 +828,9 @@ public sealed class GameApplication
 
     /// <summary>Chance, from 0 to 1, that one attempt of the group's leader at <paramref name="workshop"/> with this material succeeds.</summary>
     public float GetCraftingSuccessChance(string partyId, Workshop workshop, MaterialItem material) =>
-        GetLivingLeader(partyId) is { } crafter ? _gatheringAndCraftingTests.GetSuccessChance(crafter, workshop.Skill(), material.Level) : 0;
+        GetLivingLeader(partyId) is { } crafter
+            ? _gatheringAndCraftingTests.GetSuccessChance(crafter, workshop.Skill(), material.Level, allowUnpairedSkill: workshop == Workshop.Tailor)
+            : 0;
 
     /// <summary>Chance, from 0 to 1, that an item the group's leader crafts at <paramref name="workshop"/> with this material loses it.</summary>
     public float GetCraftingMaterialLossChance(string partyId, Workshop workshop, MaterialItem material) =>
@@ -1738,10 +1740,12 @@ public sealed class GameApplication
 
         var progressionChanceMultiplier = Config.Collection.GetProgressionChanceMultiplier(request.ActionType);
         var gatherer = party.Leader!;
+        var bonus = World.GetGatheringBonus(request.ActionType);
         var inventoryFull = false;
         var previousCycles = state.ExecutedCount;
         var gathered = 0;
         var tileResults = tileDecidesMaterial ? new Dictionary<(string Name, int? Level, bool Collected), int>() : null;
+        Dictionary<int, int>? bonusResults = null;
         var recordRoll = CreateRollRecorder(party);
         var hasEncounters = World.GetEncounters(party.Position, EncounterContext.Travel).Count > 0;
         EncounterTemplate? ambush = null;
@@ -1779,6 +1783,14 @@ public sealed class GameApplication
             {
                 gatherer.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, 1, material.Id, material.Kind), PlayTimeSeconds);
                 gathered++;
+                if (bonus is { ChancePercent: > 0 } extra && Config.Carrying.CanCarry(gatherer, extra.Material.Weight)
+                    && _randomSource.NextInclusive(1, 100) <= extra.ChancePercent)
+                {
+                    var item = extra.Material;
+                    gatherer.Inventory.AddItem(new Item(item.Name, material.Level, item.Weight, 1, item.Id, item.Kind), PlayTimeSeconds);
+                    bonusResults ??= new Dictionary<int, int>();
+                    bonusResults[material.Level] = bonusResults.GetValueOrDefault(material.Level) + 1;
+                }
             }
 
             if (tileResults is not null)
@@ -1828,6 +1840,15 @@ public sealed class GameApplication
         {
             RecordActivity(party, ActivityEventKind.CollectionFailed, subject: request.ItemName, quantity: cycles,
                 materialKind: gathering.MaterialKind);
+        }
+
+        if (bonus is { Material: var bonusMaterial } && bonusResults is not null)
+        {
+            foreach (var (level, quantity) in bonusResults)
+            {
+                RecordActivity(party, ActivityEventKind.ItemGathered, subject: bonusMaterial.Name, quantity: quantity,
+                    materialKind: bonusMaterial.Kind, level: level);
+            }
         }
 
         if (GetRecordingForAction(party, request) is { } recording)
@@ -1976,7 +1997,7 @@ public sealed class GameApplication
     {
         if (order.Recipe.Produces is { } product)
         {
-            RecordActivity(party, kind, subject: order.Material.Name, quantity: quantity, actor: crafter, materialKind: product);
+            RecordActivity(party, kind, subject: order.ProductName, quantity: quantity, actor: crafter, materialKind: product);
             return;
         }
 
@@ -1986,7 +2007,7 @@ public sealed class GameApplication
     private CraftingOutcome AttemptCraft(GameParty party, Creature crafter, CraftingOrder order, int previousFailures)
     {
         var test = _gatheringAndCraftingTests.Roll(crafter, order.Recipe.Workshop.Skill(), order.Material.Level, RollKind.Crafting,
-            CreateRollRecorder(party), order.Recipe.EquipmentName);
+            CreateRollRecorder(party), order.Recipe.EquipmentName, allowUnpairedSkill: order.Recipe.Workshop == Workshop.Tailor);
         var outcome = Config.Crafting.Resolve(test, previousFailures);
         if (outcome != CraftingOutcome.Failed)
         {

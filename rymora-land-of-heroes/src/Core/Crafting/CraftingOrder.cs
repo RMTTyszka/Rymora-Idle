@@ -30,8 +30,9 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material)
     /// <summary>What one unit of the product weighs.</summary>
     public float ProductWeight => Recipe.GetProductWeight(Material);
 
-    /// <summary>Equipment names the material it was made of; a produced material, such as an ingot, keeps its name.</summary>
+    public string ProductName => Recipe.Produces is null || Recipe.UseRecipeNameForProduct ? Recipe.EquipmentName : Material.Name;
+
     public Item CreateItem() => Recipe.Produces is { } kind
-        ? new Item(Material.Name, Material.Level, ProductWeight, Recipe.ProductQuantity, ItemId, kind)
+        ? new Item(ProductName, Material.Level, ProductWeight, Recipe.ProductQuantity, ItemId, kind)
         : new Item(Recipe.EquipmentName, Material.Level, ProductWeight, 1, ItemId, Material: Material.Name);
 }

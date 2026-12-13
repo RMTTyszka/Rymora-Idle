@@ -46,31 +46,34 @@ public sealed class SkillTester
     /// times <paramref name="progressionChanceMultiplier"/>.
     /// </summary>
     public SkillTestResult Roll(Creature hero, SkillType skill, float targetLevel, RollKind kind,
-        Action<RollResult>? record = null, string? subject = null, float? progressionLevel = null, float progressionChanceMultiplier = 1)
+        Action<RollResult>? record = null, string? subject = null, float? progressionLevel = null, float progressionChanceMultiplier = 1,
+        bool allowUnpairedSkill = false)
     {
         var roll = _random.NextInclusive(RollMinimum, RollMaximum);
-        var result = new SkillTestResult(roll, _profile.GetTotal(roll, GetPoints(hero, skill)), _profile.GetDifficulty(targetLevel));
+        var attribute = GetPairedAttribute(skill, allowUnpairedSkill);
+        var result = new SkillTestResult(roll, _profile.GetTotal(roll, GetPoints(hero, skill, attribute)), _profile.GetDifficulty(targetLevel));
         record?.Invoke(new RollResult(kind, roll, RollMinimum, RollMaximum, result.Total, result.Difficulty, result.Passed,
             Actor: hero.Name, Subject: subject ?? skill.ToString()));
         if (result.Passed)
         {
-            Train(hero, skill, progressionLevel ?? targetLevel, progressionChanceMultiplier, record);
+            Train(hero, skill, attribute, progressionLevel ?? targetLevel, progressionChanceMultiplier, record);
         }
 
         return result;
     }
 
     /// <summary>Chance, from 0 to 1, that a test passes.</summary>
-    public float GetSuccessChance(Creature hero, SkillType skill, float targetLevel)
+    public float GetSuccessChance(Creature hero, SkillType skill, float targetLevel, bool allowUnpairedSkill = false)
     {
-        var highestFailingRoll = _profile.GetDifficulty(targetLevel) - _profile.GetTotal(0, GetPoints(hero, skill));
+        var attribute = GetPairedAttribute(skill, allowUnpairedSkill);
+        var highestFailingRoll = _profile.GetDifficulty(targetLevel) - _profile.GetTotal(0, GetPoints(hero, skill, attribute));
         return 1 - CountRollsAtMost(MathF.Floor(highestFailingRoll)) / RollMaximum;
     }
 
     /// <summary>Average of how far a test lands above the difficulty, counting every miss as zero.</summary>
     public float GetAverageMargin(Creature hero, SkillType skill, float targetLevel)
     {
-        var bonus = _profile.GetTotal(0, GetPoints(hero, skill)) - _profile.GetDifficulty(targetLevel);
+        var bonus = _profile.GetTotal(0, GetPoints(hero, skill, _config.GetAttribute(skill))) - _profile.GetDifficulty(targetLevel);
         var sum = 0f;
         for (var roll = RollMinimum; roll <= RollMaximum; roll++)
         {
@@ -82,20 +85,22 @@ public sealed class SkillTester
 
     private static float CountRollsAtMost(float roll) => Math.Clamp(roll - RollMinimum + 1, 0, RollMaximum - RollMinimum + 1);
 
-    private float GetPoints(Creature hero, SkillType skill) =>
-        hero.Skills[skill].Points + hero.Attributes[_config.GetAttribute(skill)].Points;
+    private AttributeType? GetPairedAttribute(SkillType skill, bool allowUnpairedSkill) =>
+        allowUnpairedSkill && !_config.Attributes.ContainsKey(skill) ? null : _config.GetAttribute(skill);
 
-    private void Train(Creature hero, SkillType skill, float targetLevel, float chanceMultiplier, Action<RollResult>? record)
+    private static float GetPoints(Creature hero, SkillType skill, AttributeType? attribute) =>
+        hero.Skills[skill].Points + (attribute is { } paired ? hero.Attributes[paired].Points : 0);
+
+    private void Train(Creature hero, SkillType skill, AttributeType? attribute, float targetLevel, float chanceMultiplier, Action<RollResult>? record)
     {
         if (StatProgression.TrainSkill(hero.Skills[skill], targetLevel, _progressionRandom, chanceMultiplier) is { } skillRoll)
         {
             record?.Invoke(skillRoll with { Actor = hero.Name, Subject = skill.ToString() });
         }
 
-        var attribute = _config.GetAttribute(skill);
-        if (StatProgression.TrainAttribute(hero, attribute, targetLevel, _progressionRandom, chanceMultiplier) is { } attributeRoll)
+        if (attribute is { } paired && StatProgression.TrainAttribute(hero, paired, targetLevel, _progressionRandom, chanceMultiplier) is { } attributeRoll)
         {
-            record?.Invoke(attributeRoll with { Actor = hero.Name, Subject = attribute.ToString() });
+            record?.Invoke(attributeRoll with { Actor = hero.Name, Subject = paired.ToString() });
         }
     }
 }

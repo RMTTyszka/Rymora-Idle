@@ -2,6 +2,8 @@ using RymoraLandOfHeroes.Core.Content;
 
 namespace RymoraLandOfHeroes.Core.World;
 
+public sealed record GatheringBonus(MaterialItem Material, int ChancePercent);
+
 /// <summary>
 /// What a gathering action collects on a tile, by the tile's hazard level: the three highest common material levels up
 /// to it, plus the rare material that covers it. Materials grow everywhere or only on the terrains each one lists.
@@ -17,7 +19,8 @@ public sealed class HazardMaterials
     private readonly Dictionary<(TerrainType?, int), GatheringTable?> _tables = new();
 
     private HazardMaterials(GatheringChances chances, IReadOnlyList<MaterialItem> everywhere,
-        IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>>? byTerrain = null, bool levelFromHazard = false)
+        IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>>? byTerrain = null, bool levelFromHazard = false,
+        GatheringBonus? bonus = null)
     {
         if (!chances.IsValid)
             throw new ArgumentException("Gathering chances need one list per level count, each totalling 100 and leaving room for the rare chance.", nameof(chances));
@@ -26,19 +29,24 @@ public sealed class HazardMaterials
         _everywhere = everywhere;
         _byTerrain = byTerrain;
         _levelFromHazard = levelFromHazard;
+        Bonus = bonus;
     }
 
-    public static HazardMaterials Everywhere(IEnumerable<MaterialItem> materials, GatheringChances chances) =>
-        new(chances, materials.ToArray());
+    public static HazardMaterials Everywhere(IEnumerable<MaterialItem> materials, GatheringChances chances, GatheringBonus? bonus = null) =>
+        new(chances, materials.ToArray(), bonus: bonus);
 
     /// <summary>
     /// Only the materials of the tile's terrain can be collected there, and they have no level of their own: the level
     /// of what is collected comes from the hazard level, following the chances of the three levels it reaches.
     /// </summary>
-    public static HazardMaterials ByTerrainAtHazardLevel(IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>> materials, GatheringChances chances) =>
-        new(chances, [], materials, levelFromHazard: true);
+    public static HazardMaterials ByTerrainAtHazardLevel(IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>> materials,
+        GatheringChances chances, GatheringBonus? bonus = null) =>
+        new(chances, [], materials, levelFromHazard: true, bonus: bonus);
 
-    /// <summary>Every material this action can collect somewhere.</summary>
+    /// <summary>Extra material that can accompany a successful collection.</summary>
+    public GatheringBonus? Bonus { get; }
+
+    /// <summary>Every material eligible as a primary reward for this action.</summary>
     public IEnumerable<MaterialItem> Materials => _byTerrain is null ? _everywhere : _byTerrain.Values.SelectMany(materials => materials).Distinct();
 
     public GatheringTable? GetTable(TerrainType terrain, int hazard)

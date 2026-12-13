@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
 
@@ -16,6 +17,8 @@ public enum PowerStatKind
 public sealed record PowerStatTerm(PowerStatKind Kind, string Stat, float Multiplier);
 
 public sealed record PowerLifeScaling(float NeutralPercent, float Coefficient);
+
+public sealed record PowerMaterialCost([property: JsonRequired] MaterialKind Kind, int Quantity);
 
 [JsonConverter(typeof(JsonStringEnumConverter<PowerCategory>))]
 public enum PowerCategory
@@ -62,6 +65,8 @@ public sealed record PowerDefinition(
     public const int DefaultSpiritPointCost = 20;
 
     public int SpiritPointCost { get; init; } = DefaultSpiritPointCost;
+
+    public PowerMaterialCost? MaterialCost { get; init; }
 
     public bool Channeling { get; init; }
 
@@ -134,7 +139,8 @@ public sealed class PowerCatalog
         if (string.IsNullOrWhiteSpace(definition.Id) || definition.Id == CombatRuleValue.AnyPower.Key
             || string.IsNullOrWhiteSpace(definition.Name)
             || !Enum.IsDefined(definition.Behavior) || !float.IsFinite(definition.CastingTime) || definition.CastingTime <= 0
-            || (definition.Behavior == CombatPower.Meditate ? definition.SpiritPointCost != 0 : definition.SpiritPointCost <= 0)
+            || definition.SpiritPointCost < 0 || (definition.Behavior == CombatPower.Meditate && definition.SpiritPointCost != 0)
+            || (definition.MaterialCost is { } cost && (!Enum.IsDefined(cost.Kind) || cost.Quantity <= 0))
             || definition.Minimum < 0 || definition.Maximum < definition.Minimum
             || definition.Terms is null || definition.Effects is null)
         {

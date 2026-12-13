@@ -1,5 +1,6 @@
 using System.Text.Json;
 using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 
@@ -201,6 +202,41 @@ public sealed class CombatStrategyTests
         Assert.Equal(0, hero.SpiritPoints);
         Assert.Null(combat.Heroes[0].ActiveCast);
         Assert.Equal(3, combat.RecentEvents.Count(entry => entry.Type == CombatEventType.PowerCastStarted));
+    }
+
+    [Fact]
+    public void A_material_cost_blocks_casting_until_all_units_are_available_and_spends_them_at_cast_start()
+    {
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
+        var enemy = TestObjectMother.CreateCreature("Enemy", new(1000, 0));
+        hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
+        enemy.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
+        hero.TakeDamage(20);
+        hero.Inventory.AddItem(new("Bandages", 1, 1, 1, Kind: MaterialKind.Bandages));
+        var power = new PowerDefinition("material-heal", "Material Heal", CombatPower.Heal, 2, 5, 5, [])
+        {
+            SpiritPointCost = 0,
+            MaterialCost = new(MaterialKind.Bandages, 2)
+        };
+        hero.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always, PowerId: power.Id)]);
+        var combat = new CombatInstance([hero], [enemy], TestObjectMother.CreateGameConfig().Combat, powers: new PowerCatalog([power]));
+        var initialSpirit = hero.SpiritPoints;
+        var injuredLife = hero.Life;
+
+        combat.RunTurn(1);
+        Assert.Null(combat.Heroes[0].ActiveCast);
+        Assert.Equal(1, hero.Inventory.GetQuantity("Bandages", 1));
+
+        hero.Inventory.AddItem(new("Bandages", 2, 1, 1, Kind: MaterialKind.Bandages));
+        combat.RunTurn(1);
+        Assert.Equal(power.Id, combat.Heroes[0].ActiveCast?.PowerId);
+        Assert.Empty(hero.Inventory.Items);
+        Assert.Equal(injuredLife, hero.Life);
+
+        combat.RunTurn(1);
+        Assert.Equal(injuredLife + 5, hero.Life);
+        Assert.Equal(initialSpirit, hero.SpiritPoints);
+        Assert.Equal(power.Id, Assert.Single(combat.RecentEvents, entry => entry.Type == CombatEventType.Healed).PowerId);
     }
 
     [Theory]

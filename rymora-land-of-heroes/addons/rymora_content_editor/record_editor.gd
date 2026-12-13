@@ -28,7 +28,8 @@ const PATHS := [
 const ID_KEYED := [Catalog.ENCOUNTERS, Catalog.ARCHETYPES, Catalog.RACES]
 const NAME_KEYED := [Catalog.MATERIALS, Catalog.MONSTERS, Catalog.ITEMS]
 const LEVELED := [Catalog.MATERIALS, Catalog.ITEMS]
-const MATERIAL_KINDS := {"Ore": "Ore", "Wood": "Wood", "RawLeather": "Raw leather", "Fish": "Fish", "Herb": "Herb", "Gem": "Gem"}
+const MATERIAL_KINDS := {"Ore": "Ore", "Wood": "Wood", "RawLeather": "Raw leather", "Fish": "Fish", "Herb": "Herb",
+	"Gem": "Gem", "Wool": "Wool", "Cotton": "Cotton"}
 const INT_MAX := 2147483647
 const FLOAT_MAX := 3.4028234663852886e38
 
@@ -268,7 +269,7 @@ func _build_fields() -> void:
 
 ## Whether materials of [param kind] carry a level; herbs take theirs from the hazard level where they are gathered.
 static func _has_level(kind: String) -> bool:
-	return kind != "Herb"
+	return kind not in ["Herb", "Wool", "Cotton"]
 
 
 func _add_level_and_weight() -> void:

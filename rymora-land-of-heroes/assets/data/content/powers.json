@@ -28,6 +28,32 @@
     "isDefault": true
   },
   {
+    "id": "975d37a4-30ee-4f95-ba03-ab9541cd0159",
+    "name": "Apply Bandages",
+    "category": "Technique",
+    "behavior": "Heal",
+    "spiritPointCost": 0,
+    "materialCost": {
+      "kind": "Bandages",
+      "quantity": 1
+    },
+    "castingTime": 6,
+    "minimum": 5,
+    "maximum": 15,
+    "terms": [
+      {
+        "kind": "Attribute",
+        "stat": "Intuition",
+        "multiplier": 2
+      },
+      {
+        "kind": "Skill",
+        "stat": "Healing",
+        "multiplier": 2
+      }
+    ]
+  },
+  {
     "id": "870aec95-f153-4922-83de-33bedd56f7af",
     "name": "Goblin Punch",
     "spiritPointCost": 20,

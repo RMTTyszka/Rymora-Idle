@@ -15,6 +15,9 @@ const RESISTANCES := {"ResistSpells": "Resist spells", "Reflex": "Reflexes", "Mi
 const TARGETS := {"Free": "Free", "Caster": "Caster only"}
 const LIFE_DIRECTIONS := {"Lower": "Stronger with less life", "Higher": "Stronger with more life"}
 const KINDS := {"Attribute": "Attribute", "Skill": "Skill", "Property": "Property"}
+const MATERIALS := {"": "None", "Bandages": "Bandages", "Cotton": "Cotton", "Fish": "Fish", "Gem": "Gem", "Herb": "Herb",
+	"Ingot": "Ingot", "Leather": "Leather", "Ore": "Ore", "Plank": "Plank", "RawLeather": "Raw leather",
+	"Timber": "Timber", "Wood": "Wood", "Wool": "Wool"}
 const MAX_FLOAT := 3.4028234663852886e38
 
 var _snapshot := {}
@@ -36,6 +39,9 @@ var _behavior := OptionButton.new()
 var _casting := LineEdit.new()
 var _channeling := CheckBox.new()
 var _spirit_cost := LineEdit.new()
+var _material_kind := SearchablePicker.option()
+var _material_amount_row := VBoxContainer.new()
+var _material_amount := LineEdit.new()
 var _minimum := LineEdit.new()
 var _maximum := LineEdit.new()
 var _life_enabled := CheckBox.new()
@@ -107,6 +113,11 @@ func _ready() -> void:
 	_channeling.toggled.connect(func(_enabled: bool) -> void: _mark_dirty())
 	_form.add_child(_channeling)
 	_field("Spirit Points cost", _spirit_cost)
+	_fill(_material_kind, MATERIALS, "")
+	_field("Material cost", _material_kind)
+	_material_kind.item_selected.connect(func(_index: int) -> void: _update_material_cost())
+	_form.add_child(_material_amount_row)
+	_field("Material quantity", _material_amount, _material_amount_row)
 	_target_row.add_theme_constant_override("separation", 8)
 	_form.add_child(_target_row)
 	_field("Target", _target, _target_row)
@@ -243,6 +254,11 @@ func _display(index: int) -> void:
 	_casting.text = str(_read_field(record, "castingTime", 6))
 	_channeling.set_pressed_no_signal(bool(_read_field(record, "channeling", false)))
 	_spirit_cost.text = _integer_text(_read_field(record, "spiritPointCost", 20))
+	var raw_material: Variant = _read_field(record, "materialCost", null)
+	var material: Dictionary = raw_material if raw_material is Dictionary else {}
+	_select(_material_kind, str(_read_field(material, "kind", "")))
+	_material_amount.text = _integer_text(_read_field(material, "quantity", 1))
+	_update_material_cost()
 	_minimum.text = _integer_text(_read_field(record, "minimum", 0))
 	_maximum.text = _integer_text(_read_field(record, "maximum", 0))
 	var raw_scaling: Variant = _read_field(record, "lifeScaling", null)
@@ -354,12 +370,13 @@ func _update_visibility() -> void:
 	_spirit_cost.editable = not meditating
 	if meditating:
 		_spirit_cost.text = "0"
-	elif _spirit_cost.text == "0":
-		_spirit_cost.text = "20"
 	_values.visible = behavior != "ApplyEffects"
 	_test.visible = behavior in ["GoblinPunch", "ApplyEffects"] or not _effect_rows.is_empty()
 	_resistance_row.visible = _test.visible
 	_target_row.visible = behavior != "GoblinPunch" and not meditating
+
+func _update_material_cost() -> void:
+	_material_amount_row.visible = not _value(_material_kind).is_empty()
 
 ## The record the form describes, or the error that stops it from being saved.
 func _build_record() -> Dictionary:
@@ -372,12 +389,18 @@ func _build_record() -> Dictionary:
 			return {"error": "A power with this identifier already exists."}
 	var casting := _number(_casting.text)
 	var spirit_cost := _spirit_cost.text.strip_edges()
+	var material_kind := _value(_material_kind)
+	var material_amount := _material_amount.text.strip_edges()
 	var minimum := _minimum.text.strip_edges()
 	var maximum := _maximum.text.strip_edges()
 	if not is_finite(casting) or casting <= 0 or casting > MAX_FLOAT:
 		return {"error": "Enter a casting time greater than zero."}
-	if _value(_behavior) != "Meditate" and (not spirit_cost.is_valid_int() or spirit_cost.to_int() <= 0 or spirit_cost.to_int() > 2147483647):
-		return {"error": "Enter a whole Spirit Points cost greater than zero."}
+	if not spirit_cost.is_valid_int() or spirit_cost.to_int() < 0 or spirit_cost.to_int() > 2147483647:
+		return {"error": "Enter a non-negative whole Spirit Points cost."}
+	if _material_kind.selected < 0:
+		return {"error": "Select the material for the cost."}
+	if not material_kind.is_empty() and (not material_amount.is_valid_int() or material_amount.to_int() <= 0 or material_amount.to_int() > 2147483647):
+		return {"error": "Enter a whole material quantity greater than zero."}
 	var has_values := _values.visible
 	if not has_values:
 		minimum = "0"
@@ -430,6 +453,7 @@ func _build_record() -> Dictionary:
 	_write_field(record, "castingTime", casting)
 	_write_optional(record, "channeling", true, _channeling.button_pressed)
 	_write_field(record, "spiritPointCost", spirit_cost.to_int())
+	_write_optional(record, "materialCost", {"kind": material_kind, "quantity": material_amount.to_int()}, not material_kind.is_empty())
 	_write_field(record, "minimum", minimum.to_int())
 	_write_field(record, "maximum", maximum.to_int())
 	_write_field(record, "terms", terms)

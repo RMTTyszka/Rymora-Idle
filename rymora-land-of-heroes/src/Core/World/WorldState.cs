@@ -103,6 +103,8 @@ public sealed class WorldState
     /// </summary>
     public bool DecidesGatheredMaterial(PartyActionType action) => _hazardMaterials.ContainsKey(action);
 
+    internal GatheringBonus? GetGatheringBonus(PartyActionType action) => _hazardMaterials.GetValueOrDefault(action)?.Bonus;
+
     /// <summary>The material one cycle of <paramref name="action"/> collects on a tile that decides it.</summary>
     public MaterialItem? SelectGatheredMaterial(TilePosition position, PartyActionType action, IRandomSource random,
         Action<RollResult>? recordRoll = null)

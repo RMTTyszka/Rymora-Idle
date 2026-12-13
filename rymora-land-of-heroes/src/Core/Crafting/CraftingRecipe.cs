@@ -20,25 +20,34 @@ public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, Ma
     public const string PlankId = "plank";
     public const string TimberId = "timber";
 
-    private static readonly string[] ProcessingIds = [IngotId, LeatherId, PlankId, TimberId];
+    private const string WoolBandagesId = "bandages-wool";
+    private const string CottonBandagesId = "bandages-cotton";
+
+    private static readonly string[] ProcessingIds = [IngotId, LeatherId, PlankId, TimberId, WoolBandagesId, CottonBandagesId];
 
     public MaterialKind? Produces { get; init; }
     public int ProductQuantity { get; init; } = 1;
     public float MaterialWeightMultiplier { get; init; }
     public Workshop Workshop { get; init; }
+    public bool UseRecipeNameForProduct { get; init; }
 
-    /// <summary>Every material processing: smelting ingots, tanning leather and sawing logs into planks or timber.</summary>
+    /// <summary>Every material processing recipe available at workshops.</summary>
     public static IReadOnlyList<CraftingRecipe> Processing(GameConfig config) =>
     [
         Ingot(config.Smelting),
         Process(LeatherId, "Leather", MaterialKind.RawLeather, MaterialKind.Leather, Workshop.Tannery, config.Tanning),
         Process(PlankId, "Plank", MaterialKind.Wood, MaterialKind.Plank, Workshop.Sawmill, config.Sawing),
-        Process(TimberId, "Timber", MaterialKind.Wood, MaterialKind.Timber, Workshop.Sawmill, config.Sawing)
+        Process(TimberId, "Timber", MaterialKind.Wood, MaterialKind.Timber, Workshop.Sawmill, config.Sawing),
+        Bandages(WoolBandagesId, MaterialKind.Wool, config.BandageCrafting),
+        Bandages(CottonBandagesId, MaterialKind.Cotton, config.BandageCrafting)
     ];
 
     /// <summary>Smelting: ores of one metal become an ingot of the same metal.</summary>
     public static CraftingRecipe Ingot(MaterialProcessingConfig smelting) =>
         Process(IngotId, "Ingot", MaterialKind.Ore, MaterialKind.Ingot, Workshop.Forge, smelting);
+
+    private static CraftingRecipe Bandages(string id, MaterialKind fiber, MaterialProcessingConfig processing) =>
+        Process(id, "Bandages", fiber, MaterialKind.Bandages, Workshop.Tailor, processing) with { UseRecipeNameForProduct = true };
 
     /// <summary>Whether <paramref name="equipmentId"/> is reserved for a material processing recipe.</summary>
     public static bool IsProcessingId(string equipmentId) => ProcessingIds.Contains(equipmentId, StringComparer.OrdinalIgnoreCase);

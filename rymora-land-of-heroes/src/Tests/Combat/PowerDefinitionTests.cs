@@ -1,6 +1,7 @@
 using System.Text.Json;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 using static RymoraLandOfHeroes.Core.Tests.ObjectMothers.EffectObjectMother;
@@ -138,11 +139,12 @@ public sealed class PowerDefinitionTests
     }
 
     [Fact]
-    public void The_powers_file_reads_the_category_test_resistance_and_effects()
+    public void The_powers_file_reads_the_category_test_resistance_effects_and_cost()
     {
         var json = """
             {"id":"hex","name":"Hex","category":"Technique","behavior":"ApplyEffects","testSkill":"Wrestling","testAttribute":"Strength",
-             "resistance":"Vigor","target":"Caster","castingTime":4,"minimum":0,"maximum":0,"terms":[],"effects":[{"effectId":"slow-id"}]}
+             "resistance":"Vigor","target":"Caster","castingTime":4,"minimum":0,"maximum":0,"terms":[],"effects":[{"effectId":"slow-id"}],
+             "spiritPointCost":0,"materialCost":{"kind":"Herb","quantity":2}}
             """;
 
         var power = JsonSerializer.Deserialize<PowerDefinition>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
@@ -150,6 +152,9 @@ public sealed class PowerDefinitionTests
         Assert.Equal((PowerCategory.Technique, CombatPower.ApplyEffects, SkillType.Wrestling, AttributeType.Strength, SkillType.Vigor, PowerTarget.Caster),
             (power.Category, power.Behavior, power.TestSkill, power.TestAttribute, power.Resistance, power.Target));
         Assert.Equal([new PowerEffect(SlowId)], power.Effects);
+        Assert.Equal(0, power.SpiritPointCost);
+        Assert.Equal(new PowerMaterialCost(MaterialKind.Herb, 2), power.MaterialCost);
+        PowerCatalog.Validate(power);
     }
 
     [Fact]

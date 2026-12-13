@@ -355,7 +355,7 @@ public sealed partial class CombatInstance
                 }
 
                 var definition = _powers.Get(rule.Power, rule.PowerId);
-                if (caster.CannotUse(definition.Category) || !caster.Creature.TrySpendSpiritPoints(definition.SpiritPointCost))
+                if (caster.CannotUse(definition.Category) || !TryPayPowerCost(caster.Creature, definition))
                 {
                     continue;
                 }

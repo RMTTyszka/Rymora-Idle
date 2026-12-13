@@ -60,7 +60,7 @@ internal static class JsonGameContentLoader
 
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
-        var hazardMaterials = LoadHazardMaterials(materialItems, GroupHerbsByTerrain(materialRecords, materialItems), config.Collection.Chances);
+        var hazardMaterials = LoadHazardMaterials(materialItems, GroupHerbsByTerrain(materialRecords, materialItems), config.Collection);
         var recipes = LoadRecipes();
         var encounters = new RuntimeEncounterCatalog(encounterTemplates, regionDefinitions);
         var regions = new RuntimeRegionCatalog(regionDefinitions, encounters);
@@ -145,25 +145,38 @@ internal static class JsonGameContentLoader
     /// their level from the hazard level.
     /// </summary>
     private static IReadOnlyDictionary<PartyActionType, HazardMaterials> LoadHazardMaterials(IReadOnlyList<MaterialItem> materials,
-        IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>> herbsByTerrain, GatheringChances chances)
+        IReadOnlyDictionary<TerrainType, IReadOnlyList<MaterialItem>> herbsByTerrain, CollectionConfig collection)
     {
+        var chances = collection.Chances;
         IEnumerable<MaterialItem> OfKind(MaterialKind kind) => materials.Where(material => material.Kind == kind);
 
-        HazardMaterials EveryLevel(MaterialKind kind, string action)
+        GatheringBonus? Bonus(GatheringBonusConfig? rule)
+        {
+            if (rule is null || rule.ChancePercent == 0)
+                return null;
+
+            var material = materials.SingleOrDefault(item => string.Equals(item.Id, rule.MaterialId, StringComparison.OrdinalIgnoreCase));
+            if (material?.Kind is not { } kind || kind.HasCatalogLevel())
+                throw new InvalidOperationException($"Gathering bonus {rule.MaterialId} must reference a material that gets its level when gathered.");
+
+            return new GatheringBonus(material, rule.ChancePercent);
+        }
+
+        HazardMaterials EveryLevel(MaterialKind kind, string action, GatheringBonus? bonus = null)
         {
             var ofKind = OfKind(kind).ToArray();
             if (!ofKind.Where(material => !material.IsRare).Select(material => material.Level).Distinct().Order().SequenceEqual(Enumerable.Range(1, 20)))
                 throw new InvalidOperationException($"{action} requires at least one common {kind} for each hazard level from 1 to 20.");
-            return HazardMaterials.Everywhere(ofKind, chances);
+            return HazardMaterials.Everywhere(ofKind, chances, bonus);
         }
 
         return new Dictionary<PartyActionType, HazardMaterials>
         {
             [PartyActionType.Mine] = EveryLevel(MaterialKind.Ore, "Mining"),
             [PartyActionType.CutWood] = EveryLevel(MaterialKind.Wood, "Woodcutting"),
-            [PartyActionType.Hunt] = EveryLevel(MaterialKind.RawLeather, "Hunting"),
+            [PartyActionType.Hunt] = EveryLevel(MaterialKind.RawLeather, "Hunting", Bonus(collection.HuntingBonus)),
             [PartyActionType.Fish] = EveryLevel(MaterialKind.Fish, "Fishing"),
-            [PartyActionType.GatherHerbs] = HazardMaterials.ByTerrainAtHazardLevel(herbsByTerrain, chances),
+            [PartyActionType.GatherHerbs] = HazardMaterials.ByTerrainAtHazardLevel(herbsByTerrain, chances, Bonus(collection.HerbGatheringBonus)),
             [PartyActionType.Prospect] = HazardMaterials.Everywhere(OfKind(MaterialKind.Gem), chances)
         };
     }
@@ -227,7 +240,9 @@ internal static class JsonGameContentLoader
                 config.Collection.ProspectingActionTime,
                 config.Collection.ProgressionReferenceTime)
             {
-                Chances = new GatheringChances(config.Collection.LevelChances, config.Collection.RareChance)
+                Chances = new GatheringChances(config.Collection.LevelChances, config.Collection.RareChance),
+                HuntingBonus = config.Collection.HuntingBonus,
+                HerbGatheringBonus = config.Collection.HerbGatheringBonus
             },
             new TravelConfig(config.Travel.ActionTime, config.Travel.MovementSpeed),
             new CombatConfig(
@@ -250,6 +265,7 @@ internal static class JsonGameContentLoader
             Smelting = config.Smelting,
             Tanning = config.Tanning,
             Sawing = config.Sawing,
+            BandageCrafting = config.BandageCrafting,
             Carrying = config.Carrying,
             Selling = config.Selling.ToConfig(),
             Currency = config.Currency,
@@ -543,6 +559,7 @@ internal static class JsonGameContentLoader
                 .Concat(ReadWorkshops(entry.Tanneries, Workshop.Tannery, entry.Id, workshopIds))
                 .Concat(ReadWorkshops(entry.Sawmills, Workshop.Sawmill, entry.Id, workshopIds))
                 .Concat(ReadWorkshops(entry.Jewelers, Workshop.Jeweler, entry.Id, workshopIds))
+                .Concat(ReadWorkshops(entry.Tailors, Workshop.Tailor, entry.Id, workshopIds))
                 .ToArray();
 
             var place = new PlaceDefinition(
@@ -726,6 +743,7 @@ internal static class JsonGameContentLoader
         public List<PlaceServiceDto?>? Tanneries { get; set; }
         public List<PlaceServiceDto?>? Sawmills { get; set; }
         public List<PlaceServiceDto?>? Jewelers { get; set; }
+        public List<PlaceServiceDto?>? Tailors { get; set; }
     }
 
     private sealed class GameConfigDto
@@ -752,6 +770,7 @@ internal static class JsonGameContentLoader
         public MaterialProcessingConfig Smelting { get; set; } = MaterialProcessingConfig.DefaultSmelting;
         public MaterialProcessingConfig Tanning { get; set; } = MaterialProcessingConfig.DefaultTanning;
         public MaterialProcessingConfig Sawing { get; set; } = MaterialProcessingConfig.DefaultSawing;
+        public MaterialProcessingConfig BandageCrafting { get; set; } = MaterialProcessingConfig.DefaultBandageCrafting;
         public CarryingConfig Carrying { get; set; } = CarryingConfig.Default;
         public SellingConfigDto Selling { get; set; } = new();
         public CurrencyConfig Currency { get; set; } = CurrencyConfig.Default;
@@ -840,6 +859,8 @@ internal static class JsonGameContentLoader
         public float ProgressionReferenceTime { get; set; }
         public List<List<int>> LevelChances { get; set; } = [];
         public int RareChance { get; set; }
+        public GatheringBonusConfig? HuntingBonus { get; set; }
+        public GatheringBonusConfig? HerbGatheringBonus { get; set; }
     }
 
     private sealed class TravelConfigDto

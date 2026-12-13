@@ -12,6 +12,17 @@ public sealed partial class CombatInstance
     /// <summary>How a test turned out and by how much the winner won, which sets how long an effect lasts.</summary>
     private readonly record struct PowerTestResult(bool Landed, float Margin);
 
+    private static bool TryPayPowerCost(Creature caster, PowerDefinition power)
+    {
+        if (power.SpiritPointCost > caster.SpiritPoints
+            || (power.MaterialCost is { } cost && !caster.Inventory.TryConsumeMaterial(cost.Kind, cost.Quantity)))
+        {
+            return false;
+        }
+
+        return caster.TrySpendSpiritPoints(power.SpiritPointCost);
+    }
+
     private void ResolvePower(Combatant caster, CombatPowerCast cast)
     {
         var definition = _powers.Get(cast);

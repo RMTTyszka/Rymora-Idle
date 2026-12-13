@@ -1,3 +1,5 @@
+using RymoraLandOfHeroes.Core.Content;
+
 namespace RymoraLandOfHeroes.Core.Party;
 
 /// <summary>
@@ -64,6 +66,31 @@ public sealed class Inventory
 
     /// <summary>Removes units, the ones that entered the backpack first going first.</summary>
     public bool RemoveItem(string name, int level, int quantity) => TakeItem(name, level, quantity) is not null;
+
+    /// <summary>Consumes the required units across carried stacks, only if the full quantity is available.</summary>
+    internal bool TryConsumeMaterial(MaterialKind kind, int quantity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        var stacks = _items.Values.Where(item => item.Kind == kind).ToArray();
+        if (stacks.Sum(item => (long)item.Quantity) < quantity)
+        {
+            return false;
+        }
+
+        var remaining = quantity;
+        foreach (var stack in stacks)
+        {
+            var units = Math.Min(remaining, stack.Quantity);
+            RemoveItem(string.IsNullOrWhiteSpace(stack.Id) ? stack.Name : stack.Id, stack.Level, units);
+            remaining -= units;
+            if (remaining == 0)
+            {
+                break;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>Removes units, the ones that entered the backpack first going first, and tells when they entered.</summary>
     public IReadOnlyList<ItemBatch>? TakeItem(string name, int level, int quantity)

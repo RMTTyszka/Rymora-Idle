@@ -1669,5 +1669,17 @@
     "weight": 0.5,
     "id": "cc39eaa7-632f-43b0-b9c4-0b67fa573105",
     "color": "Bluish"
+  },
+  {
+    "name": "Wool",
+    "kind": "Wool",
+    "weight": 0.5,
+    "id": "b771b5ea-ce1c-41d0-88df-a54795e23e7d"
+  },
+  {
+    "name": "Cotton",
+    "kind": "Cotton",
+    "weight": 0.5,
+    "id": "5b4af6a4-2e7d-4271-8b0d-1c8ad90229db"
   }
 ]

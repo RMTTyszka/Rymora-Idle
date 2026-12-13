@@ -23,16 +23,19 @@ public enum MaterialKind
     Timber,
     Fish,
     Herb,
-    Gem
+    Gem,
+    Bandages,
+    Wool,
+    Cotton
 }
 
 public static class MaterialKindExtensions
 {
     /// <summary>
-    /// Whether the catalog gives every material of this kind a level. Herbs have none: each one collected gets the level
-    /// the tile's hazard rolls, so the same herb can be carried at several levels.
+    /// Whether the catalog fixes the material's level. Other materials get their level when gathered or crafted.
     /// </summary>
-    public static bool HasCatalogLevel(this MaterialKind kind) => kind != MaterialKind.Herb;
+    public static bool HasCatalogLevel(this MaterialKind kind) =>
+        kind is not (MaterialKind.Herb or MaterialKind.Wool or MaterialKind.Cotton or MaterialKind.Bandages);
 }
 
 [Flags]

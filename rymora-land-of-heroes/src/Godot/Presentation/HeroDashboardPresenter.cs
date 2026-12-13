@@ -945,7 +945,7 @@ public partial class HeroDashboardPresenter : Control
 
     /// <summary>What an order makes: the processed material, or the equipment named after its material.</summary>
     internal static string CraftedName(CraftingOrder order) => order.Recipe.Produces is { } product
-        ? MaterialName(order.Material.Name, product)
+        ? MaterialName(order.ProductName, product)
         : CraftedName(order.Recipe.EquipmentName, order.Material.Name);
 
     /// <summary>Equipment preceded by its material, such as "Silver Dagger".</summary>

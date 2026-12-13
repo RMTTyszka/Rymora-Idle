@@ -840,6 +840,7 @@ Confirmed:
 - Mining gathers metals.
 - Lumberjacking gathers wood.
 - When an item is gathered, it goes into the party leader's inventory.
+- Each successful Hunting cycle has a 20% chance to add one Wool alongside raw leather. Each successful herb gathering cycle has a separate 20% chance to add one Cotton alongside the herb. The extra material takes the level of the main reward and needs room in the leader's inventory. The two chances are set under `collection` in `game_config.json`.
 
 Confirmed:
 
@@ -1109,7 +1110,9 @@ Pending decision:
 
 Every creature has Spirit Points. The maximum is 50 plus 10 times the whole-number modifier of Intuition. A new creature starts with a full pool. The current points are saved.
 
-A power spends its cost when the cast begins. Interrupting the cast does not return the points. When a creature lacks the Spirit Points for a power, its combat strategy can try the next eligible rule. The initial cost is 20 Spirit Points per power, with Meditate costing zero.
+A power can have a Spirit Points cost, a material cost, or both. The caster pays the cost when the cast begins. A material cost is taken from the caster's inventory. Interrupting a cast does not refund its cost. When a creature cannot pay, its combat strategy can try the next eligible rule. Powers without an explicit Spirit Points cost use 20 Spirit Points. Meditate costs zero Spirit Points.
+
+Apply Bandages is a healing technique that can target the caster or an ally. It costs 1 Bandages and zero Spirit Points. Its initial setup uses the same six-second cast and 5–15 base roll as Heal, plus twice Intuition and twice Healing.
 
 Living heroes recover 1 Spirit Point every 10 seconds outside of Rest. A party can Rest at a Safe place, where each living member recovers 10 Spirit Points every 5 seconds. Recovery stops at the hero's maximum.
 
@@ -1305,6 +1308,7 @@ Confirmed (blacksmithing):
 - Tanning (2026-12-07): at the tannery, 1 raw leather becomes 1 tanned leather of the same level and weight (7.5), with a Leatherworking (Agility) test. Values under `tanning`.
 - Sawmill (2026-12-07): 1 log becomes 2 planks or 2 timbers, with a Carpentry (Strength) test. Plank is for furniture and houses (no use yet); timber is for weapons. Values under `sawing`.
 - Tanning and sawing follow the smelting rules (time per attempt and loss on the second failure in a row).
+- A Tailor makes one Bandages from one Wool or one Cotton, keeping the material's level and weight. The crafting test uses Tailoring. A Tailor service can be configured on a place in the editor. The recipe quantities and weight multiplier are set under `bandageCrafting`.
 - Each workshop crafts the equipment of its material: forge (ingot, Blacksmithing), tannery (leather, Leatherworking), sawmill (timber, Carpentry). Places list forges, tanneries and sawmills in the editor.
 - Leather pieces: Leather Armor and Studded Leather Armor (chest armor, 2/4/6 like metal ones); Leather Boots, Gloves, Belt, Hood and Bracer use 1 leather. Padded Armor is cloth (Tailoring, to be discussed).
 - Quantity and weight by size (Ramiro, 2026-12-07; `EquipmentMaterialRule`): an ingot or timber weapon uses 1/2/3 units (Light/Medium/Heavy); ingot or leather chest armor uses double, 2/4/6 (Light/Medium/Heavy). The equipment weighs half the weight of the material used. The quantity and weight of these pieces aren't editable in the editor; other equipment keeps editable quantity and weight.
@@ -1361,7 +1365,7 @@ This information exists in the old prototype, but must not become a final rule w
 6. [Confirmed] Inventory: per hero; a hero takes equipment and carried items when changing party. Coins belong to the party.
 7. [Confirmed] Materials: the list comes from Ramiro's materials spreadsheet (see Materials).
 8. [Confirmed] Cities replaced by Safe places, merchants and churches configured on each place. [Postponed] Dungeon/EnterDungeon: late TODO, don't implement now.
-9. [Confirmed] Crafting: forge, tannery and sawmill implemented (material kind and quantity per equipment, material chosen when crafting, difficulty from the material). Tailoring, Alchemy and Jewelcrafting beyond rings and necklaces are still only planned.
+9. [Confirmed] Crafting: forge, tannery, sawmill and tailor implemented. Tailoring produces Bandages. Alchemy and Jewelcrafting beyond rings and necklaces are planned.
 10. [Confirmed] Pure idle in v1. ValiantPoints as a player resource (details postponed).
 11. [Confirmed] No offline progress: the game only advances while it is open.
 12. [Confirmed] New game: title screen, single save, and the player creates the three heroes (name, race, weapon, 20 attribute points and 50 skill points to distribute). See New Game and Character Creation.

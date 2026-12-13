@@ -56,7 +56,15 @@
 	"prospectingActionTime": 15,
 	"progressionReferenceTime": 3,
 	"levelChances": [[100], [90, 10], [30, 60, 10]],
-	"rareChance": 1
+	"rareChance": 1,
+	"huntingBonus": {
+	  "materialId": "b771b5ea-ce1c-41d0-88df-a54795e23e7d",
+	  "chancePercent": 20
+	},
+	"herbGatheringBonus": {
+	  "materialId": "5b4af6a4-2e7d-4271-8b0d-1c8ad90229db",
+	  "chancePercent": 20
+	}
   },
   "travel": {
 	"actionTime": 0.2,
@@ -126,6 +134,11 @@
 	"materialQuantity": 1,
 	"productQuantity": 2,
 	"weightMultiplier": 0.25
+  },
+  "bandageCrafting": {
+	"materialQuantity": 1,
+	"productQuantity": 1,
+	"weightMultiplier": 1
   },
   "characterCreation": {
 	"heroCount": 3,

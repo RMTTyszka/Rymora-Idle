@@ -30,6 +30,7 @@ public sealed record GameConfig(
     public MaterialProcessingConfig Smelting { get; init; } = MaterialProcessingConfig.DefaultSmelting;
     public MaterialProcessingConfig Tanning { get; init; } = MaterialProcessingConfig.DefaultTanning;
     public MaterialProcessingConfig Sawing { get; init; } = MaterialProcessingConfig.DefaultSawing;
+    public MaterialProcessingConfig BandageCrafting { get; init; } = MaterialProcessingConfig.DefaultBandageCrafting;
     public CarryingConfig Carrying { get; init; } = CarryingConfig.Default;
     public SellingConfig Selling { get; init; } = SellingConfig.Default;
     public CurrencyConfig Currency { get; init; } = CurrencyConfig.Default;
@@ -61,6 +62,12 @@ public sealed record GameConfig(
             throw new ArgumentOutOfRangeException(nameof(Tanning), "Tanning settings are invalid.");
         if (Sawing is null || !Sawing.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Sawing), "Sawing settings are invalid.");
+
+        if (BandageCrafting is null || !BandageCrafting.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(BandageCrafting), "Bandage crafting settings are invalid.");
+
+        if (Collection.HuntingBonus is { IsValid: false } || Collection.HerbGatheringBonus is { IsValid: false })
+            throw new ArgumentOutOfRangeException(nameof(Collection), "A gathering bonus needs a material id and a chance from 0 to 100.");
 
         if (Training is null || !Training.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Training), "Training settings are invalid.");
@@ -233,6 +240,7 @@ public sealed record MaterialProcessingConfig(int MaterialQuantity, int ProductQ
     public static MaterialProcessingConfig DefaultSmelting { get; } = new(MaterialQuantity: 5, ProductQuantity: 1, WeightMultiplier: 2.5f);
     public static MaterialProcessingConfig DefaultTanning { get; } = new(MaterialQuantity: 1, ProductQuantity: 1, WeightMultiplier: 1);
     public static MaterialProcessingConfig DefaultSawing { get; } = new(MaterialQuantity: 1, ProductQuantity: 2, WeightMultiplier: 0.25f);
+    public static MaterialProcessingConfig DefaultBandageCrafting { get; } = new(MaterialQuantity: 1, ProductQuantity: 1, WeightMultiplier: 1);
 
     public bool IsValid() => MaterialQuantity > 0 && ProductQuantity > 0 && float.IsFinite(WeightMultiplier) && WeightMultiplier >= 0;
 }
@@ -337,6 +345,11 @@ public sealed record EncounterPolicy(EncounterModifierMode TerrainModifierMode);
 /// to raise the skill and its attribute: the chance is multiplied by the cycle's duration over
 /// <see cref="ProgressionReferenceTime"/>, so every gathering action improves a hero equally per second.
 /// </summary>
+public sealed record GatheringBonusConfig(string MaterialId, int ChancePercent)
+{
+    public bool IsValid => !string.IsNullOrWhiteSpace(MaterialId) && ChancePercent is >= 0 and <= 100;
+}
+
 public sealed record CollectionConfig(
     float MiningActionTime,
     float WoodcuttingActionTime,
@@ -348,6 +361,8 @@ public sealed record CollectionConfig(
 {
     /// <summary>The percentages every gathering table follows.</summary>
     public GatheringChances Chances { get; init; } = GatheringChances.Default;
+    public GatheringBonusConfig? HuntingBonus { get; init; }
+    public GatheringBonusConfig? HerbGatheringBonus { get; init; }
 
     public float GetProgressionChanceMultiplier(PartyActionType action)
     {
