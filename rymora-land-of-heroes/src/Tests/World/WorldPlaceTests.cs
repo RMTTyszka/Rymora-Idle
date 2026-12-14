@@ -112,6 +112,22 @@ public sealed class WorldPlaceTests
     }
 
     [Fact]
+    public void Exploring_a_place_in_a_region_without_a_list_uses_the_terrain_list_for_the_other_10_percent()
+    {
+        var placeEncounter = LocalEncounter with { Id = "place" };
+        var terrainEncounter = LocalEncounter with { Id = "terrain" };
+        var tile = BaseTile with
+        {
+            TerrainEncounters = [terrainEncounter],
+            Region = BaseTile.Region! with { Encounters = [] },
+            Place = new PlaceDefinition("clearing", "Clearing", Origin, Encounters: [placeEncounter])
+        };
+        var world = new WorldState([tile]);
+
+        Assert.Equal([placeEncounter, terrainEncounter], world.GetEncounters(Origin, EncounterContext.Exploration));
+    }
+
+    [Fact]
     public void Exploring_a_place_uses_its_list_90_percent_of_the_time_and_the_region_list_10_percent()
     {
         var placeEncounter = LocalEncounter with { Id = "place" };

@@ -92,16 +92,14 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
 
     internal void Open(Creature hero)
     {
-        var roster = _application.Parties.All
-            .SelectMany(party => party.Members.Select(member => (Hero: member, PartyName: party.Name)))
-            .OrderBy(entry => entry.Hero.Name, DisplayOrder.NameComparer)
-            .ThenBy(entry => entry.PartyName, DisplayOrder.NameComparer)
+        _heroes = _application.Parties.All
+            .SelectMany(party => party.Members)
+            .OrderBy(member => member.Name, DisplayOrder.NameComparer)
             .ToArray();
-        _heroes = roster.Select(entry => entry.Hero).ToArray();
         _heroPicker.Clear();
-        foreach (var (member, partyName) in roster)
+        foreach (var member in _heroes)
         {
-            _heroPicker.AddItem($"{member.Name} · Party {partyName}");
+            _heroPicker.AddItem(member.Name);
         }
 
         _heroPicker.Disabled = _heroes.Length == 0;

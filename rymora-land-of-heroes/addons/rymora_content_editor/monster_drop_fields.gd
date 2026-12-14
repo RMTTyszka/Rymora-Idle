@@ -1,22 +1,22 @@
 @tool
 extends VBoxContainer
 
-const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
-
-## Edits what a monster drops: an item picker with Add, and one row per added item with its chance and quantity.
+## Edits what a monster drops: one row per drop with a searchable item field, its chance and its quantity.
 
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const EntryPicker = preload("res://addons/rymora_content_editor/entry_picker.gd")
 const ITEMS_PATH := "res://assets/data/content/items.json"
+const PLACEHOLDER := "Select an item"
 const MAX_CHANCE := 100.0
 const INT_MAX := 2147483647
 
-var _picker := SearchablePicker.option()
 var _add := Button.new()
 var _grid := GridContainer.new()
 var _empty := Label.new()
 var _item_names: Dictionary = {}
+# One entry per row; a row nobody has filled yet has an empty item and is left out when saving.
 var _rows: Array[Dictionary] = []
 var _title := Label.new()
 
@@ -25,20 +25,15 @@ func _init() -> void:
 	add_theme_constant_override("separation", 8)
 	_title.text = "Drops"
 	add_child(_title)
-	var picker_row := HBoxContainer.new()
-	_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_picker.fit_to_longest_item = false
-	picker_row.add_child(_picker)
-	_add.text = "Add"
-	_add.pressed.connect(_add_picked_item)
-	picker_row.add_child(_add)
-	add_child(picker_row)
 	_empty.text = "No drops added."
 	add_child(_empty)
 	_grid.columns = 4
 	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 4)
 	add_child(_grid)
+	_add.text = "Add drop"
+	_add.pressed.connect(_add_row)
+	add_child(_add)
 
 
 func set_title_visible(shown: bool) -> void:
@@ -74,6 +69,8 @@ func serialize() -> Dictionary:
 	var drops: Array = []
 	for row in _rows:
 		var item: String = row.item
+		if item.is_empty():
+			continue
 		var label := _item_label(item)
 		if not _item_names.has(item.to_lower()):
 			return {"error": "Drop %s is not in the items catalog." % item}
@@ -88,7 +85,6 @@ func serialize() -> Dictionary:
 
 
 func _render() -> void:
-	_render_picker()
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
@@ -100,22 +96,23 @@ func _render() -> void:
 		var label := Label.new()
 		label.text = header
 		_grid.add_child(label)
-	var sorted := _rows.duplicate()
-	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Files.name_before(_item_label(a.item), _item_label(b.item)))
-	for row in sorted:
-		_add_row_controls(row)
+	var taken := {}
+	for row in _rows:
+		taken[row.item.to_lower()] = true
+	for row in _rows:
+		_add_row_controls(row, taken)
 
 
-func _add_row_controls(row: Dictionary) -> void:
-	var name := Label.new()
-	name.text = _item_label(row.item) if _item_names.has(row.item.to_lower()) else "%s (missing item)" % row.item
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grid.add_child(name)
+func _add_row_controls(row: Dictionary, taken: Dictionary) -> void:
+	var picker := EntryPicker.create()
+	EntryPicker.fill(picker, _item_names, taken, row.item, PLACEHOLDER)
+	picker.item_selected.connect(func(_selected: int) -> void: _replace(row, EntryPicker.value(picker)))
+	_grid.add_child(picker)
 	_grid.add_child(_number_field(row, "chance", 96))
 	_grid.add_child(_number_field(row, "quantity", 80))
 	var remove := Button.new()
 	remove.text = "Remove"
-	remove.pressed.connect(_remove_item.bind(row.item))
+	remove.pressed.connect(_remove_row.bind(row))
 	_grid.add_child(remove)
 
 
@@ -129,33 +126,21 @@ func _number_field(row: Dictionary, key: String, width: float) -> LineEdit:
 	return field
 
 
-func _render_picker() -> void:
-	_picker.clear()
-	var added: Dictionary = {}
-	for row in _rows:
-		added[row.item.to_lower()] = true
-	var available: Array = _item_names.keys().filter(func(key: String) -> bool: return not added.has(key))
-	available.sort_custom(func(a: String, b: String) -> bool: return Files.name_before(_item_names[a].name, _item_names[b].name))
-	for key: String in available:
-		_picker.add_item(_item_names[key].name)
-		_picker.set_item_metadata(_picker.item_count - 1, _item_names[key].id)
-	if available.is_empty():
-		_picker.add_item("No items registered." if _item_names.is_empty() else "All items added.")
-		_picker.set_item_disabled(0, true)
-	_picker.disabled = available.is_empty()
-	_add.disabled = available.is_empty()
-
-
-func _add_picked_item() -> void:
-	if _picker.disabled or _picker.selected < 0:
-		return
-	_rows.append({"item": str(_picker.get_item_metadata(_picker.selected)), "chance": "", "quantity": "1"})
+func _add_row() -> void:
+	_rows.append({"item": "", "chance": "", "quantity": "1"})
 	_render()
 	edited.emit()
 
 
-func _remove_item(item: String) -> void:
-	_rows = _rows.filter(func(row: Dictionary) -> bool: return row.item.nocasecmp_to(item) != 0)
+func _replace(row: Dictionary, item: String) -> void:
+	row.item = item
+	# The field that was just used is rebuilt once its own signal has finished.
+	_render.call_deferred()
+	edited.emit()
+
+
+func _remove_row(row: Dictionary) -> void:
+	_rows.erase(row)
 	_render()
 	edited.emit()
 

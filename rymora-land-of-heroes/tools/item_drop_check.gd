@@ -57,11 +57,15 @@ func _check_drops() -> void:
 	var drops = monsters._drop_fields
 	drops._item_names = {"fang-id": {"id": "fang-id", "name": "Wolf Fang"}, "bone-id": {"id": "bone-id", "name": "Bone"}}
 	drops.display({"drops": [{"item": "fang-id", "chance": 12.5, "quantity": 2}]})
-	_check(_texts(drops._picker) == ["Bone"], "The picker lists only items not added yet")
 	_check(drops._rows[0].chance == "12.5" and drops._rows[0].quantity == "2", "Chance and quantity are shown")
+	_check(_texts(_item_picker(0)) == ["Select an item", "Bone", "Wolf Fang"] and _item_picker(0).get_item_text(_item_picker(0).selected) == "Wolf Fang",
+		"The item field shows the current drop")
 
-	drops._add_picked_item()
-	_check(_texts(drops._picker) == ["All items added."] and drops._add.disabled, "Adding the last item empties the picker")
+	drops._add_row()
+	_check(_texts(_item_picker(1)) == ["Select an item", "Bone"], "A new row offers only items not listed yet")
+	_check(monsters._apply_fields({}).is_empty(), "A row without an item is left out when saving")
+	drops._replace(drops._rows[1], "bone-id")
+	_check(drops._rows[1].item == "bone-id", "Picking an item fills the row")
 	var record := {}
 	_check(not monsters._apply_fields(record).is_empty(), "A drop without a chance is rejected")
 	_row("bone-id").chance = "0,5"
@@ -76,8 +80,8 @@ func _check_drops() -> void:
 	_row("bone-id").quantity = "0"
 	_check(not monsters._apply_fields({}).is_empty(), "A quantity of 0 is rejected")
 
-	drops._remove_item("bone-id")
-	drops._remove_item("fang-id")
+	drops._remove_row(_row("bone-id"))
+	drops._remove_row(_row("fang-id"))
 	record = {"drops": [{"item": "fang-id", "chance": 1}]}
 	_check(monsters._apply_fields(record).is_empty() and not record.has("drops"), "Removing every drop removes the list")
 	_check(drops._empty.visible, "An empty drop list says so")
@@ -112,10 +116,15 @@ func _check_anima_stone(monsters: Node) -> void:
 	}})
 	_check(monsters._apply_fields(record).is_empty() and record.get("animaStone", {}) == saved,
 		"Anima Stone fields with different casing preserve their values")
-	powers._remove_power("punch")
+	powers._remove_at(powers._learned.find("punch"))
 	_check(not monsters._apply_fields(record).is_empty(), "A stone requires a power the monster still knows")
 	stone._enabled.button_pressed = false
 	_check(monsters._apply_fields(record).is_empty() and not record.has("animaStone"), "Disabling the drop removes its configuration")
+
+
+func _item_picker(row: int) -> OptionButton:
+	var grid: Node = root.get_child(root.get_child_count() - 1)._drop_fields._grid
+	return grid.get_child(4 + row * 4)
 
 
 func _row(item: String) -> Dictionary:

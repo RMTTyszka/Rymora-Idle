@@ -36,7 +36,7 @@ func _check_monster_strategy() -> void:
 	_check(record.strategy.size() == 1, "The monster strategy is saved on the monster")
 	_check(record.powerIds == [HEAL_ID], "The learned powers are saved on the monster")
 	_check(monsters._monster_strategy._available_powers().keys() == [HEAL_ID], "The strategy offers only the learned powers")
-	monsters._monster_powers._remove_power(HEAL_ID)
+	monsters._monster_powers._remove_at(monsters._monster_powers._learned.find(HEAL_ID))
 	_check(monsters._monster_strategy._add_button.disabled, "A monster without powers cannot add rules")
 	monsters._monster_strategy.load_rules([])
 	monsters._monster_powers.display({})

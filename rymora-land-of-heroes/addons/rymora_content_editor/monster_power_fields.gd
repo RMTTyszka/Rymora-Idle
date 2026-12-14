@@ -1,10 +1,10 @@
 @tool
 extends VBoxContainer
 
-const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
 const PowerEditor = preload("res://addons/rymora_content_editor/power_editor.gd")
+const EntryPicker = preload("res://addons/rymora_content_editor/entry_picker.gd")
 
-## Edits the powers a monster has learned: a power picker with Add, and one row per learned power with Remove.
+## Edits the powers a monster has learned: one searchable field per learned power, with Remove.
 
 signal edited
 signal exclusive_removed(ids: Array)
@@ -13,13 +13,14 @@ signal choices_changed(choices: Dictionary)
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const POWERS_PATH := "res://assets/data/content/powers.json"
+const PLACEHOLDER := "Select a power"
 
-var _picker := SearchablePicker.option()
 var _add := Button.new()
 var _list := VBoxContainer.new()
 var _empty := Label.new()
 var _power_names: Dictionary = {}
 var _exclusive: Array = []
+# One id per row; a row nobody has filled yet holds an empty id and is left out when saving.
 var _learned: Array[String] = []
 var _shared_section := VBoxContainer.new()
 var _exclusive_count := Label.new()
@@ -34,18 +35,13 @@ func _init() -> void:
 	_title.text = "Powers"
 	add_child(_title)
 	add_child(_shared_section)
-	var picker_row := HBoxContainer.new()
-	_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_picker.fit_to_longest_item = false
-	picker_row.add_child(_picker)
-	_add.text = "Add"
-	_add.pressed.connect(_add_picked_power)
-	picker_row.add_child(_add)
-	_shared_section.add_child(picker_row)
 	_empty.text = "No powers learned."
 	_shared_section.add_child(_empty)
 	_list.add_theme_constant_override("separation", 4)
 	_shared_section.add_child(_list)
+	_add.text = "Add power"
+	_add.pressed.connect(_add_row)
+	_shared_section.add_child(_add)
 	var exclusive_row := HBoxContainer.new()
 	_exclusive_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	exclusive_row.add_child(_exclusive_count)
@@ -136,21 +132,21 @@ func display(record: Dictionary) -> void:
 	var ids: Variant = record.get(Files.field_key(record, "powerIds"), [])
 	if not _race_mode and ids is Array:
 		for id in ids:
-			if id is String and not _is_learned(id):
+			if id is String and not _learned.any(func(learned: String) -> bool: return learned.nocasecmp_to(id) == 0):
 				_learned.append(id)
 	_render()
 
 
 ## The ids of the learned powers.
 func learned_ids() -> Array[String]:
-	var ids := _learned.duplicate()
+	var ids := _filled()
 	ids.append_array(exclusive_ids(_exclusive))
 	return ids
 
 
 func serialize() -> Dictionary:
 	var ids: Array[String] = []
-	for id in _learned:
+	for id in _filled():
 		if not _power_names.has(id.to_lower()):
 			return {"error": "Power %s is not in the powers catalog." % id}
 		ids.append(_power_names[id.to_lower()].id)
@@ -159,16 +155,20 @@ func serialize() -> Dictionary:
 
 func _render() -> void:
 	_update_exclusive_summary()
-	_render_picker()
+	_render_rows()
+	choices_changed.emit(power_choices())
+
+
+func _render_rows() -> void:
 	for child in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
+	var taken := {}
+	for id in _learned:
+		taken[id.to_lower()] = true
+	for index in _learned.size():
+		_list.add_child(_build_row(index, taken))
 	_empty.visible = _learned.is_empty()
-	var sorted := _learned.duplicate()
-	sorted.sort_custom(func(a: String, b: String) -> bool: return Files.name_before(_power_label(a), _power_label(b)))
-	for id in sorted:
-		_add_row(id)
-	choices_changed.emit(power_choices())
 
 
 ## The ids and names of the learned powers and of the exclusive powers.
@@ -185,49 +185,45 @@ func power_choices() -> Dictionary:
 	return choices
 
 
-func _add_row(id: String) -> void:
+func _build_row(index: int, taken: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	var name := Label.new()
-	name.text = _power_label(id) if _power_names.has(id.to_lower()) else "%s (missing power)" % id
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name)
+	var picker := EntryPicker.create()
+	EntryPicker.fill(picker, _power_names, taken, _learned[index], PLACEHOLDER)
+	picker.item_selected.connect(func(_selected: int) -> void: _replace(index, EntryPicker.value(picker)))
+	row.add_child(picker)
 	var remove := Button.new()
 	remove.text = "Remove"
-	remove.pressed.connect(_remove_power.bind(id))
+	remove.pressed.connect(_remove_at.bind(index))
 	row.add_child(remove)
-	_list.add_child(row)
+	return row
 
 
-func _render_picker() -> void:
-	_picker.clear()
-	var available: Array = _power_names.keys().filter(func(key: String) -> bool: return not _is_learned(key))
-	available.sort_custom(func(a: String, b: String) -> bool: return Files.name_before(_power_names[a].name, _power_names[b].name))
-	for key: String in available:
-		_picker.add_item(_power_names[key].name)
-		_picker.set_item_metadata(_picker.item_count - 1, _power_names[key].id)
-	if available.is_empty():
-		_picker.add_item("No powers registered." if _power_names.is_empty() else "All powers added.")
-		_picker.set_item_disabled(0, true)
-	_picker.disabled = available.is_empty()
-	_add.disabled = available.is_empty()
+func _add_row() -> void:
+	_learned.append("")
+	_render_rows()
+	edited.emit()
 
 
-func _add_picked_power() -> void:
-	if _picker.disabled or _picker.selected < 0:
-		return
-	_learned.append(str(_picker.get_item_metadata(_picker.selected)))
+func _replace(index: int, id: String) -> void:
+	_learned[index] = id
+	choices_changed.emit(power_choices())
+	# The field that was just used is rebuilt once its own signal has finished.
+	_render_rows.call_deferred()
+	edited.emit()
+
+
+func _remove_at(index: int) -> void:
+	_learned.remove_at(index)
 	_render()
 	edited.emit()
 
 
-func _remove_power(id: String) -> void:
-	_learned = _learned.filter(func(learned: String) -> bool: return learned.nocasecmp_to(id) != 0)
-	_render()
-	edited.emit()
-
-
-func _is_learned(id: String) -> bool:
-	return _learned.any(func(learned: String) -> bool: return learned.nocasecmp_to(id) == 0)
+func _filled() -> Array[String]:
+	var ids: Array[String] = []
+	for id in _learned:
+		if not id.is_empty():
+			ids.append(id)
+	return ids
 
 
 func _power_label(id: String) -> String:
