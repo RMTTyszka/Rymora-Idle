@@ -285,6 +285,7 @@ internal static class JsonGameContentLoader
             Recovery = config.Recovery,
             SpiritPoints = config.SpiritPoints,
             ItemLevelBonuses = config.ItemLevelBonuses,
+            AttackSpeed = config.AttackSpeed,
             MonsterMagicLevels = config.MonsterMagicLevels,
             EncounterTuning = config.EncounterTuning,
             GroundLootLifetimeSeconds = config.GroundLootLifetimeSeconds
@@ -847,6 +848,7 @@ internal static class JsonGameContentLoader
         public RecoveryConfig Recovery { get; set; } = RecoveryConfig.Default;
         public SpiritPointsConfig SpiritPoints { get; set; } = SpiritPointsConfig.Default;
         public ItemLevelBonusConfig ItemLevelBonuses { get; set; } = ItemLevelBonusConfig.Default;
+        public AttackSpeedConfig AttackSpeed { get; set; } = AttackSpeedConfig.Default;
         public MonsterMagicLevelConfig MonsterMagicLevels { get; set; } = MonsterMagicLevelConfig.Default;
         public EncounterTuningConfig EncounterTuning { get; set; } = EncounterTuningConfig.Default;
         public double GroundLootLifetimeSeconds { get; set; } = LootGround.LifetimeSeconds;

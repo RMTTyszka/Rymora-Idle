@@ -31,7 +31,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
     {
         _progression = config.Progression;
         _spiritPoints = config.SpiritPoints;
-        _itemBonuses = new ItemLevelBonusRules(config.ItemLevelBonuses);
+        _itemBonuses = new ItemLevelBonusRules(config.ItemLevelBonuses, config.AttackSpeed);
         _monsterFactory = new MonsterFactory(_progression, _random, _spiritPoints, config.MonsterMagicLevels, _itemBonuses);
         _heroFactory = new HeroFactory(_progression);
         _monsterPoints = monsterPoints;

@@ -71,7 +71,7 @@ Each combatant attacks with the main weapon. If there is an off-hand weapon, it 
 
 ### 4.1 Cooldown
 
-`TotalCooldown = weapon.AttackSpeed / (1 + Combatant.AttackSpeedBonusOf(weapon))`, where the bonus is `max(-0.99, GetProperty(AttackSpeed) + Agility level x agilityAttackSpeedPercentPerLevel / 100 + Creature.WeaponBonus(weapon, AttackSpeed))`. Agility level is `GetAttribute(Agility)`; the weapon term is 2% per weapon level above 1 and applies only to that weapon's cooldown, so each `WeaponCooldown` keeps its own `AttackSpeedBonus`.
+`TotalCooldown = weapon.AttackSpeed / (1 + Combatant.AttackSpeedBonusOf(weapon))`, where the bonus is `max(-0.99, AttackSpeedConfig.BonusOf(points))` and `points = GetProperty(AttackSpeed) + Agility level x pointsPerAgilityLevel + Creature.WeaponBonus(weapon, AttackSpeed)` (AttackSpeed is in points, each worth `percentPerPoint` %, 2% by default; effect modifiers on AttackSpeed are points too). Agility level is `GetAttribute(Agility)`; the weapon term is 1 point per weapon level above 1 and applies only to that weapon's cooldown, so each `WeaponCooldown` keeps its own `AttackSpeedBonus`.
 
 The cooldown is reduced every tick by `deltaTime`. `AttackSpeed` speeds up attacks by lowering `TotalCooldown`, not by doubling the cooldown's progress.
 

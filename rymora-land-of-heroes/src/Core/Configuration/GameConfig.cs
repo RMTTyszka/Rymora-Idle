@@ -39,6 +39,7 @@ public sealed record GameConfig(
     public RecoveryConfig Recovery { get; init; } = RecoveryConfig.Default;
     public SpiritPointsConfig SpiritPoints { get; init; } = SpiritPointsConfig.Default;
     public ItemLevelBonusConfig ItemLevelBonuses { get; init; } = ItemLevelBonusConfig.Default;
+    public AttackSpeedConfig AttackSpeed { get; init; } = AttackSpeedConfig.Default;
     public MonsterMagicLevelConfig MonsterMagicLevels { get; init; } = MonsterMagicLevelConfig.Default;
     public EncounterTuningConfig EncounterTuning { get; init; } = EncounterTuningConfig.Default;
     public double GroundLootLifetimeSeconds { get; init; } = Loot.LootGround.LifetimeSeconds;
@@ -50,6 +51,9 @@ public sealed record GameConfig(
 
         if (ItemLevelBonuses is null || !ItemLevelBonuses.IsValid())
             throw new ArgumentOutOfRangeException(nameof(ItemLevelBonuses), "Item level bonuses must be finite and non-negative.");
+
+        if (AttackSpeed is null || !AttackSpeed.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(AttackSpeed), "Attack speed amounts must be finite and non-negative.");
 
         if (MonsterMagicLevels is null || !MonsterMagicLevels.IsValid())
             throw new ArgumentOutOfRangeException(nameof(MonsterMagicLevels), "Magic level chances must be non-negative and total at most 100%.");

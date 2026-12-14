@@ -1,4 +1,6 @@
 using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 using static RymoraLandOfHeroes.Core.Tests.ObjectMothers.EffectObjectMother;
@@ -22,7 +24,7 @@ public sealed class AttackSpeedTests
     }
 
     [Fact]
-    public void Each_weapon_level_above_the_first_speeds_up_that_weapon_by_two_percent()
+    public void Each_weapon_level_above_the_first_gives_one_point_worth_two_percent()
     {
         var fighter = new Combatant(Creature(mainHandLevel: 6));
 
@@ -48,7 +50,7 @@ public sealed class AttackSpeedTests
     }
 
     [Fact]
-    public void Each_level_of_agility_speeds_up_every_weapon_by_two_percent()
+    public void Each_level_of_agility_gives_one_point_to_every_weapon()
     {
         var creature = Creature(offhandLevel: 1);
         creature.Attributes[AttributeType.Agility].AddPoints(5 * 5);
@@ -60,11 +62,11 @@ public sealed class AttackSpeedTests
     }
 
     [Fact]
-    public void The_property_agility_and_weapon_level_add_up()
+    public void The_property_points_agility_and_weapon_level_add_up_before_the_percent_per_point()
     {
         var creature = Creature(mainHandLevel: 6, offhandLevel: 1);
         creature.Attributes[AttributeType.Agility].AddPoints(5 * 5);
-        creature.Properties[PropertyType.AttackSpeed].AddPoints(0.5f);
+        creature.Properties[PropertyType.AttackSpeed].AddPoints(25);
 
         var fighter = new Combatant(creature);
 
@@ -76,7 +78,7 @@ public sealed class AttackSpeedTests
     public void The_total_bonus_cannot_slow_a_weapon_below_a_hundredth_of_its_pace()
     {
         var creature = Creature(mainHandLevel: 6);
-        creature.Properties[PropertyType.AttackSpeed].AddPoints(-5);
+        creature.Properties[PropertyType.AttackSpeed].AddPoints(-500);
 
         var fighter = new Combatant(creature);
 
@@ -97,5 +99,38 @@ public sealed class AttackSpeedTests
         Assert.Equal((BaseCooldown / 1.10f, 8 / 1.10f), (fighter.OffhandCooldown.TotalCooldown, fighter.OffhandCooldown.CurrentCooldown));
         fighter.RemoveEffect(agile);
         Assert.Equal((BaseCooldown, 5f), (fighter.MainHandCooldown.TotalCooldown, fighter.MainHandCooldown.CurrentCooldown));
+    }
+
+    [Fact]
+    public void An_effect_of_five_points_speeds_up_every_weapon_by_ten_percent()
+    {
+        var fighter = new Combatant(Creature(offhandLevel: 1));
+
+        fighter.ApplyEffect(Active(PropertyEffect("quick", PropertyType.AttackSpeed, 5), 10, fighter));
+
+        Assert.Equal(BaseCooldown / 1.10f, fighter.MainHandCooldown.TotalCooldown, 3);
+        Assert.Equal(BaseCooldown / 1.10f, fighter.OffhandCooldown!.TotalCooldown, 3);
+    }
+
+    [Fact]
+    public void Worn_boots_give_one_point_per_level_above_the_first_to_every_weapon()
+    {
+        var creature = Creature(mainHandLevel: 1, offhandLevel: 1);
+        creature.Equipment.Equip(EquipmentSlot.Feet, new SlottedEquipmentInstance("Boots", 6, EquipmentSlot.Feet, EquipmentKind.Other));
+
+        var fighter = new Combatant(creature);
+
+        Assert.Equal(BaseCooldown / 1.10f, fighter.MainHandCooldown.TotalCooldown, 3);
+        Assert.Equal(BaseCooldown / 1.10f, fighter.OffhandCooldown!.TotalCooldown, 3);
+    }
+
+    [Fact]
+    public void A_point_is_worth_the_configured_percent_and_an_agility_level_the_configured_points()
+    {
+        var config = new AttackSpeedConfig(PercentPerPoint: 3, PointsPerAgilityLevel: 2);
+
+        Assert.Equal(0.30f, config.BonusOf(10), 5);
+        Assert.Equal(0.02f * 10, AttackSpeedConfig.Default.BonusOf(10), 5);
+        Assert.Equal(1, AttackSpeedConfig.Default.PointsPerAgilityLevel);
     }
 }

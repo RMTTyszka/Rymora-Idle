@@ -140,7 +140,7 @@ public sealed class ActiveEffectTests
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", attackSpeed: 4);
         var bearer = new Combatant(creature);
 
-        bearer.ApplyEffect(Active(PropertyEffect("crippling", PropertyType.AttackSpeed, -5), 10, bearer));
+        bearer.ApplyEffect(Active(PropertyEffect("crippling", PropertyType.AttackSpeed, -500), 10, bearer));
 
         Assert.Equal(400, bearer.MainHandCooldown.TotalCooldown, 2);
     }

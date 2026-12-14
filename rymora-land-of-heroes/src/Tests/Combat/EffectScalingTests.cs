@@ -75,7 +75,7 @@ public sealed class EffectScalingTests
     {
         var scenario = Cast(Hex("hex", SlowId), CombatRuleTarget.Enemies, wrestlingPoints: 90);
 
-        Assert.Equal(-0.5f, Assert.Single(Applied(scenario.InputMonster).Parts<PropertyModifierPart>()).Value);
+        Assert.Equal(-25f, Assert.Single(Applied(scenario.InputMonster).Parts<PropertyModifierPart>()).Value);
     }
 
     [Fact]

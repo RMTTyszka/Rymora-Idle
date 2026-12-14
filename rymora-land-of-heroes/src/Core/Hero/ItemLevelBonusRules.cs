@@ -11,9 +11,12 @@ namespace RymoraLandOfHeroes.Core.Hero;
 /// with it: a weapon's bonus applies only to the attacks made with that weapon, a catalyst's to the power tests and a
 /// shield's to its own defense.
 /// </summary>
-public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config)
+public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config, AttackSpeedConfig? attackSpeed = null)
 {
     public static ItemLevelBonusRules Default { get; } = new(ItemLevelBonusConfig.Default);
+
+    /// <summary>What an attack speed point is worth and how many points each Agility level gives, carried here so combat reads them from the creature.</summary>
+    public AttackSpeedConfig AttackSpeed { get; } = attackSpeed ?? AttackSpeedConfig.Default;
 
     /// <summary>The bonuses of <paramref name="item"/> worn in <paramref name="slot"/>, none for a level 1 item.</summary>
     public IReadOnlyList<ItemBonus> BonusesOf(EquipmentSlot slot, IEquipmentInstance item)
@@ -81,13 +84,10 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config)
     private IReadOnlyList<ItemBonus> OffhandBonuses(Equipment equipment) =>
         equipment.Items.Where(entry => entry.Key == EquipmentSlot.Offhand).SelectMany(entry => BonusesOf(entry.Key, entry.Value)).ToArray();
 
-    /// <summary>The attack speed each level of Agility gives to every weapon of the character, as a fraction.</summary>
-    public float AgilityAttackSpeedPerLevel => config.AgilityAttackSpeedPercentPerLevel / 100;
-
     private IReadOnlyList<ItemBonus> WeaponBonuses(int levelsAbove) => levelsAbove <= 0
         ? []
         : [
-            new PropertyBonus(PropertyType.AttackSpeed, levelsAbove * config.WeaponAttackSpeedPercentPerLevel / 100),
+            new PropertyBonus(PropertyType.AttackSpeed, levelsAbove * config.WeaponAttackSpeedPerLevel),
             new PropertyBonus(PropertyType.Hit, levelsAbove * config.WeaponHitPerLevel),
             new PropertyBonus(PropertyType.AttackDamage,
                 levelsAbove * (config.WeaponAttackDamagePerLevel + config.WeaponExtraAttackDamagePerLevel))];

@@ -77,15 +77,16 @@ public sealed class Combatant
 	public bool CannotUse(PowerCategory category) => _effects.BlocksPowers(category);
 
 	/// <summary>
-	/// The attack speed of the attacks made with <paramref name="weapon"/>: the character's AttackSpeed, plus what each level of
-	/// Agility gives to every weapon, plus what the level of the weapon gives to its own attacks.
+	/// The attack speed bonus, as a fraction, of the attacks made with <paramref name="weapon"/>. Attack speed counts in points: the
+	/// character's AttackSpeed, plus what each level of Agility gives to every weapon, plus what the level of the weapon gives to its
+	/// own attacks; each point is worth <see cref="AttackSpeedConfig.PercentPerPoint"/> percent.
 	/// </summary>
 	public float AttackSpeedBonusOf(WeaponInstance weapon)
 	{
-		var bonus = GetProperty(PropertyType.AttackSpeed)
-			+ GetAttribute(AttributeType.Agility) * Creature.AgilityAttackSpeedPerLevel
+		var points = GetProperty(PropertyType.AttackSpeed)
+			+ GetAttribute(AttributeType.Agility) * Creature.AttackSpeed.PointsPerAgilityLevel
 			+ Creature.WeaponBonus(weapon, PropertyType.AttackSpeed);
-		return Math.Max(MinimumAttackSpeedBonus, bonus);
+		return Math.Max(MinimumAttackSpeedBonus, Creature.AttackSpeed.BonusOf(points));
 	}
 
 	private void FollowRestoredAttackSpeed()

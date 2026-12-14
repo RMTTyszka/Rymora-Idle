@@ -10,7 +10,7 @@ internal static class CombatObjectMother
     {
         var creature = TestObjectMother.CreateCreature("Dual").WithoutAgility();
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", attackSpeed: 2);
-        creature.Properties[PropertyType.AttackSpeed].AddPoints(1);
+        creature.Properties[PropertyType.AttackSpeed].AddPoints(50);
 
         return new MainHandCooldownScenario(
             InputCreature: creature,
@@ -22,7 +22,7 @@ internal static class CombatObjectMother
         var creature = TestObjectMother.CreateCreature("Dual").WithoutAgility();
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", attackSpeed: 2);
         creature.Equipment.Offhand = TestObjectMother.CreateWeapon("Dagger", attackSpeed: 1);
-        creature.Properties[PropertyType.AttackSpeed].AddPoints(1);
+        creature.Properties[PropertyType.AttackSpeed].AddPoints(50);
 
         return new OffhandCooldownScenario(
             InputCreature: creature,

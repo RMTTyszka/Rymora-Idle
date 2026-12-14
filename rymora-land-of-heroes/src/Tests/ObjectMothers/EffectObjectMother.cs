@@ -25,7 +25,7 @@ internal static class EffectObjectMother
 
     /// <summary>Slows attacks by half for at least ten seconds.</summary>
     public static EffectDefinition Slow { get; } = new(SlowId, "Slow", 10,
-        [new PropertyModifierPart(PropertyType.AttackSpeed, -0.5f)]);
+        [new PropertyModifierPart(PropertyType.AttackSpeed, -25f)]);
 
     public static EffectDefinition Poison { get; } = new(PoisonId, "Poison", 10,
         [new DamageOnAttackPart(3)]);
@@ -47,7 +47,7 @@ internal static class EffectObjectMother
         [new HealOverTimePart(OverTimeMode.Fixed, 30, 2)]);
 
     public static EffectDefinition Haste { get; } = new(HasteId, "Haste", 10,
-        [new PropertyModifierPart(PropertyType.AttackSpeed, 1)]);
+        [new PropertyModifierPart(PropertyType.AttackSpeed, 50)]);
 
     public static EffectDefinition Focus { get; } = HitModifier("focus-id", "Focus", 10);
     public static EffectDefinition Blessing { get; } = HitModifier("blessing-id", "Blessing", 4);

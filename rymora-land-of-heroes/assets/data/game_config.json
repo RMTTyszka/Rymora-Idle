@@ -44,8 +44,11 @@
 	"waistResiliensePerLevel": 1,
 	"wristCriticalPerLevel": 1,
 	"feetAttackSpeedPerLevel": 1,
-	"weaponAttackSpeedPercentPerLevel": 2,
-	"agilityAttackSpeedPercentPerLevel": 2
+	"weaponAttackSpeedPerLevel": 1
+  },
+  "attackSpeed": {
+	"percentPerPoint": 2,
+	"pointsPerAgilityLevel": 1
   },
   "monsterMagicLevels": {
 	"chances": [
