@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
@@ -118,6 +119,36 @@ public sealed class ItemLevelBonusTests
     }
 
     [Fact]
+    public void Gloves_give_power_attack_to_the_character_like_any_other_slot_bonus()
+    {
+        var creature = TestObjectMother.CreateCreature("Ayla");
+        var before = new Combatant(creature).GetProperty(PropertyType.PowerAttack);
+
+        creature.Equipment.Equip(EquipmentSlot.Hand, Piece(EquipmentSlot.Hand, 4));
+
+        Assert.Equal(before + 3, new Combatant(creature).GetProperty(PropertyType.PowerAttack));
+    }
+
+    [Fact]
+    public void A_catalyst_and_a_shield_are_item_stats_that_never_enter_the_character_properties()
+    {
+        var creature = TestObjectMother.CreateCreature("Ayla");
+        var combatant = new Combatant(creature);
+        var before = combatant.GetProperty(PropertyType.PowerAttack);
+
+        creature.Equipment.Equip(EquipmentSlot.Offhand, Piece(EquipmentSlot.Offhand, 4, EquipmentKind.Catalyst));
+
+        Assert.Equal(before, combatant.GetProperty(PropertyType.PowerAttack));
+        Assert.Equal(0, creature.EquipmentBonus(PropertyType.PowerAttack));
+        Assert.Equal(3, creature.OffhandBonus(PropertyType.PowerAttack));
+
+        creature.Equipment.Equip(EquipmentSlot.Offhand, Piece(EquipmentSlot.Offhand, 4, EquipmentKind.Shield));
+
+        Assert.Equal(0, creature.OffhandBonus(PropertyType.PowerAttack));
+        Assert.Equal(3, creature.OffhandSkillLevels(SkillType.Parry));
+    }
+
+    [Fact]
     public void Another_kind_of_offhand_gives_nothing()
     {
         Assert.Empty(Rules.BonusesOf(EquipmentSlot.Offhand, Piece(EquipmentSlot.Offhand, 4)));
@@ -185,8 +216,8 @@ public sealed class ItemLevelBonusTests
         var creature = TestObjectMother.CreateCreature("Ayla");
         creature.Equipment.Equip(EquipmentSlot.Offhand, Piece(EquipmentSlot.Offhand, 4, EquipmentKind.Shield));
 
-        Assert.Equal(3, creature.EquipmentSkillLevels(SkillType.Parry));
-        Assert.Equal(0, creature.EquipmentSkillLevels(SkillType.Tactics));
+        Assert.Equal(3, creature.OffhandSkillLevels(SkillType.Parry));
+        Assert.Equal(0, creature.OffhandSkillLevels(SkillType.Tactics));
     }
 
     [Fact]

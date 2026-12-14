@@ -579,13 +579,15 @@ Pending decision:
 Confirmed (Ramiro, 2026-12-14):
 
 - Let n = item level - 1. A level 1 item gives nothing. This applies to every equipped item, on heroes and monsters, crafted or not, and to monster natural gear.
+- Main hand and off hand values are not character bonuses: they are the item's own stats for the actions made with that item (a weapon for its attacks, a catalyst for powers, a shield for its defense). A character bonus comes from the other slots, which give Properties.
 - Each Property comes from exactly one slot type and is never repeated across slots. The one exception is the two ring slots, which give the same Property and add up.
-- These bonuses count as Innate bonuses for the Property total: they add up with each other and with other innate bonuses, and the "only the highest" rule does not apply to them.
+- The bonuses of the other slots count as Innate bonuses for the Property total: they add up with each other and with other innate bonuses, and the "only the highest" rule does not apply to them. The item stats of the main hand and off hand are not part of the Property total.
 - The amount per level is set under `itemLevelBonuses` in `game_config.json`; the values may be adjusted later.
 - Per slot:
   - Weapon, in the MainHand or the Offhand: Hit +n and AttackDamage +2n, plus an additional +10n (both from the Unity project, kept as two configurable values). These are not global Properties: each weapon's bonus applies only to the attacks made with that weapon, so an off-hand weapon gives the same bonus to its own attacks and the main hand weapon's bonus never helps them. The weapon's penetration is the fixed one of its size, whatever the item level. The weapon gives no AttackSpeed, no Critical and no PowerDamage.
   - Chest armor: Protection is the category's protection times the item level; Evasion is the category's evasion plus n (flat).
-  - Offhand, by item: a Shield (equipment kind Shield or natural shield) gives +n levels of Parry (a skill; Fortitude reads Parry as a level, points / 5, so each item level above 1 is 1 damage reduction). A Catalyst gives PowerAttack +n. A natural offhand set to None gives nothing; kind Other gives nothing.
+  - Offhand, by item: a Shield (equipment kind Shield or natural shield) gives +n levels of Parry (a skill; Fortitude reads Parry as a level, points / 5, so each item level above 1 is 1 damage reduction). This is the shield's own stat for its defense, not a character Property. A Catalyst gives PowerAttack +n, the catalyst's own stat: it is added to the caster's total in the power test (the catalyst is what powers are cast with), on top of the character's PowerAttack, and is not part of the PowerAttack Property. A natural offhand set to None gives nothing; kind Other gives nothing.
+  - Hands (gloves): PowerAttack +n, a character bonus that counts in the PowerAttack Property total.
   - Head: PowerDefense +n.
   - Neck: SpiritPoints +n, meaning the maximum Spirit Points rise by n. Equipping does not raise the current Spirit Points.
   - FingerLeft and FingerRight: PowerDamage +n each; the two rings add up.
@@ -597,7 +599,6 @@ Confirmed (Ramiro, 2026-12-14):
 
 Pending decision:
 
-- Hand: no bonus yet (clash pending).
 - Weapon penetration and Fortitude: Ramiro will decide later how they relate to the item level; for now penetration does not scale with level.
 - Offhand weapon: no bonus yet (undecided).
 

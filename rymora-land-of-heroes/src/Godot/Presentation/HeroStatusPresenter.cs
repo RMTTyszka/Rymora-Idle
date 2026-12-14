@@ -32,6 +32,7 @@ public partial class HeroStatusPresenter : PanelContainer
     private ProgressBar _lifeBar = null!;
     private Label _mainHand = null!;
     private Label _offHand = null!;
+    private Label _hands = null!;
     private Label _chest = null!;
     private TabContainer _tabs = null!;
     private Dictionary<AttributeType, Label> _attributes = null!;
@@ -64,6 +65,7 @@ public partial class HeroStatusPresenter : PanelContainer
         _lifeBar = GetNode<ProgressBar>("%StatusLifeBar");
         _mainHand = GetNode<Label>("%StatusMainHand");
         _offHand = GetNode<Label>("%StatusOffHand");
+        _hands = GetNode<Label>("%StatusHands");
         _chest = GetNode<Label>("%StatusChest");
         _tabs = GetNode<TabContainer>("%StatusTabs");
         _tabs.TabChanged += _ => Sync();
@@ -162,6 +164,7 @@ public partial class HeroStatusPresenter : PanelContainer
         _mainHand.Text = FormatEquipment(hero, EquipmentSlot.MainHand, hero.Equipment.MainHand);
         _offHand.Text = FormatEquipment(hero, EquipmentSlot.Offhand,
             (IEquipmentInstance?)hero.Equipment.Offhand ?? hero.Equipment.AdditionalItems.GetValueOrDefault(EquipmentSlot.Offhand));
+        _hands.Text = FormatEquipment(hero, EquipmentSlot.Hand, hero.Equipment.AdditionalItems.GetValueOrDefault(EquipmentSlot.Hand));
         _chest.Text = FormatEquipment(hero, EquipmentSlot.Chest, hero.Equipment.Chest);
 
         switch (_tabs.CurrentTab)

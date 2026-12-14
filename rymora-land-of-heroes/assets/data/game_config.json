@@ -37,6 +37,7 @@
 	"chestEvasionPerLevel": 1,
 	"shieldParryLevelsPerLevel": 1,
 	"catalystPowerAttackPerLevel": 1,
+	"handPowerAttackPerLevel": 1,
 	"headPowerDefensePerLevel": 1,
 	"neckSpiritPointsPerLevel": 1,
 	"ringPowerDamagePerLevel": 1,

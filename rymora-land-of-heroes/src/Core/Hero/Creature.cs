@@ -153,14 +153,17 @@ public sealed class Creature
     public StatBlock<PropertyType> Properties { get; }
     public Equipment Equipment { get; }
 
-    /// <summary>What the level of the equipped items adds to <paramref name="property"/>, as an innate bonus.</summary>
+    /// <summary>What the level of the equipped items (apart from the main hand and off hand) adds to <paramref name="property"/>, as an innate bonus.</summary>
     public float EquipmentBonus(PropertyType property) => _itemBonuses.PropertyBonus(Equipment, property);
 
     /// <summary>What the level of <paramref name="weapon"/> adds to <paramref name="property"/>, for the attacks made with it only.</summary>
     public float WeaponBonus(WeaponInstance weapon, PropertyType property) => _itemBonuses.WeaponBonus(weapon, property);
 
-    /// <summary>The levels the equipped items add to <paramref name="skill"/>.</summary>
-    public float EquipmentSkillLevels(SkillType skill) => _itemBonuses.SkillLevelBonus(Equipment, skill);
+    /// <summary>What the off hand item adds to <paramref name="property"/> as its own stat: a catalyst's PowerAttack, read by the power test.</summary>
+    public float OffhandBonus(PropertyType property) => _itemBonuses.OffhandPropertyBonus(Equipment, property);
+
+    /// <summary>The levels the off hand item adds to <paramref name="skill"/> as its own stat: a shield's Parry, read by its defense.</summary>
+    public float OffhandSkillLevels(SkillType skill) => _itemBonuses.OffhandSkillLevel(Equipment, skill);
 
     /// <summary>The bonuses the equipped items give, for showing.</summary>
     public IEnumerable<ItemBonus> BonusesOf(EquipmentSlot slot, IEquipmentInstance item) => _itemBonuses.BonusesOf(slot, item);

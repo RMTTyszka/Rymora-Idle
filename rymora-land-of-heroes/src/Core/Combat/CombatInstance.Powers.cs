@@ -148,7 +148,8 @@ public sealed partial class CombatInstance
         var casterTotal = casterRoll
             + caster.Creature.Skills[skill].Points
             + caster.GetAttributePoints(attribute)
-            + caster.GetProperty(PropertyType.PowerAttack);
+            + caster.GetProperty(PropertyType.PowerAttack)
+            + caster.Creature.OffhandBonus(PropertyType.PowerAttack);
         var defenseBase = _config.DefenseBase;
         var targetTotal = defenseBase
             + target.Creature.Skills[resistSkill].Points

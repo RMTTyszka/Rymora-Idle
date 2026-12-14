@@ -5,9 +5,11 @@ namespace RymoraLandOfHeroes.Core.Hero;
 
 /// <summary>
 /// The bonuses an equipped item gives for its level above the first (Ramiro, 2026-12-14). Each Property comes from one
-/// slot type only, the two ring slots being the one exception. They count as innate bonuses, so they add up with each
-/// other and with the other innate bonuses. The exception is a weapon's bonus: it is not global, it applies only to the
-/// attacks made with that weapon, whether it is held in the main hand or the off hand.
+/// slot type only, the two ring slots being the one exception. The bonuses of the slots other than the main hand and the
+/// off hand are character bonuses: they count as innate bonuses, so they add up with each other and with the other innate
+/// bonuses. What a main hand or off hand item gives is not a character bonus but the item's own stat for the actions made
+/// with it: a weapon's bonus applies only to the attacks made with that weapon, a catalyst's to the power tests and a
+/// shield's to its own defense.
 /// </summary>
 public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config)
 {
@@ -39,20 +41,21 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config)
             EquipmentSlot.Waist => [new PropertyBonus(PropertyType.Resiliense, levelsAbove * config.WaistResiliensePerLevel)],
             EquipmentSlot.Wrist => [new PropertyBonus(PropertyType.Critical, levelsAbove * config.WristCriticalPerLevel)],
             EquipmentSlot.Feet => [new PropertyBonus(PropertyType.AttackSpeed, levelsAbove * config.FeetAttackSpeedPerLevel)],
-            // Hand and Extra give nothing: the hand bonus is still to be decided.
+            EquipmentSlot.Hand => [new PropertyBonus(PropertyType.PowerAttack, levelsAbove * config.HandPowerAttackPerLevel)],
+            // Extra gives nothing.
             _ => []
         };
     }
 
     /// <summary>
-    /// Every global bonus of everything <paramref name="equipment"/> holds. The bonuses of the weapons are left out: they belong to
-    /// the attacks of each weapon, see <see cref="WeaponBonus"/>.
+    /// Every character bonus of everything <paramref name="equipment"/> holds. Main hand and off hand items are left out: what
+    /// they give is their own stat for the actions made with them, see <see cref="WeaponBonus"/> and <see cref="OffhandPropertyBonus"/>.
     /// </summary>
     public IEnumerable<ItemBonus> BonusesOf(Equipment equipment)
     {
         ArgumentNullException.ThrowIfNull(equipment);
         return equipment.Items
-            .Where(entry => entry.Value is not WeaponInstance)
+            .Where(entry => entry.Key is not (EquipmentSlot.MainHand or EquipmentSlot.Offhand))
             .SelectMany(entry => BonusesOf(entry.Key, entry.Value));
     }
 
@@ -63,13 +66,20 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config)
         return WeaponBonuses(weapon.Level - 1).OfType<PropertyBonus>().Where(bonus => bonus.Property == property).Sum(bonus => bonus.Amount);
     }
 
+    /// <summary>What the off hand item adds to <paramref name="property"/> as its own stat (a catalyst's PowerAttack), not as a character bonus.</summary>
+    public float OffhandPropertyBonus(Equipment equipment, PropertyType property) =>
+        OffhandBonuses(equipment).OfType<PropertyBonus>().Where(bonus => bonus.Property == property).Sum(bonus => bonus.Amount);
+
+    /// <summary>The levels the off hand item adds to <paramref name="skill"/> as its own stat (a shield's Parry).</summary>
+    public float OffhandSkillLevel(Equipment equipment, SkillType skill) =>
+        OffhandBonuses(equipment).OfType<SkillLevelBonus>().Where(bonus => bonus.Skill == skill).Sum(bonus => bonus.Amount);
+
     /// <summary>What the equipment adds to <paramref name="property"/>, all of it innate.</summary>
     public float PropertyBonus(Equipment equipment, PropertyType property) =>
         BonusesOf(equipment).OfType<PropertyBonus>().Where(bonus => bonus.Property == property).Sum(bonus => bonus.Amount);
 
-    /// <summary>The levels the equipment adds to <paramref name="skill"/>.</summary>
-    public float SkillLevelBonus(Equipment equipment, SkillType skill) =>
-        BonusesOf(equipment).OfType<SkillLevelBonus>().Where(bonus => bonus.Skill == skill).Sum(bonus => bonus.Amount);
+    private IReadOnlyList<ItemBonus> OffhandBonuses(Equipment equipment) =>
+        equipment.Items.Where(entry => entry.Key == EquipmentSlot.Offhand).SelectMany(entry => BonusesOf(entry.Key, entry.Value)).ToArray();
 
     private IReadOnlyList<ItemBonus> WeaponBonuses(int levelsAbove) => levelsAbove <= 0
         ? []

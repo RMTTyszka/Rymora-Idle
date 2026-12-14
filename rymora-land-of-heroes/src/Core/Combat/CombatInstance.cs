@@ -543,7 +543,7 @@ public sealed partial class CombatInstance
             + source.Creature.WeaponBonus(weapon, PropertyType.AttackDamage);
 
         var fortitude = UseSkill(target, SkillType.Parry, source.Creature.Level, recordRoll)
-            + target.Creature.EquipmentSkillLevels(SkillType.Parry)
+            + target.Creature.OffhandSkillLevels(SkillType.Parry)
             + UseAttribute(target, AttributeType.Vitality, source.Creature.Level, recordRoll)
             + target.GetProperty(PropertyType.Fortitude);
         var protection = target.GetProperty(PropertyType.Protection) + (target.Creature.Equipment.Chest?.Protection ?? 0);

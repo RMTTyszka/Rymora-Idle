@@ -1,5 +1,6 @@
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
@@ -69,6 +70,24 @@ public sealed class PowerTestTests
         var scenario = HeroPunching(casterRoll: 1);
         scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(powerAttack);
         scenario.InputMonster.Creature.Properties[PropertyType.PowerDefense].AddPoints(powerDefense);
+
+        scenario.InputCombat.RunTurn(scenario.InputCastingTime);
+
+        Assert.Equal(lands, Of(scenario.InputCombat, CombatEventType.PowerHit).Any());
+    }
+
+    [Theory]
+    [InlineData(1, 0, false)]
+    [InlineData(0, 1, false)]
+    [InlineData(1, 1, true)]
+    public void A_hand_bonus_and_a_catalyst_both_add_to_the_caster_total_of_the_test(int handLevelsAbove, int catalystLevelsAbove, bool lands)
+    {
+        var scenario = HeroPunching(casterRoll: 1);
+        scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(47);
+        scenario.InputHero.Creature.Equipment.Equip(EquipmentSlot.Hand,
+            new SlottedEquipmentInstance("Gloves", 1 + handLevelsAbove, EquipmentSlot.Hand, EquipmentKind.Other));
+        scenario.InputHero.Creature.Equipment.Equip(EquipmentSlot.Offhand,
+            new SlottedEquipmentInstance("Catalyst", 1 + catalystLevelsAbove, EquipmentSlot.Offhand, EquipmentKind.Catalyst));
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 

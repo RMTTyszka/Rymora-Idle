@@ -219,6 +219,16 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
+[node name="Hands" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Hands"
+
+[node name="StatusHands" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
 [node name="Chest" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
