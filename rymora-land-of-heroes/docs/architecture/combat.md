@@ -95,7 +95,8 @@ The less life, the higher the aggro if `LowLifeWeight` is positive. The final we
 ### 6.1 Hit
 
 ```
-hitRoll = combatRandom.Roll(combatConfig.HitRollRange) + weaponSkill + weaponAttribute + Hit + weaponSizeHitMod
+hitRoll = combatRandom.Roll(combatConfig.HitRollRange) + weaponSkill + weaponAttribute + Hit + weaponLevelHit + weaponSizeHitMod
+// weaponLevelHit and weaponLevelDamage come from the level of the weapon making the attack (main hand or off hand) and apply to its attacks only
 evadeRoll = combatConfig.DefenseBase + Agility + Tactics + Evasion + armorEvasion   // the defender does not roll
 
 hit = hitRoll >= evadeRoll
@@ -107,13 +108,13 @@ hit = hitRoll >= evadeRoll
 baseDamage = weaponDamage * weaponSizeMultiplier
 skillDamage = weaponSkillValue + Armslore
 attributeDamage = damageAttributeValue
-bonusDamage = AttackDamage            (property, includes the weapon level bonus)
+bonusDamage = AttackDamage + weaponLevelDamage   (weaponLevelDamage: the level bonus of the weapon used, not a global property)
 
 rawDamage = baseDamage + skillDamage + attributeDamage + bonusDamage
 
 fortitude = Parry + shieldParryLevels + Vitality + Fortitude
 protection = Protection + armorProtection        (category protection x armor level)
-penetration = weaponPenetration + ArmorPenetration   (size penetration x weapon level)
+penetration = weaponPenetration + ArmorPenetration   (size penetration, whatever the weapon level)
 effectiveProtection = max(0, protection - penetration)
 
 finalDamage = max(0, rawDamage - fortitude - effectiveProtection)

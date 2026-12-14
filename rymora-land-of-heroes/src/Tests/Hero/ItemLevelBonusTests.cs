@@ -74,9 +74,32 @@ public sealed class ItemLevelBonusTests
     }
 
     [Fact]
-    public void An_offhand_weapon_gives_no_bonus_yet()
+    public void An_offhand_weapon_gives_the_same_hit_and_attack_damage_as_a_main_hand_weapon()
     {
-        Assert.Empty(Rules.BonusesOf(EquipmentSlot.Offhand, Sword(5)));
+        Assert.Equal([(PropertyType.Hit, 4f), (PropertyType.AttackDamage, 48f)], PropertiesOf(EquipmentSlot.Offhand, Sword(5)));
+    }
+
+    [Fact]
+    public void The_bonus_of_a_weapon_is_the_one_of_its_own_level_for_its_own_attacks_only()
+    {
+        Assert.Equal(2, Rules.WeaponBonus(Sword(3), PropertyType.Hit));
+        Assert.Equal(24, Rules.WeaponBonus(Sword(3), PropertyType.AttackDamage));
+        Assert.Equal(0, Rules.WeaponBonus(Sword(3), PropertyType.Critical));
+        Assert.Equal(0, Rules.WeaponBonus(Sword(1), PropertyType.Hit));
+    }
+
+    [Fact]
+    public void The_bonuses_of_the_weapons_are_not_global_properties()
+    {
+        var creature = TestObjectMother.CreateCreature("Ayla");
+        creature.Equipment.MainHand = Sword(5);
+        creature.Equipment.Offhand = Sword(5) with { Slot = EquipmentSlot.Offhand };
+
+        var combatant = new Core.Combat.Combatant(creature);
+
+        Assert.Equal(creature.Properties[PropertyType.Hit].GetValue(), combatant.GetProperty(PropertyType.Hit));
+        Assert.Equal(creature.Properties[PropertyType.AttackDamage].GetValue(), combatant.GetProperty(PropertyType.AttackDamage));
+        Assert.Equal(0, creature.EquipmentBonus(PropertyType.Hit));
     }
 
     [Fact]
@@ -117,9 +140,9 @@ public sealed class ItemLevelBonusTests
 
     [Theory]
     [InlineData(WeaponSize.Light, 5, 0)]
-    [InlineData(WeaponSize.Medium, 4, 4)]
-    [InlineData(WeaponSize.Heavy, 3, 24)]
-    public void Weapon_penetration_is_the_one_of_its_size_times_its_level(WeaponSize size, int level, float penetration)
+    [InlineData(WeaponSize.Medium, 4, 1)]
+    [InlineData(WeaponSize.Heavy, 3, 8)]
+    public void Weapon_penetration_is_the_one_of_its_size_whatever_its_level(WeaponSize size, int level, float penetration)
     {
         Assert.Equal(penetration, Sword(level, size).Penetration);
     }

@@ -48,4 +48,34 @@ public sealed class ItemLevelCombatTests
         var hit = Of(combat, CombatEventType.Hit).Single();
         Assert.Equal(HitDamageOfTenBaseDamage - UntrainedFortitude + 24, hit.Damage);
     }
+
+    [Fact]
+    public void An_offhand_weapon_adds_its_level_bonus_to_its_own_attacks_only()
+    {
+        var hero = QuietFighter("Hero");
+        hero.Creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Quick weapon", 1, baseDamage: 10) with { Level = 3 };
+        hero.Creature.Equipment.Offhand = TestObjectMother.CreateWeapon("Quick dagger", 1, baseDamage: 10) with { Slot = EquipmentSlot.Offhand };
+        var combat = CombatBetween(new Combatant(hero.Creature), QuietFighter("Monster"), new FixedRandomSource(1));
+
+        combat.RunTurn(1);
+
+        var damages = Of(combat, CombatEventType.Hit).Select(hit => hit.Damage).Order().ToArray();
+        Assert.Equal([HitDamageOfTenBaseDamage - UntrainedFortitude, HitDamageOfTenBaseDamage - UntrainedFortitude + 24], damages);
+    }
+
+    [Fact]
+    public void An_offhand_weapon_of_a_higher_level_gives_its_bonus_to_its_own_attacks()
+    {
+        var hero = QuietFighter("Hero");
+        hero.Creature.Equipment.Offhand = TestObjectMother.CreateWeapon("Quick dagger", 1, baseDamage: 10) with
+        {
+            Slot = EquipmentSlot.Offhand, Level = 3
+        };
+        var combat = CombatBetween(new Combatant(hero.Creature), QuietFighter("Monster"), new FixedRandomSource(1));
+
+        combat.RunTurn(1);
+
+        var hit = Of(combat, CombatEventType.Hit).Single();
+        Assert.Equal(HitDamageOfTenBaseDamage - UntrainedFortitude + 24, hit.Damage);
+    }
 }

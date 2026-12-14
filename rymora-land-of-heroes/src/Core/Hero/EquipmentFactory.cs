@@ -15,8 +15,8 @@ public sealed record WeaponInstance(
     string? Material = null)
     : WeaponTemplate(Name, Size, DamageCategory, Slot, Traits, Id, Weight), IEquipmentInstance
 {
-    /// <summary>The weapon's penetration: the one of its size times its level.</summary>
-    public float Penetration => Stats.Penetration * Level;
+    /// <summary>The weapon's penetration: the one of its size, whatever its level.</summary>
+    public float Penetration => Stats.Penetration;
 }
 
 /// <summary>An armor in use. <paramref name="Material"/> names what it is made of, such as iron.</summary>

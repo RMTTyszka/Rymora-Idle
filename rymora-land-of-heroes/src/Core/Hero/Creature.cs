@@ -156,6 +156,9 @@ public sealed class Creature
     /// <summary>What the level of the equipped items adds to <paramref name="property"/>, as an innate bonus.</summary>
     public float EquipmentBonus(PropertyType property) => _itemBonuses.PropertyBonus(Equipment, property);
 
+    /// <summary>What the level of <paramref name="weapon"/> adds to <paramref name="property"/>, for the attacks made with it only.</summary>
+    public float WeaponBonus(WeaponInstance weapon, PropertyType property) => _itemBonuses.WeaponBonus(weapon, property);
+
     /// <summary>The levels the equipped items add to <paramref name="skill"/>.</summary>
     public float EquipmentSkillLevels(SkillType skill) => _itemBonuses.SkillLevelBonus(Equipment, skill);
 

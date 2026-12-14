@@ -583,7 +583,7 @@ Confirmed (Ramiro, 2026-12-14):
 - These bonuses count as Innate bonuses for the Property total: they add up with each other and with other innate bonuses, and the "only the highest" rule does not apply to them.
 - The amount per level is set under `itemLevelBonuses` in `game_config.json`; the values may be adjusted later.
 - Per slot:
-  - MainHand weapon: Hit +n and AttackDamage +2n, plus an additional +10n (both from the Unity project, kept as two configurable values). The weapon's penetration is the penetration of its size times the item level. The weapon gives no AttackSpeed, no Critical and no PowerDamage.
+  - Weapon, in the MainHand or the Offhand: Hit +n and AttackDamage +2n, plus an additional +10n (both from the Unity project, kept as two configurable values). These are not global Properties: each weapon's bonus applies only to the attacks made with that weapon, so an off-hand weapon gives the same bonus to its own attacks and the main hand weapon's bonus never helps them. The weapon's penetration is the fixed one of its size, whatever the item level. The weapon gives no AttackSpeed, no Critical and no PowerDamage.
   - Chest armor: Protection is the category's protection times the item level; Evasion is the category's evasion plus n (flat).
   - Offhand, by item: a Shield (equipment kind Shield or natural shield) gives +n levels of Parry (a skill; Fortitude reads Parry as a level, points / 5, so each item level above 1 is 1 damage reduction). A Catalyst gives PowerAttack +n. A natural offhand set to None gives nothing; kind Other gives nothing.
   - Head: PowerDefense +n.
@@ -598,6 +598,7 @@ Confirmed (Ramiro, 2026-12-14):
 Pending decision:
 
 - Hand: no bonus yet (clash pending).
+- Weapon penetration and Fortitude: Ramiro will decide later how they relate to the item level; for now penetration does not scale with level.
 - Offhand weapon: no bonus yet (undecided).
 
 ## Quality

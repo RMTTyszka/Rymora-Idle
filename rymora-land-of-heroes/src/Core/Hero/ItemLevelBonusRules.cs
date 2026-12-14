@@ -6,7 +6,8 @@ namespace RymoraLandOfHeroes.Core.Hero;
 /// <summary>
 /// The bonuses an equipped item gives for its level above the first (Ramiro, 2026-12-14). Each Property comes from one
 /// slot type only, the two ring slots being the one exception. They count as innate bonuses, so they add up with each
-/// other and with the other innate bonuses.
+/// other and with the other innate bonuses. The exception is a weapon's bonus: it is not global, it applies only to the
+/// attacks made with that weapon, whether it is held in the main hand or the off hand.
 /// </summary>
 public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config)
 {
@@ -22,12 +23,13 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config)
             return [];
         }
 
+        if (item is WeaponInstance)
+        {
+            return WeaponBonuses(levelsAbove);
+        }
+
         return slot switch
         {
-            EquipmentSlot.MainHand => [
-                new PropertyBonus(PropertyType.Hit, levelsAbove * config.WeaponHitPerLevel),
-                new PropertyBonus(PropertyType.AttackDamage,
-                    levelsAbove * (config.WeaponAttackDamagePerLevel + config.WeaponExtraAttackDamagePerLevel))],
             EquipmentSlot.Offhand => OffhandBonuses(item, levelsAbove),
             EquipmentSlot.Chest => [new PropertyBonus(PropertyType.Evasion, levelsAbove * config.ChestEvasionPerLevel)],
             EquipmentSlot.Head => [new PropertyBonus(PropertyType.PowerDefense, levelsAbove * config.HeadPowerDefensePerLevel)],
@@ -42,11 +44,23 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config)
         };
     }
 
-    /// <summary>Every bonus of everything <paramref name="equipment"/> holds.</summary>
+    /// <summary>
+    /// Every global bonus of everything <paramref name="equipment"/> holds. The bonuses of the weapons are left out: they belong to
+    /// the attacks of each weapon, see <see cref="WeaponBonus"/>.
+    /// </summary>
     public IEnumerable<ItemBonus> BonusesOf(Equipment equipment)
     {
         ArgumentNullException.ThrowIfNull(equipment);
-        return equipment.Items.SelectMany(entry => BonusesOf(entry.Key, entry.Value));
+        return equipment.Items
+            .Where(entry => entry.Value is not WeaponInstance)
+            .SelectMany(entry => BonusesOf(entry.Key, entry.Value));
+    }
+
+    /// <summary>What the level of <paramref name="weapon"/> adds to <paramref name="property"/> for the attacks made with it only.</summary>
+    public float WeaponBonus(WeaponInstance weapon, PropertyType property)
+    {
+        ArgumentNullException.ThrowIfNull(weapon);
+        return WeaponBonuses(weapon.Level - 1).OfType<PropertyBonus>().Where(bonus => bonus.Property == property).Sum(bonus => bonus.Amount);
     }
 
     /// <summary>What the equipment adds to <paramref name="property"/>, all of it innate.</summary>
@@ -57,13 +71,19 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config)
     public float SkillLevelBonus(Equipment equipment, SkillType skill) =>
         BonusesOf(equipment).OfType<SkillLevelBonus>().Where(bonus => bonus.Skill == skill).Sum(bonus => bonus.Amount);
 
+    private IReadOnlyList<ItemBonus> WeaponBonuses(int levelsAbove) => levelsAbove <= 0
+        ? []
+        : [
+            new PropertyBonus(PropertyType.Hit, levelsAbove * config.WeaponHitPerLevel),
+            new PropertyBonus(PropertyType.AttackDamage,
+                levelsAbove * (config.WeaponAttackDamagePerLevel + config.WeaponExtraAttackDamagePerLevel))];
+
     private IReadOnlyList<ItemBonus> OffhandBonuses(IEquipmentInstance item, int levelsAbove) => item switch
     {
         SlottedEquipmentInstance { Kind: EquipmentKind.Shield } =>
             [new SkillLevelBonus(SkillType.Parry, levelsAbove * config.ShieldParryLevelsPerLevel)],
         SlottedEquipmentInstance { Kind: EquipmentKind.Catalyst } =>
             [new PropertyBonus(PropertyType.PowerAttack, levelsAbove * config.CatalystPowerAttackPerLevel)],
-        // An offhand weapon gives nothing yet: undecided.
         _ => []
     };
 }

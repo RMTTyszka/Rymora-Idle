@@ -501,6 +501,7 @@ public sealed partial class CombatInstance
             + source.Creature.Skills[hitSkill].Points
             + source.GetAttributePoints(hitAttribute)
             + source.GetProperty(PropertyType.Hit)
+            + source.Creature.WeaponBonus(weapon, PropertyType.Hit)
             + weapon.Stats.HitModifier;
 
         var evadeBase = _config.DefenseBase;
@@ -538,7 +539,8 @@ public sealed partial class CombatInstance
             + UseSkill(source, GetWeaponSkill(weapon), target.Creature.Level, recordRoll)
             + UseSkill(source, SkillType.Armslore, target.Creature.Level, recordRoll)
             + UseAttribute(source, GetDamageAttribute(weapon), target.Creature.Level, recordRoll)
-            + source.GetProperty(PropertyType.AttackDamage);
+            + source.GetProperty(PropertyType.AttackDamage)
+            + source.Creature.WeaponBonus(weapon, PropertyType.AttackDamage);
 
         var fortitude = UseSkill(target, SkillType.Parry, source.Creature.Level, recordRoll)
             + target.Creature.EquipmentSkillLevels(SkillType.Parry)
