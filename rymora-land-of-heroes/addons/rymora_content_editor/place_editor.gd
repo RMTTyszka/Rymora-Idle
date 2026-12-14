@@ -8,6 +8,7 @@ signal places_changed
 
 const ContentFiles = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
+const FormTabs = preload("res://addons/rymora_content_editor/form_tabs.gd")
 const EncounterListFields = preload("res://addons/rymora_content_editor/encounter_list_fields.gd")
 const MasterFields = preload("res://addons/rymora_content_editor/master_fields.gd")
 const MerchantFields = preload("res://addons/rymora_content_editor/merchant_fields.gd")
@@ -82,48 +83,12 @@ func _ready() -> void:
 	_save_button.disabled = true
 	_status = _add_label(self, "")
 
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.follow_focus = true
-	add_child(scroll)
-	var form := VBoxContainer.new()
-	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(form)
-	_id_input = _add_input(form, "Stable ID")
-	_id_input.get_parent().visible = false
-	_name_input = _add_input(form, "Place name")
-	var flags := HBoxContainer.new()
-	flags.add_theme_constant_override("separation", 16)
-	form.add_child(flags)
-	_is_safe.text = "Safe"
-	_is_safe.toggled.connect(func(_value: bool) -> void:
-		_mark_dirty()
-		_refresh_cell(false)
-	)
-	flags.add_child(_is_safe)
-	_is_start.text = "Starting place"
-	_is_start.toggled.connect(func(_value: bool) -> void: _mark_dirty())
-	flags.add_child(_is_start)
-	_level_input = _add_input(form, "Place level")
-	_choose_position.text = "Pick position on map"
-	form.add_child(_choose_position)
-	var coordinates := HBoxContainer.new()
-	form.add_child(coordinates)
-	_x_input = _add_input(coordinates, "X")
-	_y_input = _add_input(coordinates, "Y")
-	_x_input.text_changed.connect(func(_value: String): _refresh_cell())
-	_y_input.text_changed.connect(func(_value: String): _refresh_cell())
-	_cell_status = _add_label(form, "")
-	_add_encounter_section(form)
-	for key in WORKSHOPS:
-		var labels: Array = WORKSHOPS[key]
-		_workshop_fields[key] = PlaceServiceFields.new(labels[0], labels[1], labels[2])
-	for fields in [_merchant_fields, _church_fields, _tavern_fields] + _workshop_fields.values() + [_master_fields]:
-		form.add_child(HSeparator.new())
-		fields.edited.connect(_mark_dirty)
-		form.add_child(fields)
+	var tabs := FormTabs.new()
+	add_child(tabs)
+	_build_general_page(tabs.add_page("General"))
+	_add_encounter_section(tabs.add_page("Encounters"))
+	_build_services_page(tabs.add_page("Services"))
+	_build_workshops_page(tabs.add_page("Workshops"))
 
 	_discard = ConfirmationDialog.new()
 	_discard.title = "Unsaved changes"
@@ -211,8 +176,55 @@ func _add_input(parent: Control, title: String) -> LineEdit:
 	return field
 
 
+func _build_general_page(page: VBoxContainer) -> void:
+	_id_input = _add_input(page, "Stable ID")
+	_id_input.get_parent().visible = false
+	_name_input = _add_input(page, "Place name")
+	var flags := HBoxContainer.new()
+	flags.add_theme_constant_override("separation", 16)
+	page.add_child(flags)
+	_is_safe.text = "Safe"
+	_is_safe.toggled.connect(func(_value: bool) -> void:
+		_mark_dirty()
+		_refresh_cell(false)
+	)
+	flags.add_child(_is_safe)
+	_is_start.text = "Starting place"
+	_is_start.toggled.connect(func(_value: bool) -> void: _mark_dirty())
+	flags.add_child(_is_start)
+	_level_input = _add_input(page, "Place level")
+	_choose_position.text = "Pick position on map"
+	page.add_child(_choose_position)
+	var coordinates := HBoxContainer.new()
+	page.add_child(coordinates)
+	_x_input = _add_input(coordinates, "X")
+	_y_input = _add_input(coordinates, "Y")
+	_x_input.text_changed.connect(func(_value: String): _refresh_cell())
+	_y_input.text_changed.connect(func(_value: String): _refresh_cell())
+	_cell_status = _add_label(page, "")
+
+
+func _build_services_page(page: VBoxContainer) -> void:
+	_add_service_fields(page, [_merchant_fields, _church_fields, _tavern_fields, _master_fields])
+
+
+func _build_workshops_page(page: VBoxContainer) -> void:
+	for key in WORKSHOPS:
+		var labels: Array = WORKSHOPS[key]
+		_workshop_fields[key] = PlaceServiceFields.new(labels[0], labels[1], labels[2])
+	_add_service_fields(page, _workshop_fields.values())
+
+
+## Stacks the editors in [param page], with a separator between neighbours.
+func _add_service_fields(page: VBoxContainer, fields_list: Array) -> void:
+	for index in fields_list.size():
+		if index > 0:
+			page.add_child(HSeparator.new())
+		fields_list[index].edited.connect(_mark_dirty)
+		page.add_child(fields_list[index])
+
+
 func _add_encounter_section(form: Control) -> void:
-	form.add_child(HSeparator.new())
 	_encounter_hint = _add_label(form, "")
 	_encounter_fields.changed.connect(_mark_dirty)
 	form.add_child(_encounter_fields)

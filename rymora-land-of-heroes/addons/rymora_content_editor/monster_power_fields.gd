@@ -8,6 +8,8 @@ const PowerEditor = preload("res://addons/rymora_content_editor/power_editor.gd"
 
 signal edited
 signal exclusive_removed(ids: Array)
+## The powers the monster knows, as ids with names, after every change; the Anima Stone can teach one of them.
+signal choices_changed(choices: Dictionary)
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const POWERS_PATH := "res://assets/data/content/powers.json"
@@ -24,20 +26,13 @@ var _exclusive_count := Label.new()
 var _editor: PowerEditor
 var _window: Window
 var _race_mode := false
-var _anima_enabled := CheckButton.new()
-var _anima_fields := VBoxContainer.new()
-var _anima_power := SearchablePicker.option()
-var _anima_chance := LineEdit.new()
-var _anima_quantity := LineEdit.new()
-var _anima_item_id := ""
-var _anima_power_id := ""
+var _title := Label.new()
 
 
 func _init() -> void:
 	add_theme_constant_override("separation", 8)
-	var title := Label.new()
-	title.text = "Powers"
-	add_child(title)
+	_title.text = "Powers"
+	add_child(_title)
 	add_child(_shared_section)
 	var picker_row := HBoxContainer.new()
 	_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -59,31 +54,16 @@ func _init() -> void:
 	edit_exclusive.pressed.connect(_open_exclusive_editor)
 	exclusive_row.add_child(edit_exclusive)
 	add_child(exclusive_row)
-	_anima_enabled.text = "Drops an Anima Stone"
-	_anima_enabled.toggled.connect(func(enabled: bool) -> void:
-		_anima_fields.visible = enabled
-		edited.emit()
-	)
-	add_child(_anima_enabled)
-	_anima_power.fit_to_longest_item = false
-	_anima_power.item_selected.connect(func(index: int) -> void:
-		_anima_power_id = str(_anima_power.get_item_metadata(index))
-		edited.emit()
-	)
-	_anima_chance.text_changed.connect(func(_text: String) -> void: edited.emit())
-	_anima_quantity.text_changed.connect(func(_text: String) -> void: edited.emit())
-	_add_anima_field("Power taught", _anima_power)
-	_add_anima_field("Drop chance (%)", _anima_chance)
-	_add_anima_field("Stones needed", _anima_quantity)
-	_anima_fields.hide()
-	add_child(_anima_fields)
 	_update_exclusive_summary()
 
 
 func configure_race() -> void:
 	_race_mode = true
 	_shared_section.hide()
-	_anima_enabled.text = "Monsters of this race drop an Anima Stone"
+
+
+func set_title_visible(shown: bool) -> void:
+	_title.visible = shown
 
 
 func _open_exclusive_editor() -> void:
@@ -110,10 +90,6 @@ func _replace_exclusive(records: Array) -> void:
 	_exclusive = records.duplicate(true)
 	var current := exclusive_ids(_exclusive)
 	var removed := previous.filter(func(id: String) -> bool: return not current.has(id))
-	if removed.any(func(id: String) -> bool: return id.nocasecmp_to(_anima_power_id) == 0):
-		_anima_power_id = ""
-		_anima_enabled.set_pressed_no_signal(false)
-		_anima_fields.hide()
 	_render()
 	if not removed.is_empty():
 		exclusive_removed.emit(removed)
@@ -142,17 +118,6 @@ func _update_exclusive_summary() -> void:
 	_exclusive_count.text = "No exclusive powers" if names.is_empty() else ", ".join(names)
 
 
-func _add_anima_field(title: String, field: Control) -> void:
-	var row := HBoxContainer.new()
-	var label := Label.new()
-	label.text = title
-	label.custom_minimum_size.x = 135
-	row.add_child(label)
-	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(field)
-	_anima_fields.add_child(row)
-
-
 ## Reads the powers catalog again and returns its read error, or an empty text.
 func reload_powers() -> String:
 	var powers := Files.read_array(POWERS_PATH)
@@ -173,16 +138,6 @@ func display(record: Dictionary) -> void:
 		for id in ids:
 			if id is String and not _is_learned(id):
 				_learned.append(id)
-	var stone: Variant = record.get(Files.field_key(record, "animaStone"), {})
-	if stone is not Dictionary:
-		stone = {}
-	_anima_enabled.set_pressed_no_signal(not stone.is_empty())
-	_anima_fields.visible = _anima_enabled.button_pressed
-	_anima_item_id = str(stone.get(Files.field_key(stone, "itemId"), ""))
-	_anima_power_id = str(stone.get(Files.field_key(stone, "powerId"), ""))
-	_anima_chance.text = str(stone.get(Files.field_key(stone, "chance"), ""))
-	var quantity: Variant = stone.get(Files.field_key(stone, "requiredQuantity"), "")
-	_anima_quantity.text = str(int(quantity)) if quantity is float and quantity == floorf(quantity) else str(quantity)
 	_render()
 
 
@@ -199,24 +154,7 @@ func serialize() -> Dictionary:
 		if not _power_names.has(id.to_lower()):
 			return {"error": "Power %s is not in the powers catalog." % id}
 		ids.append(_power_names[id.to_lower()].id)
-	var stone := {}
-	if _anima_enabled.button_pressed:
-		var power_id := _anima_choices().keys().filter(func(id: String) -> bool: return id.nocasecmp_to(_anima_power_id) == 0)
-		if power_id.is_empty():
-			return {"error": "Select a power for the Anima Stone."}
-		var chance := _anima_chance.text.strip_edges().replace(",", ".")
-		if not chance.is_valid_float() or not is_finite(chance.to_float()) or chance.to_float() <= 0 or chance.to_float() > 100:
-			return {"error": "Enter an Anima Stone drop chance above 0 and up to 100."}
-		var quantity := _anima_quantity.text.strip_edges()
-		if not quantity.is_valid_int() or quantity.to_int() < 1 or quantity.to_int() > 2147483647:
-			return {"error": "Enter a positive whole number of Anima Stones needed."}
-		stone = {
-			"itemId": Files.new_guid() if _anima_item_id.is_empty() else _anima_item_id,
-			"powerId": power_id[0],
-			"chance": chance.to_float(),
-			"requiredQuantity": quantity.to_int(),
-		}
-	return {"error": "", "powerIds": ids, "animaStone": stone, "exclusivePowers": exclusive_powers()}
+	return {"error": "", "powerIds": ids, "exclusivePowers": exclusive_powers()}
 
 
 func _render() -> void:
@@ -230,20 +168,11 @@ func _render() -> void:
 	sorted.sort_custom(func(a: String, b: String) -> bool: return Files.name_before(_power_label(a), _power_label(b)))
 	for id in sorted:
 		_add_row(id)
-	var choices := _anima_choices()
-	_anima_power.clear()
-	var selected := -1
-	for id: String in Files.keys_by_label(choices):
-		var index: int = _anima_power.item_count
-		_anima_power.add_item(choices[id])
-		_anima_power.set_item_metadata(index, id)
-		if id.nocasecmp_to(_anima_power_id) == 0:
-			selected = index
-	_anima_power.selected = selected
-	_anima_power.disabled = _anima_power.item_count == 0
+	choices_changed.emit(power_choices())
 
 
-func _anima_choices() -> Dictionary:
+## The ids and names of the learned powers and of the exclusive powers.
+func power_choices() -> Dictionary:
 	var choices := {}
 	for id in _learned:
 		if _power_names.has(id.to_lower()):

@@ -5,6 +5,9 @@ const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
+const MonsterStatFields = preload("res://addons/rymora_content_editor/monster_stat_fields.gd")
+const AnimaStoneFields = preload("res://addons/rymora_content_editor/anima_stone_fields.gd")
+const FormTabs = preload("res://addons/rymora_content_editor/form_tabs.gd")
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 ## Largest attribute penalty of a race; keep equal to Race.MaxAttributePenalty in the game.
@@ -31,6 +34,12 @@ const NAME_KEYED := [Catalog.MATERIALS, Catalog.MONSTERS, Catalog.ITEMS]
 const LEVELED := [Catalog.MATERIALS, Catalog.ITEMS]
 const MATERIAL_KINDS := {"Ore": "Ore", "Wood": "Wood", "RawLeather": "Raw leather", "Fish": "Fish", "Herb": "Herb",
 	"Gem": "Gem", "Wool": "Wool", "Cotton": "Cotton"}
+const PAGE_GENERAL := "General"
+const PAGE_STATS := "Stats"
+const PAGE_EQUIPMENT := "Equipment"
+const PAGE_POWERS := "Powers"
+const PAGE_STRATEGY := "Strategy"
+const PAGE_LOOT := "Loot"
 const INT_MAX := 2147483647
 const FLOAT_MAX := 3.4028234663852886e38
 
@@ -58,6 +67,11 @@ var _weight: LineEdit
 var _material_tabs: CategoryTabs
 var _material_fields: MaterialFields
 var _monster_fields: MonsterFields
+var _monster_stats: MonsterStatFields
+var _monster_anima: AnimaStoneFields
+var _race_anima: AnimaStoneFields
+var _tabs: FormTabs
+var _pages: Dictionary = {}
 var _drop_fields: DropFields
 var _monster_powers: PowerFields
 var _race_powers: PowerFields
@@ -108,19 +122,18 @@ func _ready() -> void:
 	var detail := VBoxContainer.new()
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(detail)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.follow_focus = true
-	detail.add_child(scroll)
 	_form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_form.add_theme_constant_override("separation", 10)
-	scroll.add_child(_form)
 	_form_title.add_theme_font_size_override("font_size", 19)
 	_form.add_child(_form_title)
-	_form.add_child(_key_row)
 	_key_row.visible = _catalog in NAME_KEYED
 	_add_field(_key_row, "Name", _key)
+	if _catalog == Catalog.MONSTERS:
+		_form.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		detail.add_child(_form)
+	else:
+		_form.add_child(_key_row)
+		_add_scrolling_form(detail)
 	_build_fields()
 	_save.text = "Save record"
 	_save.disabled = true
@@ -135,6 +148,15 @@ func _ready() -> void:
 	_confirm.get_cancel_button().text = "Keep editing"
 	_confirm.confirmed.connect(_on_discard_confirmed)
 	add_child(_confirm)
+
+
+func _add_scrolling_form(parent: Control) -> void:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	parent.add_child(scroll)
+	scroll.add_child(_form)
 
 
 func _select_material_kind(kind: String) -> void:
@@ -216,29 +238,7 @@ func _build_fields() -> void:
 			_material_fields.edited.connect(_mark_dirty)
 			_form.add_child(_material_fields)
 		Catalog.MONSTERS:
-			_sprite = LineEdit.new()
-			_monster_race = SearchablePicker.option()
-			_add_field(_form, "Race", _monster_race)
-			_monster_race.item_selected.connect(func(_index: int) -> void: _sync_monster_powers(true))
-			_monster_archetype = SearchablePicker.option()
-			_add_field(_form, "Archetype", _monster_archetype)
-			_add_field(_form, "Sprite ID (optional)", _sprite)
-			_monster_fields = MonsterFields.new()
-			_monster_fields.edited.connect(_mark_dirty)
-			_form.add_child(_monster_fields)
-			_monster_powers = PowerFields.new()
-			_monster_powers.edited.connect(func() -> void:
-				_sync_monster_powers()
-				_mark_dirty()
-			)
-			_form.add_child(_monster_powers)
-			_monster_strategy = StrategyFields.new()
-			_monster_strategy.edited.connect(_mark_dirty)
-			_monster_powers.exclusive_removed.connect(_monster_strategy.forget_powers)
-			_form.add_child(_monster_strategy)
-			_drop_fields = DropFields.new()
-			_drop_fields.edited.connect(_mark_dirty)
-			_form.add_child(_drop_fields)
+			_build_monster_form()
 		Catalog.ITEMS:
 			_add_level_and_weight()
 			_item_fields = ItemFields.new()
@@ -275,6 +275,85 @@ func _build_fields() -> void:
 			_race_powers.configure_race()
 			_race_powers.edited.connect(_mark_dirty)
 			_form.add_child(_race_powers)
+			_race_anima = _add_anima_fields(_form, _race_powers)
+			_race_anima.set_caption("Monsters of this race drop an Anima Stone")
+
+
+func _build_monster_form() -> void:
+	_tabs = FormTabs.new()
+	_form.add_child(_tabs)
+	_build_general_page(_add_page(PAGE_GENERAL))
+	_build_stats_page(_add_page(PAGE_STATS))
+	_build_equipment_page(_add_page(PAGE_EQUIPMENT))
+	_build_powers_page(_add_page(PAGE_POWERS))
+	_build_strategy_page(_add_page(PAGE_STRATEGY))
+	_build_loot_page(_add_page(PAGE_LOOT))
+
+
+func _add_page(title: String) -> VBoxContainer:
+	var page := _tabs.add_page(title)
+	_pages[title] = page
+	return page
+
+
+func _build_general_page(page: VBoxContainer) -> void:
+	page.add_child(_key_row)
+	_sprite = LineEdit.new()
+	_monster_race = SearchablePicker.option()
+	_add_field(page, "Race", _monster_race)
+	_monster_race.item_selected.connect(func(_index: int) -> void: _sync_monster_powers(true))
+	_monster_archetype = SearchablePicker.option()
+	_add_field(page, "Archetype", _monster_archetype)
+	_add_field(page, "Sprite ID (optional)", _sprite)
+
+
+func _build_stats_page(page: VBoxContainer) -> void:
+	_monster_stats = MonsterStatFields.new()
+	_monster_stats.edited.connect(_mark_dirty)
+	page.add_child(_monster_stats)
+
+
+func _build_equipment_page(page: VBoxContainer) -> void:
+	_monster_fields = MonsterFields.new()
+	_monster_fields.edited.connect(_mark_dirty)
+	page.add_child(_monster_fields)
+
+
+func _build_powers_page(page: VBoxContainer) -> void:
+	_monster_powers = PowerFields.new()
+	_monster_powers.set_title_visible(false)
+	_monster_powers.edited.connect(func() -> void:
+		_sync_monster_powers()
+		_mark_dirty()
+	)
+	page.add_child(_monster_powers)
+
+
+func _build_strategy_page(page: VBoxContainer) -> void:
+	_monster_strategy = StrategyFields.new()
+	_monster_strategy.set_title_visible(false)
+	_monster_strategy.edited.connect(_mark_dirty)
+	_monster_powers.exclusive_removed.connect(_monster_strategy.forget_powers)
+	page.add_child(_monster_strategy)
+
+
+func _build_loot_page(page: VBoxContainer) -> void:
+	_drop_fields = DropFields.new()
+	_drop_fields.set_title_visible(false)
+	_drop_fields.edited.connect(_mark_dirty)
+	page.add_child(_drop_fields)
+	page.add_child(HSeparator.new())
+	_monster_anima = _add_anima_fields(page, _monster_powers)
+
+
+## Adds Anima Stone fields to [param parent]; the stone can teach the powers of [param powers].
+func _add_anima_fields(parent: Control, powers: PowerFields) -> AnimaStoneFields:
+	var anima := AnimaStoneFields.new()
+	anima.edited.connect(_mark_dirty)
+	powers.choices_changed.connect(anima.set_choices)
+	powers.exclusive_removed.connect(anima.forget_powers)
+	parent.add_child(anima)
+	return anima
 
 
 ## Whether materials of [param kind] carry a level; herbs take theirs from the hazard level where they are gathered.
@@ -331,8 +410,10 @@ func _display_record(index: int) -> void:
 			_sprite.text = _get_sprite_id(record)
 			_fill_race_option(_get_string(record, "race"))
 			_fill_archetype_option(_get_string(record, "archetype"))
+			_monster_stats.display(record)
 			_monster_fields.display(record)
 			_monster_powers.display(record)
+			_monster_anima.display(record)
 			_sync_monster_powers()
 			_monster_strategy.load_rules(_get_field(record, "strategy", []))
 			_drop_fields.display(record)
@@ -350,6 +431,7 @@ func _display_record(index: int) -> void:
 			_hero_race.button_pressed = _get_field(record, "isHeroRace", false) == true
 			_race_attributes.display(_get_field(record, "attributeBonuses", {}))
 			_race_powers.display(record)
+			_race_anima.display(record)
 	_loading = false
 	_dirty = false
 	_save.disabled = index < 0
@@ -607,48 +689,7 @@ func _apply_fields(record: Dictionary) -> String:
 			_set_field(record, "kind", _material_tabs.selected)
 			_material_fields.apply(record, _material_tabs.selected)
 		Catalog.MONSTERS:
-			var race := _option_value(_monster_race)
-			if not race.is_empty() and not _races.has(race):
-				return "Select a valid race."
-			var archetype := _option_value(_monster_archetype)
-			if not _archetypes.has(archetype):
-				return "Select a valid archetype."
-			if race.is_empty():
-				record.erase(_field_key(record, "race"))
-			else:
-				_set_field(record, "race", race)
-			_set_field(record, "archetype", archetype)
-			var template := _monster_fields.serialize()
-			if not template.error.is_empty():
-				return template.error
-			record.erase(_field_key(record, "level"))
-			_set_field(record, "attributeBonuses", template.attributes)
-			_set_field(record, "skillBonuses", template.skills)
-			_set_field(record, "equipmentPools", template.pools)
-			for field in MonsterFields.NATURAL_FIELDS.values():
-				if template.natural.has(field):
-					_set_field(record, field, template.natural[field])
-				else:
-					record.erase(_field_key(record, field))
-			var power_error := _apply_power_fields(record, _monster_powers)
-			if not power_error.is_empty():
-				return power_error
-			var strategy := _monster_strategy.serialize()
-			if not strategy.error.is_empty():
-				return strategy.error
-			if strategy.rules.is_empty():
-				record.erase(_field_key(record, "strategy"))
-			else:
-				_set_field(record, "strategy", strategy.rules)
-			var drops := _drop_fields.serialize()
-			if not drops.error.is_empty():
-				return drops.error
-			if drops.drops.is_empty():
-				record.erase(_field_key(record, "drops"))
-			else:
-				_set_field(record, "drops", drops.drops)
-			record.erase(_field_key(record, "mainHandWeapon"))
-			_set_sprite(record, _sprite.text.strip_edges())
+			return _apply_monster(record)
 		Catalog.ITEMS:
 			var weight_error := _apply_weight(record)
 			if not weight_error.is_empty():
@@ -677,7 +718,90 @@ func _apply_fields(record: Dictionary) -> String:
 			_set_field(record, "name", display_name)
 			_set_field(record, "attributeBonuses", attributes.values)
 			_set_field(record, "isHeroRace", _hero_race.button_pressed)
-			return _apply_power_fields(record, _race_powers)
+			var power_error := _apply_power_fields(record, _race_powers)
+			return power_error if not power_error.is_empty() else _apply_anima_field(record, _race_anima)
+	return ""
+
+
+func _apply_monster(record: Dictionary) -> String:
+	for step: Callable in [_apply_monster_references, _apply_monster_template, _apply_monster_powers,
+			_apply_monster_anima, _apply_monster_strategy, _apply_monster_drops]:
+		var message: String = step.call(record)
+		if not message.is_empty():
+			return message
+	record.erase(_field_key(record, "mainHandWeapon"))
+	_set_sprite(record, _sprite.text.strip_edges())
+	return ""
+
+
+## Returns [param message], the error of a field on the tab named [param page], and opens that tab when there is one.
+func _fail_in(page: String, message: String) -> String:
+	if not message.is_empty():
+		_tabs.show_page(_pages[page])
+	return message
+
+
+func _apply_monster_references(record: Dictionary) -> String:
+	var race := _option_value(_monster_race)
+	if not race.is_empty() and not _races.has(race):
+		return _fail_in(PAGE_GENERAL, "Select a valid race.")
+	var archetype := _option_value(_monster_archetype)
+	if not _archetypes.has(archetype):
+		return _fail_in(PAGE_GENERAL, "Select a valid archetype.")
+	if race.is_empty():
+		record.erase(_field_key(record, "race"))
+	else:
+		_set_field(record, "race", race)
+	_set_field(record, "archetype", archetype)
+	return ""
+
+
+func _apply_monster_template(record: Dictionary) -> String:
+	var template := _monster_fields.serialize()
+	if not template.error.is_empty():
+		return _fail_in(PAGE_EQUIPMENT, template.error)
+	var stats := _monster_stats.serialize()
+	if not stats.error.is_empty():
+		return _fail_in(PAGE_STATS, stats.error)
+	record.erase(_field_key(record, "level"))
+	_set_field(record, "attributeBonuses", stats.attributes)
+	_set_field(record, "skillBonuses", stats.skills)
+	_set_field(record, "equipmentPools", template.pools)
+	for field in MonsterFields.NATURAL_FIELDS.values():
+		if template.natural.has(field):
+			_set_field(record, field, template.natural[field])
+		else:
+			record.erase(_field_key(record, field))
+	return ""
+
+
+func _apply_monster_powers(record: Dictionary) -> String:
+	return _fail_in(PAGE_POWERS, _apply_power_fields(record, _monster_powers))
+
+
+func _apply_monster_anima(record: Dictionary) -> String:
+	return _fail_in(PAGE_LOOT, _apply_anima_field(record, _monster_anima))
+
+
+func _apply_monster_strategy(record: Dictionary) -> String:
+	var strategy := _monster_strategy.serialize()
+	if not strategy.error.is_empty():
+		return _fail_in(PAGE_STRATEGY, strategy.error)
+	if strategy.rules.is_empty():
+		record.erase(_field_key(record, "strategy"))
+	else:
+		_set_field(record, "strategy", strategy.rules)
+	return ""
+
+
+func _apply_monster_drops(record: Dictionary) -> String:
+	var drops := _drop_fields.serialize()
+	if not drops.error.is_empty():
+		return _fail_in(PAGE_LOOT, drops.error)
+	if drops.drops.is_empty():
+		record.erase(_field_key(record, "drops"))
+	else:
+		_set_field(record, "drops", drops.drops)
 	return ""
 
 
@@ -723,12 +847,24 @@ static func _apply_power_fields(record: Dictionary, fields: PowerFields) -> Stri
 	var powers := fields.serialize()
 	if not powers.error.is_empty():
 		return powers.error
-	for key in ["powerIds", "exclusivePowers", "animaStone"]:
-		if powers[key].is_empty():
-			record.erase(_field_key(record, key))
-		else:
-			_set_field(record, key, powers[key])
+	for key in ["powerIds", "exclusivePowers"]:
+		_set_or_erase(record, key, powers[key])
 	return ""
+
+
+static func _apply_anima_field(record: Dictionary, fields: AnimaStoneFields) -> String:
+	var stone := fields.serialize()
+	if not stone.error.is_empty():
+		return stone.error
+	_set_or_erase(record, "animaStone", stone.animaStone)
+	return ""
+
+
+static func _set_or_erase(record: Dictionary, key: String, value: Variant) -> void:
+	if value.is_empty():
+		record.erase(_field_key(record, key))
+	else:
+		_set_field(record, key, value)
 
 
 ## A list kept by the monster of the catalog, such as its learned powers or its default strategy; empty when it has none.

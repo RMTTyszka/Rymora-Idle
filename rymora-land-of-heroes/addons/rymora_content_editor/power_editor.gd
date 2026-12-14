@@ -9,6 +9,7 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
+const FormTabs = preload("res://addons/rymora_content_editor/form_tabs.gd")
 const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.gd")
 const PATH := "res://assets/data/content/powers.json"
 const CATEGORIES := {"Technique": "Techniques", "Spell": "Spells"}
@@ -35,6 +36,9 @@ var _effect_options: Array[Dictionary] = []
 var _categories := CategoryTabs.new(CATEGORIES)
 var _list := ItemList.new()
 var _form := VBoxContainer.new()
+var _tabs := FormTabs.new()
+var _values_page: VBoxContainer
+var _test_page: VBoxContainer
 var _title := Label.new()
 var _id := LineEdit.new()
 var _name := LineEdit.new()
@@ -105,77 +109,18 @@ func _ready() -> void:
 	var detail := VBoxContainer.new()
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(detail)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.follow_focus = true
-	detail.add_child(scroll)
-	_form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_form.add_theme_constant_override("separation", 8)
-	scroll.add_child(_form)
+	_form.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_form.add_theme_constant_override("separation", 10)
+	detail.add_child(_form)
 	_title.add_theme_font_size_override("font_size", 19)
 	_form.add_child(_title)
-	var id_row := VBoxContainer.new()
-	id_row.visible = false
-	_form.add_child(id_row)
-	_field("Identifier", _id, id_row)
-	_field("Name", _name)
-	_fill(_behavior, BEHAVIORS, "Heal")
-	_field("Effect", _behavior)
-	_behavior.item_selected.connect(func(_i: int) -> void: _update_visibility())
-	_field("Casting time (seconds)", _casting)
-	_channeling.text = "Channeling"
-	_channeling.toggled.connect(func(_enabled: bool) -> void: _mark_dirty())
-	_form.add_child(_channeling)
-	_field("Spirit Points cost", _spirit_cost)
-	_fill(_material_kind, MATERIALS, "")
-	_field("Material cost", _material_kind)
-	_material_kind.item_selected.connect(func(_index: int) -> void: _update_material_cost())
-	_form.add_child(_material_amount_row)
-	_field("Material quantity", _material_amount, _material_amount_row)
-	_target_row.add_theme_constant_override("separation", 8)
-	_form.add_child(_target_row)
-	_field("Target", _target, _target_row)
-	_values.add_theme_constant_override("separation", 8)
-	_form.add_child(_values)
-	_field("Minimum random value", _minimum, _values)
-	_field("Maximum random value", _maximum, _values)
-	_life_enabled.text = "Scale contributions by target life"
-	_life_enabled.toggled.connect(func(enabled: bool) -> void:
-		_life_fields.visible = enabled
-		_mark_dirty()
-	)
-	_values.add_child(_life_enabled)
-	_values.add_child(_life_fields)
-	_field("Target neutral life (%)", _life_neutral, _life_fields)
-	_field("Life coefficient", _life_coefficient, _life_fields)
-	_fill(_life_direction, LIFE_DIRECTIONS, "Lower")
-	_field("Scaling direction", _life_direction, _life_fields)
-	var terms_title := Label.new()
-	terms_title.text = "Contributions"
-	_values.add_child(terms_title)
-	_values.add_child(_terms)
-	_button(_values, "Add contribution", func() -> void: _add_term({}); _mark_dirty())
-	_fill(_test_skill, StatBonusFields.SKILLS, "")
-	_fill(_test_attribute, StatBonusFields.ATTRIBUTES, "")
-	_fill_resistances()
-	_fill(_target, TARGETS, "Free")
-	_test.add_theme_constant_override("separation", 8)
-	_form.add_child(_test)
-	_field("Test skill", _test_skill, _test)
-	_field("Test attribute", _test_attribute, _test)
-	_resistance_row.add_theme_constant_override("separation", 8)
-	_test.add_child(_resistance_row)
-	_field("Resistance", _resistance, _resistance_row)
-	var effects_title := Label.new()
-	effects_title.text = "Applied effects"
-	_form.add_child(effects_title)
-	_form.add_child(_effects)
-	_button(_form, "Add effect", func() -> void:
-		_add_effect({})
-		_mark_dirty()
-		_update_visibility()
-	)
+	_form.add_child(_tabs)
+	_build_general_page(_tabs.add_page("General"))
+	_values_page = _tabs.add_page("Values")
+	_build_values_page(_values_page)
+	_test_page = _tabs.add_page("Test")
+	_build_test_page(_test_page)
+	_build_effects_page(_tabs.add_page("Effects"))
 	var buttons := HBoxContainer.new()
 	detail.add_child(buttons)
 	_save.text = "Apply power" if _scoped else "Save power"
@@ -204,6 +149,76 @@ func _ready() -> void:
 	add_child(_remove_confirm)
 	if not _scoped:
 		reload_data()
+
+func _build_general_page(page: VBoxContainer) -> void:
+	var id_row := VBoxContainer.new()
+	id_row.visible = false
+	page.add_child(id_row)
+	_field("Identifier", _id, id_row)
+	_field("Name", _name, page)
+	_fill(_behavior, BEHAVIORS, "Heal")
+	_field("Effect", _behavior, page)
+	_behavior.item_selected.connect(func(_i: int) -> void: _update_visibility())
+	_field("Casting time (seconds)", _casting, page)
+	_channeling.text = "Channeling"
+	_channeling.toggled.connect(func(_enabled: bool) -> void: _mark_dirty())
+	page.add_child(_channeling)
+	_field("Spirit Points cost", _spirit_cost, page)
+	_fill(_material_kind, MATERIALS, "")
+	_field("Material cost", _material_kind, page)
+	_material_kind.item_selected.connect(func(_index: int) -> void: _update_material_cost())
+	page.add_child(_material_amount_row)
+	_field("Material quantity", _material_amount, _material_amount_row)
+	_target_row.add_theme_constant_override("separation", 8)
+	page.add_child(_target_row)
+	_field("Target", _target, _target_row)
+	_fill(_target, TARGETS, "Free")
+
+
+func _build_values_page(page: VBoxContainer) -> void:
+	_values.add_theme_constant_override("separation", 8)
+	page.add_child(_values)
+	_field("Minimum random value", _minimum, _values)
+	_field("Maximum random value", _maximum, _values)
+	_life_enabled.text = "Scale contributions by target life"
+	_life_enabled.toggled.connect(func(enabled: bool) -> void:
+		_life_fields.visible = enabled
+		_mark_dirty()
+	)
+	_values.add_child(_life_enabled)
+	_values.add_child(_life_fields)
+	_field("Target neutral life (%)", _life_neutral, _life_fields)
+	_field("Life coefficient", _life_coefficient, _life_fields)
+	_fill(_life_direction, LIFE_DIRECTIONS, "Lower")
+	_field("Scaling direction", _life_direction, _life_fields)
+	var terms_title := Label.new()
+	terms_title.text = "Contributions"
+	_values.add_child(terms_title)
+	_values.add_child(_terms)
+	_button(_values, "Add contribution", func() -> void: _add_term({}); _mark_dirty())
+
+
+func _build_test_page(page: VBoxContainer) -> void:
+	_fill(_test_skill, StatBonusFields.SKILLS, "")
+	_fill(_test_attribute, StatBonusFields.ATTRIBUTES, "")
+	_fill_resistances()
+	_test.add_theme_constant_override("separation", 8)
+	page.add_child(_test)
+	_field("Test skill", _test_skill, _test)
+	_field("Test attribute", _test_attribute, _test)
+	_resistance_row.add_theme_constant_override("separation", 8)
+	_test.add_child(_resistance_row)
+	_field("Resistance", _resistance, _resistance_row)
+
+
+func _build_effects_page(page: VBoxContainer) -> void:
+	page.add_child(_effects)
+	_button(page, "Add effect", func() -> void:
+		_add_effect({})
+		_mark_dirty()
+		_update_visibility()
+	)
+
 
 func reload_data() -> void:
 	var fresh := Files.read_array(PATH)
@@ -390,6 +405,8 @@ func _update_visibility() -> void:
 	_test.visible = behavior in ["GoblinPunch", "ApplyEffects"] or not _effect_rows.is_empty()
 	_resistance_row.visible = _test.visible
 	_target_row.visible = behavior != "GoblinPunch" and not meditating
+	_tabs.set_page_visible(_values_page, _values.visible)
+	_tabs.set_page_visible(_test_page, _test.visible)
 
 func _update_material_cost() -> void:
 	_material_amount_row.visible = not _value(_material_kind).is_empty()
@@ -526,7 +543,7 @@ func _remove_power() -> void:
 	_load(Files.read_array(PATH), "")
 	_status.text = str(result.error) if not str(result.error).is_empty() else "Power removed. Restart the game to load the changes.%s" % result.summary
 
-func _field(title: String, control: Control, parent: Control = _form) -> void:
+func _field(title: String, control: Control, parent: Control) -> void:
 	var label := Label.new()
 	label.text = title
 	parent.add_child(label)

@@ -18,13 +18,13 @@ var _grid := GridContainer.new()
 var _empty := Label.new()
 var _item_names: Dictionary = {}
 var _rows: Array[Dictionary] = []
+var _title := Label.new()
 
 
 func _init() -> void:
 	add_theme_constant_override("separation", 8)
-	var title := Label.new()
-	title.text = "Drops"
-	add_child(title)
+	_title.text = "Drops"
+	add_child(_title)
 	var picker_row := HBoxContainer.new()
 	_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_picker.fit_to_longest_item = false
@@ -39,6 +39,10 @@ func _init() -> void:
 	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 4)
 	add_child(_grid)
+
+
+func set_title_visible(shown: bool) -> void:
+	_title.visible = shown
 
 
 ## Reads the items catalog again and returns its read error, or an empty text.

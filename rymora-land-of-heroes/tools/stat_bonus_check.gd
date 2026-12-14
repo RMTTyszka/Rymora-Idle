@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Records = preload("res://addons/rymora_content_editor/record_editor.gd")
-const Monsters = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
+const Monsters = preload("res://addons/rymora_content_editor/monster_stat_fields.gd")
 var failed := false
 
 func _initialize() -> void:

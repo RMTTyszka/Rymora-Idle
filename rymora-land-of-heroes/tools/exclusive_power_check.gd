@@ -20,7 +20,7 @@ func _run() -> void:
 	races.reload_data()
 	races._display_record(_record_index(races, "Plant"))
 	var racial_id := _create_power(races._race_powers, "Plant Bloom")
-	_configure_stone(races._race_powers, racial_id)
+	_configure_stone(races._race_anima, racial_id)
 	var race_record := races._record_at(races._selected).duplicate(true)
 	_check(races._apply_fields(race_record).is_empty(), "A race can create a power and link it to its Anima Stone.")
 	_check(race_record.get("animaStone", {}).get("powerId") == racial_id, "The race stores one shared stone for its own power.")
@@ -32,10 +32,10 @@ func _run() -> void:
 	monsters._race_defaults[PLANT] = race_record
 	monsters._display_record(_record_index(monsters, "Oak Ent"))
 	var personal_id := _create_power(monsters._monster_powers, "Oak Mend")
-	_configure_stone(monsters._monster_powers, personal_id)
+	_configure_stone(monsters._monster_anima, personal_id)
 	_check(monsters._monster_strategy._available_powers().has(racial_id), "A monster's strategy can use the powers of its race.")
 	_check(monsters._monster_strategy._available_powers().has(personal_id), "A monster's strategy can use its own exclusive power.")
-	_check(not monsters._monster_powers._anima_choices().has(racial_id), "The racial power uses the racial stone.")
+	_check(not monsters._monster_powers.power_choices().has(racial_id), "The racial power uses the racial stone.")
 
 	monsters._monster_strategy._add_rule({"powerId": personal_id, "power": "Heal", "target": "Self", "condition": "Always"})
 	var monster_record := monsters._record_at(monsters._selected).duplicate(true)
@@ -74,14 +74,14 @@ func _create_power(fields: Node, power_name: String) -> String:
 
 
 func _configure_stone(fields: Node, power_id: String) -> void:
-	fields._anima_enabled.button_pressed = true
-	for index in fields._anima_power.item_count:
-		if fields._anima_power.get_item_metadata(index) == power_id:
-			fields._anima_power.select(index)
-			fields._anima_power.item_selected.emit(index)
+	fields._enabled.button_pressed = true
+	for index in fields._power.item_count:
+		if fields._power.get_item_metadata(index) == power_id:
+			fields._power.select(index)
+			fields._power.item_selected.emit(index)
 			break
-	fields._anima_chance.text = "100"
-	fields._anima_quantity.text = "2"
+	fields._chance.text = "100"
+	fields._quantity.text = "2"
 
 
 func _record_index(editor: Node, display_name: String) -> int:

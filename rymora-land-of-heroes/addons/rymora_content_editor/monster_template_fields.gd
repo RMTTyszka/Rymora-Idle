@@ -6,7 +6,6 @@ const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
-const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const NaturalGearFields = preload("res://addons/rymora_content_editor/natural_gear_fields.gd")
 const WEAPONS_PATH := "res://assets/data/content/weapons.json"
 const EQUIPMENT_PATH := "res://assets/data/content/equipment.json"
@@ -43,15 +42,10 @@ var _pool_empty := Label.new()
 var _slot_candidates: Dictionary = {}
 var _candidate_labels: Dictionary = {}
 var _pool_names: Dictionary = {}
-var _attributes := StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, true)
-var _skills := StatBonusFields.new("Skills", StatBonusFields.SKILLS, false)
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
-	var equipment_title := Label.new()
-	equipment_title.text = "Equipment by slot"
-	add_child(equipment_title)
 	for slot in Files.keys_by_label(SLOTS):
 		_pool_slot.add_item(SLOTS[slot])
 		_pool_slot.set_item_metadata(_pool_slot.item_count - 1, slot)
@@ -70,9 +64,6 @@ func _ready() -> void:
 	_pool_list.add_theme_constant_override("separation", 4)
 	add_child(_pool_list)
 	_build_natural_fields()
-	for section in [_attributes, _skills]:
-		section.edited.connect(func() -> void: edited.emit())
-		add_child(section)
 
 
 func _build_source_row() -> void:
@@ -142,8 +133,6 @@ func display(record: Dictionary) -> void:
 		var stored: Variant = _field(record, NATURAL_FIELDS[slot])
 		_natural_fields[slot].display(stored)
 		_natural_slots[slot] = _natural_fields[slot].has_value(stored)
-	_attributes.display(_field(record, "attributeBonuses", {}))
-	_skills.display(_field(record, "skillBonuses", {}))
 	_pool_slot.select(0)
 	_render_pool()
 
@@ -173,13 +162,7 @@ func serialize() -> Dictionary:
 		pools[slot] = names
 	if not pools.has("MainHand") and not natural.has("naturalWeapon"):
 		return {"error": "Select at least one main hand weapon or a natural weapon."}
-	var attributes := _attributes.serialize()
-	if not attributes.error.is_empty():
-		return attributes
-	var skills := _skills.serialize()
-	if not skills.error.is_empty():
-		return skills
-	return {"error": "", "pools": pools, "natural": natural, "attributes": attributes.values, "skills": skills.values}
+	return {"error": "", "pools": pools, "natural": natural}
 
 
 static func main_hand_weapons(weapons: Array) -> Dictionary:

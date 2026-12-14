@@ -25,21 +25,25 @@ var _rules: Array[Dictionary] = []
 var _rule_list := VBoxContainer.new()
 var _load_error := ""
 var _add_button: Button
+var _title := Label.new()
 
 
 func _ready() -> void:
 	var heading := HBoxContainer.new()
 	add_child(heading)
-	var label := Label.new()
-	label.text = "Strategy"
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_child(label)
+	_title.text = "Strategy"
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(_title)
 	_add_button = _button(heading, "Add rule", func() -> void:
 		_add_rule({})
 		edited.emit()
 	)
 	_refresh_add_button()
 	add_child(_rule_list)
+
+
+func set_title_visible(shown: bool) -> void:
+	_title.visible = shown
 
 
 func load_rules(value: Variant) -> void:
