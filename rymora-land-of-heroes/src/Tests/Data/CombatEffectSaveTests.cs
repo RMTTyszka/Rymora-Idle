@@ -90,6 +90,7 @@ public sealed class CombatEffectSaveTests
     {
         var application = ApplicationInCombat();
         var (hero, monster) = Combatants(application);
+        var unslowedTotal = monster.MainHandCooldown.TotalCooldown;
         monster.ApplyEffect(new ActiveEffect(Slow, 1, 10, hero));
         var savedTotal = monster.MainHandCooldown.TotalCooldown;
 
@@ -97,7 +98,7 @@ public sealed class CombatEffectSaveTests
 
         Assert.Equal(savedTotal, restoredMonster.MainHandCooldown.TotalCooldown);
         restoredMonster.RemoveEffect(restoredMonster.ActiveEffects.Single());
-        Assert.Equal(savedTotal / 2, restoredMonster.MainHandCooldown.TotalCooldown);
+        Assert.Equal(unslowedTotal, restoredMonster.MainHandCooldown.TotalCooldown, 3);
     }
 
     [Fact]

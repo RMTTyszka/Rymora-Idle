@@ -11,17 +11,15 @@ public sealed class Combatant
 	private const float MinimumAttackSpeedBonus = -0.99f;
 
 	private readonly ActiveEffectSet _effects = new();
-	private float _appliedAttackSpeed;
 	private CarryingConfig? _carrying;
 
 	public Combatant(Creature creature)
 	{
 		Creature = creature;
-		_appliedAttackSpeed = AttackSpeedBonus;
-		MainHandCooldown = CreateCooldown(creature.Equipment.MainHand, _appliedAttackSpeed, nameof(creature.Equipment.MainHand));
+		MainHandCooldown = CreateCooldown(creature.Equipment.MainHand, nameof(creature.Equipment.MainHand));
 		OffhandCooldown = creature.Equipment.Offhand is null
 			? null
-			: new WeaponCooldown(creature.Equipment.Offhand, _appliedAttackSpeed);
+			: new WeaponCooldown(creature.Equipment.Offhand, AttackSpeedBonusOf(creature.Equipment.Offhand));
 	}
 
 	private Combatant(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown)
@@ -29,7 +27,7 @@ public sealed class Combatant
 		Creature = creature;
 		MainHandCooldown = mainHandCooldown;
 		OffhandCooldown = offhandCooldown;
-		_appliedAttackSpeed = AttackSpeedBonus;
+		FollowRestoredAttackSpeed();
 	}
 
 	public Creature Creature { get; }
@@ -78,7 +76,25 @@ public sealed class Combatant
 	/// <summary>Whether the active effects stop this combatant from using powers of this category.</summary>
 	public bool CannotUse(PowerCategory category) => _effects.BlocksPowers(category);
 
-	private float AttackSpeedBonus => Math.Max(MinimumAttackSpeedBonus, GetProperty(PropertyType.AttackSpeed));
+	/// <summary>
+	/// The attack speed of the attacks made with <paramref name="weapon"/>: the character's AttackSpeed, plus what each level of
+	/// Agility gives to every weapon, plus what the level of the weapon gives to its own attacks.
+	/// </summary>
+	public float AttackSpeedBonusOf(WeaponInstance weapon)
+	{
+		var bonus = GetProperty(PropertyType.AttackSpeed)
+			+ GetAttribute(AttributeType.Agility) * Creature.AgilityAttackSpeedPerLevel
+			+ Creature.WeaponBonus(weapon, PropertyType.AttackSpeed);
+		return Math.Max(MinimumAttackSpeedBonus, bonus);
+	}
+
+	private void FollowRestoredAttackSpeed()
+	{
+		foreach (var cooldown in Cooldowns)
+		{
+			cooldown.FollowsAttackSpeed(AttackSpeedBonusOf(cooldown.Weapon));
+		}
+	}
 
 	public void ApplyEffect(ActiveEffect effect)
 	{
@@ -104,7 +120,7 @@ public sealed class Combatant
 	internal void RestoreEffects(IEnumerable<ActiveEffect> effects)
 	{
 		_effects.Restore(effects);
-		_appliedAttackSpeed = AttackSpeedBonus;
+		FollowRestoredAttackSpeed();
 		FollowMaxLife();
 		FollowActionSpeed();
 	}
@@ -137,18 +153,14 @@ public sealed class Combatant
 	/// <summary>Keeps the progress of the weapon cooldowns while effects speed them up or slow them down.</summary>
 	private void FollowAttackSpeed()
 	{
-		var attackSpeed = AttackSpeedBonus;
-		if (attackSpeed == _appliedAttackSpeed)
-		{
-			return;
-		}
-
 		foreach (var cooldown in Cooldowns)
 		{
-			cooldown.ChangeAttackSpeed(_appliedAttackSpeed, attackSpeed);
+			var attackSpeed = AttackSpeedBonusOf(cooldown.Weapon);
+			if (attackSpeed != cooldown.AttackSpeedBonus)
+			{
+				cooldown.ChangeAttackSpeed(attackSpeed);
+			}
 		}
-
-		_appliedAttackSpeed = attackSpeed;
 	}
 
 	public static Combatant Restore(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown)
@@ -156,14 +168,14 @@ public sealed class Combatant
 		return new Combatant(creature, mainHandCooldown, offhandCooldown);
 	}
 
-	private static WeaponCooldown CreateCooldown(WeaponInstance? weapon, float attackSpeed, string slotName)
+	private WeaponCooldown CreateCooldown(WeaponInstance? weapon, string slotName)
 	{
 		if (weapon is null)
 		{
 			throw new InvalidOperationException($"Combatant requires weapon in {slotName}.");
 		}
 
-		return new WeaponCooldown(weapon, attackSpeed);
+		return new WeaponCooldown(weapon, AttackSpeedBonusOf(weapon));
 	}
 }
 

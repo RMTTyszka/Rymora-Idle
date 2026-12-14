@@ -43,7 +43,9 @@
 	"ringPowerDamagePerLevel": 1,
 	"waistResiliensePerLevel": 1,
 	"wristCriticalPerLevel": 1,
-	"feetAttackSpeedPerLevel": 1
+	"feetAttackSpeedPerLevel": 1,
+	"weaponAttackSpeedPercentPerLevel": 2,
+	"agilityAttackSpeedPercentPerLevel": 2
   },
   "monsterMagicLevels": {
 	"chances": [

@@ -13,11 +13,15 @@ public sealed class WeaponCooldown
     private WeaponCooldown(WeaponInstance weapon, float attackSpeedBonus, float? totalCooldownOverride)
     {
         Weapon = weapon;
+        AttackSpeedBonus = attackSpeedBonus;
         TotalCooldown = totalCooldownOverride ?? CalculateTotalCooldown(weapon, attackSpeedBonus);
         CurrentCooldown = TotalCooldown;
     }
 
     public WeaponInstance Weapon { get; }
+
+    /// <summary>The attack speed bonus this cooldown currently follows.</summary>
+    public float AttackSpeedBonus { get; private set; }
     public float CurrentCooldown { get; private set; }
     public float TotalCooldown { get; private set; }
     public float Progress => TotalCooldown <= 0 ? 1 : Math.Clamp(1 - CurrentCooldown / TotalCooldown, 0, 1);
@@ -39,12 +43,16 @@ public sealed class WeaponCooldown
     }
 
     /// <summary>Changes the attack speed bonus the cooldown follows, keeping how far along the cooldown is.</summary>
-    internal void ChangeAttackSpeed(float fromBonus, float toBonus)
+    internal void ChangeAttackSpeed(float toBonus)
     {
-        var factor = (1 + fromBonus) / (1 + toBonus);
+        var factor = (1 + AttackSpeedBonus) / (1 + toBonus);
         TotalCooldown *= factor;
         CurrentCooldown *= factor;
+        AttackSpeedBonus = toBonus;
     }
+
+    /// <summary>Takes the bonus a restored cooldown already follows, without rescaling it.</summary>
+    internal void FollowsAttackSpeed(float bonus) => AttackSpeedBonus = bonus;
 
     internal void StartWithProgress(float progress) => CurrentCooldown = TotalCooldown * (1 - progress);
 

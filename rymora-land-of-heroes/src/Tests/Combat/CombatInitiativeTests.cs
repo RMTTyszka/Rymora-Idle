@@ -9,8 +9,8 @@ public sealed class CombatInitiativeTests
     [Fact]
     public void New_combat_starts_one_bar_half_full_and_one_bar_empty_in_a_duel()
     {
-        var hero = TestObjectMother.CreateCreature("Hero");
-        var monster = TestObjectMother.CreateCreature("Monster");
+        var hero = TestObjectMother.CreateCreature("Hero").WithoutAgility();
+        var monster = TestObjectMother.CreateCreature("Monster").WithoutAgility();
         var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat);
 
         var remaining = combat.Heroes.Concat(combat.Monsters)
@@ -22,11 +22,11 @@ public sealed class CombatInitiativeTests
     [Fact]
     public void Agility_and_roll_rank_living_heroes_and_enemies_evenly()
     {
-        var hero = TestObjectMother.CreateCreature("Hero");
-        var agileHero = TestObjectMother.CreateCreature("Agile hero");
-        var fallenHero = TestObjectMother.CreateCreature("Fallen hero");
-        var monster = TestObjectMother.CreateCreature("Monster");
-        var lastMonster = TestObjectMother.CreateCreature("Last monster");
+        var hero = TestObjectMother.CreateCreature("Hero").WithoutAgility();
+        var agileHero = TestObjectMother.CreateCreature("Agile hero").WithoutAgility();
+        var fallenHero = TestObjectMother.CreateCreature("Fallen hero").WithoutAgility();
+        var monster = TestObjectMother.CreateCreature("Monster").WithoutAgility();
+        var lastMonster = TestObjectMother.CreateCreature("Last monster").WithoutAgility();
         agileHero.Attributes[AttributeType.Agility].AddPoints(500);
         agileHero.Equipment.Offhand = TestObjectMother.CreateWeapon("Dagger", attackSpeed: 2);
         fallenHero.TakeDamage(fallenHero.MaxLife);
@@ -44,8 +44,8 @@ public sealed class CombatInitiativeTests
     [Fact]
     public void Earlier_auto_attack_wins_even_when_both_bars_fill_during_one_update()
     {
-        var hero = TestObjectMother.CreateCreature("Hero", new(1, 0));
-        var monster = TestObjectMother.CreateCreature("Monster", new(1, 0));
+        var hero = TestObjectMother.CreateCreature("Hero", new(1, 0)).WithoutAgility();
+        var monster = TestObjectMother.CreateCreature("Monster", new(1, 0)).WithoutAgility();
         var weapon = TestObjectMother.CreateWeapon("Sword", attackSpeed: 5, baseDamage: 100);
         hero.Equipment.MainHand = weapon;
         monster.Equipment.MainHand = weapon;
@@ -71,8 +71,8 @@ public sealed class CombatInitiativeTests
     [InlineData(5)]
     public void The_bar_counts_time_since_the_attack_across_update_sizes(int updates)
     {
-        var hero = TestObjectMother.CreateCreature("Hero");
-        var monster = TestObjectMother.CreateCreature("Monster");
+        var hero = TestObjectMother.CreateCreature("Hero").WithoutAgility();
+        var monster = TestObjectMother.CreateCreature("Monster").WithoutAgility();
         var weapon = TestObjectMother.CreateWeapon("Sword", attackSpeed: 5);
         hero.Equipment.MainHand = weapon;
         monster.Equipment.MainHand = weapon;

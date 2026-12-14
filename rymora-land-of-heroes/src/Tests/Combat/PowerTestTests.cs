@@ -53,7 +53,7 @@ public sealed class PowerTestTests
         var archery = Punch() with { TestSkill = SkillType.Archery, TestAttribute = AttributeType.Agility };
         var scenario = HeroPunching(casterRoll: 20, archery);
         scenario.InputHero.Creature.Skills[SkillType.Archery].AddPoints(25);
-        scenario.InputHero.Creature.Attributes[AttributeType.Agility].AddPoints(5);
+        scenario.InputHero.Creature.Attributes[AttributeType.Agility].AddPoints(10);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 

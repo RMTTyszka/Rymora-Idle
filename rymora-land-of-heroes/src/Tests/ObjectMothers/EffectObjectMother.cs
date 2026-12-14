@@ -85,7 +85,7 @@ internal static class EffectObjectMother
     /// <summary>A fighter with 1000 life whose only weapon needs 100 seconds per attack, so combats stay quiet.</summary>
     public static Combatant QuietFighter(string name, int level = 1)
     {
-        var creature = TestObjectMother.CreateCreature(name, new LifeConfig(1000, 0), level);
+        var creature = TestObjectMother.CreateCreature(name, new LifeConfig(1000, 0), level).WithoutAgility();
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", 100);
         return new Combatant(creature);
     }

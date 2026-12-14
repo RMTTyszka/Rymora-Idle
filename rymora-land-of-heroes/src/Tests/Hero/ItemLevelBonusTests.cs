@@ -56,9 +56,9 @@ public sealed class ItemLevelBonusTests
     }
 
     [Fact]
-    public void The_main_hand_weapon_gives_hit_and_both_attack_damage_amounts_but_no_speed_critical_or_power_damage()
+    public void The_main_hand_weapon_gives_hit_and_both_attack_damage_amounts_but_its_own_speed_but_no_critical_or_power_damage()
     {
-        Assert.Equal([(PropertyType.Hit, 2f), (PropertyType.AttackDamage, 24f)], PropertiesOf(EquipmentSlot.MainHand, Sword(3)));
+        Assert.Equal([(PropertyType.AttackSpeed, 0.04f), (PropertyType.Hit, 2f), (PropertyType.AttackDamage, 24f)], PropertiesOf(EquipmentSlot.MainHand, Sword(3)));
     }
 
     [Fact]
@@ -75,9 +75,9 @@ public sealed class ItemLevelBonusTests
     }
 
     [Fact]
-    public void An_offhand_weapon_gives_the_same_hit_and_attack_damage_as_a_main_hand_weapon()
+    public void An_offhand_weapon_gives_the_same_hit_attack_damage_and_speed_as_a_main_hand_weapon()
     {
-        Assert.Equal([(PropertyType.Hit, 4f), (PropertyType.AttackDamage, 48f)], PropertiesOf(EquipmentSlot.Offhand, Sword(5)));
+        Assert.Equal([(PropertyType.AttackSpeed, 0.08f), (PropertyType.Hit, 4f), (PropertyType.AttackDamage, 48f)], PropertiesOf(EquipmentSlot.Offhand, Sword(5)));
     }
 
     [Fact]

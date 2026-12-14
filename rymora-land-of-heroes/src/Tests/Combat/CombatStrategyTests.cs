@@ -21,8 +21,8 @@ public sealed class CombatStrategyTests
     [Fact]
     public void Configured_power_uses_its_own_cast_time_and_formula()
     {
-        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
-        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0));
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0)).WithoutAgility();
+        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0)).WithoutAgility();
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
         monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
         var power = new PowerDefinition("fire", "Flame", CombatPower.GoblinPunch, 2, 8, 8,
@@ -51,8 +51,8 @@ public sealed class CombatStrategyTests
     [InlineData(10, -1, 22)]
     public void Target_life_scaling_adjusts_only_stat_contributions(int targetLife, int coefficient, float damage)
     {
-        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
-        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0));
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0)).WithoutAgility();
+        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0)).WithoutAgility();
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
         monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
         monster.TakeDamage(1000 - targetLife * 10);
@@ -73,8 +73,8 @@ public sealed class CombatStrategyTests
     [Fact]
     public void Legacy_divide_flag_uses_the_new_linear_scaling()
     {
-        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
-        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0));
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0)).WithoutAgility();
+        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0)).WithoutAgility();
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
         monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
         monster.TakeDamage(750);
@@ -101,9 +101,9 @@ public sealed class CombatStrategyTests
     [Fact]
     public void Configured_heal_uses_its_own_values_and_can_target_an_ally()
     {
-        var healer = TestObjectMother.CreateCreature("Healer", new(1000, 0));
-        var ally = TestObjectMother.CreateCreature("Ally", new(1000, 0));
-        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0));
+        var healer = TestObjectMother.CreateCreature("Healer", new(1000, 0)).WithoutAgility();
+        var ally = TestObjectMother.CreateCreature("Ally", new(1000, 0)).WithoutAgility();
+        var monster = TestObjectMother.CreateCreature("Monster", new(1000, 0)).WithoutAgility();
         foreach (var creature in new[] { healer, ally, monster })
             creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", 100);
         ally.TakeDamage(100);
@@ -131,9 +131,9 @@ public sealed class CombatStrategyTests
     [Fact]
     public void Each_monster_uses_its_own_rules_against_the_correct_side()
     {
-        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
-        var healer = TestObjectMother.CreateCreature("Healer", new(1000, 0));
-        var attacker = TestObjectMother.CreateCreature("Attacker", new(1000, 0));
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0)).WithoutAgility();
+        var healer = TestObjectMother.CreateCreature("Healer", new(1000, 0)).WithoutAgility();
+        var attacker = TestObjectMother.CreateCreature("Attacker", new(1000, 0)).WithoutAgility();
         foreach (var creature in new[] { hero, healer, attacker })
         {
             creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", 30);
@@ -156,10 +156,10 @@ public sealed class CombatStrategyTests
     [Fact]
     public void Basic_attacks_use_aggro_and_the_same_hero_casts_on_the_rule_target()
     {
-        var hero = TestObjectMother.CreateCreature("Hero");
-        var threatening = TestObjectMother.CreateCreature("Guard", new(100, 0));
+        var hero = TestObjectMother.CreateCreature("Hero").WithoutAgility();
+        var threatening = TestObjectMother.CreateCreature("Guard", new(100, 0)).WithoutAgility();
         threatening.Properties[PropertyType.Threat].AddPoints(200);
-        var wounded = TestObjectMother.CreateCreature("Scout", new(100, 0));
+        var wounded = TestObjectMother.CreateCreature("Scout", new(100, 0)).WithoutAgility();
         wounded.TakeDamage(70);
         hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(30))]);
         TestObjectMother.MakePowersUnresistible(hero);
@@ -186,8 +186,8 @@ public sealed class CombatStrategyTests
     public void Starting_a_power_spends_spirit_points_and_prevents_casting_when_they_run_out(
         CombatPower power, CombatRuleTarget target)
     {
-        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
-        var enemy = TestObjectMother.CreateCreature("Enemy", new(1000, 0));
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0)).WithoutAgility();
+        var enemy = TestObjectMother.CreateCreature("Enemy", new(1000, 0)).WithoutAgility();
         hero.SetCombatStrategy([new(power, target, CombatRuleCondition.Always)]);
         var combat = new CombatInstance([hero], [enemy], TestObjectMother.CreateGameConfig().Combat);
 
@@ -207,8 +207,8 @@ public sealed class CombatStrategyTests
     [Fact]
     public void A_material_cost_blocks_casting_until_all_units_are_available_and_spends_them_at_cast_start()
     {
-        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
-        var enemy = TestObjectMother.CreateCreature("Enemy", new(1000, 0));
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0)).WithoutAgility();
+        var enemy = TestObjectMother.CreateCreature("Enemy", new(1000, 0)).WithoutAgility();
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
         enemy.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow claws", 100);
         hero.TakeDamage(20);
@@ -244,8 +244,8 @@ public sealed class CombatStrategyTests
     [InlineData(10, 3)]
     public void Meditate_channels_for_one_second_and_recovers_spirit_points_using_spirit_speaking(int extraSkillPoints, int recovery)
     {
-        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
-        var enemy = TestObjectMother.CreateCreature("Enemy", new(1000, 0));
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0)).WithoutAgility();
+        var enemy = TestObjectMother.CreateCreature("Enemy", new(1000, 0)).WithoutAgility();
         hero.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always)]);
         var combat = new CombatInstance([hero], [enemy], TestObjectMother.CreateGameConfig().Combat);
         combat.RunTurn(6);
@@ -263,10 +263,10 @@ public sealed class CombatStrategyTests
     [Fact]
     public void First_matching_rule_heals_a_living_ally_and_cast_keeps_its_target()
     {
-        var hero = TestObjectMother.CreateCreature("Healer");
-        var ally = TestObjectMother.CreateCreature("Ally");
-        var fallen = TestObjectMother.CreateCreature("Fallen");
-        var monster = TestObjectMother.CreateCreature("Goblin");
+        var hero = TestObjectMother.CreateCreature("Healer").WithoutAgility();
+        var ally = TestObjectMother.CreateCreature("Ally").WithoutAgility();
+        var fallen = TestObjectMother.CreateCreature("Fallen").WithoutAgility();
+        var monster = TestObjectMother.CreateCreature("Goblin").WithoutAgility();
         ally.TakeDamage(60);
         fallen.TakeDamage(fallen.MaxLife);
         hero.SetCombatStrategy([
@@ -293,9 +293,9 @@ public sealed class CombatStrategyTests
     [Fact]
     public void Power_cast_does_not_hit_a_dead_target_and_rechecks_rules_for_survivors()
     {
-        var hero = TestObjectMother.CreateCreature("Hero");
-        var originalTarget = TestObjectMother.CreateCreature("First");
-        var survivor = TestObjectMother.CreateCreature("Second");
+        var hero = TestObjectMother.CreateCreature("Hero").WithoutAgility();
+        var originalTarget = TestObjectMother.CreateCreature("First").WithoutAgility();
+        var survivor = TestObjectMother.CreateCreature("Second").WithoutAgility();
         originalTarget.TakeDamage(20);
         hero.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always)]);
         TestObjectMother.MakePowersUnresistible(hero);
@@ -316,11 +316,11 @@ public sealed class CombatStrategyTests
     [Fact]
     public void A_rule_checks_each_living_target_for_its_configured_percentage_before_trying_the_next_rule()
     {
-        var hero = TestObjectMother.CreateCreature("Hero");
-        var healthier = TestObjectMother.CreateCreature("Guard");
-        var eligible = TestObjectMother.CreateCreature("Scout", new(100, 0));
-        var wounded = TestObjectMother.CreateCreature("Wounded", new(100, 0));
-        var fallen = TestObjectMother.CreateCreature("Fallen", new(100, 0));
+        var hero = TestObjectMother.CreateCreature("Hero").WithoutAgility();
+        var healthier = TestObjectMother.CreateCreature("Guard").WithoutAgility();
+        var eligible = TestObjectMother.CreateCreature("Scout", new(100, 0)).WithoutAgility();
+        var wounded = TestObjectMother.CreateCreature("Wounded", new(100, 0)).WithoutAgility();
+        var fallen = TestObjectMother.CreateCreature("Fallen", new(100, 0)).WithoutAgility();
         eligible.TakeDamage(70);
         wounded.TakeDamage(90);
         wounded.Properties[PropertyType.Threat].AddPoints(200);

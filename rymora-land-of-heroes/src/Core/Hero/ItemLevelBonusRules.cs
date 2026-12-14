@@ -81,9 +81,13 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config)
     private IReadOnlyList<ItemBonus> OffhandBonuses(Equipment equipment) =>
         equipment.Items.Where(entry => entry.Key == EquipmentSlot.Offhand).SelectMany(entry => BonusesOf(entry.Key, entry.Value)).ToArray();
 
+    /// <summary>The attack speed each level of Agility gives to every weapon of the character, as a fraction.</summary>
+    public float AgilityAttackSpeedPerLevel => config.AgilityAttackSpeedPercentPerLevel / 100;
+
     private IReadOnlyList<ItemBonus> WeaponBonuses(int levelsAbove) => levelsAbove <= 0
         ? []
         : [
+            new PropertyBonus(PropertyType.AttackSpeed, levelsAbove * config.WeaponAttackSpeedPercentPerLevel / 100),
             new PropertyBonus(PropertyType.Hit, levelsAbove * config.WeaponHitPerLevel),
             new PropertyBonus(PropertyType.AttackDamage,
                 levelsAbove * (config.WeaponAttackDamagePerLevel + config.WeaponExtraAttackDamagePerLevel))];

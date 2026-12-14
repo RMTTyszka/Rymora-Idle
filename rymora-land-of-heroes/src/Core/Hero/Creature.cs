@@ -159,6 +159,9 @@ public sealed class Creature
     /// <summary>What the level of <paramref name="weapon"/> adds to <paramref name="property"/>, for the attacks made with it only.</summary>
     public float WeaponBonus(WeaponInstance weapon, PropertyType property) => _itemBonuses.WeaponBonus(weapon, property);
 
+    /// <summary>The attack speed each level of Agility adds to every weapon cooldown, as a fraction.</summary>
+    public float AgilityAttackSpeedPerLevel => _itemBonuses.AgilityAttackSpeedPerLevel;
+
     /// <summary>What the off hand item adds to <paramref name="property"/> as its own stat: a catalyst's PowerAttack, read by the power test.</summary>
     public float OffhandBonus(PropertyType property) => _itemBonuses.OffhandPropertyBonus(Equipment, property);
 

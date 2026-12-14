@@ -585,7 +585,7 @@ Confirmed (Ramiro, 2026-12-14):
 - The bonuses of the other slots count as Innate bonuses for the Property total: they add up with each other and with other innate bonuses, and the "only the highest" rule does not apply to them. The item stats of the main hand and off hand are not part of the Property total.
 - The amount per level is set under `itemLevelBonuses` in `game_config.json`; the values may be adjusted later.
 - Per slot:
-  - Weapon, in the MainHand or the Offhand: Hit +n and AttackDamage +2n, plus an additional +10n (both from the Unity project, kept as two configurable values). These are not global Properties: each weapon's bonus applies only to the attacks made with that weapon, so an off-hand weapon gives the same bonus to its own attacks and the main hand weapon's bonus never helps them. The weapon's penetration is the fixed one of its size, whatever the item level. The weapon gives no AttackSpeed, no Critical and no PowerDamage.
+  - Weapon, in the MainHand or the Offhand: Hit +n and AttackDamage +2n, plus an additional +10n (both from the Unity project, kept as two configurable values). These are not global Properties: each weapon's bonus applies only to the attacks made with that weapon, so an off-hand weapon gives the same bonus to its own attacks and the main hand weapon's bonus never helps them. The weapon's penetration is the fixed one of its size, whatever the item level. The weapon also gives AttackSpeed +2% per n, again only to the cooldown of that weapon (see Attack speed below). The weapon gives no Critical and no PowerDamage.
   - Chest armor: Protection is the category's protection times the item level; Evasion is the category's evasion plus n (flat).
   - Offhand, by item: a Shield (equipment kind Shield or natural shield) gives +n levels of Parry (a skill; Fortitude reads Parry as a level, points / 5, so each item level above 1 is 1 damage reduction). This is the shield's own stat for its defense, not a character Property. A Catalyst gives PowerAttack +n, the catalyst's own stat: it is added to the caster's total in the power test (the catalyst is what powers are cast with), on top of the character's PowerAttack, and is not part of the PowerAttack Property. A natural offhand set to None gives nothing; kind Other gives nothing.
   - Hands (gloves): PowerAttack +n, a character bonus that counts in the PowerAttack Property total.
@@ -594,7 +594,7 @@ Confirmed (Ramiro, 2026-12-14):
   - FingerLeft and FingerRight: PowerDamage +n each; the two rings add up.
   - Waist: Resiliense +n.
   - Wrist: Critical +n.
-  - Feet: AttackSpeed +n.
+  - Feet: AttackSpeed +n (current value, kept unchanged; Ramiro will decide the final value).
   - Extra: nothing.
 - PowerDamage applies only after a power succeeds and never helps land the test. It enters everything the power produces: the rolled amount (damage, heal and Spirit Point recovery, plain heals that make no test included), the points that scale effects (damage on attack, damage over time, heal over time) and the test margin that sets the effect duration.
 
@@ -957,6 +957,7 @@ Confirmed:
 - The basic attack uses the main weapon's cooldown.
 - If there is an off-hand weapon, it has its own cooldown.
 - AttackSpeed speeds up attack recovery.
+- The attack speed of one weapon's cooldown (Ramiro, 2026-12-14): `1 + AttackSpeed Property + 0.02 x Agility level + 0.02 x (weapon level - 1)`. The weapon base time is divided by it. The Agility level is the attribute value combat reads (points divided by the divisor, including attribute effects), 2% per level, for every weapon of the character. The weapon level part is the weapon's own stat: n = item level - 1 like every item level bonus (a level 1 weapon gives nothing), 2% per level, applied only to the cooldown of that weapon (main hand and off hand each with their own). The total bonus cannot go below -99%. Both 2% values are `weaponAttackSpeedPercentPerLevel` and `agilityAttackSpeedPercentPerLevel` under `itemLevelBonuses` in `game_config.json`, stored as percents. When Agility changes through effects, the cooldowns follow it and keep their progress.
 - PowerAttack exists as a concept, but its rule is not defined yet.
 
 Confirmed:

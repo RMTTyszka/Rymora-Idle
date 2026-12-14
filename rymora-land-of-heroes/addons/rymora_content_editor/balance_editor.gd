@@ -11,6 +11,7 @@ const SECTIONS := {
 	"Combat": ["combat", "combatStrategy", "corpseDecayTime", "groundLootLifetimeSeconds"],
 	"Gathering": ["collection"],
 	"Crafting": ["crafting", "smelting", "tanning", "sawing", "bandageCrafting", "standardEquipmentOre"],
+	"Equipment": ["itemLevelBonuses", "monsterMagicLevels"],
 	"Economy": ["currency", "selling", "carrying"],
 	"Progression": ["progression", "monsterProgression", "skillTests", "training", "characterCreation", "startingKnowledge"],
 	"Travel": ["travel", "cautious"],
@@ -29,6 +30,23 @@ const LABELS := {
 	"corpseDecayTime": "Corpse decay time (reserved)",
 	"combat.channelingProgressLossPercent": "Channeling progress lost per hit",
 	"spiritPoints.defaultPowerCost": "Default cost for powers without a cost set",
+	"itemLevelBonuses.weaponHitPerLevel": "Weapon: Hit per level",
+	"itemLevelBonuses.weaponAttackDamagePerLevel": "Weapon: Attack damage per level",
+	"itemLevelBonuses.weaponExtraAttackDamagePerLevel": "Weapon: extra Attack damage per level",
+	"itemLevelBonuses.weaponAttackSpeedPercentPerLevel": "Weapon: Attack speed per level",
+	"itemLevelBonuses.agilityAttackSpeedPercentPerLevel": "Agility: Attack speed per level",
+	"itemLevelBonuses.chestEvasionPerLevel": "Chest: Evasion per level",
+	"itemLevelBonuses.shieldParryLevelsPerLevel": "Shield: Parry levels per level",
+	"itemLevelBonuses.catalystPowerAttackPerLevel": "Catalyst: Power attack per level",
+	"itemLevelBonuses.handPowerAttackPerLevel": "Hands: Power attack per level",
+	"itemLevelBonuses.headPowerDefensePerLevel": "Head: Power defense per level",
+	"itemLevelBonuses.neckSpiritPointsPerLevel": "Neck: Spirit points per level",
+	"itemLevelBonuses.ringPowerDamagePerLevel": "Rings: Power damage per level (each)",
+	"itemLevelBonuses.waistResiliensePerLevel": "Waist: Resiliense per level",
+	"itemLevelBonuses.wristCriticalPerLevel": "Wrist: Critical per level",
+	"itemLevelBonuses.feetAttackSpeedPerLevel": "Feet: Attack speed per level",
+	"monsterMagicLevels.chances.#.levelOffset": "Monster gear roll %d: item level offset",
+	"monsterMagicLevels.chances.#.chancePercent": "Monster gear roll %d: chance",
 }
 const UNITS := {
 	"encounterProbability": "%",
@@ -38,6 +56,11 @@ const UNITS := {
 	"collection.levelChances": "%",
 	"combatStrategy.lifePercents": "%",
 	"selling.basePrices": "copper",
+	"itemLevelBonuses.weaponAttackSpeedPercentPerLevel": "% per level",
+	"itemLevelBonuses.agilityAttackSpeedPercentPerLevel": "% per level",
+	"itemLevelBonuses.feetAttackSpeedPerLevel": "per level",
+	"monsterMagicLevels.chances.#.levelOffset": "levels from monster level",
+	"monsterMagicLevels.chances.#.chancePercent": "%",
 }
 
 var config_path := CONFIG_PATH
@@ -159,7 +182,7 @@ func _add_setting(section: String, path: Array, labels: Array, value: Variant) -
 	row.add_theme_constant_override("separation", 12)
 	var label := Label.new()
 	var field_path := ".".join(labels)
-	label.text = LABELS.get(field_path, _display_path(labels))
+	label.text = _label(labels)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
@@ -275,6 +298,28 @@ static func _set_value(root: Dictionary, path: Array, value: Variant) -> void:
 	parent[path[-1]] = value
 
 
+static func _label(path: Array) -> String:
+	var template := _template(path)
+	if LABELS.has(template):
+		return LABELS[template].replace("%d", str(_row_number(path)))
+	return LABELS.get(".".join(path), _display_path(path))
+
+
+## The path with each array position replaced by "#", so one entry describes every row of a list.
+static func _template(path: Array) -> String:
+	var parts := PackedStringArray()
+	for part: String in path:
+		parts.append("#" if part.is_valid_int() else part)
+	return ".".join(parts)
+
+
+static func _row_number(path: Array) -> int:
+	for part: String in path:
+		if part.is_valid_int():
+			return part.to_int()
+	return 0
+
+
 static func _display_path(path: Array) -> String:
 	var names := PackedStringArray()
 	for part: String in path:
@@ -284,6 +329,8 @@ static func _display_path(path: Array) -> String:
 
 static func _unit(path: Array) -> String:
 	var key: String = path[-1]
+	if UNITS.has(_template(path)):
+		return UNITS[_template(path)]
 	var prefix := ""
 	for part: String in path:
 		prefix = part if prefix.is_empty() else "%s.%s" % [prefix, part]

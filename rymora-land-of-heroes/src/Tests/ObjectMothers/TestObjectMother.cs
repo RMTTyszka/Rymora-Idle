@@ -24,6 +24,13 @@ internal static class TestObjectMother
         return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10), level: level, archetypeId: archetypeId);
     }
 
+    /// <summary>Takes the trained Agility away, which speeds every weapon up, so cooldown checks count only what they set.</summary>
+    public static Creature WithoutAgility(this Creature creature)
+    {
+        creature.Attributes[AttributeType.Agility].AddPoints(-creature.Attributes[AttributeType.Agility].Points);
+        return creature;
+    }
+
     /// <summary>Teaches every power of the catalog, every condition and every life value.</summary>
     public static void TeachAllCombatKnowledge(Creature creature, PowerCatalog? powers = null)
     {
