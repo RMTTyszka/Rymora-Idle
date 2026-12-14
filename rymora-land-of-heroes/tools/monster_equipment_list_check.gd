@@ -16,33 +16,34 @@ func _run() -> void:
 	monster._add_candidate("MainHand", "Sword", "sword-id")
 	monster._add_candidate("MainHand", "Axe", "axe-id")
 	monster._add_candidate("MainHand", "Mace", "mace-id")
-	monster.display({"equipmentPools": {"MainHand": ["sword-id", "Lost blade"]}})
+	monster.display({"equipmentPools": {"MainHand": ["sword-id"]}})
 	var main_hand = monster._panels["MainHand"]
 
-	_check(_row_texts(main_hand) == ["Lost blade (missing or incompatible)", "Sword"], "Only added equipment is listed, sorted by name")
-	_check(not main_hand._empty.visible, "The empty state is hidden while equipment is listed")
-	_check(_picker_texts(main_hand) == ["Axe", "Mace"], "The picker offers only equipment not yet added")
-	_check(main_hand._title.text.ends_with("(2)"), "The slot shows how many items it has")
+	_check(_picker_texts(main_hand) == ["None", "Axe", "Mace", "Sword"], "The field offers none plus every compatible item, sorted by name")
+	_check(main_hand._picker.get_item_text(main_hand._picker.selected) == "Sword", "The field shows the current value")
 	_check(_all_panels_visible(monster), "Every slot is shown at once")
+	_check(not _has_button(monster), "No slot has an Add button")
 
-	main_hand._picker.select(1)
-	main_hand._add_picked_item()
-	_check(_row_texts(main_hand).has("Mace") and _picker_texts(main_hand) == ["Axe"], "Adding moves the picked equipment into the list")
-
-	main_hand.remove_item("Lost blade")
-	main_hand.remove_item("sword-id")
-	_check(_row_texts(main_hand) == ["Mace"], "Removing takes equipment out of the list")
-	_check(monster.serialize().get("pools", {}).get("MainHand", []) == ["mace-id"], "Saved pools keep equipment ids")
+	main_hand._picker.select(2)
+	main_hand._on_item_selected(2)
+	_check(monster.serialize().get("pools", {}).get("MainHand", []) == ["mace-id"], "Picking an item replaces the slot's value and saves its id")
 
 	main_hand._picker.select(0)
-	main_hand._add_picked_item()
-	main_hand._picker.select(0)
-	main_hand._add_picked_item()
-	_check(main_hand._picker.disabled and main_hand._add.disabled, "Adding is disabled once every compatible item is listed")
+	main_hand._on_item_selected(0)
+	_check(not monster.serialize().get("pools", {}).has("MainHand") and not monster.serialize().error.is_empty(), "Clearing the field empties the slot")
+
+	monster.display({"equipmentPools": {"MainHand": ["Lost blade"]}})
+	_check(main_hand._picker.get_item_text(main_hand._picker.selected) == "Lost blade (missing or incompatible)", "A stored item that no longer fits is flagged")
+	_check(not monster.serialize().error.is_empty(), "A missing item blocks saving")
+
+	monster.display({"equipmentPools": {"MainHand": ["sword-id", "axe-id"]}})
+	_check(monster.serialize().get("pools", {}).get("MainHand", []) == ["sword-id", "axe-id"], "A record with several items keeps them until the field changes")
+	main_hand._picker.select(3)
+	main_hand._on_item_selected(3)
+	_check(monster.serialize().get("pools", {}).get("MainHand", []) == ["sword-id"], "Changing the field replaces every stored item")
 
 	var head = monster._panels["Head"]
-	_check(_row_texts(head).is_empty() and head._empty.visible, "A slot without equipment shows the empty state")
-	_check(head._picker.disabled and head._add.disabled, "A slot without candidates cannot add equipment")
+	_check(_picker_texts(head) == ["None"], "A slot without candidates offers only none")
 
 	_check_natural_gear(monster)
 
@@ -59,15 +60,15 @@ func _check_natural_gear(monster: Node) -> void:
 		"naturalWeapon": {"size": "Heavy", "damageCategory": "Smashing"},
 	})
 	var main_hand = monster._panels["MainHand"]
-	_check(main_hand._source.visible and not main_hand._picker_row.visible, "A natural main hand hides the equipment picker")
-	_check(monster._panels["Chest"]._picker_row.visible, "Other slots keep their own picker")
+	_check(main_hand._source.visible and not main_hand._picker.visible, "A natural main hand hides the equipment picker")
+	_check(monster._panels["Chest"]._picker.visible, "Other slots keep their own picker")
 	var saved: Dictionary = monster.serialize()
 	_check(saved.error.is_empty() and not saved.pools.has("MainHand"), "A natural slot saves no equipment")
 	_check(saved.natural.get("naturalWeapon", {}) == {"size": "Heavy", "damageCategory": "Smashing"}, "The natural weapon is saved")
 	_check(not saved.natural.has("naturalArmor"), "No natural armor is saved when the chest uses equipment")
 
 	main_hand._on_source_selected(main_hand.SOURCE_EQUIPMENT)
-	_check(main_hand._picker_row.visible and not monster.serialize().natural.has("naturalWeapon"), "Switching back to equipment drops the natural weapon")
+	_check(main_hand._picker.visible and not monster.serialize().natural.has("naturalWeapon"), "Switching back to equipment drops the natural weapon")
 	main_hand._on_source_selected(main_hand.SOURCE_NATURAL)
 	_check(monster.serialize().natural.get("naturalWeapon", {}).get("size", "") == "Heavy", "The natural weapon values survive a switch")
 
@@ -82,20 +83,17 @@ func _check_natural_gear(monster: Node) -> void:
 	_check(MonsterFields.has_main_hand({"naturalWeapon": {"size": "Light", "damageCategory": "Cutting"}}, {}), "A natural weapon counts as a main hand")
 
 
-func _row_texts(panel: Node) -> Array:
-	var texts: Array = []
-	for row in panel._list.get_children():
-		if not row.is_queued_for_deletion():
-			texts.append(row.get_child(0).text)
-	return texts
-
-
 func _picker_texts(panel: Node) -> Array:
 	var texts: Array = []
 	for index in panel._picker.item_count:
-		if not panel._picker.is_item_disabled(index):
-			texts.append(panel._picker.get_item_text(index))
+		texts.append(panel._picker.get_item_text(index))
 	return texts
+
+
+func _has_button(node: Node) -> bool:
+	if node is Button and not node is OptionButton:
+		return true
+	return node.get_children().any(func(child: Node) -> bool: return _has_button(child))
 
 
 func _all_panels_visible(monster: Node) -> bool:
