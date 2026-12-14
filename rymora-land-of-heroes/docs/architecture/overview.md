@@ -84,7 +84,7 @@ The system is split into these domains:
 | **Combat** | Combat instance, turns, cooldowns, target, damage, effects | `docs/architecture/combat.md` |
 | **Hero** | Attributes, skills, properties, equipment, progression | `docs/architecture/hero.md` |
 | **Content** | Catalogs of items, weapons, armor, monsters, encounters, terrain | `docs/architecture/content.md` |
-| **UI** | Screens, panels, input, context menu, HUD | `docs/architecture/ui.md` |
+| **UI** | Screens, panels, input | `docs/architecture/ui.md` |
 | **Data** | Save/load, configuration, persistent progression | `docs/architecture/data.md` |
 | **Application** | Bootstrap, use cases, coordination between domains | `docs/architecture/application.md` |
 

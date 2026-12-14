@@ -162,7 +162,6 @@ func _add_setting(section: String, path: Array, labels: Array, value: Variant) -
 	label.text = LABELS.get(field_path, _display_path(labels))
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.tooltip_text = field_path
 	row.add_child(label)
 
 	var input: Control
@@ -180,7 +179,6 @@ func _add_setting(section: String, path: Array, labels: Array, value: Variant) -
 		field.text_changed.connect(func(_text: String) -> void: _mark_dirty())
 		input = field
 	input.custom_minimum_size.x = 180
-	input.tooltip_text = field_path
 	row.add_child(input)
 
 	var unit := Label.new()

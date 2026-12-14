@@ -135,8 +135,6 @@ Initial implementation:
 - `assets/world/region_hex_tileset.tres` is the editable TileSet used by `RegionLayer`.
 - `assets/world/zone_hex_tileset.tres` is the editable TileSet used by `ZoneLayer`.
 - `scenes/bootstrap.tscn` links the three layers to the editable TileSets and has a starting map painted in the scene.
-- `src/Godot/World/DemoTileMapBuilder.cs` fills a small map only when the TileMapLayer is empty. If the map is painted and saved in the scene, the fallback doesn't change the tiles.
-- The demo uses large tiles (`96x96`) and few inner walls to keep movement visible during validation.
 
 Flow to edit the map in Godot:
 - Open `scenes/bootstrap.tscn`.
@@ -144,7 +142,7 @@ Flow to edit the map in Godot:
 - Select `RegionLayer` to paint regions.
 - Select `ZoneLayer` to paint zones/levels.
 - Save the scene.
-- When running the game, `WorldTileMapAdapter` crosses the three painted layers and `DemoTileMapBuilder` doesn't replace the map.
+- When running the game, `WorldTileMapAdapter` crosses the three painted layers.
 
 Visual rule for the atlases:
 - Map hex tiles must not contain text, initials or labels drawn in the center.

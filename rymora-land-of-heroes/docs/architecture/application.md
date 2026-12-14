@@ -39,9 +39,6 @@ Existing initial implementation:
 - JSON loader: `src/Godot/Content/JsonGameContentLoader.cs`.
 - Runtime catalogs: `src/Godot/Content/GameContent.cs`.
 - World adapter: `src/Godot/World/WorldTileMapAdapter.cs`.
-- Demo tilemap builder: `src/Godot/World/DemoTileMapBuilder.cs`.
-- Party presenter: `src/Godot/Presentation/PartyPresenter.cs`.
-- Combat presenter: `src/Godot/Presentation/CombatPresenter.cs`.
 - Godot C# project: `Rymora-Land-of-Heroes.csproj`, referencing `src/Core/RymoraLandOfHeroes.Core.csproj`.
 
 ### 2.1 New game

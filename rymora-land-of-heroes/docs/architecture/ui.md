@@ -52,13 +52,9 @@ Shown before the map/combat screens, in `scenes/title_screen.tscn`.
 - Combat button (switches to the combat screen).
 
 Current implementation:
-- `HudPresenter` shows a compact status of the selected party, current screen, position, current action, next Macro action, error, pending queue, inventory and the `Play`, `Pause`, `Stop` buttons.
-- `MenuRail` sits on the left edge with compact menu buttons. At this stage, there is only `Macros`.
-- Clicking `Macros` opens the full-screen `MacrosModal` and hides the compact HUD/status.
-- Closing `MacrosModal` shows the compact HUD/status again.
-- `MacrosModal` scrolls and holds recording, the Macro list, the active Program and the inner Macro and Program editors.
-- The HUD lives in `UiLayer/Hud` in the `scenes/bootstrap.tscn` scene.
-- `Bootstrap` syncs the HUD and modal on every `_Process` using the Core state.
+- The map lives in `scenes/bootstrap.tscn`, instanced by `scenes/hero_dashboard_game.tscn`; the hero dashboard is the only game screen.
+- `MacrosModal` scrolls and holds recording, the Macro list, the active Program and the inner Macro and Program editors; the dashboard reparents it and opens it from its `Macros` button.
+- `Bootstrap` loads or creates the game, advances Core on every `_Process` and syncs the dashboard.
 
 ### 3.2 Combat screen
 
@@ -67,12 +63,9 @@ Current implementation:
 - Attack progress bars (cooldown).
 - Floating damage/heal/critical text.
 
-Current provisional implementation:
-- `CombatPresenter` draws an overlay with heroes, monsters and life bars.
-- `CombatPresenter` shows a history with the latest combat events.
-- Travel encounters switch automatically to the combat screen when Core starts combat.
+Current implementation:
+- `HeroCombatPresenter` shows the combat inside the hero dashboard.
 - Combat events are logged to the Godot console.
-- When combat ends, the overlay disappears and the party returns to the map.
 
 ### 3.3 Hero status
 
@@ -90,25 +83,10 @@ Current provisional implementation:
 - The button reads `Learned`, `Not enough coins` or `Party busy` when the entry can't be trained.
 - During training, the screen and the current activity show the entry being learned, the master and the remaining time. The stop activity button is hidden.
 
-### 3.5 Context menu (Map)
-
-Right-clicking the map shows the available actions:
-- Move (always available on a walkable tile).
-- Mine (if the terrain allows mining).
-- CutWood (if the terrain allows woodcutting).
-
-Current implementation:
-- A `PopupMenu` in `scenes/bootstrap.tscn` shows the clicked tile's actions.
-- `Move` appears on a walkable tile.
-- `Mine` appears on a tile with `AllowsMining`.
-- `Cut Wood` appears on a tile with `AllowsWoodcutting`.
-- `Mine` and `Cut Wood` queue travel to the target tile before gathering when the party is on another tile.
-- During `Record Macro`, clicks on the map and the context menu record actions in the Macro being edited instead of running them in the party's queue.
+### 3.5 Macros
 
 Macro flow:
 - `Record Macro` starts a recording session for the selected party.
-- Left-clicking the map records `MoveTo` while the party is recording; outside recording, it keeps sending immediate movement.
-- Right-click opens the context menu; while recording, `Mine` and `Cut Wood` record Macro actions instead of queuing gathering.
 - Saving requires a name and creates a party Macro with the recorded actions.
 - The left `Macros` menu opens the full-screen Macros modal.
 - The modal lists saved Macros, adds Macros to the active Program and shows inner editors to reorder/remove actions and adjust repetitions.
@@ -121,28 +99,7 @@ Late TODO:
 
 ## 4. Input
 
-| Action | Input |
-|------|---------|
-| Select Party 1 | F1 |
-| Select Party 2 | F2 |
-| Select Party 3 | F3 |
-| Immediate move / record `MoveTo` | Left-click on the map |
-| Open context menu | Right-click on the map |
-| Switch to combat | Combat button |
-| Toggle status | Status button |
-
-All input is captured by Godot adapters and converted into intents for Application.
-
-Current implementation:
-- `Bootstrap._UnhandledInput` captures left-click.
-- `Bootstrap._UnhandledInput` captures right-click and opens the context menu.
-- `WorldTileMapAdapter.ToTilePosition(Vector2 worldPosition)` converts the mouse position to `TilePosition`.
-- `GameApplication.EnqueueAction` receives a `Travel` `PartyActionRequest` with `Destination`.
-- Outside `Record Macro`, left-click clears the party's current queue so movement responds immediately to the player.
-- When the party is in `Record Macro`, left-click records `MoveTo` and the context menu records `Mine`/`CutWood`.
-- An invalid destination logs the current position, destination, walkability and path length.
-- `PartyPresenter` syncs the party's visual position after each `Update`.
-- `PartyPresenter` interpolates between the current tile and the next waypoint using the action's progress, without changing Core's tile-based rule.
+All input comes from the hero dashboard's buttons and lists; the map takes no clicks. Godot adapters convert it into intents for Application.
 
 ---
 

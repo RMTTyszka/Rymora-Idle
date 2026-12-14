@@ -11,11 +11,11 @@ Last published commit: `45b377e feat: add macro automation panel`
 
 - Godot C# prototype project created and published on `origin/main`.
 - Pure Core in `src/Core`, with no Godot references.
-- Godot adapter in `src/Godot`, with Bootstrap, map, HUD, context menu and visual combat.
+- Godot adapter in `src/Godot`, with Bootstrap, map, hero dashboard and visual combat.
 - Config and content load from JSON in `assets/data`.
 - Regions load from `assets/data/world/regions.json`, with chance modifier and a single list of encounters.
 - Zones load from `assets/data/world/zones.json`, with level and chance modifier.
-- `TerrainLayer`, `RegionLayer` and `ZoneLayer` use editable TileSets and have a starting map painted in the scene; `DemoTileMapBuilder` is only a fallback when no tiles are painted.
+- `TerrainLayer`, `RegionLayer` and `ZoneLayer` use editable TileSets and have a starting map painted in the scene;
 - The visual atlas of the hex tiles was cleaned up: no text/labels inside the hexes and with filled cells to reduce visual spacing.
 - Initial JSON content validation was implemented in the Godot loader and fails early for invalid references and duplicate atlas coords.
 - Party already has an action queue with `Travel`, `Mine`, `CutWood`, `Hunt`, `Fish`, `GatherHerbs`, `Prospect`, `Explore`, `Train` and `Craft`.
@@ -66,7 +66,6 @@ Main files:
 - `src/Core/Automation/*.cs`
 - `src/Core/Application/GameApplication.cs`
 - `src/Godot/Bootstrap/Bootstrap.cs`
-- `src/Godot/Presentation/HudPresenter.cs`
 - `src/Godot/Presentation/MacrosPresenter.cs`
 - `src/Godot/Presentation/MacroEditorPresenter.cs`
 - `src/Godot/Presentation/ProgramEditorPresenter.cs`
@@ -92,7 +91,6 @@ Goal: keep the Core's logical movement per tile, but make the party sprite inter
 
 Main files:
 
-- `src/Godot/Presentation/PartyPresenter.cs`
 - `src/Godot/Bootstrap/Bootstrap.cs`
 - `src/Core/Party/PartyAction.cs`
 - `src/Core/Application/GameApplication.cs`
@@ -114,7 +112,6 @@ Main files:
 - `assets/data/content/encounters.json`
 - `src/Core/World/WorldState.cs`
 - `src/Core/Application/GameApplication.cs`
-- `src/Godot/Presentation/CombatPresenter.cs`
 
 Notes:
 

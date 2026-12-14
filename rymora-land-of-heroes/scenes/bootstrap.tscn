@@ -1,11 +1,7 @@
 [gd_scene format=4 uid="uid://bq5h3q3ph1yfe"]
 
 [ext_resource type="Script" uid="uid://dyde6yenmx4rr" path="res://src/Godot/Bootstrap/Bootstrap.cs" id="1_bootstrap"]
-[ext_resource type="Script" uid="uid://cjgpvamexmnsp" path="res://src/Godot/World/DemoTileMapBuilder.cs" id="2_demo_map_builder"]
 [ext_resource type="Script" uid="uid://dbm2kusaunm0r" path="res://src/Godot/World/WorldTileMapAdapter.cs" id="3_world_adapter"]
-[ext_resource type="Script" uid="uid://boxopu08q1o14" path="res://src/Godot/Presentation/PartyPresenter.cs" id="4_party_presenter"]
-[ext_resource type="Script" uid="uid://dgw8pillk2qhg" path="res://src/Godot/Presentation/CombatPresenter.cs" id="5_combat_presenter"]
-[ext_resource type="Script" uid="uid://srcq2mkx866p" path="res://src/Godot/Presentation/HudPresenter.cs" id="6_hud_presenter"]
 [ext_resource type="TileSet" uid="uid://beei3f8b3856f" path="res://assets/world/terrain_hex_tileset.tres" id="7_terrain_tileset"]
 [ext_resource type="TileSet" uid="uid://doskbgx316bfr" path="res://assets/world/region_hex_tileset.tres" id="8_owppy"]
 [ext_resource type="TileSet" uid="uid://kqsik8hjfai" path="res://assets/world/zone_hex_tileset.tres" id="9_n7b26"]
@@ -25,72 +21,10 @@ tile_set = ExtResource("7_terrain_tileset")
 position = Vector2(48, 0)
 zoom = Vector2(0.8, 0.8)
 
-[node name="DemoTileMapBuilder" type="Node" parent="." unique_id=303241625]
-script = ExtResource("2_demo_map_builder")
-
 [node name="WorldTileMapAdapter" type="Node" parent="." unique_id=1554900491]
 script = ExtResource("3_world_adapter")
 
-[node name="PartyPresenter" type="Node2D" parent="." unique_id=2109639262]
-script = ExtResource("4_party_presenter")
-
-[node name="CombatLayer" type="CanvasLayer" parent="." unique_id=1192980206]
-
-[node name="CombatPresenter" type="Node2D" parent="CombatLayer" unique_id=2018159248]
-visible = false
-script = ExtResource("5_combat_presenter")
-
 [node name="UiLayer" type="CanvasLayer" parent="." unique_id=1422838613]
-
-[node name="MenuRail" type="PanelContainer" parent="UiLayer" unique_id=1292597604]
-offset_left = 8.0
-offset_top = 12.0
-offset_right = 56.0
-offset_bottom = 80.0
-
-[node name="Rows" type="VBoxContainer" parent="UiLayer/MenuRail" unique_id=761191076]
-layout_mode = 2
-
-[node name="MacrosButton" type="Button" parent="UiLayer/MenuRail/Rows" unique_id=204623362]
-layout_mode = 2
-tooltip_text = "Macros"
-text = "M"
-
-[node name="Hud" type="PanelContainer" parent="UiLayer" unique_id=569111040]
-offset_left = 68.0
-offset_top = 12.0
-offset_right = 388.0
-offset_bottom = 180.0
-script = ExtResource("6_hud_presenter")
-
-[node name="Margin" type="MarginContainer" parent="UiLayer/Hud" unique_id=1187220435]
-layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 8
-
-[node name="Rows" type="VBoxContainer" parent="UiLayer/Hud/Margin" unique_id=1183892551]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="UiLayer/Hud/Margin/Rows" unique_id=1162746424]
-layout_mode = 2
-text = "HUD"
-
-[node name="Controls" type="HBoxContainer" parent="UiLayer/Hud/Margin/Rows" unique_id=565087629]
-layout_mode = 2
-
-[node name="PlayButton" type="Button" parent="UiLayer/Hud/Margin/Rows/Controls" unique_id=1779034046]
-layout_mode = 2
-text = "Play"
-
-[node name="PauseButton" type="Button" parent="UiLayer/Hud/Margin/Rows/Controls" unique_id=1860602506]
-layout_mode = 2
-text = "Pause"
-
-[node name="StopButton" type="Button" parent="UiLayer/Hud/Margin/Rows/Controls" unique_id=2110960185]
-layout_mode = 2
-text = "Stop"
 
 [node name="MacrosModal" type="PanelContainer" parent="UiLayer" unique_id=401778075]
 visible = false
@@ -337,8 +271,6 @@ placeholder_text = "Program repeat value"
 [node name="SetProgramRepeatButton" type="Button" parent="UiLayer/MacrosModal/Margin/Rows/Scroll/Content/Editors/ProgramEditor/Margin/Rows/ProgramRepeatFields" unique_id=1478040987]
 layout_mode = 2
 text = "Set Program Repeat"
-
-[node name="ContextMenu" type="PopupMenu" parent="UiLayer" unique_id=576348448]
 
 [node name="ZoneLayer" type="TileMapLayer" parent="." unique_id=337566574]
 visible = false
