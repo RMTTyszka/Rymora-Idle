@@ -40,11 +40,11 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config, AttackSpeed
             EquipmentSlot.Head => [new PropertyBonus(PropertyType.PowerDefense, levelsAbove * config.HeadPowerDefensePerLevel)],
             EquipmentSlot.Neck => [new PropertyBonus(PropertyType.SpiritPoints, levelsAbove * config.NeckSpiritPointsPerLevel)],
             EquipmentSlot.FingerLeft or EquipmentSlot.FingerRight =>
-                [new PropertyBonus(PropertyType.PowerDamage, levelsAbove * config.RingPowerDamagePerLevel)],
+                [new PropertyBonus(PropertyType.SpecialPower, levelsAbove * config.RingSpecialPowerPerLevel)],
             EquipmentSlot.Waist => [new PropertyBonus(PropertyType.Resiliense, levelsAbove * config.WaistResiliensePerLevel)],
             EquipmentSlot.Wrist => [new PropertyBonus(PropertyType.Critical, levelsAbove * config.WristCriticalPerLevel)],
             EquipmentSlot.Feet => [new PropertyBonus(PropertyType.AttackSpeed, levelsAbove * config.FeetAttackSpeedPerLevel)],
-            EquipmentSlot.Hand => [new PropertyBonus(PropertyType.PowerAttack, levelsAbove * config.HandPowerAttackPerLevel)],
+            EquipmentSlot.Hand => [new PropertyBonus(PropertyType.SpecialHit, levelsAbove * config.HandSpecialHitPerLevel)],
             // Extra gives nothing.
             _ => []
         };
@@ -69,7 +69,7 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config, AttackSpeed
         return WeaponBonuses(weapon.Level - 1).OfType<PropertyBonus>().Where(bonus => bonus.Property == property).Sum(bonus => bonus.Amount);
     }
 
-    /// <summary>What the off hand item adds to <paramref name="property"/> as its own stat (a catalyst's PowerAttack), not as a character bonus.</summary>
+    /// <summary>What the off hand item adds to <paramref name="property"/> as its own stat (a catalyst's SpecialHit), not as a character bonus.</summary>
     public float OffhandPropertyBonus(Equipment equipment, PropertyType property) =>
         OffhandBonuses(equipment).OfType<PropertyBonus>().Where(bonus => bonus.Property == property).Sum(bonus => bonus.Amount);
 
@@ -97,7 +97,7 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config, AttackSpeed
         SlottedEquipmentInstance { Kind: EquipmentKind.Shield } =>
             [new SkillLevelBonus(SkillType.Parry, levelsAbove * config.ShieldParryLevelsPerLevel)],
         SlottedEquipmentInstance { Kind: EquipmentKind.Catalyst } =>
-            [new PropertyBonus(PropertyType.PowerAttack, levelsAbove * config.CatalystPowerAttackPerLevel)],
+            [new PropertyBonus(PropertyType.SpecialHit, levelsAbove * config.CatalystSpecialHitPerLevel)],
         _ => []
     };
 }

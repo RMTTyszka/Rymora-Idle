@@ -25,10 +25,10 @@ const SKILLS := {
 	"Persuasion": "Persuasion",
 }
 const PROPERTIES := {
-	"Critical": "Critical", "Resiliense": "Resilience", "Hit": "Hit", "PowerAttack": "Power attack",
+	"Critical": "Critical", "Resiliense": "Resilience", "Hit": "Hit", "SpecialHit": "Special hit",
 	"Evasion": "Evasion", "PowerDefense": "Power defense", "SpiritPoints": "Spirit points", "Life": "Life",
 	"ValiantPoints": "Valiant points", "Protection": "Protection", "Fortitude": "Fortitude", "AttackDamage": "Attack damage",
-	"PowerDamage": "Power damage", "AttackSpeed": "Attack speed points", "CastingSpeed": "Casting speed",
+	"SpecialPower": "Special power", "AttackSpeed": "Attack speed points", "CastingSpeed": "Casting speed",
 	"CriticalDamage": "Critical damage", "ArmorPenetration": "Armor penetration", "Reaction": "Reaction", "Counter": "Counterattack", "Threat": "Threat"
 }
 

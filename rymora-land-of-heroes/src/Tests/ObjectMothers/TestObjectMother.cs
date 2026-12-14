@@ -55,7 +55,7 @@ internal static class TestObjectMother
         power with { TestSkill = skill, TestAttribute = attribute, Resistance = resistance };
 
     /// <summary>Makes the creature win every power test against creatures that have not trained.</summary>
-    public static void MakePowersUnresistible(Creature creature) => creature.Properties[PropertyType.PowerAttack].AddPoints(1000);
+    public static void MakePowersUnresistible(Creature creature) => creature.Properties[PropertyType.SpecialHit].AddPoints(1000);
 
     public static WeaponInstance WithAttackSpeed(this WeaponInstance weapon, float attackSpeed) =>
         weapon with { Stats = weapon.Stats with { AttackSpeed = attackSpeed } };

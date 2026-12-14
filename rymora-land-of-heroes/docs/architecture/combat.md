@@ -219,13 +219,13 @@ Durations count down inside `RunTurn`. Expiry and the ticks of damage and heal o
 A power that deals damage or applies effects makes a test (`CombatInstance.Powers.cs`). A plain heal makes none.
 
 - A power makes one test, whoever its target is, chosen by its `Resistance` (`RollOpposedTest` or `RollDifficultyTest`). Damage and every effect of the power land together when it passes.
-- With a resistance: an opposed test, `d100 + test skill + test attribute + PowerAttack` against `combat.defenseBase + resistance skill + resistance attribute + PowerDefense` (the target does not roll). The caster wins on a tie. The target may be the caster itself, which then resists its own power.
+- With a resistance: an opposed test, `d100 + test skill + test attribute + SpecialHit` against `combat.defenseBase + resistance skill + resistance attribute + PowerDefense` (the target does not roll). The caster wins on a tie. The target may be the caster itself, which then resists its own power.
 - Without a resistance: `d100 + test skill + test attribute` against `baseDifficulty + difficultyPerLevel x (average enemy level - 1)`. A power that deals damage always has a resistance.
 - The resistance is chosen per power: ResistSpells, Reflex, Military, Vigor or Awareness. The attribute of each resistance skill is set in `powerTests.resistanceAttributes` of `game_config.json`.
 - A power with `Target` `Caster` can only be aimed at the caster: `PowerDefinition.AllowedTargets` narrows what its behavior allows, and `CombatKnowledge.Allows` and the content loader reject a rule that aims it elsewhere.
 - Duration = effect minimum duration + margin x `powerTests.secondsPerMarginPoint` (0.2), with no maximum. A landed effect always lasts at least its minimum, including a tied test the caster wins (margin 0).
 - Only the winner rolls progression.
-- PowerDamage (from rings, see `hero.md` 5.2.1) never enters the test. After the power lands it is added to the rolled amount (`RollPowerAmount`: damage, heal, Spirit Point recovery, fixed amounts included), to the points that scale the effects and to the margin that sets the duration.
+- SpecialPower (from rings, see `hero.md` 5.2.1) never enters the test. After the power lands it is added to the rolled amount (`RollPowerAmount`: damage, heal, Spirit Point recovery, fixed amounts included), to the points that scale the effects and to the margin that sets the duration.
 
 ### 9.4 Events and strategy
 

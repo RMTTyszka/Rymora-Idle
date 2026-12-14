@@ -162,7 +162,7 @@ public sealed class Creature
     /// <summary>What an attack speed point is worth and how many points each Agility level gives to every weapon cooldown.</summary>
     public AttackSpeedConfig AttackSpeed => _itemBonuses.AttackSpeed;
 
-    /// <summary>What the off hand item adds to <paramref name="property"/> as its own stat: a catalyst's PowerAttack, read by the power test.</summary>
+    /// <summary>What the off hand item adds to <paramref name="property"/> as its own stat: a catalyst's SpecialHit, read by the power test.</summary>
     public float OffhandBonus(PropertyType property) => _itemBonuses.OffhandPropertyBonus(Equipment, property);
 
     /// <summary>The levels the off hand item adds to <paramref name="skill"/> as its own stat: a shield's Parry, read by its defense.</summary>

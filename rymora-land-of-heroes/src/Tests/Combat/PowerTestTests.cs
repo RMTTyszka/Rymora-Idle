@@ -65,10 +65,10 @@ public sealed class PowerTestTests
     [InlineData(48, 0, false)]
     [InlineData(59, 10, true)]
     [InlineData(58, 10, false)]
-    public void Power_attack_and_power_defense_count_in_the_test(float powerAttack, float powerDefense, bool lands)
+    public void Special_hit_and_power_defense_count_in_the_test(float specialHit, float powerDefense, bool lands)
     {
         var scenario = HeroPunching(casterRoll: 1);
-        scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(powerAttack);
+        scenario.InputHero.Creature.Properties[PropertyType.SpecialHit].AddPoints(specialHit);
         scenario.InputMonster.Creature.Properties[PropertyType.PowerDefense].AddPoints(powerDefense);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
@@ -83,7 +83,7 @@ public sealed class PowerTestTests
     public void A_hand_bonus_and_a_catalyst_both_add_to_the_caster_total_of_the_test(int handLevelsAbove, int catalystLevelsAbove, bool lands)
     {
         var scenario = HeroPunching(casterRoll: 1);
-        scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(47);
+        scenario.InputHero.Creature.Properties[PropertyType.SpecialHit].AddPoints(47);
         scenario.InputHero.Creature.Equipment.Equip(EquipmentSlot.Hand,
             new SlottedEquipmentInstance("Gloves", 1 + handLevelsAbove, EquipmentSlot.Hand, EquipmentKind.Other));
         scenario.InputHero.Creature.Equipment.Equip(EquipmentSlot.Offhand,
@@ -98,7 +98,7 @@ public sealed class PowerTestTests
     public void An_effect_on_the_target_that_raises_power_defense_makes_it_resist()
     {
         var scenario = HeroPunching(casterRoll: 1);
-        scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(49);
+        scenario.InputHero.Creature.Properties[PropertyType.SpecialHit].AddPoints(49);
         scenario.InputMonster.ApplyEffect(Active(PropertyEffect("ward", PropertyType.PowerDefense, 5), 10, scenario.InputMonster));
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
@@ -264,7 +264,7 @@ public sealed class PowerTestTests
     public void The_duration_has_no_maximum()
     {
         var scenario = HeroCasting(Hex("hex", SlowId), CombatRuleTarget.Enemies, new SequenceRandomSource(100), combat: PowerRules);
-        scenario.InputHero.Creature.Properties[PropertyType.PowerAttack].AddPoints(1000);
+        scenario.InputHero.Creature.Properties[PropertyType.SpecialHit].AddPoints(1000);
 
         scenario.InputCombat.RunTurn(scenario.InputCastingTime);
 

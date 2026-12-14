@@ -232,7 +232,7 @@ public sealed class PowerCatalog
             new(PowerStatKind.Attribute, "Strength", 1),
             new(PowerStatKind.Skill, "Wrestling", 1),
             new(PowerStatKind.Attribute, "Vitality", 1),
-            new(PowerStatKind.Property, "PowerDamage", 1)
+            new(PowerStatKind.Property, "SpecialPower", 1)
         ], LifeScaling: new(50, 1), TestSkill: SkillType.Wrestling, TestAttribute: AttributeType.Strength, Resistance: SkillType.Military),
         new("Meditate", "Meditate", CombatPower.Meditate, 1, 0, 0,
             [new(PowerStatKind.Skill, nameof(SkillType.SpiritSpeaking), 1)]) { SpiritPointCost = 0, Channeling = true }

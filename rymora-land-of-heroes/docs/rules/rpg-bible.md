@@ -243,10 +243,12 @@ Pending decision:
 
 Confirmed:
 
+Renamed (Ramiro, 2026-12-14): PowerAttack is now SpecialHit (increases the chance to land powers) and PowerDamage is now SpecialPower (increases the effect of powers after they succeed). Old saves still load with the old names.
+
 - Critical.
 - Resiliense.
 - Hit.
-- PowerAttack.
+- SpecialHit: increases the chance to land powers.
 - Evasion.
 - PowerDefense.
 - SpiritPoints.
@@ -255,7 +257,7 @@ Confirmed:
 - Protection.
 - Fortitude.
 - AttackDamage.
-- PowerDamage.
+- SpecialPower: increases the effect of powers after they succeed.
 - AttackSpeed.
 - CastingSpeed.
 - CriticalDamage.
@@ -285,7 +287,7 @@ Confirmed:
 
 Pending decision:
 
-- Define the final meaning of PowerAttack.
+- Define the final meaning of SpecialHit.
 - Define the final meaning of PowerDefense.
 - Define the final meaning of ValiantPoints.
 - Define the final meaning of CastingSpeed.
@@ -580,23 +582,23 @@ Confirmed (Ramiro, 2026-12-14):
 
 - Let n = item level - 1. A level 1 item gives nothing. This applies to every equipped item, on heroes and monsters, crafted or not, and to monster natural gear.
 - Main hand and off hand values are not character bonuses: they are the item's own stats for the actions made with that item (a weapon for its attacks, a catalyst for powers, a shield for its defense). A character bonus comes from the other slots, which give Properties.
-- Every action adds both, actively (Ramiro, 2026-12-14): a weapon attack adds the weapon's own value for its level to the hit and the damage, and also the character's Hit and AttackDamage Properties, which can come from many sources (powers, other items, and so on, following the bonus rules). A power test adds the catalyst's own value and the character's PowerAttack the same way.
+- Every action adds both, actively (Ramiro, 2026-12-14): a weapon attack adds the weapon's own value for its level to the hit and the damage, and also the character's Hit and AttackDamage Properties, which can come from many sources (powers, other items, and so on, following the bonus rules). A power test adds the catalyst's own value and the character's SpecialHit the same way.
 - Each Property comes from exactly one slot type and is never repeated across slots. The one exception is the two ring slots, which give the same Property and add up.
 - The bonuses of the other slots count as Innate bonuses for the Property total: they add up with each other and with other innate bonuses, and the "only the highest" rule does not apply to them. The item stats of the main hand and off hand are not part of the Property total.
 - The amount per level is set under `itemLevelBonuses` in `game_config.json`; the values may be adjusted later.
 - Per slot:
-  - Weapon, in the MainHand or the Offhand: Hit +n and AttackDamage +2n, plus an additional +10n (both from the Unity project, kept as two configurable values). These are not global Properties: each weapon's bonus applies only to the attacks made with that weapon, so an off-hand weapon gives the same bonus to its own attacks and the main hand weapon's bonus never helps them. The weapon's penetration is the fixed one of its size, whatever the item level. The weapon also gives AttackSpeed +n points, again only to the cooldown of that weapon (see Attack speed below). The weapon gives no Critical and no PowerDamage.
+  - Weapon, in the MainHand or the Offhand: Hit +n and AttackDamage +2n, plus an additional +10n (both from the Unity project, kept as two configurable values). These are not global Properties: each weapon's bonus applies only to the attacks made with that weapon, so an off-hand weapon gives the same bonus to its own attacks and the main hand weapon's bonus never helps them. The weapon's penetration is the fixed one of its size, whatever the item level. The weapon also gives AttackSpeed +n points, again only to the cooldown of that weapon (see Attack speed below). The weapon gives no Critical and no SpecialPower.
   - Chest armor: Protection is the category's protection times the item level; Evasion is the category's evasion plus n (flat).
-  - Offhand, by item: a Shield (equipment kind Shield or natural shield) gives +n levels of Parry (a skill; Fortitude reads Parry as a level, points / 5, so each item level above 1 is 1 damage reduction). This is the shield's own stat for its defense, not a character Property. A Catalyst gives PowerAttack +n, the catalyst's own stat: it is added to the caster's total in the power test (the catalyst is what powers are cast with), on top of the character's PowerAttack, and is not part of the PowerAttack Property. A natural offhand set to None gives nothing; kind Other gives nothing.
-  - Hands (gloves): PowerAttack +n, a character bonus that counts in the PowerAttack Property total.
+  - Offhand, by item: a Shield (equipment kind Shield or natural shield) gives +n levels of Parry (a skill; Fortitude reads Parry as a level, points / 5, so each item level above 1 is 1 damage reduction). This is the shield's own stat for its defense, not a character Property. A Catalyst gives SpecialHit +n, the catalyst's own stat: it is added to the caster's total in the power test (the catalyst is what powers are cast with), on top of the character's SpecialHit, and is not part of the SpecialHit Property. A natural offhand set to None gives nothing; kind Other gives nothing.
+  - Hands (gloves): SpecialHit +n, a character bonus that counts in the SpecialHit Property total.
   - Head: PowerDefense +n.
   - Neck: SpiritPoints +n, meaning the maximum Spirit Points rise by n. Equipping does not raise the current Spirit Points.
-  - FingerLeft and FingerRight: PowerDamage +n each; the two rings add up.
+  - FingerLeft and FingerRight: SpecialPower +n each; the two rings add up.
   - Waist: Resiliense +n.
   - Wrist: Critical +n.
   - Feet: AttackSpeed +n points (Ramiro, 2026-12-14), a character bonus that speeds up every weapon.
   - Extra: nothing.
-- PowerDamage applies only after a power succeeds and never helps land the test. It enters everything the power produces: the rolled amount (damage, heal and Spirit Point recovery, plain heals that make no test included), the points that scale effects (damage on attack, damage over time, heal over time) and the test margin that sets the effect duration.
+- SpecialPower applies only after a power succeeds and never helps land the test. It enters everything the power produces: the rolled amount (damage, heal and Spirit Point recovery, plain heals that make no test included), the points that scale effects (damage on attack, damage over time, heal over time) and the test margin that sets the effect duration.
 
 Pending decision:
 
@@ -958,7 +960,7 @@ Confirmed:
 - If there is an off-hand weapon, it has its own cooldown.
 - AttackSpeed speeds up attack recovery.
 - The attack speed of one weapon's cooldown (Ramiro, 2026-12-14): AttackSpeed is measured in points and each point speeds up attacks by 2% (`attackSpeed.percentPerPoint` in `game_config.json`, one value, editable in the Balance screen). The bonus is `(AttackSpeed Property points + Agility level x 1 + weapon points) x 2 / 100`, and the weapon base time is divided by `1 + bonus`. Sources of points: the weapon gives +1 point per item level above 1 (n = level - 1, `itemLevelBonuses.weaponAttackSpeedPerLevel`), its own stat applied only to the cooldown of that weapon (main hand and off hand each with their own); the Feet give +1 point per level above 1 (`feetAttackSpeedPerLevel`), a character bonus for every weapon; each Agility level (the attribute value combat reads, including attribute effects) gives +1 point (`attackSpeed.pointsPerAgilityLevel`) to every weapon; effects and powers modify the AttackSpeed Property in points (a spell giving +5 points gives +10%). The total bonus cannot go below -99%. When Agility or AttackSpeed change through effects, the cooldowns follow it and keep their progress.
-- PowerAttack exists as a concept, but its rule is not defined yet.
+- SpecialHit exists as a concept, but its rule is not defined yet.
 
 Confirmed:
 
@@ -1122,15 +1124,15 @@ Confirmed:
   - ResistSpells.
   - SpiritSpeaking.
   - SpiritPoints.
-  - PowerAttack.
+  - SpecialHit.
   - PowerDefense.
-  - PowerDamage.
+  - SpecialPower.
   - CastingSpeed.
   - Catalyst.
 
 Confirmed:
 
-- PowerAttack appears as a possible action, but without a defined rule.
+- SpecialHit appears as a possible action, but without a defined rule.
 - CastingSpeed exists as a property.
 - Catalyst uses Magery, Intuition and Wisdom.
 - Each power is either a Technique or a Spell. Combat effects can restrict either category.
@@ -1255,7 +1257,7 @@ Confirmed (2026-12-08):
 
 Power test (2026-12-08):
 
-- A power makes one test (changed 2026-12-09, Ramiro): if the power has a Resistance, an opposed test against it, always, even when the power is aimed at its own caster, who then resists itself; if it has none, the test against a difficulty (below). Damage and all the effects of the power land together when the test is passed. A power that deals damage must have a Resistance. The opposed test: 1 to 100 + the caster's test skill points + test attribute points + PowerAttack against 50 + the target's resistance skill points + its attribute points + PowerDefense (the target does not roll). If the caster wins, the damage and the effects land.
+- A power makes one test (changed 2026-12-09, Ramiro): if the power has a Resistance, an opposed test against it, always, even when the power is aimed at its own caster, who then resists itself; if it has none, the test against a difficulty (below). Damage and all the effects of the power land together when the test is passed. A power that deals damage must have a Resistance. The opposed test: 1 to 100 + the caster's test skill points + test attribute points + SpecialHit against 50 + the target's resistance skill points + its attribute points + PowerDefense (the target does not roll). If the caster wins, the damage and the effects land.
 - The test skill and test attribute are chosen per power in the editor.
 - Resistance (any power, Technique or Spell): each power chooses its resistance in the editor, or none: Resist Spells + Wisdom, Reflex + Agility, Military + Strength, Vigor + Vitality or Awareness + Intuition.
 - The difficulty test, for a power without Resistance: 1 to 100 + test skill points + test attribute points against 50 + 10 x (the average level of the enemies - 1).
@@ -1409,7 +1411,7 @@ This information exists in the old prototype, but must not become a final rule w
 
 ## Pending Decisions Still Valid
 
-- Define the function of PowerAttack, PowerDefense, ValiantPoints, Reaction and Life.
+- Define the function of SpecialHit, PowerDefense, ValiantPoints, Reaction and Life.
 - Define attribute limits beyond character creation.
 - Define skill categories (combat, gathering, crafting, magic, survival, social, knowledge).
 - Define skill limits beyond character creation.

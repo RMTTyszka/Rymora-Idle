@@ -62,7 +62,7 @@ public sealed class EffectCatalogTests
     }
 
     [Theory]
-    [InlineData(PropertyType.PowerAttack)]
+    [InlineData(PropertyType.SpecialHit)]
     [InlineData(PropertyType.PowerDefense)]
     [InlineData(PropertyType.AttackSpeed)]
     public void Properties_with_a_function_can_be_modified_by_a_bonus_or_a_penalty(PropertyType property)

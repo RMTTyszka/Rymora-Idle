@@ -53,13 +53,13 @@ public enum SkillType
     Persuasion
 }
 
-[JsonConverter(typeof(JsonStringEnumConverter<PropertyType>))]
+[JsonConverter(typeof(PropertyTypeJsonConverter))]
 public enum PropertyType
 {
     Critical,
     Resiliense,
     Hit,
-    PowerAttack,
+    SpecialHit,
     Evasion,
     PowerDefense,
     SpiritPoints,
@@ -68,7 +68,7 @@ public enum PropertyType
     Protection,
     Fortitude,
     AttackDamage,
-    PowerDamage,
+    SpecialPower,
     AttackSpeed,
     CastingSpeed,
     CriticalDamage,

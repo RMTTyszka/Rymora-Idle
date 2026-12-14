@@ -302,7 +302,7 @@ public static class SaveRestorer
 
     private static Dictionary<TStat, StatInstance> ParseStats<TStat>(IReadOnlyDictionary<string, StatSaveData> save)
         where TStat : struct, Enum => save.ToDictionary(
-            pair => ParseEnum<TStat>(pair.Key),
+            pair => ParseEnum<TStat>(typeof(TStat) == typeof(PropertyType) ? PropertyTypeJsonConverter.CurrentName(pair.Key) : pair.Key),
             pair => new StatInstance(pair.Value.Points, pair.Value.ValueDivisor));
 
     private static PartyActionState RestoreActionState(PartyActionStateSaveData save, GameConfig config, IReadOnlyDictionary<string, MaterialItem> materials)

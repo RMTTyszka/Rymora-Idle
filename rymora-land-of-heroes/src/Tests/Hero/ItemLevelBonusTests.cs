@@ -23,8 +23,8 @@ public sealed class ItemLevelBonusTests
     [Theory]
     [InlineData(EquipmentSlot.Head, PropertyType.PowerDefense)]
     [InlineData(EquipmentSlot.Neck, PropertyType.SpiritPoints)]
-    [InlineData(EquipmentSlot.FingerLeft, PropertyType.PowerDamage)]
-    [InlineData(EquipmentSlot.FingerRight, PropertyType.PowerDamage)]
+    [InlineData(EquipmentSlot.FingerLeft, PropertyType.SpecialPower)]
+    [InlineData(EquipmentSlot.FingerRight, PropertyType.SpecialPower)]
     [InlineData(EquipmentSlot.Waist, PropertyType.Resiliense)]
     [InlineData(EquipmentSlot.Wrist, PropertyType.Critical)]
     [InlineData(EquipmentSlot.Feet, PropertyType.AttackSpeed)]
@@ -112,21 +112,21 @@ public sealed class ItemLevelBonusTests
     }
 
     [Fact]
-    public void A_catalyst_gives_power_attack()
+    public void A_catalyst_gives_special_hit()
     {
-        Assert.Equal([(PropertyType.PowerAttack, 3f)],
+        Assert.Equal([(PropertyType.SpecialHit, 3f)],
             PropertiesOf(EquipmentSlot.Offhand, Piece(EquipmentSlot.Offhand, 4, EquipmentKind.Catalyst)));
     }
 
     [Fact]
-    public void Gloves_give_power_attack_to_the_character_like_any_other_slot_bonus()
+    public void Gloves_give_special_hit_to_the_character_like_any_other_slot_bonus()
     {
         var creature = TestObjectMother.CreateCreature("Ayla");
-        var before = new Combatant(creature).GetProperty(PropertyType.PowerAttack);
+        var before = new Combatant(creature).GetProperty(PropertyType.SpecialHit);
 
         creature.Equipment.Equip(EquipmentSlot.Hand, Piece(EquipmentSlot.Hand, 4));
 
-        Assert.Equal(before + 3, new Combatant(creature).GetProperty(PropertyType.PowerAttack));
+        Assert.Equal(before + 3, new Combatant(creature).GetProperty(PropertyType.SpecialHit));
     }
 
     [Fact]
@@ -134,17 +134,17 @@ public sealed class ItemLevelBonusTests
     {
         var creature = TestObjectMother.CreateCreature("Ayla");
         var combatant = new Combatant(creature);
-        var before = combatant.GetProperty(PropertyType.PowerAttack);
+        var before = combatant.GetProperty(PropertyType.SpecialHit);
 
         creature.Equipment.Equip(EquipmentSlot.Offhand, Piece(EquipmentSlot.Offhand, 4, EquipmentKind.Catalyst));
 
-        Assert.Equal(before, combatant.GetProperty(PropertyType.PowerAttack));
-        Assert.Equal(0, creature.EquipmentBonus(PropertyType.PowerAttack));
-        Assert.Equal(3, creature.OffhandBonus(PropertyType.PowerAttack));
+        Assert.Equal(before, combatant.GetProperty(PropertyType.SpecialHit));
+        Assert.Equal(0, creature.EquipmentBonus(PropertyType.SpecialHit));
+        Assert.Equal(3, creature.OffhandBonus(PropertyType.SpecialHit));
 
         creature.Equipment.Equip(EquipmentSlot.Offhand, Piece(EquipmentSlot.Offhand, 4, EquipmentKind.Shield));
 
-        Assert.Equal(0, creature.OffhandBonus(PropertyType.PowerAttack));
+        Assert.Equal(0, creature.OffhandBonus(PropertyType.SpecialHit));
         Assert.Equal(3, creature.OffhandSkillLevels(SkillType.Parry));
     }
 
@@ -185,7 +185,7 @@ public sealed class ItemLevelBonusTests
         creature.Equipment.Equip(EquipmentSlot.FingerLeft, Piece(EquipmentSlot.Finger, 3));
         creature.Equipment.Equip(EquipmentSlot.FingerRight, Piece(EquipmentSlot.Finger, 5));
 
-        Assert.Equal(6, creature.EquipmentBonus(PropertyType.PowerDamage));
+        Assert.Equal(6, creature.EquipmentBonus(PropertyType.SpecialPower));
     }
 
     [Fact]

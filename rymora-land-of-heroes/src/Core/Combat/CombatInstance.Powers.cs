@@ -35,7 +35,7 @@ public sealed partial class CombatInstance
         else if (cast.Power == CombatPower.Meditate)
         {
             var amount = definition.Minimum == definition.Maximum && definition.Terms.Count == 0
-                ? definition.Minimum + int.CreateSaturating(caster.GetProperty(PropertyType.PowerDamage))
+                ? definition.Minimum + int.CreateSaturating(caster.GetProperty(PropertyType.SpecialPower))
                 : int.CreateSaturating(RollPowerAmount(caster, cast, definition, AverageEnemyLevel(caster)));
             var recovered = caster.Creature.RecoverSpiritPoints(amount);
             if (recovered > 0)
@@ -131,7 +131,7 @@ public sealed partial class CombatInstance
     }
 
     /// <summary>
-    /// Opposed test of the caster's die plus test skill and attribute plus power attack against the target's resistance skill
+    /// Opposed test of the caster's die plus test skill and attribute plus special hit against the target's resistance skill
     /// and attribute plus power defense, all skill and attribute values in points. The target does not roll: its total is the
     /// defense base plus those points. The caster wins a tie, as in the hit test, and only the winner may improve the stats it used.
     /// The target may be the caster itself, which then resists its own power.
@@ -148,8 +148,8 @@ public sealed partial class CombatInstance
         var casterTotal = casterRoll
             + caster.Creature.Skills[skill].Points
             + caster.GetAttributePoints(attribute)
-            + caster.GetProperty(PropertyType.PowerAttack)
-            + caster.Creature.OffhandBonus(PropertyType.PowerAttack);
+            + caster.GetProperty(PropertyType.SpecialHit)
+            + caster.Creature.OffhandBonus(PropertyType.SpecialHit);
         var defenseBase = _config.DefenseBase;
         var targetTotal = defenseBase
             + target.Creature.Skills[resistSkill].Points
@@ -181,18 +181,18 @@ public sealed partial class CombatInstance
 
     /// <summary>
     /// A landed effect lasts its minimum duration plus the seconds the margin of the test earns. Its scaling parts are
-    /// multiplied once, now, by the caster's points in the power's test skill and attribute. The caster's PowerDamage
+    /// multiplied once, now, by the caster's points in the power's test skill and attribute. The caster's SpecialPower
     /// counts as extra points for the scaling and as extra margin for the duration, since the power has already landed. An effect the target already
     /// has is replaced by the new one, even when the new one is weaker.
     /// </summary>
     private void ApplyEffects(Combatant caster, Combatant target, PowerDefinition power, IEnumerable<EffectDefinition> effects, float margin)
     {
-        var powerDamage = caster.GetProperty(PropertyType.PowerDamage);
+        var specialPower = caster.GetProperty(PropertyType.SpecialPower);
         var scaling = _config.PowerTests.GetEffectScaling(
-            caster.Creature.Skills[power.TestSkill!.Value].Points + caster.GetAttributePoints(power.TestAttribute!.Value) + powerDamage);
+            caster.Creature.Skills[power.TestSkill!.Value].Points + caster.GetAttributePoints(power.TestAttribute!.Value) + specialPower);
         foreach (var effect in effects)
         {
-            var duration = _config.PowerTests.GetDuration(effect.MinimumDuration, margin + powerDamage);
+            var duration = _config.PowerTests.GetDuration(effect.MinimumDuration, margin + specialPower);
             target.ApplyEffect(new ActiveEffect(effect, scaling, duration, caster));
             PublishEffect(CombatEventType.EffectApplied, caster, target, effect);
         }
@@ -223,7 +223,7 @@ public sealed partial class CombatInstance
 
     /// <summary>
     /// Rolls what the power heals or damages: the random value plus its stat contributions, which the caster may improve by
-    /// using, plus the caster's PowerDamage.
+    /// using, plus the caster's SpecialPower.
     /// </summary>
     private float RollPowerAmount(Combatant caster, CombatPowerCast cast, PowerDefinition definition, float challengeLevel)
     {
@@ -254,7 +254,7 @@ public sealed partial class CombatInstance
         }
 
         var roll = _randomSource.NextInclusive(definition.Minimum, definition.Maximum);
-        var total = Math.Max(0, roll + bonus + caster.GetProperty(PropertyType.PowerDamage));
+        var total = Math.Max(0, roll + bonus + caster.GetProperty(PropertyType.SpecialPower));
         recordRoll?.Invoke(new(RollKind.PowerAmount, roll, definition.Minimum, definition.Maximum, total,
             Actor: caster.Creature.Name, Target: cast.Target.Creature.Name, Subject: cast.PowerId ?? cast.Power.ToString()));
         return total;

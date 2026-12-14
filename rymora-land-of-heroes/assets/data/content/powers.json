@@ -83,7 +83,7 @@
       },
       {
         "kind": "Property",
-        "stat": "PowerDamage",
+        "stat": "SpecialPower",
         "multiplier": 1
       }
     ],
