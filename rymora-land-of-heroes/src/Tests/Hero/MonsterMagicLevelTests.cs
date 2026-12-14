@@ -32,9 +32,17 @@ public sealed class MonsterMagicLevelTests
     }
 
     [Fact]
-    public void There_is_no_upper_cap()
+    public void The_item_level_never_goes_above_the_maximum_of_twenty()
     {
-        Assert.Equal(102, Table.Roll(new FixedRandomSource(1), monsterLevel: 100));
+        Assert.Equal(20, Table.Roll(new FixedRandomSource(1), monsterLevel: 100));
+        Assert.Equal(20, Table.Roll(new FixedRandomSource(1), monsterLevel: 19));
+        Assert.Equal(19, Table.Roll(new FixedRandomSource(301), monsterLevel: 19));
+    }
+
+    [Fact]
+    public void A_maximum_below_one_is_invalid()
+    {
+        Assert.False(new MonsterMagicLevelConfig([new(0, 10)], MaxItemLevel: 0).IsValid());
     }
 
     [Fact]

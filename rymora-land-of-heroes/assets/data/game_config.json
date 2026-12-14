@@ -51,6 +51,7 @@
 	"pointsPerAgilityLevel": 1
   },
   "monsterMagicLevels": {
+	"maxItemLevel": 20,
 	"chances": [
 	  { "levelOffset": 2, "chancePercent": 0.5 },
 	  { "levelOffset": 1, "chancePercent": 2.5 },

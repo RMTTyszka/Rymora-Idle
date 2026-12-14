@@ -7,10 +7,12 @@ public sealed record MagicLevelChance(int LevelOffset, float ChancePercent);
 
 /// <summary>
 /// The level of each piece of monster gear, rolled per slot against the monster level. Whatever the listed chances leave
-/// over gives a level 1 item, and a result below 1 becomes 1. There is no upper limit.
+/// over gives a level 1 item, a result below 1 becomes 1 and a result above <paramref name="MaxItemLevel"/> becomes
+/// <paramref name="MaxItemLevel"/>.
 /// </summary>
-public sealed record MonsterMagicLevelConfig(IReadOnlyList<MagicLevelChance> Chances)
+public sealed record MonsterMagicLevelConfig(IReadOnlyList<MagicLevelChance> Chances, int MaxItemLevel = MonsterMagicLevelConfig.DefaultMaxItemLevel)
 {
+    public const int DefaultMaxItemLevel = 20;
     private const int LowestItemLevel = 1;
     private const int RollStepsPerPercent = 100;
     private const int RollSteps = 100 * RollStepsPerPercent;
@@ -19,6 +21,7 @@ public sealed record MonsterMagicLevelConfig(IReadOnlyList<MagicLevelChance> Cha
         new(2, 0.5f), new(1, 2.5f), new(0, 7), new(-1, 10), new(-2, 15)]);
 
     public bool IsValid() => Chances is not null
+        && MaxItemLevel >= LowestItemLevel
         && Chances.All(chance => chance is not null && float.IsFinite(chance.ChancePercent) && chance.ChancePercent >= 0)
         && Chances.Sum(chance => chance.ChancePercent) <= 100;
 
@@ -33,7 +36,7 @@ public sealed record MonsterMagicLevelConfig(IReadOnlyList<MagicLevelChance> Cha
             upperBound += percent * RollStepsPerPercent;
             if (roll <= upperBound)
             {
-                return Math.Max(LowestItemLevel, monsterLevel + offset);
+                return Math.Clamp(monsterLevel + offset, LowestItemLevel, MaxItemLevel);
             }
         }
 

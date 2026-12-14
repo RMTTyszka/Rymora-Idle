@@ -46,6 +46,7 @@ const LABELS := {
 	"itemLevelBonuses.feetAttackSpeedPerLevel": "Feet: Attack speed points per level",
 	"attackSpeed.percentPerPoint": "Attack speed: percent per point",
 	"attackSpeed.pointsPerAgilityLevel": "Agility: Attack speed points per level",
+	"monsterMagicLevels.maxItemLevel": "Monster gear maximum item level",
 	"monsterMagicLevels.chances.#.levelOffset": "Monster gear roll %d: item level offset",
 	"monsterMagicLevels.chances.#.chancePercent": "Monster gear roll %d: chance",
 }
@@ -61,6 +62,7 @@ const UNITS := {
 	"itemLevelBonuses.feetAttackSpeedPerLevel": "points per level",
 	"attackSpeed.percentPerPoint": "% per point",
 	"attackSpeed.pointsPerAgilityLevel": "points per level",
+	"monsterMagicLevels.maxItemLevel": "item level",
 	"monsterMagicLevels.chances.#.levelOffset": "levels from monster level",
 	"monsterMagicLevels.chances.#.chancePercent": "%",
 }

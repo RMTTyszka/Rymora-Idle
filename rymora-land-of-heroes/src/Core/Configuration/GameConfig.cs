@@ -56,7 +56,7 @@ public sealed record GameConfig(
             throw new ArgumentOutOfRangeException(nameof(AttackSpeed), "Attack speed amounts must be finite and non-negative.");
 
         if (MonsterMagicLevels is null || !MonsterMagicLevels.IsValid())
-            throw new ArgumentOutOfRangeException(nameof(MonsterMagicLevels), "Magic level chances must be non-negative and total at most 100%.");
+            throw new ArgumentOutOfRangeException(nameof(MonsterMagicLevels), "Magic level chances must be non-negative and total at most 100%, and the maximum item level at least 1.");
 
         if (Recovery is null || !Recovery.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Recovery), "Recovery needs non-negative points and a positive interval for each cycle.");
