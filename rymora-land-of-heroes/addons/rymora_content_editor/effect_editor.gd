@@ -4,6 +4,7 @@ extends VBoxContainer
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
 const ContentFields = preload("res://addons/rymora_content_editor/effect_content_fields.gd")
+const EffectRemoval = preload("res://addons/rymora_content_editor/effect_removal.gd")
 
 var _snapshot := {}
 var _records: Array = []
@@ -19,8 +20,10 @@ var _id := LineEdit.new()
 var _name := LineEdit.new()
 var _content_slot := VBoxContainer.new()
 var _save := Button.new()
+var _remove := Button.new()
 var _status := Label.new()
 var _confirm := ConfirmationDialog.new()
+var _remove_confirm := ConfirmationDialog.new()
 
 
 func _ready() -> void:
@@ -61,9 +64,14 @@ func _ready() -> void:
 	_field("Identifier", _id, id_row)
 	_field("Name", _name)
 	_form.add_child(_content_slot)
+	var buttons := HBoxContainer.new()
+	detail.add_child(buttons)
 	_save.text = "Save effect"
 	_save.pressed.connect(_save_effect)
-	detail.add_child(_save)
+	buttons.add_child(_save)
+	_remove.text = "Remove effect"
+	_remove.pressed.connect(_ask_removal)
+	buttons.add_child(_remove)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(_status)
 	_confirm.title = "Unsaved changes"
@@ -77,6 +85,11 @@ func _ready() -> void:
 		if action.is_valid(): action.call()
 	)
 	add_child(_confirm)
+	_remove_confirm.title = "Remove effect"
+	_remove_confirm.get_ok_button().text = "Remove"
+	_remove_confirm.get_cancel_button().text = "Cancel"
+	_remove_confirm.confirmed.connect(_remove_effect)
+	add_child(_remove_confirm)
 	reload_data()
 
 
@@ -96,6 +109,7 @@ func _load(snapshot: Dictionary, selected_id: String) -> void:
 	_records = snapshot.data
 	_form.visible = snapshot.ok
 	_save.disabled = not snapshot.ok
+	_remove.disabled = true
 	if not snapshot.ok:
 		_status.text = snapshot.error
 		return
@@ -139,6 +153,7 @@ func _display(index: int) -> void:
 	_loading = false
 	_dirty = false
 	_save.disabled = index < 0
+	_remove.disabled = index < 0
 	_status.text = ""
 
 
@@ -188,6 +203,20 @@ func _save_effect() -> void:
 		return
 	_load(Files.read_array(EffectCatalog.PATH), id)
 	_status.text = "Effect saved. Restart the game to load the changes."
+
+
+func _ask_removal() -> void:
+	if _selected < 0: return
+	var title := str(_read_field(_records[_selected], "name", "this effect"))
+	_remove_confirm.dialog_text = "Remove %s? Powers, strategy rules and masters that use it lose it too." % title
+	_remove_confirm.popup_centered()
+
+
+func _remove_effect() -> void:
+	var result := EffectRemoval.remove(_selected_id())
+	_dirty = false
+	_load(Files.read_array(EffectCatalog.PATH), "")
+	_status.text = str(result.error) if not str(result.error).is_empty() else "Effect removed. Restart the game to load the changes.%s" % result.summary
 
 
 func _field(title: String, control: Control, parent: Control = _form) -> void:

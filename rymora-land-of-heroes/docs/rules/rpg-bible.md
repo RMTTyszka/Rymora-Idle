@@ -1188,6 +1188,7 @@ Masters and training (confirmed):
 Confirmed (2026-12-08):
 
 - Effects are registered in their own catalog (Effects tab in the content editor). Each effect has a name, one minimum duration and a list of parts. Effects have no nature (removed 2026-12-09): nothing in an effect says whether the tests it takes are opposed or against a difficulty, the power decides that. Effects have no tiers (changed 2026-12-09), so there are no Roman numerals in effect names.
+- Removing an effect (Ramiro, 2026-12-14) also removes everything that refers to it, like removing a power: the effect leaves the effect list of every power that applies it, and the strategy rules and master techniques that use it as a Has effect / Lacks effect value are deleted. The editor reports how many of each were removed.
 - The parts of an effect can be mixed:
   - Property bonus or penalty: a fixed value, in the property's own unit (Hit adds to the roll, Critical is a percent, Protection is damage).
   - Attribute bonus or penalty (Ramiro, 2026-12-09): a fixed number of points added to one of the six attributes (Strength, Agility, Vitality, Wisdom, Intuition, Charisma). It does not scale with the caster.
