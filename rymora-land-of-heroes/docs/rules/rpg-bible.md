@@ -580,6 +580,7 @@ Confirmed (Ramiro, 2026-12-14):
 
 - Let n = item level - 1. A level 1 item gives nothing. This applies to every equipped item, on heroes and monsters, crafted or not, and to monster natural gear.
 - Main hand and off hand values are not character bonuses: they are the item's own stats for the actions made with that item (a weapon for its attacks, a catalyst for powers, a shield for its defense). A character bonus comes from the other slots, which give Properties.
+- Every action adds both, actively (Ramiro, 2026-12-14): a weapon attack adds the weapon's own value for its level to the hit and the damage, and also the character's Hit and AttackDamage Properties, which can come from many sources (powers, other items, and so on, following the bonus rules). A power test adds the catalyst's own value and the character's PowerAttack the same way.
 - Each Property comes from exactly one slot type and is never repeated across slots. The one exception is the two ring slots, which give the same Property and add up.
 - The bonuses of the other slots count as Innate bonuses for the Property total: they add up with each other and with other innate bonuses, and the "only the highest" rule does not apply to them. The item stats of the main hand and off hand are not part of the Property total.
 - The amount per level is set under `itemLevelBonuses` in `game_config.json`; the values may be adjusted later.
