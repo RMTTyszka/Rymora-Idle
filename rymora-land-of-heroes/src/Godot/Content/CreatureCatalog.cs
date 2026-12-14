@@ -177,7 +177,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
             slots.Add(EquipmentSlot.MainHand, [ResolveItem(creature.MainHandWeapon, EquipmentSlot.MainHand, creature.Name, gear)]);
         }
 
-        return new EquipmentPool(slots, materialOf, creature.NaturalWeapon, creature.NaturalArmor);
+        return new EquipmentPool(slots, materialOf, creature.NaturalGear);
     }
 
     private static IEquipmentTemplate ResolveItem(string name, EquipmentSlot slot, string creature,
@@ -210,8 +210,7 @@ internal sealed record CreatureDefinition(
     IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<string>> EquipmentPools,
     IReadOnlyList<DropDefinition> Drops,
     string Id = "",
-    NaturalWeapon? NaturalWeapon = null,
-    ArmorCategory? NaturalArmor = null,
+    IReadOnlyDictionary<EquipmentSlot, NaturalGear>? NaturalGear = null,
     IReadOnlyList<CombatStrategyRule>? Strategy = null,
     IReadOnlyList<string>? PowerIds = null,
     ItemDrop? AnimaStone = null);

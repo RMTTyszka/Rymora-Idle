@@ -235,7 +235,11 @@ public sealed class MonsterFactoryTests
     public void A_natural_weapon_and_armor_fill_the_slots_as_if_worn_at_the_monster_level()
     {
         var pool = new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>(),
-            naturalWeapon: new NaturalWeapon(WeaponSize.Heavy, WeaponDamageCategory.Smashing), naturalArmor: ArmorCategory.Medium);
+            naturalGear: new Dictionary<EquipmentSlot, NaturalGear>
+            {
+                [EquipmentSlot.MainHand] = new NaturalWeapon(WeaponSize.Heavy, WeaponDamageCategory.Smashing),
+                [EquipmentSlot.Chest] = new NaturalArmor(ArmorCategory.Medium)
+            });
         var template = new MonsterTemplate("Bear", Combatant, new LifeConfig(100, 10), default, pool);
         var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
 
@@ -257,7 +261,10 @@ public sealed class MonsterFactoryTests
         {
             [EquipmentSlot.Chest] = [new ArmorTemplate("Armor", ArmorCategory.Heavy)],
             [EquipmentSlot.Offhand] = [TestObjectMother.CreateWeapon("Shield", 1)]
-        }, naturalWeapon: new NaturalWeapon(WeaponSize.Light, WeaponDamageCategory.Piercing));
+        }, naturalGear: new Dictionary<EquipmentSlot, NaturalGear>
+        {
+            [EquipmentSlot.MainHand] = new NaturalWeapon(WeaponSize.Light, WeaponDamageCategory.Piercing)
+        });
 
         var equipment = pool.CreateEquipment(new SequenceRandomSource(), 2);
 
@@ -279,8 +286,14 @@ public sealed class MonsterFactoryTests
         };
 
         Assert.Throws<ArgumentException>(() => new EquipmentPool(weaponSlot,
-            naturalWeapon: new NaturalWeapon(WeaponSize.Light, WeaponDamageCategory.Cutting)));
-        Assert.Throws<ArgumentException>(() => new EquipmentPool(armorSlot, naturalArmor: ArmorCategory.Light));
+            naturalGear: new Dictionary<EquipmentSlot, NaturalGear>
+            {
+                [EquipmentSlot.MainHand] = new NaturalWeapon(WeaponSize.Light, WeaponDamageCategory.Cutting)
+            }));
+        Assert.Throws<ArgumentException>(() => new EquipmentPool(armorSlot, naturalGear: new Dictionary<EquipmentSlot, NaturalGear>
+        {
+            [EquipmentSlot.Chest] = new NaturalArmor(ArmorCategory.Light)
+        }));
     }
 
     [Theory]
@@ -297,7 +310,10 @@ public sealed class MonsterFactoryTests
     public void A_monster_with_a_natural_weapon_passes_the_main_hand_requirement()
     {
         var pool = new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>(),
-            naturalWeapon: new NaturalWeapon(WeaponSize.Medium, WeaponDamageCategory.Cutting));
+            naturalGear: new Dictionary<EquipmentSlot, NaturalGear>
+            {
+                [EquipmentSlot.MainHand] = new NaturalWeapon(WeaponSize.Medium, WeaponDamageCategory.Cutting)
+            });
         var template = new MonsterTemplate("Wolf", Combatant, new LifeConfig(100, 10), default, pool);
         var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
 

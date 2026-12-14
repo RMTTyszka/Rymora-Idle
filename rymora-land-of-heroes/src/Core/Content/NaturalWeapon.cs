@@ -3,8 +3,9 @@ namespace RymoraLandOfHeroes.Core.Content;
 /// <summary>
 /// The attack of a creature that cannot wield a weapon, such as claws or fangs. It is fought with as if it were a
 /// weapon of this size and damage type, so its combat numbers follow <see cref="WeaponStats"/>. It is not an item.
+/// It fills the main hand or the offhand.
 /// </summary>
-public sealed record NaturalWeapon
+public sealed record NaturalWeapon : NaturalGear
 {
     /// <summary>The damage types the content editor offers for weapons; a natural weapon uses the same ones.</summary>
     public static IReadOnlyList<WeaponDamageCategory> DamageCategories { get; } =

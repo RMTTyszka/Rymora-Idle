@@ -767,11 +767,10 @@ func _apply_monster_template(record: Dictionary) -> String:
 	_set_field(record, "attributeBonuses", stats.attributes)
 	_set_field(record, "skillBonuses", stats.skills)
 	_set_field(record, "equipmentPools", template.pools)
-	for field in MonsterFields.NATURAL_FIELDS.values():
-		if template.natural.has(field):
-			_set_field(record, field, template.natural[field])
-		else:
-			record.erase(_field_key(record, field))
+	if template.natural.is_empty():
+		record.erase(_field_key(record, MonsterFields.NATURAL_FIELD))
+	else:
+		_set_field(record, MonsterFields.NATURAL_FIELD, template.natural)
 	return ""
 
 

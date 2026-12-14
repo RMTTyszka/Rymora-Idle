@@ -23,8 +23,8 @@ const SLOTS := {
 	"Feet": "Feet",
 }
 
-# The slots a creature can fill with a natural weapon or armor instead of items, and the record field that stores it.
-const NATURAL_FIELDS := {"MainHand": "naturalWeapon", "Chest": "naturalArmor"}
+# The record field that stores the natural gear of each slot, keyed by slot.
+const NATURAL_FIELD := "naturalGear"
 const PANEL_COLUMNS := 2
 const PANEL_SEPARATION := 10
 
@@ -36,6 +36,11 @@ var _legacy_extra: Array = []
 
 func _ready() -> void:
 	add_theme_constant_override("separation", PANEL_SEPARATION)
+	var all_natural := Button.new()
+	all_natural.text = "All natural"
+	all_natural.size_flags_horizontal = Control.SIZE_SHRINK_END
+	all_natural.pressed.connect(_use_natural_everywhere)
+	add_child(all_natural)
 	var grid := GridContainer.new()
 	grid.columns = PANEL_COLUMNS
 	grid.add_theme_constant_override("h_separation", PANEL_SEPARATION)
@@ -43,7 +48,7 @@ func _ready() -> void:
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(grid)
 	for slot in SLOTS:
-		var panel := SlotPanel.new(slot, SLOTS[slot], _natural_kind(slot))
+		var panel := SlotPanel.new(slot, SLOTS[slot])
 		panel.edited.connect(func() -> void: edited.emit())
 		_panels[slot] = panel
 		grid.add_child(panel)
@@ -89,10 +94,10 @@ func _add_equipment_candidates(entries: Array) -> void:
 
 func display(record: Dictionary) -> void:
 	var pools := _read_pools(record)
+	var natural := _read_natural(record)
 	_legacy_extra = pools.get("Extra", []).duplicate()
 	for slot in SLOTS:
-		var natural: Variant = _field(record, NATURAL_FIELDS[slot]) if NATURAL_FIELDS.has(slot) else null
-		_panels[slot].display(pools.get(slot, []), natural, _slot_candidates.get(slot, {}), _candidate_labels)
+		_panels[slot].display(pools.get(slot, []), natural.get(slot), _slot_candidates.get(slot, {}), _candidate_labels)
 
 
 func serialize() -> Dictionary:
@@ -100,22 +105,19 @@ func serialize() -> Dictionary:
 	if not _legacy_extra.is_empty():
 		pools["Extra"] = _legacy_extra.duplicate()
 	var natural: Dictionary = {}
-	for slot in NATURAL_FIELDS:
-		if not _panels[slot].uses_natural():
-			continue
-		var stored: Dictionary = _panels[slot].serialize_natural()
-		if not stored.error.is_empty():
-			return stored
-		natural[NATURAL_FIELDS[slot]] = stored.value
 	for slot in SLOTS:
 		var panel = _panels[slot]
-		if panel.selected_items().is_empty() or panel.uses_natural():
-			continue
-		var stored: Dictionary = panel.serialize_pool()
-		if not stored.error.is_empty():
-			return stored
-		pools[slot] = stored.names
-	if not pools.has("MainHand") and not natural.has("naturalWeapon"):
+		if panel.uses_natural():
+			var natural_gear: Dictionary = panel.serialize_natural()
+			if not natural_gear.error.is_empty():
+				return natural_gear
+			natural[slot] = natural_gear.value
+		elif not panel.selected_items().is_empty():
+			var stored: Dictionary = panel.serialize_pool()
+			if not stored.error.is_empty():
+				return stored
+			pools[slot] = stored.names
+	if not pools.has("MainHand") and not natural.has("MainHand"):
 		return {"error": "Select at least one main hand weapon or a natural weapon."}
 	return {"error": "", "pools": pools, "natural": natural}
 
@@ -132,8 +134,7 @@ static func main_hand_weapons(weapons: Array) -> Dictionary:
 
 
 static func has_main_hand(record: Dictionary, main_weapons: Dictionary) -> bool:
-	var natural: Variant = _field(record, NATURAL_FIELDS["MainHand"])
-	if natural is Dictionary and not natural.is_empty():
+	if _read_natural(record).has("MainHand"):
 		return true
 	var names: Array = _read_pools(record).get("MainHand", [])
 	if names.is_empty():
@@ -155,10 +156,21 @@ func _refresh_panels() -> void:
 		_panels[slot].refresh(_slot_candidates.get(slot, {}), _candidate_labels)
 
 
-static func _natural_kind(slot: String) -> String:
-	if not NATURAL_FIELDS.has(slot):
-		return ""
-	return NaturalGearFields.KIND_WEAPON if slot == "MainHand" else NaturalGearFields.KIND_ARMOR
+func _use_natural_everywhere() -> void:
+	for panel in _panels.values():
+		panel.use_natural()
+
+
+## The natural gear a record stores, keyed by slot name.
+static func _read_natural(record: Dictionary) -> Dictionary:
+	var natural: Dictionary = {}
+	var stored: Variant = _field(record, NATURAL_FIELD, {})
+	if stored is Dictionary:
+		for key in stored:
+			var slot := _slot_name(str(key))
+			if not slot.is_empty() and NaturalGearFields.has_value(stored[key]):
+				natural[slot] = stored[key]
+	return natural
 
 
 static func _read_pools(record: Dictionary) -> Dictionary:

@@ -1,77 +1,105 @@
 @tool
 extends VBoxContainer
 
+## The natural gear of one creature slot: its kind and, for a weapon or armor, the values that describe it.
+## The creature stores it as a dictionary with a "kind" key plus the weapon's size and damage type or the armor's category.
+
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const EquipmentEditor = preload("res://addons/rymora_content_editor/equipment_editor.gd")
 
-const KIND_WEAPON := "weapon"
-const KIND_ARMOR := "armor"
+const KIND_NONE := "None"
+const KIND_WEAPON := "Weapon"
+const KIND_ARMOR := "Armor"
+const KIND_SHIELD := "Shield"
 
-var _kind: String
+## The kinds each slot offers, the first being the one it starts with; the other slots only offer a natural piece with no stats.
+const KINDS_BY_SLOT := {
+	"MainHand": [KIND_WEAPON],
+	"Chest": [KIND_ARMOR],
+	"Offhand": [KIND_NONE, KIND_WEAPON, KIND_SHIELD],
+}
+const DEFAULT_KINDS := [KIND_NONE]
+
+var _kinds: Array
+var _kind := OptionButton.new()
 var _size := OptionButton.new()
 var _damage_category := OptionButton.new()
 var _armor_category := OptionButton.new()
+var _weapon_rows := VBoxContainer.new()
+var _armor_rows := VBoxContainer.new()
 
 
-func _init(kind: String) -> void:
-	_kind = kind
-
-
-func _ready() -> void:
+func _init(slot: String) -> void:
+	_kinds = KINDS_BY_SLOT.get(slot, DEFAULT_KINDS)
 	add_theme_constant_override("separation", 6)
-	if _kind == KIND_WEAPON:
-		_add_row("Size", _size, EquipmentEditor.SIZES, EquipmentEditor.SIZES.keys())
-		_add_row("Damage category", _damage_category, EquipmentEditor.DAMAGE_CATEGORIES,
-			Files.keys_by_label(EquipmentEditor.DAMAGE_CATEGORIES))
-	else:
-		_add_row("Armor category", _armor_category, EquipmentEditor.SIZES, EquipmentEditor.SIZES.keys())
+	var kind_row := _add_row(self, "Type", _kind, _kinds)
+	kind_row.visible = _kinds.size() > 1
+	_kind.item_selected.connect(func(_index: int) -> void: _update_rows())
+	for rows in [_weapon_rows, _armor_rows]:
+		rows.add_theme_constant_override("separation", 6)
+		add_child(rows)
+	_add_row(_weapon_rows, "Size", _size, EquipmentEditor.SIZES.keys(), EquipmentEditor.SIZES)
+	_add_row(_weapon_rows, "Damage category", _damage_category, Files.keys_by_label(EquipmentEditor.DAMAGE_CATEGORIES),
+		EquipmentEditor.DAMAGE_CATEGORIES)
+	_add_row(_armor_rows, "Armor category", _armor_category, EquipmentEditor.SIZES.keys(), EquipmentEditor.SIZES)
+	_kind.select(0)
+	_update_rows()
 
 
 func display(value: Variant) -> void:
-	if _kind == KIND_WEAPON:
-		var weapon: Dictionary = value if value is Dictionary else {}
-		_select(_size, str(weapon.get("size", "")))
-		_select(_damage_category, str(weapon.get("damageCategory", "")))
-	else:
-		_select(_armor_category, str(value) if value is String else "")
+	var gear: Dictionary = value if value is Dictionary else {}
+	_select(_kind, str(gear.get("kind", "")))
+	if _kind.selected < 0:
+		_kind.select(0)
+	_select(_size, str(gear.get("size", "")))
+	_select(_damage_category, str(gear.get("damageCategory", "")))
+	_select(_armor_category, str(gear.get("category", "")))
+	_update_rows()
 
 
-func has_value(value: Variant) -> bool:
-	if _kind == KIND_WEAPON:
-		return value is Dictionary and not value.is_empty()
-	return value is String and not value.strip_edges().is_empty()
+static func has_value(value: Variant) -> bool:
+	return value is Dictionary and value.get("kind") is String and not value.kind.strip_edges().is_empty()
 
 
-## Returns {"error": String, "value": Variant}; the value is the dictionary or string the creature stores.
+## Returns {"error": String, "value": Dictionary}; the value is what the creature stores for the slot.
 func serialize() -> Dictionary:
-	if _kind == KIND_WEAPON:
+	var kind := _value(_kind)
+	if kind == KIND_WEAPON:
 		var size := _value(_size)
 		var category := _value(_damage_category)
 		if size.is_empty() or category.is_empty():
 			return {"error": "Select the natural weapon's size and damage category."}
-		return {"error": "", "value": {"size": size, "damageCategory": category}}
-	var armor := _value(_armor_category)
-	if armor.is_empty():
-		return {"error": "Select the natural armor category."}
-	return {"error": "", "value": armor}
+		return {"error": "", "value": {"kind": kind, "size": size, "damageCategory": category}}
+	if kind == KIND_ARMOR:
+		var armor := _value(_armor_category)
+		if armor.is_empty():
+			return {"error": "Select the natural armor category."}
+		return {"error": "", "value": {"kind": kind, "category": armor}}
+	return {"error": "", "value": {"kind": kind}}
 
 
-func _add_row(title: String, option: OptionButton, entries: Dictionary, keys: Array) -> void:
+func _update_rows() -> void:
+	var kind := _value(_kind)
+	_weapon_rows.visible = kind == KIND_WEAPON
+	_armor_rows.visible = kind == KIND_ARMOR
+
+
+func _add_row(parent: Control, title: String, option: OptionButton, keys: Array, labels: Dictionary = {}) -> VBoxContainer:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
 	var label := Label.new()
 	label.text = title
-	add_child(label)
-	_fill(option, entries, keys)
-	option.item_selected.connect(func(_index: int) -> void: edited.emit())
-	add_child(option)
-
-
-static func _fill(option: OptionButton, entries: Dictionary, keys: Array) -> void:
+	row.add_child(label)
 	for key in keys:
-		option.add_item(entries[key])
+		option.add_item(str(labels.get(key, key)))
 		option.set_item_metadata(option.item_count - 1, key)
 	option.select(-1)
+	option.item_selected.connect(func(_index: int) -> void: edited.emit())
+	row.add_child(option)
+	parent.add_child(row)
+	return row
 
 
 static func _select(option: OptionButton, selected: String) -> void:

@@ -436,15 +436,21 @@ internal static class JsonGameContentLoader
                     $"Creature {creature.Name} has a missing item list for {item.Key}."))),
             (creature.Drops ?? []).ConvertAll(drop => new DropDefinition(drop.Item, drop.Chance, drop.Quantity)),
             creature.Id,
-            creature.NaturalWeapon is { } weapon
-                ? new NaturalWeapon(ParseEnum<WeaponSize>(weapon.Size), ParseEnum<WeaponDamageCategory>(weapon.DamageCategory))
-                : null,
-            creature.NaturalArmor is { } armor ? ParseEnum<ArmorCategory>(armor) : null,
+            creature.NaturalGear?.ToDictionary(item => ParseEnum<EquipmentSlot>(item.Key), item => ParseNaturalGear(item.Value)),
             creature.Strategy?.ToArray(),
             (creature.PowerIds ?? []).Concat(powers.All.Where(power => power.Owner is not null
                 && powers.CanMonsterUse(power.Id, creature.Id, creature.Race)).Select(power => power.Id))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             creature.AnimaStone is { } stone ? CreateAnimaStone(creature.Name, stone) : null));
+
+    private static NaturalGear ParseNaturalGear(NaturalGearDto gear) => gear.Kind switch
+    {
+        "Weapon" => new NaturalWeapon(ParseEnum<WeaponSize>(gear.Size), ParseEnum<WeaponDamageCategory>(gear.DamageCategory)),
+        "Armor" => new NaturalArmor(ParseEnum<ArmorCategory>(gear.Category)),
+        "Shield" => new NaturalShield(),
+        "None" => new NaturalPiece(),
+        _ => throw new InvalidOperationException($"Unknown natural gear kind: {gear.Kind}.")
+    };
 
     private static ItemDrop CreateAnimaStone(string ownerName, AnimaStoneDto stone)
     {
@@ -1007,8 +1013,7 @@ internal static class JsonGameContentLoader
         public Dictionary<string, float>? SkillBonuses { get; set; }
         public Dictionary<string, List<string>>? EquipmentPools { get; set; }
         public List<DropDto>? Drops { get; set; }
-        public NaturalWeaponDto? NaturalWeapon { get; set; }
-        public string? NaturalArmor { get; set; }
+        public Dictionary<string, NaturalGearDto>? NaturalGear { get; set; }
         public List<CombatStrategyRule>? Strategy { get; set; }
         public List<string>? PowerIds { get; set; }
         public List<JsonElement>? ExclusivePowers { get; set; }
@@ -1023,10 +1028,12 @@ internal static class JsonGameContentLoader
         public int RequiredQuantity { get; set; }
     }
 
-    private sealed class NaturalWeaponDto
+    private sealed class NaturalGearDto
     {
+        public string Kind { get; set; } = string.Empty;
         public string Size { get; set; } = string.Empty;
         public string DamageCategory { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
     }
 
     private sealed class DropDto

@@ -1,7 +1,7 @@
 @tool
 extends PanelContainer
 
-## One equipment slot of a creature: a single searchable field for its equipment, or a natural weapon/armor for the slots that allow it.
+## One equipment slot of a creature: a single searchable field for its equipment, or natural gear instead.
 
 signal edited
 
@@ -27,8 +27,7 @@ var _is_natural := false
 var _title_text: String
 
 
-## [param natural_kind] is a [constant NaturalGearFields.KIND_WEAPON] or [constant NaturalGearFields.KIND_ARMOR]; empty when the slot has no natural option.
-func _init(slot_key: String, title_text: String, natural_kind: String = "") -> void:
+func _init(slot_key: String, title_text: String) -> void:
 	slot = slot_key
 	_title_text = title_text
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -40,19 +39,14 @@ func _init(slot_key: String, title_text: String, natural_kind: String = "") -> v
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 6)
 	margin.add_child(rows)
-	rows.add_child(_build_header(not natural_kind.is_empty()))
+	rows.add_child(_build_header())
 	_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_picker.fit_to_longest_item = false
 	_picker.item_selected.connect(_on_item_selected)
 	rows.add_child(_picker)
-	if not natural_kind.is_empty():
-		_natural = NaturalGearFields.new(natural_kind)
-		_natural.edited.connect(func() -> void: edited.emit())
-		rows.add_child(_natural)
-
-
-func has_natural_option() -> bool:
-	return _natural != null
+	_natural = NaturalGearFields.new(slot)
+	_natural.edited.connect(func() -> void: edited.emit())
+	rows.add_child(_natural)
 
 
 func uses_natural() -> bool:
@@ -71,9 +65,8 @@ func display(selected: Array, natural_value: Variant, compatible: Dictionary, la
 	_extras = selected.slice(1)
 	_compatible = compatible
 	_labels = labels
-	_is_natural = has_natural_option() and _natural.has_value(natural_value)
-	if has_natural_option():
-		_natural.display(natural_value)
+	_is_natural = NaturalGearFields.has_value(natural_value)
+	_natural.display(natural_value)
 	_render()
 
 
@@ -99,17 +92,25 @@ func serialize_natural() -> Dictionary:
 	return _natural.serialize()
 
 
-func _build_header(can_be_natural: bool) -> HBoxContainer:
+## Switches the slot to natural gear, keeping the values it already holds.
+func use_natural() -> void:
+	if _is_natural:
+		return
+	_is_natural = true
+	_render()
+	edited.emit()
+
+
+func _build_header() -> HBoxContainer:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
 	_title.text = _title_text
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
-	if can_be_natural:
-		_source.add_item("Equipment")
-		_source.add_item("Natural")
-		_source.item_selected.connect(_on_source_selected)
-		header.add_child(_source)
+	_source.add_item("Equipment")
+	_source.add_item("Natural")
+	_source.item_selected.connect(_on_source_selected)
+	header.add_child(_source)
 	return header
 
 
@@ -126,9 +127,8 @@ func _on_item_selected(index: int) -> void:
 
 
 func _render() -> void:
-	if has_natural_option():
-		_source.select(SOURCE_NATURAL if _is_natural else SOURCE_EQUIPMENT)
-		_natural.visible = _is_natural
+	_source.select(SOURCE_NATURAL if _is_natural else SOURCE_EQUIPMENT)
+	_natural.visible = _is_natural
 	_picker.visible = not _is_natural
 	if not _is_natural:
 		_render_picker()

@@ -117,6 +117,8 @@ public sealed class MonsterTemplate
 
 In `creatures.json`, `archetype` stores the archetype GUID (`monster_archetypes.json`) and the optional `race` stores the race GUID (`races.json`).
 
+The optional `naturalGear` maps a slot name (`MainHand`, `Offhand`, `Head`, `Neck`, `Chest`, `Wrist`, `Hand`, `FingerLeft`, `FingerRight`, `Waist`, `Feet`) to its natural source, replacing the items of that slot (`equipmentPools`). Each value has a `kind`: `Weapon` (`size`, `damageCategory`; main hand or offhand), `Armor` (`category`; chest), `Shield` (offhand) or `None` (a natural piece with no stats; any slot except main hand and chest, and the offhand's empty option). The main hand only takes `Weapon` and the chest only `Armor`.
+
 ### 3.4 EncounterTemplate
 
 ```csharp
