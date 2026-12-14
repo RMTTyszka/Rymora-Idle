@@ -1,12 +1,11 @@
 @tool
 extends VBoxContainer
 
-const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
-
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const NaturalGearFields = preload("res://addons/rymora_content_editor/natural_gear_fields.gd")
+const SlotPanel = preload("res://addons/rymora_content_editor/monster_slot_panel.gd")
 const WEAPONS_PATH := "res://assets/data/content/weapons.json"
 const EQUIPMENT_PATH := "res://assets/data/content/equipment.json"
 
@@ -26,66 +25,28 @@ const SLOTS := {
 
 # The slots a creature can fill with a natural weapon or armor instead of items, and the record field that stores it.
 const NATURAL_FIELDS := {"MainHand": "naturalWeapon", "Chest": "naturalArmor"}
-const SOURCE_EQUIPMENT := 0
-const SOURCE_NATURAL := 1
+const PANEL_COLUMNS := 2
+const PANEL_SEPARATION := 10
 
-var _pool_slot := OptionButton.new()
-var _source_row := HBoxContainer.new()
-var _source := OptionButton.new()
-var _picker_row := HBoxContainer.new()
-var _natural_fields: Dictionary = {}
-var _natural_slots: Dictionary = {}
-var _pool_picker := SearchablePicker.option()
-var _pool_add := Button.new()
-var _pool_list := VBoxContainer.new()
-var _pool_empty := Label.new()
+var _panels: Dictionary = {}
 var _slot_candidates: Dictionary = {}
 var _candidate_labels: Dictionary = {}
-var _pool_names: Dictionary = {}
+var _legacy_extra: Array = []
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 8)
-	for slot in Files.keys_by_label(SLOTS):
-		_pool_slot.add_item(SLOTS[slot])
-		_pool_slot.set_item_metadata(_pool_slot.item_count - 1, slot)
-	_pool_slot.item_selected.connect(func(_index: int) -> void: _render_pool())
-	add_child(_pool_slot)
-	_build_source_row()
-	_pool_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pool_picker.fit_to_longest_item = false
-	_picker_row.add_child(_pool_picker)
-	_pool_add.text = "Add"
-	_pool_add.pressed.connect(_add_picked_item)
-	_picker_row.add_child(_pool_add)
-	add_child(_picker_row)
-	_pool_empty.text = "No equipment added."
-	add_child(_pool_empty)
-	_pool_list.add_theme_constant_override("separation", 4)
-	add_child(_pool_list)
-	_build_natural_fields()
-
-
-func _build_source_row() -> void:
-	var label := Label.new()
-	label.text = "Source"
-	_source_row.add_theme_constant_override("separation", 8)
-	_source_row.add_child(label)
-	_source.add_item("Equipment")
-	_source.add_item("Natural")
-	_source.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_source.item_selected.connect(_on_source_selected)
-	_source_row.add_child(_source)
-	add_child(_source_row)
-
-
-func _build_natural_fields() -> void:
-	for slot in NATURAL_FIELDS:
-		var kind := NaturalGearFields.KIND_WEAPON if slot == "MainHand" else NaturalGearFields.KIND_ARMOR
-		var fields := NaturalGearFields.new(kind)
-		fields.edited.connect(func() -> void: edited.emit())
-		_natural_fields[slot] = fields
-		add_child(fields)
+	add_theme_constant_override("separation", PANEL_SEPARATION)
+	var grid := GridContainer.new()
+	grid.columns = PANEL_COLUMNS
+	grid.add_theme_constant_override("h_separation", PANEL_SEPARATION)
+	grid.add_theme_constant_override("v_separation", PANEL_SEPARATION)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(grid)
+	for slot in SLOTS:
+		var panel := SlotPanel.new(slot, SLOTS[slot], _natural_kind(slot))
+		panel.edited.connect(func() -> void: edited.emit())
+		_panels[slot] = panel
+		grid.add_child(panel)
 
 
 func reload_equipment() -> String:
@@ -106,7 +67,7 @@ func reload_equipment() -> String:
 			if slot == "MainHand":
 				_add_candidate(slot, name, id)
 	_add_equipment_candidates(equipment.data)
-	_render_pool()
+	_refresh_panels()
 	return weapons.error if not weapons.ok else equipment.error
 
 
@@ -127,39 +88,33 @@ func _add_equipment_candidates(entries: Array) -> void:
 
 
 func display(record: Dictionary) -> void:
-	_pool_names = _read_pools(record)
-	_natural_slots.clear()
-	for slot in NATURAL_FIELDS:
-		var stored: Variant = _field(record, NATURAL_FIELDS[slot])
-		_natural_fields[slot].display(stored)
-		_natural_slots[slot] = _natural_fields[slot].has_value(stored)
-	_pool_slot.select(0)
-	_render_pool()
+	var pools := _read_pools(record)
+	_legacy_extra = pools.get("Extra", []).duplicate()
+	for slot in SLOTS:
+		var natural: Variant = _field(record, NATURAL_FIELDS[slot]) if NATURAL_FIELDS.has(slot) else null
+		_panels[slot].display(pools.get(slot, []), natural, _slot_candidates.get(slot, {}), _candidate_labels)
 
 
 func serialize() -> Dictionary:
 	var pools: Dictionary = {}
-	if _pool_names.has("Extra"):
-		pools["Extra"] = _pool_names["Extra"].duplicate()
+	if not _legacy_extra.is_empty():
+		pools["Extra"] = _legacy_extra.duplicate()
 	var natural: Dictionary = {}
 	for slot in NATURAL_FIELDS:
-		if not _is_natural(slot):
+		if not _panels[slot].uses_natural():
 			continue
-		var stored: Dictionary = _natural_fields[slot].serialize()
+		var stored: Dictionary = _panels[slot].serialize_natural()
 		if not stored.error.is_empty():
 			return stored
 		natural[NATURAL_FIELDS[slot]] = stored.value
 	for slot in SLOTS:
-		var selected: Array = _pool_names.get(slot, [])
-		if selected.is_empty() or _is_natural(slot):
+		var panel = _panels[slot]
+		if panel.selected_items().is_empty() or panel.uses_natural():
 			continue
-		var compatible: Dictionary = _slot_candidates.get(slot, {})
-		var names: Array[String] = []
-		for name in selected:
-			if not name is String or not compatible.has(name.to_lower()):
-				return {"error": "%s has missing or incompatible equipment." % SLOTS[slot]}
-			names.append(compatible[name.to_lower()])
-		pools[slot] = names
+		var stored: Dictionary = panel.serialize_pool()
+		if not stored.error.is_empty():
+			return stored
+		pools[slot] = stored.names
 	if not pools.has("MainHand") and not natural.has("naturalWeapon"):
 		return {"error": "Select at least one main hand weapon or a natural weapon."}
 	return {"error": "", "pools": pools, "natural": natural}
@@ -195,113 +150,15 @@ func _add_candidate(slot: String, name: Variant, id: String) -> void:
 		_candidate_labels[id.to_lower()] = name
 
 
-func _render_pool() -> void:
-	_refresh_slot_labels()
-	var slot := _active_slot()
-	_render_source(slot)
-	if _is_natural(slot):
-		return
-	var compatible: Dictionary = _slot_candidates.get(slot, {})
-	var selected: Array = _pool_names.get(slot, [])
-	var selected_keys: Dictionary = {}
-	for name in selected:
-		selected_keys[str(name).to_lower()] = true
-	_render_picker(compatible, selected_keys)
-	_render_selected(slot, compatible, selected)
+func _refresh_panels() -> void:
+	for slot in SLOTS:
+		_panels[slot].refresh(_slot_candidates.get(slot, {}), _candidate_labels)
 
 
-func _render_source(slot: String) -> void:
-	var can_be_natural := NATURAL_FIELDS.has(slot)
-	var natural := _is_natural(slot)
-	_source_row.visible = can_be_natural
-	_source.select(SOURCE_NATURAL if natural else SOURCE_EQUIPMENT)
-	for field_slot in _natural_fields:
-		_natural_fields[field_slot].visible = natural and field_slot == slot
-	_picker_row.visible = not natural
-	_pool_list.visible = not natural
-	if natural:
-		_pool_empty.visible = false
-
-
-func _on_source_selected(index: int) -> void:
-	_natural_slots[_active_slot()] = index == SOURCE_NATURAL
-	_render_pool()
-	edited.emit()
-
-
-func _is_natural(slot: String) -> bool:
-	return NATURAL_FIELDS.has(slot) and _natural_slots.get(slot, false)
-
-
-func _render_picker(compatible: Dictionary, selected_keys: Dictionary) -> void:
-	_pool_picker.clear()
-	var available: Array = compatible.keys().filter(func(key: String) -> bool: return not selected_keys.has(key))
-	available.sort_custom(func(a: String, b: String) -> bool: return Files.name_before(_item_label(a), _item_label(b)))
-	for key: String in available:
-		_pool_picker.add_item(_item_label(key))
-		_pool_picker.set_item_metadata(_pool_picker.item_count - 1, compatible[key])
-	if available.is_empty():
-		_pool_picker.add_item("No equipment for this slot." if compatible.is_empty() else "All equipment added.")
-		_pool_picker.set_item_disabled(0, true)
-	_pool_picker.disabled = available.is_empty()
-	_pool_add.disabled = available.is_empty()
-
-
-func _render_selected(slot: String, compatible: Dictionary, selected: Array) -> void:
-	for child in _pool_list.get_children():
-		_pool_list.remove_child(child)
-		child.queue_free()
-	var names: Array = selected.map(func(name: Variant) -> String: return str(name))
-	names.sort_custom(func(a: String, b: String) -> bool: return Files.name_before(_item_label(a), _item_label(b)))
-	for name: String in names:
-		var row := HBoxContainer.new()
-		row.set_meta("item", name)
-		var label := Label.new()
-		label.text = _item_label(name) if compatible.has(name.to_lower()) else "%s (missing or incompatible)" % name
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(label)
-		var remove := Button.new()
-		remove.text = "Remove"
-		remove.pressed.connect(_remove_pool_item.bind(slot, name))
-		row.add_child(remove)
-		_pool_list.add_child(row)
-	_pool_empty.visible = names.is_empty()
-
-
-func _add_picked_item() -> void:
-	if _pool_picker.disabled or _pool_picker.selected < 0:
-		return
-	var slot := _active_slot()
-	var selected: Array = _pool_names.get(slot, []).duplicate()
-	selected.append(_pool_picker.get_item_metadata(_pool_picker.selected))
-	_pool_names[slot] = selected
-	_render_pool()
-	edited.emit()
-
-
-func _remove_pool_item(slot: String, name: String) -> void:
-	var selected: Array = _pool_names.get(slot, [])
-	_pool_names[slot] = selected.filter(func(item: Variant) -> bool: return str(item).nocasecmp_to(name) != 0)
-	_render_pool()
-	edited.emit()
-
-
-func _refresh_slot_labels() -> void:
-	for index in _pool_slot.item_count:
-		var slot: String = _pool_slot.get_item_metadata(index)
-		var count: int = _pool_names.get(slot, []).size()
-		if _is_natural(slot):
-			_pool_slot.set_item_text(index, "%s (natural)" % SLOTS[slot])
-		else:
-			_pool_slot.set_item_text(index, "%s (%d)" % [SLOTS[slot], count] if count > 0 else SLOTS[slot])
-
-
-func _active_slot() -> String:
-	return _pool_slot.get_item_metadata(_pool_slot.selected)
-
-
-func _item_label(name: String) -> String:
-	return str(_candidate_labels.get(name.to_lower(), name))
+static func _natural_kind(slot: String) -> String:
+	if not NATURAL_FIELDS.has(slot):
+		return ""
+	return NaturalGearFields.KIND_WEAPON if slot == "MainHand" else NaturalGearFields.KIND_ARMOR
 
 
 static func _read_pools(record: Dictionary) -> Dictionary:
