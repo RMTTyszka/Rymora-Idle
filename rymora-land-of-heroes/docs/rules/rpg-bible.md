@@ -574,6 +574,32 @@ Pending decision:
 - Define whether armor affects travel speed.
 - Define whether armor affects magic, stealth, gathering or other actions.
 
+## Item level bonuses
+
+Confirmed (Ramiro, 2026-12-14):
+
+- Let n = item level - 1. A level 1 item gives nothing. This applies to every equipped item, on heroes and monsters, crafted or not, and to monster natural gear.
+- Each Property comes from exactly one slot type and is never repeated across slots. The one exception is the two ring slots, which give the same Property and add up.
+- These bonuses count as Innate bonuses for the Property total: they add up with each other and with other innate bonuses, and the "only the highest" rule does not apply to them.
+- The amount per level is set under `itemLevelBonuses` in `game_config.json`; the values may be adjusted later.
+- Per slot:
+  - MainHand weapon: Hit +n and AttackDamage +2n, plus an additional +10n (both from the Unity project, kept as two configurable values). The weapon's penetration is the penetration of its size times the item level. The weapon gives no AttackSpeed, no Critical and no PowerDamage.
+  - Chest armor: Protection is the category's protection times the item level; Evasion is the category's evasion plus n (flat).
+  - Offhand, by item: a Shield (equipment kind Shield or natural shield) gives +n levels of Parry (a skill; Fortitude reads Parry as a level, points / 5, so each item level above 1 is 1 damage reduction). A Catalyst gives PowerAttack +n. A natural offhand set to None gives nothing; kind Other gives nothing.
+  - Head: PowerDefense +n.
+  - Neck: SpiritPoints +n, meaning the maximum Spirit Points rise by n. Equipping does not raise the current Spirit Points.
+  - FingerLeft and FingerRight: PowerDamage +n each; the two rings add up.
+  - Waist: Resiliense +n.
+  - Wrist: Critical +n.
+  - Feet: AttackSpeed +n.
+  - Extra: nothing.
+- PowerDamage applies only after a power succeeds and never helps land the test. It enters everything the power produces: the rolled amount (damage, heal and Spirit Point recovery, plain heals that make no test included), the points that scale effects (damage on attack, damage over time, heal over time) and the test margin that sets the effect duration.
+
+Pending decision:
+
+- Hand: no bonus yet (clash pending).
+- Offhand weapon: no bonus yet (undecided).
+
 ## Quality
 
 Confirmed:
@@ -892,11 +918,12 @@ Confirmed:
 - Natural weapon and natural armor (Ramiro, 2026-12-09): many monsters (animals, for example) cannot wield a weapon or wear armor, but they must be configured as if they did. In the monster editor the main hand and the chest each have a source, either equipment or natural.
 - A natural weapon has a size (Light, Medium or Heavy) and a damage type (Smashing, Piercing or Cutting, the same types the weapon editor offers). Its combat numbers come from the size table and its skill and attributes from the damage type, exactly as for a real weapon. A natural armor has a category (Light, Medium or Heavy) and its protection and evasion come from the armor table.
 - Each slot uses one source or the other, never both. A creature can wear real armor and carry a shield and still attack with natural claws. A monster still needs a main hand, which can be a natural weapon.
-- Natural gear is not an item: it has no material, no weight, never drops and is instanced at the monster's level. The monster's drops stay the list set in the editor.
+- Natural gear is not an item: it has no material, no weight, never drops and its level is rolled like any monster item (see Monster magic level). The monster's drops stay the list set in the editor.
 - Natural in every slot (Ramiro, 2026-12-14): each of the 11 monster slots (main hand, offhand, head, neck, chest, wrist, hands, left finger, right finger, waist, feet) can be natural. The main hand is always a natural weapon and the chest always a natural armor, as above.
 - The offhand, when natural, is set to None, Weapon or Shield, starting at None. A natural offhand weapon has a size and a damage type, as the main hand does. A natural shield is a shield of the creature (shields have no stats yet). None is a natural offhand that holds nothing but exists as a natural slot.
-- Every other natural slot (head, neck, wrist, hands, fingers, waist, feet) is a natural piece with no base stats. It exists so the slot can carry a magic level and bonus like a real item of the monster's level; those bonus rules are still to be defined.
+- Every other natural slot (head, neck, wrist, hands, fingers, waist, feet) is a natural piece with no base stats. It exists so the slot can carry a magic level and bonus like a real item (see Item level bonuses).
 - The monster editor has a shortcut that marks all slots natural at once. The main hand, chest and offhand then take the initial values of a newly chosen natural weapon, armor and offhand (None).
+- Monster magic level (Ramiro, 2026-12-14): the level of each monster item, natural gear included, is rolled slot by slot against the monster level L: L+2 with 0.5%, L+1 with 2.5%, L with 7%, L-1 with 10%, L-2 with 15%, otherwise (65%) level 1. A result below 1 becomes 1. The table is `monsterMagicLevels` in `game_config.json`. No upper cap is defined. Hero gear and crafted items are not rolled.
 - A monster can have its own Anima Stone. The monster editor sets the chance to drop one stone, the number of stones needed to learn, and which of that monster's powers the stone teaches. A hero can use the required stones from their inventory to learn that power. The one-hero-per-power rule applies to Anima Stones as well.
 - Exclusive powers can be created within a monster or race record. A monster's own powers are available in its strategies. Every monster of a race can use that race's powers, and if the race has an Anima Stone, those monsters roll its drop chance for the same item. A monster can also drop its own configured stone. A hero of any race can learn either kind of exclusive power through the corresponding stone. Once learned, it appears in that hero's powers and strategy options. Exclusive powers are absent from the shared Powers catalog and from master lessons.
 - Heroes also have a race (Ramiro, 2026-12-07). The player picks it for each hero when creating the character (Ramiro, 2026-12-10).
@@ -1318,7 +1345,7 @@ Confirmed (blacksmithing):
 - Each workshop crafts the equipment of its material: forge (ingot, Blacksmithing), tannery (leather, Leatherworking), sawmill (timber, Carpentry). Places list forges, tanneries and sawmills in the editor.
 - Leather pieces: Leather Armor and Studded Leather Armor (chest armor, 2/4/6 like metal ones); Leather Boots, Gloves, Belt, Hood and Bracer use 1 leather. Padded Armor is cloth (Tailoring, to be discussed).
 - Quantity and weight by size (Ramiro, 2026-12-07; `EquipmentMaterialRule`): an ingot or timber weapon uses 1/2/3 units (Light/Medium/Heavy); ingot or leather chest armor uses double, 2/4/6 (Light/Medium/Heavy). The equipment weighs half the weight of the material used. The quantity and weight of these pieces aren't editable in the editor; other equipment keeps editable quantity and weight.
-- Non-crafted equipment (the hero's starting weapon, monster equipment) is iron (`standardEquipmentOre` in game_config.json) and is instanced at the creature's level, even though it's iron (Ramiro, 2026-12-07). Monsters with magic items or other materials will come later.
+- Non-crafted equipment (the hero's starting weapon, monster equipment) is iron (`standardEquipmentOre` in game_config.json). The hero's starting weapon is level 1; a monster's item gets its level from the magic level roll (Ramiro, 2026-12-14, see Monster magic level). Monsters with other materials will come later.
 - The hero starts with an iron Longsword, level 1. The goblin uses an iron Spear. Club is timber; the other weapons are ingot. Armor can't be wood.
 - Difficulty comes from the material, not the equipment: a silver dagger is harder to make than an iron one.
 - A crafted item has the material's level, a name in the format "Silver Dagger" and goes into the party leader's inventory.

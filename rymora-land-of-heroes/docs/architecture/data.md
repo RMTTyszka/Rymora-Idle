@@ -169,6 +169,8 @@ public sealed record CharacterCreationConfig(
 
 `characterCreation` in `game_config.json` holds these values (3, 20, 15, 50, 30, 50). The base points come from `progression.initialAttributePoints` and `progression.initialSkillPoints`; the points one stat can take from the player are its maximum value minus the initial points (10 per attribute, 25 per skill). `GameConfig.Validate` requires positive values, a maximum value above the initial points, distributable limits not above the budgets and budgets that the stats can take in full.
 
+`itemLevelBonuses` in `game_config.json` holds the amount each item level above 1 gives per slot (`ItemLevelBonusConfig`: weapon Hit, two weapon AttackDamage amounts, chest Evasion, shield Parry levels, catalyst PowerAttack, head PowerDefense, neck SpiritPoints, ring PowerDamage, waist Resiliense, wrist Critical, feet AttackSpeed). `monsterMagicLevels` holds the `chances` of the monster item level roll, each a `levelOffset` and a `chancePercent`; what they leave over rolls level 1.
+
 Loaded from `assets/data/game_config.json` by the Godot adapter.
 
 Numeric values pending in the bible go into `GameConfig` as provisional balancing, not as fixed rules in Core.

@@ -13,12 +13,20 @@ public sealed record WeaponInstance(
     string Name, int Level, WeaponSize Size, WeaponDamageCategory DamageCategory,
     EquipmentSlot Slot = EquipmentSlot.MainHand, WeaponTrait Traits = WeaponTrait.None, string Id = "", float Weight = 0,
     string? Material = null)
-    : WeaponTemplate(Name, Size, DamageCategory, Slot, Traits, Id, Weight), IEquipmentInstance;
+    : WeaponTemplate(Name, Size, DamageCategory, Slot, Traits, Id, Weight), IEquipmentInstance
+{
+    /// <summary>The weapon's penetration: the one of its size times its level.</summary>
+    public float Penetration => Stats.Penetration * Level;
+}
 
 /// <summary>An armor in use. <paramref name="Material"/> names what it is made of, such as iron.</summary>
 public sealed record ArmorInstance(string Name, int Level, ArmorCategory Category, string Id = "", float Weight = 0,
     string? Material = null)
-    : ArmorTemplate(Name, Category, Id, Weight), IEquipmentInstance;
+    : ArmorTemplate(Name, Category, Id, Weight), IEquipmentInstance
+{
+    /// <summary>The protection the armor gives: the one of its category times its level.</summary>
+    public float Protection => Stats.Protection * Level;
+}
 
 public sealed record SlottedEquipmentInstance(string Name, int Level, EquipmentSlot Slot, EquipmentKind Kind = EquipmentKind.Other, string Id = "",
     float Weight = 0)

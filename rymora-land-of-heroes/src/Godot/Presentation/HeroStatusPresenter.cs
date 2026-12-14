@@ -159,9 +159,10 @@ public partial class HeroStatusPresenter : PanelContainer
         _spiritPoints.Text = $"Spirit Points   {hero.SpiritPoints} / {hero.MaxSpiritPoints}";
         _lifeBar.MaxValue = hero.MaxLife;
         _lifeBar.Value = hero.Life;
-        _mainHand.Text = FormatEquipment(hero.Equipment.MainHand);
-        _offHand.Text = FormatEquipment((IEquipmentInstance?)hero.Equipment.Offhand ?? hero.Equipment.AdditionalItems.GetValueOrDefault(EquipmentSlot.Offhand));
-        _chest.Text = FormatEquipment(hero.Equipment.Chest);
+        _mainHand.Text = FormatEquipment(hero, EquipmentSlot.MainHand, hero.Equipment.MainHand);
+        _offHand.Text = FormatEquipment(hero, EquipmentSlot.Offhand,
+            (IEquipmentInstance?)hero.Equipment.Offhand ?? hero.Equipment.AdditionalItems.GetValueOrDefault(EquipmentSlot.Offhand));
+        _chest.Text = FormatEquipment(hero, EquipmentSlot.Chest, hero.Equipment.Chest);
 
         switch (_tabs.CurrentTab)
         {
@@ -327,9 +328,18 @@ public partial class HeroStatusPresenter : PanelContainer
 
     private static string FormatLife(Creature hero) => $"{hero.Life:0.#} / {hero.MaxLife:0.#}";
 
-    private static string FormatEquipment(IEquipmentInstance? item) => item is null
-        ? "Empty"
-        : $"{EquipmentName(item)} · Level {item.Level}";
+    /// <summary>The item and its level, then on a second line what that level gives, when it gives anything.</summary>
+    private static string FormatEquipment(Creature hero, EquipmentSlot slot, IEquipmentInstance? item)
+    {
+        if (item is null)
+        {
+            return "Empty";
+        }
+
+        var title = $"{EquipmentName(item)} · Level {item.Level}";
+        var bonuses = hero.BonusesOf(slot, item).Select(HeroStatusLabels.ItemBonus).ToArray();
+        return bonuses.Length == 0 ? title : $"{title}\n{string.Join(", ", bonuses)}";
+    }
 
     private static string EquipmentName(IEquipmentInstance item) => item switch
     {

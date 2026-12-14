@@ -35,7 +35,7 @@ public sealed partial class CombatInstance
         else if (cast.Power == CombatPower.Meditate)
         {
             var amount = definition.Minimum == definition.Maximum && definition.Terms.Count == 0
-                ? definition.Minimum
+                ? definition.Minimum + int.CreateSaturating(caster.GetProperty(PropertyType.PowerDamage))
                 : int.CreateSaturating(RollPowerAmount(caster, cast, definition, AverageEnemyLevel(caster)));
             var recovered = caster.Creature.RecoverSpiritPoints(amount);
             if (recovered > 0)
@@ -180,16 +180,18 @@ public sealed partial class CombatInstance
 
     /// <summary>
     /// A landed effect lasts its minimum duration plus the seconds the margin of the test earns. Its scaling parts are
-    /// multiplied once, now, by the caster's points in the power's test skill and attribute. An effect the target already
+    /// multiplied once, now, by the caster's points in the power's test skill and attribute. The caster's PowerDamage
+    /// counts as extra points for the scaling and as extra margin for the duration, since the power has already landed. An effect the target already
     /// has is replaced by the new one, even when the new one is weaker.
     /// </summary>
     private void ApplyEffects(Combatant caster, Combatant target, PowerDefinition power, IEnumerable<EffectDefinition> effects, float margin)
     {
+        var powerDamage = caster.GetProperty(PropertyType.PowerDamage);
         var scaling = _config.PowerTests.GetEffectScaling(
-            caster.Creature.Skills[power.TestSkill!.Value].Points + caster.GetAttributePoints(power.TestAttribute!.Value));
+            caster.Creature.Skills[power.TestSkill!.Value].Points + caster.GetAttributePoints(power.TestAttribute!.Value) + powerDamage);
         foreach (var effect in effects)
         {
-            var duration = _config.PowerTests.GetDuration(effect.MinimumDuration, margin);
+            var duration = _config.PowerTests.GetDuration(effect.MinimumDuration, margin + powerDamage);
             target.ApplyEffect(new ActiveEffect(effect, scaling, duration, caster));
             PublishEffect(CombatEventType.EffectApplied, caster, target, effect);
         }
@@ -218,7 +220,10 @@ public sealed partial class CombatInstance
         return enemies.Count == 0 ? 0 : enemies.Average(enemy => (float)enemy.Creature.Level);
     }
 
-    /// <summary>Rolls what the power heals or damages: the random value plus its stat contributions, which the caster may improve by using.</summary>
+    /// <summary>
+    /// Rolls what the power heals or damages: the random value plus its stat contributions, which the caster may improve by
+    /// using, plus the caster's PowerDamage.
+    /// </summary>
     private float RollPowerAmount(Combatant caster, CombatPowerCast cast, PowerDefinition definition, float challengeLevel)
     {
         var recordRoll = RollObserver;
@@ -248,7 +253,7 @@ public sealed partial class CombatInstance
         }
 
         var roll = _randomSource.NextInclusive(definition.Minimum, definition.Maximum);
-        var total = Math.Max(0, roll + bonus);
+        var total = Math.Max(0, roll + bonus + caster.GetProperty(PropertyType.PowerDamage));
         recordRoll?.Invoke(new(RollKind.PowerAmount, roll, definition.Minimum, definition.Maximum, total,
             Actor: caster.Creature.Name, Target: cast.Target.Creature.Name, Subject: cast.PowerId ?? cast.Power.ToString()));
         return total;

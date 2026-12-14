@@ -58,10 +58,11 @@ public sealed class Combatant
 	}
 
 	/// <summary>
-	/// The one place combat reads a property from: the creature's own value plus what its active effects add. Reading
+	/// The one place combat reads a property from: the creature's own value plus what its equipment and its active effects add. Reading
 	/// <see cref="Creature.Properties"/> directly would ignore the effects.
 	/// </summary>
-	public float GetProperty(PropertyType property) => Creature.Properties[property].GetValue() + _effects.Modifier(property);
+	public float GetProperty(PropertyType property) =>
+		Creature.Properties[property].GetValue() + Creature.EquipmentBonus(property) + _effects.Modifier(property);
 
 	/// <summary>The points of an attribute that combat reads: the creature's own plus what its active effects add.</summary>
 	public float GetAttributePoints(AttributeType attribute) => Creature.Attributes[attribute].Points + _effects.Modifier(attribute);

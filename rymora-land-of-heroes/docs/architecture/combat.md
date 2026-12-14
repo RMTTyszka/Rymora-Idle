@@ -107,13 +107,13 @@ hit = hitRoll >= evadeRoll
 baseDamage = weaponDamage * weaponSizeMultiplier
 skillDamage = weaponSkillValue + Armslore
 attributeDamage = damageAttributeValue
-bonusDamage = AttackDamage
+bonusDamage = AttackDamage            (property, includes the weapon level bonus)
 
 rawDamage = baseDamage + skillDamage + attributeDamage + bonusDamage
 
-fortitude = Parry + Vitality + Fortitude
-protection = Protection + armorProtection
-penetration = weaponPenetration + ArmorPenetration
+fortitude = Parry + shieldParryLevels + Vitality + Fortitude
+protection = Protection + armorProtection        (category protection x armor level)
+penetration = weaponPenetration + ArmorPenetration   (size penetration x weapon level)
 effectiveProtection = max(0, protection - penetration)
 
 finalDamage = max(0, rawDamage - fortitude - effectiveProtection)
@@ -224,6 +224,7 @@ A power that deals damage or applies effects makes a test (`CombatInstance.Power
 - A power with `Target` `Caster` can only be aimed at the caster: `PowerDefinition.AllowedTargets` narrows what its behavior allows, and `CombatKnowledge.Allows` and the content loader reject a rule that aims it elsewhere.
 - Duration = effect minimum duration + margin x `powerTests.secondsPerMarginPoint` (0.2), with no maximum. A landed effect always lasts at least its minimum, including a tied test the caster wins (margin 0).
 - Only the winner rolls progression.
+- PowerDamage (from rings, see `hero.md` 5.2.1) never enters the test. After the power lands it is added to the rolled amount (`RollPowerAmount`: damage, heal, Spirit Point recovery, fixed amounts included), to the points that scale the effects and to the margin that sets the duration.
 
 ### 9.4 Events and strategy
 

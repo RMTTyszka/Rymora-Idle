@@ -11,6 +11,7 @@ public sealed class Creature
     private const float MinimumPenalizedMaxLife = 1;
     private readonly HashSet<string> _knownPlaceIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly SpiritPointsConfig _spiritPointsConfig;
+    private readonly ItemLevelBonusRules _itemBonuses;
     private float _baseMaxLife;
     private float _maxLifeBonus;
     private int _spiritPoints;
@@ -25,10 +26,12 @@ public sealed class Creature
         SpriteReference sprite = default,
         int level = 1,
         string? archetypeId = null,
-        SpiritPointsConfig? spiritPointsConfig = null)
+        SpiritPointsConfig? spiritPointsConfig = null,
+        ItemLevelBonusRules? itemBonuses = null)
         : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, maxLifeBonus: 0, id: null, level: level,
             archetypeId: archetypeId, spiritPoints: null, passiveSpiritRecoverySeconds: 0, passiveLifeRecoverySeconds: 0,
-            spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default)
+            spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default,
+            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default)
     {
     }
 
@@ -49,7 +52,8 @@ public sealed class Creature
         int? spiritPoints,
         double passiveSpiritRecoverySeconds,
         double passiveLifeRecoverySeconds,
-        SpiritPointsConfig spiritPointsConfig)
+        SpiritPointsConfig spiritPointsConfig,
+        ItemLevelBonusRules itemBonuses)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
@@ -69,6 +73,7 @@ public sealed class Creature
         _maxLifeBonus = maxLifeBonus;
         Life = life ?? MaxLife;
         _spiritPointsConfig = spiritPointsConfig;
+        _itemBonuses = itemBonuses;
         _spiritPoints = Math.Min(spiritPoints ?? MaxSpiritPoints, MaxSpiritPoints);
         PassiveSpiritRecoverySeconds = passiveSpiritRecoverySeconds;
         PassiveLifeRecoverySeconds = passiveLifeRecoverySeconds;
@@ -91,7 +96,8 @@ public sealed class Creature
         int? spiritPoints = null,
         double passiveSpiritRecoverySeconds = 0,
         double passiveLifeRecoverySeconds = 0,
-        SpiritPointsConfig? spiritPointsConfig = null)
+        SpiritPointsConfig? spiritPointsConfig = null,
+        ItemLevelBonusRules? itemBonuses = null)
     {
         if (!float.IsFinite(maxLife) || !float.IsFinite(maxLifeBonus) || !float.IsFinite(life) || maxLife < 0 || life < 0
             || life > MaxLifeFor(maxLife, maxLifeBonus))
@@ -116,7 +122,7 @@ public sealed class Creature
 
         return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier),
             sprite, life, maxLife, maxLifeBonus, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds,
-            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default);
+            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default);
     }
 
     public string Id { get; }
@@ -138,13 +144,23 @@ public sealed class Creature
     public float VitalityLifeMultiplier { get; }
     public int SpiritPoints => Math.Min(_spiritPoints, MaxSpiritPoints);
     public int MaxSpiritPoints => Math.Max(0, int.CreateSaturating(
-        _spiritPointsConfig.BasePoints + _spiritPointsConfig.PointsPerIntuitionModifier * Math.Truncate(Attributes[AttributeType.Intuition].GetValue())));
+        _spiritPointsConfig.BasePoints + _spiritPointsConfig.PointsPerIntuitionModifier * Math.Truncate(Attributes[AttributeType.Intuition].GetValue())
+        + EquipmentBonus(PropertyType.SpiritPoints)));
     internal double PassiveSpiritRecoverySeconds { get; private set; }
     internal double PassiveLifeRecoverySeconds { get; private set; }
     public StatBlock<AttributeType> Attributes { get; }
     public StatBlock<SkillType> Skills { get; }
     public StatBlock<PropertyType> Properties { get; }
     public Equipment Equipment { get; }
+
+    /// <summary>What the level of the equipped items adds to <paramref name="property"/>, as an innate bonus.</summary>
+    public float EquipmentBonus(PropertyType property) => _itemBonuses.PropertyBonus(Equipment, property);
+
+    /// <summary>The levels the equipped items add to <paramref name="skill"/>.</summary>
+    public float EquipmentSkillLevels(SkillType skill) => _itemBonuses.SkillLevelBonus(Equipment, skill);
+
+    /// <summary>The bonuses the equipped items give, for showing.</summary>
+    public IEnumerable<ItemBonus> BonusesOf(EquipmentSlot slot, IEquipmentInstance item) => _itemBonuses.BonusesOf(slot, item);
 
     /// <summary>The items this hero carries, apart from the equipment they wear.</summary>
     public Inventory Inventory { get; } = new();

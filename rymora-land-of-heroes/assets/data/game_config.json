@@ -30,6 +30,29 @@
 	"pointsPerIntuitionModifier": 10,
 	"defaultPowerCost": 20
   },
+  "itemLevelBonuses": {
+	"weaponHitPerLevel": 1,
+	"weaponAttackDamagePerLevel": 2,
+	"weaponExtraAttackDamagePerLevel": 10,
+	"chestEvasionPerLevel": 1,
+	"shieldParryLevelsPerLevel": 1,
+	"catalystPowerAttackPerLevel": 1,
+	"headPowerDefensePerLevel": 1,
+	"neckSpiritPointsPerLevel": 1,
+	"ringPowerDamagePerLevel": 1,
+	"waistResiliensePerLevel": 1,
+	"wristCriticalPerLevel": 1,
+	"feetAttackSpeedPerLevel": 1
+  },
+  "monsterMagicLevels": {
+	"chances": [
+	  { "levelOffset": 2, "chancePercent": 0.5 },
+	  { "levelOffset": 1, "chancePercent": 2.5 },
+	  { "levelOffset": 0, "chancePercent": 7 },
+	  { "levelOffset": -1, "chancePercent": 10 },
+	  { "levelOffset": -2, "chancePercent": 15 }
+	]
+  },
   "recovery": {
 	"passiveLife": { "points": 1, "intervalSeconds": 10 },
 	"passiveSpirit": { "points": 1, "intervalSeconds": 10 },

@@ -10,6 +10,12 @@ namespace RymoraLandOfHeroes.Core.Tests.Hero;
 
 public sealed class MonsterFactoryTests
 {
+    /// <summary>A roll past every magic level chance, so every monster item is level 1.</summary>
+    private const int NoMagicRoll = 10_000;
+
+    /// <summary>A roll that gives an item of the monster's own level.</summary>
+    private const int SameLevelRoll = 500;
+
     private static readonly MonsterArchetype Combatant = new("combatant-id", "Combatant");
 
     [Fact]
@@ -26,7 +32,7 @@ public sealed class MonsterFactoryTests
     public void A_monster_keeps_the_archetype_id_of_its_template()
     {
         var template = new MonsterTemplate("Mage", new MonsterArchetype("mage-id", "Mage"), new LifeConfig(100, 10), default, ArmedPool());
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
 
         Assert.Equal("mage-id", factory.Create(template, 1, new RollRange(5, 5)).ArchetypeId);
     }
@@ -50,7 +56,7 @@ public sealed class MonsterFactoryTests
             new Dictionary<AttributeType, float> { [AttributeType.Agility] = 3, [AttributeType.Strength] = -2, [AttributeType.Wisdom] = -5 });
         var template = new MonsterTemplate("Goblin Hunter", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
             new Dictionary<AttributeType, float> { [AttributeType.Agility] = 1 }, race: goblin);
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
 
         var monster = factory.Create(template, 1, new RollRange(5, 5));
 
@@ -67,7 +73,7 @@ public sealed class MonsterFactoryTests
             new Dictionary<SkillType, float> { [SkillType.Magery] = 6, [SkillType.Wrestling] = -3, [SkillType.Mining] = 1 });
         var template = new MonsterTemplate("Shaman", caster, new LifeConfig(100, 10), default, ArmedPool(),
             skillBonuses: new Dictionary<SkillType, float> { [SkillType.Mining] = 2 });
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
 
         var monster = factory.Create(template, 1, new RollRange(5, 5));
 
@@ -82,7 +88,7 @@ public sealed class MonsterFactoryTests
     {
         var template = new MonsterTemplate("Weakling", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
             new Dictionary<AttributeType, float> { [AttributeType.Strength] = -2 });
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
 
         var monster = factory.Create(template, 1, new RollRange(5, 5));
 
@@ -96,7 +102,7 @@ public sealed class MonsterFactoryTests
         var clumsy = new MonsterArchetype("clumsy-id", "Clumsy", new Dictionary<SkillType, float> { [SkillType.Parry] = -9 });
         var template = new MonsterTemplate("Weakling", clumsy, new LifeConfig(100, 10), default, ArmedPool(),
             new Dictionary<AttributeType, float> { [AttributeType.Strength] = -9, [AttributeType.Vitality] = -9 });
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
 
         var monster = factory.Create(template, 1, new RollRange(5, 5));
 
@@ -120,7 +126,7 @@ public sealed class MonsterFactoryTests
     public void Generates_each_stat_in_points_and_applies_template_bonuses_before_calculating_life()
     {
         var random = new SequenceRandomSource(
-            [7, 13, 10, 8, 9, 11, .. Enumerable.Repeat(13, Enum.GetValues<SkillType>().Length)]);
+            [7, 13, 10, 8, 9, 11, .. Enumerable.Repeat(13, Enum.GetValues<SkillType>().Length), SameLevelRoll]);
         var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, random);
         var template = new MonsterTemplate("Monster", Combatant, new LifeConfig(100, 10), new SpriteReference("monster"),
             ArmedPool(), new Dictionary<AttributeType, float> { [AttributeType.Strength] = 4, [AttributeType.Vitality] = 5 },
@@ -140,7 +146,7 @@ public sealed class MonsterFactoryTests
     }
 
     [Fact]
-    public void Equipment_for_each_slot_is_instantiated_at_the_monster_level()
+    public void Equipment_for_each_slot_gets_its_own_magic_level_against_the_monster_level()
     {
         var pool = new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
         {
@@ -149,13 +155,14 @@ public sealed class MonsterFactoryTests
             [EquipmentSlot.Head] = [new SlottedEquipmentTemplate("Helmet", EquipmentSlot.Head)]
         });
         var template = new MonsterTemplate("Guard", Combatant, new LifeConfig(100, 10), default, pool);
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        // One roll per slot, in slot order: main hand, head, chest.
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource(1, 301, NoMagicRoll));
 
         var monster = factory.Create(template, 4, new RollRange(5, 5));
 
-        Assert.Equal(4, monster.Equipment.MainHand!.Level);
-        Assert.Equal(4, monster.Equipment.Chest!.Level);
+        Assert.Equal(6, monster.Equipment.MainHand!.Level);
         Assert.Equal(4, monster.Equipment.AdditionalItems[EquipmentSlot.Head].Level);
+        Assert.Equal(1, monster.Equipment.Chest!.Level);
     }
 
     [Fact]
@@ -163,7 +170,8 @@ public sealed class MonsterFactoryTests
     {
         var template = new MonsterTemplate("Guard", Combatant, new LifeConfig(100, 10), default, ArmedPool());
         var progression = new MonsterStatProgression(5, new Dictionary<int, RollRange> { [2] = new(7, 13) });
-        var random = new SequenceRandomSource(Enumerable.Repeat(7, Enum.GetValues<AttributeType>().Length + Enum.GetValues<SkillType>().Length).ToArray());
+        var statRolls = Enumerable.Repeat(7, Enum.GetValues<AttributeType>().Length + Enum.GetValues<SkillType>().Length);
+        var random = new SequenceRandomSource([SameLevelRoll, .. statRolls, SameLevelRoll]);
         var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, random);
 
         var first = factory.Create(template, 1, progression.GetRange(1));
@@ -232,7 +240,7 @@ public sealed class MonsterFactoryTests
     }
 
     [Fact]
-    public void A_natural_weapon_and_armor_fill_the_slots_as_if_worn_at_the_monster_level()
+    public void A_natural_weapon_and_armor_fill_the_slots_as_if_worn()
     {
         var pool = new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>(),
             naturalGear: new Dictionary<EquipmentSlot, NaturalGear>
@@ -241,13 +249,12 @@ public sealed class MonsterFactoryTests
                 [EquipmentSlot.Chest] = new NaturalArmor(ArmorCategory.Medium)
             });
         var template = new MonsterTemplate("Bear", Combatant, new LifeConfig(100, 10), default, pool);
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
 
         var monster = factory.Create(template, 3, new RollRange(5, 5));
 
         Assert.True(pool.HasMainHand);
-        Assert.Equal(3, monster.Equipment.MainHand!.Level);
-        Assert.Equal(WeaponSize.Heavy, monster.Equipment.MainHand.Size);
+        Assert.Equal(WeaponSize.Heavy, monster.Equipment.MainHand!.Size);
         Assert.Equal(WeaponDamageCategory.Smashing, monster.Equipment.MainHand.DamageCategory);
         Assert.Equal(WeaponStats.For(WeaponSize.Heavy), monster.Equipment.MainHand.Stats);
         Assert.Equal(ArmorCategory.Medium, monster.Equipment.Chest!.Category);
@@ -315,7 +322,7 @@ public sealed class MonsterFactoryTests
                 [EquipmentSlot.MainHand] = new NaturalWeapon(WeaponSize.Medium, WeaponDamageCategory.Cutting)
             });
         var template = new MonsterTemplate("Wolf", Combatant, new LifeConfig(100, 10), default, pool);
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
 
         factory.Validate(template, new RollRange(5, 5));
     }
@@ -334,7 +341,7 @@ public sealed class MonsterFactoryTests
     {
         CombatStrategyRule heal = new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(40));
         var template = new MonsterTemplate("Shaman", Combatant, new LifeConfig(100, 10), default, ArmedPool(), strategy: [heal]);
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
 
         Assert.Equal(heal, Assert.Single(factory.Create(template, 1, new RollRange(5, 5)).CombatStrategy));
     }
@@ -343,7 +350,7 @@ public sealed class MonsterFactoryTests
     public void A_monster_without_strategy_has_no_rules()
     {
         var template = new MonsterTemplate("Bandit", Combatant, new LifeConfig(100, 10), default, ArmedPool());
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
 
         Assert.Empty(factory.Create(template, 1, new RollRange(5, 5)).CombatStrategy);
     }
@@ -361,7 +368,7 @@ public sealed class MonsterFactoryTests
     public void A_monster_knows_the_powers_of_its_template()
     {
         var template = new MonsterTemplate("Shaman", Combatant, new LifeConfig(100, 10), default, ArmedPool(), powerIds: ["Heal", "heal", "Punch"]);
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
 
         var monster = factory.Create(template, 1, new RollRange(5, 5));
 
@@ -374,7 +381,7 @@ public sealed class MonsterFactoryTests
     public void A_monster_without_powers_knows_none()
     {
         var template = new MonsterTemplate("Bandit", Combatant, new LifeConfig(100, 10), default, ArmedPool());
-        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new SequenceRandomSource());
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
 
         Assert.Empty(factory.Create(template, 1, new RollRange(5, 5)).Knowledge.PowerIds);
     }

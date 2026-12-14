@@ -238,7 +238,8 @@ public static class SaveRestorer
             save.SpiritPoints,
             save.PassiveSpiritRecoverySeconds,
             save.PassiveLifeRecoverySeconds,
-            config.SpiritPoints);
+            config.SpiritPoints,
+            new ItemLevelBonusRules(config.ItemLevelBonuses));
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
     }

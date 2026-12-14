@@ -284,6 +284,8 @@ internal static class JsonGameContentLoader
             CharacterCreation = config.CharacterCreation,
             Recovery = config.Recovery,
             SpiritPoints = config.SpiritPoints,
+            ItemLevelBonuses = config.ItemLevelBonuses,
+            MonsterMagicLevels = config.MonsterMagicLevels,
             EncounterTuning = config.EncounterTuning,
             GroundLootLifetimeSeconds = config.GroundLootLifetimeSeconds
         };
@@ -844,6 +846,8 @@ internal static class JsonGameContentLoader
         public CharacterCreationConfig CharacterCreation { get; set; } = CharacterCreationConfig.Default;
         public RecoveryConfig Recovery { get; set; } = RecoveryConfig.Default;
         public SpiritPointsConfig SpiritPoints { get; set; } = SpiritPointsConfig.Default;
+        public ItemLevelBonusConfig ItemLevelBonuses { get; set; } = ItemLevelBonusConfig.Default;
+        public MonsterMagicLevelConfig MonsterMagicLevels { get; set; } = MonsterMagicLevelConfig.Default;
         public EncounterTuningConfig EncounterTuning { get; set; } = EncounterTuningConfig.Default;
         public double GroundLootLifetimeSeconds { get; set; } = LootGround.LifetimeSeconds;
         public string StandardEquipmentOre { get; set; } = string.Empty;

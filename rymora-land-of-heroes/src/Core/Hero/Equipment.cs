@@ -46,6 +46,33 @@ public sealed class Equipment
     public ArmorInstance? Chest { get; set; }
     public IReadOnlyDictionary<EquipmentSlot, SlottedEquipmentInstance> AdditionalItems { get; }
 
+    /// <summary>Every item worn, with the slot it is in.</summary>
+    public IEnumerable<KeyValuePair<EquipmentSlot, IEquipmentInstance>> Items
+    {
+        get
+        {
+            if (MainHand is not null)
+            {
+                yield return new(EquipmentSlot.MainHand, MainHand);
+            }
+
+            if (Offhand is not null)
+            {
+                yield return new(EquipmentSlot.Offhand, Offhand);
+            }
+
+            if (Chest is not null)
+            {
+                yield return new(EquipmentSlot.Chest, Chest);
+            }
+
+            foreach (var (slot, item) in AdditionalItems)
+            {
+                yield return new(slot, item);
+            }
+        }
+    }
+
     public float TotalWeight => (MainHand?.Weight ?? 0) + (Offhand?.Weight ?? 0) + (Chest?.Weight ?? 0)
         + AdditionalItems.Values.Sum(item => item.Weight);
 

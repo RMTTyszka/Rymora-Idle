@@ -143,7 +143,11 @@ public sealed class PropertyInstance
 
 Critical, Resiliense, Hit, PowerAttack, Evasion, PowerDefense, SpiritPoints, Life, ValiantPoints, Protection, Fortitude, AttackDamage, PowerDamage, AttackSpeed, CastingSpeed, CriticalDamage, ArmorPenetration, Reaction, Counter, Threat.
 
-Functions of PowerAttack, PowerDefense, SpiritPoints, ValiantPoints, Reaction, Life: postponed.
+Functions of ValiantPoints, Reaction, Life: postponed.
+
+### 5.2.1 Item level bonuses
+
+`ItemLevelBonusRules` (`src/Core/Hero/`) is the single place that maps a slot to the bonuses an item gives for its level above 1: `BonusesOf(slot, item)` returns `PropertyBonus` and `SkillLevelBonus` entries (a shield adds levels of Parry). The amount per level comes from `ItemLevelBonusConfig` (`itemLevelBonuses` in `game_config.json`). `Creature.EquipmentBonus(property)` sums them as innate bonuses and `Combatant.GetProperty` adds them to the stored value and the effects; `Creature.MaxSpiritPoints` adds the `SpiritPoints` bonus (the Neck); `Creature.EquipmentSkillLevels(skill)` feeds the shield's Parry levels into Fortitude. `WeaponInstance.Penetration` (size penetration x level) and `ArmorInstance.Protection` (category protection x level) replace the fixed table values in combat. Hand and offhand weapons give nothing yet, and Hand is a one-line addition in `BonusesOf`. The hero status screen shows each equipped item's level and bonuses.
 
 ### 5.3 Confirmed roles
 
@@ -240,7 +244,7 @@ The player builds each starting hero from a `HeroDraft` (`src/Core/CharacterCrea
 - `CharacterCreationRules.CanStart(party)` is true when the party has `HeroCount` drafts and none has an issue.
 - `HeroFactory.CreateAttributes(race, allocation)` gives initial points plus race points, then adds the distributed points, with no floor (only monsters use `AttributeLimits.MinimumPoints`); the race points are not limited by the cap. `HeroFactory.CreateSkills(allocation)` gives initial plus distributed points.
 - `EquipmentPool.WithMainHand(weapon)` swaps the template's main hand for the chosen weapon, keeping the standard material, the other slots and dropping any natural main hand.
-- `EquipmentPool` takes `naturalGear`: a `NaturalGear` per slot (`NaturalWeapon` for the main hand or offhand, `NaturalArmor` for the chest, `NaturalShield` for the offhand, `NaturalPiece` for any slot except main hand and chest). `NaturalEquipment` (internal) holds which slots each kind fills and the instance it becomes: weapon, armor, a `Shield`-kind `SlottedEquipmentInstance` or a stat-less `SlottedEquipmentInstance`, all at the monster's level, with no material and no weight. The pool refuses a kind in a slot it cannot fill and a slot with both natural gear and items.
+- `EquipmentPool` takes `naturalGear`: a `NaturalGear` per slot (`NaturalWeapon` for the main hand or offhand, `NaturalArmor` for the chest, `NaturalShield` for the offhand, `NaturalPiece` for any slot except main hand and chest). `NaturalEquipment` (internal) holds which slots each kind fills and the instance it becomes: weapon, armor, a `Shield`-kind `SlottedEquipmentInstance` or a stat-less `SlottedEquipmentInstance`, with no material and no weight. `CreateEquipment(random, level)` instances every slot at exactly `level` (hero gear); `CreateMonsterEquipment(random, monsterLevel, MonsterMagicLevelConfig)` rolls the level of each slot, items and natural gear alike, with `MonsterMagicLevelConfig.Roll` (chances in hundredths of a percent, level 1 for what the table leaves over, never below 1, no upper cap). `MonsterFactory` uses the second one with `monsterMagicLevels` of `game_config.json`. The pool refuses a kind in a slot it cannot fill and a slot with both natural gear and items.
 - `CreatureCatalog.CreateHero(templateId, draft)` (Godot adapter) assembles the creature on top of the "Hero" template (life, sprite, other gear). Heroes start with no powers; `StartingKnowledge` is applied by the bootstrap.
 
 ---

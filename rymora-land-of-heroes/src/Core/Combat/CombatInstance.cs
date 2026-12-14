@@ -437,13 +437,13 @@ public sealed partial class CombatInstance
         return result;
     }
 
-    private void ResolveAttack(Combatant source, Combatant target, WeaponTemplate weapon, bool isCounter)
+    private void ResolveAttack(Combatant source, Combatant target, WeaponInstance weapon, bool isCounter)
     {
         ResolveStrike(source, target, weapon, isCounter);
         ApplyDamageOnAttack(source);
     }
 
-    private void ResolveStrike(Combatant source, Combatant target, WeaponTemplate weapon, bool isCounter)
+    private void ResolveStrike(Combatant source, Combatant target, WeaponInstance weapon, bool isCounter)
     {
         if (!RollHit(source, target, weapon))
         {
@@ -491,7 +491,7 @@ public sealed partial class CombatInstance
     /// Tactics, both in points, which do not roll: the target's total is the defense base plus its points. Only the side
     /// that wins the test may improve the stats it used.
     /// </summary>
-    private bool RollHit(Combatant source, Combatant target, WeaponTemplate weapon)
+    private bool RollHit(Combatant source, Combatant target, WeaponInstance weapon)
     {
         var hitSkill = GetWeaponSkill(weapon);
         var hitAttribute = GetHitAttribute(weapon);
@@ -531,7 +531,7 @@ public sealed partial class CombatInstance
         return hit;
     }
 
-    private float CalculateDamage(Combatant source, Combatant target, WeaponTemplate weapon)
+    private float CalculateDamage(Combatant source, Combatant target, WeaponInstance weapon)
     {
         var recordRoll = RollObserver;
         var damage = weapon.Stats.BaseDamage * weapon.Stats.DamageMultiplier
@@ -541,10 +541,11 @@ public sealed partial class CombatInstance
             + source.GetProperty(PropertyType.AttackDamage);
 
         var fortitude = UseSkill(target, SkillType.Parry, source.Creature.Level, recordRoll)
+            + target.Creature.EquipmentSkillLevels(SkillType.Parry)
             + UseAttribute(target, AttributeType.Vitality, source.Creature.Level, recordRoll)
             + target.GetProperty(PropertyType.Fortitude);
-        var protection = target.GetProperty(PropertyType.Protection) + (target.Creature.Equipment.Chest?.Stats.Protection ?? 0);
-        var penetration = weapon.Stats.Penetration + source.GetProperty(PropertyType.ArmorPenetration);
+        var protection = target.GetProperty(PropertyType.Protection) + (target.Creature.Equipment.Chest?.Protection ?? 0);
+        var penetration = weapon.Penetration + source.GetProperty(PropertyType.ArmorPenetration);
         var effectiveProtection = Math.Max(0, protection - penetration);
 
         return Math.Max(0, damage - fortitude - effectiveProtection);

@@ -38,6 +38,8 @@ public sealed record GameConfig(
     public CharacterCreationConfig CharacterCreation { get; init; } = CharacterCreationConfig.Default;
     public RecoveryConfig Recovery { get; init; } = RecoveryConfig.Default;
     public SpiritPointsConfig SpiritPoints { get; init; } = SpiritPointsConfig.Default;
+    public ItemLevelBonusConfig ItemLevelBonuses { get; init; } = ItemLevelBonusConfig.Default;
+    public MonsterMagicLevelConfig MonsterMagicLevels { get; init; } = MonsterMagicLevelConfig.Default;
     public EncounterTuningConfig EncounterTuning { get; init; } = EncounterTuningConfig.Default;
     public double GroundLootLifetimeSeconds { get; init; } = Loot.LootGround.LifetimeSeconds;
 
@@ -45,6 +47,12 @@ public sealed record GameConfig(
     {
         if (SpiritPoints is null || !SpiritPoints.IsValid())
             throw new ArgumentOutOfRangeException(nameof(SpiritPoints), "Spirit Point amounts and the default cost must be non-negative.");
+
+        if (ItemLevelBonuses is null || !ItemLevelBonuses.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(ItemLevelBonuses), "Item level bonuses must be finite and non-negative.");
+
+        if (MonsterMagicLevels is null || !MonsterMagicLevels.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(MonsterMagicLevels), "Magic level chances must be non-negative and total at most 100%.");
 
         if (Recovery is null || !Recovery.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Recovery), "Recovery needs non-negative points and a positive interval for each cycle.");

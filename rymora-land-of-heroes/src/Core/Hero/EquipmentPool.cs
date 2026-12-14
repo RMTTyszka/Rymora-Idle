@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 
 namespace RymoraLandOfHeroes.Core.Hero;
@@ -50,21 +51,35 @@ public sealed class EquipmentPool
 
     public bool HasMainHand => _naturalGear.ContainsKey(EquipmentSlot.MainHand) || _slots.Any(entry => entry.Slot == EquipmentSlot.MainHand);
 
+    /// <summary>Every slot filled with an item of exactly <paramref name="level"/>, as for a hero's starting gear.</summary>
     public Equipment CreateEquipment(IRandomSource random, int level)
     {
-        ArgumentNullException.ThrowIfNull(random);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
+        return CreateEquipment(random, () => level);
+    }
+
+    /// <summary>Every slot filled with an item whose level is rolled apart from the others against <paramref name="monsterLevel"/>.</summary>
+    public Equipment CreateMonsterEquipment(IRandomSource random, int monsterLevel, MonsterMagicLevelConfig magicLevels)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(monsterLevel);
+        ArgumentNullException.ThrowIfNull(magicLevels);
+        return CreateEquipment(random, () => magicLevels.Roll(random, monsterLevel));
+    }
+
+    private Equipment CreateEquipment(IRandomSource random, Func<int> nextItemLevel)
+    {
+        ArgumentNullException.ThrowIfNull(random);
         var factory = new EquipmentFactory();
         var equipment = new Equipment();
         foreach (var (slot, items) in _slots)
         {
             var item = items[items.Length == 1 ? 0 : random.NextInclusive(0, items.Length - 1)];
-            equipment.Equip(slot, factory.Create(item, level, _materialOf(item)));
+            equipment.Equip(slot, factory.Create(item, nextItemLevel(), _materialOf(item)));
         }
 
         foreach (var (slot, gear) in _naturalGear)
         {
-            equipment.Equip(slot, NaturalEquipment.Create(slot, gear, level));
+            equipment.Equip(slot, NaturalEquipment.Create(slot, gear, nextItemLevel()));
         }
 
         return equipment;
