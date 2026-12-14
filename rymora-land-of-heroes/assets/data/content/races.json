@@ -6,13 +6,40 @@
   },
   {
     "id": "57e10324-4049-4818-acdd-2fbf94361db1",
-    "name": "Plant",
+    "name": "Elt",
     "attributeBonuses": {
       "Agility": -3,
       "Intuition": 3,
       "Strength": 2,
       "Vitality": 5
     },
-    "isHeroRace": false
+    "isHeroRace": false,
+    "exclusivePowers": [
+      {
+        "id": "f3917a39-1856-4ee8-972a-4715f0975627",
+        "name": "Revitalize",
+        "category": "Spell",
+        "behavior": "ApplyEffects",
+        "castingTime": 4,
+        "minimum": 0,
+        "maximum": 0,
+        "terms": [],
+        "testSkill": "Vigor",
+        "testAttribute": "Vitality",
+        "target": "Caster",
+        "effects": [
+          {
+            "effectId": "9b15b7b7-0454-479f-a9e3-4bc97cc1dd70"
+          }
+        ],
+        "lifeScaling": null
+      }
+    ],
+    "animaStone": {
+      "itemId": "d96a3577-8cac-498c-9052-ec43ba171284",
+      "powerId": "f3917a39-1856-4ee8-972a-4715f0975627",
+      "chance": 1,
+      "requiredQuantity": 5
+    }
   }
 ]

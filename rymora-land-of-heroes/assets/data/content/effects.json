@@ -26,43 +26,14 @@
     ]
   },
   {
-    "id": "93a61d71-84b9-4ab6-a9c4-f5300d0275ca",
-    "name": "Renewal",
-    "nature": "Beneficial",
-    "minimumDuration": 8,
-    "parts": [
-      {
-        "kind": "HealOverTime",
-        "mode": "Fixed",
-        "amount": 5,
-        "intervalSeconds": 2
-      }
-    ]
-  },
-  {
     "id": "9b15b7b7-0454-479f-a9e3-4bc97cc1dd70",
     "name": "Regrowth",
-    "nature": "Beneficial",
     "minimumDuration": 24,
     "parts": [
       {
         "kind": "HealOverTime",
         "mode": "Fixed",
-        "amount": 5,
-        "intervalSeconds": 4
-      }
-    ]
-  },
-  {
-    "id": "a6fcc3ac-ebd4-4032-8b83-581373b93b9a",
-    "name": "Rejuvenation",
-    "nature": "Beneficial",
-    "minimumDuration": 12,
-    "parts": [
-      {
-        "kind": "HealOverTime",
-        "mode": "PercentOfMaxLife",
-        "amount": 2,
+        "amount": 7,
         "intervalSeconds": 4
       }
     ]
