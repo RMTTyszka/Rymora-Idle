@@ -324,7 +324,28 @@ public sealed class Creature
         return recovered;
     }
 
-    internal void AdvancePassiveSpiritRecovery(float deltaTime, RecoveryCycle recovery)
+    /// <summary>The property as the creature has it without active effects: its own points, its race and kind, and its equipment.</summary>
+    public float PropertyWithoutEffects(PropertyType property) => Properties[property].GetValue() + InnateBonus(property) + EquipmentBonus(property);
+
+    /// <summary>Advances the passive recovery with the creature's own properties, for when no combat gives it active effects.</summary>
+    internal void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery) =>
+        AdvancePassiveRecovery(deltaTime, recovery, PropertyWithoutEffects, canRecoverLife: true);
+
+    /// <summary>
+    /// Passive recovery of Spirit Points and life. LifeRegen and SpiritPointsRegen, read through <paramref name="propertyOf"/>, speed up
+    /// their own cycle; the elapsed time of a cycle is kept in unspeeded seconds, so a change of speed keeps the progress.
+    /// </summary>
+    internal void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery, Func<PropertyType, float> propertyOf, bool canRecoverLife)
+    {
+        AdvancePassiveSpiritRecovery(
+            deltaTime * (1 + recovery.SpiritPointsRegen.BonusOf(propertyOf(PropertyType.SpiritPointsRegen))), recovery.PassiveSpirit);
+        if (canRecoverLife)
+        {
+            AdvancePassiveLifeRecovery(deltaTime * (1 + recovery.LifeRegen.BonusOf(propertyOf(PropertyType.LifeRegen))), recovery.PassiveLife);
+        }
+    }
+
+    private void AdvancePassiveSpiritRecovery(float deltaTime, RecoveryCycle recovery)
     {
         if (!IsAlive || SpiritPoints >= MaxSpiritPoints)
         {
@@ -336,7 +357,7 @@ public sealed class Creature
         RecoverSpiritPoints(int.CreateSaturating((long)cycles * recovery.Points));
     }
 
-    internal void AdvancePassiveLifeRecovery(float deltaTime, RecoveryCycle recovery)
+    private void AdvancePassiveLifeRecovery(float deltaTime, RecoveryCycle recovery)
     {
         if (!IsAlive || Life >= MaxLife)
         {

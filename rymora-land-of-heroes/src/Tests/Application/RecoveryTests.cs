@@ -1,12 +1,15 @@
 using System.Text.Json;
 using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
+using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 using RymoraLandOfHeroes.Core.World;
+using static RymoraLandOfHeroes.Core.Tests.ObjectMothers.EffectObjectMother;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
 namespace RymoraLandOfHeroes.Core.Tests.Application;
@@ -150,7 +153,222 @@ public sealed class RecoveryTests
         Assert.Equal(injuredLife + 1, hero.Life);
     }
 
-    private static GameApplication CreateApplication(bool isSafe, GameConfig? config = null)
+    [Fact]
+    public void Each_life_regen_point_speeds_up_the_passive_life_cycle_by_two_percent()
+    {
+        var application = CreateApplication(isSafe: false, leader: HeroWith(PropertyType.LifeRegen, 50));
+        var hero = application.Parties.Get("party").Leader!;
+        hero.TakeDamage(10);
+        var injuredLife = hero.Life;
+
+        application.Update(4.5f);
+        Assert.Equal(injuredLife, hero.Life);
+
+        application.Update(0.5f);
+        Assert.Equal(injuredLife + 1, hero.Life);
+    }
+
+    [Fact]
+    public void Each_spirit_points_regen_point_speeds_up_the_passive_spirit_cycle_by_two_percent()
+    {
+        var application = CreateApplication(isSafe: false, leader: HeroWith(PropertyType.SpiritPointsRegen, 50));
+        var hero = application.Parties.Get("party").Leader!;
+
+        application.Update(4.5f);
+        Assert.Equal(0, hero.SpiritPoints);
+
+        application.Update(0.5f);
+        Assert.Equal(1, hero.SpiritPoints);
+    }
+
+    [Fact]
+    public void The_two_regen_properties_do_not_speed_up_each_others_cycle()
+    {
+        var application = CreateApplication(isSafe: false, leader: HeroWith(PropertyType.LifeRegen, 50));
+        var hero = application.Parties.Get("party").Leader!;
+
+        application.Update(5);
+
+        Assert.Equal(0, hero.SpiritPoints);
+    }
+
+    [Fact]
+    public void Negative_regen_points_slow_the_cycle_down_but_never_below_one_percent_of_its_speed()
+    {
+        var application = CreateApplication(isSafe: false, leader: HeroWith(PropertyType.SpiritPointsRegen, -10_000));
+        var hero = application.Parties.Get("party").Leader!;
+
+        application.Update(990);
+        Assert.Equal(0, hero.SpiritPoints);
+
+        application.Update(11);
+        Assert.Equal(1, hero.SpiritPoints);
+    }
+
+    [Fact]
+    public void Regen_points_follow_the_configured_percent_per_point()
+    {
+        var config = TestObjectMother.CreateGameConfig() with
+        {
+            Recovery = RecoveryConfig.Default with { SpiritPointsRegen = new RegenSpeedConfig(PercentPerPoint: 10) }
+        };
+        var application = CreateApplication(isSafe: false, config, HeroWith(PropertyType.SpiritPointsRegen, 10));
+        var hero = application.Parties.Get("party").Leader!;
+
+        application.Update(5);
+
+        Assert.Equal(1, hero.SpiritPoints);
+    }
+
+    [Fact]
+    public void Regen_points_do_not_change_the_rest_recovery()
+    {
+        var application = CreateApplication(isSafe: true,
+            leader: TestObjectMother.CreateCreature("Hero", innateBonuses: new Dictionary<PropertyType, float>
+            {
+                [PropertyType.LifeRegen] = 50, [PropertyType.SpiritPointsRegen] = 50
+            }));
+        var hero = application.Parties.Get("party").Leader!;
+        hero.TakeDamage(30);
+        var injuredLife = hero.Life;
+        Assert.True(application.StartRestingActivity("party"));
+
+        application.Update(4.5f);
+        Assert.Equal(0, hero.SpiritPoints);
+        Assert.Equal(injuredLife, hero.Life);
+
+        application.Update(0.5f);
+        Assert.Equal(10, hero.SpiritPoints);
+    }
+
+    [Fact]
+    public void An_effect_with_regen_points_speeds_up_the_passive_recovery_in_combat()
+    {
+        var (application, combat) = ApplicationInCombatWithInjuredHero();
+        var hero = Assert.Single(combat.Heroes);
+        hero.ApplyEffect(Active(PropertyEffect("vigor", PropertyType.LifeRegen, 50), 100, hero));
+        var injuredLife = hero.Creature.Life;
+
+        application.Update(5);
+
+        Assert.Equal(injuredLife + 1, hero.Creature.Life);
+    }
+
+    [Fact]
+    public void Monsters_recover_life_and_spirit_points_passively_during_combat()
+    {
+        var (application, combat) = ApplicationInCombatWithInjuredHero();
+        var monster = Assert.Single(combat.Monsters).Creature;
+        var injuredLife = monster.Life;
+        var spentSpirit = monster.SpiritPoints;
+
+        application.Update(10);
+
+        Assert.Equal(injuredLife + 1, monster.Life);
+        Assert.Equal(spentSpirit + 1, monster.SpiritPoints);
+    }
+
+    [Fact]
+    public void Regen_points_speed_up_the_passive_recovery_of_monsters()
+    {
+        var (application, combat) = ApplicationInCombatWithInjuredHero(monsterBonuses: new Dictionary<PropertyType, float>
+        {
+            [PropertyType.LifeRegen] = 50, [PropertyType.SpiritPointsRegen] = 100
+        });
+        var monster = Assert.Single(combat.Monsters).Creature;
+        var injuredLife = monster.Life;
+        var spentSpirit = monster.SpiritPoints;
+
+        application.Update(10);
+
+        Assert.Equal(injuredLife + 2, monster.Life);
+        Assert.Equal(spentSpirit + 3, monster.SpiritPoints);
+    }
+
+    [Fact]
+    public void An_aggravated_wound_stops_the_passive_life_recovery_of_a_monster_but_not_its_spirit_points()
+    {
+        var (application, combat) = ApplicationInCombatWithInjuredHero();
+        var monsterCombatant = Assert.Single(combat.Monsters);
+        monsterCombatant.ApplyEffect(Active(AggravatedWound, 100, monsterCombatant));
+        var injuredLife = monsterCombatant.Creature.Life;
+        var spentSpirit = monsterCombatant.Creature.SpiritPoints;
+
+        application.Update(10);
+
+        Assert.Equal(injuredLife, monsterCombatant.Creature.Life);
+        Assert.Equal(spentSpirit + 1, monsterCombatant.Creature.SpiritPoints);
+    }
+
+    [Fact]
+    public void A_save_from_before_the_regen_properties_loads_with_no_regen_points()
+    {
+        var application = CreateApplication(isSafe: false);
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var party = Assert.Single(save.Parties);
+        var hero = Assert.Single(party.Members);
+        var oldProperties = hero.Properties
+            .Where(pair => pair.Key is not (nameof(PropertyType.LifeRegen) or nameof(PropertyType.SpiritPointsRegen)))
+            .ToDictionary();
+        Assert.True(oldProperties.Count < hero.Properties.Count);
+
+        var restored = Restore(application, save with { Parties = [party with { Members = [hero with { Properties = oldProperties }] }] });
+
+        var leader = restored.Parties.Get("party").Leader!;
+        Assert.Equal(0, leader.PropertyWithoutEffects(PropertyType.LifeRegen));
+        Assert.Equal(0, leader.PropertyWithoutEffects(PropertyType.SpiritPointsRegen));
+    }
+
+    [Theory]
+    [InlineData(2, 50, 1)]
+    [InlineData(2, -12, -0.24f)]
+    [InlineData(2, -1000, -0.99f)]
+    [InlineData(5, 4, 0.2f)]
+    public void Regen_speed_counts_the_percent_per_point_with_a_floor_of_minus_ninety_nine_percent(float percentPerPoint, float points, float expected)
+    {
+        Assert.Equal(expected, new RegenSpeedConfig(percentPerPoint).BonusOf(points), precision: 4);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(2, true)]
+    [InlineData(-1, false)]
+    [InlineData(float.NaN, false)]
+    public void Regen_speed_percent_must_be_finite_and_not_negative(float percentPerPoint, bool valid)
+    {
+        Assert.Equal(valid, new RegenSpeedConfig(percentPerPoint).IsValid());
+    }
+
+    private static readonly EffectDefinition AggravatedWound =
+        new("wound-id", "Aggravated Wound", 10, [new RestrictionPart(Restriction.AggravatedWound)]);
+
+    /// <summary>A monster that has lost 20 life, has no Spirit Points left and cannot be hit.</summary>
+    private static Creature DrainedMonster(string name, IReadOnlyDictionary<PropertyType, float>? bonuses)
+    {
+        var lifeConfig = new LifeConfig(1000, 100);
+        var healthy = TestObjectMother.CreateCreature(name, lifeConfig);
+        healthy.Properties[PropertyType.Evasion].AddPoints(1000);
+        return Creature.Restore(name, healthy.Attributes, healthy.Skills, healthy.Properties, healthy.Equipment, default,
+            life: healthy.MaxLife - 20, lifeConfig, spiritPoints: 0, innateBonuses: bonuses);
+    }
+
+    private static (GameApplication Application, CombatInstance Combat) ApplicationInCombatWithInjuredHero(
+        IReadOnlyDictionary<PropertyType, float>? monsterBonuses = null)
+    {
+        var hero = TestObjectMother.CreateCreature("Hero");
+        hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow sword", 100);
+        hero.Properties[PropertyType.Evasion].AddPoints(1000);
+        hero.TakeDamage(20);
+        var application = CreateApplication(isSafe: false, leader: hero,
+            monsterFactory: (template, _) => DrainedMonster(template.CreatureName, monsterBonuses));
+        var party = application.Parties.Get("party");
+        var combat = application.StartCombat(party.Id,
+            new EncounterTemplate("encounter", "Encounter", [new CreatureTemplate("Monster", default)]));
+        return (application, combat);
+    }
+
+    private static GameApplication CreateApplication(bool isSafe, GameConfig? config = null, Creature? leader = null,
+        Func<CreatureTemplate, int, Creature>? monsterFactory = null)
     {
         var position = new TilePosition(0, 0);
         var tile = new WorldTile(position, new TerrainData(TerrainType.Plain, true, 100, 1, 0, false, false, false), null, null)
@@ -158,16 +376,21 @@ public sealed class RecoveryTests
             Place = new PlaceDefinition("place", "Place", position, Level: 1, IsSafe: isSafe)
         };
         var party = new GameParty("party", position);
-        party.AddMember(TestObjectMother.CreateCreature("Hero"));
+        party.AddMember(leader ?? TestObjectMother.CreateCreature("Hero"));
         var application = new GameApplication(new WorldState([tile], new SequenceRandomSource(1)), [party],
-            config ?? TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster);
+            config ?? TestObjectMother.CreateGameConfig(), monsterFactory ?? TestObjectMother.CreateMonster);
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
         var savedParty = Assert.Single(save.Parties);
         var savedHero = Assert.Single(savedParty.Members);
-        return Restore(application, save with { Parties = [savedParty with { Members = [savedHero with { SpiritPoints = 0 }] }] });
+        return Restore(application, save with { Parties = [savedParty with { Members = [savedHero with { SpiritPoints = 0 }] }] },
+            monsterFactory);
     }
 
-    private static GameApplication Restore(GameApplication application, SaveData save) =>
+    private static Creature HeroWith(PropertyType property, float points) =>
+        TestObjectMother.CreateCreature("Hero", innateBonuses: new Dictionary<PropertyType, float> { [property] = points });
+
+    private static GameApplication Restore(GameApplication application, SaveData save,
+        Func<CreatureTemplate, int, Creature>? monsterFactory = null) =>
         SaveRestorer.Restore(JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(save))!, application.World,
-            application.Config, TestObjectMother.CreateMonster);
+            application.Config, monsterFactory ?? TestObjectMother.CreateMonster);
 }

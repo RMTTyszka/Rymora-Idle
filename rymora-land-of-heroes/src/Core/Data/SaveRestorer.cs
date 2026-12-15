@@ -241,7 +241,7 @@ public static class SaveRestorer
             save.Name,
             attributes,
             RestoreSkills(save.Skills, config.Progression),
-            RestoreStats<PropertyType>(save.Properties, PropertyValueDivisor),
+            RestoreProperties(save.Properties),
             equipment,
             new SpriteReference(save.SpriteId),
             save.Life,
@@ -304,6 +304,18 @@ public static class SaveRestorer
         where TStat : struct, Enum
     {
         return StatBlock<TStat>.FromInstances(ParseStats<TStat>(save, valueDivisor));
+    }
+
+    /// <summary>Properties added to the game after the save was written start with no points.</summary>
+    private static StatBlock<PropertyType> RestoreProperties(IReadOnlyDictionary<string, StatSaveData> save)
+    {
+        var properties = ParseStats<PropertyType>(save, PropertyValueDivisor);
+        foreach (var property in Enum.GetValues<PropertyType>().Where(property => !properties.ContainsKey(property)))
+        {
+            properties[property] = new StatInstance(0, PropertyValueDivisor);
+        }
+
+        return StatBlock<PropertyType>.FromInstances(properties);
     }
 
     /// <summary>

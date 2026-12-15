@@ -62,8 +62,7 @@ public sealed class Combatant
 	/// The one place combat reads a property from: the creature's own value plus what its race and kind, its equipment and its active effects add. Reading
 	/// <see cref="Creature.Properties"/> directly would ignore the effects.
 	/// </summary>
-	public float GetProperty(PropertyType property) =>
-		Creature.Properties[property].GetValue() + Creature.InnateBonus(property) + Creature.EquipmentBonus(property) + _effects.Modifier(property);
+	public float GetProperty(PropertyType property) => Creature.PropertyWithoutEffects(property) + _effects.Modifier(property);
 
 	/// <summary>The points of an attribute that combat reads: the creature's own plus what its active effects add.</summary>
 	public float GetAttributePoints(AttributeType attribute) => Creature.Attributes[attribute].Points + _effects.Modifier(attribute);
@@ -102,6 +101,13 @@ public sealed class Combatant
 
 	/// <summary>Whether the active effects stop this combatant from regenerating life, passively or by heal over time.</summary>
 	public bool CannotRegenerate => _effects.BlocksRegeneration;
+
+	/// <summary>
+	/// Passive recovery during combat. The regen properties count their effects, and an effect that stops regeneration stops the
+	/// passive life recovery, not the Spirit Points one.
+	/// </summary>
+	public void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery) =>
+		Creature.AdvancePassiveRecovery(deltaTime, recovery, GetProperty, canRecoverLife: !CannotRegenerate);
 
 	/// <summary>Puts the effect on the combatant. Returns false when it is blocked because the combatant has that effect as innate.</summary>
 	public bool ApplyEffect(ActiveEffect effect)

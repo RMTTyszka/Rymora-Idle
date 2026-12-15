@@ -207,12 +207,35 @@ public sealed record RecoveryCycle(int Points, float IntervalSeconds)
     public bool IsValid() => Points >= 0 && float.IsFinite(IntervalSeconds) && IntervalSeconds > 0;
 }
 
+/// <summary>
+/// How a regen property speeds up passive recovery (Ramiro, 2026-12-15). The property is measured in points and each point speeds up
+/// the recovery cycle by <see cref="PercentPerPoint"/> percent (2 is 2%). The bonus cannot go below -99%.
+/// </summary>
+public sealed record RegenSpeedConfig(float PercentPerPoint)
+{
+    private const float MinimumBonus = -0.99f;
+
+    public static RegenSpeedConfig Default { get; } = new(PercentPerPoint: 2);
+
+    /// <summary>The speed bonus, as a fraction, that <paramref name="points"/> give.</summary>
+    public float BonusOf(float points) => Math.Max(MinimumBonus, points * PercentPerPoint / 100);
+
+    public bool IsValid() => float.IsFinite(PercentPerPoint) && PercentPerPoint >= 0;
+}
+
 public sealed record RecoveryConfig(RecoveryCycle PassiveLife, RecoveryCycle PassiveSpirit, RecoveryCycle RestLife, RecoveryCycle RestSpirit)
 {
     public static RecoveryConfig Default { get; } = new(new(1, 10), new(1, 10), new(10, 10), new(10, 5));
 
+    /// <summary>What each point of LifeRegen is worth to the passive life recovery.</summary>
+    public RegenSpeedConfig LifeRegen { get; init; } = RegenSpeedConfig.Default;
+
+    /// <summary>What each point of SpiritPointsRegen is worth to the passive Spirit Points recovery.</summary>
+    public RegenSpeedConfig SpiritPointsRegen { get; init; } = RegenSpeedConfig.Default;
+
     public bool IsValid() => PassiveLife is { } life && life.IsValid() && PassiveSpirit is { } spirit && spirit.IsValid()
-        && RestLife is { } restLife && restLife.IsValid() && RestSpirit is { } restSpirit && restSpirit.IsValid();
+        && RestLife is { } restLife && restLife.IsValid() && RestSpirit is { } restSpirit && restSpirit.IsValid()
+        && LifeRegen is { } lifeRegen && lifeRegen.IsValid() && SpiritPointsRegen is { } spiritRegen && spiritRegen.IsValid();
 }
 
 public sealed record EncounterTuningConfig(int OneCreatureChance, int TwoCreaturesChance, int SecondaryPoolChance,

@@ -75,5 +75,7 @@ public enum PropertyType
     ArmorPenetration,
     Reaction,
     Counter,
-    Threat
+    Threat,
+    LifeRegen,
+    SpiritPointsRegen
 }

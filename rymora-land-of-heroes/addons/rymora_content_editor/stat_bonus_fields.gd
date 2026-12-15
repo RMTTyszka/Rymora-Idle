@@ -29,7 +29,8 @@ const PROPERTIES := {
 	"Evasion": "Evasion", "PowerDefense": "Power defense", "SpiritPoints": "Spirit points", "Life": "Life",
 	"ValiantPoints": "Valiant points", "Protection": "Protection", "Fortitude": "Fortitude", "AttackDamage": "Attack damage",
 	"SpecialPower": "Special power", "AttackSpeed": "Attack speed points", "CastingSpeed": "Casting speed points",
-	"CriticalDamage": "Critical damage", "ArmorPenetration": "Armor penetration", "Reaction": "Reaction", "Counter": "Counterattack", "Threat": "Threat"
+	"CriticalDamage": "Critical damage", "ArmorPenetration": "Armor penetration", "Reaction": "Reaction", "Counter": "Counterattack", "Threat": "Threat",
+	"LifeRegen": "Life regen points", "SpiritPointsRegen": "Spirit points regen points"
 }
 ## Properties that have no function in the game yet; effects, races and creatures cannot give them.
 const UNSUPPORTED_PROPERTIES := ["Life", "SpiritPoints", "ValiantPoints", "Reaction"]

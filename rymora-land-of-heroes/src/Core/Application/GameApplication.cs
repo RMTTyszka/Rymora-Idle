@@ -1219,14 +1219,7 @@ public sealed class GameApplication
             if (party.IsInCombat || party.ActionQueue.CurrentOrNextRequest?.ActionType != PartyActionType.Rest
                 || !World.IsSafe(party.Position))
             {
-                foreach (var hero in party.Members)
-                {
-                    hero.AdvancePassiveSpiritRecovery(deltaTime, Config.Recovery.PassiveSpirit);
-                    if (!HasAggravatedWound(party, hero))
-                    {
-                        hero.AdvancePassiveLifeRecovery(deltaTime, Config.Recovery.PassiveLife);
-                    }
-                }
+                AdvancePassiveRecovery(party, deltaTime);
             }
             if (party.IsInCombat)
             {
@@ -2196,10 +2189,31 @@ public sealed class GameApplication
         }
     }
 
-    /// <summary>A hero fighting under an effect that stops regeneration does not recover life passively.</summary>
-    private bool HasAggravatedWound(GameParty party, Creature hero) =>
-        _combats.TryGetValue(party.Id, out var combat)
-        && combat.Heroes.Any(combatant => combatant.Creature == hero && combatant.CannotRegenerate);
+    /// <summary>
+    /// Heroes and, while the party fights, the monsters recover life and Spirit Points passively. A creature in combat is read through its
+    /// combatant, so its active effects count.
+    /// </summary>
+    private void AdvancePassiveRecovery(GameParty party, float deltaTime)
+    {
+        var combat = party.IsInCombat && _combats.TryGetValue(party.Id, out var active) ? active : null;
+        foreach (var hero in party.Members)
+        {
+            var combatant = combat?.Heroes.FirstOrDefault(candidate => candidate.Creature == hero);
+            if (combatant is null)
+            {
+                hero.AdvancePassiveRecovery(deltaTime, Config.Recovery);
+            }
+            else
+            {
+                combatant.AdvancePassiveRecovery(deltaTime, Config.Recovery);
+            }
+        }
+
+        foreach (var monster in combat?.Monsters ?? [])
+        {
+            monster.AdvancePassiveRecovery(deltaTime, Config.Recovery);
+        }
+    }
 
     private void RunCombatTurn(GameParty party, float deltaTime)
     {

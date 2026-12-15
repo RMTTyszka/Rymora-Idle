@@ -265,6 +265,8 @@ Renamed (Ramiro, 2026-12-14): PowerAttack is now SpecialHit (increases the chanc
 - Reaction.
 - Counter.
 - Threat.
+- LifeRegen.
+- SpiritPointsRegen.
 
 Confirmed:
 
@@ -280,6 +282,7 @@ Confirmed:
 - ArmorPenetration reduces the target's effective protection.
 - Counter increases the chance of a counterattack.
 - Threat affects the chance of being chosen as a target.
+- LifeRegen and SpiritPointsRegen (Ramiro, 2026-12-15; the names are provisional, he plans to change them): they speed up the passive recovery of life and of Spirit Points. Each is measured in points and each point speeds up its cycle by 2% (`recovery.lifeRegen.percentPerPoint` and `recovery.spiritPointsRegen.percentPerPoint` in `game_config.json`, separate values, editable in the Balance screen). The cycle time is divided by `1 + points x 2 / 100`; the bonus cannot go below -99%. They affect only the passive recovery, never Rest at a Safe place, and a heal power or heal over time is not affected. Effects, races and monsters can give them in points (they are not in the excluded list). No equipment slot gives them yet: it is not decided.
 
 Confirmed:
 
@@ -393,6 +396,7 @@ Confirmed:
 - When taking damage that would bring life below zero, life stays at zero.
 - By default, a living hero regains 10 life every 10 seconds while resting at a Safe place, and 1 life every 10 seconds outside Rest, including during combat. Both rates are configurable under `recovery`.
 - Life recovery stops at maximum life. Rest and passive recovery cannot revive a fallen hero.
+- Passive recovery does not stop in combat (Ramiro, 2026-12-15), so monsters recover life and Spirit Points passively during the fight too, with the same `recovery.passiveLife` and `recovery.passiveSpirit` cycle as heroes. The LifeRegen property speeds up the life cycle (see Properties). An effect that blocks regeneration stops the passive life recovery of the monsters as well.
 
 Pending decision:
 
@@ -1181,7 +1185,7 @@ A power can have a Spirit Points cost, a material cost, or both. The caster pays
 
 Apply Bandages is a healing technique that can target the caster or an ally. It costs 1 Bandages and zero Spirit Points. Its initial setup uses the same six-second cast and 5–15 base roll as Heal, plus twice Intuition and twice Healing.
 
-By default, living heroes recover 1 Spirit Point every 10 seconds outside Rest and 10 Spirit Points every 5 seconds while resting at a Safe place. Both rates are configurable under `recovery`. Recovery stops at the hero's maximum.
+By default, living heroes recover 1 Spirit Point every 10 seconds outside Rest and 10 Spirit Points every 5 seconds while resting at a Safe place. Both rates are configurable under `recovery`. Recovery stops at the creature's maximum. The SpiritPointsRegen property speeds up the passive cycle (see Properties); monsters recover passively in combat too.
 
 Meditate is a self-targeted power learned through the normal training rules. Its current setup restores the value of SpiritSpeaking in whole Spirit Points at the end of each one-second cast. It uses Channeling.
 
