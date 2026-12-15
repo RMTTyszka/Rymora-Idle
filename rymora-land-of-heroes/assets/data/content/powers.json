@@ -80,11 +80,6 @@
         "kind": "Attribute",
         "stat": "Vitality",
         "multiplier": 1
-      },
-      {
-        "kind": "Property",
-        "stat": "SpecialPower",
-        "multiplier": 1
       }
     ],
     "lifeScaling": {
