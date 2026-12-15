@@ -117,6 +117,26 @@ public sealed class RollJournalTests
         }
     }
 
+    [Fact]
+    public void A_new_game_removes_the_journals_of_earlier_runs_and_only_those()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "roll-journal-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "rolls-old.jsonl"), "{}");
+            File.WriteAllText(Path.Combine(directory, "notes.txt"), "keep");
+
+            JsonlRollJournal.DeleteAll(directory);
+
+            Assert.Equal(["notes.txt"], Directory.EnumerateFiles(directory).Select(Path.GetFileName));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static GameApplication CreateApplication(IRollJournal journal)
     {
         var party = new GameParty("party-1", Site);

@@ -9,7 +9,7 @@ in the UI and does not depend on the advanced history view.
 ## Where the files are
 
 `user://balance/rolls-<start UTC>-<id>.jsonl`, one file for each run of the game (on Windows, `%APPDATA%\Godot\app_userdata\<project>\balance\`).
-Files are never rotated or deleted by the game. A hit line is about 0.6 KB.
+Starting a New Game deletes every earlier journal file (Ramiro, 2026-12-15: the records restart at each new game); loading a save keeps them and starts a new file. Nothing else rotates or deletes them. A hit line is about 0.6 KB.
 
 The format is JSON Lines: one JSON object per line, UTF-8, keys in camelCase, absent values omitted. In Python:
 `pd.json_normalize([json.loads(line) for line in open(path)])` flattens `terms` into `terms.skillPoints` and so on.
@@ -24,7 +24,7 @@ The format is JSON Lines: one JSON object per line, UTF-8, keys in camelCase, ab
 | `partyId`, `x`, `y`, `zoneLevel` | The party that rolled, where it stood and the level of the zone. |
 | `encounterId` | The encounter being fought, for rolls made in combat. |
 | `actor`, `actorSide` | Who rolled, and whether it was a `hero` of the party or a `monster`. Absent for rolls nobody made (encounter chance). |
-| `actorLevel`, `actorPoints` | The actor's level, and every attribute and skill point it has. A hero's level is not calculated in the game yet (it stays 1), so use `actorPoints` for heroes. |
+| `actorLevel`, `actorPoints` | The actor's level, and every attribute and skill point it has. A hero's level is not calculated in the game (it stays 1; Ramiro 2026-12-15: no formula wanted), so use `actorPoints` for heroes. |
 | `target`, `targetLevel` | The opposing creature and the level the roll was made against: the opponent's level, the material's level, or the zone's. |
 | `subject` | What the roll was about: a material, a power, a stat, an encounter. |
 | `skill`, `attribute` | The skill and attribute that scored the roll, when it had them. |
@@ -55,4 +55,4 @@ consecutive by `sequence`.
 
 ## Not recorded
 
-The magic level roll of monster equipment, which happens when a monster is created, and the picks that only choose a text (gossip line).
+The magic level roll of monster equipment, which happens when a monster is created (Ramiro 2026-12-15: not wanted), and the picks that only choose a text (gossip line).

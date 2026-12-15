@@ -224,4 +224,4 @@ Every roll the game makes is appended to a JSON Lines file under `user://balance
 
 - Core: `src/Core/Journal/` (`IRollJournal`, `RollJournalEntry`, `JsonlRollJournal`). Rolls carry their analysis data in `RollResult.Detail` (`RollDetail`), which the history and the saves do not keep.
 - `GameApplication.RollJournal` receives a line from the same recorder that feeds the history, so every roll reaches it; the game keeps no journal until one is set.
-- `Bootstrap` creates one `JsonlRollJournal` per run. It writes from a background task, so the game never waits for the disk, and it is closed when the game scene leaves the tree.
+- `Bootstrap` creates one `JsonlRollJournal` per run. It writes from a background task, so the game never waits for the disk, and it is closed when the game scene leaves the tree. A New Game deletes the journals of earlier runs first.

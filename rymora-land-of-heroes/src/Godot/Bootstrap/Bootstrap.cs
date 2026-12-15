@@ -69,7 +69,13 @@ public partial class Bootstrap : Node2D
             _application.SelectParty(BootstrapCoreFactory.PartyId);
         }
 
-        _rollJournal = new JsonlRollJournal(ProjectSettings.GlobalizePath(SaveLocations.RollJournals), DateTime.UtcNow);
+        var journalDirectory = ProjectSettings.GlobalizePath(SaveLocations.RollJournals);
+        if (newGameHeroes is not null)
+        {
+            JsonlRollJournal.DeleteAll(journalDirectory);
+        }
+
+        _rollJournal = new JsonlRollJournal(journalDirectory, DateTime.UtcNow);
         _application.RollJournal = _rollJournal;
 
         terrainLayer.Hide();

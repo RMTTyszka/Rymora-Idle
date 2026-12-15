@@ -38,6 +38,20 @@ public sealed class JsonlRollJournal : IRollJournal, IDisposable
 
     public string FilePath => _filePath;
 
+    /// <summary>Removes the journals of every earlier run in <paramref name="directory"/>, as a new game starts its records over.</summary>
+    public static void DeleteAll(string directory)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return;
+        }
+
+        foreach (var file in Directory.EnumerateFiles(directory, "*" + FileExtension))
+        {
+            File.Delete(file);
+        }
+    }
+
     /// <summary>The error that stopped the journal, if one did.</summary>
     public Exception? Failure { get; private set; }
 
