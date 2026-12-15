@@ -221,6 +221,7 @@ func _build_effects_page(page: VBoxContainer) -> void:
 
 
 func reload_data() -> void:
+	_refresh_effect_options()
 	var fresh := Files.read_array(PATH)
 	if _snapshot.has("source") and fresh.ok and fresh.source == _snapshot.source:
 		return
@@ -373,9 +374,7 @@ func _add_effect(original: Dictionary) -> void:
 	panel.add_theme_constant_override("h_separation", 8)
 	_effects.add_child(panel)
 	var effect := SearchablePicker.option()
-	for option in _effect_options:
-		effect.add_item(option.name)
-		effect.set_item_metadata(effect.item_count - 1, option.id)
+	_fill_effect_picker(effect)
 	_select(effect, str(_read_field(original, "effectId", "")))
 	if original.has("invalid"): effect.select(-1)
 	panel.add_child(effect)
@@ -394,6 +393,25 @@ func _add_effect(original: Dictionary) -> void:
 		_mark_dirty()
 		_update_visibility()
 	)
+
+
+## Reads the effects catalog again and gives every effect field the current list, keeping what each one has chosen.
+func _refresh_effect_options() -> void:
+	_effect_options.assign(EffectCatalog.load_summaries().effects)
+	for row in _effect_rows:
+		var picker: OptionButton = row.effect
+		var chosen := _value(picker)
+		var had_choice := picker.selected >= 0
+		_fill_effect_picker(picker)
+		_select(picker, chosen)
+		if not had_choice:
+			picker.select(-1)
+
+func _fill_effect_picker(picker: OptionButton) -> void:
+	picker.clear()
+	for option in _effect_options:
+		picker.add_item(option.name)
+		picker.set_item_metadata(picker.item_count - 1, option.id)
 
 func _update_visibility() -> void:
 	var behavior := _value(_behavior)

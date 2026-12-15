@@ -60,6 +60,16 @@ func load_masters(value: Variant) -> void:
 	_refresh_empty()
 
 
+## Reads the powers and values again and gives every technique field the current list, keeping what each one has chosen.
+func refresh_catalogs() -> void:
+	_reload_powers()
+	_reload_values()
+	for master in _masters:
+		for technique in master.techniques:
+			_fill(technique.power, _powers, _option_value(technique.power))
+			_fill(technique.value, _value_choices, _option_value(technique.value))
+
+
 ## `other_places` are the saved places besides this one: a power can be taught by one master only.
 func serialize(other_places: Array = []) -> Dictionary:
 	if not _load_error.is_empty():

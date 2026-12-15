@@ -110,6 +110,7 @@ func _reload(discard_changes: bool) -> void:
 	if not error.is_empty():
 		_status.text = error
 		return
+	_master_fields.refresh_catalogs()
 	if _dirty and not discard_changes:
 		_refresh_cell()
 		return
