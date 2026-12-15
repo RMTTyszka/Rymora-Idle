@@ -771,7 +771,11 @@ public sealed class GameApplication
         }
 
         var gossip = gossips[_randomSource.NextInclusive(0, gossips.Count - 1)];
-        hero.LearnPlaces(gossip.PlaceIds ?? []);
+        foreach (var member in party.Members)
+        {
+            member.LearnPlaces(gossip.PlaceIds ?? []);
+        }
+
         return gossip.Text;
     }
 

@@ -1321,7 +1321,7 @@ Every hero knows the Starting place from the beginning, including heroes from ol
 
 A place can offer taverns. Each tavern has its own Gossip entries. Each entry contains the text shown to the player and can reveal any configured places. An entry can give a hint without revealing a place.
 
-The party leader attempts Gossip with Persuasion and Charisma, using the same difficulty as a training test. On success, the game chooses one of the tavern's entries with equal probability, shows its text and gives the leader any places it reveals. A failed test gives the hero no information.
+The party leader attempts Gossip with Persuasion and Charisma, using the same difficulty as a training test. On success, the game chooses one of the tavern's entries with equal probability, shows its text and gives every hero in the party any places it reveals (Ramiro, 2026-12-15). A failed test gives the hero no information.
 
 ## Crafting and Economy
 

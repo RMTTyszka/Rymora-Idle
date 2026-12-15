@@ -109,6 +109,20 @@ public sealed class GossipTests
     }
 
     [Fact]
+    public void A_place_learned_by_gossip_goes_to_every_hero_of_the_party()
+    {
+        var application = CreateApplication(45, 0);
+        application.Parties.Get("other").Position = TavernPosition;
+        var companion = application.Parties.Get("other").Members[0];
+        Assert.True(application.MoveHero("other", companion, "traveler"));
+
+        application.Gossip("traveler", "tavern");
+
+        var members = application.CreateSaveData(DateTimeOffset.UnixEpoch).Parties.Single(party => party.PartyId == "traveler").Members;
+        Assert.All(members, hero => Assert.Contains("forest", hero.KnownPlaceIds!));
+    }
+
+    [Fact]
     public void Heroes_who_join_a_group_learn_each_others_places()
     {
         var application = CreateApplication(45, 0);
