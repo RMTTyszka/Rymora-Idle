@@ -37,7 +37,8 @@ public static class SaveRestorer
         EffectCatalog? effects = null,
         ItemCatalog? currentItems = null,
         IMonsterDrops? monsterDrops = null,
-        IReadOnlyList<Race>? races = null)
+        IReadOnlyList<Race>? races = null,
+        Func<string, MonsterTemplate?>? monsterOf = null)
     {
         powers ??= PowerCatalog.Default;
         currentItems ??= ItemCatalog.Empty;
@@ -46,6 +47,16 @@ public static class SaveRestorer
         SaveValidation.Validate(save, powers);
         progressionRandomSource ??= new SystemRandomSource();
 
+        save = save with
+        {
+            ActiveCombats = save.ActiveCombats.Select(combat => combat with
+            {
+                Monsters = combat.Monsters.Select(monster => monster with
+                {
+                    Creature = RefreshFromTemplate(monster.Creature, monster.TemplateId, monsterOf)
+                }).ToArray()
+            }).ToArray()
+        };
         var equipmentById = (currentEquipment ?? []).Where(item => !string.IsNullOrWhiteSpace(item.Id))
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
         if (equipmentById.Count > 0)
@@ -71,7 +82,8 @@ public static class SaveRestorer
         var equipmentNamesById = CurrentEquipmentNames(equipmentById.Values, currentWeapons ?? []);
         var racesById = (races ?? []).ToDictionary(race => race.Id, StringComparer.OrdinalIgnoreCase);
         Func<string, Race?> findRace = id => racesById.GetValueOrDefault(id);
-        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById, equipmentNamesById, currentItems, powers, combatValues, save.PlayTimeSeconds, findRace)).ToArray();
+        Func<string, LifeConfig?> findLife = id => monsterOf?.Invoke(id)?.Life;
+        var parties = save.Parties.Select(party => RestoreParty(party, config, weaponsByName, materialsById, equipmentNamesById, currentItems, powers, combatValues, save.PlayTimeSeconds, findRace, findLife)).ToArray();
         KeepEachPowerWithItsFirstHero(parties, powers);
         var application = new GameApplication(
             world,
@@ -106,12 +118,30 @@ public static class SaveRestorer
         {
             var party = application.Parties.Get(combat.PartyId);
             application.RestoreActiveCombat(combat.PartyId,
-                RestoreCombat(combat, party, config, randomSource, progressionRandomSource, weaponsByName, powers, effects, findRace));
+                RestoreCombat(combat, party, config, randomSource, progressionRandomSource, weaponsByName, powers, effects, findRace, findLife));
         }
 
         application.UI.CurrentScreen = ParseEnum<Screen>(save.CurrentScreen);
 
         return application;
+    }
+
+    /// <summary>
+    /// A monster of a saved combat reads what its kind gives (race, own traits and bonuses) from the current template, so a
+    /// change to the template reaches the combat in progress. A template that left the content keeps what the save says.
+    /// </summary>
+    private static CreatureSaveData RefreshFromTemplate(CreatureSaveData creature, string? templateId, Func<string, MonsterTemplate?>? monsterOf)
+    {
+        var id = creature.TemplateId ?? templateId;
+        return id is not null && monsterOf?.Invoke(id) is { } template
+            ? creature with
+            {
+                TemplateId = id,
+                RaceId = template.Race?.Id,
+                Traits = template.OwnTraits.IsEmpty ? null : template.OwnTraits,
+                InnateBonuses = template.OwnPropertyBonuses.Count == 0 ? null : template.OwnPropertyBonuses
+            }
+            : creature;
     }
 
     private static CreatureSaveData RefreshEquipmentNames(CreatureSaveData creature, IReadOnlyDictionary<string, IEquipmentTemplate> equipment)
@@ -137,7 +167,8 @@ public static class SaveRestorer
         PowerCatalog powers,
         CombatValueCatalog? combatValues,
         double playTimeSeconds,
-        Func<string, Race?> findRace)
+        Func<string, Race?> findRace,
+        Func<string, LifeConfig?> findLife)
     {
         var party = new GameParty(save.PartyId, RestorePosition(save.Position), save.Coins,
             save.Name, save.OriginalHeroId)
@@ -148,7 +179,7 @@ public static class SaveRestorer
 
         foreach (var member in save.Members)
         {
-            var hero = RestoreCreature(member, weaponsByName, config, findRace, config.Life.VitalityLifeMultiplier);
+            var hero = RestoreCreature(member, weaponsByName, config, findRace, findLife);
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers, combatValues);
             hero.LearnPlaces(member.KnownPlaceIds ?? []);
             RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById, items, playTimeSeconds);
@@ -214,7 +245,7 @@ public static class SaveRestorer
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
         GameConfig config,
         Func<string, Race?> findRace,
-        float legacyVitalityLifeMultiplier = 0)
+        Func<string, LifeConfig?> findLife)
     {
         var equipment = new Equipment
         {
@@ -229,18 +260,16 @@ public static class SaveRestorer
 
         var creature = Creature.Restore(
             save.Name,
-            RestoreStats<AttributeType>(save.Attributes),
+            RestoreStats<AttributeType>(save.Attributes, config.Progression.AttributeValueDivisor),
             RestoreSkills(save.Skills, config.Progression),
-            RestoreStats<PropertyType>(save.Properties),
+            RestoreStats<PropertyType>(save.Properties, PropertyValueDivisor),
             equipment,
             new SpriteReference(save.SpriteId),
             save.Life,
-            save.MaxLife,
-            save.VitalityLifeMultiplier ?? legacyVitalityLifeMultiplier,
+            save.TemplateId is null ? config.Life : (findLife(save.TemplateId) ?? config.Life),
             save.Id,
             save.Level,
             save.ArchetypeId,
-            save.MaxLifeBonus,
             save.SpiritPoints,
             save.PassiveSpiritRecoverySeconds,
             save.PassiveLifeRecoverySeconds,
@@ -248,7 +277,8 @@ public static class SaveRestorer
             new ItemLevelBonusRules(config.ItemLevelBonuses, config.AttackSpeed),
             save.InnateBonuses,
             save.Traits,
-            save.RaceId is null ? null : findRace(save.RaceId));
+            save.RaceId is null ? null : findRace(save.RaceId),
+            save.TemplateId);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
     }
@@ -288,10 +318,13 @@ public static class SaveRestorer
         }
     }
 
-    private static StatBlock<TStat> RestoreStats<TStat>(IReadOnlyDictionary<string, StatSaveData> save)
+    /// <summary>Properties count one point as one unit.</summary>
+    private const float PropertyValueDivisor = 1;
+
+    private static StatBlock<TStat> RestoreStats<TStat>(IReadOnlyDictionary<string, StatSaveData> save, float valueDivisor)
         where TStat : struct, Enum
     {
-        return StatBlock<TStat>.FromInstances(ParseStats<TStat>(save));
+        return StatBlock<TStat>.FromInstances(ParseStats<TStat>(save, valueDivisor));
     }
 
     /// <summary>
@@ -300,7 +333,7 @@ public static class SaveRestorer
     /// </summary>
     private static StatBlock<SkillType> RestoreSkills(IReadOnlyDictionary<string, StatSaveData> save, ProgressionConfig progression)
     {
-        var skills = ParseStats<SkillType>(save.Where(pair => !RemovedSkills.Contains(pair.Key)).ToDictionary());
+        var skills = ParseStats<SkillType>(save.Where(pair => !RemovedSkills.Contains(pair.Key)).ToDictionary(), progression.SkillValueDivisor);
         foreach (var skill in Enum.GetValues<SkillType>().Where(skill => !skills.ContainsKey(skill)))
         {
             skills[skill] = new StatInstance(progression.InitialSkillPoints, progression.SkillValueDivisor);
@@ -309,10 +342,10 @@ public static class SaveRestorer
         return StatBlock<SkillType>.FromInstances(skills);
     }
 
-    private static Dictionary<TStat, StatInstance> ParseStats<TStat>(IReadOnlyDictionary<string, StatSaveData> save)
+    private static Dictionary<TStat, StatInstance> ParseStats<TStat>(IReadOnlyDictionary<string, StatSaveData> save, float valueDivisor)
         where TStat : struct, Enum => save.ToDictionary(
             pair => ParseEnum<TStat>(typeof(TStat) == typeof(PropertyType) ? PropertyTypeJsonConverter.CurrentName(pair.Key) : pair.Key),
-            pair => new StatInstance(pair.Value.Points, pair.Value.ValueDivisor));
+            pair => new StatInstance(pair.Value.Points, valueDivisor));
 
     private static PartyActionState RestoreActionState(PartyActionStateSaveData save, GameConfig config, IReadOnlyDictionary<string, MaterialItem> materials)
     {
@@ -446,10 +479,11 @@ public static class SaveRestorer
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
         PowerCatalog powers,
         EffectCatalog effects,
-        Func<string, Race?> findRace)
+        Func<string, Race?> findRace,
+        Func<string, LifeConfig?> findLife)
     {
         var heroes = save.Heroes.Select(hero => RestoreHeroCombatant(hero, party, weaponsByName)).ToArray();
-        var monsters = save.Monsters.Select(monster => RestoreMonsterCombatant(monster, weaponsByName, config, findRace)).ToArray();
+        var monsters = save.Monsters.Select(monster => RestoreMonsterCombatant(monster, weaponsByName, config, findRace, findLife)).ToArray();
         for (var index = 0; index < heroes.Length; index++)
         {
             if (save.Heroes[index].ActiveCast is { } cast)
@@ -509,10 +543,11 @@ public static class SaveRestorer
         MonsterCombatantSaveData save,
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
         GameConfig config,
-        Func<string, Race?> findRace)
+        Func<string, Race?> findRace,
+        Func<string, LifeConfig?> findLife)
     {
         var cooldowns = RestoreCooldowns(save.Cooldowns, weaponsByName);
-        var monster = Combatant.Restore(RestoreCreature(save.Creature, weaponsByName, config, findRace), cooldowns.MainHand, cooldowns.Offhand);
+        var monster = Combatant.Restore(RestoreCreature(save.Creature with { TemplateId = save.Creature.TemplateId ?? save.TemplateId }, weaponsByName, config, findRace, findLife), cooldowns.MainHand, cooldowns.Offhand);
         monster.MonsterTemplateName = save.TemplateName ?? save.Creature.Name;
         monster.MonsterTemplateId = save.TemplateId ?? monster.MonsterTemplateName;
         return monster;

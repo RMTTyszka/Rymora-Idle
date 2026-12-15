@@ -56,7 +56,6 @@ public static class SaveSnapshotBuilder
         return new CreatureSaveData(
             creature.Name,
             creature.Life,
-            creature.BaseMaxLife,
             creature.Sprite.Id,
             CreateStats(creature.Attributes),
             CreateStats(creature.Skills),
@@ -66,21 +65,20 @@ public static class SaveSnapshotBuilder
                 creature.Equipment.Offhand,
                 creature.Equipment.Chest,
                 creature.Equipment.AdditionalItems.Values.OrderBy(item => item.Slot).ToArray()),
-            creature.VitalityLifeMultiplier,
             creature.Id,
             creature.CombatStrategy.ToArray(),
             creature.Level,
             creature.Knowledge.ToData(),
             creature.Inventory.Items.Select(item => CreateItem(item, creature.Inventory)).ToArray(),
             creature.ArchetypeId,
-            creature.MaxLifeBonus,
             creature.KnownPlaceIds.Count == 0 ? null : creature.KnownPlaceIds.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
             creature.SpiritPoints,
             creature.PassiveSpiritRecoverySeconds,
             creature.PassiveLifeRecoverySeconds,
             creature.OwnInnateBonuses.Count == 0 ? null : creature.OwnInnateBonuses,
             creature.OwnTraits.IsEmpty ? null : creature.OwnTraits,
-            creature.Race?.Id);
+            creature.Race?.Id,
+            creature.TemplateId);
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)
@@ -88,7 +86,7 @@ public static class SaveSnapshotBuilder
     {
         return stats.All.ToDictionary(
             pair => pair.Key.ToString(),
-            pair => new StatSaveData(pair.Value.Points, pair.Value.ValueDivisor));
+            pair => new StatSaveData(pair.Value.Points));
     }
 
     private static ItemSaveData CreateItem(Item item, Inventory inventory) =>

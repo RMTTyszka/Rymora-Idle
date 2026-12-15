@@ -14,8 +14,9 @@ public sealed class Creature
     private readonly HashSet<string> _knownPlaceIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly SpiritPointsConfig _spiritPointsConfig;
     private readonly ItemLevelBonusRules _itemBonuses;
-    private float _baseMaxLife;
-    private float _maxLifeBonus;
+    private readonly LifeConfig _lifeConfig;
+    private float _vitalityEffectPoints;
+    private float _life;
     private int _spiritPoints;
 
     public Creature(
@@ -32,11 +33,12 @@ public sealed class Creature
         ItemLevelBonusRules? itemBonuses = null,
         IReadOnlyDictionary<PropertyType, float>? innateBonuses = null,
         CreatureTraits? traits = null,
-        Race? race = null)
-        : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, maxLifeBonus: 0, id: null, level: level,
+        Race? race = null,
+        string? templateId = null)
+        : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, id: null, level: level,
             archetypeId: archetypeId, spiritPoints: null, passiveSpiritRecoverySeconds: 0, passiveLifeRecoverySeconds: 0,
             spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default,
-            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race)
+            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race, templateId)
     {
     }
 
@@ -49,8 +51,6 @@ public sealed class Creature
         LifeConfig lifeConfig,
         SpriteReference sprite,
         float? life,
-        float? maxLife,
-        float maxLifeBonus,
         string? id,
         int level,
         string? archetypeId,
@@ -61,7 +61,8 @@ public sealed class Creature
         ItemLevelBonusRules itemBonuses,
         IReadOnlyDictionary<PropertyType, float>? innateBonuses,
         CreatureTraits? traits,
-        Race? race)
+        Race? race,
+        string? templateId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
@@ -75,10 +76,8 @@ public sealed class Creature
         Properties = properties;
         Equipment = equipment;
         Sprite = sprite;
-        VitalityLifeMultiplier = lifeConfig.VitalityLifeMultiplier;
-        var calculatedMaxLife = lifeConfig.BaseLife + Attributes[AttributeType.Vitality].GetValue() * lifeConfig.VitalityLifeMultiplier;
-        _baseMaxLife = maxLife ?? calculatedMaxLife;
-        _maxLifeBonus = maxLifeBonus;
+        _lifeConfig = lifeConfig;
+        TemplateId = templateId;
         Life = life ?? MaxLife;
         _spiritPointsConfig = spiritPointsConfig;
         _itemBonuses = itemBonuses;
@@ -100,12 +99,10 @@ public sealed class Creature
         Equipment equipment,
         SpriteReference sprite,
         float life,
-        float maxLife,
-        float vitalityLifeMultiplier = 0,
+        LifeConfig lifeConfig,
         string? id = null,
         int level = 1,
         string? archetypeId = null,
-        float maxLifeBonus = 0,
         int? spiritPoints = null,
         double passiveSpiritRecoverySeconds = 0,
         double passiveLifeRecoverySeconds = 0,
@@ -113,12 +110,12 @@ public sealed class Creature
         ItemLevelBonusRules? itemBonuses = null,
         IReadOnlyDictionary<PropertyType, float>? innateBonuses = null,
         CreatureTraits? traits = null,
-        Race? race = null)
+        Race? race = null,
+        string? templateId = null)
     {
-        if (!float.IsFinite(maxLife) || !float.IsFinite(maxLifeBonus) || !float.IsFinite(life) || maxLife < 0 || life < 0
-            || life > MaxLifeFor(maxLife, maxLifeBonus))
+        if (!float.IsFinite(life) || life < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(life), "Saved life must be between zero and max life.");
+            throw new ArgumentOutOfRangeException(nameof(life), "Saved life cannot be negative.");
         }
 
         if (spiritPoints is < 0)
@@ -136,9 +133,10 @@ public sealed class Creature
             throw new ArgumentOutOfRangeException(nameof(passiveLifeRecoverySeconds));
         }
 
-        return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier),
-            sprite, life, maxLife, maxLifeBonus, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds,
-            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race);
+        return new Creature(name, attributes, skills, properties, equipment, lifeConfig,
+            sprite, life, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds,
+            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race,
+            templateId);
     }
 
     public string Id { get; }
@@ -147,17 +145,30 @@ public sealed class Creature
 
     /// <summary>The archetype of the monster template this creature was made from. Heroes have none.</summary>
     public string? ArchetypeId { get; }
-    public float Life { get; private set; }
+    /// <summary>
+    /// The current life, never above the maximum: the stored life is only what was left after the damage, so a rule that
+    /// lowers the maximum, or an effect that ends, lowers the life with it as soon as it is read.
+    /// </summary>
+    public float Life
+    {
+        get => Math.Min(_life, MaxLife);
+        private set => _life = value;
+    }
 
-    /// <summary>The maximum life, including what the Vitality of the active effects adds to it for as long as they last.</summary>
-    public float MaxLife => MaxLifeFor(_baseMaxLife, _maxLifeBonus);
+    /// <summary>The id of the content template the creature was made from, which its life rule and kind are read from.</summary>
+    public string? TemplateId { get; }
 
-    /// <summary>The maximum life without the effects, the one that is saved and that grows with Vitality.</summary>
-    public float BaseMaxLife => _baseMaxLife;
+    /// <summary>
+    /// The maximum life, including what the Vitality of the active effects adds to it for as long as they last. It is a formula
+    /// of the life rule and the Vitality points, worked out at every query and never stored.
+    /// </summary>
+    public float MaxLife => MaxLifeFor(BaseMaxLife, MaxLifeBonus);
+
+    /// <summary>The maximum life without the effects: the base life plus what the creature's Vitality adds.</summary>
+    public float BaseMaxLife => _lifeConfig.BaseLife + Attributes[AttributeType.Vitality].GetValue() * _lifeConfig.VitalityLifeMultiplier;
 
     /// <summary>What the Vitality of the active effects adds to the maximum life right now.</summary>
-    public float MaxLifeBonus => _maxLifeBonus;
-    public float VitalityLifeMultiplier { get; }
+    public float MaxLifeBonus => _vitalityEffectPoints / Attributes[AttributeType.Vitality].ValueDivisor * _lifeConfig.VitalityLifeMultiplier;
     public int SpiritPoints => Math.Min(_spiritPoints, MaxSpiritPoints);
     public int MaxSpiritPoints => Math.Max(0, int.CreateSaturating(
         _spiritPointsConfig.BasePoints + _spiritPointsConfig.PointsPerIntuitionModifier * Math.Truncate(Attributes[AttributeType.Intuition].GetValue())
@@ -250,11 +261,6 @@ public sealed class Creature
         return true;
     }
 
-    internal void IncreaseMaxLifeForVitalityPoint()
-    {
-        _baseMaxLife += VitalityLifeMultiplier / Attributes[AttributeType.Vitality].ValueDivisor;
-    }
-
     private static float MaxLifeFor(float baseMaxLife, float bonus) => bonus < 0
         ? Math.Max(Math.Min(baseMaxLife, MinimumPenalizedMaxLife), baseMaxLife + bonus)
         : baseMaxLife + bonus;
@@ -265,8 +271,8 @@ public sealed class Creature
     /// </summary>
     internal void SetMaxLifeBonus(float vitalityPoints)
     {
-        _maxLifeBonus = vitalityPoints / Attributes[AttributeType.Vitality].ValueDivisor * VitalityLifeMultiplier;
-        Life = Math.Min(Life, MaxLife);
+        _vitalityEffectPoints = vitalityPoints;
+        _life = Life;
     }
 
     public void TakeDamage(float amount)

@@ -22,7 +22,7 @@ public sealed class SaveRestorerTests
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
         var payload = JsonSerializer.SerializeToNode(save)!;
         var hero = payload["Parties"]!.AsArray().Single(party => party!["PartyId"]!.GetValue<string>() == "party-1")!["Members"]![0]!;
-        hero["Attributes"]!["Intuition"] = JsonSerializer.SerializeToNode(new StatSaveData(14, 5));
+        hero["Attributes"]!["Intuition"] = JsonSerializer.SerializeToNode(new StatSaveData(14));
         if (savedPoints is { } points)
         {
             hero["SpiritPoints"] = points;
@@ -51,7 +51,7 @@ public sealed class SaveRestorerTests
         var party = save.Parties.Single(entry => entry.PartyId == "party-1");
         var hero = party.Members[0];
         var skills = hero.Skills.ToDictionary();
-        skills[removedSkill] = new StatSaveData(12, 5);
+        skills[removedSkill] = new StatSaveData(12);
         var olderSave = save with { Parties = save.Parties.Select(entry => entry == party ? entry with { Members = [hero with { Skills = skills }] } : entry).ToArray() };
 
         var restored = SaveRestorer.Restore(olderSave, scenario.InputApplication.World, scenario.InputApplication.Config,

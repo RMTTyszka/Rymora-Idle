@@ -145,7 +145,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
     public Creature CreateHero(string name)
     {
         var template = GetCreature(name);
-        return CreateHero(template, template.Name, _heroFactory.CreateAttributes(template.Race), _heroFactory.CreateSkills(), template.Equipment,
+        return CreateHero(name, template, template.Name, _heroFactory.CreateAttributes(template.Race), _heroFactory.CreateSkills(), template.Equipment,
             template.Race);
     }
 
@@ -154,19 +154,19 @@ internal sealed class CreatureCatalog : IMonsterDrops
     {
         var template = GetCreature(name);
         var weapon = draft.Weapon ?? throw new ArgumentException("The hero draft has no weapon.", nameof(draft));
-        return CreateHero(template, draft.TrimmedName, _heroFactory.CreateAttributes(draft.Race, draft.Attributes),
+        return CreateHero(name, template, draft.TrimmedName, _heroFactory.CreateAttributes(draft.Race, draft.Attributes),
             _heroFactory.CreateSkills(draft.Skills), template.Equipment.WithMainHand(weapon), draft.Race);
     }
 
-    private Creature CreateHero(MonsterTemplate template, string name, StatBlock<AttributeType> attributes, StatBlock<SkillType> skills,
+    private Creature CreateHero(string templateId, MonsterTemplate template, string name, StatBlock<AttributeType> attributes, StatBlock<SkillType> skills,
         EquipmentPool equipment, Race? race) =>
         new(name, attributes, skills, StatBlock<PropertyType>.Create(0, 1), equipment.CreateEquipment(_random, 1), template.Life,
-            template.Sprite, spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, race: race);
+            template.Sprite, spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, race: race, templateId: templateId);
 
     public Creature CreateCreature(CreatureTemplate reference, int level)
     {
         var template = GetCreature(reference.CreatureId ?? reference.CreatureName);
-        return _monsterFactory.Create(template, level, _monsterPoints(level), reference.Sprite);
+        return _monsterFactory.Create(template, level, _monsterPoints(level), reference.Sprite, reference.CreatureId ?? reference.CreatureName);
     }
 
     private MonsterTemplate GetCreature(string name) => _creatures.TryGetValue(name, out var creature)

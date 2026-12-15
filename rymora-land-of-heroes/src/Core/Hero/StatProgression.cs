@@ -15,14 +15,8 @@ internal static class StatProgression
     internal static RollResult? TrainAttribute(Creature creature, AttributeType attribute, float challengeLevel, IRandomSource random,
         StatGainConfig settings, float chanceMultiplier = 1)
     {
-        var roll = TryGainPoint(creature.Attributes[attribute], challengeLevel, settings.AttributeDifficulty, RollKind.AttributeProgression,
+        return TryGainPoint(creature.Attributes[attribute], challengeLevel, settings.AttributeDifficulty, RollKind.AttributeProgression,
             random, settings, chanceMultiplier);
-        if (roll is { Success: true } && attribute == AttributeType.Vitality)
-        {
-            creature.IncreaseMaxLifeForVitalityPoint();
-        }
-
-        return roll;
     }
 
     private static RollResult? TryGainPoint(StatInstance stat, float challengeLevel, float difficulty, RollKind kind, IRandomSource random,

@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Hero;
@@ -27,9 +28,18 @@ public sealed class RuntimeRestoreHookTests
     }
 
     [Fact]
-    public void Creature_restore_preserves_life_and_max_life()
+    public void Creature_restore_keeps_the_life_and_works_the_max_life_out_of_the_rule()
     {
-        var creature = Creature.Restore(
+        var creature = RestoreWith(new LifeConfig(33, 1));
+
+        Assert.Equal(12, creature.Life);
+        Assert.Equal(34, creature.MaxLife);
+        Assert.Equal(54, RestoreWith(new LifeConfig(33, 21)).MaxLife);
+        Assert.Equal(5, RestoreWith(new LifeConfig(5, 0)).Life);
+    }
+
+    private static Creature RestoreWith(LifeConfig life) =>
+        Creature.Restore(
             name: "Hero",
             attributes: StatBlock<AttributeType>.Create(5, 5),
             skills: StatBlock<SkillType>.Create(5, 5),
@@ -37,11 +47,7 @@ public sealed class RuntimeRestoreHookTests
             equipment: new Equipment(),
             sprite: default,
             life: 12,
-            maxLife: 34);
-
-        Assert.Equal(12, creature.Life);
-        Assert.Equal(34, creature.MaxLife);
-    }
+            lifeConfig: life);
 
     [Fact]
     public void ProgramRunner_restore_preserves_error_state()

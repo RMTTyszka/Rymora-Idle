@@ -229,7 +229,7 @@ public sealed class HeroProgressionTests
             [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]));
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
 
-        var restored = SaveRestorer.Restore(save, application.World, application.Config,
+        var restored = SaveRestorer.Restore(save, application.World, application.Config with { Life = new LifeConfig(100, 20) },
             TestObjectMother.CreateMonster, new SequenceRandomSource(6, 6),
             progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(1, 9).ToArray()));
         var combat = restored.ActiveCombats["party-1"];

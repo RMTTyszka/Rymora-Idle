@@ -1,0 +1,104 @@
+using System.Text.Json;
+using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Data;
+using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
+using GameParty = RymoraLandOfHeroes.Core.Party.Party;
+
+namespace RymoraLandOfHeroes.Core.Tests.Data;
+
+/// <summary>A save keeps what happened to a creature, never what a rule works out: a changed rule applies to saves that already exist.</summary>
+public sealed class SaveDerivedValuesTests
+{
+    private static (GameApplication Application, Creature Hero) CreateApplication()
+    {
+        var hero = TestObjectMother.CreateCreature("Ayla");
+        var party = new GameParty("party-1", new TilePosition(0, 0));
+        party.AddMember(hero);
+        var application = new GameApplication(TestObjectMother.CreateWorld(random: new SequenceRandomSource(1)), new[] { party },
+            TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster, new SequenceRandomSource(1));
+        return (application, hero);
+    }
+
+    private static Creature Reload(GameApplication application, GameConfig config)
+    {
+        var json = JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch));
+        var save = JsonSerializer.Deserialize<SaveData>(json)!;
+        return SaveRestorer.Restore(save, application.World, config, TestObjectMother.CreateMonster, new SequenceRandomSource(1))
+            .Parties.Get("party-1").Members[0];
+    }
+
+    [Fact]
+    public void The_save_has_no_maximum_life_nor_stat_divisor()
+    {
+        var (application, _) = CreateApplication();
+
+        var json = JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch));
+
+        Assert.DoesNotContain("MaxLife", json);
+        Assert.DoesNotContain("ValueDivisor", json);
+        Assert.DoesNotContain("VitalityLifeMultiplier", json);
+    }
+
+    [Fact]
+    public void A_new_life_rule_changes_the_maximum_life_of_a_saved_hero_and_keeps_its_life_under_it()
+    {
+        var (application, hero) = CreateApplication();
+        var before = hero.MaxLife;
+
+        var raised = Reload(application, application.Config with { Life = application.Config.Life with { BaseLife = application.Config.Life.BaseLife + 100 } });
+        var lowered = Reload(application, application.Config with { Life = application.Config.Life with { BaseLife = 10 } });
+
+        Assert.Equal(before + 100, raised.MaxLife);
+        Assert.Equal(before, raised.Life);
+        Assert.Equal(lowered.MaxLife, lowered.Life);
+        Assert.True(lowered.Life < before);
+    }
+
+    [Fact]
+    public void A_new_stat_divisor_changes_the_value_of_the_points_of_a_saved_hero()
+    {
+        var (application, hero) = CreateApplication();
+        var points = hero.Attributes[AttributeType.Strength].Points;
+
+        var restored = Reload(application, application.Config with { Progression = application.Config.Progression with { AttributeValueDivisor = 10 } });
+
+        Assert.Equal(points, restored.Attributes[AttributeType.Strength].Points);
+        Assert.Equal(points / 10, restored.Attributes[AttributeType.Strength].GetValue());
+    }
+
+    [Fact]
+    public void Training_vitality_raises_the_maximum_life_by_the_formula()
+    {
+        var (_, hero) = CreateApplication();
+        var before = hero.MaxLife;
+
+        hero.Attributes[AttributeType.Vitality].AddPoints(5);
+
+        Assert.Equal(before + 5 / hero.Attributes[AttributeType.Vitality].ValueDivisor * TestObjectMother.CreateGameConfig().Life.VitalityLifeMultiplier, hero.MaxLife, 3);
+    }
+
+    [Fact]
+    public void A_monster_of_a_saved_combat_follows_the_current_template_of_its_kind()
+    {
+        var (application, _) = CreateApplication();
+        application.StartCombat("party-1", new EncounterTemplate("goblin", "Goblin", [new CreatureTemplate("Goblin", default)]));
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var edited = new MonsterTemplate("Goblin", new MonsterArchetype("fighter-id", "Fighter"), new LifeConfig(500, 0), default,
+            new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
+            {
+                [EquipmentSlot.MainHand] = [TestObjectMother.CreateWeapon("Club", 1)]
+            }), traits: new CreatureTraits { DamageReactions = [new DamageTakenReaction(DamageType.Fire, 50)] });
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
+            new SequenceRandomSource(1), monsterOf: id => id == "Goblin" ? edited : null);
+
+        var monster = restored.ActiveCombats["party-1"].Monsters[0].Creature;
+        Assert.Equal(500, monster.MaxLife);
+        Assert.Single(monster.Traits.DamageReactions);
+    }
+}

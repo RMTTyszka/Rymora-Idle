@@ -51,7 +51,7 @@ public partial class Bootstrap : Node2D
             save, world, content.Config, content.Creatures.CreateCreature, currentWeapons: content.Weapons.GetAllWeapons(), powers: content.Powers,
             currentMaterials: content.Materials.GetAllMaterials(), currentEquipment: content.OtherEquipment,
             recipes: content.Recipes, combatValues: content.CombatValues, effects: content.Effects, currentItems: content.Items, monsterDrops: content.Creatures,
-            races: content.Creatures.Races));
+            races: content.Creatures.Races, monsterOf: content.Creatures.Find));
         foreach (var warning in _saveStore.LoadWarnings)
         {
             GD.PushWarning(warning);

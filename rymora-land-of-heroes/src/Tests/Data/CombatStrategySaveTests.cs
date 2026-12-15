@@ -168,7 +168,7 @@ public sealed class CombatStrategySaveTests
         application.Update(0.25f);
         Assert.NotNull(hero.ActiveCast);
         var json = JsonSerializer.SerializeToNode(application.CreateSaveData(DateTimeOffset.UnixEpoch))!;
-        json["Parties"]![0]!["Members"]![0]!["Skills"]!["Meditation"] = JsonSerializer.SerializeToNode(new StatSaveData(5, 5));
+        json["Parties"]![0]!["Members"]![0]!["Skills"]!["Meditation"] = JsonSerializer.SerializeToNode(new StatSaveData(5));
 
         var restored = Restore(application, json.Deserialize<SaveData>()!);
         var restoredHero = restored.ActiveCombats["party-1"].Heroes[0];

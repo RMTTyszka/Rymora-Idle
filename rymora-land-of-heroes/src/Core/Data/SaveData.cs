@@ -51,29 +51,28 @@ public sealed record PartySaveData(
 public sealed record CreatureSaveData(
     string Name,
     float Life,
-    float MaxLife,
     string SpriteId,
     IReadOnlyDictionary<string, StatSaveData> Attributes,
     IReadOnlyDictionary<string, StatSaveData> Skills,
     IReadOnlyDictionary<string, StatSaveData> Properties,
     EquipmentSaveData Equipment,
-    float? VitalityLifeMultiplier = null,
     string? Id = null,
     IReadOnlyList<CombatStrategyRule>? CombatStrategy = null,
     int Level = 1,
     CombatKnowledgeData? Knowledge = null,
     IReadOnlyList<ItemSaveData>? InventoryItems = null,
     string? ArchetypeId = null,
-    float MaxLifeBonus = 0,
     IReadOnlyList<string>? KnownPlaceIds = null,
     int? SpiritPoints = null,
     double PassiveSpiritRecoverySeconds = 0,
     double PassiveLifeRecoverySeconds = 0,
     IReadOnlyDictionary<PropertyType, float>? InnateBonuses = null,
     CreatureTraits? Traits = null,
-    string? RaceId = null);
+    string? RaceId = null,
+    string? TemplateId = null);
 
-public sealed record StatSaveData(float Points, float ValueDivisor);
+/// <summary>A saved stat is only its points: the divisor that turns them into a value is a rule, read from the config.</summary>
+public sealed record StatSaveData(float Points);
 
 public sealed record EquipmentSaveData(
     WeaponInstance? MainHand,
