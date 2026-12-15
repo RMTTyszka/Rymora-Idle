@@ -27,14 +27,15 @@ public sealed class MonsterTemplate
         PowerIds = CapturePowerIds(powerIds);
         AttributeBonuses = StatBonuses.Sum(race?.AttributeBonuses ?? StatBonuses.None<AttributeType>(),
             StatBonuses.Capture(attributeBonuses, nameof(attributeBonuses)));
-        PropertyBonuses = StatBonuses.Sum(race?.PropertyBonuses ?? StatBonuses.None<PropertyType>(),
-            StatBonuses.CapturePropertyBonuses(propertyBonuses, nameof(propertyBonuses)));
+        OwnPropertyBonuses = StatBonuses.CapturePropertyBonuses(propertyBonuses, nameof(propertyBonuses));
+        PropertyBonuses = StatBonuses.Sum(race?.PropertyBonuses ?? StatBonuses.None<PropertyType>(), OwnPropertyBonuses);
         if (traits is not null && !traits.IsValid())
         {
             throw new ArgumentException($"Monster {name} has an invalid innate effect or damage reaction.", nameof(traits));
         }
 
-        Traits = CreatureTraits.Combine(race?.Traits, traits);
+        OwnTraits = traits ?? CreatureTraits.None;
+        Traits = CreatureTraits.Combine(race?.Traits, OwnTraits);
         SkillBonuses = StatBonuses.Sum(archetype.SkillBonuses, StatBonuses.Capture(skillBonuses, nameof(skillBonuses)));
     }
 
@@ -49,6 +50,12 @@ public sealed class MonsterTemplate
     public EquipmentPool Equipment { get; }
     /// <summary>The race attribute points plus the monster's own attribute points.</summary>
     public IReadOnlyDictionary<AttributeType, float> AttributeBonuses { get; }
+
+    /// <summary>The monster's own property points, apart from its race's.</summary>
+    public IReadOnlyDictionary<PropertyType, float> OwnPropertyBonuses { get; }
+
+    /// <summary>The monster's own innate effects and damage reactions, apart from its race's.</summary>
+    public CreatureTraits OwnTraits { get; }
 
     /// <summary>The race property points plus the monster's own property points.</summary>
     public IReadOnlyDictionary<PropertyType, float> PropertyBonuses { get; }

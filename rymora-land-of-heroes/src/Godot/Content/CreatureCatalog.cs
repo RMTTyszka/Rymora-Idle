@@ -22,6 +22,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
     private readonly HeroFactory _heroFactory;
     private readonly Func<int, RollRange> _monsterPoints;
     private readonly Dictionary<string, MonsterTemplate> _creatures;
+    private readonly IReadOnlyList<Race> _races;
 
     /// <param name="materialOf">The material the equipment of a new creature is made of.</param>
     public CreatureCatalog(GameConfig config, IEnumerable<IEquipmentTemplate> equipment, IEnumerable<MonsterArchetype> archetypes,
@@ -46,7 +47,8 @@ internal sealed class CreatureCatalog : IMonsterDrops
         }
 
         var archetypesById = IndexById(archetypes, archetype => archetype.Id, "archetype");
-        var racesById = IndexById(races, race => race.Id, "race");
+        _races = [.. races];
+        var racesById = IndexById(_races, race => race.Id, "race");
         _creatures = creatures.ToDictionary(creature => string.IsNullOrWhiteSpace(creature.Id) ? creature.Name : creature.Id, creature => new MonsterTemplate(
             creature.Name,
             ResolveArchetype(creature, archetypesById),
@@ -86,6 +88,9 @@ internal sealed class CreatureCatalog : IMonsterDrops
             ? race
             : throw new InvalidOperationException($"Creature {creature.Name} references unknown race {creature.Race}.");
     }
+
+    /// <summary>Every race of the content, which saved creatures refer to by id.</summary>
+    public IReadOnlyList<Race> Races => _races;
 
     public MonsterTemplate? Find(string monsterTemplateId) => _creatures.GetValueOrDefault(monsterTemplateId);
 
@@ -156,7 +161,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
     private Creature CreateHero(MonsterTemplate template, string name, StatBlock<AttributeType> attributes, StatBlock<SkillType> skills,
         EquipmentPool equipment, Race? race) =>
         new(name, attributes, skills, StatBlock<PropertyType>.Create(0, 1), equipment.CreateEquipment(_random, 1), template.Life,
-            template.Sprite, spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, innateBonuses: race?.PropertyBonuses, traits: race?.Traits);
+            template.Sprite, spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, race: race);
 
     public Creature CreateCreature(CreatureTemplate reference, int level)
     {

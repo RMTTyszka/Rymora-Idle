@@ -50,7 +50,8 @@ public partial class Bootstrap : Node2D
         var restored = newGameHeroes is not null ? null : _saveStore.TryLoad(save => SaveRestorer.Restore(
             save, world, content.Config, content.Creatures.CreateCreature, currentWeapons: content.Weapons.GetAllWeapons(), powers: content.Powers,
             currentMaterials: content.Materials.GetAllMaterials(), currentEquipment: content.OtherEquipment,
-            recipes: content.Recipes, combatValues: content.CombatValues, effects: content.Effects, currentItems: content.Items, monsterDrops: content.Creatures));
+            recipes: content.Recipes, combatValues: content.CombatValues, effects: content.Effects, currentItems: content.Items, monsterDrops: content.Creatures,
+            races: content.Creatures.Races));
         foreach (var warning in _saveStore.LoadWarnings)
         {
             GD.PushWarning(warning);

@@ -16,7 +16,7 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
         var sprite = string.IsNullOrWhiteSpace(encounterSprite.Id) ? template.Sprite : encounterSprite;
         var monster = new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
             template.Equipment.CreateMonsterEquipment(random, level, magicLevels ?? MonsterMagicLevelConfig.Default), template.Life, sprite, level: level, archetypeId: template.Archetype.Id,
-            spiritPointsConfig: spiritPointsConfig, itemBonuses: itemBonuses, innateBonuses: template.PropertyBonuses, traits: template.Traits);
+            spiritPointsConfig: spiritPointsConfig, itemBonuses: itemBonuses, innateBonuses: template.OwnPropertyBonuses, traits: template.OwnTraits, race: template.Race);
         foreach (var powerId in template.PowerIds)
         {
             monster.Knowledge.LearnPower(powerId);

@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Hero;
@@ -30,11 +31,12 @@ public sealed class Creature
         SpiritPointsConfig? spiritPointsConfig = null,
         ItemLevelBonusRules? itemBonuses = null,
         IReadOnlyDictionary<PropertyType, float>? innateBonuses = null,
-        CreatureTraits? traits = null)
+        CreatureTraits? traits = null,
+        Race? race = null)
         : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, maxLifeBonus: 0, id: null, level: level,
             archetypeId: archetypeId, spiritPoints: null, passiveSpiritRecoverySeconds: 0, passiveLifeRecoverySeconds: 0,
             spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default,
-            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits)
+            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race)
     {
     }
 
@@ -58,7 +60,8 @@ public sealed class Creature
         SpiritPointsConfig spiritPointsConfig,
         ItemLevelBonusRules itemBonuses,
         IReadOnlyDictionary<PropertyType, float>? innateBonuses,
-        CreatureTraits? traits)
+        CreatureTraits? traits,
+        Race? race)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
@@ -79,8 +82,11 @@ public sealed class Creature
         Life = life ?? MaxLife;
         _spiritPointsConfig = spiritPointsConfig;
         _itemBonuses = itemBonuses;
-        InnateBonuses = innateBonuses?.ToFrozenDictionary() ?? FrozenDictionary<PropertyType, float>.Empty;
-        Traits = traits ?? CreatureTraits.None;
+        Race = race;
+        OwnInnateBonuses = innateBonuses?.ToFrozenDictionary() ?? FrozenDictionary<PropertyType, float>.Empty;
+        OwnTraits = traits ?? CreatureTraits.None;
+        InnateBonuses = race is null ? OwnInnateBonuses : StatBonuses.Sum(race.PropertyBonuses, OwnInnateBonuses);
+        Traits = CreatureTraits.Combine(race?.Traits, OwnTraits);
         _spiritPoints = Math.Min(spiritPoints ?? MaxSpiritPoints, MaxSpiritPoints);
         PassiveSpiritRecoverySeconds = passiveSpiritRecoverySeconds;
         PassiveLifeRecoverySeconds = passiveLifeRecoverySeconds;
@@ -106,7 +112,8 @@ public sealed class Creature
         SpiritPointsConfig? spiritPointsConfig = null,
         ItemLevelBonusRules? itemBonuses = null,
         IReadOnlyDictionary<PropertyType, float>? innateBonuses = null,
-        CreatureTraits? traits = null)
+        CreatureTraits? traits = null,
+        Race? race = null)
     {
         if (!float.IsFinite(maxLife) || !float.IsFinite(maxLifeBonus) || !float.IsFinite(life) || maxLife < 0 || life < 0
             || life > MaxLifeFor(maxLife, maxLifeBonus))
@@ -131,7 +138,7 @@ public sealed class Creature
 
         return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier),
             sprite, life, maxLife, maxLifeBonus, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds,
-            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits);
+            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race);
     }
 
     public string Id { get; }
@@ -162,10 +169,22 @@ public sealed class Creature
     public StatBlock<PropertyType> Properties { get; }
     public Equipment Equipment { get; }
 
-    /// <summary>The property points the creature has from its race and its own kind, fixed when it was created. They never scale with level.</summary>
+    /// <summary>
+    /// The race of the creature, the one the content registry holds. A creature keeps only a reference to it (its id in a save)
+    /// and reads from it whatever the race gives, so a change to the race reaches every creature of it.
+    /// </summary>
+    public Race? Race { get; }
+
+    /// <summary>The property points the creature has of its own kind, apart from its race. They never scale with level.</summary>
+    public IReadOnlyDictionary<PropertyType, float> OwnInnateBonuses { get; }
+
+    /// <summary>The innate effects and damage reactions the creature has of its own kind, apart from its race.</summary>
+    public CreatureTraits OwnTraits { get; }
+
+    /// <summary>The property points of its race plus its own. Derived from <see cref="Race"/>, never saved. They never scale with level.</summary>
     public IReadOnlyDictionary<PropertyType, float> InnateBonuses { get; }
 
-    /// <summary>The innate effects and damage reactions the creature has from its race and its own kind, fixed when it was created.</summary>
+    /// <summary>The innate effects and damage reactions of its race plus its own. Derived from <see cref="Race"/>, never saved.</summary>
     public CreatureTraits Traits { get; }
 
     /// <summary>What the race and the kind of the creature add to <paramref name="property"/>, as an innate bonus.</summary>

@@ -78,8 +78,9 @@ public static class SaveSnapshotBuilder
             creature.SpiritPoints,
             creature.PassiveSpiritRecoverySeconds,
             creature.PassiveLifeRecoverySeconds,
-            creature.InnateBonuses.Count == 0 ? null : creature.InnateBonuses,
-            creature.Traits.IsEmpty ? null : creature.Traits);
+            creature.OwnInnateBonuses.Count == 0 ? null : creature.OwnInnateBonuses,
+            creature.OwnTraits.IsEmpty ? null : creature.OwnTraits,
+            creature.Race?.Id);
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)

@@ -151,11 +151,11 @@ Functions of ValiantPoints, Reaction, Life: postponed.
 
 ### 5.2.2 Innate bonuses of the race and the kind
 
-`Creature.InnateBonuses` holds the property points given by the creature's race and, for a monster, by its own template (`MonsterTemplate.PropertyBonuses`, race plus own). They are fixed when the creature is created, never scale with level, and are saved with the creature (`CreatureSaveData.InnateBonuses`, absent when empty, so older saves load with none). `Combatant.GetProperty` adds `Creature.InnateBonus(property)` to the stored points, the equipment bonus and the effect modifiers, so every combat calculation sees it, `AttackSpeed` and `CastingSpeed` included. The hero status Properties tab shows the stored points plus this bonus.
+`Creature.InnateBonuses` holds the property points given by the creature's race (read from `Creature.Race`, not copied) and, for a monster, by its own template (`MonsterTemplate.OwnPropertyBonuses`). They never scale with level; only the own part is saved (`CreatureSaveData.InnateBonuses`, absent when empty). `Combatant.GetProperty` adds `Creature.InnateBonus(property)` to the stored points, the equipment bonus and the effect modifiers, so every combat calculation sees it, `AttackSpeed` and `CastingSpeed` included. The hero status Properties tab shows the stored points plus this bonus.
 
 ### 5.2.3 Traits of the race and the kind
 
-`Creature.Traits` (`CreatureTraits`) holds the innate effects and the damage reactions (weaknesses, resistances, effects applied by a damage type) of the creature's race plus its own template (`CreatureTraits.Combine`, `MonsterTemplate.Traits`). A hero takes the traits of its race at creation (`CreatureCatalog.CreateHero`). They are saved with the creature (`CreatureSaveData.Traits`, absent when empty; `SaveValidation` rejects invalid ones). See `combat.md` 9.1.1 for how combat uses them.
+`Creature.Race` is a reference to the race of the content registry (Ramiro, 2026-12-15: a creature refers to its race and reads from it, it never copies it). `Creature.Traits` (`CreatureTraits`: innate effects and damage reactions) and `Creature.InnateBonuses` are derived from that race plus the creature's own (`OwnTraits`, `OwnInnateBonuses`, a monster's own template data) and are never saved. The save holds `CreatureSaveData.RaceId` and only the own data (`Traits`, `InnateBonuses`, absent when empty); `SaveRestorer.Restore(..., races)` resolves the id against the current content, so editing a race reaches every saved hero and monster. A race removed from the content leaves its creatures without race. See `combat.md` 9.1.1 for how combat uses them.
 
 ### 5.3 Confirmed roles
 
