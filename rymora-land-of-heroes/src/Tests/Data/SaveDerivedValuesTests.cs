@@ -4,6 +4,7 @@ using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
@@ -123,5 +124,28 @@ public sealed class SaveDerivedValuesTests
         Assert.Equal(strength + 3, hero.Attributes[AttributeType.Strength].Points);
         Assert.Equal(strength, saved.Attributes["Strength"].Points);
         Assert.Equal(strength + 6, restored.Attributes[AttributeType.Strength].Points);
+    }
+
+    [Fact]
+    public void A_saved_weapon_reads_its_template_and_its_material_weight_from_the_current_content()
+    {
+        var (application, hero) = CreateApplication();
+        var template = new WeaponTemplate("Dagger", WeaponSize.Light, WeaponDamageCategory.Cutting, Id: "dagger");
+        var iron = new MaterialItem("Iron", 1, 1, "iron");
+        hero.Equipment.MainHand = (WeaponInstance)new EquipmentFactory().Create(template, 3, iron);
+        var json = JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch));
+        var save = JsonSerializer.Deserialize<SaveData>(json)!;
+        var renamed = template with { Name = "Knife", Size = WeaponSize.Medium };
+        var heavierIron = iron with { Weight = 5 };
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
+            new SequenceRandomSource(1), currentWeapons: [renamed], currentMaterials: [heavierIron])
+            .Parties.Get("party-1").Members[0].Equipment.MainHand!;
+
+        Assert.Equal("Knife", restored.Name);
+        Assert.Equal(WeaponSize.Medium, restored.Size);
+        Assert.Equal(3, restored.Level);
+        Assert.Equal("Iron", restored.Material);
+        Assert.Equal(EquipmentMaterialRule.Weight(EquipmentMaterialRule.MaterialQuantity(renamed)!.Value, heavierIron), restored.Weight);
     }
 }

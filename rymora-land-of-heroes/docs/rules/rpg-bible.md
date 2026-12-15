@@ -1348,7 +1348,7 @@ Pending decision:
 
 ## Rules and data are always read live
 
-Ramiro, 2026-12-15: nothing worked out by a rule is ever stored. A value such as maximum life is a formula that runs every time it is read, so a rule or data changed in the editor applies at once, saves already written included. Only what really happened stays in a save: current life, spent points, progress, items, effects. A creature refers to its race, template and archetype and reads from them; a weapon refers to its template; none of them is copied. A hero saves only the attribute points it owns (initial plus distributed or trained); the race bonus is added when the attribute is read.
+Ramiro, 2026-12-15: nothing worked out by a rule is ever stored. A value such as maximum life is a formula that runs every time it is read, so a rule or data changed in the editor applies at once, saves already written included. Only what really happened stays in a save: current life, spent points, progress, items, effects. A creature refers to its race, template and archetype and reads from them; a weapon refers to its template; none of them is copied. A hero saves only the attribute points it owns (initial plus distributed or trained); the race bonus is added when the attribute is read. Equipment is saved as which piece it is, its level, its material and its state; its name, stats and weight are read from the current template and material.
 
 ## Bestiary
 
