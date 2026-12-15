@@ -76,6 +76,11 @@ Current implementation:
 - The Condition picker lists the learned conditions usable with the selected target that have at least one learned value of their kind. The Value picker lists the learned values of that kind and is hidden for conditions without a value.
 - Combat strategy belongs to each hero (`Creature.CombatStrategy`). Macros and Program belong to the party (`Party.Automation`).
 
+Monster sheet and Bestiary:
+- `MonsterSheetPresenter` (`scenes/monster_sheet.tscn`) shows a `MonsterSheet` (Core, `Discovery/`): the name, the study progress with the next threshold, and one section per tier; a section that is not revealed says "Unknown · revealed at N studied". `GameApplication.GetMonsterSheet(combatant)` builds it with `MonsterSheetBuilder`, which is where the tier thresholds are applied; the UI never decides what is revealed.
+- `HeroCombatPresenter` opens the sheet when an enemy's panel is clicked and refreshes it when the bestiary revision changes (a kill can reveal more).
+- `HeroBestiaryPresenter` (`scenes/hero_bestiary.tscn`, opened by the `Bestiary` button of the roster) lists every monster killed, sorted by name, with its progress and the tiers learned.
+
 ### 3.4 Masters
 
 - Among the local activities, the `Training` row lists the place's masters and the `Masters` button opens the masters screen.

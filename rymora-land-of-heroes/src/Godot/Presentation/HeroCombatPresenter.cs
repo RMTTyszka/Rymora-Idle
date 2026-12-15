@@ -28,6 +28,9 @@ public partial class HeroCombatPresenter : PanelContainer
         CastingBar Casting, RichTextLabel Effects);
 
     private GameApplication _application = null!;
+    private MonsterSheetPresenter _monsterSheet = null!;
+    private Combatant? _inspected;
+    private long _inspectedRevision = -1;
     private Func<TilePosition, string> _locationName = null!;
     private OptionButton _partyFilter = null!;
     private Label _location = null!;
@@ -43,9 +46,10 @@ public partial class HeroCombatPresenter : PanelContainer
     private long _logRevision = -1;
     private long _historyRevision = -1;
 
-    internal void Bind(GameApplication application, Func<TilePosition, string> locationName)
+    internal void Bind(GameApplication application, Func<TilePosition, string> locationName, MonsterSheetPresenter monsterSheet)
     {
         _application = application;
+        _monsterSheet = monsterSheet;
         _locationName = locationName;
         _partyFilter = GetNode<OptionButton>("%CombatHeroFilter");
         _location = GetNode<Label>("%CombatLocation");
@@ -90,6 +94,8 @@ public partial class HeroCombatPresenter : PanelContainer
             return;
         }
 
+        RefreshInspectedMonster();
+
         SyncPartyOptions();
         var party = _application.Parties.Selected;
         var selectedIndex = _partyOptions.FindIndex(option => option.Id == party?.Id);
@@ -115,6 +121,25 @@ public partial class HeroCombatPresenter : PanelContainer
         _retreat.Visible = combat is not null;
         SyncCombatantRows(combat);
         SyncLog(party is not null && selectedIndex >= 0 ? _latestCombats.GetValueOrDefault(party.Id) : null);
+    }
+
+    private void Inspect(Combatant monster)
+    {
+        _inspected = monster;
+        _inspectedRevision = _application.Bestiary.Revision;
+        _monsterSheet.Open(_application.GetMonsterSheet(monster));
+    }
+
+    /// <summary>Keeps the open monster sheet current: a kill during the combat can reveal more of it.</summary>
+    private void RefreshInspectedMonster()
+    {
+        if (_inspected is null || !_monsterSheet.Visible || _inspectedRevision == _application.Bestiary.Revision)
+        {
+            return;
+        }
+
+        _inspectedRevision = _application.Bestiary.Revision;
+        _monsterSheet.Display(_application.GetMonsterSheet(_inspected));
     }
 
     private void SyncPartyOptions()
@@ -296,8 +321,8 @@ public partial class HeroCombatPresenter : PanelContainer
 
             if (combat is not null)
             {
-                AddCombatantRows(_heroes, combat.Heroes);
-                AddCombatantRows(_enemies, combat.Monsters);
+                AddCombatantRows(_heroes, combat.Heroes, inspectable: false);
+                AddCombatantRows(_enemies, combat.Monsters, inspectable: true);
             }
         }
 
@@ -339,7 +364,7 @@ public partial class HeroCombatPresenter : PanelContainer
         _ => NeutralEffectColor
     };
 
-    private void AddCombatantRows(HBoxContainer container, IReadOnlyList<Combatant> combatants)
+    private void AddCombatantRows(HBoxContainer container, IReadOnlyList<Combatant> combatants, bool inspectable)
     {
         foreach (var combatant in DisplayOrder.ByName(combatants, combatant => combatant.Creature.Name))
         {
@@ -349,6 +374,19 @@ public partial class HeroCombatPresenter : PanelContainer
                 CustomMinimumSize = new Vector2(140, 0),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill
             };
+            if (inspectable)
+            {
+                var monster = combatant;
+                panel.MouseDefaultCursorShape = CursorShape.PointingHand;
+                panel.GuiInput += input =>
+                {
+                    if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                    {
+                        Inspect(monster);
+                    }
+                };
+            }
+
             var row = new VBoxContainer();
             row.AddThemeConstantOverride("separation", 6);
             var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };

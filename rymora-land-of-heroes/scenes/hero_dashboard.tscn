@@ -12,6 +12,8 @@
 [ext_resource type="PackedScene" path="res://scenes/hero_empty_backpack.tscn" id="11_empty_backpack"]
 [ext_resource type="Theme" path="res://assets/ui/dashboard_theme.tres" id="12_theme"]
 [ext_resource type="PackedScene" path="res://scenes/hero_travel_map.tscn" id="13_travel_map"]
+[ext_resource type="PackedScene" path="res://scenes/hero_bestiary.tscn" id="14_bestiary"]
+[ext_resource type="PackedScene" path="res://scenes/monster_sheet.tscn" id="15_monster_sheet"]
 
 [node name="HeroDashboard" type="Control"]
 layout_mode = 3
@@ -99,6 +101,11 @@ text = "Hero status"
 unique_name_in_owner = true
 layout_mode = 2
 text = "History"
+
+[node name="BestiaryButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Bestiary"
 
 [node name="CombatButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
 unique_name_in_owner = true
@@ -305,6 +312,10 @@ text = "Revive at the church"
 [node name="HeroHistory" parent="." instance=ExtResource("3_history")]
 
 [node name="HeroCombat" parent="." instance=ExtResource("4_combat")]
+
+[node name="HeroMonsterSheet" parent="." instance=ExtResource("15_monster_sheet")]
+
+[node name="HeroBestiary" parent="." instance=ExtResource("14_bestiary")]
 
 [node name="HeroCombatStrategy" parent="." instance=ExtResource("6_combat_strategy")]
 

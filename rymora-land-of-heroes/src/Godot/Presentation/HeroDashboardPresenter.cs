@@ -58,6 +58,7 @@ public partial class HeroDashboardPresenter : Control
     private HeroCombatPresenter _combat = null!;
     private HeroPartyPresenter _party = null!;
     private HeroMastersPresenter _masters = null!;
+    private HeroBestiaryPresenter _bestiary = null!;
     private HeroWorkshopPresenter _workshop = null!;
     private HeroTravelMapPresenter _travelMap = null!;
     private TilePosition? _previewPosition;
@@ -131,6 +132,7 @@ public partial class HeroDashboardPresenter : Control
         ConfigureMacros(macros);
         ConfigureStatus();
         ConfigureHistory();
+        ConfigureBestiary();
         ConfigureCombat();
         ConfigureParty();
         ConfigureMasters();
@@ -250,11 +252,26 @@ public partial class HeroDashboardPresenter : Control
         _history.Closed += scroll.Show;
     }
 
+    private void ConfigureBestiary()
+    {
+        var scroll = GetNode<ScrollContainer>("Scroll");
+        _bestiary = GetNode<HeroBestiaryPresenter>("HeroBestiary");
+        _bestiary.Bind(_application);
+        GetNode<Button>("%BestiaryButton").Pressed += () =>
+        {
+            scroll.Hide();
+            _bestiary.Open();
+        };
+        _bestiary.Closed += scroll.Show;
+    }
+
     private void ConfigureCombat()
     {
         var scroll = GetNode<ScrollContainer>("Scroll");
         _combat = GetNode<HeroCombatPresenter>("HeroCombat");
-        _combat.Bind(_application, LocationName);
+        var monsterSheet = GetNode<MonsterSheetPresenter>("HeroMonsterSheet");
+        monsterSheet.Bind();
+        _combat.Bind(_application, LocationName, monsterSheet);
         _combatButton = GetNode<Button>("%CombatButton");
         _combatButton.Pressed += () =>
         {
@@ -549,6 +566,7 @@ public partial class HeroDashboardPresenter : Control
         _emptyBackpack.Sync();
         _status.Sync();
         _history.Sync();
+        _bestiary.Sync();
         _masters.Sync();
         _workshop.Sync();
     }

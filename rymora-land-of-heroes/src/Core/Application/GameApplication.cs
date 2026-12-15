@@ -22,6 +22,7 @@ public sealed class GameApplication
 {
     private readonly Dictionary<string, CombatInstance> _combats = new();
     private readonly Dictionary<string, Action<CombatEvent>> _killListeners = new();
+    private readonly MonsterSheetBuilder _monsterSheets;
     private readonly Func<CreatureTemplate, int, Creature> _monsterFactory;
     private readonly IRandomSource _randomSource;
     private readonly IRandomSource _progressionRandomSource;
@@ -93,6 +94,7 @@ public sealed class GameApplication
         _items = items ?? ItemCatalog.Empty;
         Pricing = new ItemPricing(config.Selling, world.RareMaterials, CraftingRecipes, _items);
         _monsterDrops = monsterDrops ?? NoMonsterDrops.Instance;
+        _monsterSheets = new MonsterSheetBuilder(config.Bestiary, powers);
         _lootRoller = new LootRoller(_randomSource);
         _lootDistributor = new LootDistributor(config.Carrying);
         PlayTimeSeconds = playTimeSeconds;
@@ -1339,6 +1341,14 @@ public sealed class GameApplication
         var monsterId = combatEvent.Target.MonsterTemplateId ?? templateName;
         CombatStatistics.RecordMonsterKilled(monsterId, templateName);
         StudyMonster(party, combat, monsterId, templateName);
+    }
+
+    /// <summary>What the player knows about a monster of a combat, as far as the bestiary progress of its kind reveals.</summary>
+    public MonsterSheet GetMonsterSheet(Combatant monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        var id = monster.MonsterTemplateId ?? monster.MonsterTemplateName ?? monster.Creature.Name;
+        return _monsterSheets.Build(monster.Creature, Bestiary.GetProgress(id), _monsterDrops.DropsOf(id));
     }
 
     /// <summary>Every living hero takes one Lore test for the monster killed; what the tests gather is added to its bestiary entry.</summary>
