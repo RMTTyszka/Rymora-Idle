@@ -103,6 +103,7 @@ public sealed class Race
     public bool IsHeroRace;            // races are for monsters by default; this marks hero races
     // attribute penalties are at most Race.MaxAttributePenalty (5); the constructor rejects more
     public IReadOnlyDictionary<AttributeType, float> AttributeBonuses;
+    public IReadOnlyDictionary<PropertyType, float> PropertyBonuses; // any sign, no limit; PropertyRules.Unsupported rejected
 }
 
 public sealed class MonsterTemplate
@@ -112,8 +113,11 @@ public sealed class MonsterTemplate
     public MonsterArchetype Archetype; // required
     public IReadOnlyDictionary<AttributeType, float> AttributeBonuses; // race + monster's own
     public IReadOnlyDictionary<SkillType, float> SkillBonuses; // archetype + monster's own
+    public IReadOnlyDictionary<PropertyType, float> PropertyBonuses; // race + monster's own
 }
 ```
+
+`races.json` and `creatures.json` store the optional `propertyBonuses` (`{ "Protection": 2 }`, property names as in `PropertyType`). The content editor edits it in a collapsed "Properties" section of the Races tab and of the Creatures Stats page, listing the properties `StatBonusFields.bonus_properties()` returns (all but Life, SpiritPoints, ValiantPoints and Reaction). A creature's `MonsterTemplate.PropertyBonuses` becomes `Creature.InnateBonuses` in `MonsterFactory`; a hero takes the bonuses of the race chosen at character creation (`CreatureCatalog.CreateHero`), not those of the "Hero" template, as for attributes.
 
 In `creatures.json`, `archetype` stores the archetype GUID (`monster_archetypes.json`) and the optional `race` stores the race GUID (`races.json`).
 

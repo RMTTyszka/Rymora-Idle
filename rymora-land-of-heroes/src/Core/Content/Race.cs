@@ -8,7 +8,7 @@ public sealed class Race
     public const float MaxAttributePenalty = 5;
 
     public Race(string id, string name, IReadOnlyDictionary<AttributeType, float>? attributeBonuses = null,
-        bool isHeroRace = false)
+        bool isHeroRace = false, IReadOnlyDictionary<PropertyType, float>? propertyBonuses = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -16,6 +16,7 @@ public sealed class Race
         Name = name;
         IsHeroRace = isHeroRace;
         AttributeBonuses = StatBonuses.Capture(attributeBonuses, nameof(attributeBonuses));
+        PropertyBonuses = StatBonuses.CapturePropertyBonuses(propertyBonuses, nameof(propertyBonuses));
         if (AttributeBonuses.Values.Any(bonus => bonus < -MaxAttributePenalty))
         {
             throw new ArgumentException($"Race {name} has an attribute penalty above {MaxAttributePenalty}.", nameof(attributeBonuses));
@@ -30,4 +31,7 @@ public sealed class Race
 
     /// <summary>Attribute points (bonuses and penalties) added to every creature of this race.</summary>
     public IReadOnlyDictionary<AttributeType, float> AttributeBonuses { get; }
+
+    /// <summary>Property points (bonuses and penalties) every creature of this race has, whatever its level.</summary>
+    public IReadOnlyDictionary<PropertyType, float> PropertyBonuses { get; }
 }

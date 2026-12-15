@@ -321,6 +321,19 @@ Pending decision:
 - Define whether negative bonuses follow the same rule.
 - Define whether temporary bonuses expire in real time, game time, at the end of combat or by another criterion.
 
+## Race and creature property bonuses
+
+Confirmed (Ramiro, 2026-12-15):
+
+- A race and a monster (creature record) can each carry bonuses and penalties to Properties, edited in the Races and Creatures tabs of the content editor. They are in points, the unit of each property (AttackSpeed and CastingSpeed in points, as for effects).
+- The bonuses are fixed: they do not grow with the level of the monster or the hero.
+- A penalty can be any size; there is no cap like the attribute penalty of 5 (Ramiro answered "pode" to negative values and did not ask for a limit).
+- A monster's bonus is its race's bonus plus its own. A hero of a race has the bonus of that race, from creation on, whatever the race was for (hero race or not).
+- These bonuses are innate bonuses: they add up with each other, with the Property's own points and with the equipment bonus (see Bonuses). Active effects add to the total on top, with their own highest bonus and worst penalty rule.
+- They count in every calculation that reads the property: hit, evasion, protection, critical, attack and casting speed, powers and the rest.
+- Life, SpiritPoints, ValiantPoints and Reaction cannot be given, the same properties effects cannot modify. (Ramiro answered "sim" to excluding these four; if SpiritPoints should be allowed, tell it.)
+- The hero status screen shows the property points plus this bonus.
+
 ## Progression by Use
 
 Confirmed:
@@ -917,7 +930,7 @@ Confirmed:
 - A monster has an archetype (Ramiro, 2026-12-07; "class" was renamed to "archetype"). Archetypes are registered in the content editor; the current names (Fighter, Caster, Agile) are provisional.
 - A monster may have a race; it is optional (Ramiro, 2026-12-07). Races are registered in the content editor.
 - The race's bonuses and penalties apply to every monster of that race, whatever its archetype (e.g. Goblin Warrior, Goblin Hunter and Goblin Caster share the Goblin bonuses).
-- A race carries attribute points only (Ramiro, 2026-12-07). A penalty is a negative amount and is never more than 5 on one attribute (Ramiro, 2026-12-10); the content loader and the editor reject more.
+- A race carries attribute points and property points (Ramiro, 2026-12-07; property points added 2026-12-15, see Race and creature property bonuses). A penalty is a negative amount and is never more than 5 on one attribute (Ramiro, 2026-12-10); the content loader and the editor reject more.
 - An archetype has skill points; a monster has its own attribute and skill points on top of its race and archetype. Negative amounts are allowed.
 - Everything is summed when the monster is created. A monster's final attribute points never drop below 1; skill points can go below 0.
 - Natural weapon and natural armor (Ramiro, 2026-12-09): many monsters (animals, for example) cannot wield a weapon or wear armor, but they must be configured as if they did. In the monster editor the main hand and the chest each have a source, either equipment or natural.

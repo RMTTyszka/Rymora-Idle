@@ -44,11 +44,7 @@ public abstract record EffectPart
 /// <summary>A fixed bonus or penalty, in the property's own unit, added to the bearer's property while the effect lasts. It does not scale.</summary>
 public sealed record PropertyModifierPart(PropertyType Property, float Value) : EffectPart
 {
-    /// <summary>Properties that have no function in the game yet cannot be modified.</summary>
-    public static IReadOnlyList<PropertyType> Unsupported { get; } =
-        [PropertyType.Life, PropertyType.SpiritPoints, PropertyType.ValiantPoints, PropertyType.Reaction];
-
-    public override bool IsValid() => Enum.IsDefined(Property) && !Unsupported.Contains(Property) && float.IsFinite(Value);
+    public override bool IsValid() => PropertyRules.CanBeBonus(Property) && float.IsFinite(Value);
 
     public override EffectTone Tone() => ToneOf(Value);
 }

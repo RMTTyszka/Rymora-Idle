@@ -403,7 +403,11 @@ internal static class JsonGameContentLoader
 
     private static IReadOnlyList<Race> LoadRaces(List<RaceDto> races) =>
         races.ConvertAll(race => new Race(race.Id, race.Name,
-            race.AttributeBonuses?.ToDictionary(item => ParseEnum<AttributeType>(item.Key), item => item.Value), race.IsHeroRace));
+            race.AttributeBonuses?.ToDictionary(item => ParseEnum<AttributeType>(item.Key), item => item.Value), race.IsHeroRace,
+            ParsePropertyBonuses(race.PropertyBonuses)));
+
+    private static Dictionary<PropertyType, float>? ParsePropertyBonuses(Dictionary<string, float>? bonuses) =>
+        bonuses?.ToDictionary(item => ParseEnum<PropertyType>(PropertyTypeJsonConverter.CurrentName(item.Key)), item => item.Value);
 
     private static IReadOnlyDictionary<string, ItemDrop> LoadRaceStones(IEnumerable<RaceDto> races, PowerCatalog powers)
     {
@@ -445,7 +449,8 @@ internal static class JsonGameContentLoader
             (creature.PowerIds ?? []).Concat(powers.All.Where(power => power.Owner is not null
                 && powers.CanMonsterUse(power.Id, creature.Id, creature.Race)).Select(power => power.Id))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
-            creature.AnimaStone is { } stone ? CreateAnimaStone(creature.Name, stone) : null));
+            creature.AnimaStone is { } stone ? CreateAnimaStone(creature.Name, stone) : null,
+            ParsePropertyBonuses(creature.PropertyBonuses)));
 
     private static NaturalGear ParseNaturalGear(NaturalGearDto gear) => gear.Kind switch
     {
@@ -1019,6 +1024,7 @@ internal static class JsonGameContentLoader
         public SpriteDto? Sprite { get; set; }
         public Dictionary<string, float>? AttributeBonuses { get; set; }
         public Dictionary<string, float>? SkillBonuses { get; set; }
+        public Dictionary<string, float>? PropertyBonuses { get; set; }
         public Dictionary<string, List<string>>? EquipmentPools { get; set; }
         public List<DropDto>? Drops { get; set; }
         public Dictionary<string, NaturalGearDto>? NaturalGear { get; set; }
@@ -1077,6 +1083,7 @@ internal static class JsonGameContentLoader
         public string Name { get; set; } = string.Empty;
         public bool IsHeroRace { get; set; }
         public Dictionary<string, float>? AttributeBonuses { get; set; }
+        public Dictionary<string, float>? PropertyBonuses { get; set; }
         public List<JsonElement>? ExclusivePowers { get; set; }
         public AnimaStoneDto? AnimaStone { get; set; }
     }

@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.Core.Content;
 
@@ -21,6 +22,18 @@ internal static class StatBonuses
         }
 
         return bonuses.ToFrozenDictionary();
+    }
+
+    /// <summary>The property bonuses of a race or a creature: finite amounts, any sign, only for properties that work.</summary>
+    public static IReadOnlyDictionary<PropertyType, float> CapturePropertyBonuses(IReadOnlyDictionary<PropertyType, float>? bonuses, string argument)
+    {
+        var captured = Capture(bonuses, argument);
+        foreach (var property in captured.Keys.Where(property => !PropertyRules.CanBeBonus(property)))
+        {
+            throw new ArgumentException($"{property} cannot be given as a bonus.", argument);
+        }
+
+        return captured;
     }
 
     public static IReadOnlyDictionary<TStat, float> Sum<TStat>(params IReadOnlyDictionary<TStat, float>[] sources)

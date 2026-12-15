@@ -11,7 +11,7 @@ public sealed class MonsterTemplate
     public MonsterTemplate(string name, MonsterArchetype archetype, LifeConfig life, SpriteReference sprite, EquipmentPool equipment,
         IReadOnlyDictionary<AttributeType, float>? attributeBonuses = null, IReadOnlyDictionary<SkillType, float>? skillBonuses = null,
         Race? race = null, IReadOnlyList<ItemDrop>? drops = null, IReadOnlyList<CombatStrategyRule>? strategy = null,
-        IReadOnlyList<string>? powerIds = null)
+        IReadOnlyList<string>? powerIds = null, IReadOnlyDictionary<PropertyType, float>? propertyBonuses = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(archetype);
@@ -27,6 +27,8 @@ public sealed class MonsterTemplate
         PowerIds = CapturePowerIds(powerIds);
         AttributeBonuses = StatBonuses.Sum(race?.AttributeBonuses ?? StatBonuses.None<AttributeType>(),
             StatBonuses.Capture(attributeBonuses, nameof(attributeBonuses)));
+        PropertyBonuses = StatBonuses.Sum(race?.PropertyBonuses ?? StatBonuses.None<PropertyType>(),
+            StatBonuses.CapturePropertyBonuses(propertyBonuses, nameof(propertyBonuses)));
         SkillBonuses = StatBonuses.Sum(archetype.SkillBonuses, StatBonuses.Capture(skillBonuses, nameof(skillBonuses)));
     }
 
@@ -41,6 +43,9 @@ public sealed class MonsterTemplate
     public EquipmentPool Equipment { get; }
     /// <summary>The race attribute points plus the monster's own attribute points.</summary>
     public IReadOnlyDictionary<AttributeType, float> AttributeBonuses { get; }
+
+    /// <summary>The race property points plus the monster's own property points.</summary>
+    public IReadOnlyDictionary<PropertyType, float> PropertyBonuses { get; }
 
     /// <summary>The archetype skill points plus the monster's own skill points.</summary>
     public IReadOnlyDictionary<SkillType, float> SkillBonuses { get; }

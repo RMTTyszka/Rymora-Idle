@@ -86,6 +86,7 @@ var _record_name: LineEdit
 var _composition: VBoxContainer
 var _archetype_skills: StatBonusFields
 var _race_attributes: StatBonusFields
+var _race_properties: StatBonusFields
 var _hero_race := CheckBox.new()
 var _form := VBoxContainer.new()
 var _form_title := Label.new()
@@ -271,6 +272,9 @@ func _build_fields() -> void:
 			_race_attributes = StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, true, -RACE_MAX_ATTRIBUTE_PENALTY)
 			_race_attributes.edited.connect(_mark_dirty)
 			_form.add_child(_race_attributes)
+			_race_properties = StatBonusFields.new("Properties", StatBonusFields.bonus_properties(), false)
+			_race_properties.edited.connect(_mark_dirty)
+			_form.add_child(_race_properties)
 			_race_powers = PowerFields.new()
 			_race_powers.configure_race()
 			_race_powers.edited.connect(_mark_dirty)
@@ -430,6 +434,7 @@ func _display_record(index: int) -> void:
 			_record_name.text = _get_string(record, "name")
 			_hero_race.button_pressed = _get_field(record, "isHeroRace", false) == true
 			_race_attributes.display(_get_field(record, "attributeBonuses", {}))
+			_race_properties.display(_get_field(record, "propertyBonuses", {}))
 			_race_powers.display(record)
 			_race_anima.display(record)
 	_loading = false
@@ -716,7 +721,11 @@ func _apply_fields(record: Dictionary) -> String:
 			if not attributes.error.is_empty():
 				return attributes.error
 			_set_field(record, "name", display_name)
+			var properties := _race_properties.serialize()
+			if not properties.error.is_empty():
+				return properties.error
 			_set_field(record, "attributeBonuses", attributes.values)
+			_set_field(record, "propertyBonuses", properties.values)
 			_set_field(record, "isHeroRace", _hero_race.button_pressed)
 			var power_error := _apply_power_fields(record, _race_powers)
 			return power_error if not power_error.is_empty() else _apply_anima_field(record, _race_anima)
@@ -766,6 +775,7 @@ func _apply_monster_template(record: Dictionary) -> String:
 	record.erase(_field_key(record, "level"))
 	_set_field(record, "attributeBonuses", stats.attributes)
 	_set_field(record, "skillBonuses", stats.skills)
+	_set_field(record, "propertyBonuses", stats.properties)
 	_set_field(record, "equipmentPools", template.pools)
 	if template.natural.is_empty():
 		record.erase(_field_key(record, MonsterFields.NATURAL_FIELD))

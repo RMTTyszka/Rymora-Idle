@@ -66,7 +66,8 @@ public sealed record CreatureSaveData(
     IReadOnlyList<string>? KnownPlaceIds = null,
     int? SpiritPoints = null,
     double PassiveSpiritRecoverySeconds = 0,
-    double PassiveLifeRecoverySeconds = 0);
+    double PassiveLifeRecoverySeconds = 0,
+    IReadOnlyDictionary<PropertyType, float>? InnateBonuses = null);
 
 public sealed record StatSaveData(float Points, float ValueDivisor);
 

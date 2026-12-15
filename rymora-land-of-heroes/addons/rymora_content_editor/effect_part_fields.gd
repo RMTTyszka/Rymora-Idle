@@ -13,7 +13,6 @@ const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_f
 const KINDS := {"PropertyModifier": "Property modifier", "AttributeModifier": "Attribute modifier", "DamageOnAttack": "Damage on attack", "DamageOverTime": "Damage over time", "HealOverTime": "Heal over time", "Restriction": "Restriction"}
 const RESTRICTIONS := {"Stun": "Stun", "Silence": "Silence", "Exhaust": "Exhaust"}
 const OVER_TIME_MODES := {"PercentOfMaxLife": "Percent of maximum life", "Fixed": "Fixed value"}
-const UNSUPPORTED_PROPERTIES := ["Life", "SpiritPoints", "ValiantPoints", "Reaction"]
 ## What a modifier changes: the key it is stored under and its label. Each kind lists its own options.
 const CHOICES := {
 	"PropertyModifier": ["property", "Property"],
@@ -152,11 +151,7 @@ static func _choice_options(kind: String) -> Dictionary:
 		return StatBonusFields.ATTRIBUTES
 	if kind == "Restriction":
 		return RESTRICTIONS
-	var result := {}
-	for key in StatBonusFields.PROPERTIES:
-		if key not in UNSUPPORTED_PROPERTIES:
-			result[key] = StatBonusFields.PROPERTIES[key]
-	return result
+	return StatBonusFields.bonus_properties()
 
 
 static func _number(value: String) -> float:

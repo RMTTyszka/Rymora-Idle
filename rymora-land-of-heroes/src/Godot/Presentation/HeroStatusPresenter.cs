@@ -180,7 +180,7 @@ public partial class HeroStatusPresenter : PanelContainer
                 SyncStats(_skills, hero.Skills);
                 break;
             case 2:
-                SyncStats(_properties, hero.Properties);
+                SyncProperties(hero);
                 break;
             case 3:
                 SyncKnowledge(hero);
@@ -330,6 +330,15 @@ public partial class HeroStatusPresenter : PanelContainer
         foreach (var (type, points) in rows)
         {
             points.Text = $"{stats[type].Points:0.##}";
+        }
+    }
+
+    /// <summary>A property shows its own points plus what the hero's race gives, the part of the total that does not come from gear or effects.</summary>
+    private void SyncProperties(Creature hero)
+    {
+        foreach (var (type, points) in _properties)
+        {
+            points.Text = $"{hero.Properties[type].Points + hero.InnateBonus(type):0.##}";
         }
     }
 

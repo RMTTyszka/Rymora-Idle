@@ -31,6 +31,8 @@ const PROPERTIES := {
 	"SpecialPower": "Special power", "AttackSpeed": "Attack speed points", "CastingSpeed": "Casting speed points",
 	"CriticalDamage": "Critical damage", "ArmorPenetration": "Armor penetration", "Reaction": "Reaction", "Counter": "Counterattack", "Threat": "Threat"
 }
+## Properties that have no function in the game yet; effects, races and creatures cannot give them.
+const UNSUPPORTED_PROPERTIES := ["Life", "SpiritPoints", "ValiantPoints", "Reaction"]
 
 var _labels: Dictionary
 var _min_value: float
@@ -86,6 +88,15 @@ func serialize() -> Dictionary:
 		if value != 0.0:
 			values[key] = value
 	return {"error": "", "values": values}
+
+
+## The properties an effect, a race or a creature can give.
+static func bonus_properties() -> Dictionary:
+	var result := {}
+	for key in PROPERTIES:
+		if key not in UNSUPPORTED_PROPERTIES:
+			result[key] = PROPERTIES[key]
+	return result
 
 
 static func _field(record: Dictionary, name: String) -> Variant:

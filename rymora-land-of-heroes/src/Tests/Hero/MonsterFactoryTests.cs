@@ -397,4 +397,41 @@ public sealed class MonsterFactoryTests
     {
         [EquipmentSlot.MainHand] = [TestObjectMother.CreateWeapon("Sword", 3)]
     });
+
+    [Fact]
+    public void A_monster_has_the_property_bonuses_of_its_race_and_of_its_own_kind_added_together()
+    {
+        var goblin = new Race("goblin-id", "Goblin", propertyBonuses: new Dictionary<PropertyType, float>
+        {
+            [PropertyType.Evasion] = 3, [PropertyType.Hit] = -1
+        });
+        var template = new MonsterTemplate("Goblin Scout", Combatant, new LifeConfig(100, 10), default, ArmedPool(), race: goblin,
+            propertyBonuses: new Dictionary<PropertyType, float> { [PropertyType.Evasion] = 2, [PropertyType.Threat] = 5 });
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
+
+        var monster = factory.Create(template, 1, new RollRange(5, 5));
+
+        Assert.Equal(5, monster.InnateBonus(PropertyType.Evasion));
+        Assert.Equal(-1, monster.InnateBonus(PropertyType.Hit));
+        Assert.Equal(5, monster.InnateBonus(PropertyType.Threat));
+        Assert.Equal(0, monster.InnateBonus(PropertyType.Critical));
+    }
+
+    [Fact]
+    public void The_property_bonuses_of_a_monster_do_not_grow_with_its_level()
+    {
+        var template = new MonsterTemplate("Scout", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
+            propertyBonuses: new Dictionary<PropertyType, float> { [PropertyType.Evasion] = 2 });
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
+
+        Assert.Equal(2, factory.Create(template, 1, new RollRange(5, 5)).InnateBonus(PropertyType.Evasion));
+        Assert.Equal(2, factory.Create(template, 20, new RollRange(100, 100)).InnateBonus(PropertyType.Evasion));
+    }
+
+    [Fact]
+    public void A_monster_template_cannot_give_a_property_that_has_no_function_yet()
+    {
+        Assert.Throws<ArgumentException>(() => new MonsterTemplate("Scout", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
+            propertyBonuses: new Dictionary<PropertyType, float> { [PropertyType.Life] = 2 }));
+    }
 }

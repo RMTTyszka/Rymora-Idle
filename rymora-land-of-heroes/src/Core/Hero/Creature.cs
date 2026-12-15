@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
@@ -27,11 +28,12 @@ public sealed class Creature
         int level = 1,
         string? archetypeId = null,
         SpiritPointsConfig? spiritPointsConfig = null,
-        ItemLevelBonusRules? itemBonuses = null)
+        ItemLevelBonusRules? itemBonuses = null,
+        IReadOnlyDictionary<PropertyType, float>? innateBonuses = null)
         : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, maxLifeBonus: 0, id: null, level: level,
             archetypeId: archetypeId, spiritPoints: null, passiveSpiritRecoverySeconds: 0, passiveLifeRecoverySeconds: 0,
             spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default,
-            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default)
+            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses)
     {
     }
 
@@ -53,7 +55,8 @@ public sealed class Creature
         double passiveSpiritRecoverySeconds,
         double passiveLifeRecoverySeconds,
         SpiritPointsConfig spiritPointsConfig,
-        ItemLevelBonusRules itemBonuses)
+        ItemLevelBonusRules itemBonuses,
+        IReadOnlyDictionary<PropertyType, float>? innateBonuses)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
@@ -74,6 +77,7 @@ public sealed class Creature
         Life = life ?? MaxLife;
         _spiritPointsConfig = spiritPointsConfig;
         _itemBonuses = itemBonuses;
+        InnateBonuses = innateBonuses?.ToFrozenDictionary() ?? FrozenDictionary<PropertyType, float>.Empty;
         _spiritPoints = Math.Min(spiritPoints ?? MaxSpiritPoints, MaxSpiritPoints);
         PassiveSpiritRecoverySeconds = passiveSpiritRecoverySeconds;
         PassiveLifeRecoverySeconds = passiveLifeRecoverySeconds;
@@ -97,7 +101,8 @@ public sealed class Creature
         double passiveSpiritRecoverySeconds = 0,
         double passiveLifeRecoverySeconds = 0,
         SpiritPointsConfig? spiritPointsConfig = null,
-        ItemLevelBonusRules? itemBonuses = null)
+        ItemLevelBonusRules? itemBonuses = null,
+        IReadOnlyDictionary<PropertyType, float>? innateBonuses = null)
     {
         if (!float.IsFinite(maxLife) || !float.IsFinite(maxLifeBonus) || !float.IsFinite(life) || maxLife < 0 || life < 0
             || life > MaxLifeFor(maxLife, maxLifeBonus))
@@ -122,7 +127,7 @@ public sealed class Creature
 
         return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier),
             sprite, life, maxLife, maxLifeBonus, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds,
-            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default);
+            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses);
     }
 
     public string Id { get; }
@@ -152,6 +157,12 @@ public sealed class Creature
     public StatBlock<SkillType> Skills { get; }
     public StatBlock<PropertyType> Properties { get; }
     public Equipment Equipment { get; }
+
+    /// <summary>The property points the creature has from its race and its own kind, fixed when it was created. They never scale with level.</summary>
+    public IReadOnlyDictionary<PropertyType, float> InnateBonuses { get; }
+
+    /// <summary>What the race and the kind of the creature add to <paramref name="property"/>, as an innate bonus.</summary>
+    public float InnateBonus(PropertyType property) => InnateBonuses.GetValueOrDefault(property);
 
     /// <summary>What the level of the equipped items (apart from the main hand and off hand) adds to <paramref name="property"/>, as an innate bonus.</summary>
     public float EquipmentBonus(PropertyType property) => _itemBonuses.PropertyBonus(Equipment, property);

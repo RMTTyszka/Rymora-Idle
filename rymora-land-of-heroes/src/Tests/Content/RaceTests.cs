@@ -28,4 +28,42 @@ public sealed class RaceTests
 
         Assert.Contains("Frail", error.Message);
     }
+
+    [Fact]
+    public void A_race_has_no_property_bonuses_unless_given()
+    {
+        Assert.Empty(new Race("orc-id", "Orc").PropertyBonuses);
+    }
+
+    [Fact]
+    public void A_race_keeps_its_property_bonuses_and_penalties_with_no_limit_on_the_penalty()
+    {
+        var race = new Race("brute-id", "Brute", propertyBonuses: new Dictionary<PropertyType, float>
+        {
+            [PropertyType.Protection] = 4, [PropertyType.Evasion] = -12
+        });
+
+        Assert.Equal(4, race.PropertyBonuses[PropertyType.Protection]);
+        Assert.Equal(-12, race.PropertyBonuses[PropertyType.Evasion]);
+    }
+
+    [Theory]
+    [InlineData(PropertyType.Life)]
+    [InlineData(PropertyType.SpiritPoints)]
+    [InlineData(PropertyType.ValiantPoints)]
+    [InlineData(PropertyType.Reaction)]
+    public void A_race_cannot_give_a_property_that_has_no_function_yet(PropertyType property)
+    {
+        var error = Assert.Throws<ArgumentException>(() =>
+            new Race("odd-id", "Odd", propertyBonuses: new Dictionary<PropertyType, float> { [property] = 1 }));
+
+        Assert.Contains(property.ToString(), error.Message);
+    }
+
+    [Fact]
+    public void A_race_rejects_a_property_bonus_that_is_not_a_number()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new Race("odd-id", "Odd", propertyBonuses: new Dictionary<PropertyType, float> { [PropertyType.Hit] = float.NaN }));
+    }
 }
