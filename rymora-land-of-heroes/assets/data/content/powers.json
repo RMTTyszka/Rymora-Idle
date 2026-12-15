@@ -165,5 +165,24 @@
       }
     ],
     "isDefault": true
+  },
+  {
+    "id": "dc07d96e-2b1c-4a04-ad15-3bdec77e992a",
+    "name": "Entangle",
+    "category": "Technique",
+    "behavior": "ApplyEffects",
+    "castingTime": 6,
+    "minimum": 0,
+    "maximum": 0,
+    "terms": [],
+    "testSkill": "Vigor",
+    "testAttribute": "Vitality",
+    "resistance": "Vigor",
+    "effects": [
+      {
+        "effectId": "a9b64e75-25cc-48c4-ab89-c93b88bf13ec"
+      }
+    ],
+    "lifeScaling": null
   }
 ]

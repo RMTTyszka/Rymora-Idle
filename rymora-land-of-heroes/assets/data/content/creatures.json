@@ -70,7 +70,22 @@
         "kind": "Armor",
         "category": "Light"
       }
-    }
+    },
+    "powerIds": [
+      "dc07d96e-2b1c-4a04-ad15-3bdec77e992a"
+    ],
+    "strategy": [
+      {
+        "power": "ApplyEffects",
+        "powerId": "dc07d96e-2b1c-4a04-ad15-3bdec77e992a",
+        "target": "Enemies",
+        "condition": "LacksEffect",
+        "value": {
+          "kind": "Effect",
+          "key": "a9b64e75-25cc-48c4-ab89-c93b88bf13ec"
+        }
+      }
+    ]
   },
   {
     "id": "42813d25-3f0d-48b2-a2c0-1c0894d16ae6",
