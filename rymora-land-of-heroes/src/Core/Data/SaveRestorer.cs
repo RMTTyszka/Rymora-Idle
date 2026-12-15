@@ -240,7 +240,8 @@ public static class SaveRestorer
             save.PassiveLifeRecoverySeconds,
             config.SpiritPoints,
             new ItemLevelBonusRules(config.ItemLevelBonuses, config.AttackSpeed),
-            save.InnateBonuses);
+            save.InnateBonuses,
+            save.Traits);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
     }
@@ -465,15 +466,21 @@ public static class SaveRestorer
         return combat;
     }
 
-    /// <summary>Effects that are no longer in the catalog are dropped. A source that is gone is the bearer itself.</summary>
+    /// <summary>
+    /// Effects that are no longer in the catalog are dropped, unless a creature of the combat applies them through a damage
+    /// reaction, which carries its own definition. A source that is gone is the bearer itself.
+    /// </summary>
     private static void RestoreEffects(
         IReadOnlyList<Combatant> bearers, IEnumerable<IReadOnlyList<ActiveEffectSaveData>?> saved, IReadOnlyList<Combatant> everybody,
         EffectCatalog catalog)
     {
+        var reactionEffects = everybody.SelectMany(combatant => combatant.DamageReactions.OfType<ApplyEffectReaction>())
+            .Select(reaction => reaction.Effect).DistinctBy(effect => effect.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(effect => effect.Id, StringComparer.OrdinalIgnoreCase);
         foreach (var (bearer, savedEffects) in bearers.Zip(saved))
         {
             bearer.RestoreEffects((savedEffects ?? [])
-                .Select(effect => (Save: effect, Definition: catalog.Find(effect.EffectId)))
+                .Select(effect => (Save: effect, Definition: catalog.Find(effect.EffectId) ?? reactionEffects.GetValueOrDefault(effect.EffectId)))
                 .Where(effect => effect.Definition is not null)
                 .Select(effect => new ActiveEffect(effect.Definition!, effect.Save.Scaling, effect.Save.RemainingSeconds,
                     everybody.FirstOrDefault(source => source.Creature.Id == effect.Save.SourceCreatureId) ?? bearer,

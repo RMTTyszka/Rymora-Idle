@@ -44,7 +44,7 @@ internal static class JsonGameContentLoader
         var otherEquipment = LoadEquipment(EquipmentPath);
         var materialRecords = ReadJson<List<MaterialDto>>("res://assets/data/content/materials.json");
         var materialItems = ToMaterials(materialRecords);
-        var creatureDefinitions = LoadCreatures(creatureRecords, powers);
+        var creatureDefinitions = LoadCreatures(creatureRecords, powers, effects);
         var raceStones = LoadRaceStones(raceRecords, powers);
         var encounterTemplates = LoadEncounters("res://assets/data/content/encounters.json", creatureDefinitions);
         ValidateMonsterPowers(creatureDefinitions, encounterTemplates, powers);
@@ -57,7 +57,7 @@ internal static class JsonGameContentLoader
         if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
             throw new InvalidOperationException("The map requires exactly one hazard level from 1 to 20.");
         var archetypes = LoadMonsterArchetypes("res://assets/data/content/monster_archetypes.json");
-        var races = LoadRaces(raceRecords);
+        var races = LoadRaces(raceRecords, effects);
         var terrainTileDefinitions = LoadTerrainTiles("res://assets/data/world/terrain_tiles.json", encounterTemplates);
 
         ContentValidator.Validate(CreateValidationData(
@@ -329,8 +329,20 @@ internal static class JsonGameContentLoader
                 ParseEnum<WeaponSize>(weapon.Size),
                 ParseEnum<WeaponDamageCategory>(weapon.DamageCategory),
                 slot,
-                ParseWeaponTraits(weapon.Traits, weapon.Name), weapon.Id, weapon.Weight);
+                ParseWeaponTraits(weapon.Traits, weapon.Name), weapon.Id, weapon.Weight, ParseElement(weapon.Element));
         });
+    }
+
+    /// <summary>The element of a weapon, or null when it has none. Only elements can replace the physical type.</summary>
+    private static DamageType? ParseElement(string? element)
+    {
+        if (string.IsNullOrWhiteSpace(element))
+        {
+            return null;
+        }
+
+        var type = ParseEnum<DamageType>(element);
+        return type.IsElement() ? type : throw new InvalidOperationException($"{element} is not an element a weapon can carry.");
     }
 
     private static WeaponTrait ParseWeaponTraits(List<string>? traits, string name)
@@ -401,10 +413,11 @@ internal static class JsonGameContentLoader
         ReadJson<List<MonsterArchetypeDto>>(path).ConvertAll(archetype => new MonsterArchetype(archetype.Id, archetype.Name,
             archetype.SkillBonuses?.ToDictionary(item => ParseEnum<SkillType>(item.Key), item => item.Value)));
 
-    private static IReadOnlyList<Race> LoadRaces(List<RaceDto> races) =>
+    private static IReadOnlyList<Race> LoadRaces(List<RaceDto> races, EffectCatalog effects) =>
         races.ConvertAll(race => new Race(race.Id, race.Name,
             race.AttributeBonuses?.ToDictionary(item => ParseEnum<AttributeType>(item.Key), item => item.Value), race.IsHeroRace,
-            ParsePropertyBonuses(race.PropertyBonuses)));
+            ParsePropertyBonuses(race.PropertyBonuses),
+            CreatureTraitsLoader.Load(race.Id, race.Name, race.InnateEffects, race.DamageReactions, effects)));
 
     private static Dictionary<PropertyType, float>? ParsePropertyBonuses(Dictionary<string, float>? bonuses) =>
         bonuses?.ToDictionary(item => ParseEnum<PropertyType>(PropertyTypeJsonConverter.CurrentName(item.Key)), item => item.Value);
@@ -427,7 +440,7 @@ internal static class JsonGameContentLoader
         return stones;
     }
 
-    private static IReadOnlyList<CreatureDefinition> LoadCreatures(List<CreatureDto> creatures, PowerCatalog powers) =>
+    private static IReadOnlyList<CreatureDefinition> LoadCreatures(List<CreatureDto> creatures, PowerCatalog powers, EffectCatalog effects) =>
         creatures.ConvertAll(creature => new CreatureDefinition(
             creature.Name,
             creature.Archetype,
@@ -450,11 +463,13 @@ internal static class JsonGameContentLoader
                 && powers.CanMonsterUse(power.Id, creature.Id, creature.Race)).Select(power => power.Id))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             creature.AnimaStone is { } stone ? CreateAnimaStone(creature.Name, stone) : null,
-            ParsePropertyBonuses(creature.PropertyBonuses)));
+            ParsePropertyBonuses(creature.PropertyBonuses),
+            CreatureTraitsLoader.Load(creature.Id, creature.Name, creature.InnateEffects, creature.DamageReactions, effects)));
 
     private static NaturalGear ParseNaturalGear(NaturalGearDto gear) => gear.Kind switch
     {
-        "Weapon" => new NaturalWeapon(ParseEnum<WeaponSize>(gear.Size), ParseEnum<WeaponDamageCategory>(gear.DamageCategory)),
+        "Weapon" => new NaturalWeapon(ParseEnum<WeaponSize>(gear.Size), ParseEnum<WeaponDamageCategory>(gear.DamageCategory),
+            ParseElement(gear.Element)),
         "Armor" => new NaturalArmor(ParseEnum<ArmorCategory>(gear.Category)),
         "Shield" => new NaturalShield(),
         "None" => new NaturalPiece(),
@@ -989,6 +1004,7 @@ internal static class JsonGameContentLoader
         public string Slot { get; set; } = nameof(EquipmentSlot.MainHand);
         public List<string>? Traits { get; set; }
         public float Weight { get; set; }
+        public string? Element { get; set; }
     }
 
     private sealed class EquipmentDto
@@ -1025,6 +1041,8 @@ internal static class JsonGameContentLoader
         public Dictionary<string, float>? AttributeBonuses { get; set; }
         public Dictionary<string, float>? SkillBonuses { get; set; }
         public Dictionary<string, float>? PropertyBonuses { get; set; }
+        public List<EffectSourceDto>? InnateEffects { get; set; }
+        public List<DamageReactionDto>? DamageReactions { get; set; }
         public Dictionary<string, List<string>>? EquipmentPools { get; set; }
         public List<DropDto>? Drops { get; set; }
         public Dictionary<string, NaturalGearDto>? NaturalGear { get; set; }
@@ -1048,6 +1066,7 @@ internal static class JsonGameContentLoader
         public string Size { get; set; } = string.Empty;
         public string DamageCategory { get; set; } = string.Empty;
         public string Category { get; set; } = string.Empty;
+        public string? Element { get; set; }
     }
 
     private sealed class DropDto
@@ -1084,6 +1103,8 @@ internal static class JsonGameContentLoader
         public bool IsHeroRace { get; set; }
         public Dictionary<string, float>? AttributeBonuses { get; set; }
         public Dictionary<string, float>? PropertyBonuses { get; set; }
+        public List<EffectSourceDto>? InnateEffects { get; set; }
+        public List<DamageReactionDto>? DamageReactions { get; set; }
         public List<JsonElement>? ExclusivePowers { get; set; }
         public AnimaStoneDto? AnimaStone { get; set; }
     }

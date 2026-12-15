@@ -79,10 +79,11 @@ public sealed partial class CombatInstance
 
         if (cast.Power.DealsDamage())
         {
-            var amount = RollPowerAmount(caster, cast, definition, target.Creature.Level);
+            var amount = AfterDamageReactions(target, RollPowerAmount(caster, cast, definition, target.Creature.Level), definition.DamageType);
             ApplyDamage(target, amount);
             Publish(new(caster, target, CombatEventType.PowerHit, amount, false, false, cast.Power, PowerId: cast.PowerId));
             PublishDeathIfNeeded(caster, target, isCounter: false);
+            ApplyDamageReactionEffects(caster, target, definition.DamageType, amount);
         }
 
         if (target.Creature.IsAlive)
@@ -205,12 +206,17 @@ public sealed partial class CombatInstance
             caster.Creature.Skills[power.TestSkill!.Value].Points + caster.GetAttributePoints(power.TestAttribute!.Value) + specialPower);
         foreach (var effect in effects)
         {
-            var duration = _config.PowerTests.GetDuration(effect.MinimumDuration, margin + specialPower);
-            target.ApplyEffect(new ActiveEffect(effect, scaling, duration, caster));
-            PublishEffect(CombatEventType.EffectApplied, caster, target, effect);
+            PutEffect(caster, target, effect, scaling, _config.PowerTests.GetDuration(effect.MinimumDuration, margin + specialPower));
         }
 
         CancelBlockedCast(target);
+    }
+
+    /// <summary>Puts an effect on the target, or says that it was blocked because the target has it as innate.</summary>
+    private void PutEffect(Combatant source, Combatant target, EffectDefinition effect, float scaling, float duration)
+    {
+        var applied = target.ApplyEffect(new ActiveEffect(effect, scaling, duration, source));
+        PublishEffect(applied ? CombatEventType.EffectApplied : CombatEventType.EffectBlocked, source, target, effect);
     }
 
     /// <summary>A restriction that lands cancels the power its bearer is casting when it blocks that power's category.</summary>

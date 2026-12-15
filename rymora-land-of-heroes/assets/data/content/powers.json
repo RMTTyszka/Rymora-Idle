@@ -56,6 +56,7 @@
   {
     "id": "870aec95-f153-4922-83de-33bedd56f7af",
     "name": "Goblin Punch",
+    "damageType": "Smashing",
     "spiritPointCost": 20,
     "category": "Technique",
     "behavior": "GoblinPunch",
@@ -91,6 +92,7 @@
   {
     "id": "a415020d-4773-4c4b-85b9-07fe1f55c521",
     "name": "Tackle",
+    "damageType": "Smashing",
     "spiritPointCost": 20,
     "category": "Technique",
     "behavior": "GoblinPunch",

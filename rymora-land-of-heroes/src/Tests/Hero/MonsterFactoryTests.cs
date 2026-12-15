@@ -2,6 +2,7 @@ using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
@@ -306,8 +307,6 @@ public sealed class MonsterFactoryTests
     [Theory]
     [InlineData(WeaponDamageCategory.Catalyst)]
     [InlineData(WeaponDamageCategory.None)]
-    [InlineData(WeaponDamageCategory.Ranged)]
-    [InlineData(WeaponDamageCategory.Thrown)]
     public void A_natural_weapon_only_uses_the_damage_types_the_weapon_editor_offers(WeaponDamageCategory category)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new NaturalWeapon(WeaponSize.Light, category));
@@ -433,5 +432,33 @@ public sealed class MonsterFactoryTests
     {
         Assert.Throws<ArgumentException>(() => new MonsterTemplate("Scout", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
             propertyBonuses: new Dictionary<PropertyType, float> { [PropertyType.Life] = 2 }));
+    }
+
+    [Fact]
+    public void A_monster_has_the_traits_of_its_race_and_of_its_own_kind_added_together_and_fixed_at_any_level()
+    {
+        var regeneration = new EffectDefinition("regen", "Regeneration", 1, [new HealOverTimePart(OverTimeMode.Fixed, 5, 2)]);
+        var troll = new Race("troll-id", "Troll", traits: new CreatureTraits
+        {
+            InnateEffects = [regeneration],
+            DamageReactions = [new DamageTakenReaction(DamageType.Fire, 50)]
+        });
+        var template = new MonsterTemplate("Cave Troll", Combatant, new LifeConfig(100, 10), default, ArmedPool(), race: troll,
+            traits: new CreatureTraits { DamageReactions = [new DamageTakenReaction(DamageType.Cold, -25)] });
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
+
+        var monster = factory.Create(template, 12, new RollRange(5, 5));
+
+        Assert.Equal([regeneration], monster.Traits.InnateEffects);
+        Assert.Equal(2, monster.Traits.DamageReactions.Count);
+    }
+
+    [Fact]
+    public void A_race_or_monster_cannot_carry_an_invalid_innate_effect_or_reaction()
+    {
+        var invalid = new CreatureTraits { DamageReactions = [new DamageTakenReaction(DamageType.Fire, 0)] };
+
+        Assert.Throws<ArgumentException>(() => new Race("troll-id", "Troll", traits: invalid));
+        Assert.Throws<ArgumentException>(() => new MonsterTemplate("Troll", Combatant, new LifeConfig(100, 10), default, ArmedPool(), traits: invalid));
     }
 }

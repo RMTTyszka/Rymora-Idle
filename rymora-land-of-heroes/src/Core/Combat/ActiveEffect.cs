@@ -22,6 +22,16 @@ public sealed class ActiveEffect(EffectDefinition definition, float scaling, flo
     /// <summary>Who applied the effect, such as the one who gets the credit for a kill by its damage.</summary>
     public Combatant Source { get; } = source;
 
+    /// <summary>
+    /// Whether the effect is on the bearer for the whole combat, from its race or its kind. An innate effect never
+    /// expires and is not saved with the combat, because the creature brings it back.
+    /// </summary>
+    public bool IsInnate => float.IsPositiveInfinity(RemainingSeconds);
+
+    /// <summary>An effect the bearer has from its race or its kind: it never leaves and does not scale.</summary>
+    public static ActiveEffect Innate(EffectDefinition definition, Combatant bearer) =>
+        new(definition, 1, float.PositiveInfinity, bearer);
+
     public string Name => Definition.Name;
     public EffectTone Tone => Definition.Tone;
 

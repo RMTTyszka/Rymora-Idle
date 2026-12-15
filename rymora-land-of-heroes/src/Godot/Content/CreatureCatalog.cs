@@ -52,7 +52,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
             ResolveArchetype(creature, archetypesById),
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
             creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses,
-            ResolveRace(creature, racesById), ResolveDrops(creature, items, raceStones), creature.Strategy, creature.PowerIds, creature.PropertyBonuses),
+            ResolveRace(creature, racesById), ResolveDrops(creature, items, raceStones), creature.Strategy, creature.PowerIds, creature.PropertyBonuses, creature.Traits),
             StringComparer.OrdinalIgnoreCase);
     }
 
@@ -139,7 +139,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
     {
         var template = GetCreature(name);
         return CreateHero(template, template.Name, _heroFactory.CreateAttributes(template.Race), _heroFactory.CreateSkills(), template.Equipment,
-            template.Race?.PropertyBonuses);
+            template.Race);
     }
 
     /// <summary>A hero as the player built it, on top of the "Hero" template: its life, sprite and any gear besides the main hand.</summary>
@@ -148,13 +148,13 @@ internal sealed class CreatureCatalog : IMonsterDrops
         var template = GetCreature(name);
         var weapon = draft.Weapon ?? throw new ArgumentException("The hero draft has no weapon.", nameof(draft));
         return CreateHero(template, draft.TrimmedName, _heroFactory.CreateAttributes(draft.Race, draft.Attributes),
-            _heroFactory.CreateSkills(draft.Skills), template.Equipment.WithMainHand(weapon), draft.Race?.PropertyBonuses);
+            _heroFactory.CreateSkills(draft.Skills), template.Equipment.WithMainHand(weapon), draft.Race);
     }
 
     private Creature CreateHero(MonsterTemplate template, string name, StatBlock<AttributeType> attributes, StatBlock<SkillType> skills,
-        EquipmentPool equipment, IReadOnlyDictionary<PropertyType, float>? raceBonuses) =>
+        EquipmentPool equipment, Race? race) =>
         new(name, attributes, skills, StatBlock<PropertyType>.Create(0, 1), equipment.CreateEquipment(_random, 1), template.Life,
-            template.Sprite, spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, innateBonuses: raceBonuses);
+            template.Sprite, spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, innateBonuses: race?.PropertyBonuses, traits: race?.Traits);
 
     public Creature CreateCreature(CreatureTemplate reference, int level)
     {
@@ -217,7 +217,8 @@ internal sealed record CreatureDefinition(
     IReadOnlyList<CombatStrategyRule>? Strategy = null,
     IReadOnlyList<string>? PowerIds = null,
     ItemDrop? AnimaStone = null,
-    IReadOnlyDictionary<PropertyType, float>? PropertyBonuses = null);
+    IReadOnlyDictionary<PropertyType, float>? PropertyBonuses = null,
+    CreatureTraits? Traits = null);
 
 /// <summary>A drop list entry as the content stores it: the item id, the percent chance and the units that drop.</summary>
 internal sealed record DropDefinition(string Item, double Chance, int Quantity);

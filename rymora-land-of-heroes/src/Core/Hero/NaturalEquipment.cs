@@ -21,7 +21,7 @@ internal static class NaturalEquipment
 
     public static IEquipmentInstance Create(EquipmentSlot slot, NaturalGear gear, int level) => gear switch
     {
-        NaturalWeapon weapon => new WeaponInstance(WeaponName, level, weapon.Size, weapon.DamageCategory, slot),
+        NaturalWeapon weapon => new WeaponInstance(WeaponName, level, weapon.Size, weapon.DamageCategory, slot, Element: weapon.Element),
         NaturalArmor armor => new ArmorInstance(ArmorName, level, armor.Category),
         NaturalShield => new SlottedEquipmentInstance(ShieldName, level, slot, EquipmentKind.Shield),
         NaturalPiece => new SlottedEquipmentInstance(PieceName, level, slot),

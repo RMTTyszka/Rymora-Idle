@@ -10,14 +10,17 @@ signal removed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
+const DamageTypes = preload("res://addons/rymora_content_editor/damage_types.gd")
 const KINDS := {"PropertyModifier": "Property modifier", "AttributeModifier": "Attribute modifier", "DamageOnAttack": "Damage on attack", "DamageOverTime": "Damage over time", "HealOverTime": "Heal over time", "Restriction": "Restriction"}
-const RESTRICTIONS := {"Stun": "Stun", "Silence": "Silence", "Exhaust": "Exhaust"}
+const RESTRICTIONS := {"Stun": "Stun", "Silence": "Silence", "Exhaust": "Exhaust", "AggravatedWound": "Aggravated Wound"}
 const OVER_TIME_MODES := {"PercentOfMaxLife": "Percent of maximum life", "Fixed": "Fixed value"}
-## What a modifier changes: the key it is stored under and its label. Each kind lists its own options.
+## What a part chooses: the key it is stored under, its label and what the part is called in the error. Each kind lists its own options.
 const CHOICES := {
-	"PropertyModifier": ["property", "Property"],
-	"AttributeModifier": ["attribute", "Attribute"],
-	"Restriction": ["restriction", "Type"],
+	"PropertyModifier": ["property", "Property", "modifier"],
+	"AttributeModifier": ["attribute", "Attribute", "modifier"],
+	"DamageOnAttack": ["damageType", "Damage type", "part"],
+	"DamageOverTime": ["damageType", "Damage type", "part"],
+	"Restriction": ["restriction", "Type", "modifier"],
 }
 ## The numbers of each kind, in display order: key, label and the rule the number follows.
 const NUMBERS := {
@@ -70,7 +73,7 @@ func serialize() -> Dictionary:
 	if CHOICES.has(kind):
 		var choice: Array = CHOICES[kind]
 		if _selected(_choice).is_empty():
-			return {"error": "Select the %s of every modifier." % choice[1].to_lower()}
+			return {"error": "Select the %s of every %s." % [choice[1].to_lower(), choice[2]]}
 		part[choice[0]] = _selected(_choice)
 	if _is_over_time(kind):
 		if _selected(_mode).is_empty():
@@ -151,6 +154,8 @@ static func _choice_options(kind: String) -> Dictionary:
 		return StatBonusFields.ATTRIBUTES
 	if kind == "Restriction":
 		return RESTRICTIONS
+	if kind == "DamageOnAttack" or kind == "DamageOverTime":
+		return DamageTypes.ALL
 	return StatBonusFields.bonus_properties()
 
 

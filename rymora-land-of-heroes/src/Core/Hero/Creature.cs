@@ -29,11 +29,12 @@ public sealed class Creature
         string? archetypeId = null,
         SpiritPointsConfig? spiritPointsConfig = null,
         ItemLevelBonusRules? itemBonuses = null,
-        IReadOnlyDictionary<PropertyType, float>? innateBonuses = null)
+        IReadOnlyDictionary<PropertyType, float>? innateBonuses = null,
+        CreatureTraits? traits = null)
         : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, maxLife: null, maxLifeBonus: 0, id: null, level: level,
             archetypeId: archetypeId, spiritPoints: null, passiveSpiritRecoverySeconds: 0, passiveLifeRecoverySeconds: 0,
             spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default,
-            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses)
+            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits)
     {
     }
 
@@ -56,7 +57,8 @@ public sealed class Creature
         double passiveLifeRecoverySeconds,
         SpiritPointsConfig spiritPointsConfig,
         ItemLevelBonusRules itemBonuses,
-        IReadOnlyDictionary<PropertyType, float>? innateBonuses)
+        IReadOnlyDictionary<PropertyType, float>? innateBonuses,
+        CreatureTraits? traits)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
@@ -78,6 +80,7 @@ public sealed class Creature
         _spiritPointsConfig = spiritPointsConfig;
         _itemBonuses = itemBonuses;
         InnateBonuses = innateBonuses?.ToFrozenDictionary() ?? FrozenDictionary<PropertyType, float>.Empty;
+        Traits = traits ?? CreatureTraits.None;
         _spiritPoints = Math.Min(spiritPoints ?? MaxSpiritPoints, MaxSpiritPoints);
         PassiveSpiritRecoverySeconds = passiveSpiritRecoverySeconds;
         PassiveLifeRecoverySeconds = passiveLifeRecoverySeconds;
@@ -102,7 +105,8 @@ public sealed class Creature
         double passiveLifeRecoverySeconds = 0,
         SpiritPointsConfig? spiritPointsConfig = null,
         ItemLevelBonusRules? itemBonuses = null,
-        IReadOnlyDictionary<PropertyType, float>? innateBonuses = null)
+        IReadOnlyDictionary<PropertyType, float>? innateBonuses = null,
+        CreatureTraits? traits = null)
     {
         if (!float.IsFinite(maxLife) || !float.IsFinite(maxLifeBonus) || !float.IsFinite(life) || maxLife < 0 || life < 0
             || life > MaxLifeFor(maxLife, maxLifeBonus))
@@ -127,7 +131,7 @@ public sealed class Creature
 
         return new Creature(name, attributes, skills, properties, equipment, new LifeConfig(0, vitalityLifeMultiplier),
             sprite, life, maxLife, maxLifeBonus, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds,
-            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses);
+            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits);
     }
 
     public string Id { get; }
@@ -160,6 +164,9 @@ public sealed class Creature
 
     /// <summary>The property points the creature has from its race and its own kind, fixed when it was created. They never scale with level.</summary>
     public IReadOnlyDictionary<PropertyType, float> InnateBonuses { get; }
+
+    /// <summary>The innate effects and damage reactions the creature has from its race and its own kind, fixed when it was created.</summary>
+    public CreatureTraits Traits { get; }
 
     /// <summary>What the race and the kind of the creature add to <paramref name="property"/>, as an innate bonus.</summary>
     public float InnateBonus(PropertyType property) => InnateBonuses.GetValueOrDefault(property);

@@ -153,6 +153,10 @@ Functions of ValiantPoints, Reaction, Life: postponed.
 
 `Creature.InnateBonuses` holds the property points given by the creature's race and, for a monster, by its own template (`MonsterTemplate.PropertyBonuses`, race plus own). They are fixed when the creature is created, never scale with level, and are saved with the creature (`CreatureSaveData.InnateBonuses`, absent when empty, so older saves load with none). `Combatant.GetProperty` adds `Creature.InnateBonus(property)` to the stored points, the equipment bonus and the effect modifiers, so every combat calculation sees it, `AttackSpeed` and `CastingSpeed` included. The hero status Properties tab shows the stored points plus this bonus.
 
+### 5.2.3 Traits of the race and the kind
+
+`Creature.Traits` (`CreatureTraits`) holds the innate effects and the damage reactions (weaknesses, resistances, effects applied by a damage type) of the creature's race plus its own template (`CreatureTraits.Combine`, `MonsterTemplate.Traits`). A hero takes the traits of its race at creation (`CreatureCatalog.CreateHero`). They are saved with the creature (`CreatureSaveData.Traits`, absent when empty; `SaveValidation` rejects invalid ones). See `combat.md` 9.1.1 for how combat uses them.
+
 ### 5.3 Confirmed roles
 
 | Property | Role |

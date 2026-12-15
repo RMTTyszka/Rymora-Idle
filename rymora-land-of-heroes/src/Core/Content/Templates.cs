@@ -19,9 +19,14 @@ public record WeaponTemplate(
     EquipmentSlot Slot = EquipmentSlot.MainHand,
     WeaponTrait Traits = WeaponTrait.None,
     string Id = "",
-    float Weight = 0) : IEquipmentTemplate
+    float Weight = 0,
+    DamageType? Element = null) : IEquipmentTemplate
 {
     private readonly WeaponStats? _statsOverride;
+
+    /// <summary>What the weapon's damage is made of: its element when it has one, otherwise the physical type of its category.</summary>
+    [JsonIgnore]
+    public DamageType? DamageType => Element ?? DamageTypeRules.PhysicalTypeOf(DamageCategory);
 
     /// <summary>Follows <see cref="Size"/>. Only tests replace it, to keep combat checks independent of the size table.</summary>
     [JsonIgnore]

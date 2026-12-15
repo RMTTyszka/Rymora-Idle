@@ -8,6 +8,7 @@ signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const EquipmentEditor = preload("res://addons/rymora_content_editor/equipment_editor.gd")
+const DamageTypes = preload("res://addons/rymora_content_editor/damage_types.gd")
 
 const KIND_NONE := "None"
 const KIND_WEAPON := "Weapon"
@@ -26,6 +27,7 @@ var _kinds: Array
 var _kind := OptionButton.new()
 var _size := OptionButton.new()
 var _damage_category := OptionButton.new()
+var _element := OptionButton.new()
 var _armor_category := OptionButton.new()
 var _weapon_rows := VBoxContainer.new()
 var _armor_rows := VBoxContainer.new()
@@ -43,6 +45,8 @@ func _init(slot: String) -> void:
 	_add_row(_weapon_rows, "Size", _size, EquipmentEditor.SIZES.keys(), EquipmentEditor.SIZES)
 	_add_row(_weapon_rows, "Damage category", _damage_category, Files.keys_by_label(EquipmentEditor.DAMAGE_CATEGORIES),
 		EquipmentEditor.DAMAGE_CATEGORIES)
+	_add_row(_weapon_rows, "Element", _element, [])
+	DamageTypes.fill(_element, DamageTypes.ELEMENTS, "", "None")
 	_add_row(_armor_rows, "Armor category", _armor_category, EquipmentEditor.SIZES.keys(), EquipmentEditor.SIZES)
 	_kind.select(0)
 	_update_rows()
@@ -55,6 +59,7 @@ func display(value: Variant) -> void:
 		_kind.select(0)
 	_select(_size, str(gear.get("size", "")))
 	_select(_damage_category, str(gear.get("damageCategory", "")))
+	DamageTypes.select(_element, str(gear.get("element", "")))
 	_select(_armor_category, str(gear.get("category", "")))
 	_update_rows()
 
@@ -71,7 +76,10 @@ func serialize() -> Dictionary:
 		var category := _value(_damage_category)
 		if size.is_empty() or category.is_empty():
 			return {"error": "Select the natural weapon's size and damage category."}
-		return {"error": "", "value": {"kind": kind, "size": size, "damageCategory": category}}
+		var weapon := {"kind": kind, "size": size, "damageCategory": category}
+		if not _value(_element).is_empty():
+			weapon["element"] = _value(_element)
+		return {"error": "", "value": weapon}
 	if kind == KIND_ARMOR:
 		var armor := _value(_armor_category)
 		if armor.is_empty():

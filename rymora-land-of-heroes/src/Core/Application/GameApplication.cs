@@ -1218,7 +1218,10 @@ public sealed class GameApplication
                 foreach (var hero in party.Members)
                 {
                     hero.AdvancePassiveSpiritRecovery(deltaTime, Config.Recovery.PassiveSpirit);
-                    hero.AdvancePassiveLifeRecovery(deltaTime, Config.Recovery.PassiveLife);
+                    if (!HasAggravatedWound(party, hero))
+                    {
+                        hero.AdvancePassiveLifeRecovery(deltaTime, Config.Recovery.PassiveLife);
+                    }
                 }
             }
             if (party.IsInCombat)
@@ -2148,6 +2151,11 @@ public sealed class GameApplication
             party.Automation.Runner.Fail("Party cannot run map actions.");
         }
     }
+
+    /// <summary>A hero fighting under an effect that stops regeneration does not recover life passively.</summary>
+    private bool HasAggravatedWound(GameParty party, Creature hero) =>
+        _combats.TryGetValue(party.Id, out var combat)
+        && combat.Heroes.Any(combatant => combatant.Creature == hero && combatant.CannotRegenerate);
 
     private void RunCombatTurn(GameParty party, float deltaTime)
     {

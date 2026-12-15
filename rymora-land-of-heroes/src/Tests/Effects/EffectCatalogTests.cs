@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Combat;
 using System.Text.Json;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Effects;
@@ -123,7 +124,7 @@ public sealed class EffectCatalogTests
     [InlineData(-3)]
     public void Damage_on_attack_must_be_positive(float damage)
     {
-        Assert.False(new DamageOnAttackPart(damage).IsValid());
+        Assert.False(new DamageOnAttackPart(damage, DamageType.Poison).IsValid());
     }
 
     [Theory]
@@ -138,7 +139,7 @@ public sealed class EffectCatalogTests
     [InlineData((OverTimeMode)9, 5, 2)]
     public void An_over_time_part_needs_a_positive_amount_and_interval_and_a_percent_up_to_one_hundred(OverTimeMode mode, float amount, float interval)
     {
-        Assert.False(new DamageOverTimePart(mode, amount, interval).IsValid());
+        Assert.False(new DamageOverTimePart(mode, amount, interval, DamageType.Fire).IsValid());
         Assert.False(new HealOverTimePart(mode, amount, interval).IsValid());
     }
 
@@ -147,23 +148,23 @@ public sealed class EffectCatalogTests
     [InlineData(OverTimeMode.Fixed, 500)]
     public void An_over_time_part_accepts_a_full_percent_or_any_positive_fixed_amount(OverTimeMode mode, float amount)
     {
-        Assert.True(new DamageOverTimePart(mode, amount, 2).IsValid());
+        Assert.True(new DamageOverTimePart(mode, amount, 2, DamageType.Fire).IsValid());
         Assert.True(new HealOverTimePart(mode, amount, 2).IsValid());
     }
 
     [Fact]
     public void An_over_time_part_moves_a_percent_of_maximum_life_or_a_fixed_amount()
     {
-        Assert.Equal(100, new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2).AmountFor(1000));
+        Assert.Equal(100, new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2, DamageType.Fire).AmountFor(1000));
         Assert.Equal(25, new HealOverTimePart(OverTimeMode.Fixed, 25, 2).AmountFor(1000));
     }
 
     [Fact]
     public void Damage_on_attack_and_over_time_parts_scale_with_the_multiplier_in_both_modes()
     {
-        Assert.Equal(new DamageOnAttackPart(6), new DamageOnAttackPart(3).Scaled(2));
-        Assert.Equal(new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 15, 2), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2).Scaled(1.5f));
-        Assert.Equal(new DamageOverTimePart(OverTimeMode.Fixed, 60, 2), new DamageOverTimePart(OverTimeMode.Fixed, 30, 2).Scaled(2));
+        Assert.Equal(new DamageOnAttackPart(6, DamageType.Poison), new DamageOnAttackPart(3, DamageType.Poison).Scaled(2));
+        Assert.Equal(new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 15, 2, DamageType.Fire), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2, DamageType.Fire).Scaled(1.5f));
+        Assert.Equal(new DamageOverTimePart(OverTimeMode.Fixed, 60, 2, DamageType.Fire), new DamageOverTimePart(OverTimeMode.Fixed, 30, 2, DamageType.Fire).Scaled(2));
         Assert.Equal(new HealOverTimePart(OverTimeMode.PercentOfMaxLife, 20, 2), new HealOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2).Scaled(2));
         Assert.Equal(new HealOverTimePart(OverTimeMode.Fixed, 45, 2), new HealOverTimePart(OverTimeMode.Fixed, 30, 2).Scaled(1.5f));
     }
@@ -183,8 +184,8 @@ public sealed class EffectCatalogTests
             [{"id":"e1","name":"Mixed","nature":"Harmful","minimumDuration":8,"parts":[
               {"kind":"PropertyModifier","property":"Hit","value":-4},
               {"value":3,"attribute":"Strength","kind":"AttributeModifier"},
-              {"value":5,"damage":2,"kind":"DamageOnAttack"},
-              {"mode":"PercentOfMaxLife","amount":5,"intervalSeconds":3,"kind":"DamageOverTime"},
+              {"value":5,"damage":2,"damageType":"Poison","kind":"DamageOnAttack"},
+              {"mode":"PercentOfMaxLife","amount":5,"intervalSeconds":3,"damageType":"Fire","kind":"DamageOverTime"},
               {"intervalSeconds":4,"amount":7,"mode":"Fixed","kind":"HealOverTime"},
               {"restriction":"Silence","kind":"Restriction"}]}]
             """;
@@ -193,7 +194,7 @@ public sealed class EffectCatalogTests
         var effect = new EffectCatalog(JsonSerializer.Deserialize<List<EffectDefinition>>(json, options)!).Get("e1");
 
         Assert.Equal(
-            [new PropertyModifierPart(PropertyType.Hit, -4), new AttributeModifierPart(AttributeType.Strength, 3), new DamageOnAttackPart(2), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 5, 3),
+            [new PropertyModifierPart(PropertyType.Hit, -4), new AttributeModifierPart(AttributeType.Strength, 3), new DamageOnAttackPart(2, DamageType.Poison), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 5, 3, DamageType.Fire),
              new HealOverTimePart(OverTimeMode.Fixed, 7, 4), new RestrictionPart(Restriction.Silence)],
             effect.Parts);
         Assert.Equal(EffectTone.Neutral, effect.Tone);

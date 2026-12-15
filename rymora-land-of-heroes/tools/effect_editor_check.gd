@@ -18,7 +18,7 @@ func _check_effects() -> void:
 	root.add_child(editor)
 	editor._load({"ok": true, "source": "x", "data": [
 		{"id": "slow", "name": "Slow", "nature": "Harmful", "minimumDuration": 60, "parts": [
-			{"kind": "DamageOverTime", "mode": "PercentOfMaxLife", "amount": 1, "intervalSeconds": 5}, {"kind": "DamageOnAttack", "damage": 3},
+			{"kind": "DamageOverTime", "mode": "PercentOfMaxLife", "amount": 1, "intervalSeconds": 5, "damageType": "Fire"}, {"kind": "DamageOnAttack", "damage": 3, "damageType": "Poison"},
 			{"kind": "PropertyModifier", "property": "AttackSpeed", "value": -10}]},
 		{"id": "bless", "name": "Bless", "nature": "Beneficial", "minimumDuration": 20, "parts": []}]}, "")
 	_check(editor._list.item_count == 2 and editor._list.get_item_text(0) == "Bless", "The catalog lists every effect, whatever its old nature")
@@ -45,7 +45,7 @@ func _check_over_time_parts() -> void:
 		"A fixed heal over time is not capped at one hundred")
 	var percent: Dictionary = PartFields.new({"kind": "HealOverTime", "mode": "PercentOfMaxLife", "amount": 250, "intervalSeconds": 3}).serialize()
 	_check(percent.error == "Check the amount of the parts.", "A percent heal over time is capped at one hundred")
-	var untyped: Dictionary = PartFields.new({"kind": "DamageOverTime", "amount": 5, "intervalSeconds": 3}).serialize()
+	var untyped: Dictionary = PartFields.new({"kind": "DamageOverTime", "amount": 5, "intervalSeconds": 3, "damageType": "Fire"}).serialize()
 	_check(untyped.error == "Select the amount type of every part.", "An over time part needs its amount type")
 	fields.free()
 
@@ -69,7 +69,7 @@ func _check_modifier_parts() -> void:
 	var kept_restriction: Dictionary = restriction.serialize()
 	_check(kept_restriction.error.is_empty() and kept_restriction.part == {"kind": "Restriction", "restriction": "Exhaust"},
 		"A restriction keeps its type and has no number")
-	_check(restriction._choice.item_count == 3 and restriction._inputs.is_empty(), "A restriction offers Stun, Silence and Exhaust")
+	_check(restriction._choice.item_count == 4 and restriction._inputs.is_empty(), "A restriction offers Stun, Silence, Exhaust and Aggravated Wound")
 	var untyped: Dictionary = PartFields.new({"kind": "Restriction"}).serialize()
 	_check(untyped.error == "Select the type of every modifier.", "A restriction needs its type")
 	restriction.free()

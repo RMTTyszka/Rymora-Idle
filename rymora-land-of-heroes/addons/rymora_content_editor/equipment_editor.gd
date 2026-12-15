@@ -21,6 +21,7 @@ const SIZES := {"Light": "Light", "Medium": "Medium", "Heavy": "Heavy"}
 const DAMAGE_CATEGORIES := {
 	"Smashing": "Smashing", "Piercing": "Piercing", "Cutting": "Cutting",
 }
+const DamageTypes = preload("res://addons/rymora_content_editor/damage_types.gd")
 const WEAPON_TRAITS := {"Ranged": "Ranged", "Exotic": "Exotic"}
 const MAX_FLOAT := 3.4028234663852886e38
 
@@ -46,6 +47,7 @@ var _weapon_form := VBoxContainer.new()
 var _armor_form := VBoxContainer.new()
 var _size := OptionButton.new()
 var _damage_category := OptionButton.new()
+var _element := OptionButton.new()
 var _trait_checks: Dictionary = {}
 var _armor_category := OptionButton.new()
 var _crafting_kind := OptionButton.new()
@@ -113,8 +115,10 @@ func _ready() -> void:
 	_form.add_child(_weapon_form)
 	_add_field(_weapon_form, "Size", _size)
 	_add_field(_weapon_form, "Damage category", _damage_category)
+	_add_field(_weapon_form, "Element", _element)
 	_fill_options(_size, SIZES, "")
 	_fill_options(_damage_category, DAMAGE_CATEGORIES, "")
+	DamageTypes.fill(_element, DamageTypes.ELEMENTS, "", "None")
 	var traits_label := Label.new()
 	traits_label.text = "Traits"
 	_weapon_form.add_child(traits_label)
@@ -213,6 +217,7 @@ func _display_item(index: int) -> void:
 	_show_kind()
 	_select_option(_size, str(_get_field(record, "size", "")))
 	_select_option(_damage_category, str(_get_field(record, "damageCategory", "")))
+	DamageTypes.select(_element, str(_get_field(record, "element", "")))
 	var stored_traits: Variant = _get_field(record, "traits", [])
 	for trait_id in _trait_checks:
 		var selected := false
@@ -363,6 +368,10 @@ func _apply_fields(record: Dictionary) -> String:
 				return "Select the weapon's size and damage category."
 			_set_field(record, "size", size)
 			_set_field(record, "damageCategory", category)
+			if _option_value(_element).is_empty():
+				record.erase(_field_key(record, "element"))
+			else:
+				_set_field(record, "element", _option_value(_element))
 			var traits: Array[String] = []
 			for trait_id in _trait_checks:
 				if _trait_checks[trait_id].button_pressed:

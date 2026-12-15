@@ -14,26 +14,45 @@ internal sealed class ActiveEffectSet
 
     public bool Contains(ActiveEffect effect) => _effects.Contains(effect);
 
-    /// <summary>Applying an effect the bearer already has replaces it with the new one, even when the new one is weaker.</summary>
-    public void Apply(ActiveEffect effect)
+    /// <summary>
+    /// Applying an effect the bearer already has replaces it with the new one, even when the new one is weaker. An effect
+    /// the bearer has as innate is never replaced: the application is blocked and this returns false.
+    /// </summary>
+    public bool Apply(ActiveEffect effect)
     {
-        if (Find(effect.Definition.Id) is { } current)
+        var current = Find(effect.Definition.Id);
+        if (current is { IsInnate: true })
+        {
+            return false;
+        }
+
+        if (current is not null)
         {
             _effects.Remove(current);
         }
 
         _effects.Add(effect);
+        return true;
     }
 
+    /// <summary>Puts back the timed effects of a saved combat. The innate effects stay.</summary>
     public void Restore(IEnumerable<ActiveEffect> effects)
     {
-        _effects.Clear();
-        _effects.AddRange(effects);
+        Clear();
+        _effects.AddRange(effects.Where(effect => !effect.IsInnate));
     }
 
     public bool Remove(ActiveEffect effect) => _effects.Remove(effect);
 
-    public void Clear() => _effects.Clear();
+    /// <summary>Takes away every timed effect. The innate effects stay for the whole combat.</summary>
+    public void Clear() => _effects.RemoveAll(effect => !effect.IsInnate);
+
+    /// <summary>Adds an effect the bearer has from its race or its kind.</summary>
+    public void AddInnate(ActiveEffect effect)
+    {
+        _effects.RemoveAll(current => current.IsInnate && StringComparer.OrdinalIgnoreCase.Equals(current.Definition.Id, effect.Definition.Id));
+        _effects.Add(effect);
+    }
 
     /// <summary>
     /// What the effects add to a property: of all the bonuses only the highest counts, and of all the penalties only
@@ -53,6 +72,9 @@ internal sealed class ActiveEffectSet
 
     /// <summary>Whether any of the effects stops the bearer from using a power of this category.</summary>
     public bool BlocksPowers(PowerCategory category) => Restrictions.Any(restriction => restriction.BlocksPowers(category));
+
+    /// <summary>Whether any of the effects stops the bearer from regenerating: its passive recovery and its heal over time.</summary>
+    public bool BlocksRegeneration => Restrictions.Any(restriction => restriction.BlocksRegeneration());
 
     private IEnumerable<Restriction> Restrictions => _effects.SelectMany(effect => effect.Parts<RestrictionPart>())
         .Select(part => part.Restriction);

@@ -125,7 +125,7 @@ public sealed class ChannelingTests
     {
         var caster = CreateFighter("Caster", 10);
         var opponent = CreateFighter("Opponent", 10);
-        var burn = new EffectDefinition("burn", "Burn", 5, [new DamageOverTimePart(OverTimeMode.Fixed, 1, 0.5f)]);
+        var burn = new EffectDefinition("burn", "Burn", 5, [new DamageOverTimePart(OverTimeMode.Fixed, 1, 0.5f, DamageType.Fire)]);
         caster.ApplyEffect(new ActiveEffect(burn, 1, burn.MinimumDuration, opponent));
         var combat = StartCombat(caster, opponent, channeling);
 

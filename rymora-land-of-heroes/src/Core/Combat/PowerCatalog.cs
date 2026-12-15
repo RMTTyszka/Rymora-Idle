@@ -53,6 +53,7 @@ public sealed record PowerOwner(PowerOwnerKind Kind, string Id);
 /// <param name="TestAttribute">The attribute paired with <paramref name="TestSkill"/>.</param>
 /// <param name="Resistance">The skill the target resists the power with. Without it the power tests against a difficulty instead. Required when the power deals damage.</param>
 /// <param name="Target">Who the power can be aimed at.</param>
+/// <param name="DamageType">What the damage of the power is made of. Required when the power deals damage.</param>
 public sealed record PowerDefinition(
     string Id,
     string Name,
@@ -68,7 +69,8 @@ public sealed record PowerDefinition(
     SkillType? TestSkill = null,
     AttributeType? TestAttribute = null,
     SkillType? Resistance = null,
-    PowerTarget Target = PowerTarget.Free)
+    PowerTarget Target = PowerTarget.Free,
+    DamageType? DamageType = null)
 {
     public const int DefaultSpiritPointCost = 20;
 
@@ -203,7 +205,8 @@ public sealed class PowerCatalog
             ? PowerDefinition.Resistances.Contains(resistance)
             : !definition.Behavior.DealsDamage();
         var validTarget = Enum.IsDefined(definition.Target) && definition.AllowedTargets.Count > 0;
-        if (!Enum.IsDefined(definition.Category) || !validEffects || !validTest || !validResistance || !validTarget
+        var validDamageType = definition.DamageType is { } type ? Enum.IsDefined(type) : !definition.Behavior.DealsDamage();
+        if (!Enum.IsDefined(definition.Category) || !validEffects || !validTest || !validResistance || !validTarget || !validDamageType
             || (definition.Behavior == CombatPower.ApplyEffects && definition.Effects.Count == 0))
         {
             throw new ArgumentException($"Power {definition.Id} has an invalid test or effects.", nameof(definition));
@@ -233,7 +236,8 @@ public sealed class PowerCatalog
             new(PowerStatKind.Skill, "Wrestling", 1),
             new(PowerStatKind.Attribute, "Vitality", 1),
             new(PowerStatKind.Property, "SpecialPower", 1)
-        ], LifeScaling: new(50, 1), TestSkill: SkillType.Wrestling, TestAttribute: AttributeType.Strength, Resistance: SkillType.Military),
+        ], LifeScaling: new(50, 1), TestSkill: SkillType.Wrestling, TestAttribute: AttributeType.Strength, Resistance: SkillType.Military,
+            DamageType: DamageType.Smashing),
         new("Meditate", "Meditate", CombatPower.Meditate, 1, 0, 0,
             [new(PowerStatKind.Skill, nameof(SkillType.SpiritSpeaking), 1)]) { SpiritPointCost = 0, Channeling = true }
     ]);

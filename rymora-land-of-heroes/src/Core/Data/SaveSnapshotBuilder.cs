@@ -77,7 +77,8 @@ public static class SaveSnapshotBuilder
             creature.SpiritPoints,
             creature.PassiveSpiritRecoverySeconds,
             creature.PassiveLifeRecoverySeconds,
-            creature.InnateBonuses.Count == 0 ? null : creature.InnateBonuses);
+            creature.InnateBonuses.Count == 0 ? null : creature.InnateBonuses,
+            creature.Traits.IsEmpty ? null : creature.Traits);
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)
@@ -271,7 +272,7 @@ public static class SaveSnapshotBuilder
 
     private static ActiveEffectSaveData[] CreateEffects(Combatant combatant)
     {
-        return combatant.ActiveEffects.Select(effect => new ActiveEffectSaveData(
+        return combatant.ActiveEffects.Where(effect => !effect.IsInnate).Select(effect => new ActiveEffectSaveData(
             effect.Definition.Id, effect.Scaling, effect.RemainingSeconds, effect.ElapsedSeconds, effect.Source.Creature.Id)).ToArray();
     }
 

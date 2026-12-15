@@ -153,6 +153,11 @@ public static class SaveValidation
             throw new InvalidOperationException($"Creature {creature.Name} has invalid known place IDs.");
         }
 
+        if (creature.Traits?.IsValid() == false)
+        {
+            throw new InvalidOperationException($"Creature {creature.Name} has an invalid innate effect or damage reaction.");
+        }
+
         if (powers is not null)
         {
             foreach (var rule in creature.CombatStrategy ?? [])

@@ -28,15 +28,15 @@ internal static class EffectObjectMother
         [new PropertyModifierPart(PropertyType.AttackSpeed, -25f)]);
 
     public static EffectDefinition Poison { get; } = new(PoisonId, "Poison", 10,
-        [new DamageOnAttackPart(3)]);
+        [new DamageOnAttackPart(3, DamageType.Poison)]);
 
     /// <summary>Takes a tenth of the bearer's maximum life every two seconds for ten seconds.</summary>
     public static EffectDefinition Burn { get; } = new(BurnId, "Burn", 10,
-        [new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2)]);
+        [new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 10, 2, DamageType.Fire)]);
 
     /// <summary>Takes 30 life every two seconds for ten seconds.</summary>
     public static EffectDefinition Bleed { get; } = new(BleedId, "Bleed", 10,
-        [new DamageOverTimePart(OverTimeMode.Fixed, 30, 2)]);
+        [new DamageOverTimePart(OverTimeMode.Fixed, 30, 2, DamageType.Fire)]);
 
     /// <summary>Recovers a tenth of the bearer's maximum life every two seconds for ten seconds.</summary>
     public static EffectDefinition Regeneration { get; } = new(RegenerationId, "Regeneration", 10,

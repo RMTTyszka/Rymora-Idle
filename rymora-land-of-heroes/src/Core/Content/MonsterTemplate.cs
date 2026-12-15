@@ -11,7 +11,7 @@ public sealed class MonsterTemplate
     public MonsterTemplate(string name, MonsterArchetype archetype, LifeConfig life, SpriteReference sprite, EquipmentPool equipment,
         IReadOnlyDictionary<AttributeType, float>? attributeBonuses = null, IReadOnlyDictionary<SkillType, float>? skillBonuses = null,
         Race? race = null, IReadOnlyList<ItemDrop>? drops = null, IReadOnlyList<CombatStrategyRule>? strategy = null,
-        IReadOnlyList<string>? powerIds = null, IReadOnlyDictionary<PropertyType, float>? propertyBonuses = null)
+        IReadOnlyList<string>? powerIds = null, IReadOnlyDictionary<PropertyType, float>? propertyBonuses = null, CreatureTraits? traits = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(archetype);
@@ -29,6 +29,12 @@ public sealed class MonsterTemplate
             StatBonuses.Capture(attributeBonuses, nameof(attributeBonuses)));
         PropertyBonuses = StatBonuses.Sum(race?.PropertyBonuses ?? StatBonuses.None<PropertyType>(),
             StatBonuses.CapturePropertyBonuses(propertyBonuses, nameof(propertyBonuses)));
+        if (traits is not null && !traits.IsValid())
+        {
+            throw new ArgumentException($"Monster {name} has an invalid innate effect or damage reaction.", nameof(traits));
+        }
+
+        Traits = CreatureTraits.Combine(race?.Traits, traits);
         SkillBonuses = StatBonuses.Sum(archetype.SkillBonuses, StatBonuses.Capture(skillBonuses, nameof(skillBonuses)));
     }
 
@@ -46,6 +52,9 @@ public sealed class MonsterTemplate
 
     /// <summary>The race property points plus the monster's own property points.</summary>
     public IReadOnlyDictionary<PropertyType, float> PropertyBonuses { get; }
+
+    /// <summary>The innate effects and damage reactions of the race plus the monster's own.</summary>
+    public CreatureTraits Traits { get; }
 
     /// <summary>The archetype skill points plus the monster's own skill points.</summary>
     public IReadOnlyDictionary<SkillType, float> SkillBonuses { get; }

@@ -1,7 +1,7 @@
 @tool
 extends PanelContainer
 
-## What an effect does: its minimum duration and its parts.
+## What an effect does: its minimum duration (unless it never ends) and its parts.
 
 signal edited
 
@@ -9,23 +9,26 @@ const PartFields = preload("res://addons/rymora_content_editor/effect_part_field
 const FLOAT_MAX := 3.4028234663852886e38
 
 var _source: Dictionary
+var _with_duration: bool
 var _duration := LineEdit.new()
 var _parts := VBoxContainer.new()
 var _rows: Array[PartFields] = []
 
 
-func _init(original: Dictionary) -> void:
+func _init(original: Dictionary, with_duration := true) -> void:
 	_source = original
+	_with_duration = with_duration
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 8)
 	add_child(content)
-	var duration_label := Label.new()
-	duration_label.text = "Minimum duration (seconds)"
-	content.add_child(duration_label)
-	var duration = _read(original, "minimumDuration", null)
-	_duration.text = str(duration) if duration != null else ""
-	_duration.text_changed.connect(func(_text: String) -> void: edited.emit())
-	content.add_child(_duration)
+	if with_duration:
+		var duration_label := Label.new()
+		duration_label.text = "Minimum duration (seconds)"
+		content.add_child(duration_label)
+		var duration = _read(original, "minimumDuration", null)
+		_duration.text = str(duration) if duration != null else ""
+		_duration.text_changed.connect(func(_text: String) -> void: edited.emit())
+		content.add_child(_duration)
 	var parts_label := Label.new()
 	parts_label.text = "Parts"
 	content.add_child(parts_label)
@@ -50,7 +53,7 @@ func _init(original: Dictionary) -> void:
 ## Returns {"error": "", "content": {"minimumDuration", "parts"}} or {"error": message}.
 func serialize() -> Dictionary:
 	var seconds := PartFields._number(_duration.text)
-	if not is_finite(seconds) or seconds <= 0 or seconds > FLOAT_MAX:
+	if _with_duration and (not is_finite(seconds) or seconds <= 0 or seconds > FLOAT_MAX):
 		return {"error": "Enter a minimum duration greater than zero."}
 	var parts: Array = []
 	for row in _rows:
@@ -59,7 +62,10 @@ func serialize() -> Dictionary:
 			return result
 		parts.append(result.part)
 	var content: Dictionary = _source.duplicate(true)
-	content["minimumDuration"] = seconds
+	if _with_duration:
+		content["minimumDuration"] = seconds
+	else:
+		content.erase("minimumDuration")
 	content["parts"] = parts
 	return {"error": "", "content": content}
 

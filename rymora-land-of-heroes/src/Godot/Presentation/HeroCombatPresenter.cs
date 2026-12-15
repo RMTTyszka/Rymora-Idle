@@ -261,6 +261,7 @@ public partial class HeroCombatPresenter : PanelContainer
             CombatEventType.SpiritPointsRecovered => $"{source} recovered {combatEvent.RecoveredSpiritPoints} SP.",
             CombatEventType.PowerResisted => $"{target} resisted {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)}.",
             CombatEventType.EffectApplied => $"{source} applied {combatEvent.EffectName} to {target}.",
+            CombatEventType.EffectBlocked => $"{combatEvent.EffectName} cannot be applied to {target}: it is innate.",
             CombatEventType.EffectResisted => $"{target} resisted {combatEvent.EffectName}.",
             CombatEventType.EffectFailed => $"{source} failed to apply {combatEvent.EffectName} to {target}.",
             CombatEventType.EffectExpired => $"{combatEvent.EffectName} expired on {target}.",
@@ -326,7 +327,9 @@ public partial class HeroCombatPresenter : PanelContainer
     private static string DescribeEffects(Combatant combatant) => string.Join("\n", combatant.ActiveEffects.Select(effect =>
     {
         var color = EffectColor(effect.Tone).ToHtml(includeAlpha: false);
-        return $"[color=#{color}]{effect.Name} {Math.Ceiling(effect.RemainingSeconds):0}s[/color]";
+        return effect.IsInnate
+            ? $"[color=#{color}]{effect.Name}[/color]"
+            : $"[color=#{color}]{effect.Name} {Math.Ceiling(effect.RemainingSeconds):0}s[/color]";
     }));
 
     private static Color EffectColor(EffectTone tone) => tone switch

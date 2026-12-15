@@ -3,6 +3,7 @@ extends VBoxContainer
 
 signal scoped_powers_changed(records: Array)
 
+const DamageTypes = preload("res://addons/rymora_content_editor/damage_types.gd")
 const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
@@ -57,6 +58,8 @@ var _life_neutral := LineEdit.new()
 var _life_coefficient := LineEdit.new()
 var _life_direction := OptionButton.new()
 var _terms := VBoxContainer.new()
+var _damage_row := VBoxContainer.new()
+var _damage_type := OptionButton.new()
 var _values := VBoxContainer.new()
 var _test := VBoxContainer.new()
 var _test_skill := SearchablePicker.option()
@@ -178,6 +181,10 @@ func _build_general_page(page: VBoxContainer) -> void:
 func _build_values_page(page: VBoxContainer) -> void:
 	_values.add_theme_constant_override("separation", 8)
 	page.add_child(_values)
+	_damage_row.add_theme_constant_override("separation", 8)
+	_values.add_child(_damage_row)
+	DamageTypes.fill(_damage_type, DamageTypes.ALL, "", "Select a type")
+	_field("Damage type", _damage_type, _damage_row)
 	_field("Minimum random value", _minimum, _values)
 	_field("Maximum random value", _maximum, _values)
 	_life_enabled.text = "Scale contributions by target life"
@@ -318,6 +325,7 @@ func _display(index: int) -> void:
 	_select(_test_skill, str(_read_field(record, "testSkill", "")))
 	_select(_test_attribute, str(_read_field(record, "testAttribute", "")))
 	_select(_resistance, str(_read_field(record, "resistance", "")))
+	_select(_damage_type, str(_read_field(record, "damageType", "")))
 	_select(_target, str(_read_field(record, "target", "Free")))
 	var summaries := EffectCatalog.load_summaries()
 	_effect_options.assign(summaries.effects)
@@ -423,6 +431,7 @@ func _update_visibility() -> void:
 	_test.visible = behavior in ["GoblinPunch", "ApplyEffects"] or not _effect_rows.is_empty()
 	_resistance_row.visible = _test.visible
 	_target_row.visible = behavior != "GoblinPunch" and not meditating
+	_damage_row.visible = behavior == "GoblinPunch"
 	_tabs.set_page_visible(_values_page, _values.visible)
 	_tabs.set_page_visible(_test_page, _test.visible)
 
@@ -474,6 +483,8 @@ func _build_record() -> Dictionary:
 		return {"error": "Select the test skill and attribute."}
 	if _resistance_row.visible and _value(_behavior) == "GoblinPunch" and _value(_resistance).is_empty():
 		return {"error": "Select the resistance."}
+	if _damage_row.visible and _value(_damage_type).is_empty():
+		return {"error": "Select the damage type."}
 	var life_scaling: Variant = null
 	if has_values and _life_enabled.button_pressed:
 		var neutral := _number(_life_neutral.text)
@@ -513,6 +524,7 @@ func _build_record() -> Dictionary:
 	_write_optional(record, "testSkill", _value(_test_skill), _test.visible)
 	_write_optional(record, "testAttribute", _value(_test_attribute), _test.visible)
 	_write_optional(record, "resistance", _value(_resistance), _resistance_row.visible and not _value(_resistance).is_empty())
+	_write_optional(record, "damageType", _value(_damage_type), _damage_row.visible)
 	_write_optional(record, "target", _value(_target), _target_row.visible and _value(_target) == "Caster")
 	_write_optional(record, "effects", effects, not effects.is_empty())
 	record.erase(_key(record, "divideByTargetLife"))

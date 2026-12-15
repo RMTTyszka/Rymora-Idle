@@ -16,6 +16,8 @@ public sealed class Combatant
 	public Combatant(Creature creature)
 	{
 		Creature = creature;
+		AddInnateEffects();
+		FollowMaxLife();
 		MainHandCooldown = CreateCooldown(creature.Equipment.MainHand, nameof(creature.Equipment.MainHand));
 		OffhandCooldown = creature.Equipment.Offhand is null
 			? null
@@ -25,6 +27,7 @@ public sealed class Combatant
 	private Combatant(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown)
 	{
 		Creature = creature;
+		AddInnateEffects();
 		MainHandCooldown = mainHandCooldown;
 		OffhandCooldown = offhandCooldown;
 		FollowRestoredAttackSpeed();
@@ -97,10 +100,30 @@ public sealed class Combatant
 		}
 	}
 
-	public void ApplyEffect(ActiveEffect effect)
+	/// <summary>Whether the active effects stop this combatant from regenerating life, passively or by heal over time.</summary>
+	public bool CannotRegenerate => _effects.BlocksRegeneration;
+
+	/// <summary>Puts the effect on the combatant. Returns false when it is blocked because the combatant has that effect as innate.</summary>
+	public bool ApplyEffect(ActiveEffect effect)
 	{
-		_effects.Apply(effect);
+		if (!_effects.Apply(effect))
+		{
+			return false;
+		}
+
 		FollowEffects();
+		return true;
+	}
+
+	/// <summary>How this combatant's damage taken changes by type, and what damage of each type applies to it.</summary>
+	public IReadOnlyList<DamageReaction> DamageReactions => Creature.Traits.DamageReactions;
+
+	private void AddInnateEffects()
+	{
+		foreach (var definition in Creature.Traits.InnateEffects)
+		{
+			_effects.AddInnate(ActiveEffect.Innate(definition, this));
+		}
 	}
 
 	internal bool IsAffectedBy(ActiveEffect effect) => _effects.Contains(effect);

@@ -11,7 +11,7 @@ namespace RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 internal static class TestObjectMother
 {
     public static Creature CreateCreature(string name, LifeConfig? lifeConfig = null, int level = 1, string? archetypeId = null,
-        IReadOnlyDictionary<PropertyType, float>? innateBonuses = null)
+        IReadOnlyDictionary<PropertyType, float>? innateBonuses = null, CreatureTraits? traits = null)
     {
         var progression = new ProgressionConfig(5, 5, 5, 5);
         var attributes = StatBlock<AttributeType>.Create(progression.InitialAttributePoints, progression.AttributeValueDivisor);
@@ -23,7 +23,7 @@ internal static class TestObjectMother
         };
 
         return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10), level: level, archetypeId: archetypeId,
-            innateBonuses: innateBonuses);
+            innateBonuses: innateBonuses, traits: traits);
     }
 
     /// <summary>Takes the trained Agility away, which speeds every weapon up, so cooldown checks count only what they set.</summary>
@@ -54,7 +54,11 @@ internal static class TestObjectMother
     /// <summary>Gives a damaging or effect power the test and resistance the game's Goblin Punch uses.</summary>
     public static PowerDefinition WithTest(this PowerDefinition power, SkillType skill = SkillType.Wrestling,
         AttributeType attribute = AttributeType.Strength, SkillType resistance = SkillType.Military) =>
-        power with { TestSkill = skill, TestAttribute = attribute, Resistance = resistance };
+        power with
+        {
+            TestSkill = skill, TestAttribute = attribute, Resistance = resistance,
+            DamageType = power.Behavior.DealsDamage() ? power.DamageType ?? DamageType.Smashing : power.DamageType
+        };
 
     /// <summary>Makes the creature win every power test against creatures that have not trained.</summary>
     public static void MakePowersUnresistible(Creature creature) => creature.Properties[PropertyType.SpecialHit].AddPoints(1000);

@@ -60,9 +60,7 @@ public enum WeaponDamageCategory
     Piercing,
     Cutting,
     Catalyst,
-    None,
-    Ranged,
-    Thrown
+    None
 }
 
 public enum ArmorCategory

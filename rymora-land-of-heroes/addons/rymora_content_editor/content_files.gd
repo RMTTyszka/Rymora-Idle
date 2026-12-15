@@ -18,6 +18,11 @@ static func field_key(record: Dictionary, key: String) -> String:
 	return key
 
 
+## The value stored under [param key], whatever the case of the stored key, or null when the record has none.
+static func field(record: Dictionary, key: String) -> Variant:
+	return record.get(field_key(record, key))
+
+
 static func name_before(first: String, second: String) -> bool:
 	var left := _sort_key(first)
 	var right := _sort_key(second)

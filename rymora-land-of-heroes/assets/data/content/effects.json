@@ -7,7 +7,8 @@
     "parts": [
       {
         "kind": "DamageOnAttack",
-        "damage": 10
+        "damage": 10,
+        "damageType": "Poison"
       }
     ]
   },
@@ -48,7 +49,8 @@
         "kind": "DamageOverTime",
         "mode": "PercentOfMaxLife",
         "amount": 2,
-        "intervalSeconds": 4
+        "intervalSeconds": 4,
+        "damageType": "Fire"
       }
     ]
   },

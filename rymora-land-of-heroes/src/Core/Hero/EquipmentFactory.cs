@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 
@@ -12,8 +13,8 @@ public interface IEquipmentInstance : IEquipmentTemplate
 public sealed record WeaponInstance(
     string Name, int Level, WeaponSize Size, WeaponDamageCategory DamageCategory,
     EquipmentSlot Slot = EquipmentSlot.MainHand, WeaponTrait Traits = WeaponTrait.None, string Id = "", float Weight = 0,
-    string? Material = null)
-    : WeaponTemplate(Name, Size, DamageCategory, Slot, Traits, Id, Weight), IEquipmentInstance
+    string? Material = null, DamageType? Element = null)
+    : WeaponTemplate(Name, Size, DamageCategory, Slot, Traits, Id, Weight, Element), IEquipmentInstance
 {
     /// <summary>The weapon's penetration: the one of its size, whatever its level.</summary>
     public float Penetration => Stats.Penetration;
@@ -48,7 +49,7 @@ public sealed class EquipmentFactory
         return template switch
         {
             WeaponTemplate weapon => new WeaponInstance(weapon.Name, level, weapon.Size, weapon.DamageCategory,
-                weapon.Slot, weapon.Traits, weapon.Id, weight, material?.Name) { Stats = weapon.Stats },
+                weapon.Slot, weapon.Traits, weapon.Id, weight, material?.Name, weapon.Element) { Stats = weapon.Stats },
             ArmorTemplate armor => new ArmorInstance(armor.Name, level, armor.Category, armor.Id, weight, material?.Name),
             SlottedEquipmentTemplate item => new SlottedEquipmentInstance(item.Name, level, item.Slot, item.Kind, item.Id, item.Weight),
             _ => throw new ArgumentException("Unsupported equipment template.", nameof(template))

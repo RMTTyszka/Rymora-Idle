@@ -461,9 +461,11 @@ public sealed partial class CombatInstance
             damage *= _config.BaseCriticalMultiplier + source.GetProperty(PropertyType.CriticalDamage);
         }
 
+        damage = AfterDamageReactions(target, damage, weapon.DamageType);
         ApplyDamage(target, damage);
         Publish(new CombatEvent(source, target, critical ? CombatEventType.Crit : CombatEventType.Hit, damage, critical, isCounter));
         PublishDeathIfNeeded(source, target, isCounter);
+        ApplyDamageReactionEffects(source, target, weapon.DamageType, damage);
     }
 
     private void ApplyDamage(Combatant target, float damage)
@@ -665,8 +667,6 @@ public sealed partial class CombatInstance
         {
             WeaponDamageCategory.Cutting => SkillType.Swordmanship,
             WeaponDamageCategory.Piercing => SkillType.Fencing,
-            WeaponDamageCategory.Ranged => SkillType.Archery,
-            WeaponDamageCategory.Thrown => SkillType.Archery,
             WeaponDamageCategory.Catalyst => SkillType.Magery,
             WeaponDamageCategory.None => SkillType.Wrestling,
             WeaponDamageCategory.Smashing => SkillType.Heavyweaponship,
@@ -680,8 +680,6 @@ public sealed partial class CombatInstance
         {
             WeaponDamageCategory.Cutting => AttributeType.Strength,
             WeaponDamageCategory.Piercing => AttributeType.Agility,
-            WeaponDamageCategory.Ranged => AttributeType.Agility,
-            WeaponDamageCategory.Thrown => AttributeType.Agility,
             WeaponDamageCategory.Catalyst => AttributeType.Intuition,
             WeaponDamageCategory.None => AttributeType.Vitality,
             WeaponDamageCategory.Smashing => AttributeType.Vitality,
@@ -695,8 +693,6 @@ public sealed partial class CombatInstance
         {
             WeaponDamageCategory.Cutting => AttributeType.Strength,
             WeaponDamageCategory.Piercing => AttributeType.Agility,
-            WeaponDamageCategory.Ranged => AttributeType.Agility,
-            WeaponDamageCategory.Thrown => AttributeType.Strength,
             WeaponDamageCategory.Catalyst => AttributeType.Wisdom,
             WeaponDamageCategory.None => AttributeType.Vitality,
             WeaponDamageCategory.Smashing => AttributeType.Strength,

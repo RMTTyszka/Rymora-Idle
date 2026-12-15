@@ -194,14 +194,22 @@ An `EffectDefinition` has an id, a name, a minimum duration in seconds and a lis
 |---|---|
 | `PropertyModifier` | Adds a fixed value to a property while the effect lasts. Does not scale. |
 | `AttributeModifier` | Adds a fixed number of points to one of the six attributes while the effect lasts. Does not scale. |
-| `DamageOnAttack` | The bearer takes damage each time it makes a weapon attack. Powers do not trigger it. |
-| `DamageOverTime` | The bearer takes damage every `IntervalSeconds`: `Amount` is a percent of its maximum life (`PercentOfMaxLife`, up to 100) or a fixed quantity (`Fixed`), per `Mode`. |
+| `DamageOnAttack` | The bearer takes damage of its `DamageType` each time it makes a weapon attack. Powers do not trigger it. |
+| `DamageOverTime` | The bearer takes damage of its `DamageType` every `IntervalSeconds`: `Amount` is a percent of its maximum life (`PercentOfMaxLife`, up to 100) or a fixed quantity (`Fixed`), per `Mode`. |
 | `HealOverTime` | The bearer recovers life every `IntervalSeconds`, with the same `Mode` and `Amount` as `DamageOverTime`, never past its maximum life. |
 | `Restriction` | Blocks actions while the effect lasts, per its `Restriction` (see below). Does not scale. |
 
-A `Restriction` is `Stun`, `Silence` or `Exhaust` (`RestrictionRules`). `Combatant.CannotAttack` is true under a stun: `TickSide` does not advance its weapon cooldowns, `ResolveActions` drops a weapon action that comes due after the stun landed in the same turn, and `TryCounter` does not counterattack. `Combatant.CannotUse(PowerCategory)` is true for every power under a stun, for spells under a silence and for techniques under an exhaust: `TickPowerStrategy` skips a rule whose power is blocked and tries the next one, and `ApplyEffects` calls `CancelBlockedCast` after a restriction lands, which clears `ActiveCast` and publishes `PowerCastCancelled`. A cast cancelled in the middle of a turn also drops the cast action already scheduled for it. Duration, the opposed test, resistance and replacement work as for any other effect.
+A `Restriction` is `Stun`, `Silence`, `Exhaust` or `AggravatedWound` (`RestrictionRules`). `AggravatedWound` blocks regeneration: `Combatant.CannotRegenerate` makes `ResolveTick` skip `HealOverTime` ticks and `GameApplication` skip passive life recovery (`HasAggravatedWound`); direct heals are unaffected. `Combatant.CannotAttack` is true under a stun: `TickSide` does not advance its weapon cooldowns, `ResolveActions` drops a weapon action that comes due after the stun landed in the same turn, and `TryCounter` does not counterattack. `Combatant.CannotUse(PowerCategory)` is true for every power under a stun, for spells under a silence and for techniques under an exhaust: `TickPowerStrategy` skips a rule whose power is blocked and tries the next one, and `ApplyEffects` calls `CancelBlockedCast` after a restriction lands, which clears `ActiveCast` and publishes `PowerCastCancelled`. A cast cancelled in the middle of a turn also drops the cast action already scheduled for it. Duration, the opposed test, resistance and replacement work as for any other effect.
 
-`DamageOnAttack`, `DamageOverTime` and `HealOverTime` scale: `EffectPart.Scaled(multiplier)` multiplies their damage or amount (both modes). Effect damage ignores Protection and Fortitude and can kill. Life, SpiritPoints, ValiantPoints and Reaction cannot be modified because they have no function yet.
+`DamageOnAttack`, `DamageOverTime` and `HealOverTime` scale: `EffectPart.Scaled(multiplier)` multiplies their damage or amount (both modes). Effect damage ignores Protection and Fortitude and can kill, but goes through the damage reactions below. Life, SpiritPoints, ValiantPoints and Reaction cannot be modified because they have no function yet.
+
+### 9.1.1 Damage types and reactions
+
+`DamageType` (`DamageType.cs`): Smashing, Piercing, Cutting, Fire, Cold, Electricity, Holy, Unholy, Acid, Poison. Everything that deals damage carries one: a damage power (`PowerDefinition.DamageType`, required when the behavior deals damage), an effect damage part (required in the JSON) and a weapon (`WeaponTemplate.DamageType` = its optional `Element`, else the physical type of its category; Catalyst and None have none). A strike takes its type from the weapon, a power from its definition.
+
+A creature carries `CreatureTraits` (`Creature.Traits`): `InnateEffects` and `DamageReactions`. The reactions are `DamageTakenReaction(type, percent)` (signed: weakness positive, resistance negative) and `ApplyEffectReaction(type, effect)`. `CombatInstance.AfterDamageReactions` multiplies the final damage by `max(0, 1 + sum% / 100)` as the very last step, after Fortitude, Protection and the critical, also for effect damage. `ApplyDamageReactionEffects` applies the effects of the reactions that match the type, with no test, scaling 1 and the effect's minimum duration, only when the final damage is above 0 and the target is alive. Race and monster traits are combined (`CreatureTraits.Combine`); a hero takes the traits of its race.
+
+Innate effects are put in the `ActiveEffectSet` by the `Combatant` constructors with infinite remaining time (`ActiveEffect.IsInnate`). `ActiveEffectSet.Apply` refuses to replace an effect with the same id as an innate one (`Combatant.ApplyEffect` returns false and `PutEffect` publishes `EffectBlocked`); `Restore` and `Clear` keep them, and they are not saved as active effects. An inline effect gets the id `inline:{ownerId}:innate:{i}` (reaction effects: `:reaction:{i}`), so no power can apply it.
 
 ### 9.2 Active effects
 
@@ -231,13 +239,13 @@ A power that deals damage or applies effects makes a test (`CombatInstance.Power
 
 ### 9.4 Events and strategy
 
-`CombatEvent` carries `EffectApplied`, `EffectResisted`, `EffectFailed`, `EffectExpired`, `EffectDamage` and `EffectHealed` (`HealedAmount`), with `EffectName`. The log writes them in English ("Goblin applied Slow to Aria").
+`CombatEvent` carries `EffectApplied`, `EffectBlocked` (an innate effect refused the application), `EffectResisted`, `EffectFailed`, `EffectExpired`, `EffectDamage` and `EffectHealed` (`HealedAmount`), with `EffectName`. The log writes them in English ("Goblin applied Slow to Aria").
 
 The strategy conditions "Has effect" and "Lacks effect" use an effect id from the catalog and match that effect. The old `StatusEffect` enum was removed: when an old save is loaded, values that no longer exist are dropped together with the rules that used them.
 
 ### 9.5 Persistence
 
-Each combatant saves its active effects (`ActiveEffectSaveData`: effect id, scaling, remaining and elapsed seconds, source). Saves without the field load with no effects. Effects whose id no longer exists in the catalog are dropped on restore.
+Each combatant saves its active effects (`ActiveEffectSaveData`: effect id, scaling, remaining and elapsed seconds, source). Saves without the field load with no effects. Effects whose id no longer exists in the catalog are dropped on restore, except the inline reaction effects, which come from the creature's saved traits. Innate effects are not saved: they are recreated from the traits.
 
 ### 9.6 Presentation
 

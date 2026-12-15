@@ -79,11 +79,11 @@ public sealed partial class CombatInstance
     private void ResolveTick(ActiveEffect effect, Combatant bearer, OverTimePart tick)
     {
         var amount = tick.AmountFor(bearer.Creature.MaxLife);
-        if (tick is DamageOverTimePart)
+        if (tick is DamageOverTimePart damage)
         {
-            DamageFromEffect(effect, bearer, amount);
+            DamageFromEffect(effect, bearer, amount, damage.DamageType);
         }
-        else
+        else if (!bearer.CannotRegenerate)
         {
             HealFromEffect(effect, bearer, amount);
         }
@@ -98,19 +98,24 @@ public sealed partial class CombatInstance
             {
                 if (attacker.Creature.IsAlive)
                 {
-                    DamageFromEffect(effect, attacker, part.Damage);
+                    DamageFromEffect(effect, attacker, part.Damage, part.DamageType);
                 }
             }
         }
     }
 
-    /// <summary>Effect damage ignores protection and fortitude, and a kill by it counts for whoever applied the effect.</summary>
-    private void DamageFromEffect(ActiveEffect effect, Combatant bearer, float damage)
+    /// <summary>
+    /// Effect damage ignores protection and fortitude but not the weaknesses and resistances of its type, and a kill by it
+    /// counts for whoever applied the effect.
+    /// </summary>
+    private void DamageFromEffect(ActiveEffect effect, Combatant bearer, float damage, DamageType type)
     {
+        damage = AfterDamageReactions(bearer, damage, type);
         ApplyDamage(bearer, damage);
         Publish(new(effect.Source, bearer, CombatEventType.EffectDamage, damage, false, false,
             EffectName: effect.Name));
         PublishDeathIfNeeded(effect.Source, bearer, isCounter: false);
+        ApplyDamageReactionEffects(effect.Source, bearer, type, damage);
     }
 
     /// <summary>Healing over time never goes past the maximum life; a tick on a full life says nothing.</summary>

@@ -521,8 +521,7 @@ Confirmed:
   - Cutting.
   - Catalyst.
   - None.
-  - Ranged.
-  - Thrown.
+- Ranged and Thrown are not categories (Ramiro, 2026-12-15). Ranged is a weapon trait, next to Exotic.
 
 Confirmed:
 
@@ -549,15 +548,18 @@ Confirmed:
 
 - Cutting uses Swordmanship to hit, Strength to hit and Strength for damage.
 - Piercing uses Fencing to hit, Agility to hit and Agility for damage.
-- Ranged uses Archery to hit, Agility to hit and Agility for damage.
-- Thrown uses Archery to hit, Agility to hit and Strength for damage.
 - Catalyst uses Magery to hit, Intuition to hit and Wisdom for damage.
 - None uses Wrestling to hit, Vitality to hit and Vitality for damage.
 - Smashing uses Heavyweaponship to hit, Vitality to hit and Strength for damage.
 
 Confirmed:
 
-- Final English names: Smashing, Piercing, Cutting, Catalyst, None, Ranged, Thrown.
+- Final English names: Smashing, Piercing, Cutting, Catalyst, None.
+
+Confirmed (Ramiro, 2026-12-15, see Damage types):
+
+- A weapon deals damage of one type. Its physical type is its category when that is Smashing, Piercing or Cutting. A weapon can also have an optional element, set in the weapon record in the editor (and in a natural weapon), which replaces its physical type.
+- A Catalyst weapon is used to cast spells, so the damage is the power's, and the weapon has no type of its own. A None weapon (unarmed) has no physical type either; it can still carry an element.
 
 Pending decision:
 
@@ -942,6 +944,8 @@ Confirmed:
 - Every other natural slot (head, neck, wrist, hands, fingers, waist, feet) is a natural piece with no base stats. It exists so the slot can carry a magic level and bonus like a real item (see Item level bonuses).
 - The monster editor has a shortcut that marks all slots natural at once. The main hand, chest and offhand then take the initial values of a newly chosen natural weapon, armor and offhand (None).
 - Monster magic level (Ramiro, 2026-12-14): the level of each monster item, natural gear included, is rolled slot by slot against the monster level L: L+2 with 0.5%, L+1 with 2.5%, L with 7%, L-1 with 10%, L-2 with 15%, otherwise (65%) level 1. A result below 1 becomes 1. The table is `monsterMagicLevels` in `game_config.json`. The item level never goes above 20 (`maxItemLevel` in the same table; a result above 20 becomes 20). Hero gear and crafted items are not rolled.
+- Innate effects (Ramiro, 2026-12-15): a race or a monster record can list effects the creature has through the whole combat. Each is picked from the effect catalog or written in the record (a name and its parts, with no duration). They never end, do not scale and are not saved with the combat; the creature brings them back. The innate effects of the race and of the monster add up, and a hero has the ones of their race. If a power applies an effect the target has as innate, the application is blocked and the combat log says so.
+- Weaknesses and resistances (Ramiro, 2026-12-15): see Damage Types.
 - A monster can have its own Anima Stone. The monster editor sets the chance to drop one stone, the number of stones needed to learn, and which of that monster's powers the stone teaches. A hero can use the required stones from their inventory to learn that power. The one-hero-per-power rule applies to Anima Stones as well.
 - Exclusive powers can be created within a monster or race record. A monster's own powers are available in its strategies. Every monster of a race can use that race's powers, and if the race has an Anima Stone, those monsters roll its drop chance for the same item. A monster can also drop its own configured stone. A hero of any race can learn either kind of exclusive power through the corresponding stone. Once learned, it appears in that hero's powers and strategy options. Exclusive powers are absent from the shared Powers catalog and from master lessons.
 - Heroes also have a race (Ramiro, 2026-12-07). The player picks it for each hero when creating the character (Ramiro, 2026-12-10).
@@ -1081,7 +1085,20 @@ Pending decision:
 
 - Define whether damage is an integer or a decimal.
 - Define whether zero damage still counts as a hit.
-- Define whether there is a damage type beyond the weapon category.
+
+## Damage Types
+
+Confirmed (Ramiro, 2026-12-15):
+
+- The types are Smashing, Piercing and Cutting (physical) and Fire, Cold, Electricity, Holy, Unholy, Acid and Poison (the elements).
+- Everything that deals damage carries exactly one type: a weapon, a power that deals damage (the editor requires it), and the damage parts of an effect (damage on attack and damage over time). Existing content: Goblin Punch and Tackle are Smashing, the Poison effect is Poison and the Burn effect is Fire.
+- A weapon with an element deals the element instead of its physical type. Damage without a type (an unarmed attack with no element) is never changed by weaknesses or resistances and applies no effects.
+- Race and monster records carry lists of reactions, which add up (the race's plus the monster's; heroes get their race's). A type can have several reactions:
+  - Weakness: the damage of the type taken is raised by a percent.
+  - Resistance: the damage of the type taken is reduced by a percent.
+  - Apply effect: any damage of the type that is dealt to the creature applies an effect to it, taken from the effect catalog or written in the record. There is no test, the effect lasts its minimum duration and it does not scale. A hit that Fortitude and Protection brought to zero deals no damage and applies nothing.
+- The percents of one type are summed and applied as the last step of the damage, after Fortitude and Protection and after a critical, on weapon, power and effect damage alike. The damage never goes below zero.
+- The damage log shows the final damage.
 
 ## Critical Hits
 
@@ -1244,12 +1261,15 @@ Confirmed (2026-12-08):
   - Attribute bonus or penalty (Ramiro, 2026-12-09): a fixed number of points added to one of the six attributes (Strength, Agility, Vitality, Wisdom, Intuition, Charisma). It does not scale with the caster.
   - Damage on attack (for example Poison): the bearer takes damage every time it makes a weapon attack.
   - Damage over time (for example Burn) and heal over time (for example Regeneration): the bearer loses or recovers life every X seconds. Each part chooses its amount type, a percent of the bearer's maximum life or a fixed value (Ramiro, 2026-12-09); the amount type, the amount and X are set in the effect.
+  - A damage on attack or damage over time part has a damage type (Ramiro, 2026-12-15), so the weaknesses and resistances of the bearer change it. Effect damage still ignores Protection and Fortitude.
   - Restriction (Ramiro, 2026-12-09): blocks what the bearer can do while the effect lasts. It has no value, so it does not scale. The restriction is chosen when the part is set up:
     - Stun: the bearer cannot attack, not even a counterattack, and cannot use any power. Its attack timers stand still (they go on from where they stopped when the stun ends). A stun that lands cancels the power the bearer is casting.
     - Silence: the bearer cannot use Spells (power category Spell). Weapon attacks and Techniques go on. A silence that lands cancels a Spell the bearer is casting.
     - Exhaust: the bearer cannot use Techniques (power category Technique). Weapon attacks and Spells go on. An exhaust that lands cancels a Technique the bearer is casting.
+    - Aggravated Wound (Ramiro, 2026-12-15): the bearer cannot regenerate. Its passive life recovery and its heal over time effects stop for as long as the effect lasts; heal powers and Apply Bandages still work.
     - When a strategy rule picks a power the bearer cannot use, the rule is skipped and the next rule is tried.
 - Heal over time never takes the bearer past its maximum life. A tick that heals nothing because the life is full is not logged.
+- Heal over time stops ticking while the bearer has the Aggravated Wound restriction. Direct heals still work.
 - Effect damage ignores Protection and Fortitude and can kill.
 - Each effect has a minimum duration in seconds. Effects end when the combat ends.
 - Any power can carry effects besides its damage or healing; a power can also only apply effects. Effects land on the power's target.
@@ -1259,6 +1279,7 @@ Confirmed (2026-12-08):
   - The value is computed once, when the effect is applied. Later gains of the caster do not change an effect already running.
   - The duration does not scale: the effect's minimum duration + 0.2 seconds per point of margin, as before.
 - Applying an effect the target already has always replaces it with the new one, even when the new one is weaker; the duration and the scaling are the new ones.
+- An effect the bearer has as innate is never replaced: the application is blocked and logged ("X cannot be applied to Y: it is innate.").
 - When different effects change the same property, only the highest bonus and the worst penalty count. The same rule applies to each attribute.
 - Attribute modifiers (Ramiro, 2026-12-09): the bonus counts in points, in every combat test and calculation that uses the attribute: weapon hit and evasion, the power test and the resistance, the beneficial effect test, the caster's scaling points (P) and the attribute terms of power amounts. Training still improves the creature's own points, never the effect's.
 - A Vitality bonus or penalty changes the maximum life by what the same points would give a hero at creation, for as long as the effect lasts. It does not give current life: the life stays as it was.

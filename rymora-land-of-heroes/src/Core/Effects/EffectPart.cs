@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.Core.Effects;
@@ -57,10 +58,10 @@ public sealed record AttributeModifierPart(AttributeType Attribute, float Value)
     public override EffectTone Tone() => ToneOf(Value);
 }
 
-/// <summary>The bearer takes this much damage every time it makes a weapon attack.</summary>
-public sealed record DamageOnAttackPart(float Damage) : EffectPart
+/// <summary>The bearer takes this much damage of this type every time it makes a weapon attack.</summary>
+public sealed record DamageOnAttackPart(float Damage, [property: JsonRequired] DamageType DamageType) : EffectPart
 {
-    public override bool IsValid() => float.IsFinite(Damage) && Damage > 0;
+    public override bool IsValid() => float.IsFinite(Damage) && Damage > 0 && Enum.IsDefined(DamageType);
 
     public override EffectTone Tone() => EffectTone.Harmful;
 
@@ -90,10 +91,13 @@ public abstract record OverTimePart(OverTimeMode Mode, float Amount, float Inter
     public override EffectPart Scaled(float multiplier) => this with { Amount = Amount * multiplier };
 }
 
-/// <summary>The bearer takes damage every <see cref="OverTimePart.IntervalSeconds"/>.</summary>
-public sealed record DamageOverTimePart(OverTimeMode Mode, float Amount, float IntervalSeconds)
+/// <summary>The bearer takes damage of this type every <see cref="OverTimePart.IntervalSeconds"/>.</summary>
+public sealed record DamageOverTimePart(OverTimeMode Mode, float Amount, float IntervalSeconds,
+    [property: JsonRequired] DamageType DamageType)
     : OverTimePart(Mode, Amount, IntervalSeconds)
 {
+    public override bool IsValid() => base.IsValid() && Enum.IsDefined(DamageType);
+
     public override EffectTone Tone() => EffectTone.Harmful;
 }
 

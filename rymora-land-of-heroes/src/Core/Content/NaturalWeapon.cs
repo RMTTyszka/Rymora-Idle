@@ -1,3 +1,5 @@
+using RymoraLandOfHeroes.Core.Combat;
+
 namespace RymoraLandOfHeroes.Core.Content;
 
 /// <summary>
@@ -11,7 +13,7 @@ public sealed record NaturalWeapon : NaturalGear
     public static IReadOnlyList<WeaponDamageCategory> DamageCategories { get; } =
         [WeaponDamageCategory.Smashing, WeaponDamageCategory.Piercing, WeaponDamageCategory.Cutting];
 
-    public NaturalWeapon(WeaponSize size, WeaponDamageCategory damageCategory)
+    public NaturalWeapon(WeaponSize size, WeaponDamageCategory damageCategory, DamageType? element = null)
     {
         if (!Enum.IsDefined(size))
         {
@@ -24,10 +26,19 @@ public sealed record NaturalWeapon : NaturalGear
                 "A natural weapon uses Smashing, Piercing or Cutting damage.");
         }
 
+        if (element is { } type && !type.IsElement())
+        {
+            throw new ArgumentOutOfRangeException(nameof(element), element, "A natural weapon element cannot be a physical type.");
+        }
+
         Size = size;
         DamageCategory = damageCategory;
+        Element = element;
     }
 
     public WeaponSize Size { get; }
     public WeaponDamageCategory DamageCategory { get; }
+
+    /// <summary>The element of its damage, which replaces the physical type of its category; null when it has none.</summary>
+    public DamageType? Element { get; }
 }

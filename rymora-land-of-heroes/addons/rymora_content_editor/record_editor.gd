@@ -15,6 +15,7 @@ const RACE_MAX_ATTRIBUTE_PENALTY := 5
 const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
 const MaterialFields = preload("res://addons/rymora_content_editor/material_fields.gd")
 const ItemFields = preload("res://addons/rymora_content_editor/item_fields.gd")
+const TraitsFields = preload("res://addons/rymora_content_editor/creature_traits_fields.gd")
 const DropFields = preload("res://addons/rymora_content_editor/monster_drop_fields.gd")
 const PowerFields = preload("res://addons/rymora_content_editor/monster_power_fields.gd")
 const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.gd")
@@ -36,6 +37,7 @@ const MATERIAL_KINDS := {"Ore": "Ore", "Wood": "Wood", "RawLeather": "Raw leathe
 	"Gem": "Gem", "Wool": "Wool", "Cotton": "Cotton"}
 const PAGE_GENERAL := "General"
 const PAGE_STATS := "Stats"
+const PAGE_TRAITS := "Traits"
 const PAGE_EQUIPMENT := "Equipment"
 const PAGE_POWERS := "Powers"
 const PAGE_STRATEGY := "Strategy"
@@ -68,6 +70,8 @@ var _material_tabs: CategoryTabs
 var _material_fields: MaterialFields
 var _monster_fields: MonsterFields
 var _monster_stats: MonsterStatFields
+var _monster_traits: TraitsFields
+var _race_traits: TraitsFields
 var _monster_anima: AnimaStoneFields
 var _race_anima: AnimaStoneFields
 var _tabs: FormTabs
@@ -275,6 +279,9 @@ func _build_fields() -> void:
 			_race_properties = StatBonusFields.new("Properties", StatBonusFields.bonus_properties(), false)
 			_race_properties.edited.connect(_mark_dirty)
 			_form.add_child(_race_properties)
+			_race_traits = TraitsFields.new()
+			_race_traits.edited.connect(_mark_dirty)
+			_form.add_child(_race_traits)
 			_race_powers = PowerFields.new()
 			_race_powers.configure_race()
 			_race_powers.edited.connect(_mark_dirty)
@@ -288,6 +295,7 @@ func _build_monster_form() -> void:
 	_form.add_child(_tabs)
 	_build_general_page(_add_page(PAGE_GENERAL))
 	_build_stats_page(_add_page(PAGE_STATS))
+	_build_traits_page(_add_page(PAGE_TRAITS))
 	_build_equipment_page(_add_page(PAGE_EQUIPMENT))
 	_build_powers_page(_add_page(PAGE_POWERS))
 	_build_strategy_page(_add_page(PAGE_STRATEGY))
@@ -315,6 +323,12 @@ func _build_stats_page(page: VBoxContainer) -> void:
 	_monster_stats = MonsterStatFields.new()
 	_monster_stats.edited.connect(_mark_dirty)
 	page.add_child(_monster_stats)
+
+
+func _build_traits_page(page: VBoxContainer) -> void:
+	_monster_traits = TraitsFields.new()
+	_monster_traits.edited.connect(_mark_dirty)
+	page.add_child(_monster_traits)
 
 
 func _build_equipment_page(page: VBoxContainer) -> void:
@@ -415,6 +429,7 @@ func _display_record(index: int) -> void:
 			_fill_race_option(_get_string(record, "race"))
 			_fill_archetype_option(_get_string(record, "archetype"))
 			_monster_stats.display(record)
+			_monster_traits.display(record)
 			_monster_fields.display(record)
 			_monster_powers.display(record)
 			_monster_anima.display(record)
@@ -435,6 +450,7 @@ func _display_record(index: int) -> void:
 			_hero_race.button_pressed = _get_field(record, "isHeroRace", false) == true
 			_race_attributes.display(_get_field(record, "attributeBonuses", {}))
 			_race_properties.display(_get_field(record, "propertyBonuses", {}))
+			_race_traits.display(record)
 			_race_powers.display(record)
 			_race_anima.display(record)
 	_loading = false
@@ -726,6 +742,9 @@ func _apply_fields(record: Dictionary) -> String:
 				return properties.error
 			_set_field(record, "attributeBonuses", attributes.values)
 			_set_field(record, "propertyBonuses", properties.values)
+			var traits_error := _race_traits.apply_to(record)
+			if not traits_error.is_empty():
+				return traits_error
 			_set_field(record, "isHeroRace", _hero_race.button_pressed)
 			var power_error := _apply_power_fields(record, _race_powers)
 			return power_error if not power_error.is_empty() else _apply_anima_field(record, _race_anima)
@@ -772,6 +791,9 @@ func _apply_monster_template(record: Dictionary) -> String:
 	var stats := _monster_stats.serialize()
 	if not stats.error.is_empty():
 		return _fail_in(PAGE_STATS, stats.error)
+	var traits_error := _monster_traits.apply_to(record)
+	if not traits_error.is_empty():
+		return _fail_in(PAGE_TRAITS, traits_error)
 	record.erase(_field_key(record, "level"))
 	_set_field(record, "attributeBonuses", stats.attributes)
 	_set_field(record, "skillBonuses", stats.skills)

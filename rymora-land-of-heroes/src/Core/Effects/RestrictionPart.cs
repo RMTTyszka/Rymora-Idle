@@ -14,12 +14,17 @@ public enum Restriction
     Silence,
 
     /// <summary>The bearer cannot use techniques. Its weapon attacks go on.</summary>
-    Exhaust
+    Exhaust,
+
+    /// <summary>The bearer cannot regenerate: passive recovery and heal over time stop. Direct heals still work.</summary>
+    AggravatedWound
 }
 
 public static class RestrictionRules
 {
     public static bool BlocksAttacks(this Restriction restriction) => restriction == Restriction.Stun;
+
+    public static bool BlocksRegeneration(this Restriction restriction) => restriction == Restriction.AggravatedWound;
 
     public static bool BlocksPowers(this Restriction restriction, PowerCategory category) => restriction switch
     {
