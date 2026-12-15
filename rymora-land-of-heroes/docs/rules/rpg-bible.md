@@ -1317,6 +1317,8 @@ Pending decision:
 
 A place is revealed on the map when a hero in the selected party knows about it. Heroes keep this knowledge when changing parties, and it is saved with them. Traveling through an unknown place leaves it undiscovered. The party must know a place before it can Explore there.
 
+Every hero knows the Starting place from the beginning, including heroes from older saves. When heroes join a party, each of them learns the places the others know (Ramiro, 2026-12-15). A ghost can only travel to churches the party knows.
+
 A place can offer taverns. Each tavern has its own Gossip entries. Each entry contains the text shown to the player and can reveal any configured places. An entry can give a hint without revealing a place.
 
 The party leader attempts Gossip with Persuasion and Charisma, using the same difficulty as a training test. On success, the game chooses one of the tavern's entries with equal probability, shows its text and gives the leader any places it reveals. A failed test gives the hero no information.

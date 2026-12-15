@@ -87,7 +87,45 @@ public sealed class GossipTests
         Assert.False(application.StartExplorationActivity("other"));
     }
 
-    private static GameApplication CreateApplication(params int[] rolls)
+    [Fact]
+    public void Every_hero_knows_the_starting_place_from_the_beginning_and_in_older_saves()
+    {
+        var application = CreateApplication(startsAtTheMeetingPlace: true);
+        Assert.True(application.KnowsPlace("traveler", TavernPosition));
+        Assert.False(application.KnowsPlace("traveler", ForestPosition));
+
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var oldSave = save with
+        {
+            Parties = save.Parties.Select(entry => entry with
+            {
+                Members = entry.Members.Select(hero => hero with { KnownPlaceIds = null }).ToArray()
+            }).ToArray()
+        };
+        var restored = SaveRestorer.Restore(oldSave, application.World, application.Config, TestObjectMother.CreateMonster);
+
+        Assert.True(restored.KnowsPlace("traveler", TavernPosition));
+        Assert.True(restored.KnowsPlace("other", TavernPosition));
+    }
+
+    [Fact]
+    public void Heroes_who_join_a_group_learn_each_others_places()
+    {
+        var application = CreateApplication(45, 0);
+        application.Gossip("traveler", "tavern");
+        application.Parties.Get("other").Position = TavernPosition;
+        var newcomer = application.Parties.Get("other").Members[0];
+
+        Assert.True(application.MoveHero("other", newcomer, "traveler"));
+
+        var members = application.CreateSaveData(DateTimeOffset.UnixEpoch).Parties.Single(party => party.PartyId == "traveler").Members;
+        Assert.Equal(2, members.Count);
+        Assert.All(members, hero => Assert.Contains("forest", hero.KnownPlaceIds!));
+    }
+
+    private static GameApplication CreateApplication(params int[] rolls) => CreateApplication(false, rolls);
+
+    private static GameApplication CreateApplication(bool startsAtTheMeetingPlace, params int[] rolls)
     {
         var terrain = new TerrainData(TerrainType.Plain, true, 90, 1, 0, false, false, false);
         var encounter = new EncounterTemplate("patrol", "Patrol", [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]);
@@ -97,7 +135,7 @@ public sealed class GossipTests
             new GossipDefinition("reveal", "There is a forest nearby.", [forest.Id]),
             new GossipDefinition("tip", "You can sell supplies here.")
         ]);
-        var meetingPlace = new PlaceDefinition("meeting-place", "Meeting place", TavernPosition, Taverns: [tavern]);
+        var meetingPlace = new PlaceDefinition("meeting-place", "Meeting place", TavernPosition, IsStart: startsAtTheMeetingPlace, Taverns: [tavern]);
         var zone = new ZoneData("outskirts", "Outskirts", 1, 0);
         var world = new WorldState([
             new WorldTile(TavernPosition, terrain, null, zone) { Place = meetingPlace },

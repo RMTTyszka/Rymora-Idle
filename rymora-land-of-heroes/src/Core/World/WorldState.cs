@@ -71,6 +71,9 @@ public sealed class WorldState
 
     private static bool IsSafe(WorldTile tile) => tile.Place?.IsSafe == true;
 
+    /// <summary>The place the game starts at, which every hero knows from the beginning.</summary>
+    internal PlaceDefinition? StartPlace => _tiles.Values.Select(tile => tile.Place).FirstOrDefault(place => place?.IsStart == true);
+
     internal PlaceDefinition? FindPlace(TilePosition position) => _tiles.TryGetValue(position, out var tile) ? tile.Place : null;
 
     public RegionData? GetRegion(TilePosition position) => GetTile(position).Region;

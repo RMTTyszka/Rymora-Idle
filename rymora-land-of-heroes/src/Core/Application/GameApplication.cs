@@ -94,6 +94,7 @@ public sealed class GameApplication
         _lootRoller = new LootRoller(_randomSource);
         _lootDistributor = new LootDistributor(config.Carrying);
         PlayTimeSeconds = playTimeSeconds;
+        TeachHeroesTheStartPlace();
     }
 
     public WorldState World { get; }
@@ -275,6 +276,7 @@ public sealed class GameApplication
             target.Position = source.Position;
         }
 
+        ShareKnownPlaces(target.Members.Append(hero));
         target.AddMember(hero);
         RecordActivity(target, ActivityEventKind.HeroJoinedParty, subject: target.Name, actor: hero);
 
@@ -722,6 +724,30 @@ public sealed class GameApplication
 
     private static bool CanStartLocalActivity(GameParty party) =>
         party.CanRunMapActions && !party.IsTraveling && !party.IsTraining;
+
+    /// <summary>Heroes who join in one group each learn the places the others know.</summary>
+    private static void ShareKnownPlaces(IEnumerable<Creature> heroes)
+    {
+        var group = heroes.ToArray();
+        var known = group.SelectMany(hero => hero.KnownPlaceIds).ToArray();
+        foreach (var hero in group)
+        {
+            hero.LearnPlaces(known);
+        }
+    }
+
+    private void TeachHeroesTheStartPlace()
+    {
+        if (World.StartPlace is not { } start)
+        {
+            return;
+        }
+
+        foreach (var hero in Parties.All.SelectMany(party => party.Members))
+        {
+            hero.LearnPlaces([start.Id]);
+        }
+    }
 
     public bool KnowsPlace(string partyId, TilePosition position) =>
         World.FindPlace(position) is { } place && Parties.Get(partyId).Members.Any(hero => hero.KnowsPlace(place.Id));
