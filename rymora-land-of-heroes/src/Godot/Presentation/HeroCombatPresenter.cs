@@ -23,7 +23,7 @@ public partial class HeroCombatPresenter : PanelContainer
     private readonly List<CombatantRow> _combatantRows = new();
 
     private sealed record CombatantRow(
-        Combatant Combatant, Label Label, ProgressBar Life, Label SpiritPoints, ProgressBar MainHand, ProgressBar? Offhand,
+        Combatant Combatant, Label Label, ProgressBar Life, Label SpiritPoints, ProgressBar SpiritBar, ProgressBar MainHand, ProgressBar? Offhand,
         CastingBar Casting, RichTextLabel Effects);
 
     private GameApplication _application = null!;
@@ -275,13 +275,15 @@ public partial class HeroCombatPresenter : PanelContainer
             }
         }
 
-        foreach (var (combatant, label, lifeBar, spiritPoints, mainHandBar, offhandBar, castingBar, effects) in _combatantRows)
+        foreach (var (combatant, label, lifeBar, spiritPoints, spiritBar, mainHandBar, offhandBar, castingBar, effects) in _combatantRows)
         {
             var creature = combatant.Creature;
             label.Text = $"{creature.Name}   {creature.Life:0.#} / {creature.MaxLife:0.#}";
             lifeBar.MaxValue = creature.MaxLife;
             lifeBar.Value = creature.Life;
             spiritPoints.Text = $"SP   {creature.SpiritPoints} / {creature.MaxSpiritPoints}";
+            spiritBar.MaxValue = creature.MaxSpiritPoints;
+            spiritBar.Value = creature.SpiritPoints;
             mainHandBar.Value = creature.IsAlive ? combatant.MainHandCooldown.Progress : 0;
             if (offhandBar is not null && combatant.OffhandCooldown is { } offhand)
             {
@@ -327,6 +329,8 @@ public partial class HeroCombatPresenter : PanelContainer
             row.AddChild(life);
             var spiritPoints = new Label { ThemeTypeVariation = "SecondaryLabel" };
             row.AddChild(spiritPoints);
+            var spiritBar = new ProgressBar { ThemeTypeVariation = "SpiritBar", ShowPercentage = false, Step = 0 };
+            row.AddChild(spiritBar);
             var mainHand = AddAttackBar(row, combatant.MainHandCooldown);
             var offhand = combatant.OffhandCooldown is { } cooldown ? AddAttackBar(row, cooldown) : null;
             var casting = new CastingBar();
@@ -335,7 +339,7 @@ public partial class HeroCombatPresenter : PanelContainer
             row.AddChild(effects);
             panel.AddChild(row);
             container.AddChild(panel);
-            _combatantRows.Add(new CombatantRow(combatant, label, life, spiritPoints, mainHand, offhand, casting, effects));
+            _combatantRows.Add(new CombatantRow(combatant, label, life, spiritPoints, spiritBar, mainHand, offhand, casting, effects));
         }
     }
 

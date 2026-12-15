@@ -189,6 +189,12 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
 
+[node name="SpiritBar" type="ProgressBar" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SpiritBar"
+show_percentage = false
+
 [node name="Details" type="HBoxContainer" parent="Scroll/Margin/Page/Columns/Hero"]
 layout_mode = 2
 theme_override_constants/separation = 14

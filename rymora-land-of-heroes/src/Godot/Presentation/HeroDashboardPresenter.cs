@@ -36,6 +36,7 @@ public partial class HeroDashboardPresenter : Control
     private Label _heroLife = null!;
     private Label _heroSpiritPoints = null!;
     private ProgressBar _lifeBar = null!;
+    private ProgressBar _spiritBar = null!;
     private Label _activityDetails = null!;
     private Label _activityAvailability = null!;
     private VBoxContainer _activityList = null!;
@@ -78,6 +79,7 @@ public partial class HeroDashboardPresenter : Control
         _heroLife = GetNode<Label>("%HeroLife");
         _heroSpiritPoints = GetNode<Label>("%HeroSpiritPoints");
         _lifeBar = GetNode<ProgressBar>("%LifeBar");
+        _spiritBar = GetNode<ProgressBar>("%SpiritBar");
         _activityDetails = GetNode<Label>("%ActivityDetails");
         _activityAvailability = GetNode<Label>("%ActivityAvailability");
         _activityList = GetNode<VBoxContainer>("%ActivityList");
@@ -389,12 +391,15 @@ public partial class HeroDashboardPresenter : Control
         _heroLife.Visible = hero is not null;
         _heroSpiritPoints.Visible = hero is not null;
         _lifeBar.Visible = hero is not null;
+        _spiritBar.Visible = hero is not null;
         if (hero is not null)
         {
             _heroLife.Text = $"Life   {hero.Life:0.#} / {hero.MaxLife:0.#}";
             _heroSpiritPoints.Text = $"Spirit Points   {hero.SpiritPoints} / {hero.MaxSpiritPoints}";
             _lifeBar.MaxValue = hero.MaxLife;
             _lifeBar.Value = hero.Life;
+            _spiritBar.MaxValue = hero.MaxSpiritPoints;
+            _spiritBar.Value = hero.SpiritPoints;
         }
         _stopButton.Visible = !isInCombat && request is not null && !selected.IsReturning && !selected.IsTraining
             && request.AutomationActionId is null && !automationActive;

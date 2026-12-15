@@ -99,6 +99,13 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spirit"]
+bg_color = Color(0.2, 0.4, 0.8, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_attack"]
 bg_color = Color(0.93, 0.73, 0.27, 1)
 corner_radius_top_left = 4
@@ -130,6 +137,8 @@ Button/styles/normal = SubResource("StyleBoxFlat_button")
 Button/styles/pressed = SubResource("StyleBoxFlat_pressed")
 HealthBar/base_type = &"ProgressBar"
 HealthBar/styles/fill = SubResource("StyleBoxFlat_health")
+SpiritBar/base_type = &"ProgressBar"
+SpiritBar/styles/fill = SubResource("StyleBoxFlat_spirit")
 DangerLabel/base_type = &"Label"
 DangerLabel/colors/font_color = Color(0.9, 0.5, 0.43, 1)
 DangerLabel/font_sizes/font_size = 14

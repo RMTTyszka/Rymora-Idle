@@ -30,6 +30,7 @@ public partial class HeroStatusPresenter : PanelContainer
     private Label _life = null!;
     private Label _spiritPoints = null!;
     private ProgressBar _lifeBar = null!;
+    private ProgressBar _spiritBar = null!;
     private Label _mainHand = null!;
     private Label _offHand = null!;
     private Label _hands = null!;
@@ -63,6 +64,7 @@ public partial class HeroStatusPresenter : PanelContainer
         _life = GetNode<Label>("%StatusLife");
         _spiritPoints = GetNode<Label>("%StatusSpiritPoints");
         _lifeBar = GetNode<ProgressBar>("%StatusLifeBar");
+        _spiritBar = GetNode<ProgressBar>("%StatusSpiritBar");
         _mainHand = GetNode<Label>("%StatusMainHand");
         _offHand = GetNode<Label>("%StatusOffHand");
         _hands = GetNode<Label>("%StatusHands");
@@ -161,6 +163,8 @@ public partial class HeroStatusPresenter : PanelContainer
         _spiritPoints.Text = $"Spirit Points   {hero.SpiritPoints} / {hero.MaxSpiritPoints}";
         _lifeBar.MaxValue = hero.MaxLife;
         _lifeBar.Value = hero.Life;
+        _spiritBar.MaxValue = hero.MaxSpiritPoints;
+        _spiritBar.Value = hero.SpiritPoints;
         _mainHand.Text = FormatEquipment(hero, EquipmentSlot.MainHand, hero.Equipment.MainHand);
         _offHand.Text = FormatEquipment(hero, EquipmentSlot.Offhand,
             (IEquipmentInstance?)hero.Equipment.Offhand ?? hero.Equipment.AdditionalItems.GetValueOrDefault(EquipmentSlot.Offhand));
