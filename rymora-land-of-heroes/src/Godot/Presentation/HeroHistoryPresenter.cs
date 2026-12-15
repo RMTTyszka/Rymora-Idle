@@ -298,6 +298,8 @@ public partial class HeroHistoryPresenter : PanelContainer
             RollKind.PowerTest => ("Power test", "≥"),
             RollKind.PowerResistance => ("Power resistance", ">"),
             RollKind.EffectTest => ("Effect test", ">"),
+            RollKind.LootDrop => ("Loot drop", "≤"),
+            RollKind.BonusMaterial => ("Bonus material", "≤"),
             _ => throw new ArgumentOutOfRangeException(nameof(roll), roll.Kind, "Unknown roll kind.")
         };
 

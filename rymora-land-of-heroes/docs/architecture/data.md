@@ -215,3 +215,13 @@ In the state shipped today, the modifiers active at runtime are the region and z
 - Language (future; the game is in English).
 - Volume.
 - Resolution (future).
+
+---
+
+## 4. Roll journal
+
+Every roll the game makes is appended to a JSON Lines file under `user://balance/`, with its inputs and the levels it is linked to, for balance analysis outside the game. The format and fields are in `docs/balance/roll-journal.md`.
+
+- Core: `src/Core/Journal/` (`IRollJournal`, `RollJournalEntry`, `JsonlRollJournal`). Rolls carry their analysis data in `RollResult.Detail` (`RollDetail`), which the history and the saves do not keep.
+- `GameApplication.RollJournal` receives a line from the same recorder that feeds the history, so every roll reaches it; the game keeps no journal until one is set.
+- `Bootstrap` creates one `JsonlRollJournal` per run. It writes from a background task, so the game never waits for the disk, and it is closed when the game scene leaves the tree.

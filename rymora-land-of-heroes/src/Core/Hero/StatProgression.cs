@@ -36,6 +36,7 @@ internal static class StatProgression
 
         var threshold = normalizedPoints <= 0 ? settings.FirstPointChancePercent * (RollMaximum / 100f)
             : settings.BaseChancePercent * (RollMaximum / 100f) * chanceMultiplier / (normalizedPoints * difficulty);
+        var pointsBefore = stat.Points;
         var value = random.NextInclusive(1, RollMaximum);
         var gained = value <= threshold;
         if (gained)
@@ -43,6 +44,8 @@ internal static class StatProgression
             stat.AddPoints(1);
         }
 
-        return new RollResult(kind, value, 1, RollMaximum, Threshold: threshold, Success: gained);
+        var terms = RollDetail.TermsOf(("pointsBefore", pointsBefore), ("difficulty", difficulty), ("chanceMultiplier", chanceMultiplier));
+        return new RollResult(kind, value, 1, RollMaximum, Threshold: threshold, Success: gained,
+            Detail: new RollDetail(TargetLevel: challengeLevel, Terms: terms));
     }
 }

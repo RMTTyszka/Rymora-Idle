@@ -8,6 +8,7 @@ using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Economy;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Journal;
 using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
@@ -115,6 +116,9 @@ public sealed class GameApplication
     public CombatStatistics CombatStatistics { get; } = new();
     public IReadOnlyDictionary<string, CombatInstance> ActiveCombats => _combats;
     public double PlayTimeSeconds { get; private set; }
+
+    /// <summary>Where every roll of the game is kept for balance analysis. The game keeps none until one is given.</summary>
+    public IRollJournal RollJournal { get; set; } = NullRollJournal.Instance;
 
     public void SetAdvancedHistoryEnabled(bool enabled)
     {
@@ -1730,6 +1734,17 @@ public sealed class GameApplication
         }
     }
 
+    /// <summary>Rolls the chance of a gathering action to yield its bonus material along with <paramref name="material"/>.</summary>
+    private bool RollBonusMaterial(Creature gatherer, GatheringBonus bonus, MaterialItem material, Action<RollResult> recordRoll)
+    {
+        var roll = _randomSource.NextInclusive(1, 100);
+        var yielded = roll <= bonus.ChancePercent;
+        recordRoll(new RollResult(RollKind.BonusMaterial, roll, 1, 100, Threshold: bonus.ChancePercent, Success: yielded,
+            Actor: gatherer.Name, Subject: bonus.Material.Name,
+            Detail: RollDetails.Of(gatherer, material.Level, terms: RollDetail.TermsOf(("chancePercent", bonus.ChancePercent)))));
+        return yielded;
+    }
+
     private bool TryStartEncounter(GameParty party, float baseChance, EncounterContext context, float chanceMultiplier = 1)
     {
         if (RollEncounter(party, baseChance, context, chanceMultiplier) is not { } encounter)
@@ -1826,7 +1841,7 @@ public sealed class GameApplication
                 gatherer.Inventory.AddItem(new Item(material.Name, material.Level, material.Weight, 1, material.Id, material.Kind), PlayTimeSeconds);
                 gathered++;
                 if (bonus is { ChancePercent: > 0 } extra && Config.Carrying.CanCarry(gatherer, extra.Material.Weight)
-                    && _randomSource.NextInclusive(1, 100) <= extra.ChancePercent)
+                    && RollBonusMaterial(gatherer, extra, material, recordRoll))
                 {
                     var item = extra.Material;
                     gatherer.Inventory.AddItem(new Item(item.Name, material.Level, item.Weight, 1, item.Id, item.Kind), PlayTimeSeconds);
@@ -2139,8 +2154,9 @@ public sealed class GameApplication
     /// <summary>Rolls what the defeated monsters drop and hands it to the heroes; what they cannot carry stays on the ground.</summary>
     private void CollectCombatLoot(GameParty party, CombatInstance combat)
     {
-        var drops = combat.Monsters.Select(monster => _monsterDrops.DropsOf(monster.MonsterTemplateId ?? monster.Creature.Name));
-        foreach (var stack in _lootRoller.Roll(drops))
+        var sources = combat.Monsters.Select(monster =>
+            (Monster: (Creature?)monster.Creature, Drops: _monsterDrops.DropsOf(monster.MonsterTemplateId ?? monster.Creature.Name)));
+        foreach (var stack in _lootRoller.Roll(sources, CreateRollRecorder(party)))
         {
             var leftover = GiveLoot(party, stack);
             if (leftover > 0)
@@ -2234,10 +2250,14 @@ public sealed class GameApplication
     /// <summary>The history names the level only of materials whose level is not fixed by the catalog.</summary>
     private static int? LevelToTell(MaterialItem material) => material.Kind is { } kind && !kind.HasCatalogLevel() ? material.Level : null;
 
-    /// <summary>Notes every roll in the party's history when the advanced view is on, and always notes the points a hero gains.</summary>
+    /// <summary>
+    /// Notes every roll in the roll journal, in the party's history when the advanced view is on, and always notes the points
+    /// a hero gains.
+    /// </summary>
     private Action<RollResult> CreateRollRecorder(GameParty party) => roll =>
     {
         var hero = party.Members.FirstOrDefault(member => member.Name == roll.Actor);
+        RollJournal.Record(RollJournalEntry.From(roll, CreateJournalContext(party, hero is not null, roll.Actor is not null), DateTime.UtcNow));
         if (hero is not null && roll is { Success: true, Kind: RollKind.SkillProgression or RollKind.AttributeProgression })
         {
             RecordStatIncrease(party, hero, roll);
@@ -2245,9 +2265,14 @@ public sealed class GameApplication
 
         if (ActivityHistory.AdvancedEnabled)
         {
-            RecordActivity(party, ActivityEventKind.Roll, actor: hero, roll: roll);
+            RecordActivity(party, ActivityEventKind.Roll, actor: hero, roll: roll with { Detail = null });
         }
     };
+
+    private RollJournalContext CreateJournalContext(GameParty party, bool actorIsHero, bool hasActor) => new(
+        party.Id, PlayTimeSeconds, party.Position.X, party.Position.Y, World.GetZone(party.Position)?.Level,
+        _combats.GetValueOrDefault(party.Id)?.EncounterId,
+        !hasActor ? null : actorIsHero ? RollActorSide.Hero : RollActorSide.Monster);
 
     private void RecordStatIncrease(GameParty party, Creature hero, RollResult roll)
     {

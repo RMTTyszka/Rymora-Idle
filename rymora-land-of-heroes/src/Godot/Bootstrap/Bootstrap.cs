@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Data;
+using RymoraLandOfHeroes.Core.Journal;
 using RymoraLandOfHeroes.Core.World;
 using RymoraLandOfHeroes.GodotAdapter.Content;
 using RymoraLandOfHeroes.GodotAdapter.Data;
@@ -17,6 +18,7 @@ public partial class Bootstrap : Node2D
     private GameApplication? _application;
     private HeroDashboardPresenter? _heroDashboard;
     private JsonSaveStore? _saveStore;
+    private JsonlRollJournal? _rollJournal;
     private float _saveElapsed;
 
     public override void _Ready()
@@ -67,6 +69,9 @@ public partial class Bootstrap : Node2D
             _application.SelectParty(BootstrapCoreFactory.PartyId);
         }
 
+        _rollJournal = new JsonlRollJournal(ProjectSettings.GlobalizePath(SaveLocations.RollJournals), DateTime.UtcNow);
+        _application.RollJournal = _rollJournal;
+
         terrainLayer.Hide();
         GetNode<CanvasLayer>("UiLayer").Hide();
         _heroDashboard.Bind(_application, content, macrosPresenter, terrainLayer);
@@ -101,6 +106,20 @@ public partial class Bootstrap : Node2D
         if (what == NotificationWMCloseRequest)
         {
             SaveCurrentGame();
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        if (_rollJournal is null)
+        {
+            return;
+        }
+
+        _rollJournal.Dispose();
+        if (_rollJournal.Failure is { } failure)
+        {
+            GD.PushWarning($"The roll journal stopped: {failure.Message}");
         }
     }
 

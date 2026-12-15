@@ -117,10 +117,14 @@ public sealed partial class CombatInstance
         var enemyLevel = AverageEnemyLevel(caster);
         var difficulty = _skillTests.GetDifficulty(enemyLevel);
         var roll = RollTestDie();
-        var total = roll + caster.Creature.Skills[skill].Points + caster.GetAttributePoints(attribute);
+        var skillPoints = caster.Creature.Skills[skill].Points;
+        var attributePoints = caster.GetAttributePoints(attribute);
+        var total = roll + skillPoints + attributePoints;
         var passed = total > difficulty;
         RollObserver?.Invoke(new(RollKind.EffectTest, roll, SkillTester.RollMinimum, SkillTester.RollMaximum, total, difficulty, passed,
-            caster.Creature.Name, cast.Target.Creature.Name, cast.PowerId ?? cast.Power.ToString()));
+            caster.Creature.Name, cast.Target.Creature.Name, cast.PowerId ?? cast.Power.ToString(),
+            RollDetails.Of(caster.Creature, enemyLevel, skill, attribute,
+                RollDetail.TermsOf(("skillPoints", skillPoints), ("attributePoints", attributePoints)))));
         if (passed)
         {
             TrainSkill(caster, skill, enemyLevel, RollObserver);
@@ -145,21 +149,29 @@ public sealed partial class CombatInstance
         var subject = definition.Id;
 
         var casterRoll = RollTestDie();
-        var casterTotal = casterRoll
-            + caster.Creature.Skills[skill].Points
-            + caster.GetAttributePoints(attribute)
-            + caster.GetProperty(PropertyType.SpecialHit)
-            + caster.Creature.OffhandBonus(PropertyType.SpecialHit);
+        var casterTerms = new (string Name, float Value)[]
+        {
+            ("skillPoints", caster.Creature.Skills[skill].Points),
+            ("attributePoints", caster.GetAttributePoints(attribute)),
+            ("specialHitProperty", caster.GetProperty(PropertyType.SpecialHit)),
+            ("offhandSpecialHit", caster.Creature.OffhandBonus(PropertyType.SpecialHit))
+        };
+        var casterTotal = casterRoll + casterTerms.Sum(term => term.Value);
         var defenseBase = _config.DefenseBase;
-        var targetTotal = defenseBase
-            + target.Creature.Skills[resistSkill].Points
-            + target.GetAttributePoints(resistAttribute)
-            + target.GetProperty(PropertyType.PowerDefense);
+        var targetTerms = new (string Name, float Value)[]
+        {
+            ("defenseBase", defenseBase),
+            ("skillPoints", target.Creature.Skills[resistSkill].Points),
+            ("attributePoints", target.GetAttributePoints(resistAttribute)),
+            ("powerDefenseProperty", target.GetProperty(PropertyType.PowerDefense))
+        };
+        var targetTotal = targetTerms.Sum(term => term.Value);
 
         var landed = casterTotal >= targetTotal;
         var recordRoll = RollObserver;
         recordRoll?.Invoke(new(RollKind.PowerTest, casterRoll, SkillTester.RollMinimum, SkillTester.RollMaximum, casterTotal, targetTotal,
-            landed, caster.Creature.Name, target.Creature.Name, subject));
+            landed, caster.Creature.Name, target.Creature.Name, subject,
+            RollDetails.Of(caster.Creature, target.Creature.Level, skill, attribute, Opposed(casterTerms, targetTerms))));
         if (landed)
         {
             TrainSkill(caster, skill, target.Creature.Level, recordRoll);
@@ -167,7 +179,8 @@ public sealed partial class CombatInstance
         }
 
         recordRoll?.Invoke(new(RollKind.PowerResistance, defenseBase, defenseBase, defenseBase, targetTotal,
-            casterTotal, !landed, target.Creature.Name, caster.Creature.Name, subject));
+            casterTotal, !landed, target.Creature.Name, caster.Creature.Name, subject,
+            RollDetails.Of(target.Creature, caster.Creature.Level, resistSkill, resistAttribute, Opposed(targetTerms, casterTerms))));
         if (!landed)
         {
             TrainSkill(target, resistSkill, caster.Creature.Level, recordRoll);
@@ -229,6 +242,7 @@ public sealed partial class CombatInstance
     {
         var recordRoll = RollObserver;
         var bonus = 0f;
+        var contributions = new List<(string Name, float Value)>();
         foreach (var term in definition.Terms)
         {
             if (term.Multiplier == 0)
@@ -243,6 +257,7 @@ public sealed partial class CombatInstance
                 _ => throw new InvalidOperationException("Invalid power contribution.")
             };
             bonus += value * term.Multiplier;
+            contributions.Add(($"term.{term.Stat}", value * term.Multiplier));
         }
         // Old saves may contain the previous flag; migrate those casts to the bounded linear formula.
         var scaling = definition.LifeScaling ?? (definition.DivideByTargetLife ? new PowerLifeScaling(50, 1) : null);
@@ -251,12 +266,16 @@ public sealed partial class CombatInstance
             var difference = (scaling.NeutralPercent - cast.Target.Creature.LifePercent) / 100;
             var multiplier = Math.Max(0, 1 + scaling.Coefficient * difference);
             bonus = (float)(bonus * multiplier);
+            contributions.Add(("lifeScalingMultiplier", (float)multiplier));
         }
 
         var roll = _randomSource.NextInclusive(definition.Minimum, definition.Maximum);
-        var total = Math.Max(0, roll + bonus + caster.GetProperty(PropertyType.SpecialPower));
+        var specialPower = caster.GetProperty(PropertyType.SpecialPower);
+        var total = Math.Max(0, roll + bonus + specialPower);
+        contributions.Add(("specialPowerProperty", specialPower));
         recordRoll?.Invoke(new(RollKind.PowerAmount, roll, definition.Minimum, definition.Maximum, total,
-            Actor: caster.Creature.Name, Target: cast.Target.Creature.Name, Subject: cast.PowerId ?? cast.Power.ToString()));
+            Actor: caster.Creature.Name, Target: cast.Target.Creature.Name, Subject: cast.PowerId ?? cast.Power.ToString(),
+            Detail: RollDetails.Of(caster.Creature, challengeLevel, terms: RollDetail.TermsOf([.. contributions]))));
         return total;
     }
 }

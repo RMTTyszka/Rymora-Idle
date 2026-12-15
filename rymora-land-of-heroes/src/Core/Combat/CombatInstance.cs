@@ -129,7 +129,9 @@ public sealed partial class CombatInstance
                 cooldown.StartWithProgress(progress);
             }
 
-            rolls[rank] = new(RollKind.Initiative, entry.Roll, minRoll, maxRoll, entry.Total, Actor: entry.Combatant.Creature.Name);
+            rolls[rank] = new(RollKind.Initiative, entry.Roll, minRoll, maxRoll, entry.Total, Actor: entry.Combatant.Creature.Name,
+                Detail: RollDetails.Of(entry.Combatant.Creature, null, attribute: AttributeType.Agility,
+                    terms: RollDetail.TermsOf(("agility", entry.Agility))));
         }
 
         return rolls;
@@ -497,24 +499,32 @@ public sealed partial class CombatInstance
         var hitAttribute = GetHitAttribute(weapon);
         var hitRange = _config.HitRollRange;
         var hitValue = Roll(hitRange);
-        var hitRoll = hitValue
-            + source.Creature.Skills[hitSkill].Points
-            + source.GetAttributePoints(hitAttribute)
-            + source.GetProperty(PropertyType.Hit)
-            + source.Creature.WeaponBonus(weapon, PropertyType.Hit)
-            + weapon.Stats.HitModifier;
+        var hitTerms = new (string Name, float Value)[]
+        {
+            ("skillPoints", source.Creature.Skills[hitSkill].Points),
+            ("attributePoints", source.GetAttributePoints(hitAttribute)),
+            ("hitProperty", source.GetProperty(PropertyType.Hit)),
+            ("weaponHitBonus", source.Creature.WeaponBonus(weapon, PropertyType.Hit)),
+            ("weaponHitModifier", weapon.Stats.HitModifier)
+        };
+        var hitRoll = hitValue + hitTerms.Sum(term => term.Value);
 
         var evadeBase = _config.DefenseBase;
-        var evadeRoll = evadeBase
-            + target.GetAttributePoints(AttributeType.Agility)
-            + target.Creature.Skills[SkillType.Tactics].Points
-            + target.GetProperty(PropertyType.Evasion)
-            + (target.Creature.Equipment.Chest?.Stats.Evasion ?? 0);
+        var evadeTerms = new (string Name, float Value)[]
+        {
+            ("defenseBase", evadeBase),
+            ("agilityPoints", target.GetAttributePoints(AttributeType.Agility)),
+            ("tacticsPoints", target.Creature.Skills[SkillType.Tactics].Points),
+            ("evasionProperty", target.GetProperty(PropertyType.Evasion)),
+            ("armorEvasion", target.Creature.Equipment.Chest?.Stats.Evasion ?? 0)
+        };
+        var evadeRoll = evadeTerms.Sum(term => term.Value);
 
         var hit = hitRoll >= evadeRoll;
         var recordRoll = RollObserver;
         recordRoll?.Invoke(new RollResult(RollKind.Hit, hitValue, hitRange.Min, hitRange.Max, hitRoll, evadeRoll, hit,
-            source.Creature.Name, target.Creature.Name));
+            source.Creature.Name, target.Creature.Name,
+            Detail: RollDetails.Of(source.Creature, target.Creature.Level, hitSkill, hitAttribute, Opposed(hitTerms, evadeTerms))));
         if (hit)
         {
             TrainSkill(source, hitSkill, target.Creature.Level, recordRoll);
@@ -522,7 +532,8 @@ public sealed partial class CombatInstance
         }
 
         recordRoll?.Invoke(new RollResult(RollKind.Evade, evadeBase, evadeBase, evadeBase, evadeRoll, hitRoll, !hit,
-            target.Creature.Name, source.Creature.Name));
+            target.Creature.Name, source.Creature.Name,
+            Detail: RollDetails.Of(target.Creature, source.Creature.Level, SkillType.Tactics, AttributeType.Agility, Opposed(evadeTerms, hitTerms))));
         if (!hit)
         {
             TrainAttribute(target, AttributeType.Agility, source.Creature.Level, recordRoll);
@@ -559,9 +570,12 @@ public sealed partial class CombatInstance
 
     private bool RollCritical(Combatant source, Combatant target)
     {
-        var chance = source.GetProperty(PropertyType.Critical) - target.GetProperty(PropertyType.Resiliense);
+        var critical = source.GetProperty(PropertyType.Critical);
+        var resilience = target.GetProperty(PropertyType.Resiliense);
+        var chance = critical - resilience;
 
-        return chance > 0 && RollPercent(RollKind.Critical, chance, source.Creature, target.Creature);
+        return chance > 0 && RollPercent(RollKind.Critical, chance, source.Creature, target.Creature,
+            Opposed([("criticalProperty", critical)], [("resilienceProperty", resilience)]));
     }
 
     private void TryCounter(Combatant source, Combatant target, bool isCounter)
@@ -572,9 +586,11 @@ public sealed partial class CombatInstance
             return;
         }
 
-        var chance = target.GetProperty(PropertyType.Counter)
-            + target.Creature.Equipment.MainHand.Stats.CounterPotential;
-        if (chance <= 0 || !RollPercent(RollKind.Counter, chance, target.Creature, source.Creature))
+        var counterProperty = target.GetProperty(PropertyType.Counter);
+        var counterPotential = target.Creature.Equipment.MainHand.Stats.CounterPotential;
+        var chance = counterProperty + counterPotential;
+        if (chance <= 0 || !RollPercent(RollKind.Counter, chance, target.Creature, source.Creature,
+                RollDetail.TermsOf(("counterProperty", counterProperty), ("weaponCounterPotential", counterPotential))))
         {
             return;
         }
@@ -585,14 +601,19 @@ public sealed partial class CombatInstance
 
     private int Roll(RollRange range) => _randomSource.NextInclusive(range.Min, range.Max);
 
-    private bool RollPercent(RollKind kind, float chance, Creature actor, Creature target)
+    private bool RollPercent(RollKind kind, float chance, Creature actor, Creature target, IReadOnlyDictionary<string, float> terms)
     {
         var roll = _randomSource.NextInclusive(1, 100);
         var success = roll <= chance;
         RollObserver?.Invoke(new RollResult(kind, roll, 1, 100, Threshold: chance, Success: success,
-            Actor: actor.Name, Target: target.Name));
+            Actor: actor.Name, Target: target.Name, Detail: RollDetails.Of(actor, target.Level, terms: terms)));
         return success;
     }
+
+    /// <summary>The terms of a roll against another side: its own, then the opponent's under the opponent prefix.</summary>
+    private static IReadOnlyDictionary<string, float> Opposed(
+        IEnumerable<(string Name, float Value)> own, IEnumerable<(string Name, float Value)> opponent) =>
+        RollDetail.TermsOf([.. own, .. opponent.Select(term => (RollDetail.OpponentPrefix + term.Name, term.Value))]);
 
     /// <summary>Returns the value of the skill a combatant is using, then gives a hero's skill a chance to improve.</summary>
     private float UseSkill(Combatant combatant, SkillType skill, float challengeLevel, Action<RollResult>? recordRoll)
@@ -615,7 +636,7 @@ public sealed partial class CombatInstance
         if (challengeLevel > 0 && Heroes.Contains(combatant)
             && StatProgression.TrainSkill(combatant.Creature.Skills[skill], challengeLevel, _progressionRandomSource, _skillTests.StatGain) is { } result)
         {
-            recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = skill.ToString() });
+            recordRoll?.Invoke(result.MadeBy(combatant.Creature, skill.ToString()));
             if (result.Success == true)
             {
                 Publish(new(combatant, combatant, CombatEventType.SkillIncreased, 0, false, false,
@@ -629,7 +650,7 @@ public sealed partial class CombatInstance
         if (challengeLevel > 0 && Heroes.Contains(combatant)
             && StatProgression.TrainAttribute(combatant.Creature, attribute, challengeLevel, _progressionRandomSource, _skillTests.StatGain) is { } result)
         {
-            recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = attribute.ToString() });
+            recordRoll?.Invoke(result.MadeBy(combatant.Creature, attribute.ToString()));
             if (result.Success == true)
             {
                 Publish(new(combatant, combatant, CombatEventType.AttributeIncreased, 0, false, false,

@@ -25,7 +25,9 @@ public enum RollKind
     PowerTest,
     PowerResistance,
     EffectTest,
-    Gossip
+    Gossip,
+    LootDrop,
+    BonusMaterial
 }
 
 public readonly record struct RollResult(
@@ -38,4 +40,5 @@ public readonly record struct RollResult(
     bool? Success = null,
     string? Actor = null,
     string? Target = null,
-    string? Subject = null);
+    string? Subject = null,
+    [property: JsonIgnore] RollDetail? Detail = null);
