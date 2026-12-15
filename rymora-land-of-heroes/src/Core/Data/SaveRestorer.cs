@@ -91,6 +91,7 @@ public static class SaveRestorer
         {
             application.CombatStatistics.Restore(statistics.EncountersFaced, statistics.MonstersKilled);
         }
+        application.Bestiary.Restore(save.Bestiary ?? []);
         application.SetAdvancedHistoryEnabled(save.AdvancedHistoryEnabled);
 
         if (save.SelectedPartyId is not null)

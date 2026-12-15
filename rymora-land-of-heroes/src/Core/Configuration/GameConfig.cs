@@ -27,6 +27,7 @@ public sealed record GameConfig(
     public CombatKnowledgeData StartingKnowledge { get; init; } = CombatKnowledgeData.Empty;
     public CombatStrategyConfig CombatStrategy { get; init; } = CombatStrategyConfig.Default;
     public TrainingConfig Training { get; init; } = TrainingConfig.Default;
+    public BestiaryConfig Bestiary { get; init; } = BestiaryConfig.Default;
     public CraftingConfig Crafting { get; init; } = CraftingConfig.Default;
     public MaterialProcessingConfig Smelting { get; init; } = MaterialProcessingConfig.DefaultSmelting;
     public MaterialProcessingConfig Tanning { get; init; } = MaterialProcessingConfig.DefaultTanning;
@@ -135,6 +136,9 @@ public sealed record GameConfig(
 
         if (Training is null || !Training.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Training), "Training settings are invalid.");
+
+        if (Bestiary is null || !Bestiary.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Bestiary), "Bestiary needs positive thresholds and a progression level of 0 or more.");
 
         if (Cautious is null || !Cautious.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Cautious), "Cautious settings are invalid.");

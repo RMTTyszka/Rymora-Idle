@@ -59,6 +59,8 @@ public sealed record PartySaveData(
 
 `TravelSecondsSinceEncounterReset` persists the accumulated travel time used by the encounter time ramp. The value is validated as finite and non-negative on load.
 
+The save also carries the game-wide `Bestiary` (`BestiaryEntry`: monster id, name, progress); saves without it load with an empty bestiary, and `SaveValidation` refuses repeated ids, blank ids or names and negative progress.
+
 The current save covers parties, members, current/max life, stats, equipment, inventory, current queue, partial progress, pending actions, Macros, Program, Runner and active combats. Internal RNG, multiple slots and cloud save are outside v1.
 
 Names come from the content on load: materials, worn equipment and crafted equipment in inventories are looked up by id, so renaming content (such as the English translation) updates the names in existing saves.

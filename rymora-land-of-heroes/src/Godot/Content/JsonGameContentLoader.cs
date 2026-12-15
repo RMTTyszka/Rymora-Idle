@@ -274,6 +274,7 @@ internal static class JsonGameContentLoader
             StartingKnowledge = config.StartingKnowledge,
             CombatStrategy = config.CombatStrategy,
             Training = config.Training,
+            Bestiary = config.Bestiary,
             Crafting = config.Crafting,
             Smelting = config.Smelting,
             Tanning = config.Tanning,
@@ -857,6 +858,7 @@ internal static class JsonGameContentLoader
         public CombatKnowledgeData StartingKnowledge { get; set; } = CombatKnowledgeData.Empty;
         public CombatStrategyConfig CombatStrategy { get; set; } = CombatStrategyConfig.Default;
         public TrainingConfig Training { get; set; } = TrainingConfig.Default;
+        public BestiaryConfig Bestiary { get; set; } = BestiaryConfig.Default;
         public CraftingConfig Crafting { get; set; } = CraftingConfig.Default;
         public MaterialProcessingConfig Smelting { get; set; } = MaterialProcessingConfig.DefaultSmelting;
         public MaterialProcessingConfig Tanning { get; set; } = MaterialProcessingConfig.DefaultTanning;

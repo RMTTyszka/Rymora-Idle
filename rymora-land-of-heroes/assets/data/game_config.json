@@ -176,6 +176,13 @@
 	"requiredProgress": 500,
 	"progressionLevel": 20
   },
+  "bestiary": {
+	"attributes": 150,
+	"skills": 300,
+	"weaknesses": 500,
+	"everything": 800,
+	"progressionLevel": 20
+  },
   "crafting": {
 	"attemptSeconds": 5,
 	"failuresToLoseMaterial": 2

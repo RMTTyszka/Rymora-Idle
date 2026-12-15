@@ -263,7 +263,7 @@ public sealed class HeroExplorationTests
         var world = WithPlaces(source, [GoblinPatrol], new SequenceRandomSource(rolls));
         var application = new GameApplication(world,
             [party, city], TestObjectMother.CreateGameConfig(encounterProbability: 5, encounterRampPerSecond: 4, encounterRampMaxBonus: 8),
-            TestObjectMother.CreateMonster, new SequenceRandomSource(1, 0, 1, 1, 1, 1),
+            TestObjectMother.CreateMonster, new SequenceRandomSource(1, 0, 1, 1, 1, 1, 50, 50, 50, 50),
             progressionRandomSource: new FixedRandomSource(10_000),
             initiativeRandomSource: new SequenceRandomSource(Enumerable.Repeat(1, 8).ToArray()));
         Assert.NotNull(application.Gossip(party.Id, "tavern-0"));

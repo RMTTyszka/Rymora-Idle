@@ -1347,6 +1347,17 @@ Pending decision:
 
 - Define whether merchants sell items to the player and whether each one has its own prices.
 
+## Bestiary
+
+Confirmed (Ramiro, 2026-12-15):
+
+- The Bestiary holds what the player has learned about each kind of monster. It is game-wide (not per hero or party) and counts per monster, never per race.
+- Learning works like training with a master: every living hero takes one Lore test (1 to 100 + Lore points + Wisdom points) against 50 for each monster killed. Three goblins killed means three tests for each living hero, and a dead hero does not test. Each test adds to the monster's progress how far its total went past 50 (a failure adds 0). There is no cap.
+- A passed test can raise Lore and Wisdom as if the target were level 20 (`bestiary.progressionLevel`, same value as training).
+- A monster killed for the first time gets its entry even when every test failed (progress 0).
+- Tiers revealed by the progress (`bestiary` in game_config.json, shown in the Balance screen): attributes at 150, skills at 300, weaknesses at 500, everything else at 800.
+- Roll history shows the tests as "Bestiary test".
+
 ## Place Knowledge and Gossip
 
 A place is revealed on the map when a hero in the selected party knows about it. Heroes keep this knowledge when changing parties, and it is saved with them. Traveling through an unknown place leaves it undiscovered. The party must know a place before it can Explore there.

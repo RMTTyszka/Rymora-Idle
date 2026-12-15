@@ -169,6 +169,8 @@ Events are published so Godot adapters can render them (floating text, animation
 
 ## 8. Combat end
 
+Every `Kill` event of a monster is counted in `CombatStatistics` and studied for the Bestiary (`GameApplication.StudyMonster`): each living hero of the combat rolls a Lore test against `BestiaryConfig.TestLevel` (a first level target) with `RollKind.Discovery`, and the sum of the margins (`BestiaryConfig.GetProgress`, floored, failures 0) is added to the monster's entry in `GameApplication.Bestiary`, keyed by the monster template id. `Bestiary.IsRevealed(id, tier, config)` tells whether the progress reached the threshold of a `BestiaryTier` (`BestiaryConfig.Attributes/Skills/Weaknesses/Everything`, from `bestiary` in `game_config.json`; default 150/300/500/800). The listener is attached per party (`SetActiveCombat`, detached by `DetachCombat`) because the tests need the party's roll recorder.
+
 - All monsters dead -> `HeroesVictory`. Clears the instance, no loot implemented yet.
 - All heroes dead -> `MonstersVictory`. The Party dies and the death action starts.
 

@@ -2,6 +2,7 @@ using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Discovery;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
@@ -19,7 +20,8 @@ public sealed record SaveData(
     IReadOnlyList<ActivityHistoryEntry>? ActivityHistory = null,
     bool AdvancedHistoryEnabled = false,
     CombatStatisticsSaveData? CombatStatistics = null,
-    IReadOnlyList<GroundLootSaveData>? GroundLoot = null)
+    IReadOnlyList<GroundLootSaveData>? GroundLoot = null,
+    IReadOnlyList<BestiaryEntry>? Bestiary = null)
 {
     public const string CurrentVersion = "3";
 }

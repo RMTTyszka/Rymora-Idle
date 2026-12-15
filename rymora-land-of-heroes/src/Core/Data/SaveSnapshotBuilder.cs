@@ -27,7 +27,8 @@ public static class SaveSnapshotBuilder
                 application.CombatStatistics.EncountersFaced.ToArray(),
                 application.CombatStatistics.MonstersKilled.ToArray()),
             application.Ground.All.Select(loot => new GroundLootSaveData(
-                new TilePositionSaveData(loot.Position.X, loot.Position.Y), CreateItem(loot.Item), loot.ExpiresAtSeconds)).ToArray());
+                new TilePositionSaveData(loot.Position.X, loot.Position.Y), CreateItem(loot.Item), loot.ExpiresAtSeconds)).ToArray(),
+            application.Bestiary.Entries.ToArray());
 
         SaveValidation.Validate(save);
         return save;

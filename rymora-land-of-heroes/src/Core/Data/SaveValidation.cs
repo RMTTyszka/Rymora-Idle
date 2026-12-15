@@ -1,6 +1,7 @@
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Discovery;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 
@@ -25,6 +26,8 @@ public static class SaveValidation
             ValidateCombatCounts(statistics.EncountersFaced);
             ValidateCombatCounts(statistics.MonstersKilled);
         }
+
+        ValidateBestiary(save.Bestiary);
 
         var activeCombatPartyIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var combat in save.ActiveCombats)
@@ -112,6 +115,16 @@ public static class SaveValidation
             }
 
             ValidateCombatCasts(party, combat, powers);
+        }
+    }
+
+    private static void ValidateBestiary(IReadOnlyList<BestiaryEntry>? entries)
+    {
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (entries is not null && entries.Any(entry => entry is null || entry.Progress < 0
+            || string.IsNullOrWhiteSpace(entry.MonsterId) || string.IsNullOrWhiteSpace(entry.Name) || !ids.Add(entry.MonsterId)))
+        {
+            throw new InvalidOperationException("Invalid bestiary in save.");
         }
     }
 

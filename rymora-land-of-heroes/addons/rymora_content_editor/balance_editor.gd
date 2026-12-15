@@ -13,7 +13,7 @@ const SECTIONS := {
 	"Crafting": ["crafting", "smelting", "tanning", "sawing", "bandageCrafting", "standardEquipmentOre"],
 	"Equipment": ["itemLevelBonuses", "attackSpeed", "castingSpeed", "monsterMagicLevels"],
 	"Economy": ["currency", "selling", "carrying"],
-	"Progression": ["progression", "monsterProgression", "skillTests", "training", "characterCreation", "startingKnowledge"],
+	"Progression": ["progression", "monsterProgression", "skillTests", "training", "bestiary", "characterCreation", "startingKnowledge"],
 	"Travel": ["travel", "cautious"],
 	"Saving": ["save"],
 }

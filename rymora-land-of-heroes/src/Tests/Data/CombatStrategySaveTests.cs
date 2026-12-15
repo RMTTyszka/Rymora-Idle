@@ -325,7 +325,7 @@ public sealed class CombatStrategySaveTests
         }));
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
-            new SequenceRandomSource(50, 8), powers: changed);
+            new SequenceRandomSource(50, 8, 50, 50), powers: changed);
         var restoredCombat = restored.ActiveCombats["party-1"];
         var restoredCaster = monsterCaster ? restoredCombat.Monsters[0] : restoredCombat.Heroes[0];
         Assert.Equal("flame", restoredCaster.ActiveCast!.PowerId);

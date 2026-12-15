@@ -27,7 +27,8 @@ public enum RollKind
     EffectTest,
     Gossip,
     LootDrop,
-    BonusMaterial
+    BonusMaterial,
+    Discovery
 }
 
 public readonly record struct RollResult(

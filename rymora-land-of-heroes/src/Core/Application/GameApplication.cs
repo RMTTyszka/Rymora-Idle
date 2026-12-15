@@ -5,6 +5,7 @@ using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Data;
+using RymoraLandOfHeroes.Core.Discovery;
 using RymoraLandOfHeroes.Core.Economy;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
@@ -20,6 +21,7 @@ namespace RymoraLandOfHeroes.Core.Application;
 public sealed class GameApplication
 {
     private readonly Dictionary<string, CombatInstance> _combats = new();
+    private readonly Dictionary<string, Action<CombatEvent>> _killListeners = new();
     private readonly Func<CreatureTemplate, int, Creature> _monsterFactory;
     private readonly IRandomSource _randomSource;
     private readonly IRandomSource _progressionRandomSource;
@@ -115,6 +117,7 @@ public sealed class GameApplication
     public LootGround Ground { get; }
     public ActivityHistory ActivityHistory { get; } = new();
     public CombatStatistics CombatStatistics { get; } = new();
+    public Bestiary Bestiary { get; } = new();
     public IReadOnlyDictionary<string, CombatInstance> ActiveCombats => _combats;
     public double PlayTimeSeconds { get; private set; }
 
@@ -962,8 +965,7 @@ public sealed class GameApplication
 
         if (_combats.Remove(partyId, out var combat))
         {
-            combat.RollObserver = null;
-            combat.OnEvent -= CountMonsterKill;
+            DetachCombat(partyId, combat);
             RecordActivity(party, ActivityEventKind.CombatRetreated);
         }
 
@@ -1307,22 +1309,50 @@ public sealed class GameApplication
     {
         if (_combats.TryGetValue(party.Id, out var previous))
         {
-            previous.RollObserver = null;
-            previous.OnEvent -= CountMonsterKill;
+            DetachCombat(party.Id, previous);
         }
 
         _combats[party.Id] = combat;
         party.IsInCombat = true;
         combat.RollObserver = CreateRollRecorder(party);
-        combat.OnEvent += CountMonsterKill;
+        Action<CombatEvent> listener = combatEvent => OnCombatEvent(party, combat, combatEvent);
+        _killListeners[party.Id] = listener;
+        combat.OnEvent += listener;
     }
 
-    private void CountMonsterKill(CombatEvent combatEvent)
+    private void DetachCombat(string partyId, CombatInstance combat)
     {
-        if (combatEvent is { Type: CombatEventType.Kill, Target.MonsterTemplateName: { } templateName })
+        combat.RollObserver = null;
+        if (_killListeners.Remove(partyId, out var listener))
         {
-            CombatStatistics.RecordMonsterKilled(combatEvent.Target.MonsterTemplateId ?? templateName, templateName);
+            combat.OnEvent -= listener;
         }
+    }
+
+    private void OnCombatEvent(GameParty party, CombatInstance combat, CombatEvent combatEvent)
+    {
+        if (combatEvent is not { Type: CombatEventType.Kill, Target.MonsterTemplateName: { } templateName })
+        {
+            return;
+        }
+
+        var monsterId = combatEvent.Target.MonsterTemplateId ?? templateName;
+        CombatStatistics.RecordMonsterKilled(monsterId, templateName);
+        StudyMonster(party, combat, monsterId, templateName);
+    }
+
+    /// <summary>Every living hero takes one Lore test for the monster killed; what the tests gather is added to its bestiary entry.</summary>
+    private void StudyMonster(GameParty party, CombatInstance combat, string monsterId, string monsterName)
+    {
+        var progress = 0L;
+        foreach (var hero in combat.Heroes.Where(hero => hero.Creature.IsAlive))
+        {
+            var test = _skillTests.Roll(hero.Creature, SkillType.Lore, BestiaryConfig.TestLevel, RollKind.Discovery,
+                CreateRollRecorder(party), monsterName, Config.Bestiary.ProgressionLevel);
+            progress += BestiaryConfig.GetProgress(test);
+        }
+
+        Bestiary.Record(monsterId, monsterName, progress);
     }
 
     private PartyActionRequest? PrepareAction(GameParty party, PartyActionRequest request, bool useTerrainTiming = false)
@@ -2172,8 +2202,7 @@ public sealed class GameApplication
         }
 
         _combats.Remove(party.Id);
-        combat.RollObserver = null;
-        combat.OnEvent -= CountMonsterKill;
+        DetachCombat(party.Id, combat);
         party.IsInCombat = false;
 
         if (combat.State == CombatState.MonstersVictory)
