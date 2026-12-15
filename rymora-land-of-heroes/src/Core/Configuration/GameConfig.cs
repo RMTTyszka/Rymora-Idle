@@ -55,6 +55,9 @@ public sealed record GameConfig(
         if (AttackSpeed is null || !AttackSpeed.IsValid())
             throw new ArgumentOutOfRangeException(nameof(AttackSpeed), "Attack speed amounts must be finite and non-negative.");
 
+        if (Combat.CastingSpeed is null || !Combat.CastingSpeed.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Combat), "Casting speed amounts must be finite and non-negative.");
+
         if (MonsterMagicLevels is null || !MonsterMagicLevels.IsValid())
             throw new ArgumentOutOfRangeException(nameof(MonsterMagicLevels), "Magic level chances must be non-negative and total at most 100%, and the maximum item level at least 1.");
 
@@ -524,6 +527,7 @@ public sealed record CombatConfig(
 {
     public PowerTestConfig PowerTests { get; init; } = PowerTestConfig.Default;
     public float ChannelingProgressLossPercent { get; init; } = 20;
+    public CastingSpeedConfig CastingSpeed { get; init; } = CastingSpeedConfig.Default;
 }
 
 /// <summary>

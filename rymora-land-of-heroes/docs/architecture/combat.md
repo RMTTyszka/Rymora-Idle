@@ -224,6 +224,7 @@ A power that deals damage or applies effects makes a test (`CombatInstance.Power
 - Without a resistance: `d100 + test skill + test attribute` against `baseDifficulty + difficultyPerLevel x (average enemy level - 1)`. A power that deals damage always has a resistance.
 - The resistance is chosen per power: ResistSpells, Reflex, Military, Vigor or Awareness. The attribute of each resistance skill is set in `powerTests.resistanceAttributes` of `game_config.json`.
 - A power with `Target` `Caster` can only be aimed at the caster: `PowerDefinition.AllowedTargets` narrows what its behavior allows, and `CombatKnowledge.Allows` and the content loader reject a rule that aims it elsewhere.
+- Casting speed: `CombatInstance` turns the caster's CastingSpeed points into a bonus with `CastingSpeedConfig.BonusOf` (`castingSpeed.percentPerPoint`, 2% per point) and the cast advances at `max(0.01, 1 + bonus) x ActionSpeed`; Meditate ignores both.
 - Duration = effect minimum duration + margin x `powerTests.secondsPerMarginPoint` (0.2), with no maximum. A landed effect always lasts at least its minimum, including a tied test the caster wins (margin 0).
 - Only the winner rolls progression.
 - SpecialPower (from rings, see `hero.md` 5.2.1) never enters the test. After the power lands it is added to the rolled amount (`RollPowerAmount`: damage, heal, Spirit Point recovery, fixed amounts included), to the points that scale the effects and to the margin that sets the duration.

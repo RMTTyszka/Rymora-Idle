@@ -50,6 +50,9 @@
 	"percentPerPoint": 2,
 	"pointsPerAgilityLevel": 1
   },
+  "castingSpeed": {
+	"percentPerPoint": 2
+  },
   "monsterMagicLevels": {
 	"maxItemLevel": 20,
 	"chances": [

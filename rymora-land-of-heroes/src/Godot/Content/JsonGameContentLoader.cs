@@ -264,7 +264,8 @@ internal static class JsonGameContentLoader
                     config.Combat.Targeting.RangedThreatModifier, config.Combat.Targeting.ExoticThreatModifier))
             {
                 PowerTests = config.Combat.PowerTests,
-                ChannelingProgressLossPercent = config.Combat.ChannelingProgressLossPercent
+                ChannelingProgressLossPercent = config.Combat.ChannelingProgressLossPercent,
+                CastingSpeed = config.CastingSpeed
             },
             new SaveConfig(config.Save.AutoSaveIntervalSeconds))
         {
@@ -849,6 +850,7 @@ internal static class JsonGameContentLoader
         public SpiritPointsConfig SpiritPoints { get; set; } = SpiritPointsConfig.Default;
         public ItemLevelBonusConfig ItemLevelBonuses { get; set; } = ItemLevelBonusConfig.Default;
         public AttackSpeedConfig AttackSpeed { get; set; } = AttackSpeedConfig.Default;
+        public CastingSpeedConfig CastingSpeed { get; set; } = CastingSpeedConfig.Default;
         public MonsterMagicLevelConfig MonsterMagicLevels { get; set; } = MonsterMagicLevelConfig.Default;
         public EncounterTuningConfig EncounterTuning { get; set; } = EncounterTuningConfig.Default;
         public double GroundLootLifetimeSeconds { get; set; } = LootGround.LifetimeSeconds;

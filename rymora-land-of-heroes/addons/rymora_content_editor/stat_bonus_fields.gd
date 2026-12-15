@@ -28,7 +28,7 @@ const PROPERTIES := {
 	"Critical": "Critical", "Resiliense": "Resilience", "Hit": "Hit", "SpecialHit": "Special hit",
 	"Evasion": "Evasion", "PowerDefense": "Power defense", "SpiritPoints": "Spirit points", "Life": "Life",
 	"ValiantPoints": "Valiant points", "Protection": "Protection", "Fortitude": "Fortitude", "AttackDamage": "Attack damage",
-	"SpecialPower": "Special power", "AttackSpeed": "Attack speed points", "CastingSpeed": "Casting speed",
+	"SpecialPower": "Special power", "AttackSpeed": "Attack speed points", "CastingSpeed": "Casting speed points",
 	"CriticalDamage": "Critical damage", "ArmorPenetration": "Armor penetration", "Reaction": "Reaction", "Counter": "Counterattack", "Threat": "Threat"
 }
 

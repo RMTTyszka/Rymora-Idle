@@ -284,13 +284,13 @@ Confirmed:
 Confirmed:
 
 - The identifier keeps the prototype spelling (Resiliense) and the screens show "Resilience".
+- CastingSpeed (Ramiro, 2026-12-15): it is measured in points and each point speeds up casting by 2% (`castingSpeed.percentPerPoint` in `game_config.json`, one value, separate from attack speed and editable in the Balance screen). The cast time is divided by `1 + points x 2 / 100`; effects modify it in points (Anxiety: -12 points, -24%). Meditate ignores it.
 
 Pending decision:
 
 - Define the final meaning of SpecialHit.
 - Define the final meaning of PowerDefense.
 - Define the final meaning of ValiantPoints.
-- Define the final meaning of CastingSpeed.
 - Define the final meaning of Reaction.
 - Define whether Life as a property increases maximum life, current life, regeneration or something else.
 
@@ -1133,7 +1133,7 @@ Confirmed:
 Confirmed:
 
 - SpecialHit appears as a possible action, but without a defined rule.
-- CastingSpeed exists as a property.
+- CastingSpeed exists as a property and speeds up casts (see Properties).
 - Catalyst uses Magery, Intuition and Wisdom.
 - Each power is either a Technique or a Spell. Combat effects can restrict either category.
 

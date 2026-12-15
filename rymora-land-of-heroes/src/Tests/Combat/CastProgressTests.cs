@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 using static RymoraLandOfHeroes.Core.Tests.ObjectMothers.EffectObjectMother;
@@ -43,13 +44,41 @@ public sealed class CastProgressTests
     }
 
     [Fact]
-    public void Casting_speed_makes_the_cast_fill_faster()
+    public void Each_casting_speed_point_speeds_up_the_cast_by_two_percent()
     {
-        var (hero, combat) = HeroCastingForTenSeconds(castingSpeed: 100);
+        var (hero, combat) = HeroCastingForTenSeconds(castingSpeed: 50);
 
         combat.RunTurn(2.5f);
 
         Assert.Equal(0.5f, hero.ActiveCast!.Progress, precision: 2);
         Assert.Equal(10, hero.ActiveCast.TotalSeconds);
+    }
+
+    [Fact]
+    public void Negative_casting_speed_points_slow_the_cast_down()
+    {
+        var (hero, combat) = HeroCastingForTenSeconds(castingSpeed: -12);
+
+        combat.RunTurn(5 / 0.76f);
+
+        Assert.Equal(0.5f, hero.ActiveCast!.Progress, precision: 2);
+    }
+
+    [Fact]
+    public void Casting_speed_config_converts_points_into_a_bonus()
+    {
+        Assert.Equal(-0.24f, CastingSpeedConfig.Default.BonusOf(-12), precision: 4);
+        Assert.Equal(1f, new CastingSpeedConfig(PercentPerPoint: 4).BonusOf(25), precision: 4);
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(0, true)]
+    [InlineData(-1, false)]
+    [InlineData(float.NaN, false)]
+    [InlineData(float.PositiveInfinity, false)]
+    public void Casting_speed_config_needs_a_finite_non_negative_percent(float percentPerPoint, bool valid)
+    {
+        Assert.Equal(valid, new CastingSpeedConfig(percentPerPoint).IsValid());
     }
 }

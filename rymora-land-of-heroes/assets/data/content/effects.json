@@ -86,7 +86,7 @@
       {
         "kind": "PropertyModifier",
         "property": "CastingSpeed",
-        "value": -25
+        "value": -12
       }
     ]
   },

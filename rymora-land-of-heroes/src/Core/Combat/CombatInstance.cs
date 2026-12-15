@@ -370,9 +370,9 @@ public sealed partial class CombatInstance
             return null;
         }
 
-        var speed = caster.GetProperty(PropertyType.CastingSpeed);
+        var castingSpeedBonus = _config.CastingSpeed.BonusOf(caster.GetProperty(PropertyType.CastingSpeed));
         var isMeditating = cast.Power == CombatPower.Meditate;
-        var speedMultiplier = isMeditating ? 1 : Math.Max(0.01f, 1 + speed / 100) * caster.ActionSpeed;
+        var speedMultiplier = isMeditating ? 1 : Math.Max(0.01f, 1 + castingSpeedBonus) * caster.ActionSpeed;
         var channeling = _powers.Get(cast).Channeling;
         if (channeling)
         {
