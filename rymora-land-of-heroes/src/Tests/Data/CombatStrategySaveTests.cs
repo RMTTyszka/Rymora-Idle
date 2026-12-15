@@ -304,7 +304,7 @@ public sealed class CombatStrategySaveTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Configured_power_cast_keeps_its_definition_across_a_save(bool monsterCaster)
+    public void A_cast_in_progress_reads_its_power_from_the_current_catalog_after_a_save(bool monsterCaster)
     {
         var definition = new PowerDefinition("flame", "Flame", CombatPower.GoblinPunch, 6, 8, 8, [], LifeScaling: new(50, 1))
             .WithTest() with { Channeling = true };
@@ -325,16 +325,13 @@ public sealed class CombatStrategySaveTests
         }));
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
-            new SequenceRandomSource(50, 8, 50, 50), powers: changed);
+            new SequenceRandomSource(50, 40, 50, 50), powers: changed);
         var restoredCombat = restored.ActiveCombats["party-1"];
         var restoredCaster = monsterCaster ? restoredCombat.Monsters[0] : restoredCombat.Heroes[0];
         Assert.Equal("flame", restoredCaster.ActiveCast!.PowerId);
-        Assert.Equal(8, restoredCaster.ActiveCast.Definition!.Minimum);
-        Assert.Equal(new PowerLifeScaling(50, 1), restoredCaster.ActiveCast.Definition.LifeScaling);
-        Assert.True(restoredCaster.ActiveCast.Definition.Channeling);
         restored.Update(restoredCaster.ActiveCast.RemainingSeconds);
         var hit = Assert.Single(restoredCombat.RecentEvents, entry => entry.Type == CombatEventType.PowerHit);
-        Assert.Equal(8, hit.Damage);
+        Assert.Equal(40, hit.Damage);
         Assert.Equal("flame", hit.PowerId);
     }
 

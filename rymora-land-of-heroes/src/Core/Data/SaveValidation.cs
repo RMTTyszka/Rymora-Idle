@@ -246,25 +246,7 @@ public static class SaveValidation
                 throw new InvalidOperationException($"Party {party.PartyId} has an invalid active combat cast.");
             }
 
-            if (cast.CurrentDefinition is { } definition)
-            {
-                try
-                {
-                    PowerCatalog.Validate(definition);
-                }
-                catch (ArgumentException exception)
-                {
-                    throw new InvalidOperationException($"Party {party.PartyId} has an invalid saved power.", exception);
-                }
-                if (definition.Behavior != cast.Power || !string.Equals(definition.Id, cast.PowerId ?? cast.Power.ToString(), StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidOperationException($"Party {party.PartyId} has an incompatible saved power.");
-                }
-            }
-            else if (powers is not null)
-            {
-                powers.Get(cast.Power, cast.PowerId);
-            }
+            powers?.Get(cast.Power, cast.PowerId);
 
             var heroMatches = combat.Heroes.Count(candidate => party.Members[candidate.MemberIndex].Id == cast.TargetCreatureId);
             var monsterMatches = combat.Monsters.Count(candidate => candidate.Creature.Id == cast.TargetCreatureId);

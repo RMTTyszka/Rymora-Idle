@@ -206,21 +206,4 @@ public sealed class CombatEffectSaveTests
         Assert.Contains(CombatRuleValue.Effect(SlowId), loaded.Knowledge.Values);
         Assert.Equal([CombatRuleCondition.LacksEffect, CombatRuleCondition.Always], loaded.CombatStrategy.Select(rule => rule.Condition));
     }
-
-    [Fact]
-    public void A_cast_saved_before_powers_had_a_test_resolves_its_power_from_the_catalog()
-    {
-        var application = ApplicationInCombat();
-        var (hero, _) = Combatants(application);
-        hero.Creature.SetCombatStrategy([new(CombatPower.GoblinPunch, CombatRuleTarget.Enemies, CombatRuleCondition.Always)]);
-        application.Update(2);
-        var save = Save(application);
-        var oldDefinition = PowerCatalog.Default.Get(CombatPower.GoblinPunch) with { TestSkill = null, TestAttribute = null, Resistance = null };
-        var cast = save.ActiveCombats[0].Heroes[0].ActiveCast! with { Definition = oldDefinition };
-        var older = save with { ActiveCombats = [save.ActiveCombats[0] with { Heroes = [save.ActiveCombats[0].Heroes[0] with { ActiveCast = cast }] }] };
-
-        var restored = Restore(application, older);
-
-        Assert.Null(restored.ActiveCombats["party-1"].Heroes[0].ActiveCast!.Definition);
-    }
 }

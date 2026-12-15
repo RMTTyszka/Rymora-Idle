@@ -232,12 +232,7 @@ public sealed record CombatPowerCastSaveData(
     CombatPower Power,
     string TargetCreatureId,
     float RemainingSeconds,
-    string? PowerId = null,
-    PowerDefinition? Definition = null)
-{
-    /// <summary>The saved power, unless it was saved before powers had a test and has to be read from the catalog again.</summary>
-    public PowerDefinition? CurrentDefinition => Definition is { IsComplete: true } ? Definition : null;
-}
+    string? PowerId = null);
 
 public sealed record MonsterCombatantSaveData(
     CreatureSaveData Creature,

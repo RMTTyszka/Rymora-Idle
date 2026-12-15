@@ -273,4 +273,4 @@ Besides the fields that existed before, a power has:
 | `target` | `Caster` when the power can only be aimed at its caster. Absent (`Free`) when the strategy chooses. Not allowed on a power that deals damage. |
 | `effects` | List of `{ "effectId" }` the power applies. |
 
-A power in the catalog that needs a test but lacks the test fields is rejected on load. A cast saved in progress by an older version, whose power lacks them, is dropped when the save is restored.
+A power in the catalog that needs a test but lacks the test fields is rejected on load. A cast in progress always reads its power from the current catalog.

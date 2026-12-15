@@ -258,7 +258,7 @@ public static class SaveSnapshotBuilder
         return new HeroCombatantSaveData(
             memberIndex,
             CreateCooldowns(combatant).ToArray(),
-            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId, cast.Definition),
+            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId),
             CreateEffects(combatant));
     }
 
@@ -266,7 +266,7 @@ public static class SaveSnapshotBuilder
     {
         var cast = combatant.ActiveCast;
         return new MonsterCombatantSaveData(CreateCreature(combatant.Creature), CreateCooldowns(combatant).ToArray(),
-            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId, cast.Definition),
+            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId),
             combatant.MonsterTemplateName, combatant.MonsterTemplateId, CreateEffects(combatant));
     }
 

@@ -145,7 +145,7 @@ public sealed class PowerCatalog
             ? definition
             : throw new InvalidOperationException($"Power {id ?? behavior.ToString()} is missing or has an incompatible effect.");
 
-    internal PowerDefinition Get(CombatPowerCast cast) => cast.Definition ?? Get(cast.Power, cast.PowerId);
+    internal PowerDefinition Get(CombatPowerCast cast) => Get(cast.Power, cast.PowerId);
 
     public bool SupportsValue(CombatRuleValue? value) => value is not { Kind: CombatValueKind.Power }
         || value == CombatRuleValue.AnyPower || (value.Key is not null && IsSharedPower(value.Key));

@@ -361,7 +361,7 @@ public sealed partial class CombatInstance
                     continue;
                 }
 
-                caster.ActiveCast = new(rule.Power, target, definition.CastingTime, definition.CastingTime, definition.Id, definition);
+                caster.ActiveCast = new(rule.Power, target, definition.CastingTime, definition.CastingTime, definition.Id);
                 Publish(new(caster, target, CombatEventType.PowerCastStarted, 0, false, false, rule.Power, PowerId: definition.Id));
                 break;
             }
