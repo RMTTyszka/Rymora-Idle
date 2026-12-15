@@ -120,5 +120,17 @@
         "value": 10
       }
     ]
+  },
+  {
+    "id": "a9b64e75-25cc-48c4-ab89-c93b88bf13ec",
+    "name": "Slow",
+    "minimumDuration": 8,
+    "parts": [
+      {
+        "kind": "PropertyModifier",
+        "property": "AttackSpeed",
+        "value": -15
+      }
+    ]
   }
 ]
