@@ -48,7 +48,9 @@ public enum ActivityEventKind
     InventoryFull,
     ItemLooted,
     LootLeftOnGround,
-    ItemDiscarded
+    ItemDiscarded,
+    SkillIncreased,
+    AttributeIncreased
 }
 
 public sealed record ActivityHistoryEntry(
@@ -65,7 +67,8 @@ public sealed record ActivityHistoryEntry(
     IReadOnlyList<string>? HeroIds = null,
     string? Material = null,
     MaterialKind? MaterialKind = null,
-    int? Level = null);
+    int? Level = null,
+    float? Value = null);
 
 public sealed class ActivityHistory
 {
@@ -103,7 +106,8 @@ public sealed class ActivityHistory
         if (entry.Kind is ActivityEventKind.ItemGathered or ActivityEventKind.CollectionFailed
             or ActivityEventKind.ItemCrafted or ActivityEventKind.CraftingFailed or ActivityEventKind.CraftingMaterialLost)
         {
-            var previousIndex = _entries.FindLastIndex(previous => previous.PartyId == entry.PartyId);
+            var previousIndex = _entries.FindLastIndex(previous => previous.PartyId == entry.PartyId
+                && previous.Kind is not (ActivityEventKind.SkillIncreased or ActivityEventKind.AttributeIncreased));
             if (previousIndex >= 0)
             {
                 var previous = _entries[previousIndex];

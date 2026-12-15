@@ -457,7 +457,7 @@ public sealed class HeroActivityTests
         application.Update(0);
         application.Update(2);
 
-        var history = application.ActivityHistory.Entries.ToArray();
+        var history = application.ActivityHistory.Entries.Where(entry => !IsStatIncrease(entry)).ToArray();
         Assert.Equal(new[] { "miner", "woodcutter", "miner", "woodcutter" }, history.Select(entry => entry.PartyId));
         Assert.Equal(new double[] { 0, 0, 2, 2 }, history.Select(entry => entry.PlayTimeSeconds));
         Assert.Equal(ActivityEventKind.ItemGathered, history[2].Kind);
@@ -726,4 +726,7 @@ public sealed class HeroActivityTests
             (template, _) => TestObjectMother.CreateCreature(template.CreatureName, new LifeConfig(28, 0)),
             new SequenceRandomSource(Enumerable.Repeat(1, 24).ToArray()));
     }
+
+    private static bool IsStatIncrease(ActivityHistoryEntry entry) =>
+        entry.Kind is ActivityEventKind.SkillIncreased or ActivityEventKind.AttributeIncreased;
 }

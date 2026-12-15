@@ -2224,20 +2224,42 @@ public sealed class GameApplication
 
     private void RecordActivity(GameParty party, ActivityEventKind kind, TilePosition? position = null,
         string? subject = null, int quantity = 0, long coins = 0, Creature? actor = null, RollResult? roll = null,
-        string? material = null, MaterialKind? materialKind = null, int? level = null)
+        string? material = null, MaterialKind? materialKind = null, int? level = null, float? value = null)
     {
         ActivityHistory.Add(new ActivityHistoryEntry(PlayTimeSeconds, party.Id, kind, position ?? party.Position,
             subject, quantity, coins, roll, ActorName: (actor ?? party.Leader)?.Name,
-            HeroIds: party.Members.Select(member => member.Id).ToArray(), Material: material, MaterialKind: materialKind, Level: level));
+            HeroIds: party.Members.Select(member => member.Id).ToArray(), Material: material, MaterialKind: materialKind, Level: level, Value: value));
     }
 
     /// <summary>The history names the level only of materials whose level is not fixed by the catalog.</summary>
     private static int? LevelToTell(MaterialItem material) => material.Kind is { } kind && !kind.HasCatalogLevel() ? material.Level : null;
 
-    private Action<RollResult>? CreateRollRecorder(GameParty party) => ActivityHistory.AdvancedEnabled
-        ? roll => RecordActivity(party, ActivityEventKind.Roll,
-            actor: party.Members.FirstOrDefault(member => member.Name == roll.Actor), roll: roll)
-        : null;
+    /// <summary>Notes every roll in the party's history when the advanced view is on, and always notes the points a hero gains.</summary>
+    private Action<RollResult> CreateRollRecorder(GameParty party) => roll =>
+    {
+        var hero = party.Members.FirstOrDefault(member => member.Name == roll.Actor);
+        if (hero is not null && roll is { Success: true, Kind: RollKind.SkillProgression or RollKind.AttributeProgression })
+        {
+            RecordStatIncrease(party, hero, roll);
+        }
+
+        if (ActivityHistory.AdvancedEnabled)
+        {
+            RecordActivity(party, ActivityEventKind.Roll, actor: hero, roll: roll);
+        }
+    };
+
+    private void RecordStatIncrease(GameParty party, Creature hero, RollResult roll)
+    {
+        if (roll.Kind == RollKind.SkillProgression && Enum.TryParse<SkillType>(roll.Subject, out var skill))
+        {
+            RecordActivity(party, ActivityEventKind.SkillIncreased, subject: roll.Subject, actor: hero, value: hero.Skills[skill].Points);
+        }
+        else if (roll.Kind == RollKind.AttributeProgression && Enum.TryParse<AttributeType>(roll.Subject, out var attribute))
+        {
+            RecordActivity(party, ActivityEventKind.AttributeIncreased, subject: roll.Subject, actor: hero, value: hero.Attributes[attribute].Points);
+        }
+    }
 
     private int GetCurrentItemQuantity(GameParty party, PartyActionRequest request)
     {

@@ -6,6 +6,7 @@ using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Effects;
+using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
@@ -245,6 +246,10 @@ public partial class HeroCombatPresenter : PanelContainer
             CombatEventType.EffectExpired => $"{combatEvent.EffectName} expired on {target}.",
             CombatEventType.EffectDamage => $"{target} takes {combatEvent.Damage:0.##} damage from {combatEvent.EffectName}.",
             CombatEventType.EffectHealed => $"{target} recovers {combatEvent.HealedAmount:0.##} life from {combatEvent.EffectName}.",
+            CombatEventType.SkillIncreased when Enum.TryParse<SkillType>(combatEvent.StatName, out var skill) =>
+                $"{source}: {HeroStatusLabels.Skill(skill)} increased to {combatEvent.StatValue:0.##}.",
+            CombatEventType.AttributeIncreased when Enum.TryParse<AttributeType>(combatEvent.StatName, out var attribute) =>
+                $"{source}: {HeroStatusLabels.Attribute(attribute)} increased to {combatEvent.StatValue:0.##}.",
             _ => throw new ArgumentOutOfRangeException(nameof(combatEvent), combatEvent.Type, "Unknown combat log event.")
         };
     }

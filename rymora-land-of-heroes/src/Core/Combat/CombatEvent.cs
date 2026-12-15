@@ -20,7 +20,9 @@ public enum CombatEventType
     EffectExpired,
     EffectDamage,
     EffectHealed,
-    SpiritPointsRecovered
+    SpiritPointsRecovered,
+    SkillIncreased,
+    AttributeIncreased
 }
 
 public sealed record CombatEvent(
@@ -34,4 +36,6 @@ public sealed record CombatEvent(
     float HealedAmount = 0,
     string? PowerId = null,
     string? EffectName = null,
-    int RecoveredSpiritPoints = 0);
+    int RecoveredSpiritPoints = 0,
+    string? StatName = null,
+    float StatValue = 0);

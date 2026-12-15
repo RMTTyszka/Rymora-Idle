@@ -616,6 +616,11 @@ public sealed partial class CombatInstance
             && StatProgression.TrainSkill(combatant.Creature.Skills[skill], challengeLevel, _progressionRandomSource, _skillTests.StatGain) is { } result)
         {
             recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = skill.ToString() });
+            if (result.Success == true)
+            {
+                Publish(new(combatant, combatant, CombatEventType.SkillIncreased, 0, false, false,
+                    StatName: skill.ToString(), StatValue: combatant.Creature.Skills[skill].Points));
+            }
         }
     }
 
@@ -625,6 +630,11 @@ public sealed partial class CombatInstance
             && StatProgression.TrainAttribute(combatant.Creature, attribute, challengeLevel, _progressionRandomSource, _skillTests.StatGain) is { } result)
         {
             recordRoll?.Invoke(result with { Actor = combatant.Creature.Name, Subject = attribute.ToString() });
+            if (result.Success == true)
+            {
+                Publish(new(combatant, combatant, CombatEventType.AttributeIncreased, 0, false, false,
+                    StatName: attribute.ToString(), StatValue: combatant.Creature.Attributes[attribute].Points));
+            }
         }
     }
 

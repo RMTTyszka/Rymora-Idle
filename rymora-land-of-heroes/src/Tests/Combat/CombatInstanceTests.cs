@@ -67,7 +67,8 @@ public sealed class CombatInstanceTests
             combat.RunTurn(1);
         }
 
-        Assert.Equal(2 * turns, published.Count);
+        Assert.Equal(2 * turns, published.Count(combatEvent =>
+            combatEvent.Type is not (CombatEventType.SkillIncreased or CombatEventType.AttributeIncreased)));
         Assert.Equal(published.TakeLast(100), combat.RecentEvents);
         Assert.Equal((long)published.Count, combat.EventRevision);
     }
