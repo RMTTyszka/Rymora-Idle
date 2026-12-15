@@ -51,7 +51,22 @@
     "name": "Troll Lair",
     "x": 0,
     "y": 0,
-    "level": 4
+    "level": 4,
+    "masters": [
+      {
+        "id": "ce071e4f-39e1-49f4-bf95-5f04cc0972d2",
+        "name": "Troll",
+        "techniques": [
+          {
+            "powerId": "a415020d-4773-4c4b-85b9-07fe1f55c521",
+            "id": "f093dab2-efa9-4727-9a65-e371ef082a43",
+            "kind": "Power",
+            "price": 0,
+            "trainingSeconds": 60
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "141cc205-92fb-48f7-a891-0524667f6504",
