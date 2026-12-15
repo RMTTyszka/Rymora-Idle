@@ -335,7 +335,7 @@ public sealed class CombatEffectTests
     [Theory]
     [InlineData(PropertyType.AttackDamage, true, 5, 16)]
     [InlineData(PropertyType.Fortitude, false, 4, 7)]
-    [InlineData(PropertyType.Protection, false, 3, 8)]
+    [InlineData(PropertyType.Protection, false, 3, 121f / 14)]
     public void Weapon_damage_reads_the_effective_properties(PropertyType property, bool onAttacker, float bonus, float expectedDamage)
     {
         var hero = Attacker("Hero", attackTime: 1, baseDamage: 10);

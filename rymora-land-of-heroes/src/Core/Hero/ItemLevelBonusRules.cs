@@ -28,9 +28,9 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config, AttackSpeed
             return [];
         }
 
-        if (item is WeaponInstance)
+        if (item is WeaponInstance weapon)
         {
-            return WeaponBonuses(levelsAbove);
+            return WeaponBonuses(weapon, levelsAbove);
         }
 
         return slot switch
@@ -66,7 +66,7 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config, AttackSpeed
     public float WeaponBonus(WeaponInstance weapon, PropertyType property)
     {
         ArgumentNullException.ThrowIfNull(weapon);
-        return WeaponBonuses(weapon.Level - 1).OfType<PropertyBonus>().Where(bonus => bonus.Property == property).Sum(bonus => bonus.Amount);
+        return WeaponBonuses(weapon, weapon.Level - 1).OfType<PropertyBonus>().Where(bonus => bonus.Property == property).Sum(bonus => bonus.Amount);
     }
 
     /// <summary>What the off hand item adds to <paramref name="property"/> as its own stat (a catalyst's SpecialHit), not as a character bonus.</summary>
@@ -84,13 +84,14 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config, AttackSpeed
     private IReadOnlyList<ItemBonus> OffhandBonuses(Equipment equipment) =>
         equipment.Items.Where(entry => entry.Key == EquipmentSlot.Offhand).SelectMany(entry => BonusesOf(entry.Key, entry.Value)).ToArray();
 
-    private IReadOnlyList<ItemBonus> WeaponBonuses(int levelsAbove) => levelsAbove <= 0
+    /// <summary>The AttackDamage a weapon gets for its level is multiplied by its size's damage multiplier (Ramiro, 2026-12-15).</summary>
+    private IReadOnlyList<ItemBonus> WeaponBonuses(WeaponInstance weapon, int levelsAbove) => levelsAbove <= 0
         ? []
         : [
             new PropertyBonus(PropertyType.AttackSpeed, levelsAbove * config.WeaponAttackSpeedPerLevel),
             new PropertyBonus(PropertyType.Hit, levelsAbove * config.WeaponHitPerLevel),
             new PropertyBonus(PropertyType.AttackDamage,
-                levelsAbove * (config.WeaponAttackDamagePerLevel + config.WeaponExtraAttackDamagePerLevel))];
+                levelsAbove * (config.WeaponAttackDamagePerLevel + config.WeaponExtraAttackDamagePerLevel) * weapon.Stats.DamageMultiplier)];
 
     private IReadOnlyList<ItemBonus> OffhandBonuses(IEquipmentInstance item, int levelsAbove) => item switch
     {

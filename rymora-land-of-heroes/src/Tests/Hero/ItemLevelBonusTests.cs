@@ -6,7 +6,7 @@ using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 
 namespace RymoraLandOfHeroes.Core.Tests.Hero;
 
-/// <summary>The default per-level amounts are 1 for every bonus, except 2 and 10 for the weapon's attack damage.</summary>
+/// <summary>The default per-level amounts are 1 for every bonus, except 2 and 10 for the weapon's attack damage, which its size's damage multiplier then multiplies.</summary>
 public sealed class ItemLevelBonusTests
 {
     private static readonly ItemLevelBonusRules Rules = ItemLevelBonusRules.Default;
@@ -58,7 +58,23 @@ public sealed class ItemLevelBonusTests
     [Fact]
     public void The_main_hand_weapon_gives_hit_and_both_attack_damage_amounts_but_its_own_speed_but_no_critical_or_power_damage()
     {
-        Assert.Equal([(PropertyType.AttackSpeed, 2f), (PropertyType.Hit, 2f), (PropertyType.AttackDamage, 24f)], PropertiesOf(EquipmentSlot.MainHand, Sword(3)));
+        Assert.Equal([(PropertyType.AttackSpeed, 2f), (PropertyType.Hit, 2f), (PropertyType.AttackDamage, 48f)], PropertiesOf(EquipmentSlot.MainHand, Sword(3)));
+    }
+
+    [Theory]
+    [InlineData(WeaponSize.Light, 36)]
+    [InlineData(WeaponSize.Medium, 72)]
+    [InlineData(WeaponSize.Heavy, 108)]
+    public void The_attack_damage_of_a_weapon_level_is_multiplied_by_the_damage_multiplier_of_its_size(WeaponSize size, float expected)
+    {
+        Assert.Equal(expected, Rules.WeaponBonus(Sword(4, size), PropertyType.AttackDamage));
+    }
+
+    [Fact]
+    public void The_hit_and_attack_speed_of_a_weapon_level_do_not_depend_on_its_size()
+    {
+        Assert.Equal(Rules.WeaponBonus(Sword(4, WeaponSize.Light), PropertyType.Hit), Rules.WeaponBonus(Sword(4, WeaponSize.Heavy), PropertyType.Hit));
+        Assert.Equal(Rules.WeaponBonus(Sword(4, WeaponSize.Light), PropertyType.AttackSpeed), Rules.WeaponBonus(Sword(4, WeaponSize.Heavy), PropertyType.AttackSpeed));
     }
 
     [Fact]
@@ -71,20 +87,20 @@ public sealed class ItemLevelBonusTests
 
         var bonus = Assert.Single(rules.BonusesOf(EquipmentSlot.MainHand, Sword(3)), entry => entry is PropertyBonus { Property: PropertyType.AttackDamage });
 
-        Assert.Equal(16, bonus.Amount);
+        Assert.Equal(32, bonus.Amount);
     }
 
     [Fact]
     public void An_offhand_weapon_gives_the_same_hit_attack_damage_and_speed_as_a_main_hand_weapon()
     {
-        Assert.Equal([(PropertyType.AttackSpeed, 4f), (PropertyType.Hit, 4f), (PropertyType.AttackDamage, 48f)], PropertiesOf(EquipmentSlot.Offhand, Sword(5)));
+        Assert.Equal([(PropertyType.AttackSpeed, 4f), (PropertyType.Hit, 4f), (PropertyType.AttackDamage, 96f)], PropertiesOf(EquipmentSlot.Offhand, Sword(5)));
     }
 
     [Fact]
     public void The_bonus_of_a_weapon_is_the_one_of_its_own_level_for_its_own_attacks_only()
     {
         Assert.Equal(2, Rules.WeaponBonus(Sword(3), PropertyType.Hit));
-        Assert.Equal(24, Rules.WeaponBonus(Sword(3), PropertyType.AttackDamage));
+        Assert.Equal(48, Rules.WeaponBonus(Sword(3), PropertyType.AttackDamage));
         Assert.Equal(0, Rules.WeaponBonus(Sword(3), PropertyType.Critical));
         Assert.Equal(0, Rules.WeaponBonus(Sword(1), PropertyType.Hit));
     }

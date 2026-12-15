@@ -550,8 +550,12 @@ public sealed partial class CombatInstance
         var penetration = weapon.Penetration + source.GetProperty(PropertyType.ArmorPenetration);
         var effectiveProtection = Math.Max(0, protection - penetration);
 
-        return Math.Max(0, damage - fortitude - effectiveProtection);
+        return ApplyProtection(Math.Max(0, damage - fortitude), effectiveProtection);
     }
+
+    /// <summary>Protection reduces damage in proportion: D * D / (D + P), so it never brings positive damage to zero (Ramiro, 2026-12-15).</summary>
+    public static float ApplyProtection(float damageAfterFortitude, float effectiveProtection) =>
+        damageAfterFortitude <= 0 ? 0 : damageAfterFortitude * damageAfterFortitude / (damageAfterFortitude + effectiveProtection);
 
     private bool RollCritical(Combatant source, Combatant target)
     {

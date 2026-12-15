@@ -587,7 +587,7 @@ Confirmed (Ramiro, 2026-12-14):
 - The bonuses of the other slots count as Innate bonuses for the Property total: they add up with each other and with other innate bonuses, and the "only the highest" rule does not apply to them. The item stats of the main hand and off hand are not part of the Property total.
 - The amount per level is set under `itemLevelBonuses` in `game_config.json`; the values may be adjusted later.
 - Per slot:
-  - Weapon, in the MainHand or the Offhand: Hit +n and AttackDamage +2n, plus an additional +10n (both from the Unity project, kept as two configurable values). These are not global Properties: each weapon's bonus applies only to the attacks made with that weapon, so an off-hand weapon gives the same bonus to its own attacks and the main hand weapon's bonus never helps them. The weapon's penetration is the fixed one of its size, whatever the item level. The weapon also gives AttackSpeed +n points, again only to the cooldown of that weapon (see Attack speed below). The weapon gives no Critical and no SpecialPower.
+  - Weapon, in the MainHand or the Offhand: Hit +n and AttackDamage +2n, plus an additional +10n (both from the Unity project, kept as two configurable values); this per-level AttackDamage is multiplied by the weapon size's damage multiplier, Light x1, Medium x2, Heavy x3 (Ramiro, 2026-12-15), so it is 12n, 24n or 36n with the default values (Hit and AttackSpeed are not multiplied). These are not global Properties: each weapon's bonus applies only to the attacks made with that weapon, so an off-hand weapon gives the same bonus to its own attacks and the main hand weapon's bonus never helps them. The weapon's penetration is the fixed one of its size, whatever the item level. The weapon also gives AttackSpeed +n points, again only to the cooldown of that weapon (see Attack speed below). The weapon gives no Critical and no SpecialPower.
   - Chest armor: Protection is the category's protection times the item level; Evasion is the category's evasion plus n (flat).
   - Offhand, by item: a Shield (equipment kind Shield or natural shield) gives +n levels of Parry (a skill; Fortitude reads Parry as a level, points / 5, so each item level above 1 is 1 damage reduction). This is the shield's own stat for its defense, not a character Property. A Catalyst gives SpecialHit +n, the catalyst's own stat: it is added to the caster's total in the power test (the catalyst is what powers are cast with), on top of the character's SpecialHit, and is not part of the SpecialHit Property. A natural offhand set to None gives nothing; kind Other gives nothing.
   - Hands (gloves): SpecialHit +n, a character bonus that counts in the SpecialHit Property total.
@@ -1035,8 +1035,8 @@ Confirmed:
 - Damage takes into account Armslore.
 - Damage takes into account AttackDamage.
 - Damage takes into account the weapon category's damage attribute.
-- Damage is reduced by the target's fortitude.
-- Damage is reduced by the target's protection after armor penetration is applied.
+- Damage is first reduced by the target's fortitude (subtracted, never below 0).
+- Protection then reduces the remaining damage in proportion (Confirmed, Ramiro, 2026-12-15): with D = max(0, raw damage - fortitude) and P = max(0, protection - armor penetration), the final damage is D * D / (D + P), and 0 when D is 0. Protection never brings positive damage to zero. The weapon's penetration stays the fixed value of its size, not scaled by level.
 - Minimum damage is never negative.
 - A critical hit multiplies the damage.
 

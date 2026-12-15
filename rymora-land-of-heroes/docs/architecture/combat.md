@@ -108,7 +108,7 @@ hit = hitRoll >= evadeRoll
 baseDamage = weaponDamage * weaponSizeMultiplier
 skillDamage = weaponSkillValue + Armslore
 attributeDamage = damageAttributeValue
-bonusDamage = AttackDamage + weaponLevelDamage   (weaponLevelDamage: the level bonus of the weapon used, not a global property)
+bonusDamage = AttackDamage + weaponLevelDamage   (weaponLevelDamage: the level bonus of the weapon used, not a global property, multiplied by weaponSizeMultiplier)
 
 rawDamage = baseDamage + skillDamage + attributeDamage + bonusDamage
 
@@ -117,7 +117,8 @@ protection = Protection + armorProtection        (category protection x armor le
 penetration = weaponPenetration + ArmorPenetration   (size penetration, whatever the weapon level)
 effectiveProtection = max(0, protection - penetration)
 
-finalDamage = max(0, rawDamage - fortitude - effectiveProtection)
+D = max(0, rawDamage - fortitude)
+finalDamage = D == 0 ? 0 : D * D / (D + effectiveProtection)   // CombatInstance.ApplyProtection
 ```
 
 ### 6.3 Critical hit
