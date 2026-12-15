@@ -179,7 +179,7 @@ public static class SaveRestorer
 
         foreach (var member in save.Members)
         {
-            var hero = RestoreCreature(member, weaponsByName, config, findRace, findLife);
+            var hero = RestoreCreature(member, weaponsByName, config, findRace, findLife, attributesFollowRace: true);
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers, combatValues);
             hero.LearnPlaces(member.KnownPlaceIds ?? []);
             RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById, items, playTimeSeconds);
@@ -245,7 +245,8 @@ public static class SaveRestorer
         IReadOnlyDictionary<string, WeaponTemplate> weaponsByName,
         GameConfig config,
         Func<string, Race?> findRace,
-        Func<string, LifeConfig?> findLife)
+        Func<string, LifeConfig?> findLife,
+        bool attributesFollowRace)
     {
         var equipment = new Equipment
         {
@@ -258,9 +259,16 @@ public static class SaveRestorer
             equipment.Equip(item.Slot, item);
         }
 
+        var race = save.RaceId is null ? null : findRace(save.RaceId);
+        var attributes = RestoreStats<AttributeType>(save.Attributes, config.Progression.AttributeValueDivisor);
+        if (attributesFollowRace)
+        {
+            HeroFactory.FollowRace(attributes, race);
+        }
+
         var creature = Creature.Restore(
             save.Name,
-            RestoreStats<AttributeType>(save.Attributes, config.Progression.AttributeValueDivisor),
+            attributes,
             RestoreSkills(save.Skills, config.Progression),
             RestoreStats<PropertyType>(save.Properties, PropertyValueDivisor),
             equipment,
@@ -277,7 +285,7 @@ public static class SaveRestorer
             new ItemLevelBonusRules(config.ItemLevelBonuses, config.AttackSpeed),
             save.InnateBonuses,
             save.Traits,
-            save.RaceId is null ? null : findRace(save.RaceId),
+            race,
             save.TemplateId);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
@@ -547,7 +555,7 @@ public static class SaveRestorer
         Func<string, LifeConfig?> findLife)
     {
         var cooldowns = RestoreCooldowns(save.Cooldowns, weaponsByName);
-        var monster = Combatant.Restore(RestoreCreature(save.Creature with { TemplateId = save.Creature.TemplateId ?? save.TemplateId }, weaponsByName, config, findRace, findLife), cooldowns.MainHand, cooldowns.Offhand);
+        var monster = Combatant.Restore(RestoreCreature(save.Creature with { TemplateId = save.Creature.TemplateId ?? save.TemplateId }, weaponsByName, config, findRace, findLife, attributesFollowRace: false), cooldowns.MainHand, cooldowns.Offhand);
         monster.MonsterTemplateName = save.TemplateName ?? save.Creature.Name;
         monster.MonsterTemplateId = save.TemplateId ?? monster.MonsterTemplateName;
         return monster;

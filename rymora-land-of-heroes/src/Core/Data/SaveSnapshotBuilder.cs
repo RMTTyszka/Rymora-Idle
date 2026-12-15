@@ -86,7 +86,7 @@ public static class SaveSnapshotBuilder
     {
         return stats.All.ToDictionary(
             pair => pair.Key.ToString(),
-            pair => new StatSaveData(pair.Value.Points));
+            pair => new StatSaveData(pair.Value.BasePoints));
     }
 
     private static ItemSaveData CreateItem(Item item, Inventory inventory) =>

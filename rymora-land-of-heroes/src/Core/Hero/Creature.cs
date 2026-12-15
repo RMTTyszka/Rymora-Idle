@@ -78,6 +78,7 @@ public sealed class Creature
         Sprite = sprite;
         _lifeConfig = lifeConfig;
         TemplateId = templateId;
+
         Life = life ?? MaxLife;
         _spiritPointsConfig = spiritPointsConfig;
         _itemBonuses = itemBonuses;

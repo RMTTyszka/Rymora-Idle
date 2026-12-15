@@ -101,4 +101,27 @@ public sealed class SaveDerivedValuesTests
         Assert.Equal(500, monster.MaxLife);
         Assert.Single(monster.Traits.DamageReactions);
     }
+
+    [Fact]
+    public void A_hero_saves_only_its_own_attribute_points_and_reads_the_race_bonus_from_the_current_race()
+    {
+        var progression = new ProgressionConfig(5, 5, 5, 5);
+        var dwarf = new Race("dwarf-id", "Dwarf", new Dictionary<AttributeType, float> { [AttributeType.Strength] = 3 }, isHeroRace: true);
+        var hero = TestObjectMother.CreateCreature("Ayla", race: dwarf);
+        HeroFactory.FollowRace(hero.Attributes, dwarf);
+        var party = new GameParty("party-1", new TilePosition(0, 0));
+        party.AddMember(hero);
+        var application = new GameApplication(TestObjectMother.CreateWorld(random: new SequenceRandomSource(1)), new[] { party },
+            TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster, new SequenceRandomSource(1));
+        var strength = hero.Attributes[AttributeType.Strength].BasePoints;
+
+        var saved = application.CreateSaveData(DateTimeOffset.UnixEpoch).Parties.Single().Members.Single();
+        var stronger = new Race("dwarf-id", "Dwarf", new Dictionary<AttributeType, float> { [AttributeType.Strength] = 6 }, isHeroRace: true);
+        var restored = SaveRestorer.Restore(JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch)))!,
+            application.World, application.Config, TestObjectMother.CreateMonster, new SequenceRandomSource(1), races: [stronger]).Parties.Get("party-1").Members[0];
+
+        Assert.Equal(strength + 3, hero.Attributes[AttributeType.Strength].Points);
+        Assert.Equal(strength, saved.Attributes["Strength"].Points);
+        Assert.Equal(strength + 6, restored.Attributes[AttributeType.Strength].Points);
+    }
 }
