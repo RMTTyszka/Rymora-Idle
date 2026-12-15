@@ -213,14 +213,34 @@ public partial class HeroCombatPresenter : PanelContainer
 
         _loggedCombat = combat;
         _logRevision = revision;
-        var lines = combat?.RecentEvents
-            .Where(combatEvent => combatEvent.Type != CombatEventType.Death)
-            .Select(DescribeCombatEvent)
-            .ToArray() ?? [];
-        _logLatest.Disabled = lines.Length == 0;
-        _log.Text = lines.Length > 0 ? string.Join("\n", lines)
-            : combat is null ? "No combat events this session."
-            : "Waiting for the first action.";
+        var events = combat?.RecentEvents.Where(combatEvent => combatEvent.Type != CombatEventType.Death).ToArray() ?? [];
+        _logLatest.Disabled = events.Length == 0;
+        _log.Clear();
+        if (events.Length == 0)
+        {
+            _log.AddText(combat is null ? "No combat events this session." : "Waiting for the first action.");
+            return;
+        }
+
+        for (var index = 0; index < events.Length; index++)
+        {
+            var color = StatIncreaseColors.Of(events[index].Type);
+            if (color is { } tint)
+            {
+                _log.PushColor(tint);
+            }
+
+            _log.AddText(DescribeCombatEvent(events[index]));
+            if (color is not null)
+            {
+                _log.Pop();
+            }
+
+            if (index < events.Length - 1)
+            {
+                _log.AddText("\n");
+            }
+        }
     }
 
     private string DescribeCombatEvent(CombatEvent combatEvent)

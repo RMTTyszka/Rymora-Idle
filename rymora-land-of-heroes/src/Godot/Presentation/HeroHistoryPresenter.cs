@@ -113,6 +113,15 @@ public partial class HeroHistoryPresenter : PanelContainer
             var roll = entry.Roll;
             row.Details.ThemeTypeVariation = roll.HasValue ? "SecondaryLabel" : "";
             row.Details.Text = roll is { } result ? DescribeRoll(result) : Describe(entry);
+            if (!roll.HasValue && StatIncreaseColors.Of(entry.Kind) is { } color)
+            {
+                row.Details.AddThemeColorOverride("font_color", color);
+            }
+            else
+            {
+                row.Details.RemoveThemeColorOverride("font_color");
+            }
+
             row.Panel.Show();
             index++;
         }
