@@ -50,10 +50,18 @@ public partial class MonsterSheetPresenter : PanelContainer
             child.QueueFree();
         }
 
-        AddSection("Attributes", sheet.Attributes, attributes =>
-            Facts(attributes.OrderBy(entry => entry.Key).Select(entry => (HeroStatusLabels.Attribute(entry.Key), Number(entry.Value)))));
-        AddSection("Skills", sheet.Skills, skills =>
-            Facts(skills.Select(entry => (HeroStatusLabels.Skill(entry.Key), Number(entry.Value))).OrderBy(fact => fact.Item1)));
+        if (sheet.Attributes is { } attributes)
+        {
+            AddSection("Attributes", attributes, points =>
+                Facts(points.OrderBy(entry => entry.Key).Select(entry => (HeroStatusLabels.Attribute(entry.Key), Number(entry.Value)))));
+        }
+
+        if (sheet.Skills is { } skills)
+        {
+            AddSection("Skills", skills, points =>
+                Facts(points.Select(entry => (HeroStatusLabels.Skill(entry.Key), Number(entry.Value))).OrderBy(fact => fact.Item1)));
+        }
+
         AddSection("Weaknesses and resistances", sheet.Weaknesses, DescribeReactions);
         AddSection("Details", sheet.Details, DescribeDetails);
     }
@@ -115,9 +123,12 @@ public partial class MonsterSheetPresenter : PanelContainer
     {
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 8);
-        rows.AddChild(Facts([("Level", details.Level.ToString()), ("Life", Number(details.MaxLife)),
-            ("Spirit points", details.MaxSpiritPoints.ToString())]));
-        AddList(rows, "Equipment", details.Equipment);
+        if (details.Instance is { } instance)
+        {
+            rows.AddChild(Facts([("Life", Number(instance.MaxLife)), ("Spirit points", instance.MaxSpiritPoints.ToString())]));
+            AddList(rows, "Equipment", instance.Equipment);
+        }
+
         AddList(rows, "Powers", details.Powers);
         AddList(rows, "Innate effects", details.InnateEffects);
         AddList(rows, "Innate bonuses", details.PropertyBonuses.OrderBy(entry => entry.Key)

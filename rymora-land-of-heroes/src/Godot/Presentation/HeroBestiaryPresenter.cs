@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Discovery;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
@@ -13,13 +14,26 @@ public partial class HeroBestiaryPresenter : PanelContainer
     internal event Action? Closed;
 
     private GameApplication _application = null!;
+    private Func<string, MonsterTemplate?> _findMonster = null!;
+    private MonsterSheetPresenter _monsterSheet = null!;
+    private bool _viewingSheet;
     private Label _summary = null!;
     private VBoxContainer _list = null!;
     private long _renderedRevision = -1;
 
-    internal void Bind(GameApplication application)
+    internal void Bind(GameApplication application, Func<string, MonsterTemplate?> findMonster, MonsterSheetPresenter monsterSheet)
     {
         _application = application;
+        _findMonster = findMonster;
+        _monsterSheet = monsterSheet;
+        _monsterSheet.Closed += () =>
+        {
+            if (_viewingSheet)
+            {
+                _viewingSheet = false;
+                Show();
+            }
+        };
         _summary = GetNode<Label>("%BestiarySummary");
         _list = GetNode<VBoxContainer>("%BestiaryList");
         GetNode<Button>("%BestiaryBack").Pressed += () =>
@@ -76,8 +90,22 @@ public partial class HeroBestiaryPresenter : PanelContainer
         });
         row.AddChild(name);
         row.AddChild(new Label { Text = $"Studied {entry.Progress}", ThemeTypeVariation = "StatusLabel", SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        if (_findMonster(entry.MonsterId) is { } template)
+        {
+            var open = new Button { Text = "Open", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            open.Pressed += () => OpenSheet(entry.MonsterId, template);
+            row.AddChild(open);
+        }
+
         panel.AddChild(row);
         return panel;
+    }
+
+    private void OpenSheet(string monsterId, MonsterTemplate template)
+    {
+        _viewingSheet = true;
+        Hide();
+        _monsterSheet.Open(_application.GetMonsterSheet(monsterId, template));
     }
 
     internal static string TierLabel(BestiaryTier tier) => tier switch

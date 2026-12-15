@@ -13,31 +13,44 @@ public sealed record SheetPart<T>(BestiaryTier Tier, int Threshold, T? Value) wh
     public bool IsRevealed => Value is not null;
 }
 
+/// <summary>What only a monster met in combat can show: its numbers depend on the level it was drawn at.</summary>
+public sealed record MonsterInstanceDetails(float MaxLife, int MaxSpiritPoints, IReadOnlyList<string> Equipment);
+
 /// <summary>Everything the sheet shows beyond attributes, skills and weaknesses; revealed together.</summary>
 public sealed record MonsterDetails(
-    int Level,
-    float MaxLife,
-    int MaxSpiritPoints,
-    IReadOnlyList<string> Equipment,
     IReadOnlyList<string> Powers,
     IReadOnlyList<string> InnateEffects,
     IReadOnlyDictionary<PropertyType, float> PropertyBonuses,
-    IReadOnlyList<ItemDrop> Drops);
+    IReadOnlyList<ItemDrop> Drops,
+    MonsterInstanceDetails? Instance);
 
 /// <summary>
 /// What the player knows about one monster: its name always, and the rest as far as the bestiary progress goes
-/// (<see cref="BestiaryTier"/>). A part that is not revealed carries no data.
+/// (<see cref="BestiaryTier"/>). A part that is not revealed carries no data. The sheet of a monster in combat has every
+/// part; the sheet of a monster kind seen from the Bestiary has no <see cref="Attributes"/> or <see cref="Skills"/> and no
+/// <see cref="MonsterDetails.Instance"/>, because those depend on the monster's level.
 /// </summary>
 public sealed record MonsterSheet(
     string Name,
     long Progress,
-    SheetPart<IReadOnlyDictionary<AttributeType, float>> Attributes,
-    SheetPart<IReadOnlyDictionary<SkillType, float>> Skills,
+    SheetPart<IReadOnlyDictionary<AttributeType, float>>? Attributes,
+    SheetPart<IReadOnlyDictionary<SkillType, float>>? Skills,
     SheetPart<IReadOnlyList<DamageReaction>> Weaknesses,
     SheetPart<MonsterDetails> Details)
 {
     /// <summary>The progress at which the next part is revealed, or null when everything is.</summary>
-    public int? NextThreshold => new[] { Attributes.IsRevealed ? null : (int?)Attributes.Threshold, Skills.IsRevealed ? null : (int?)Skills.Threshold,
-        Weaknesses.IsRevealed ? null : (int?)Weaknesses.Threshold, Details.IsRevealed ? null : (int?)Details.Threshold }
-        .Where(threshold => threshold is not null).Min();
+    public int? NextThreshold
+    {
+        get
+        {
+            int?[] pending =
+            [
+                Attributes is { IsRevealed: false } ? Attributes.Threshold : null,
+                Skills is { IsRevealed: false } ? Skills.Threshold : null,
+                Weaknesses.IsRevealed ? null : Weaknesses.Threshold,
+                Details.IsRevealed ? null : Details.Threshold
+            ];
+            return pending.Min();
+        }
+    }
 }

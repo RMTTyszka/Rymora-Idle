@@ -79,7 +79,7 @@ Current implementation:
 Monster sheet and Bestiary:
 - `MonsterSheetPresenter` (`scenes/monster_sheet.tscn`) shows a `MonsterSheet` (Core, `Discovery/`): the name, the study progress with the next threshold, and one section per tier; a section that is not revealed says "Unknown · revealed at N studied". `GameApplication.GetMonsterSheet(combatant)` builds it with `MonsterSheetBuilder`, which is where the tier thresholds are applied; the UI never decides what is revealed.
 - `HeroCombatPresenter` opens the sheet when an enemy's panel is clicked and refreshes it when the bestiary revision changes (a kill can reveal more).
-- `HeroBestiaryPresenter` (`scenes/hero_bestiary.tscn`, opened by the `Bestiary` button of the roster) lists every monster killed, sorted by name, with its progress and the tiers learned.
+- `HeroBestiaryPresenter` (`scenes/hero_bestiary.tscn`, opened by the `Bestiary` button of the roster) lists every monster killed, sorted by name, with its progress and the tiers learned. Its `Open` button shows the same presenter with `GameApplication.GetMonsterSheet(id, template)` (`MonsterSheetBuilder.BuildKind`): no attributes, skills or `MonsterDetails.Instance`, since they depend on level. The template comes from `CreatureCatalog.Find`; closing the sheet returns to the list.
 
 ### 3.4 Masters
 

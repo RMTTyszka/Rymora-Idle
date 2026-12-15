@@ -1358,8 +1358,8 @@ Confirmed (Ramiro, 2026-12-15):
 - Tiers revealed by the progress (`bestiary` in game_config.json, shown in the Balance screen): attributes at 150, skills at 300, weaknesses at 500, everything else at 800.
 - Roll history shows the tests as "Bestiary test".
 - Monster sheet (Ramiro, 2026-12-15): clicking an enemy during a combat opens its sheet. The name is always shown; each part appears once the progress of that monster's kind reaches its tier: attributes (150), skills (300), weaknesses and resistances (500), and details (800). A part that is not revealed says when it will be. The sheet header shows the progress and the next threshold.
-- The details part holds level, life, spirit points, equipment, powers, innate effects, innate property bonuses and drops. The weaknesses part holds the damage reactions (more or less damage taken by type, and effects a damage type applies). Innate effects and drops sit in the details tier because the tiers named by Ramiro are attributes, skills, weaknesses and "everything else".
-- The Bestiary screen (button "Bestiary" on the dashboard) lists every monster killed with its progress and the tiers already learned.
+- The sheet never shows the monster's level (Ramiro, 2026-12-15: showing it makes no sense). The details part holds life, spirit points, equipment, powers, innate effects, innate property bonuses and drops. The weaknesses part holds the damage reactions (more or less damage taken by type, and effects a damage type applies). Innate effects and drops sit in the details tier because the tiers named by Ramiro are attributes, skills, weaknesses and "everything else".
+- The Bestiary screen (button "Bestiary" on the dashboard) lists every monster killed with its progress and the tiers already learned. Its Open button shows the sheet of that kind of monster with only what does not depend on level (Ramiro, 2026-12-15): weaknesses and resistances (500) and, at 800, powers, innate effects, innate property bonuses and drops. Attributes, skills, life, spirit points and equipment are shown only on the sheet of a monster in combat.
 
 ## Place Knowledge and Gossip
 

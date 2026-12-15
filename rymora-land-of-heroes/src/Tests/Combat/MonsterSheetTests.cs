@@ -1,5 +1,6 @@
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Discovery;
 using RymoraLandOfHeroes.Core.Hero;
@@ -57,7 +58,26 @@ public sealed class MonsterSheetTests
 
         Assert.Equal(new DamageTakenReaction(DamageType.Fire, 50), Assert.Single(weaknesses.Weaknesses.Value!));
         Assert.Null(weaknesses.Details.Value);
-        Assert.Equal(troll.Level, everything.Details.Value!.Level);
+        Assert.Equal(troll.MaxLife, everything.Details.Value!.Instance!.MaxLife);
         Assert.Equal("Bone", Assert.Single(everything.Details.Value.Drops).Item.Name);
+    }
+
+    [Fact]
+    public void A_kind_of_monster_never_shows_what_depends_on_its_level()
+    {
+        var template = new MonsterTemplate("Troll", new MonsterArchetype("fighter-id", "Fighter"), new LifeConfig(100, 10), default,
+            new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
+            {
+                [EquipmentSlot.MainHand] = [TestObjectMother.CreateWeapon("Club", 1)]
+            }), traits: new CreatureTraits { DamageReactions = [new DamageTakenReaction(DamageType.Fire, 50)] });
+
+        var sheet = Builder.BuildKind(template, progress: 800);
+
+        Assert.Null(sheet.Attributes);
+        Assert.Null(sheet.Skills);
+        Assert.Equal(new DamageTakenReaction(DamageType.Fire, 50), Assert.Single(sheet.Weaknesses.Value!));
+        Assert.Null(sheet.Details.Value!.Instance);
+        Assert.Null(Builder.BuildKind(template, progress: 499).Weaknesses.Value);
+        Assert.Equal(500, Builder.BuildKind(template, progress: 0).NextThreshold);
     }
 }

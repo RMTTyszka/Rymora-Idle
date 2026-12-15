@@ -1,5 +1,6 @@
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Loot;
 
@@ -18,7 +19,21 @@ public sealed class MonsterSheetBuilder(BestiaryConfig config, PowerCatalog powe
             Part(BestiaryTier.Attributes, progress, () => Points(monster.Attributes)),
             Part(BestiaryTier.Skills, progress, () => Points(monster.Skills)),
             Part<IReadOnlyList<DamageReaction>>(BestiaryTier.Weaknesses, progress, () => monster.Traits.DamageReactions),
-            Part(BestiaryTier.Everything, progress, () => Details(monster, drops)));
+            Part(BestiaryTier.Everything, progress, () => Details(monster.Knowledge.PowerIds, monster.Traits, monster.InnateBonuses, drops,
+                new MonsterInstanceDetails(monster.MaxLife, monster.MaxSpiritPoints, [.. monster.Equipment.Items.Select(item => item.Value.Name)]))));
+    }
+
+    /// <summary>The sheet of a kind of monster, with only what does not depend on the level it is met at.</summary>
+    public MonsterSheet BuildKind(MonsterTemplate template, long progress)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        return new MonsterSheet(
+            template.Name,
+            progress,
+            Attributes: null,
+            Skills: null,
+            Part<IReadOnlyList<DamageReaction>>(BestiaryTier.Weaknesses, progress, () => template.Traits.DamageReactions),
+            Part(BestiaryTier.Everything, progress, () => Details(template.PowerIds, template.Traits, template.PropertyBonuses, template.Drops, null)));
     }
 
     private SheetPart<T> Part<T>(BestiaryTier tier, long progress, Func<T> read) where T : class
@@ -31,13 +46,11 @@ public sealed class MonsterSheetBuilder(BestiaryConfig config, PowerCatalog powe
         Enum.GetValues<TStat>().Select(stat => (stat, points: stats[stat].Points)).Where(entry => entry.points != 0)
             .ToDictionary(entry => entry.stat, entry => entry.points);
 
-    private MonsterDetails Details(Creature monster, IReadOnlyList<ItemDrop> drops) => new(
-        monster.Level,
-        monster.MaxLife,
-        monster.MaxSpiritPoints,
-        [.. monster.Equipment.Items.Select(item => item.Value.Name)],
-        [.. monster.Knowledge.PowerIds.Select(id => powers.Find(id)?.Name ?? id)],
-        [.. monster.Traits.InnateEffects.Select(effect => effect.Name)],
-        monster.InnateBonuses,
-        drops);
+    private MonsterDetails Details(IEnumerable<string> powerIds, CreatureTraits traits, IReadOnlyDictionary<PropertyType, float> propertyBonuses,
+        IReadOnlyList<ItemDrop> drops, MonsterInstanceDetails? instance) => new(
+        [.. powerIds.Select(id => powers.Find(id)?.Name ?? id)],
+        [.. traits.InnateEffects.Select(effect => effect.Name)],
+        propertyBonuses,
+        drops,
+        instance);
 }

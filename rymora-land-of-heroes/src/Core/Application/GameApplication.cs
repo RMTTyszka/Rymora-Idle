@@ -1351,6 +1351,10 @@ public sealed class GameApplication
         return _monsterSheets.Build(monster.Creature, Bestiary.GetProgress(id), _monsterDrops.DropsOf(id));
     }
 
+    /// <summary>What the player knows about a kind of monster, without anything that depends on its level.</summary>
+    public MonsterSheet GetMonsterSheet(string monsterId, MonsterTemplate template) =>
+        _monsterSheets.BuildKind(template, Bestiary.GetProgress(monsterId));
+
     /// <summary>Every living hero takes one Lore test for the monster killed; what the tests gather is added to its bestiary entry.</summary>
     private void StudyMonster(GameParty party, CombatInstance combat, string monsterId, string monsterName)
     {

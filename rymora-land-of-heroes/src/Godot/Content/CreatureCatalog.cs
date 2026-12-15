@@ -87,6 +87,8 @@ internal sealed class CreatureCatalog : IMonsterDrops
             : throw new InvalidOperationException($"Creature {creature.Name} references unknown race {creature.Race}.");
     }
 
+    public MonsterTemplate? Find(string monsterTemplateId) => _creatures.GetValueOrDefault(monsterTemplateId);
+
     public IReadOnlyList<ItemDrop> DropsOf(string monsterTemplateId) =>
         _creatures.TryGetValue(monsterTemplateId, out var creature) ? creature.Drops : [];
 

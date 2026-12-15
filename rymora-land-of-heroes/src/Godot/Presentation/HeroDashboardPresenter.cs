@@ -132,7 +132,7 @@ public partial class HeroDashboardPresenter : Control
         ConfigureMacros(macros);
         ConfigureStatus();
         ConfigureHistory();
-        ConfigureBestiary();
+        ConfigureBestiary(content);
         ConfigureCombat();
         ConfigureParty();
         ConfigureMasters();
@@ -252,11 +252,11 @@ public partial class HeroDashboardPresenter : Control
         _history.Closed += scroll.Show;
     }
 
-    private void ConfigureBestiary()
+    private void ConfigureBestiary(GameContent content)
     {
         var scroll = GetNode<ScrollContainer>("Scroll");
         _bestiary = GetNode<HeroBestiaryPresenter>("HeroBestiary");
-        _bestiary.Bind(_application);
+        _bestiary.Bind(_application, content.Creatures.Find, GetNode<MonsterSheetPresenter>("HeroMonsterSheet"));
         GetNode<Button>("%BestiaryButton").Pressed += () =>
         {
             scroll.Hide();
