@@ -41,5 +41,17 @@
       "chance": 1,
       "requiredQuantity": 5
     }
+  },
+  {
+    "id": "a27edad2-57ea-4bda-88c8-a2aa8b136cb6",
+    "name": "Troll",
+    "attributeBonuses": {
+      "Agility": -3,
+      "Strength": 3,
+      "Vitality": 10,
+      "Wisdom": -3
+    },
+    "propertyBonuses": {},
+    "isHeroRace": false
   }
 ]
