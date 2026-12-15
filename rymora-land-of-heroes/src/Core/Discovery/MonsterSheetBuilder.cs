@@ -23,17 +23,18 @@ public sealed class MonsterSheetBuilder(BestiaryConfig config, PowerCatalog powe
                 new MonsterInstanceDetails(monster.MaxLife, monster.MaxSpiritPoints, [.. monster.Equipment.Items.Select(item => item.Value.Name)]))));
     }
 
-    /// <summary>The sheet of a kind of monster, with only what does not depend on the level it is met at.</summary>
+    /// <summary>The sheet of a kind of monster: its attribute and skill bonuses and the rest that does not depend on the level it is met at.</summary>
     public MonsterSheet BuildKind(MonsterTemplate template, long progress)
     {
         ArgumentNullException.ThrowIfNull(template);
         return new MonsterSheet(
             template.Name,
             progress,
-            Attributes: null,
-            Skills: null,
+            Part(BestiaryTier.Attributes, progress, () => template.AttributeBonuses),
+            Part(BestiaryTier.Skills, progress, () => template.SkillBonuses),
             Part<IReadOnlyList<DamageReaction>>(BestiaryTier.Weaknesses, progress, () => template.Traits.DamageReactions),
-            Part(BestiaryTier.Everything, progress, () => Details(template.PowerIds, template.Traits, template.PropertyBonuses, template.Drops, null)));
+            Part(BestiaryTier.Everything, progress, () => Details(template.PowerIds, template.Traits, template.PropertyBonuses, template.Drops, null)),
+            IsKind: true);
     }
 
     private SheetPart<T> Part<T>(BestiaryTier tier, long progress, Func<T> read) where T : class

@@ -79,11 +79,11 @@ public sealed partial class CombatInstance
 
         if (cast.Power.DealsDamage())
         {
-            var amount = AfterDamageReactions(target, RollPowerAmount(caster, cast, definition, target.Creature.Level), definition.DamageType);
+            var amount = FinalDamage(target, RollPowerAmount(caster, cast, definition, target.Creature.Level), definition.DamageType);
             ApplyDamage(target, amount);
             Publish(new(caster, target, CombatEventType.PowerHit, amount, false, false, cast.Power, PowerId: cast.PowerId));
             PublishDeathIfNeeded(caster, target, isCounter: false);
-            ApplyDamageReactionEffects(caster, target, definition.DamageType, amount);
+            ApplyDamageReactionEffects(caster, target, definition.DamageType);
         }
 
         if (target.Creature.IsAlive)

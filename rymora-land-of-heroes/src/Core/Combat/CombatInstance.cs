@@ -461,11 +461,11 @@ public sealed partial class CombatInstance
             damage *= _config.BaseCriticalMultiplier + source.GetProperty(PropertyType.CriticalDamage);
         }
 
-        damage = AfterDamageReactions(target, damage, weapon.DamageType);
+        damage = FinalDamage(target, damage, weapon.DamageType);
         ApplyDamage(target, damage);
         Publish(new CombatEvent(source, target, critical ? CombatEventType.Crit : CombatEventType.Hit, damage, critical, isCounter));
         PublishDeathIfNeeded(source, target, isCounter);
-        ApplyDamageReactionEffects(source, target, weapon.DamageType, damage);
+        ApplyDamageReactionEffects(source, target, weapon.DamageType);
     }
 
     private void ApplyDamage(Combatant target, float damage)

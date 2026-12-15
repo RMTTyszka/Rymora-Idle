@@ -180,7 +180,7 @@ public sealed class InnateEffectTests
         var application = ApplicationInCombat();
         var combat = application.ActiveCombats.Values.Single();
         var hero = combat.Heroes[0];
-        hero.Creature.Properties[PropertyType.Fortitude].AddPoints(10_000);
+        combat.Monsters[0].ApplyEffect(Active(Stun, 1000, hero));
         hero.Creature.TakeDamage(10);
         var injured = hero.Creature.Life;
 

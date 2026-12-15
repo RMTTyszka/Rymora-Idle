@@ -35,11 +35,11 @@ public static class DamageTypeRules
 
     /// <summary>
     /// The physical type a weapon of this category deals, or null when the category has none: a catalyst only casts, so
-    /// its damage is the power's, and an unarmed attack has no physical type.
+    /// its damage is the power's. An unarmed attack is Smashing (Ramiro, 2026-12-15).
     /// </summary>
     public static DamageType? PhysicalTypeOf(WeaponDamageCategory category) => category switch
     {
-        WeaponDamageCategory.Smashing => DamageType.Smashing,
+        WeaponDamageCategory.Smashing or WeaponDamageCategory.None => DamageType.Smashing,
         WeaponDamageCategory.Piercing => DamageType.Piercing,
         WeaponDamageCategory.Cutting => DamageType.Cutting,
         _ => null

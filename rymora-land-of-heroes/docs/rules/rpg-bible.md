@@ -559,7 +559,7 @@ Confirmed:
 Confirmed (Ramiro, 2026-12-15, see Damage types):
 
 - A weapon deals damage of one type. Its physical type is its category when that is Smashing, Piercing or Cutting. A weapon can also have an optional element, set in the weapon record in the editor (and in a natural weapon), which replaces its physical type.
-- A Catalyst weapon is used to cast spells, so the damage is the power's, and the weapon has no type of its own. A None weapon (unarmed) has no physical type either; it can still carry an element.
+- A Catalyst weapon is used to cast spells, so the damage is the power's, and the weapon has no type of its own. A None weapon (unarmed) deals Smashing damage (Ramiro, 2026-12-15) and can carry an element like any weapon.
 
 Pending decision:
 
@@ -1053,8 +1053,8 @@ Confirmed:
 - Damage takes into account AttackDamage.
 - Damage takes into account the weapon category's damage attribute.
 - Damage is first reduced by the target's fortitude (subtracted, never below 0).
-- Protection then reduces the remaining damage in proportion (Confirmed, Ramiro, 2026-12-15): with D = max(0, raw damage - fortitude) and P = max(0, protection - armor penetration), the final damage is D * D / (D + P), and 0 when D is 0. Protection never brings positive damage to zero. The weapon's penetration stays the fixed value of its size, not scaled by level.
-- Minimum damage is never negative.
+- Protection then reduces the remaining damage in proportion (Confirmed, Ramiro, 2026-12-15): with D = max(0, raw damage - fortitude) and P = max(0, protection - armor penetration), the final damage is D * D / (D + P), and 0 before the minimum when D is 0 (the minimum of 1 then applies). Protection never brings positive damage to zero. The weapon's penetration stays the fixed value of its size, not scaled by level.
+- There is no zero damage (Ramiro, 2026-12-15): every damage that lands, after Fortitude, Protection, the critical and the weaknesses and resistances of its type, is at least 1. This holds for weapon attacks, powers and effect damage. A resistance of 100% or more brings the damage to 1, not to 0.
 - A critical hit multiplies the damage.
 
 Confirmed:
@@ -1084,7 +1084,6 @@ Confirmed:
 Pending decision:
 
 - Define whether damage is an integer or a decimal.
-- Define whether zero damage still counts as a hit.
 
 ## Damage Types
 
@@ -1092,11 +1091,11 @@ Confirmed (Ramiro, 2026-12-15):
 
 - The types are Smashing, Piercing and Cutting (physical) and Fire, Cold, Electricity, Holy, Unholy, Acid and Poison (the elements).
 - Everything that deals damage carries exactly one type: a weapon, a power that deals damage (the editor requires it), and the damage parts of an effect (damage on attack and damage over time). Existing content: Goblin Punch and Tackle are Smashing, the Poison effect is Poison and the Burn effect is Fire.
-- A weapon with an element deals the element instead of its physical type. Damage without a type (an unarmed attack with no element) is never changed by weaknesses or resistances and applies no effects.
+- A weapon with an element deals the element instead of its physical type. Damage without a type is never changed by weaknesses or resistances and applies no effects; every weapon attack has a type except a Catalyst's.
 - Race and monster records carry lists of reactions, which add up (the race's plus the monster's; heroes get their race's). A type can have several reactions:
   - Weakness: the damage of the type taken is raised by a percent.
   - Resistance: the damage of the type taken is reduced by a percent.
-  - Apply effect: any damage of the type that is dealt to the creature applies an effect to it, taken from the effect catalog or written in the record. There is no test, the effect lasts its minimum duration and it does not scale. A hit that Fortitude and Protection brought to zero deals no damage and applies nothing.
+  - Apply effect: any damage of the type that is dealt to the creature applies an effect to it, taken from the effect catalog or written in the record. There is no test, the effect lasts its minimum duration and it does not scale. Every damage that lands is at least 1, so every hit of the type applies the effect.
 - The percents of one type are summed and applied as the last step of the damage, after Fortitude and Protection and after a critical, on weapon, power and effect damage alike. The damage never goes below zero.
 - The damage log shows the final damage.
 
@@ -1359,7 +1358,7 @@ Confirmed (Ramiro, 2026-12-15):
 - Roll history shows the tests as "Bestiary test".
 - Monster sheet (Ramiro, 2026-12-15): clicking an enemy during a combat opens its sheet. The name is always shown; each part appears once the progress of that monster's kind reaches its tier: attributes (150), skills (300), weaknesses and resistances (500), and details (800). A part that is not revealed says when it will be. The sheet header shows the progress and the next threshold.
 - The sheet never shows the monster's level (Ramiro, 2026-12-15: showing it makes no sense). The details part holds life, spirit points, equipment, powers, innate effects, innate property bonuses and drops. The weaknesses part holds the damage reactions (more or less damage taken by type, and effects a damage type applies). Innate effects and drops sit in the details tier because the tiers named by Ramiro are attributes, skills, weaknesses and "everything else".
-- The Bestiary screen (button "Bestiary" on the dashboard) lists every monster killed with its progress and the tiers already learned. Its Open button shows the sheet of that kind of monster with only what does not depend on level (Ramiro, 2026-12-15): weaknesses and resistances (500) and, at 800, powers, innate effects, innate property bonuses and drops. Attributes, skills, life, spirit points and equipment are shown only on the sheet of a monster in combat.
+- The Bestiary screen (button "Bestiary" on the dashboard) lists every monster killed with its progress and the tiers already learned. Its Open button shows the sheet of that kind of monster with only what does not depend on level (Ramiro, 2026-12-15): the attribute bonuses of the kind (150), its skill bonuses (300), weaknesses and resistances (500) and, at 800, powers, innate effects, innate property bonuses and drops. The attribute and skill bonuses are those of its race plus its own (and its archetype, for skills). The points of attributes and skills, life, spirit points and equipment are shown only on the sheet of a monster in combat.
 
 ## Place Knowledge and Gossip
 
@@ -1471,7 +1470,6 @@ This information exists in the old prototype, but must not become a final rule w
 - Define final difficulty and progression values.
 - Define whether there is a progression limit.
 - Define whether damage is an integer or a decimal.
-- Define whether zero damage counts as a hit.
 - Define how long the body stays available after death.
 - Define what happens to items not recovered from the body.
 - Define the inventory slot limit.

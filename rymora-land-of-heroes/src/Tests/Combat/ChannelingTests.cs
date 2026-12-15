@@ -136,22 +136,6 @@ public sealed class ChannelingTests
     }
 
     [Fact]
-    public void A_zero_damage_hit_does_not_reduce_channeling_progress()
-    {
-        var caster = CreateFighter("Caster", 10);
-        var opponent = CreateFighter("Opponent", 1);
-        opponent.Creature.Properties[PropertyType.Hit].AddPoints(1000);
-        caster.Creature.Properties[PropertyType.Fortitude].AddPoints(1000);
-        var combat = StartCombat(caster, opponent, channeling: true);
-
-        combat.RunTurn(1);
-
-        var hit = Assert.Single(combat.RecentEvents, entry => entry.Type == CombatEventType.Hit);
-        Assert.Equal(0, hit.Damage);
-        Assert.Equal(0.5f, caster.ActiveCast!.Progress, precision: 3);
-    }
-
-    [Fact]
     public void Losing_the_target_releases_the_attack_lock()
     {
         var caster = CreateFighter("Caster", 1);

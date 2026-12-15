@@ -43,8 +43,8 @@ public sealed class DamageTypeTests
     [Theory]
     [InlineData(50, 150)]
     [InlineData(-25, 75)]
-    [InlineData(-100, 0)]
-    [InlineData(-250, 0)]
+    [InlineData(-100, 1)]
+    [InlineData(-250, 1)]
     public void A_weakness_or_resistance_changes_the_damage_of_its_type(float percent, float expected)
     {
         var (combat, _, _) = Cast(Spell(DamageType.Fire), Fighter("Monster", new DamageTakenReaction(DamageType.Fire, percent)));
@@ -87,6 +87,7 @@ public sealed class DamageTypeTests
     [InlineData(WeaponDamageCategory.Smashing, DamageType.Smashing)]
     [InlineData(WeaponDamageCategory.Piercing, DamageType.Piercing)]
     [InlineData(WeaponDamageCategory.Cutting, DamageType.Cutting)]
+    [InlineData(WeaponDamageCategory.None, DamageType.Smashing)]
     public void A_weapon_has_the_physical_type_of_its_category(WeaponDamageCategory category, DamageType expected)
     {
         var weapon = new WeaponTemplate("Weapon", WeaponSize.Light, category);
@@ -94,15 +95,25 @@ public sealed class DamageTypeTests
         Assert.Equal(expected, weapon.DamageType);
     }
 
-    [Theory]
-    [InlineData(WeaponDamageCategory.Catalyst)]
-    [InlineData(WeaponDamageCategory.None)]
-    public void A_catalyst_and_an_unarmed_attack_have_no_physical_type_but_can_carry_an_element(WeaponDamageCategory category)
+    [Fact]
+    public void A_catalyst_has_no_physical_type_but_can_carry_an_element()
     {
-        var weapon = new WeaponTemplate("Weapon", WeaponSize.Light, category);
+        var weapon = new WeaponTemplate("Weapon", WeaponSize.Light, WeaponDamageCategory.Catalyst);
 
         Assert.Null(weapon.DamageType);
         Assert.Equal(DamageType.Holy, (weapon with { Element = DamageType.Holy }).DamageType);
+    }
+
+    [Fact]
+    public void Damage_that_lands_is_never_below_one_even_against_a_full_resistance()
+    {
+        var hero = FighterWith("Hero", CreatureTraits.None, TestObjectMother.CreateWeapon("Torch", 1, baseDamage: 20) with { Element = DamageType.Fire });
+        var monster = Fighter("Monster", new DamageTakenReaction(DamageType.Fire, -100), new DamageTakenReaction(DamageType.Fire, -50));
+        var combat = CombatBetween(hero, monster, new FixedRandomSource(100));
+
+        combat.RunTurn(1);
+
+        Assert.All(Of(combat, CombatEventType.Hit), hit => Assert.Equal(CombatInstance.MinimumDamage, hit.Damage));
     }
 
     [Fact]
@@ -173,13 +184,14 @@ public sealed class DamageTypeTests
     }
 
     [Fact]
-    public void Damage_that_fortitude_and_protection_took_to_zero_applies_nothing()
+    public void Damage_brought_to_the_minimum_still_applies_the_effect()
     {
-        var monster = Fighter("Monster", new ApplyEffectReaction(DamageType.Fire, Slow));
+        var monster = Fighter("Monster", new DamageTakenReaction(DamageType.Fire, -100), new ApplyEffectReaction(DamageType.Fire, Slow));
 
-        Cast(Spell(DamageType.Fire, damage: 0), monster);
+        var (combat, _, _) = Cast(Spell(DamageType.Fire, damage: 0), monster);
 
-        Assert.Empty(monster.ActiveEffects);
+        Assert.Equal(CombatInstance.MinimumDamage, PowerDamage(combat));
+        Assert.Single(monster.ActiveEffects);
     }
 
     [Fact]

@@ -63,21 +63,26 @@ public sealed class MonsterSheetTests
     }
 
     [Fact]
-    public void A_kind_of_monster_never_shows_what_depends_on_its_level()
+    public void A_kind_of_monster_shows_its_bonuses_and_never_what_depends_on_its_level()
     {
         var template = new MonsterTemplate("Troll", new MonsterArchetype("fighter-id", "Fighter"), new LifeConfig(100, 10), default,
             new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
             {
                 [EquipmentSlot.MainHand] = [TestObjectMother.CreateWeapon("Club", 1)]
-            }), traits: new CreatureTraits { DamageReactions = [new DamageTakenReaction(DamageType.Fire, 50)] });
+            }), attributeBonuses: new Dictionary<AttributeType, float> { [AttributeType.Strength] = 3 },
+            skillBonuses: new Dictionary<SkillType, float> { [SkillType.Wrestling] = 2 },
+            traits: new CreatureTraits { DamageReactions = [new DamageTakenReaction(DamageType.Fire, 50)] });
 
         var sheet = Builder.BuildKind(template, progress: 800);
 
-        Assert.Null(sheet.Attributes);
-        Assert.Null(sheet.Skills);
+        Assert.True(sheet.IsKind);
+        Assert.Equal(3, sheet.Attributes.Value![AttributeType.Strength]);
+        Assert.Equal(2, sheet.Skills.Value![SkillType.Wrestling]);
+        Assert.Null(Builder.BuildKind(template, progress: 149).Attributes.Value);
+        Assert.Null(Builder.BuildKind(template, progress: 299).Skills.Value);
         Assert.Equal(new DamageTakenReaction(DamageType.Fire, 50), Assert.Single(sheet.Weaknesses.Value!));
         Assert.Null(sheet.Details.Value!.Instance);
         Assert.Null(Builder.BuildKind(template, progress: 499).Weaknesses.Value);
-        Assert.Equal(500, Builder.BuildKind(template, progress: 0).NextThreshold);
+        Assert.Equal(150, Builder.BuildKind(template, progress: 0).NextThreshold);
     }
 }

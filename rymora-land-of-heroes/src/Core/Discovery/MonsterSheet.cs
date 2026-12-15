@@ -26,17 +26,19 @@ public sealed record MonsterDetails(
 
 /// <summary>
 /// What the player knows about one monster: its name always, and the rest as far as the bestiary progress goes
-/// (<see cref="BestiaryTier"/>). A part that is not revealed carries no data. The sheet of a monster in combat has every
-/// part; the sheet of a monster kind seen from the Bestiary has no <see cref="Attributes"/> or <see cref="Skills"/> and no
-/// <see cref="MonsterDetails.Instance"/>, because those depend on the monster's level.
+/// (<see cref="BestiaryTier"/>). A part that is not revealed carries no data. The sheet of a monster in combat shows its
+/// points; the sheet of a monster kind seen from the Bestiary (<see cref="IsKind"/>) shows the attribute and skill
+/// <i>bonuses</i> of the kind and no <see cref="MonsterDetails.Instance"/>, because points, life and equipment depend on
+/// the monster's level.
 /// </summary>
 public sealed record MonsterSheet(
     string Name,
     long Progress,
-    SheetPart<IReadOnlyDictionary<AttributeType, float>>? Attributes,
-    SheetPart<IReadOnlyDictionary<SkillType, float>>? Skills,
+    SheetPart<IReadOnlyDictionary<AttributeType, float>> Attributes,
+    SheetPart<IReadOnlyDictionary<SkillType, float>> Skills,
     SheetPart<IReadOnlyList<DamageReaction>> Weaknesses,
-    SheetPart<MonsterDetails> Details)
+    SheetPart<MonsterDetails> Details,
+    bool IsKind = false)
 {
     /// <summary>The progress at which the next part is revealed, or null when everything is.</summary>
     public int? NextThreshold
@@ -45,8 +47,8 @@ public sealed record MonsterSheet(
         {
             int?[] pending =
             [
-                Attributes is { IsRevealed: false } ? Attributes.Threshold : null,
-                Skills is { IsRevealed: false } ? Skills.Threshold : null,
+                Attributes.IsRevealed ? null : Attributes.Threshold,
+                Skills.IsRevealed ? null : Skills.Threshold,
                 Weaknesses.IsRevealed ? null : Weaknesses.Threshold,
                 Details.IsRevealed ? null : Details.Threshold
             ];

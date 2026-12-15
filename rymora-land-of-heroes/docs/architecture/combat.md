@@ -119,6 +119,7 @@ effectiveProtection = max(0, protection - penetration)
 
 D = max(0, rawDamage - fortitude)
 finalDamage = D == 0 ? 0 : D * D / (D + effectiveProtection)   // CombatInstance.ApplyProtection
+landed = max(CombatInstance.MinimumDamage (1), finalDamage * critical * damage type reactions)   // FinalDamage
 ```
 
 ### 6.3 Critical hit
@@ -209,7 +210,7 @@ A `Restriction` is `Stun`, `Silence`, `Exhaust` or `AggravatedWound` (`Restricti
 
 `DamageType` (`DamageType.cs`): Smashing, Piercing, Cutting, Fire, Cold, Electricity, Holy, Unholy, Acid, Poison. Everything that deals damage carries one: a damage power (`PowerDefinition.DamageType`, required when the behavior deals damage), an effect damage part (required in the JSON) and a weapon (`WeaponTemplate.DamageType` = its optional `Element`, else the physical type of its category; Catalyst and None have none). A strike takes its type from the weapon, a power from its definition.
 
-A creature carries `CreatureTraits` (`Creature.Traits`): `InnateEffects` and `DamageReactions`. The reactions are `DamageTakenReaction(type, percent)` (signed: weakness positive, resistance negative) and `ApplyEffectReaction(type, effect)`. `CombatInstance.AfterDamageReactions` multiplies the final damage by `max(0, 1 + sum% / 100)` as the very last step, after Fortitude, Protection and the critical, also for effect damage. `ApplyDamageReactionEffects` applies the effects of the reactions that match the type, with no test, scaling 1 and the effect's minimum duration, only when the final damage is above 0 and the target is alive. Race and monster traits are combined (`CreatureTraits.Combine`); a hero takes the traits of its race.
+A creature carries `CreatureTraits` (`Creature.Traits`): `InnateEffects` and `DamageReactions`. The reactions are `DamageTakenReaction(type, percent)` (signed: weakness positive, resistance negative) and `ApplyEffectReaction(type, effect)`. `CombatInstance.FinalDamage` multiplies the damage by `max(0, 1 + sum% / 100)` as the very last step, after Fortitude, Protection and the critical, also for effect damage, and never returns less than `MinimumDamage` (1): there is no zero damage. `ApplyDamageReactionEffects` applies the effects of the reactions that match the type, with no test, scaling 1 and the effect's minimum duration, on every landed damage of that type while the target is alive. Race and monster traits are combined (`CreatureTraits.Combine`); a hero takes the traits of its race.
 
 Innate effects are put in the `ActiveEffectSet` by the `Combatant` constructors with infinite remaining time (`ActiveEffect.IsInnate`). `ActiveEffectSet.Apply` refuses to replace an effect with the same id as an innate one (`Combatant.ApplyEffect` returns false and `PutEffect` publishes `EffectBlocked`); `Restore` and `Clear` keep them, and they are not saved as active effects. An inline effect gets the id `inline:{ownerId}:innate:{i}` (reaction effects: `:reaction:{i}`), so no power can apply it.
 

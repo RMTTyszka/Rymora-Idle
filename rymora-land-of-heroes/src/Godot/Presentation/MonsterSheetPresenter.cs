@@ -50,18 +50,11 @@ public partial class MonsterSheetPresenter : PanelContainer
             child.QueueFree();
         }
 
-        if (sheet.Attributes is { } attributes)
-        {
-            AddSection("Attributes", attributes, points =>
-                Facts(points.OrderBy(entry => entry.Key).Select(entry => (HeroStatusLabels.Attribute(entry.Key), Number(entry.Value)))));
-        }
-
-        if (sheet.Skills is { } skills)
-        {
-            AddSection("Skills", skills, points =>
-                Facts(points.Select(entry => (HeroStatusLabels.Skill(entry.Key), Number(entry.Value))).OrderBy(fact => fact.Item1)));
-        }
-
+        var amount = sheet.IsKind ? (Func<float, string>)Bonus : Number;
+        AddSection(sheet.IsKind ? "Attribute bonuses" : "Attributes", sheet.Attributes, points => Facts(
+            points.OrderBy(entry => entry.Key).Select(entry => (HeroStatusLabels.Attribute(entry.Key), amount(entry.Value))), "None"));
+        AddSection(sheet.IsKind ? "Skill bonuses" : "Skills", sheet.Skills, points => Facts(
+            points.Select(entry => (HeroStatusLabels.Skill(entry.Key), amount(entry.Value))).OrderBy(fact => fact.Item1), "None"));
         AddSection("Weaknesses and resistances", sheet.Weaknesses, DescribeReactions);
         AddSection("Details", sheet.Details, DescribeDetails);
     }
@@ -148,6 +141,12 @@ public partial class MonsterSheetPresenter : PanelContainer
         });
     }
 
+    private static Control Facts(IEnumerable<(string Name, string Value)> facts, string whenEmpty)
+    {
+        var entries = facts.ToArray();
+        return entries.Length == 0 ? new Label { Text = whenEmpty, ThemeTypeVariation = "SecondaryLabel" } : Facts(entries);
+    }
+
     private static GridContainer Facts(IEnumerable<(string Name, string Value)> facts)
     {
         var grid = new GridContainer { Columns = 4 };
@@ -163,4 +162,6 @@ public partial class MonsterSheetPresenter : PanelContainer
     }
 
     private static string Number(float value) => value.ToString("0.##");
+
+    private static string Bonus(float value) => value.ToString("+0.##;-0.##");
 }

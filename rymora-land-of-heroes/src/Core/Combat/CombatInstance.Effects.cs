@@ -110,12 +110,12 @@ public sealed partial class CombatInstance
     /// </summary>
     private void DamageFromEffect(ActiveEffect effect, Combatant bearer, float damage, DamageType type)
     {
-        damage = AfterDamageReactions(bearer, damage, type);
+        damage = FinalDamage(bearer, damage, type);
         ApplyDamage(bearer, damage);
         Publish(new(effect.Source, bearer, CombatEventType.EffectDamage, damage, false, false,
             EffectName: effect.Name));
         PublishDeathIfNeeded(effect.Source, bearer, isCounter: false);
-        ApplyDamageReactionEffects(effect.Source, bearer, type, damage);
+        ApplyDamageReactionEffects(effect.Source, bearer, type);
     }
 
     /// <summary>Healing over time never goes past the maximum life; a tick on a full life says nothing.</summary>
