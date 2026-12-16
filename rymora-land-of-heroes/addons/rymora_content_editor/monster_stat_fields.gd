@@ -7,17 +7,19 @@ signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
+const SectionTabs = preload("res://addons/rymora_content_editor/section_tabs.gd")
 
-var _attributes := StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, true)
-var _skills := StatBonusFields.new("Skills", StatBonusFields.SKILLS, false)
-var _properties := StatBonusFields.new("Properties", StatBonusFields.bonus_properties(), false)
+var _attributes := StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES)
+var _skills := StatBonusFields.new("Skills", StatBonusFields.SKILLS)
+var _properties := StatBonusFields.new("Properties", StatBonusFields.bonus_properties())
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 8)
+	var tabs := SectionTabs.new()
+	add_child(tabs)
 	for section in [_attributes, _skills, _properties]:
 		section.edited.connect(func() -> void: edited.emit())
-		add_child(section)
+		tabs.add_section(section.name, section)
 
 
 func display(record: Dictionary) -> void:

@@ -1,7 +1,7 @@
 @tool
 extends VBoxContainer
 
-## A collapsible list of entries stored in a record under one key. A subclass says how one row looks by overriding
+## A list of entries stored in a record under one key. A subclass says how one row looks by overriding
 ## [method _create_row]; a row has the signals [code]edited[/code] and [code]removed[/code], a
 ## [code]serialize()[/code] that returns {"error": String, "value": Variant}, [code]is_blank()[/code] and
 ## [code]refresh_remove()[/code]. The list always ends with one blank row ready to be used; blank rows are not saved.
@@ -12,19 +12,10 @@ var _list := VBoxContainer.new()
 
 
 func _init(title: String) -> void:
+	name = title
 	add_theme_constant_override("separation", 8)
-	var header := Button.new()
-	header.text = title
-	header.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	header.toggle_mode = true
-	add_child(header)
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 8)
-	body.visible = false
-	header.toggled.connect(func(open: bool) -> void: body.visible = open)
-	add_child(body)
 	_list.add_theme_constant_override("separation", 8)
-	body.add_child(_list)
+	add_child(_list)
 	_ensure_blank_row()
 
 

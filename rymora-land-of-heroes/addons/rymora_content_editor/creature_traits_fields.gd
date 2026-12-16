@@ -8,6 +8,7 @@ signal edited
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const InnateEffectsFields = preload("res://addons/rymora_content_editor/innate_effects_fields.gd")
 const DamageReactionsFields = preload("res://addons/rymora_content_editor/damage_reactions_fields.gd")
+const SectionTabs = preload("res://addons/rymora_content_editor/section_tabs.gd")
 const INNATE_KEY := "innateEffects"
 const REACTIONS_KEY := "damageReactions"
 
@@ -16,10 +17,11 @@ var _reactions := DamageReactionsFields.new()
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 8)
+	var tabs := SectionTabs.new()
+	add_child(tabs)
 	for section in [_innate, _reactions]:
 		section.edited.connect(func() -> void: edited.emit())
-		add_child(section)
+		tabs.add_section(section.name, section)
 
 
 func display(record: Dictionary) -> void:

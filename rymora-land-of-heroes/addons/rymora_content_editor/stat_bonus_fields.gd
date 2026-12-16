@@ -1,7 +1,7 @@
 @tool
 extends VBoxContainer
 
-## Collapsible list of flat stat points (negative amounts allowed) stored as {"Stat": amount}.
+## List of flat stat points (negative amounts allowed) stored as {"Stat": amount}.
 
 signal edited
 
@@ -40,20 +40,13 @@ var _min_value: float
 var _inputs: Dictionary = {}
 
 
-func _init(title: String, labels: Dictionary, expanded: bool, min_value := -FLOAT_MAX) -> void:
+func _init(title: String, labels: Dictionary, min_value := -FLOAT_MAX) -> void:
+	name = title
 	_labels = labels
 	_min_value = min_value
 	add_theme_constant_override("separation", 8)
-	var header := Button.new()
-	header.text = title
-	header.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	header.toggle_mode = true
-	header.button_pressed = expanded
-	add_child(header)
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.visible = expanded
-	header.toggled.connect(func(open: bool) -> void: grid.visible = open)
 	add_child(grid)
 	for key in Files.keys_by_label(labels):
 		var label := Label.new()

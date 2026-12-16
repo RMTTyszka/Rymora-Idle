@@ -10,6 +10,7 @@ const RankFields = preload("res://addons/rymora_content_editor/monster_rank_fiel
 const ExtraWeaponFields = preload("res://addons/rymora_content_editor/extra_weapon_fields.gd")
 const AnimaStoneFields = preload("res://addons/rymora_content_editor/anima_stone_fields.gd")
 const FormTabs = preload("res://addons/rymora_content_editor/form_tabs.gd")
+const SectionTabs = preload("res://addons/rymora_content_editor/section_tabs.gd")
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 ## Largest attribute penalty of a race; keep equal to Race.MaxAttributePenalty in the game.
@@ -132,9 +133,11 @@ func _ready() -> void:
 	_form.add_child(_form_title)
 	_key_row.visible = _catalog in NAME_KEYED
 	_add_field(_key_row, "Name", _key)
-	if _catalog == Catalog.MONSTERS:
+	if _catalog == Catalog.MONSTERS or _catalog == Catalog.RACES:
 		_form.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		detail.add_child(_form)
+		if _catalog == Catalog.RACES:
+			_form.add_child(_key_row)
 	else:
 		_form.add_child(_key_row)
 		_add_scrolling_form(detail)
@@ -247,7 +250,7 @@ func _build_fields() -> void:
 		Catalog.ARCHETYPES:
 			_record_name = LineEdit.new()
 			_add_field(_form, "Name", _record_name)
-			_archetype_skills = StatBonusFields.new("Skills", StatBonusFields.SKILLS, true)
+			_archetype_skills = StatBonusFields.new("Skills", StatBonusFields.SKILLS)
 			_archetype_skills.edited.connect(_mark_dirty)
 			_form.add_child(_archetype_skills)
 		Catalog.RACES:
@@ -256,20 +259,26 @@ func _build_fields() -> void:
 			_hero_race.text = "Hero race"
 			_hero_race.toggled.connect(func(_pressed: bool) -> void: _mark_dirty())
 			_form.add_child(_hero_race)
-			_race_attributes = StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, true, -RACE_MAX_ATTRIBUTE_PENALTY)
+			var race_tabs := FormTabs.new()
+			_form.add_child(race_tabs)
+			var stats_page := race_tabs.add_page(PAGE_STATS)
+			var stat_tabs := SectionTabs.new()
+			stats_page.add_child(stat_tabs)
+			_race_attributes = StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, -RACE_MAX_ATTRIBUTE_PENALTY)
 			_race_attributes.edited.connect(_mark_dirty)
-			_form.add_child(_race_attributes)
-			_race_properties = StatBonusFields.new("Properties", StatBonusFields.bonus_properties(), false)
+			stat_tabs.add_section(_race_attributes.name, _race_attributes)
+			_race_properties = StatBonusFields.new("Properties", StatBonusFields.bonus_properties())
 			_race_properties.edited.connect(_mark_dirty)
-			_form.add_child(_race_properties)
+			stat_tabs.add_section(_race_properties.name, _race_properties)
 			_race_traits = TraitsFields.new()
 			_race_traits.edited.connect(_mark_dirty)
-			_form.add_child(_race_traits)
+			race_tabs.add_page(PAGE_TRAITS).add_child(_race_traits)
+			var powers_page := race_tabs.add_page(PAGE_POWERS)
 			_race_powers = PowerFields.new()
 			_race_powers.configure_race()
 			_race_powers.edited.connect(_mark_dirty)
-			_form.add_child(_race_powers)
-			_race_anima = _add_anima_fields(_form, _race_powers)
+			powers_page.add_child(_race_powers)
+			_race_anima = _add_anima_fields(powers_page, _race_powers)
 			_race_anima.set_caption("Monsters of this race drop an Anima Stone")
 
 

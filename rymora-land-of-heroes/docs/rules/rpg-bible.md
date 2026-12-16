@@ -1443,6 +1443,7 @@ Confirmed:
 - The player needs to see the current action's progress.
 - In the game and in the content editor, selectors for growing lists show the current value in a single editable field. The field is empty when no value is selected. Clicking it opens a scrollable list of options below, and typing filters the list immediately.
 - Content editor (Ramiro, repeated several times, last on 2026-12-16): there are no Add buttons anywhere. A single-value field is always shown, empty or with "None". A list of several entries always ends with one empty row ready to use: filling it in adds another empty row below, and empty rows are not saved. Remove stays on the filled rows. When it is unclear whether something is a single value or a list, ask Ramiro.
+- Content editor (Ramiro, 2026-12-16): there are no accordions or collapsible sections. Sections of a page are tabs (`FormTabs` for the pages of a form, `SectionTabs` for the sections inside a page), and each encounter of a list is a tab named after the encounter.
 - In combat, the player needs to see life.
 - In combat, the player needs to see attack progress.
 - In combat, damage, healing and critical events can be highlighted.

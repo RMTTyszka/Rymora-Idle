@@ -63,10 +63,10 @@ func _run() -> void:
 	var monsters := MonsterCatalog.new()
 	monsters.reload()
 	_check(monsters.names.get(monster_id) == "Renamed test creature", "Encounter editor displays the renamed creature by GUID")
-	var card := EncounterCard.new(monsters, regions_before[0].encounters[0], "", true)
+	var card := EncounterCard.new(monsters, regions_before[0].encounters[0], "")
 	root.add_child(card)
 	_check(card._rows[0].monster_id() == monster_id, "Encounter retains the selected creature GUID")
-	var new_card := EncounterCard.new(monsters, {}, "", true)
+	var new_card := EncounterCard.new(monsters, {}, "")
 	_check(new_card.encounter_id.length() == 36 and new_card.encounter_id[14] == "4", "New encounters receive a GUID")
 	for catalog in [RecordEditor.Catalog.ARCHETYPES, RecordEditor.Catalog.RACES]:
 		var editor = RecordEditor.new()

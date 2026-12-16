@@ -7,13 +7,12 @@ signal changed
 signal removed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const NEW_TITLE := "New encounter"
 const MonsterRow = preload("res://addons/rymora_content_editor/encounter_monster_row.gd")
 
 var encounter_id: String
 var _catalog: RefCounted
 var _source: Dictionary
-var _expanded: bool
-var _toggle := Button.new()
 var _name_field := LineEdit.new()
 var _chance := LineEdit.new()
 var _body := VBoxContainer.new()
@@ -22,10 +21,9 @@ var _rows: Array[Node] = []
 var _remove := Button.new()
 
 
-func _init(catalog: RefCounted, source: Dictionary, chance: String, expanded: bool) -> void:
+func _init(catalog: RefCounted, source: Dictionary, chance: String) -> void:
 	_catalog = catalog
 	_source = source
-	_expanded = expanded
 	_chance.text = chance
 	var stored_name: Variant = Files.field(source, "name")
 	_name_field.text = "" if stored_name == null else str(stored_name)
@@ -47,8 +45,13 @@ func _ready() -> void:
 		if monster is Dictionary:
 			_add_row(monster)
 	_ensure_blank_row()
-	_show_body(_expanded)
 	refresh_remove()
+
+
+## The text of the tab that holds this encounter.
+func title() -> String:
+	var encounter_name := _name_field.text.strip_edges()
+	return encounter_name if not encounter_name.is_empty() else NEW_TITLE
 
 
 func chance_text() -> String:
@@ -76,10 +79,8 @@ func reload_monsters() -> void:
 func validated() -> Dictionary:
 	var encounter_name := _name_field.text.strip_edges()
 	if encounter_name.is_empty():
-		_show_body(true)
 		return {"ok": false, "error": "Enter the encounter name."}
 	if _rows.all(func(row: Node) -> bool: return row.is_blank()):
-		_show_body(true)
 		return {"ok": false, "error": "%s needs at least 1 monster." % encounter_name}
 	var monsters: Array = []
 	for index in _rows.size():
@@ -87,12 +88,10 @@ func validated() -> Dictionary:
 		if row.is_blank():
 			continue
 		if not row.is_valid():
-			_show_body(true)
-			return {"ok": false, "error": "%s: select a monster with a valid weapon on line %d." % [encounter_name, index + 1]}
+				return {"ok": false, "error": "%s: select a monster with a valid weapon on line %d." % [encounter_name, index + 1]}
 		var monster: Dictionary = row.serialize()
 		if not monster.error.is_empty():
-			_show_body(true)
-			return {"ok": false, "error": "%s, line %d: %s" % [encounter_name, index + 1, monster.error]}
+				return {"ok": false, "error": "%s, line %d: %s" % [encounter_name, index + 1, monster.error]}
 		monsters.append(monster.monster)
 	var encounter := _source.duplicate(true)
 	encounter[Files.field_key(encounter, "id")] = encounter_id
@@ -105,10 +104,6 @@ func validated() -> Dictionary:
 func _build_header() -> HBoxContainer:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 6)
-	_toggle.flat = true
-	_toggle.custom_minimum_size.x = 28
-	_toggle.pressed.connect(func() -> void: _show_body(not _body.visible))
-	header.add_child(_toggle)
 	var stored_name: Variant = Files.field(_source, "name")
 	_name_field.text = "" if stored_name == null else str(stored_name)
 	_name_field.placeholder_text = "Encounter name"
@@ -126,11 +121,6 @@ func _build_header() -> HBoxContainer:
 	_remove.pressed.connect(func() -> void: removed.emit())
 	header.add_child(_remove)
 	return header
-
-
-func _show_body(shown: bool) -> void:
-	_body.visible = shown
-	_toggle.text = "▾" if shown else "▸"
 
 
 func _add_row(source: Dictionary) -> void:

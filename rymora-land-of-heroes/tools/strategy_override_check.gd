@@ -58,7 +58,7 @@ func _check_encounter_override() -> void:
 		{"creatureId": GOBLIN_ID, "strategy": [_heal_rule()]},
 		{"creatureId": GOBLIN_ID, "strategy": []},
 		{"creatureId": GOBLIN_ID},
-	]}, "", true)
+	]}, "")
 	root.add_child(card)
 	var rows: Array = card._rows
 	_check(rows.size() == 5 and rows[4].is_blank(), "Every monster of the encounter has its own row, then one empty row")
