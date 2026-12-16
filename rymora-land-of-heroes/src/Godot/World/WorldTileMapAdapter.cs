@@ -28,14 +28,17 @@ public partial class WorldTileMapAdapter : Node
     private IMaterialCatalog? _materials;
     private IReadOnlyDictionary<PartyActionType, HazardMaterials>? _hazardMaterials;
     private IReadOnlyDictionary<TilePosition, PlaceDefinition> _places = new Dictionary<TilePosition, PlaceDefinition>();
+    private IReadOnlyDictionary<TilePosition, TileEncounterDefinition> _tileEncounters = new Dictionary<TilePosition, TileEncounterDefinition>();
     private WorldState? _world;
     private bool _additionalTilesApplied;
     private readonly Dictionary<TilePosition, ZoneData> _additionalZones = new();
 
     internal void Configure(TerrainTileCatalog terrainTiles, RuntimeRegionCatalog regions, RuntimeZoneCatalog zones,
         IReadOnlyList<PlaceDefinition> places, IMaterialCatalog materials,
-        IReadOnlyDictionary<PartyActionType, HazardMaterials> hazardMaterials)
+        IReadOnlyDictionary<PartyActionType, HazardMaterials> hazardMaterials,
+        IReadOnlyList<TileEncounterDefinition> tileEncounters)
     {
+        _tileEncounters = tileEncounters.ToDictionary(entry => entry.Position);
         _hazardMaterials = hazardMaterials;
         _terrainTiles = terrainTiles;
         _regions = regions;
@@ -199,6 +202,11 @@ public partial class WorldTileMapAdapter : Node
             }
         }
 
+        foreach (var position in _tileEncounters.Keys.Where(position => !HasTile(position)))
+        {
+            throw new InvalidOperationException($"Tile encounters are outside the terrain at {position}.");
+        }
+
         var tiles = new List<WorldTile>(usedCells.Count);
         var blocked = new HashSet<TilePosition>();
         foreach (var entry in ReadOverrides<BlockedTile>("res://assets/data/world/blocked_tiles.json"))
@@ -214,6 +222,7 @@ public partial class WorldTileMapAdapter : Node
             var zone = GetZoneTile(cell);
             var position = ToTilePosition(cell);
             var place = _places.GetValueOrDefault(position);
+            var tileEncounters = _tileEncounters.GetValueOrDefault(position);
             if (place is not null)
             {
                 ValidatePlace(place, definition.Terrain);
@@ -224,7 +233,10 @@ public partial class WorldTileMapAdapter : Node
                 Place = place,
                 IsBlocked = blocked.Contains(position),
                 TerrainEncounters = definition.Encounters,
-                TerrainEncounterChances = definition.EncounterChances
+                TerrainEncounterChances = definition.EncounterChances,
+                TileEncounters = tileEncounters?.Encounters ?? [],
+                TileEncounterChances = tileEncounters?.EncounterChances,
+                TileEncounterShare = tileEncounters?.Share ?? 0
             });
         }
 

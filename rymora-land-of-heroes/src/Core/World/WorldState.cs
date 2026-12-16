@@ -187,7 +187,14 @@ public sealed class WorldState
     public EncounterTemplate? SelectRandomEncounter(TilePosition position, Action<RollResult>? recordRoll = null,
         EncounterContext context = EncounterContext.Travel, int? secondaryPoolChance = null)
     {
-        var pools = GetEncounterPools(GetTile(position), context);
+        var tile = GetTile(position);
+        var pools = GetEncounterPools(tile, context);
+        var tilePool = GetTilePool(tile, context);
+        if (tilePool is not null && (pools.Count == 0 || RollTileShare(tile, tilePool, recordRoll)))
+        {
+            return EncounterWeights.Select(tilePool.Encounters, tilePool.Chances, _randomSource, recordRoll);
+        }
+
         if (pools.Count == 0)
         {
             return null;
@@ -272,9 +279,26 @@ public sealed class WorldState
         return tile;
     }
 
-    private static IReadOnlyList<EncounterTemplate> GetEncountersForTile(WorldTile tile, EncounterContext context) =>
-        GetEncounterPools(tile, context).SelectMany(pool => pool.Encounters)
+    private bool RollTileShare(WorldTile tile, EncounterPool tilePool, Action<RollResult>? recordRoll)
+    {
+        var roll = _randomSource.NextInclusive(1, 100);
+        var useTile = roll <= tile.TileEncounterShare;
+        recordRoll?.Invoke(new RollResult(RollKind.EncounterSource, roll, 1, 100,
+            Threshold: (float)tile.TileEncounterShare, Success: useTile, Subject: tilePool.Source));
+        return useTile;
+    }
+
+    private static IReadOnlyList<EncounterTemplate> GetEncountersForTile(WorldTile tile, EncounterContext context)
+    {
+        var pools = GetEncounterPools(tile, context).ToList();
+        if (GetTilePool(tile, context) is { } tilePool)
+        {
+            pools.Add(tilePool);
+        }
+
+        return pools.SelectMany(pool => pool.Encounters)
             .DistinctBy(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase).ToArray();
+    }
 
     /// <summary>
     /// The encounter lists that can start on <paramref name="tile"/>, the main one first and the one used 10% of the time
@@ -311,6 +335,16 @@ public sealed class WorldState
 
         return DistinctPools(region, terrain);
     }
+
+    /// <summary>
+    /// The encounters created for this exact tile. They take part only in travel and gathering draws and only when the tile has
+    /// no place: a place always wins. They are drawn <see cref="WorldTile.TileEncounterShare"/>% of the time; the rest of the
+    /// draws follow the region and terrain lists, and with neither of them the tile's list is always used.
+    /// </summary>
+    private static EncounterPool? GetTilePool(WorldTile tile, EncounterContext context) =>
+        context == EncounterContext.Travel && tile.Place is null && tile.Zone is not null && tile.TileEncounters.Count > 0
+            ? new EncounterPool("Tile", tile.TileEncounters, tile.TileEncounterChances)
+            : null;
 
     private static IReadOnlyList<EncounterPool> DistinctPools(EncounterPool? main, EncounterPool? secondary) =>
         (main, secondary) switch

@@ -81,8 +81,10 @@ internal static class JsonGameContentLoader
         var combatValues = new CombatValueCatalog(config.CombatStrategy.LifePercents, archetypes, effects.All, powers.All);
         config.ValidateStartingKnowledge(combatValues);
         var places = LoadPlaces("res://assets/data/world/places.json", materials, creatureNames, powers, combatValues);
+        var tileEncounters = LoadTileEncounters("res://assets/data/world/tile_encounters.json", creatureNames);
         var encounterTemplates = regionDefinitions.SelectMany(region => region.Encounters)
             .Concat(terrainTileDefinitions.SelectMany(tile => tile.Encounters))
+            .Concat(tileEncounters.SelectMany(tile => tile.Encounters))
             .Concat(places.SelectMany(place => place.Encounters ?? []))
             .ToArray();
         ContentValidator.Validate(CreateValidationData(
@@ -107,7 +109,7 @@ internal static class JsonGameContentLoader
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, items, regions, zones, creatures, terrainTiles, places, powers, effects, combatValues, hazardMaterials, otherEquipment, recipes, races);
+        return new GameContent(config, weapons, materials, items, regions, zones, creatures, terrainTiles, places, powers, effects, combatValues, hazardMaterials, otherEquipment, recipes, races, tileEncounters);
     }
 
     /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>
@@ -600,6 +602,32 @@ internal static class JsonGameContentLoader
                 zone.EncounterProbabilityModifier,
                 GodotColorParser.ParseHex(zone.Color),
                 (zone.Cells ?? []).Select(cell => new TilePosition(cell.X, cell.Y)).ToArray());
+        });
+    }
+
+    private static IReadOnlyList<TileEncounterDefinition> LoadTileEncounters(string path, IReadOnlyDictionary<string, string> creatureNames)
+    {
+        if (!FileAccess.FileExists(path))
+        {
+            return [];
+        }
+
+        var positions = new HashSet<TilePosition>();
+        return ReadJson<List<TileEncountersDto>>(path).ConvertAll(entry =>
+        {
+            var position = new TilePosition(entry.X, entry.Y);
+            if (!positions.Add(position))
+            {
+                throw new InvalidOperationException($"Tile {position} has more than one encounter list.");
+            }
+
+            var encounters = ReadEncounters(entry.Encounters, entry.EncounterChances, creatureNames, $"Tile {position}");
+            if (encounters.Count > 0 && entry.Chance is not (> 0 and <= 100))
+            {
+                throw new InvalidOperationException($"Tile {position} needs an encounter chance between 0 and 100.");
+            }
+
+            return new TileEncounterDefinition(position, entry.Chance ?? 0, encounters, entry.EncounterChances);
         });
     }
 
@@ -1100,6 +1128,15 @@ internal static class JsonGameContentLoader
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public List<EncounterMonsterDto> Monsters { get; set; } = new();
+    }
+
+    private sealed class TileEncountersDto
+    {
+        public int X { get; set; }
+        public int Y { get; set; }
+        public double? Chance { get; set; }
+        public List<EncounterDto>? Encounters { get; set; }
+        public Dictionary<string, double>? EncounterChances { get; set; }
     }
 
     private sealed class RegionDto

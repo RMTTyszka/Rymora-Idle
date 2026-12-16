@@ -29,8 +29,10 @@ internal sealed class GameContent
         IReadOnlyDictionary<PartyActionType, HazardMaterials> hazardMaterials,
         IReadOnlyList<IEquipmentTemplate> otherEquipment,
         IReadOnlyList<CraftingRecipe> recipes,
-        IReadOnlyList<Race> races)
+        IReadOnlyList<Race> races,
+        IReadOnlyList<TileEncounterDefinition> tileEncounters)
     {
+        TileEncounters = tileEncounters;
         Recipes = recipes;
         Races = races;
         Config = config;
@@ -65,7 +67,15 @@ internal sealed class GameContent
     public CreatureCatalog Creatures { get; }
     public TerrainTileCatalog TerrainTiles { get; }
     public IReadOnlyList<PlaceDefinition> Places { get; }
+    public IReadOnlyList<TileEncounterDefinition> TileEncounters { get; }
 }
+
+/// <summary>The encounters created for one specific map tile.</summary>
+internal sealed record TileEncounterDefinition(
+    TilePosition Position,
+    double Share,
+    IReadOnlyList<EncounterTemplate> Encounters,
+    IReadOnlyDictionary<string, double>? EncounterChances);
 
 internal sealed class RuntimeWeaponCatalog : IWeaponCatalog
 {

@@ -128,6 +128,60 @@ public sealed class WorldPlaceTests
     }
 
     [Fact]
+    public void Travel_uses_the_tile_list_for_its_own_share_and_the_region_and_terrain_rule_for_the_rest()
+    {
+        var tileEncounter = LocalEncounter with { Id = "tile" };
+        var regionEncounter = LocalEncounter with { Id = "region" };
+        var tile = BaseTile with
+        {
+            TerrainEncounters = [],
+            Region = BaseTile.Region! with { Encounters = [regionEncounter] },
+            TileEncounters = [tileEncounter],
+            TileEncounterShare = 30
+        };
+        var world = new WorldState([tile], new SequenceRandomSource(30, 0, 31, 0));
+        var rolls = new List<RollResult>();
+
+        Assert.Equal(tileEncounter, world.SelectRandomEncounter(Origin, rolls.Add));
+        Assert.Equal(regionEncounter, world.SelectRandomEncounter(Origin));
+        Assert.Equal("Tile", rolls.First(roll => roll.Kind == RollKind.EncounterSource).Subject);
+        Assert.Equal(new[] { regionEncounter, tileEncounter }, world.GetEncounters(Origin));
+    }
+
+    [Fact]
+    public void Travel_always_uses_the_tile_list_when_the_tile_has_no_region_or_terrain_list()
+    {
+        var tileEncounter = LocalEncounter with { Id = "tile" };
+        var tile = BaseTile with
+        {
+            TerrainEncounters = [],
+            Region = BaseTile.Region! with { Encounters = [] },
+            TileEncounters = [tileEncounter],
+            TileEncounterShare = 30
+        };
+        var world = new WorldState([tile], new SequenceRandomSource(0));
+
+        Assert.Equal(tileEncounter, world.SelectRandomEncounter(Origin));
+    }
+
+    [Fact]
+    public void A_place_always_wins_over_the_tile_list()
+    {
+        var tileEncounter = LocalEncounter with { Id = "tile" };
+        var placeEncounter = LocalEncounter with { Id = "place" };
+        var tile = BaseTile with
+        {
+            TileEncounters = [tileEncounter],
+            TileEncounterShare = 100,
+            Place = new PlaceDefinition("clearing", "Clearing", Origin, Encounters: [placeEncounter])
+        };
+        var world = new WorldState([tile], new SequenceRandomSource(0));
+
+        Assert.Equal(placeEncounter, world.SelectRandomEncounter(Origin));
+        Assert.DoesNotContain(tileEncounter, world.GetEncounters(Origin));
+    }
+
+    [Fact]
     public void Exploring_a_place_uses_its_list_90_percent_of_the_time_and_the_region_list_10_percent()
     {
         var placeEncounter = LocalEncounter with { Id = "place" };

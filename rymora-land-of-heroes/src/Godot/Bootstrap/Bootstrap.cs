@@ -38,7 +38,7 @@ public partial class Bootstrap : Node2D
         zoneLayer.Visible = false;
 
         worldAdapter.Configure(content.TerrainTiles, content.Regions, content.Zones, content.Places, content.Materials,
-            content.HazardMaterials);
+            content.HazardMaterials, content.TileEncounters);
         worldAdapter.TerrainLayer = terrainLayer;
         worldAdapter.RegionLayer = regionLayer;
         worldAdapter.ZoneLayer = zoneLayer;

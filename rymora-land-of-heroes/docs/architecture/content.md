@@ -131,7 +131,7 @@ public sealed class EncounterTemplate
 }
 ```
 
-There is no encounter catalog. Every encounter belongs to the region, place or terrain tile that carries it: `assets/data/world/regions.json`, `places.json` and `terrain_tiles.json` each hold an `encounters` list (`id`, `name`, `monsters`) and an optional `encounterChances` keyed by the encounter ids of that same record. A monster slot stores `creatureId` (a reference to `creatures.json`, never a copy) and an optional `strategy` override. The encounter id is a GUID, unique across all records. The tile's game level comes from `assets/data/world/zones.json`.
+There is no encounter catalog. Every encounter belongs to the region, place or terrain tile that carries it: `assets/data/world/regions.json`, `places.json` and `terrain_tiles.json` each hold an `encounters` list (`id`, `name`, `monsters`) and an optional `encounterChances` keyed by the encounter ids of that same record. A monster slot stores `creatureId` (a reference to `creatures.json`, never a copy) and an optional `strategy` override. The encounter id is a GUID, unique across all records. A single map tile can also carry its own list in `assets/data/world/tile_encounters.json` (`x`, `y`, `chance`, `encounters`, `encounterChances`), loaded as `TileEncounterDefinition` and given to `WorldTile` as `TileEncounters`/`TileEncounterShare`. The tile's game level comes from `assets/data/world/zones.json`.
 
 ### 3.5 Material
 

@@ -222,7 +222,7 @@ While traveling, on each tile covered:
 5. The encounters that can happen on the tile come from the place's own list when it has one, otherwise from the region's list and the terrain's default list (see the pending rule in the bible about both existing). If there are none, there is no encounter on that tile.
 6. Otherwise, computes the effective chance using `GameConfig.EncounterProbability` plus the accumulated travel time bonus, plus `region.EncounterProbabilityModifier` and `zone.EncounterProbabilityModifier`.
 7. The code also supports applying `terrain.EncounterRateModifier` through `EncounterPolicy`, but the current shipped configuration uses `EncounterModifierMode.None` and leaves that modifier off at runtime.
-8. If it passes, selects an encounter from those lists, honoring the chance configured for each one.
+8. If it passes, selects an encounter from those lists, honoring the chance configured for each one. On a tile without a place that has its own list (`WorldTile.TileEncounters`), `WorldState` first rolls `TileEncounterShare`% for that list; the rest follows the region and terrain rule.
 9. Draws which creatures of the encounter take part (`EncounterCreatureDraw`: 94% one, 5% two, 1% all).
 10. Starts combat through Application and resets the accumulated travel time.
 

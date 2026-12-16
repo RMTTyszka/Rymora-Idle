@@ -6,12 +6,14 @@ const PlaceEditor = preload("res://addons/rymora_content_editor/place_editor.gd"
 const ZoneEditor = preload("res://addons/rymora_content_editor/zone_editor.gd")
 const TileEditor = preload("res://addons/rymora_content_editor/tile_editor.gd")
 const RegionEditor = preload("res://addons/rymora_content_editor/region_editor.gd")
+const TileEncounterEditor = preload("res://addons/rymora_content_editor/tile_encounter_editor.gd")
 
 var _map := MapPicker.new()
 var _places := PlaceEditor.new(_map)
 var _zones := ZoneEditor.new(_map)
 var _tiles := TileEditor.new(_map, _zones)
 var _regions := RegionEditor.new(_map)
+var _tile_encounters := TileEncounterEditor.new(_map)
 var _editors := TabContainer.new()
 var _legend := HFlowContainer.new()
 var _opacity_sliders := {}
@@ -48,6 +50,7 @@ func _ready() -> void:
 	_zones.name = "Hazard"
 	_regions.name = "Regions"
 	_tiles.name = "Terrain"
+	_tile_encounters.name = "Tile encounters"
 	_zones.map_changed.connect(_refresh_zones)
 	_places.places_changed.connect(_refresh_details)
 	_tiles.map_changed.connect(func() -> void:
@@ -71,6 +74,7 @@ func _ready() -> void:
 	_editors.add_child(_places)
 	_editors.add_child(_regions)
 	_editors.add_child(_tiles)
+	_editors.add_child(_tile_encounters)
 	_editors.current_tab = _editors.get_tab_idx_from_control(_places)
 	_editors.tab_changed.connect(_on_editor_changed)
 	_refresh_details()
@@ -110,6 +114,7 @@ func reload_data() -> void:
 	_places.reload_data()
 	_tiles.reload_data()
 	_regions.reload_data()
+	_tile_encounters.reload_data()
 	_update_map_editing()
 	_refresh_details()
 
@@ -152,6 +157,10 @@ func _on_cell_selected(cell: Vector2i) -> void:
 		else:
 			_tiles.paint_cell(cell)
 		if not _map.cell_info(cell).is_empty():
+			_inspect_cell(cell)
+		return
+	if _editors.get_current_tab_control() == _tile_encounters:
+		if not _map.cell_info(cell).is_empty() and _tile_encounters.select_cell(cell):
 			_inspect_cell(cell)
 		return
 	if _editing_zones():
