@@ -68,16 +68,16 @@ internal sealed class ActiveEffectSet
         .Where(part => part.Attribute == attribute).Select(part => part.Value));
 
     /// <summary>Whether any of the effects stops the bearer from making weapon attacks.</summary>
-    public bool BlocksAttacks => Restrictions.Any(part => !part.CanAttack);
+    public bool BlocksAttacks => Restrictions.Any(part => part.CannotAttack);
 
     /// <summary>Whether any of the effects stops the bearer from using a power of this category.</summary>
-    public bool BlocksPowers(PowerCategory category) => Restrictions.Any(part => !part.AllowsPowers(category));
+    public bool BlocksPowers(PowerCategory category) => Restrictions.Any(part => part.BlocksPowers(category));
 
     /// <summary>Whether any of the effects stops the bearer from regenerating: its passive life recovery and its heal over time.</summary>
-    public bool BlocksRegeneration => Restrictions.Any(part => !part.CanHealOverTime);
+    public bool BlocksRegeneration => Restrictions.Any(part => part.CannotHealOverTime);
 
     /// <summary>Whether any of the effects stops heal powers from healing the bearer.</summary>
-    public bool BlocksDirectHeals => Restrictions.Any(part => !part.CanBeDirectHealed);
+    public bool BlocksDirectHeals => Restrictions.Any(part => part.CannotBeDirectHealed);
 
     private IEnumerable<RestrictionPart> Restrictions => _effects.SelectMany(effect => effect.Parts<RestrictionPart>());
 

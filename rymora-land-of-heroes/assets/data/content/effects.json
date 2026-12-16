@@ -75,9 +75,9 @@
     "parts": [
       {
         "kind": "Restriction",
-        "canAttack": false,
-        "canCastSpells": false,
-        "canUseTechniques": false
+        "cannotAttack": true,
+        "cannotCastSpells": true,
+        "cannotUseTechniques": true
       }
     ]
   },

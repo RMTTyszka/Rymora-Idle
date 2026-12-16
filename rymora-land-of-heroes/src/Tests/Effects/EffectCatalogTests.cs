@@ -105,18 +105,18 @@ public sealed class EffectCatalogTests
     [Fact]
     public void A_restriction_does_not_scale()
     {
-        var restriction = new RestrictionPart(CanUseTechniques: false);
+        var restriction = new RestrictionPart(CannotUseTechniques: true);
 
         Assert.True(restriction.IsValid());
         Assert.Same(restriction, restriction.Scaled(3));
     }
 
     [Theory]
-    [InlineData(PowerCategory.Spell, false)]
-    [InlineData(PowerCategory.Technique, true)]
-    public void A_restriction_allows_each_power_category_on_its_own(PowerCategory category, bool allowed)
+    [InlineData(PowerCategory.Spell, true)]
+    [InlineData(PowerCategory.Technique, false)]
+    public void A_restriction_blocks_each_power_category_on_its_own(PowerCategory category, bool blocked)
     {
-        Assert.Equal(allowed, new RestrictionPart(CanCastSpells: false).AllowsPowers(category));
+        Assert.Equal(blocked, new RestrictionPart(CannotCastSpells: true).BlocksPowers(category));
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public sealed class EffectCatalogTests
               {"value":5,"damage":2,"damageType":"Poison","kind":"DamageOnAttack"},
               {"mode":"PercentOfMaxLife","amount":5,"intervalSeconds":3,"damageType":"Fire","kind":"DamageOverTime"},
               {"intervalSeconds":4,"amount":7,"mode":"Fixed","kind":"HealOverTime"},
-              {"canCastSpells":false,"kind":"Restriction"}]}]
+              {"cannotCastSpells":true,"kind":"Restriction"}]}]
             """;
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, AllowOutOfOrderMetadataProperties = true };
 
@@ -203,7 +203,7 @@ public sealed class EffectCatalogTests
 
         Assert.Equal(
             [new PropertyModifierPart(PropertyType.Hit, -4), new AttributeModifierPart(AttributeType.Strength, 3), new DamageOnAttackPart(2, DamageType.Poison), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 5, 3, DamageType.Fire),
-             new HealOverTimePart(OverTimeMode.Fixed, 7, 4), new RestrictionPart(CanCastSpells: false)],
+             new HealOverTimePart(OverTimeMode.Fixed, 7, 4), new RestrictionPart(CannotCastSpells: true)],
             effect.Parts);
         Assert.Equal(EffectTone.Neutral, effect.Tone);
     }

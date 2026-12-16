@@ -29,9 +29,9 @@ const NUMBERS := {
 	"HealOverTime": [["amount", "Amount", "amount"], ["intervalSeconds", "Every (seconds)", "positive"]],
 	"Restriction": [],
 }
-## The checkboxes of each kind: key and label. A box is checked when the creature can still do that, so a new part takes nothing away until one is unchecked.
+## The checkboxes of each kind: key and label. A box is unchecked by default and checking it takes that away from the bearer.
 const FLAGS := {
-	"Restriction": [["canAttack", "Can attack"], ["canCastSpells", "Can cast spells"], ["canUseTechniques", "Can use techniques"], ["canHealOverTime", "Can heal over time"], ["canBeDirectHealed", "Can be directly healed"]],
+	"Restriction": [["cannotAttack", "Can't attack"], ["cannotCastSpells", "Can't cast spells"], ["cannotUseTechniques", "Can't use techniques"], ["cannotHealOverTime", "Can't heal over time"], ["cannotBeDirectHealed", "Can't be directly healed"]],
 }
 const FLOAT_MAX := 3.4028234663852886e38
 
@@ -137,7 +137,7 @@ func _build_details(original: Dictionary) -> void:
 	for flag in FLAGS.get(kind, []):
 		var box := CheckBox.new()
 		box.text = flag[1]
-		box.button_pressed = bool(_read(original, flag[0], true))
+		box.button_pressed = bool(_read(original, flag[0], false))
 		box.toggled.connect(func(_pressed: bool) -> void: edited.emit())
 		_details.add_child(box)
 		_flags[flag[0]] = box

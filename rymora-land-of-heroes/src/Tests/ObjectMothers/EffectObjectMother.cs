@@ -55,13 +55,13 @@ internal static class EffectObjectMother
     public static EffectDefinition Dread { get; } = HitModifier("dread-id", "Dread", -8);
 
     public static EffectDefinition Stun { get; } = RestrictionEffect(StunId, "Stun",
-        new RestrictionPart(CanAttack: false, CanCastSpells: false, CanUseTechniques: false));
-    public static EffectDefinition Silence { get; } = RestrictionEffect(SilenceId, "Silence", new RestrictionPart(CanCastSpells: false));
-    public static EffectDefinition Exhaust { get; } = RestrictionEffect(ExhaustId, "Exhaust", new RestrictionPart(CanUseTechniques: false));
+        new RestrictionPart(CannotAttack: true, CannotCastSpells: true, CannotUseTechniques: true));
+    public static EffectDefinition Silence { get; } = RestrictionEffect(SilenceId, "Silence", new RestrictionPart(CannotCastSpells: true));
+    public static EffectDefinition Exhaust { get; } = RestrictionEffect(ExhaustId, "Exhaust", new RestrictionPart(CannotUseTechniques: true));
     public static EffectDefinition AggravatedWound { get; } = RestrictionEffect("wound-id", "Aggravated Wound",
-        new RestrictionPart(CanHealOverTime: false));
+        new RestrictionPart(CannotHealOverTime: true));
     public static EffectDefinition Unhealable { get; } = RestrictionEffect("unhealable-id", "Unhealable",
-        new RestrictionPart(CanBeDirectHealed: false));
+        new RestrictionPart(CannotBeDirectHealed: true));
 
     public static EffectCatalog Catalog { get; } = new([Slow, Poison, Burn, Bleed, Regeneration, Mending, Haste, Focus, Blessing, Curse, Dread,
         Stun, Silence, Exhaust, AggravatedWound, Unhealable]);

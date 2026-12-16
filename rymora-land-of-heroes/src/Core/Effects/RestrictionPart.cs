@@ -3,24 +3,24 @@ using RymoraLandOfHeroes.Core.Combat;
 namespace RymoraLandOfHeroes.Core.Effects;
 
 /// <summary>
-/// Takes away what its bearer can do while the effect lasts. Each flag says whether the bearer can still do that one thing,
-/// so a stun, a silence or an exhaust are combinations of them. A part has no value, so it does not scale.
+/// Takes away what its bearer can do while the effect lasts. Each flag, when set, takes that one thing away, so a stun, a
+/// silence or an exhaust are combinations of them. A part has no value, so it does not scale.
 /// </summary>
 public sealed record RestrictionPart(
-    bool CanAttack = true,
-    bool CanCastSpells = true,
-    bool CanUseTechniques = true,
-    bool CanHealOverTime = true,
-    bool CanBeDirectHealed = true) : EffectPart
+    bool CannotAttack = false,
+    bool CannotCastSpells = false,
+    bool CannotUseTechniques = false,
+    bool CannotHealOverTime = false,
+    bool CannotBeDirectHealed = false) : EffectPart
 {
     public override bool IsValid() => true;
 
     public override EffectTone Tone() => EffectTone.Harmful;
 
-    public bool AllowsPowers(PowerCategory category) => category switch
+    public bool BlocksPowers(PowerCategory category) => category switch
     {
-        PowerCategory.Spell => CanCastSpells,
-        PowerCategory.Technique => CanUseTechniques,
-        _ => true
+        PowerCategory.Spell => CannotCastSpells,
+        PowerCategory.Technique => CannotUseTechniques,
+        _ => false
     };
 }

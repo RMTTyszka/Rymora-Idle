@@ -69,10 +69,10 @@ func _check_modifier_parts() -> void:
 			property._kind.select(index)
 			property._kind.item_selected.emit(index)
 	_check(property.serialize().error == "Select the attribute of every modifier.", "Switching to an attribute modifier asks for the attribute")
-	var restriction = PartFields.new({"kind": "Restriction", "canUseTechniques": false})
+	var restriction = PartFields.new({"kind": "Restriction", "cannotUseTechniques": true})
 	var kept_restriction: Dictionary = restriction.serialize()
-	_check(kept_restriction.error.is_empty() and kept_restriction.part == {"kind": "Restriction", "canAttack": true, "canCastSpells": true, "canUseTechniques": false, "canHealOverTime": true, "canBeDirectHealed": true},
-		"A restriction keeps its checkboxes, and a box missing from the file is checked")
+	_check(kept_restriction.error.is_empty() and kept_restriction.part == {"kind": "Restriction", "cannotAttack": false, "cannotCastSpells": false, "cannotUseTechniques": true, "cannotHealOverTime": false, "cannotBeDirectHealed": false},
+		"A restriction keeps its checkboxes, and a box missing from the file is unchecked")
 	_check(restriction._flags.size() == 5 and restriction._inputs.is_empty() and restriction._choice == null, "A restriction offers five checkboxes and no number")
 	restriction.free()
 	attribute.free()

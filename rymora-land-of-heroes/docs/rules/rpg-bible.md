@@ -1273,13 +1273,13 @@ Confirmed (2026-12-08):
   - Damage on attack (for example Poison): the bearer takes damage every time it makes a weapon attack.
   - Damage over time (for example Burn) and heal over time (for example Regeneration): the bearer loses or recovers life every X seconds. Each part chooses its amount type, a percent of the bearer's maximum life or a fixed value (Ramiro, 2026-12-09); the amount type, the amount and X are set in the effect.
   - A damage on attack or damage over time part has a damage type (Ramiro, 2026-12-15), so the weaknesses and resistances of the bearer change it. Effect damage still ignores Protection and Fortitude.
-  - Restriction (Ramiro, 2026-12-16): takes away what the bearer can do while the effect lasts. It has no value, so it does not scale. It has no type to choose: it has five checkboxes, each saying whether the bearer can still do that thing. All of them start checked, and unchecking one takes that thing away:
-    - Can attack: unchecked, the bearer cannot make weapon attacks, not even a counterattack, and its attack timers stand still (they go on from where they stopped when the effect ends).
-    - Can cast spells: unchecked, the bearer cannot use Spells (power category Spell). A restriction that lands cancels a Spell the bearer is casting.
-    - Can use techniques: unchecked, the bearer cannot use Techniques (power category Technique). A restriction that lands cancels a Technique the bearer is casting.
-    - Can heal over time: unchecked, the bearer's passive life recovery and its heal over time effects stop for as long as the effect lasts. Spirit Points recovery goes on.
-    - Can be directly healed: unchecked, heal powers do not heal the bearer. The heal is still cast and logged, with 0 recovered.
-    - Stun, Silence, Exhaust and Aggravated Wound are not kinds of restriction: they are ordinary effects of the catalog that use these boxes (Stun: cannot attack, cast spells or use techniques; Silence: cannot cast spells; Exhaust: cannot use techniques; Aggravated Wound: cannot heal over time). Each has its own duration, like any effect, and weaknesses and powers pick them directly. The catalog ships only Stun (2 s); the others are created in the editor.
+  - Restriction (Ramiro, 2026-12-16): takes away what the bearer can do while the effect lasts. It has no value, so it does not scale. It has no type to choose: it has five checkboxes, each taking one thing away from the bearer. All of them start unchecked (a restriction takes nothing away until a box is checked), so an effect only marks what it blocks:
+    - Can't attack: the bearer cannot make weapon attacks, not even a counterattack, and its attack timers stand still (they go on from where they stopped when the effect ends).
+    - Can't cast spells: the bearer cannot use Spells (power category Spell). A restriction that lands cancels a Spell the bearer is casting.
+    - Can't use techniques: the bearer cannot use Techniques (power category Technique). A restriction that lands cancels a Technique the bearer is casting.
+    - Can't heal over time: the bearer's passive life recovery and its heal over time effects stop for as long as the effect lasts. Spirit Points recovery goes on.
+    - Can't be directly healed (confirmed, Ramiro 2026-12-16): heal powers do not heal the bearer. The heal is still cast and logged, with 0 recovered.
+    - Stun, Silence, Exhaust and Aggravated Wound are not kinds of restriction: they are ordinary effects of the catalog that check these boxes (Stun: can't attack, can't cast spells and can't use techniques; Silence: can't cast spells; Exhaust: can't use techniques; Aggravated Wound: can't heal over time). Each has its own duration, like any effect, and weaknesses and powers pick them directly. The catalog ships only Stun (2 s); the others are created in the editor.
     - When a strategy rule picks a power the bearer cannot use, the rule is skipped and the next rule is tried.
 - Heal over time never takes the bearer past its maximum life. A tick that heals nothing because the life is full is not logged.
 - Effect damage ignores Protection and Fortitude and can kill.
