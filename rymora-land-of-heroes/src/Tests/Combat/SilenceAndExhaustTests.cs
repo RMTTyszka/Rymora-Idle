@@ -14,19 +14,17 @@ public sealed class SilenceAndExhaustTests
     private static IEnumerable<CombatEvent> Of(CombatInstance combat, CombatEventType type) =>
         combat.RecentEvents.Where(entry => entry.Type == type);
 
-    private static EffectDefinition EffectOf(Restriction restriction) => restriction == Restriction.Silence ? Silence : Exhaust;
-
-    private static Combatant Restricted(Restriction restriction)
+    private static Combatant Restricted(EffectDefinition effect)
     {
         var bearer = QuietFighter("Bearer");
-        bearer.ApplyEffect(Active(EffectOf(restriction), 10, bearer));
+        bearer.ApplyEffect(Active(effect, 10, bearer));
         return bearer;
     }
 
     [Fact]
     public void Silence_blocks_spells_only()
     {
-        var bearer = Restricted(Restriction.Silence);
+        var bearer = Restricted(Silence);
 
         Assert.True(bearer.CannotUse(PowerCategory.Spell));
         Assert.False(bearer.CannotUse(PowerCategory.Technique));
@@ -36,7 +34,7 @@ public sealed class SilenceAndExhaustTests
     [Fact]
     public void Exhaust_blocks_techniques_only()
     {
-        var bearer = Restricted(Restriction.Exhaust);
+        var bearer = Restricted(Exhaust);
 
         Assert.True(bearer.CannotUse(PowerCategory.Technique));
         Assert.False(bearer.CannotUse(PowerCategory.Spell));
@@ -44,15 +42,15 @@ public sealed class SilenceAndExhaustTests
     }
 
     [Theory]
-    [InlineData(Restriction.Silence, PowerCategory.Spell, false)]
-    [InlineData(Restriction.Silence, PowerCategory.Technique, true)]
-    [InlineData(Restriction.Exhaust, PowerCategory.Technique, false)]
-    [InlineData(Restriction.Exhaust, PowerCategory.Spell, true)]
-    public void A_restricted_combatant_only_starts_powers_its_restriction_allows(Restriction restriction, PowerCategory category, bool starts)
+    [InlineData(SilenceId, PowerCategory.Spell, false)]
+    [InlineData(SilenceId, PowerCategory.Technique, true)]
+    [InlineData(ExhaustId, PowerCategory.Technique, false)]
+    [InlineData(ExhaustId, PowerCategory.Spell, true)]
+    public void A_restricted_combatant_only_starts_powers_its_restriction_allows(string effectId, PowerCategory category, bool starts)
     {
         var power = category == PowerCategory.Spell ? Spell("power") : Technique("power");
         var scenario = HeroCasting(power, CombatRuleTarget.Enemies, new FixedRandomSource(100));
-        scenario.InputHero.ApplyEffect(Active(EffectOf(restriction), 10, scenario.InputMonster));
+        scenario.InputHero.ApplyEffect(Active(Catalog.Get(effectId), 10, scenario.InputMonster));
 
         scenario.InputCombat.RunTurn(1);
 
@@ -80,12 +78,12 @@ public sealed class SilenceAndExhaustTests
     [Fact]
     public void A_weapon_attack_goes_on_under_silence_and_exhaust()
     {
-        foreach (var restriction in new[] { Restriction.Silence, Restriction.Exhaust })
+        foreach (var effect in new[] { Silence, Exhaust })
         {
             var creature = QuietFighter("Hero").Creature;
             creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Quick weapon", 1);
             var hero = new Combatant(creature);
-            hero.ApplyEffect(Active(EffectOf(restriction), 10, hero));
+            hero.ApplyEffect(Active(effect, 10, hero));
             var monster = QuietFighter("Monster");
             var combat = CombatBetween(hero, monster, new FixedRandomSource(1));
 

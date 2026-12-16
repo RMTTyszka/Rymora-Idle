@@ -75,7 +75,9 @@
     "parts": [
       {
         "kind": "Restriction",
-        "restriction": "Stun"
+        "canAttack": false,
+        "canCastSpells": false,
+        "canUseTechniques": false
       }
     ]
   },

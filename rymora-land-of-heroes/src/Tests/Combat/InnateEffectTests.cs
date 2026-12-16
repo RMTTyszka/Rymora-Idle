@@ -16,8 +16,6 @@ public sealed class InnateEffectTests
     private static readonly EffectDefinition TrollRegeneration = new("inline:troll:innate:0", "Troll Regeneration", EffectDefinition.UnusedMinimumDuration,
         [new HealOverTimePart(OverTimeMode.Fixed, 20, 2)]);
 
-    private static readonly EffectDefinition AggravatedWound = new("wound-id", "Aggravated Wound", 10, [new RestrictionPart(Restriction.AggravatedWound)]);
-
     private static Combatant Troll(params EffectDefinition[] innate)
     {
         var creature = TestObjectMother.CreateCreature("Troll", new LifeConfig(1000, 0), traits: new CreatureTraits { InnateEffects = innate }).WithoutAgility();
@@ -30,7 +28,7 @@ public sealed class InnateEffectTests
 
     private static CombatInstance Fight(Combatant hero, Combatant monster, PowerCatalog? powers = null) =>
         CombatInstance.Restore([hero], [monster], PowerRules, new FixedRandomSource(100), NoProgress, powers,
-            effects: new EffectCatalog([.. Catalog.All, AggravatedWound, TrollRegeneration]));
+            effects: new EffectCatalog([.. Catalog.All, TrollRegeneration]));
 
     [Fact]
     public void An_innate_effect_is_on_the_creature_from_the_start_and_never_expires()
@@ -125,6 +123,22 @@ public sealed class InnateEffectTests
         combat.RunTurn(2);
         Assert.Single(Of(combat, CombatEventType.Healed));
         Assert.True(troll.Creature.Life > 500);
+    }
+
+    [Fact]
+    public void A_heal_does_not_heal_a_bearer_that_cannot_be_directly_healed()
+    {
+        var troll = Troll();
+        troll.Creature.TakeDamage(500);
+        troll.ApplyEffect(Active(Unhealable, 10, Fighter()));
+        troll.Creature.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always)]);
+
+        var combat = Fight(Fighter(), troll);
+        combat.RunTurn(6);
+
+        Assert.Equal(0, Of(combat, CombatEventType.Healed).Single().HealedAmount);
+        Assert.Equal(500, troll.Creature.Life);
+        Assert.False(troll.CannotRegenerate);
     }
 
     [Fact]

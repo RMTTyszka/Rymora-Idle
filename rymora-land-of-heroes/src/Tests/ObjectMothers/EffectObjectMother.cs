@@ -54,12 +54,17 @@ internal static class EffectObjectMother
     public static EffectDefinition Curse { get; } = HitModifier("curse-id", "Curse", -3);
     public static EffectDefinition Dread { get; } = HitModifier("dread-id", "Dread", -8);
 
-    public static EffectDefinition Stun { get; } = RestrictionEffect(StunId, "Stun", Restriction.Stun);
-    public static EffectDefinition Silence { get; } = RestrictionEffect(SilenceId, "Silence", Restriction.Silence);
-    public static EffectDefinition Exhaust { get; } = RestrictionEffect(ExhaustId, "Exhaust", Restriction.Exhaust);
+    public static EffectDefinition Stun { get; } = RestrictionEffect(StunId, "Stun",
+        new RestrictionPart(CanAttack: false, CanCastSpells: false, CanUseTechniques: false));
+    public static EffectDefinition Silence { get; } = RestrictionEffect(SilenceId, "Silence", new RestrictionPart(CanCastSpells: false));
+    public static EffectDefinition Exhaust { get; } = RestrictionEffect(ExhaustId, "Exhaust", new RestrictionPart(CanUseTechniques: false));
+    public static EffectDefinition AggravatedWound { get; } = RestrictionEffect("wound-id", "Aggravated Wound",
+        new RestrictionPart(CanHealOverTime: false));
+    public static EffectDefinition Unhealable { get; } = RestrictionEffect("unhealable-id", "Unhealable",
+        new RestrictionPart(CanBeDirectHealed: false));
 
     public static EffectCatalog Catalog { get; } = new([Slow, Poison, Burn, Bleed, Regeneration, Mending, Haste, Focus, Blessing, Curse, Dread,
-        Stun, Silence, Exhaust]);
+        Stun, Silence, Exhaust, AggravatedWound, Unhealable]);
 
     public static EffectDefinition PropertyEffect(string id, PropertyType property, float value) =>
         new(id, id, 10, [new PropertyModifierPart(property, value)]);
@@ -141,8 +146,8 @@ internal static class EffectObjectMother
         return application;
     }
 
-    private static EffectDefinition RestrictionEffect(string id, string name, Restriction restriction) =>
-        new(id, name, 10, [new RestrictionPart(restriction)]);
+    private static EffectDefinition RestrictionEffect(string id, string name, RestrictionPart restriction) =>
+        new(id, name, 10, [restriction]);
 
     private static EffectDefinition HitModifier(string id, string name, float value) =>
         new(id, name, 10, [new PropertyModifierPart(PropertyType.Hit, value)]);

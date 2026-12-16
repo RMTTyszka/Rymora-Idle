@@ -114,6 +114,9 @@ public sealed class Combatant
 	/// <summary>Whether the active effects stop this combatant from regenerating life, passively or by heal over time.</summary>
 	public bool CannotRegenerate => _effects.BlocksRegeneration;
 
+	/// <summary>Whether the active effects stop heal powers from healing this combatant.</summary>
+	public bool CannotBeDirectHealed => _effects.BlocksDirectHeals;
+
 	/// <summary>
 	/// Passive recovery during combat. The regen properties count their effects, and an effect that stops regeneration stops the
 	/// passive life recovery, not the Spirit Points one.

@@ -68,16 +68,18 @@ internal sealed class ActiveEffectSet
         .Where(part => part.Attribute == attribute).Select(part => part.Value));
 
     /// <summary>Whether any of the effects stops the bearer from making weapon attacks.</summary>
-    public bool BlocksAttacks => Restrictions.Any(restriction => restriction.BlocksAttacks());
+    public bool BlocksAttacks => Restrictions.Any(part => !part.CanAttack);
 
     /// <summary>Whether any of the effects stops the bearer from using a power of this category.</summary>
-    public bool BlocksPowers(PowerCategory category) => Restrictions.Any(restriction => restriction.BlocksPowers(category));
+    public bool BlocksPowers(PowerCategory category) => Restrictions.Any(part => !part.AllowsPowers(category));
 
-    /// <summary>Whether any of the effects stops the bearer from regenerating: its passive recovery and its heal over time.</summary>
-    public bool BlocksRegeneration => Restrictions.Any(restriction => restriction.BlocksRegeneration());
+    /// <summary>Whether any of the effects stops the bearer from regenerating: its passive life recovery and its heal over time.</summary>
+    public bool BlocksRegeneration => Restrictions.Any(part => !part.CanHealOverTime);
 
-    private IEnumerable<Restriction> Restrictions => _effects.SelectMany(effect => effect.Parts<RestrictionPart>())
-        .Select(part => part.Restriction);
+    /// <summary>Whether any of the effects stops heal powers from healing the bearer.</summary>
+    public bool BlocksDirectHeals => Restrictions.Any(part => !part.CanBeDirectHealed);
+
+    private IEnumerable<RestrictionPart> Restrictions => _effects.SelectMany(effect => effect.Parts<RestrictionPart>());
 
     private static float BestOf(IEnumerable<float> values)
     {

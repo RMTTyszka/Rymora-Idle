@@ -1273,14 +1273,15 @@ Confirmed (2026-12-08):
   - Damage on attack (for example Poison): the bearer takes damage every time it makes a weapon attack.
   - Damage over time (for example Burn) and heal over time (for example Regeneration): the bearer loses or recovers life every X seconds. Each part chooses its amount type, a percent of the bearer's maximum life or a fixed value (Ramiro, 2026-12-09); the amount type, the amount and X are set in the effect.
   - A damage on attack or damage over time part has a damage type (Ramiro, 2026-12-15), so the weaknesses and resistances of the bearer change it. Effect damage still ignores Protection and Fortitude.
-  - Restriction (Ramiro, 2026-12-09): blocks what the bearer can do while the effect lasts. It has no value, so it does not scale. The restriction is chosen when the part is set up:
-    - Stun: the bearer cannot attack, not even a counterattack, and cannot use any power. Its attack timers stand still (they go on from where they stopped when the stun ends). A stun that lands cancels the power the bearer is casting.
-    - Silence: the bearer cannot use Spells (power category Spell). Weapon attacks and Techniques go on. A silence that lands cancels a Spell the bearer is casting.
-    - Exhaust: the bearer cannot use Techniques (power category Technique). Weapon attacks and Spells go on. An exhaust that lands cancels a Technique the bearer is casting.
-    - Aggravated Wound (Ramiro, 2026-12-15): the bearer cannot regenerate. Its passive life recovery and its heal over time effects stop for as long as the effect lasts; heal powers and Apply Bandages still work.
+  - Restriction (Ramiro, 2026-12-16): takes away what the bearer can do while the effect lasts. It has no value, so it does not scale. It has no type to choose: it has five checkboxes, each saying whether the bearer can still do that thing. All of them start checked, and unchecking one takes that thing away:
+    - Can attack: unchecked, the bearer cannot make weapon attacks, not even a counterattack, and its attack timers stand still (they go on from where they stopped when the effect ends).
+    - Can cast spells: unchecked, the bearer cannot use Spells (power category Spell). A restriction that lands cancels a Spell the bearer is casting.
+    - Can use techniques: unchecked, the bearer cannot use Techniques (power category Technique). A restriction that lands cancels a Technique the bearer is casting.
+    - Can heal over time: unchecked, the bearer's passive life recovery and its heal over time effects stop for as long as the effect lasts. Spirit Points recovery goes on.
+    - Can be directly healed: unchecked, heal powers do not heal the bearer. The heal is still cast and logged, with 0 recovered.
+    - Stun, Silence, Exhaust and Aggravated Wound are not kinds of restriction: they are ordinary effects of the catalog that use these boxes (Stun: cannot attack, cast spells or use techniques; Silence: cannot cast spells; Exhaust: cannot use techniques; Aggravated Wound: cannot heal over time). Each has its own duration, like any effect, and weaknesses and powers pick them directly. The catalog ships only Stun (2 s); the others are created in the editor.
     - When a strategy rule picks a power the bearer cannot use, the rule is skipped and the next rule is tried.
 - Heal over time never takes the bearer past its maximum life. A tick that heals nothing because the life is full is not logged.
-- Heal over time stops ticking while the bearer has the Aggravated Wound restriction. Direct heals still work.
 - Effect damage ignores Protection and Fortitude and can kill.
 - Each effect has a minimum duration in seconds. Effects end when the combat ends.
 - Any power can carry effects besides its damage or healing; a power can also only apply effects. Effects land on the power's target.
@@ -1310,7 +1311,7 @@ Power test (2026-12-08):
 - Only the winner of the test rolls progression, as in the weapon hit test: the caster when the power lands, the target (resistance skill and attribute) when it resists.
 - Vigor is a new skill.
 - Goblin Punch tests Wrestling + Strength and is resisted with Military + Strength.
-- The combat screen shows the active effects under each combatant (name and seconds left; green when every part helps the bearer, red when every part harms it, yellow when they differ; a bonus, a heal over time help, and a penalty, damage and a restriction harm), and the combat log records when an effect is applied or resisted.
+- The combat screen shows the active effects under each combatant (name and seconds left; green when every part helps the bearer, red when every part harms it, yellow when they differ; a bonus and a heal over time help, a penalty, damage and a restriction harm), and the combat log records when an effect is applied or resisted.
 
 Pending decision:
 

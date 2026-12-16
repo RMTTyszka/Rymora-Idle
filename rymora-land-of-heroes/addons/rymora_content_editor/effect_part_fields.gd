@@ -12,7 +12,6 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const DamageTypes = preload("res://addons/rymora_content_editor/damage_types.gd")
 const KINDS := {"PropertyModifier": "Property modifier", "AttributeModifier": "Attribute modifier", "DamageOnAttack": "Damage on attack", "DamageOverTime": "Damage over time", "HealOverTime": "Heal over time", "Restriction": "Restriction"}
-const RESTRICTIONS := {"Stun": "Stun", "Silence": "Silence", "Exhaust": "Exhaust", "AggravatedWound": "Aggravated Wound"}
 const OVER_TIME_MODES := {"PercentOfMaxLife": "Percent of maximum life", "Fixed": "Fixed value"}
 ## What a part chooses: the key it is stored under, its label and what the part is called in the error. Each kind lists its own options.
 const CHOICES := {
@@ -20,7 +19,6 @@ const CHOICES := {
 	"AttributeModifier": ["attribute", "Attribute", "modifier"],
 	"DamageOnAttack": ["damageType", "Damage type", "part"],
 	"DamageOverTime": ["damageType", "Damage type", "part"],
-	"Restriction": ["restriction", "Type", "modifier"],
 }
 ## The numbers of each kind, in display order: key, label and the rule the number follows.
 const NUMBERS := {
@@ -31,14 +29,19 @@ const NUMBERS := {
 	"HealOverTime": [["amount", "Amount", "amount"], ["intervalSeconds", "Every (seconds)", "positive"]],
 	"Restriction": [],
 }
+## The checkboxes of each kind: key and label. A box is checked when the creature can still do that, so a new part takes nothing away until one is unchecked.
+const FLAGS := {
+	"Restriction": [["canAttack", "Can attack"], ["canCastSpells", "Can cast spells"], ["canUseTechniques", "Can use techniques"], ["canHealOverTime", "Can heal over time"], ["canBeDirectHealed", "Can be directly healed"]],
+}
 const FLOAT_MAX := 3.4028234663852886e38
 
 var _source: Dictionary
 var _kind := OptionButton.new()
-var _details := HBoxContainer.new()
+var _details := HFlowContainer.new()
 var _choice: OptionButton
 var _mode: OptionButton
 var _inputs: Dictionary = {}
+var _flags: Dictionary = {}
 var _remove := Button.new()
 
 
@@ -53,7 +56,8 @@ func _init(original: Dictionary) -> void:
 	if original.has("invalid"):
 		_kind.select(-1)
 	add_child(_kind)
-	_details.add_theme_constant_override("separation", 8)
+	_details.add_theme_constant_override("h_separation", 8)
+	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(_details)
 	_build_details(original)
 	_remove.text = "Remove"
@@ -95,6 +99,8 @@ func serialize() -> Dictionary:
 		if not _accepts(number, _rule(field[2])):
 			return {"error": "Check the %s of the parts." % field[1].to_lower()}
 		part[field[0]] = number
+	for flag in FLAGS.get(kind, []):
+		part[flag[0]] = _flags[flag[0]].button_pressed
 	return {"error": "", "part": part}
 
 
@@ -103,6 +109,7 @@ func _build_details(original: Dictionary) -> void:
 		_details.remove_child(child)
 		child.queue_free()
 	_inputs.clear()
+	_flags.clear()
 	_choice = null
 	_mode = null
 	var kind := _selected(_kind)
@@ -127,6 +134,13 @@ func _build_details(original: Dictionary) -> void:
 		input.text_changed.connect(func(_text: String) -> void: edited.emit())
 		_add_labelled(field[1], input)
 		_inputs[field[0]] = input
+	for flag in FLAGS.get(kind, []):
+		var box := CheckBox.new()
+		box.text = flag[1]
+		box.button_pressed = bool(_read(original, flag[0], true))
+		box.toggled.connect(func(_pressed: bool) -> void: edited.emit())
+		_details.add_child(box)
+		_flags[flag[0]] = box
 
 
 func _add_labelled(title: String, control: Control) -> void:
@@ -137,7 +151,7 @@ func _add_labelled(title: String, control: Control) -> void:
 
 
 func _is_field(kind: String, key: String) -> bool:
-	return CHOICES.values().any(func(choice: Array) -> bool: return choice[0].nocasecmp_to(key) == 0) or (_is_over_time(kind) and key.nocasecmp_to("mode") == 0) or NUMBERS[kind].any(func(field: Array) -> bool: return field[0].nocasecmp_to(key) == 0)
+	return CHOICES.values().any(func(choice: Array) -> bool: return choice[0].nocasecmp_to(key) == 0) or FLAGS.get(kind, []).any(func(flag: Array) -> bool: return flag[0].nocasecmp_to(key) == 0) or (_is_over_time(kind) and key.nocasecmp_to("mode") == 0) or NUMBERS[kind].any(func(field: Array) -> bool: return field[0].nocasecmp_to(key) == 0)
 
 
 static func _is_over_time(kind: String) -> bool:
@@ -163,8 +177,6 @@ static func _accepts(number: float, rule: String) -> bool:
 static func _choice_options(kind: String) -> Dictionary:
 	if kind == "AttributeModifier":
 		return StatBonusFields.ATTRIBUTES
-	if kind == "Restriction":
-		return RESTRICTIONS
 	if kind == "DamageOnAttack" or kind == "DamageOverTime":
 		return DamageTypes.ALL
 	return StatBonusFields.bonus_properties()

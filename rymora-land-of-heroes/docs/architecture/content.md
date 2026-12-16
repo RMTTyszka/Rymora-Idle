@@ -251,7 +251,7 @@ Current validations:
 ```
 
 - `minimumDuration` is in seconds and must be positive. Files saved with the old `nature` field still load; the field is ignored and removed on the next save.
-- A part has a `kind`: `PropertyModifier` (`property`, `value`), `AttributeModifier` (`attribute`, `value`, in points), `Restriction` (`restriction`: `Stun`, `Silence` or `Exhaust`), `DamageOnAttack` (`damage`) or `DamageOverTime` or `HealOverTime` (`mode`, `amount`, `intervalSeconds`; `mode` is `PercentOfMaxLife` or `Fixed`).
+- A part has a `kind`: `PropertyModifier` (`property`, `value`), `AttributeModifier` (`attribute`, `value`, in points), `Restriction` (`canAttack`, `canCastSpells`, `canUseTechniques`, `canHealOverTime`, `canBeDirectHealed`: booleans, true when missing), `DamageOnAttack` (`damage`) or `DamageOverTime` or `HealOverTime` (`mode`, `amount`, `intervalSeconds`; `mode` is `PercentOfMaxLife` or `Fixed`).
 - `Life`, `SpiritPoints`, `ValiantPoints` and `Reaction` are rejected as modified properties.
 - Strategy rules refer to an effect by its id.
 

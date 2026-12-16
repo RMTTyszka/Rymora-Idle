@@ -103,12 +103,20 @@ public sealed class EffectCatalogTests
     }
 
     [Fact]
-    public void A_restriction_needs_a_known_kind_and_does_not_scale()
+    public void A_restriction_does_not_scale()
     {
-        Assert.True(new RestrictionPart(Restriction.Stun).IsValid());
-        Assert.False(new RestrictionPart((Restriction)99).IsValid());
-        var restriction = new RestrictionPart(Restriction.Exhaust);
+        var restriction = new RestrictionPart(CanUseTechniques: false);
+
+        Assert.True(restriction.IsValid());
         Assert.Same(restriction, restriction.Scaled(3));
+    }
+
+    [Theory]
+    [InlineData(PowerCategory.Spell, false)]
+    [InlineData(PowerCategory.Technique, true)]
+    public void A_restriction_allows_each_power_category_on_its_own(PowerCategory category, bool allowed)
+    {
+        Assert.Equal(allowed, new RestrictionPart(CanCastSpells: false).AllowsPowers(category));
     }
 
     [Fact]
@@ -187,7 +195,7 @@ public sealed class EffectCatalogTests
               {"value":5,"damage":2,"damageType":"Poison","kind":"DamageOnAttack"},
               {"mode":"PercentOfMaxLife","amount":5,"intervalSeconds":3,"damageType":"Fire","kind":"DamageOverTime"},
               {"intervalSeconds":4,"amount":7,"mode":"Fixed","kind":"HealOverTime"},
-              {"restriction":"Silence","kind":"Restriction"}]}]
+              {"canCastSpells":false,"kind":"Restriction"}]}]
             """;
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, AllowOutOfOrderMetadataProperties = true };
 
@@ -195,7 +203,7 @@ public sealed class EffectCatalogTests
 
         Assert.Equal(
             [new PropertyModifierPart(PropertyType.Hit, -4), new AttributeModifierPart(AttributeType.Strength, 3), new DamageOnAttackPart(2, DamageType.Poison), new DamageOverTimePart(OverTimeMode.PercentOfMaxLife, 5, 3, DamageType.Fire),
-             new HealOverTimePart(OverTimeMode.Fixed, 7, 4), new RestrictionPart(Restriction.Silence)],
+             new HealOverTimePart(OverTimeMode.Fixed, 7, 4), new RestrictionPart(CanCastSpells: false)],
             effect.Parts);
         Assert.Equal(EffectTone.Neutral, effect.Tone);
     }

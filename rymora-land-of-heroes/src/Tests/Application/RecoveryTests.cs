@@ -339,9 +339,6 @@ public sealed class RecoveryTests
         Assert.Equal(valid, new RegenSpeedConfig(percentPerPoint).IsValid());
     }
 
-    private static readonly EffectDefinition AggravatedWound =
-        new("wound-id", "Aggravated Wound", 10, [new RestrictionPart(Restriction.AggravatedWound)]);
-
     /// <summary>A monster that has lost 20 life, has no Spirit Points left and cannot be hit.</summary>
     private static Creature DrainedMonster(string name, IReadOnlyDictionary<PropertyType, float>? bonuses)
     {
