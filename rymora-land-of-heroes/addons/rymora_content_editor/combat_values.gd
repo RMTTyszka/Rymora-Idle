@@ -89,11 +89,8 @@ static func _value(kind: String, key: String, label: String) -> Dictionary:
 
 
 static func _life_percents() -> Array:
-	var file := FileAccess.open(CONFIG_PATH, FileAccess.READ)
-	if file == null:
-		return []
-	var config: Variant = JSON.parse_string(file.get_as_text())
-	var strategy: Variant = config.get("combatStrategy") if config is Dictionary else null
+	var config: Dictionary = Files.read_object(CONFIG_PATH)
+	var strategy: Variant = config.data.get("combatStrategy") if config.ok else null
 	var percents: Variant = strategy.get("lifePercents") if strategy is Dictionary else null
 	if percents is not Array:
 		return []

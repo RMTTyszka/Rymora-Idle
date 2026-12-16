@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Sandbox = preload("res://tools/check_sandbox.gd")
+
 const EffectEditor = preload("res://addons/rymora_content_editor/effect_editor.gd")
 const PartFields = preload("res://addons/rymora_content_editor/effect_part_fields.gd")
 const PowerEditor = preload("res://addons/rymora_content_editor/power_editor.gd")
@@ -9,8 +11,10 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	Sandbox.enter()
 	_check_effects()
 	_check_powers()
+	Sandbox.leave()
 	quit(1 if failed else 0)
 
 func _check_effects() -> void:

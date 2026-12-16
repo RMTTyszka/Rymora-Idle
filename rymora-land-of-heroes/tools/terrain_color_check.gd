@@ -21,7 +21,7 @@ func _run() -> void:
 		if entry.type == TERRAIN: terrain = entry
 	_check(not terrain.is_empty(), "%s terrain is in the catalog" % TERRAIN)
 	var cell := Vector2i(1000, 1000)
-	map._cells[cell] = {"center": Vector2.ZERO, "terrain": terrain}
+	map._cells[cell] = {"center": Vector2.ZERO, "terrain": terrain, "region": {}, "zone": {}}
 	_check(config.select_terrain(TERRAIN), "Terrain can be selected")
 
 	config._color.color_changed.emit(PREVIEW_COLOR)

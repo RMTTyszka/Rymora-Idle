@@ -45,7 +45,16 @@ static func _sort_key(value: String) -> String:
 	return result
 
 
+const DATA_ROOT := "res://assets/data/"
 const TERRAIN_TILES := "res://assets/data/world/terrain_tiles.json"
+
+## Where the catalogs under [constant DATA_ROOT] are read and written. Checks point it to a temporary copy.
+static var data_root := DATA_ROOT
+
+
+## The file a catalog path really refers to.
+static func resolve(path: String) -> String:
+	return data_root + path.trim_prefix(DATA_ROOT) if path.begins_with(DATA_ROOT) else path
 
 
 ## Types of the terrains registered in the map, as the game loads them.
@@ -73,7 +82,7 @@ static func read_object(path: String) -> Dictionary:
 
 
 static func _read_json(path: String) -> Dictionary:
-	var file := FileAccess.open(path, FileAccess.READ)
+	var file := FileAccess.open(resolve(path), FileAccess.READ)
 	if file == null:
 		return _read_error("Couldn't read %s (%s)." % [path.get_file(), error_string(FileAccess.get_open_error())])
 	var source := file.get_as_text()
@@ -109,7 +118,8 @@ static func _save_json(path: String, value: Variant, expected_source: String) ->
 	var source := _compact_empty_containers(JSON.stringify(_json_numbers(value), "  ", false, true)) + "\n"
 	if "\r\n" in expected_source:
 		source = source.replace("\n", "\r\n")
-	var temp_path := "%s.%d.rymora-tmp" % [path, Time.get_ticks_usec()]
+	var target := resolve(path)
+	var temp_path := "%s.%d.rymora-tmp" % [target, Time.get_ticks_usec()]
 	var file := FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:
 		return "Couldn't prepare to write %s (%s)." % [path.get_file(), error_string(FileAccess.get_open_error())]
@@ -126,7 +136,7 @@ static func _save_json(path: String, value: Variant, expected_source: String) ->
 	if not current.ok or current.source != expected_source:
 		DirAccess.remove_absolute(temp_absolute)
 		return _conflict_message(path)
-	var replace_error := DirAccess.rename_absolute(temp_absolute, ProjectSettings.globalize_path(path))
+	var replace_error := DirAccess.rename_absolute(temp_absolute, ProjectSettings.globalize_path(target))
 	if replace_error != OK:
 		DirAccess.remove_absolute(temp_absolute)
 		return "Couldn't update %s (%s)." % [path.get_file(), error_string(replace_error)]

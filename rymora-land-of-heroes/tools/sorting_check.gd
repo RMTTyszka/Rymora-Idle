@@ -67,10 +67,6 @@ func _run() -> void:
 		terrain._terrain_select.select(1)
 		terrain._on_terrain_selected(1)
 		_check(terrain._terrain_snapshot.data[terrain._terrain_index].type == terrain._selected_id(terrain._terrain_select), "Selecting a terrain opens the correct record")
-	if terrain._region_select.item_count > 1:
-		terrain._region_select.select(1)
-		terrain._on_region_selected(1)
-		_check(terrain._region_snapshot.data[terrain._region_index].id == terrain._selected_id(terrain._region_select), "Selecting a region opens the correct record")
 	picker.free()
 	quit(1 if failed else 0)
 

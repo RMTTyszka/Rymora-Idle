@@ -141,3 +141,4 @@ balance value or fail because of one.
 ## 8. Content editor checks
 
 `tools/*.gd` are GDScript checks for the content editor, run headless with Godot (`--headless --script tools/<check>.gd`).
+A check that saves anything calls `Sandbox.enter()` (`tools/check_sandbox.gd`) first and `Sandbox.leave()` before it quits. The sandbox copies `assets/data` to `user://check_data/` and points `ContentFiles.data_root` to the copy, so the editor reads and writes the copy and never the real catalogs. A check also finds its records by structure, not by the name of a record, so renaming content does not break it. `balance_editor_check` needs the mono build of Godot, because the editor validates the configuration with the C# project.

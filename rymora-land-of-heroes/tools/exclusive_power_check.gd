@@ -1,10 +1,10 @@
 extends SceneTree
 
+const Sandbox = preload("res://tools/check_sandbox.gd")
+
 const Records = preload("res://addons/rymora_content_editor/record_editor.gd")
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const CombatValues = preload("res://addons/rymora_content_editor/combat_values.gd")
-const PLANT := "57e10324-4049-4818-acdd-2fbf94361db1"
-
 var _failed := false
 
 
@@ -13,12 +13,19 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Sandbox.enter()
 	var shared: String = Files.read_array("res://assets/data/content/powers.json").source
+	var cast := _find_cast()
+	_check(not cast.is_empty(), "The content has a race shared by two creatures and a creature of another race.")
+	if cast.is_empty():
+		Sandbox.leave()
+		quit(1)
+		return
 	var races := Records.new()
 	races.configure(Records.Catalog.RACES)
 	root.add_child(races)
 	races.reload_data()
-	races._display_record(_record_index(races, "Plant"))
+	races._display_record(_record_index(races, cast.race))
 	var racial_id := _create_power(races._race_powers, "Plant Bloom")
 	_configure_stone(races._race_anima, racial_id)
 	var race_record := races._record_at(races._selected).duplicate(true)
@@ -29,8 +36,8 @@ func _run() -> void:
 	monsters.configure(Records.Catalog.MONSTERS)
 	root.add_child(monsters)
 	monsters.reload_data()
-	monsters._race_defaults[PLANT] = race_record
-	monsters._display_record(_record_index(monsters, "Oak Ent"))
+	monsters._race_defaults[cast.race_id] = race_record
+	monsters._display_record(_record_index(monsters, cast.first))
 	var personal_id := _create_power(monsters._monster_powers, "Oak Mend")
 	_configure_stone(monsters._monster_anima, personal_id)
 	_check(monsters._monster_strategy._available_powers().has(racial_id), "A monster's strategy can use the powers of its race.")
@@ -43,22 +50,35 @@ func _run() -> void:
 	_check(monster_record.get("animaStone", {}).get("powerId") == personal_id, "The personal stone points to the monster's power.")
 	_check(not monster_record.get("powerIds", []).has(personal_id), "Exclusive definitions stay inside their owner records.")
 
-	monsters._display_record(_record_index(monsters, "Mahogany Ent"))
+	monsters._display_record(_record_index(monsters, cast.second))
 	_check(monsters._monster_strategy._available_powers().has(racial_id), "Another monster of that race inherits the same race power.")
 	_check(not monsters._monster_strategy._available_powers().has(personal_id), "A same-race monster cannot use another monster's exclusive power.")
-	monsters._display_record(_record_index(monsters, "Goblin Headhunter"))
+	monsters._display_record(_record_index(monsters, cast.other))
 	_check(not monsters._monster_strategy._available_powers().has(racial_id), "A monster of another race cannot use the race power.")
 
 	var values: Array = CombatValues.load_values().values
 	_check(not values.any(func(value: Dictionary) -> bool: return value.key in [racial_id, personal_id]), "Shared power value lists omit both exclusive powers.")
-	_check(FileAccess.get_file_as_string("res://assets/data/content/powers.json") == shared, "Staging exclusive powers leaves the shared file untouched.")
+	_check(FileAccess.get_file_as_string(Files.resolve("res://assets/data/content/powers.json")) == shared, "Staging exclusive powers leaves the shared file untouched.")
 
 	races.queue_free()
 	monsters.queue_free()
 	await process_frame
 	if not _failed:
 		print("Exclusive monster and race power editor checks passed")
+	Sandbox.leave()
 	quit(1 if _failed else 0)
+
+
+## A race two creatures share, those two creatures, and a creature of another race, found in the content whatever their names.
+func _find_cast() -> Dictionary:
+	var races: Array = Files.read_array("res://assets/data/content/races.json").data
+	var creatures: Array = Files.read_array("res://assets/data/content/creatures.json").data
+	for race: Dictionary in races:
+		var members := creatures.filter(func(creature: Dictionary) -> bool: return str(creature.get("race", "")) == str(race.id))
+		var others := creatures.filter(func(creature: Dictionary) -> bool: return str(creature.get("race", "")) != str(race.id))
+		if members.size() >= 2 and not others.is_empty():
+			return {"race": race.name, "race_id": race.id, "first": members[0].name, "second": members[1].name, "other": others[0].name}
+	return {}
 
 
 func _create_power(fields: Node, power_name: String) -> String:

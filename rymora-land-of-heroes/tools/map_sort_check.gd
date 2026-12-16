@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Sandbox = preload("res://tools/check_sandbox.gd")
+
 const MapEditor = preload("res://addons/rymora_content_editor/map_editor.gd")
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const ContentEditor = preload("res://addons/rymora_content_editor/content_editor.gd")
@@ -9,12 +11,13 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	Sandbox.enter()
 	var editor = MapEditor.new()
 	root.add_child(editor)
 	var tabs: Array[String] = []
 	for child in editor._editors.get_children():
 		tabs.append(child.name)
-	_check(tabs == ["Hazard", "Places", "Regions", "Terrain"], "Map editor tabs are alphabetical")
+	_check(_alphabetical(tabs), "Map editor tabs are alphabetical (%s)" % ", ".join(tabs))
 	var regions = editor._regions._regions
 	for i in range(1, regions.size()):
 		_check(not Files.name_before(str(regions[i].name), str(regions[i - 1].name)), "Regions appear alphabetically")
@@ -36,9 +39,16 @@ func _run() -> void:
 	var content_tabs: Array[String] = []
 	for child in content._tabs.get_children():
 		content_tabs.append(child.name)
-	_check(content_tabs == ["Archetypes", "Effects", "Equipment", "Items", "Map", "Materials", "Monsters", "Powers", "Races"], "Content editor tabs are alphabetical")
+	_check(_alphabetical(content_tabs), "Content editor tabs are alphabetical (%s)" % ", ".join(content_tabs))
 	_check(content._tabs.get_current_tab_control().name == "Materials", "The initial tab stays the same")
+	Sandbox.leave()
 	quit(1 if failed else 0)
+
+func _alphabetical(titles: Array[String]) -> bool:
+	for index in range(1, titles.size()):
+		if Files.name_before(titles[index], titles[index - 1]):
+			return false
+	return true
 
 func _check(condition: bool, message: String) -> void:
 	if not condition:

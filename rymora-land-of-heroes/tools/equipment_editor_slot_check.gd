@@ -1,4 +1,6 @@
-﻿extends SceneTree
+extends SceneTree
+
+const Sandbox = preload("res://tools/check_sandbox.gd")
 
 const EquipmentEditorScript = preload("res://addons/rymora_content_editor/equipment_editor.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
@@ -8,6 +10,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	Sandbox.enter()
 	var editor = EquipmentEditorScript.new()
 	root.add_child(editor)
 	var catalogs := {
@@ -38,8 +41,6 @@ func _run() -> void:
 	editor._display_item(-1)
 	editor._select_option(editor._size, "Light")
 	editor._select_option(editor._damage_category, "Cutting")
-	for input in editor._weapon_values.values():
-		input.text = "1"
 	editor._trait_checks["Ranged"].button_pressed = true
 	editor._trait_checks["Exotic"].button_pressed = true
 	var weapon_record := {}
@@ -112,12 +113,12 @@ func _run() -> void:
 	var plain_record := {"craftingMaterialKind": "Ore", "craftingMaterialQuantity": 2}
 	editor._weight.text = "1"
 	_assert(editor._apply_fields(plain_record).is_empty() and not plain_record.has("craftingMaterialKind") and not plain_record.has("craftingMaterialQuantity"), "Clearing the material kind makes equipment not craftable")
-	editor._select_option(editor._crafting_kind, "Wood")
+	editor._select_option(editor._crafting_kind, "Timber")
 	editor._show_crafting_quantity()
 	editor._crafting_quantity.text = "3"
 	var crafted_record := {}
 	editor._weight.text = "1"
-	_assert(editor._crafting_quantity_row.visible and editor._apply_fields(crafted_record).is_empty() and crafted_record.get("craftingMaterialKind") == "Wood" and crafted_record.get("craftingMaterialQuantity") == 3, "Crafting material kind and quantity are saved")
+	_assert(editor._crafting_quantity_row.visible and editor._apply_fields(crafted_record).is_empty() and crafted_record.get("craftingMaterialKind") == "Timber" and crafted_record.get("craftingMaterialQuantity") == 3, "Crafting material kind and quantity are saved")
 	editor._crafting_quantity.text = "0"
 	_assert(not editor._apply_fields({}).is_empty(), "Material quantity must be a positive whole number")
 	editor._crafting_quantity.text = "3"
@@ -134,6 +135,7 @@ func _run() -> void:
 	_assert(editor._weight.text == "4.5", "Saved weight reappears when editing")
 	if not _failed:
 		print("Equipment editor slot checks passed")
+	Sandbox.leave()
 	quit(1 if _failed else 0)
 
 func _assert(condition: bool, message: String) -> void:

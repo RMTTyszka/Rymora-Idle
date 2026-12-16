@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Sandbox = preload("res://tools/check_sandbox.gd")
+
 const MapEditor = preload("res://addons/rymora_content_editor/map_editor.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
@@ -7,9 +9,8 @@ const RegionAtlas = preload("res://addons/rymora_content_editor/region_atlas.gd"
 const RegionPalette = preload("res://addons/rymora_content_editor/region_palette.gd")
 const PNG_COPY := "user://region_atlas_check.png"
 const TILESET_COPY := "user://region_tileset_check.tres"
-const OVERRIDES := "res://assets/data/world/region_overrides.json"
-const ADDITIONAL := "res://assets/data/world/additional_tiles.json"
-const EDITED_FILES := ["res://assets/data/world/regions.json", OVERRIDES, ADDITIONAL, RegionAtlas.PNG_PATH, RegionAtlas.TILESET_PATH]
+## The atlas files live outside the catalogs, so the check puts them back.
+const EDITED_FILES := [RegionAtlas.PNG_PATH, RegionAtlas.TILESET_PATH]
 var failed := false
 
 
@@ -18,10 +19,12 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Sandbox.enter()
 	_check_palette()
 	_check_atlas()
 	_check_map_geometry()
 	await _check_editor()
+	Sandbox.leave()
 	print("region_editor_check ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 

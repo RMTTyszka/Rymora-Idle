@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Sandbox = preload("res://tools/check_sandbox.gd")
+
 const EquipmentEditor = preload("res://addons/rymora_content_editor/equipment_editor.gd")
 const RecordEditor = preload("res://addons/rymora_content_editor/record_editor.gd")
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
@@ -14,6 +16,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	Sandbox.enter()
 	var creatures_before: Array = Files.read_array("res://assets/data/content/creatures.json").data
 	var regions_before: Array = Files.read_array(REGIONS).data
 	var weapon = EquipmentEditor.new()
@@ -84,6 +87,7 @@ func _run() -> void:
 	strategy.load_rules([{"power": "Heal", "target": "Self", "condition": "Always", "lifePercent": 50}])
 	var rule_result: Dictionary = strategy.serialize()
 	_check(rule_result.error.is_empty() and rule_result.rules[0].get("powerId", "").length() == 36, "A default power resolves to its GUID")
+	Sandbox.leave()
 	quit(1 if failed else 0)
 
 func _check(condition: bool, message: String) -> void:
