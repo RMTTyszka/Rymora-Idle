@@ -23,18 +23,18 @@ public sealed class MonsterRankTests
     [InlineData(MonsterRank.Normal, 1)]
     [InlineData(MonsterRank.Superior, 2)]
     [InlineData(MonsterRank.Elite, 3)]
-    public void The_maximum_life_is_multiplied_by_the_slots_of_the_rank(MonsterRank rank, int slots)
+    public void The_maximum_life_is_multiplied_by_the_multiplier_of_the_rank(MonsterRank rank, int multiplier)
     {
         var normal = Factory().Create(Template(default), 1, new RollRange(5, 5));
 
         var monster = Factory().Create(Template(new(rank)), 1, new RollRange(5, 5));
 
-        Assert.Equal(normal.MaxLife * slots, monster.MaxLife);
+        Assert.Equal(normal.MaxLife * multiplier, monster.MaxLife);
         Assert.Equal(monster.MaxLife, monster.Life);
     }
 
     [Fact]
-    public void The_rank_slots_decide_what_each_ability_gives()
+    public void The_rank_multiplier_decides_what_each_ability_gives()
     {
         var elite = new MonsterRankProfile(MonsterRank.Elite, MonsterRankAbilities.Area | MonsterRankAbilities.Fast | MonsterRankAbilities.ExtraWeapons);
         var superior = new MonsterRankProfile(MonsterRank.Superior, MonsterRankAbilities.ExtraWeapons);

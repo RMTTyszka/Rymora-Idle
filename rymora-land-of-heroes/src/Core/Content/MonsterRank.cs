@@ -1,6 +1,6 @@
 namespace RymoraLandOfHeroes.Core.Content;
 
-/// <summary>How much of an encounter a monster takes up (Ramiro, 2026-12-16): a Superior fills two slots and an Elite fills all of them.</summary>
+/// <summary>How strong a monster is for its kind (Ramiro, 2026-12-16). Every monster counts as one creature in an encounter, whatever its rank.</summary>
 public enum MonsterRank
 {
     Normal,
@@ -10,10 +10,8 @@ public enum MonsterRank
 
 public static class MonsterRanks
 {
-    /// <summary>The slots of an encounter. The normal monsters, Superiors and Elites of one encounter never take more than this together.</summary>
-    public const int EncounterSlots = 3;
-
-    public static int Slots(this MonsterRank rank) => rank switch
+    /// <summary>What the rank multiplies: the maximum life, and what each ability of the rank gives. A Normal monster multiplies by 1.</summary>
+    public static int Multiplier(this MonsterRank rank) => rank switch
     {
         MonsterRank.Normal => 1,
         MonsterRank.Superior => 2,

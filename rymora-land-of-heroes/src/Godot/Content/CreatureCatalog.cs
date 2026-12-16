@@ -127,16 +127,6 @@ internal sealed class CreatureCatalog : IMonsterDrops
                 throw new InvalidOperationException($"Monster {template.Name} requires at least one main-hand weapon.");
             }
         }
-
-        foreach (var encounter in encounters)
-        {
-            var slots = encounter.Monsters.Sum(monster => GetCreature(monster.CreatureId ?? monster.CreatureName).Rank.Slots);
-            if (slots > MonsterRanks.EncounterSlots)
-            {
-                throw new InvalidOperationException(
-                    $"Encounter {encounter.Name} takes {slots} slots, and an encounter holds at most {MonsterRanks.EncounterSlots}.");
-            }
-        }
     }
 
     public void ValidateEncounterLevels(WorldState world)

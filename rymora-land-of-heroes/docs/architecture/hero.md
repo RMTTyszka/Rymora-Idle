@@ -43,7 +43,7 @@ Exact formula: postponed (pending decision).
 MaxLife = lifeConfig.BaseLife + Vitality.GetValue(0) * lifeConfig.VitalityLifeMultiplier
 ```
 
-`Creature.MaxLife` is this value (plus the Vitality of active effects) multiplied by `Rank.LifeMultiplier`, the slots of a Superior (2) or Elite (3) monster; heroes and Normal monsters multiply by 1.
+`Creature.MaxLife` is this value (plus the Vitality of active effects) multiplied by `Rank.LifeMultiplier`, the rank multiplier of a Superior (2) or Elite (3) monster; heroes and Normal monsters multiply by 1.
 
 `BaseLife` and `VitalityLifeMultiplier` must come from balance configuration. Values such as `100` and `10` are provisional, not final rule constants.
 

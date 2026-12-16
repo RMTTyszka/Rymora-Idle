@@ -92,7 +92,7 @@ public sealed class Combatant
 	/// The attack speed bonus, as a fraction, of the attacks made with <paramref name="weapon"/>. Attack speed counts in points: the
 	/// character's AttackSpeed, plus what each level of Agility gives to every weapon, plus what the level of the weapon gives to its
 	/// own attacks; each point is worth <see cref="AttackSpeedConfig.PercentPerPoint"/> percent. A Fast monster then multiplies the
-	/// resulting speed by the slots of its rank, so its attack time is divided by them.
+	/// resulting speed by the multiplier of its rank, so its attack time is divided by them.
 	/// </summary>
 	public float AttackSpeedBonusOf(WeaponInstance weapon)
 	{

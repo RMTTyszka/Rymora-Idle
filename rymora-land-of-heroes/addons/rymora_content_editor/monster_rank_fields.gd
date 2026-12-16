@@ -12,9 +12,8 @@ const ABILITIES_FIELD := "rankAbilities"
 const NORMAL := "Normal"
 const EXTRA_WEAPONS := "ExtraWeapons"
 
-## The slots each rank takes up in an encounter.
-const SLOTS := {"Normal": 1, "Superior": 2, "Elite": 3}
-const ENCOUNTER_SLOTS := 3
+## What each rank multiplies: the maximum life and what each ability gives.
+const MULTIPLIERS := {"Normal": 1, "Superior": 2, "Elite": 3}
 
 ## The ability names the content stores, and how the editor shows them.
 const ABILITIES := {"Area": "Area attack", "Fast": "Fast", EXTRA_WEAPONS: "More weapons"}
@@ -29,7 +28,7 @@ func _init() -> void:
 	var title := Label.new()
 	title.text = "Type"
 	add_child(title)
-	for rank in SLOTS:
+	for rank in MULTIPLIERS:
 		_rank.add_item(rank)
 		_rank.set_item_metadata(_rank.item_count - 1, rank)
 	_rank.item_selected.connect(func(_index: int) -> void: _changed())
@@ -45,14 +44,9 @@ func _init() -> void:
 	_show_abilities()
 
 
-## The slots a stored creature takes up in an encounter.
-static func slots_of(record: Dictionary) -> int:
-	return SLOTS.get(_stored_rank(record), 1)
-
-
 func display(record: Dictionary) -> void:
 	var rank := _stored_rank(record)
-	_rank.select(SLOTS.keys().find(rank))
+	_rank.select(MULTIPLIERS.keys().find(rank))
 	var stored: Variant = Files.field(record, ABILITIES_FIELD)
 	for ability in _boxes:
 		_boxes[ability].set_pressed_no_signal(stored is Array and stored.has(ability))
@@ -71,11 +65,11 @@ func apply_to(record: Dictionary) -> void:
 		record[ABILITIES_FIELD] = abilities
 
 
-## How many extra weapons the monster has: one for each slot beyond the first, when it was marked with more weapons.
+## How many extra weapons the monster has: one for each point of the rank multiplier beyond the first, when it was marked with more weapons.
 func extra_weapon_count() -> int:
 	if _selected_rank() == NORMAL or not _boxes[EXTRA_WEAPONS].button_pressed:
 		return 0
-	return SLOTS[_selected_rank()] - 1
+	return MULTIPLIERS[_selected_rank()] - 1
 
 
 func _changed() -> void:
@@ -93,7 +87,7 @@ func _selected_rank() -> String:
 
 static func _stored_rank(record: Dictionary) -> String:
 	var rank := str(Files.field(record, RANK_FIELD))
-	for known in SLOTS:
+	for known in MULTIPLIERS:
 		if known.nocasecmp_to(rank) == 0:
 			return known
 	return NORMAL

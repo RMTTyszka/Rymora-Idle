@@ -6,7 +6,6 @@ extends RefCounted
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const PowerFields = preload("res://addons/rymora_content_editor/monster_power_fields.gd")
-const RankFields = preload("res://addons/rymora_content_editor/monster_rank_fields.gd")
 const CREATURES := "res://assets/data/content/creatures.json"
 const RACES := "res://assets/data/content/races.json"
 
@@ -40,12 +39,6 @@ func reload() -> String:
 		if not display_name.strip_edges().is_empty() and MonsterFields.has_main_hand(creature, main_weapons):
 			names[id] = display_name
 	return ""
-
-
-## The slots the monster takes up in an encounter; a monster that is not in the catalog takes one.
-func slots_of(id: String) -> int:
-	var creature: Variant = _creatures.get(id)
-	return RankFields.slots_of(creature) if creature is Dictionary else 1
 
 
 func has_monster(id: String) -> bool:

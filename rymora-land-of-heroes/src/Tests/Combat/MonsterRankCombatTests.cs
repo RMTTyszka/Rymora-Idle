@@ -35,7 +35,7 @@ public sealed class MonsterRankCombatTests
     [InlineData(MonsterRank.Normal, 1)]
     [InlineData(MonsterRank.Superior, 2)]
     [InlineData(MonsterRank.Elite, 3)]
-    public void An_area_attack_hits_as_many_targets_as_the_slots_of_the_rank(MonsterRank rank, int expectedTargets)
+    public void An_area_attack_hits_as_many_targets_as_the_multiplier_of_the_rank(MonsterRank rank, int expectedTargets)
     {
         var abilities = rank == MonsterRank.Normal ? MonsterRankAbilities.None : MonsterRankAbilities.Area;
         var combat = Fight(Monster(new(rank, abilities)), SlowHero("A"), SlowHero("B"), SlowHero("C"));
@@ -71,11 +71,11 @@ public sealed class MonsterRankCombatTests
     [Theory]
     [InlineData(MonsterRank.Superior, 2)]
     [InlineData(MonsterRank.Elite, 3)]
-    public void A_fast_monster_divides_the_time_of_its_attacks_by_the_slots(MonsterRank rank, int slots)
+    public void A_fast_monster_divides_the_time_of_its_attacks_by_the_multiplier(MonsterRank rank, int multiplier)
     {
         var fighter = new Combatant(Monster(new(rank, MonsterRankAbilities.Fast)));
 
-        Assert.Equal(BaseCooldown / slots, fighter.MainHandCooldown.TotalCooldown, 3);
+        Assert.Equal(BaseCooldown / multiplier, fighter.MainHandCooldown.TotalCooldown, 3);
     }
 
     [Fact]

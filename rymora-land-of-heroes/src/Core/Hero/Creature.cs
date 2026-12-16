@@ -167,7 +167,7 @@ public sealed class Creature
     public MonsterRankProfile Rank { get; }
 
     /// <summary>
-    /// The maximum life, including what the Vitality of the active effects adds to it for as long as they last, times the slots
+    /// The maximum life, including what the Vitality of the active effects adds to it for as long as they last, times the multiplier
     /// of the rank. It is a formula of the life rule and the Vitality points, worked out at every query and never stored.
     /// </summary>
     public float MaxLife => MaxLifeFor(BaseMaxLife, MaxLifeBonus) * Rank.LifeMultiplier;

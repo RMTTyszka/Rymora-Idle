@@ -44,7 +44,7 @@ public sealed class MonsterTemplate
 
     public string Name { get; }
 
-    /// <summary>The slots the monster takes up in an encounter and what makes up for its damage.</summary>
+    /// <summary>The rank of the monster and what makes up for its damage.</summary>
     public MonsterRankProfile Rank { get; }
 
     /// <summary>One pool per extra main-hand weapon, each holding only a main-hand weapon. Empty unless the rank has extra weapons.</summary>
