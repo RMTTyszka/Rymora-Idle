@@ -58,7 +58,7 @@ func _check_modifier_parts() -> void:
 	var unselected: Dictionary = PartFields.new({"kind": "AttributeModifier", "value": 2}).serialize()
 	_check(unselected.error == "Select the attribute of every modifier.", "An attribute modifier needs its attribute")
 	var property = PartFields.new({"kind": "PropertyModifier", "property": "Hit", "value": 2})
-	_check(property._choice.item_count == 16 and property.serialize().error.is_empty(), "A property modifier offers the properties with a function")
+	_check(property._choice.item_count == 18 and property.serialize().error.is_empty(), "A property modifier offers the properties with a function")
 	property._kind.select(property._kind.item_count - 1)
 	for index in property._kind.item_count:
 		if property._kind.get_item_metadata(index) == "AttributeModifier":
