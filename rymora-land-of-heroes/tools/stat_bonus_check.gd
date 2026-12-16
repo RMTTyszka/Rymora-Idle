@@ -23,7 +23,6 @@ func _run() -> void:
 	_check(not archetypes._apply_fields({"id": "caster"}).is_empty(), "Invalid archetype skill points are rejected")
 
 	var monster = Monsters.new()
-	root.add_child(monster)
 	monster.display({"attributeBonuses": {"Strength": -2}})
 	_check(monster._attributes._inputs["Strength"].text == "-2", "Negative monster attribute points are shown")
 	_check(monster._attributes.serialize().values == {"Strength": -2.0}, "Negative monster attribute points are kept")

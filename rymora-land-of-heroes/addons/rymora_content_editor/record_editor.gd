@@ -10,7 +10,6 @@ const RankFields = preload("res://addons/rymora_content_editor/monster_rank_fiel
 const ExtraWeaponFields = preload("res://addons/rymora_content_editor/extra_weapon_fields.gd")
 const AnimaStoneFields = preload("res://addons/rymora_content_editor/anima_stone_fields.gd")
 const FormTabs = preload("res://addons/rymora_content_editor/form_tabs.gd")
-const SectionTabs = preload("res://addons/rymora_content_editor/section_tabs.gd")
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 ## Largest attribute penalty of a race; keep equal to Race.MaxAttributePenalty in the game.
@@ -38,8 +37,6 @@ const LEVELED := [Catalog.MATERIALS, Catalog.ITEMS]
 const MATERIAL_KINDS := {"Ore": "Ore", "Wood": "Wood", "RawLeather": "Raw leather", "Fish": "Fish", "Herb": "Herb",
 	"Gem": "Gem", "Wool": "Wool", "Cotton": "Cotton"}
 const PAGE_GENERAL := "General"
-const PAGE_STATS := "Stats"
-const PAGE_TRAITS := "Traits"
 const PAGE_EQUIPMENT := "Equipment"
 const PAGE_POWERS := "Powers"
 const PAGE_STRATEGY := "Strategy"
@@ -259,21 +256,18 @@ func _build_fields() -> void:
 			_hero_race.text = "Hero race"
 			_hero_race.toggled.connect(func(_pressed: bool) -> void: _mark_dirty())
 			_form.add_child(_hero_race)
-			var race_tabs := FormTabs.new()
-			_form.add_child(race_tabs)
-			var stats_page := race_tabs.add_page(PAGE_STATS)
-			var stat_tabs := SectionTabs.new()
-			stats_page.add_child(stat_tabs)
+			_tabs = FormTabs.new()
+			_form.add_child(_tabs)
 			_race_attributes = StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, -RACE_MAX_ATTRIBUTE_PENALTY)
 			_race_attributes.edited.connect(_mark_dirty)
-			stat_tabs.add_section(_race_attributes.name, _race_attributes)
+			_add_page(_race_attributes.name).add_child(_race_attributes)
 			_race_properties = StatBonusFields.new("Properties", StatBonusFields.bonus_properties())
 			_race_properties.edited.connect(_mark_dirty)
-			stat_tabs.add_section(_race_properties.name, _race_properties)
+			_add_page(_race_properties.name).add_child(_race_properties)
 			_race_traits = TraitsFields.new()
 			_race_traits.edited.connect(_mark_dirty)
-			race_tabs.add_page(PAGE_TRAITS).add_child(_race_traits)
-			var powers_page := race_tabs.add_page(PAGE_POWERS)
+			_race_traits.add_pages(_add_page)
+			var powers_page := _add_page(PAGE_POWERS)
 			_race_powers = PowerFields.new()
 			_race_powers.configure_race()
 			_race_powers.edited.connect(_mark_dirty)
@@ -286,8 +280,12 @@ func _build_monster_form() -> void:
 	_tabs = FormTabs.new()
 	_form.add_child(_tabs)
 	_build_general_page(_add_page(PAGE_GENERAL))
-	_build_stats_page(_add_page(PAGE_STATS))
-	_build_traits_page(_add_page(PAGE_TRAITS))
+	_monster_stats = MonsterStatFields.new()
+	_monster_stats.edited.connect(_mark_dirty)
+	_monster_stats.add_pages(_add_page)
+	_monster_traits = TraitsFields.new()
+	_monster_traits.edited.connect(_mark_dirty)
+	_monster_traits.add_pages(_add_page)
 	_build_equipment_page(_add_page(PAGE_EQUIPMENT))
 	_build_powers_page(_add_page(PAGE_POWERS))
 	_build_strategy_page(_add_page(PAGE_STRATEGY))
@@ -315,18 +313,6 @@ func _build_general_page(page: VBoxContainer) -> void:
 	)
 	page.add_child(_monster_rank)
 	_add_field(page, "Sprite ID (optional)", _sprite)
-
-
-func _build_stats_page(page: VBoxContainer) -> void:
-	_monster_stats = MonsterStatFields.new()
-	_monster_stats.edited.connect(_mark_dirty)
-	page.add_child(_monster_stats)
-
-
-func _build_traits_page(page: VBoxContainer) -> void:
-	_monster_traits = TraitsFields.new()
-	_monster_traits.edited.connect(_mark_dirty)
-	page.add_child(_monster_traits)
 
 
 func _build_equipment_page(page: VBoxContainer) -> void:
@@ -646,16 +632,16 @@ func _apply_fields(record: Dictionary) -> String:
 				return "Enter the race name."
 			var attributes := _race_attributes.serialize()
 			if not attributes.error.is_empty():
-				return attributes.error
+				return _fail_in(_race_attributes.name, attributes.error)
 			_set_field(record, "name", display_name)
 			var properties := _race_properties.serialize()
 			if not properties.error.is_empty():
-				return properties.error
+				return _fail_in(_race_properties.name, properties.error)
 			_set_field(record, "attributeBonuses", attributes.values)
 			_set_field(record, "propertyBonuses", properties.values)
-			var traits_error := _race_traits.apply_to(record)
-			if not traits_error.is_empty():
-				return traits_error
+			var traits := _race_traits.apply_to(record)
+			if not traits.error.is_empty():
+				return _fail_in(traits.page, traits.error)
 			_set_field(record, "isHeroRace", _hero_race.button_pressed)
 			var power_error := _apply_power_fields(record, _race_powers)
 			return power_error if not power_error.is_empty() else _apply_anima_field(record, _race_anima)
@@ -701,10 +687,10 @@ func _apply_monster_template(record: Dictionary) -> String:
 		return _fail_in(PAGE_EQUIPMENT, template.error)
 	var stats := _monster_stats.serialize()
 	if not stats.error.is_empty():
-		return _fail_in(PAGE_STATS, stats.error)
-	var traits_error := _monster_traits.apply_to(record)
-	if not traits_error.is_empty():
-		return _fail_in(PAGE_TRAITS, traits_error)
+		return _fail_in(stats.page, stats.error)
+	var traits := _monster_traits.apply_to(record)
+	if not traits.error.is_empty():
+		return _fail_in(traits.page, traits.error)
 	record.erase(_field_key(record, "level"))
 	_set_field(record, "attributeBonuses", stats.attributes)
 	_set_field(record, "skillBonuses", stats.skills)
