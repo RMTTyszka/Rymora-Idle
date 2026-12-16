@@ -123,5 +123,56 @@
         }
       }
     ]
+  },
+  {
+    "id": "08bbe46c-008e-4461-b783-9e30b9bbb7bf",
+    "name": "Gray Troll",
+    "race": "a27edad2-57ea-4bda-88c8-a2aa8b136cb6",
+    "archetype": "1674857d-7ab3-4db2-affc-c496bb4ec629",
+    "attributeBonuses": {},
+    "skillBonuses": {},
+    "propertyBonuses": {},
+    "equipmentPools": {
+      "MainHand": [
+        "2e07aeff-0755-4ea8-a8df-f234d5e938e9"
+      ]
+    },
+    "naturalGear": {
+      "Offhand": {
+        "kind": "None"
+      },
+      "Head": {
+        "kind": "None"
+      },
+      "Neck": {
+        "kind": "None"
+      },
+      "Chest": {
+        "kind": "Armor",
+        "category": "Medium"
+      },
+      "Wrist": {
+        "kind": "None"
+      },
+      "Hand": {
+        "kind": "None"
+      },
+      "FingerLeft": {
+        "kind": "None"
+      },
+      "FingerRight": {
+        "kind": "None"
+      },
+      "Waist": {
+        "kind": "None"
+      },
+      "Feet": {
+        "kind": "None"
+      }
+    },
+    "rank": "Elite",
+    "rankAbilities": [
+      "Area"
+    ]
   }
 ]
