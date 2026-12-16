@@ -226,9 +226,9 @@ public sealed partial class CombatInstance
             {
                 continue;
             }
-            else if (action.Weapon is { } cooldown && ChooseTarget(action.Opponents) is { } target)
+            else if (action.Weapon is { } cooldown && ChooseAttackTargets(action.Source, action.Opponents) is { Count: > 0 } targets)
             {
-                ResolveAttack(action.Source, target, cooldown.Weapon, isCounter: false);
+                ResolveAttack(action.Source, targets, cooldown.Weapon);
                 cooldown.Reset();
                 attackedWith = cooldown;
             }
@@ -412,7 +412,9 @@ public sealed partial class CombatInstance
         };
     }
 
-    private Combatant? ChooseTarget(IEnumerable<Combatant> candidates) => OrderByAggro(candidates, highestFirst: true).FirstOrDefault();
+    /// <summary>The targets of a weapon attack: the highest aggro first and, for an area attack, as many as the rank of the attacker hits.</summary>
+    private List<Combatant> ChooseAttackTargets(Combatant attacker, IEnumerable<Combatant> candidates) =>
+        OrderByAggro(candidates, highestFirst: true).Take(attacker.Creature.Rank.AreaTargets).ToList();
 
     private IOrderedEnumerable<Combatant> OrderByAggro(IEnumerable<Combatant> candidates, bool highestFirst)
     {
@@ -442,6 +444,21 @@ public sealed partial class CombatInstance
     private void ResolveAttack(Combatant source, Combatant target, WeaponInstance weapon, bool isCounter)
     {
         ResolveStrike(source, target, weapon, isCounter);
+        ApplyDamageOnAttack(source);
+    }
+
+    /// <summary>One attack that strikes each target in turn, rolling hit and damage apart for each, and applies the damage on attack once.</summary>
+    private void ResolveAttack(Combatant source, IReadOnlyList<Combatant> targets, WeaponInstance weapon)
+    {
+        foreach (var target in targets.Where(target => target.Creature.IsAlive))
+        {
+            ResolveStrike(source, target, weapon, isCounter: false);
+            if (!source.Creature.IsAlive)
+            {
+                return;
+            }
+        }
+
         ApplyDamageOnAttack(source);
     }
 

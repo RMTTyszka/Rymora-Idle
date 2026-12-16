@@ -64,7 +64,8 @@ public static class SaveSnapshotBuilder
                 creature.Equipment.MainHand,
                 creature.Equipment.Offhand,
                 creature.Equipment.Chest,
-                creature.Equipment.AdditionalItems.Values.OrderBy(item => item.Slot).ToArray()),
+                creature.Equipment.AdditionalItems.Values.OrderBy(item => item.Slot).ToArray(),
+                creature.Equipment.ExtraMainHands.Count == 0 ? null : creature.Equipment.ExtraMainHands.ToArray()),
             creature.Id,
             creature.CombatStrategy.ToArray(),
             creature.Level,
@@ -282,6 +283,11 @@ public static class SaveSnapshotBuilder
         if (combatant.OffhandCooldown is not null)
         {
             yield return CreateCooldown("Offhand", combatant.OffhandCooldown);
+        }
+
+        for (var index = 0; index < combatant.ExtraCooldowns.Count; index++)
+        {
+            yield return CreateCooldown($"{WeaponCooldownSaveData.ExtraMainHandSlotPrefix}{index}", combatant.ExtraCooldowns[index]);
         }
     }
 

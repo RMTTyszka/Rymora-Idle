@@ -43,6 +43,8 @@ Exact formula: postponed (pending decision).
 MaxLife = lifeConfig.BaseLife + Vitality.GetValue(0) * lifeConfig.VitalityLifeMultiplier
 ```
 
+`Creature.MaxLife` is this value (plus the Vitality of active effects) multiplied by `Rank.LifeMultiplier`, the slots of a Superior (2) or Elite (3) monster; heroes and Normal monsters multiply by 1.
+
 `BaseLife` and `VitalityLifeMultiplier` must come from balance configuration. Values such as `100` and `10` are provisional, not final rule constants.
 
 The formula runs at every query: `Creature` keeps its `LifeConfig` (the one of its template, `Creature.TemplateId`) and its Vitality points, never a computed maximum, so changing the rule or the template reaches every saved creature on the next load (Ramiro, 2026-12-15). Only the current life is saved, and it reads as at most the maximum.

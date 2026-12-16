@@ -104,6 +104,52 @@ public sealed class SaveDerivedValuesTests
     }
 
     [Fact]
+    public void A_monster_of_a_saved_combat_reads_its_rank_from_the_current_template_of_its_kind()
+    {
+        var (application, _) = CreateApplication();
+        application.StartCombat("party-1", new EncounterTemplate("goblin", "Goblin", [new CreatureTemplate("Goblin", default)]));
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+        var elite = new MonsterTemplate("Goblin", new MonsterArchetype("fighter-id", "Fighter"), new LifeConfig(500, 0), default,
+            new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
+            {
+                [EquipmentSlot.MainHand] = [TestObjectMother.CreateWeapon("Club", 1)]
+            }), rank: new MonsterRankProfile(MonsterRank.Elite, MonsterRankAbilities.Area));
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
+            new SequenceRandomSource(1), monsterOf: id => id == "Goblin" ? elite : null);
+
+        var monster = restored.ActiveCombats["party-1"].Monsters[0].Creature;
+        Assert.Equal(elite.Rank, monster.Rank);
+        Assert.Equal(1500, monster.MaxLife);
+    }
+
+    [Fact]
+    public void The_extra_weapons_of_a_monster_and_their_cooldowns_survive_a_save()
+    {
+        var hero = TestObjectMother.CreateCreature("Ayla");
+        var party = new GameParty("party-1", new TilePosition(0, 0));
+        party.AddMember(hero);
+        Creature MonsterWithClaws(CreatureTemplate reference, int level)
+        {
+            var monster = TestObjectMother.CreateMonster(reference, level);
+            monster.Equipment.AddExtraMainHand(TestObjectMother.CreateWeapon("Claw", 4));
+            return monster;
+        }
+
+        var application = new GameApplication(TestObjectMother.CreateWorld(random: new SequenceRandomSource(1)), new[] { party },
+            TestObjectMother.CreateGameConfig(), MonsterWithClaws, new SequenceRandomSource(1));
+        application.StartCombat("party-1", new EncounterTemplate("ogre", "Ogre", [new CreatureTemplate("Ogre", default)]));
+        var save = JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch)))!;
+
+        var restored = SaveRestorer.Restore(save, application.World, application.Config, MonsterWithClaws, new SequenceRandomSource(1))
+            .ActiveCombats["party-1"].Monsters[0];
+
+        Assert.Equal("Claw", Assert.Single(restored.Creature.Equipment.ExtraMainHands).Name);
+        Assert.Equal(application.ActiveCombats["party-1"].Monsters[0].ExtraCooldowns.Single().TotalCooldown,
+            Assert.Single(restored.ExtraCooldowns).TotalCooldown);
+    }
+
+    [Fact]
     public void A_hero_saves_only_its_own_attribute_points_and_reads_the_race_bonus_from_the_current_race()
     {
         var progression = new ProgressionConfig(5, 5, 5, 5);

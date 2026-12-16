@@ -120,6 +120,7 @@ public static class SaveRestorer
             ? creature with
             {
                 TemplateId = id,
+                Rank = template.Rank,
                 RaceId = template.Race?.Id,
                 Traits = template.OwnTraits.IsEmpty ? null : template.OwnTraits,
                 InnateBonuses = template.OwnPropertyBonuses.Count == 0 ? null : template.OwnPropertyBonuses
@@ -225,6 +226,11 @@ public static class SaveRestorer
             Offhand = resolver.Weapon(save.Equipment.Offhand),
             Chest = resolver.Armor(save.Equipment.Chest)
         };
+        foreach (var weapon in save.Equipment.ExtraMainHands ?? [])
+        {
+            equipment.AddExtraMainHand(resolver.Weapon(weapon)!);
+        }
+
         foreach (var item in save.Equipment.AdditionalItems ?? [])
         {
             equipment.Equip(item.Slot, resolver.Slotted(item));
@@ -257,7 +263,8 @@ public static class SaveRestorer
             save.InnateBonuses,
             save.Traits,
             race,
-            save.TemplateId);
+            save.TemplateId,
+            save.Rank);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
     }
@@ -527,7 +534,7 @@ public static class SaveRestorer
         EquipmentResolver resolver)
     {
         var cooldowns = RestoreCooldowns(save.Cooldowns, resolver);
-        return Combatant.Restore(party.Members[save.MemberIndex], cooldowns.MainHand, cooldowns.Offhand);
+        return Combatant.Restore(party.Members[save.MemberIndex], cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras);
     }
 
     private static Combatant RestoreMonsterCombatant(
@@ -538,18 +545,19 @@ public static class SaveRestorer
         Func<string, LifeConfig?> findLife)
     {
         var cooldowns = RestoreCooldowns(save.Cooldowns, resolver);
-        var monster = Combatant.Restore(RestoreCreature(save.Creature with { TemplateId = save.Creature.TemplateId ?? save.TemplateId }, resolver, config, findRace, findLife, attributesFollowRace: false), cooldowns.MainHand, cooldowns.Offhand);
+        var monster = Combatant.Restore(RestoreCreature(save.Creature with { TemplateId = save.Creature.TemplateId ?? save.TemplateId }, resolver, config, findRace, findLife, attributesFollowRace: false), cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras);
         monster.MonsterTemplateName = save.TemplateName ?? save.Creature.Name;
         monster.MonsterTemplateId = save.TemplateId ?? monster.MonsterTemplateName;
         return monster;
     }
 
-    private static (WeaponCooldown MainHand, WeaponCooldown? Offhand) RestoreCooldowns(
+    private static (WeaponCooldown MainHand, WeaponCooldown? Offhand, IReadOnlyList<WeaponCooldown> Extras) RestoreCooldowns(
         IReadOnlyList<WeaponCooldownSaveData> save,
         EquipmentResolver resolver)
     {
         WeaponCooldown? mainHand = null;
         WeaponCooldown? offhand = null;
+        var extras = new List<WeaponCooldown>();
         foreach (var cooldown in save)
         {
             var weapon = resolver.Weapon(cooldown.Weapon)!;
@@ -564,9 +572,13 @@ public static class SaveRestorer
             {
                 offhand = restored;
             }
+            else if (cooldown.Slot.StartsWith(WeaponCooldownSaveData.ExtraMainHandSlotPrefix, StringComparison.Ordinal))
+            {
+                extras.Add(restored);
+            }
         }
 
-        return (mainHand ?? throw new InvalidOperationException("Saved combatant missing MainHand cooldown."), offhand);
+        return (mainHand ?? throw new InvalidOperationException("Saved combatant missing MainHand cooldown."), offhand, extras);
     }
 
     private static RepeatPolicy RestoreRepeat(RepeatPolicySaveData save)

@@ -54,7 +54,8 @@ internal sealed class CreatureCatalog : IMonsterDrops
             ResolveArchetype(creature, archetypesById),
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
             creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses,
-            ResolveRace(creature, racesById), ResolveDrops(creature, items, raceStones), creature.Strategy, creature.PowerIds, creature.PropertyBonuses, creature.Traits),
+            ResolveRace(creature, racesById), ResolveDrops(creature, items, raceStones), creature.Strategy, creature.PowerIds, creature.PropertyBonuses, creature.Traits,
+            creature.Rank, ResolveExtraWeapons(creature, gear, materialOf)),
             StringComparer.OrdinalIgnoreCase);
     }
 
@@ -126,6 +127,16 @@ internal sealed class CreatureCatalog : IMonsterDrops
                 throw new InvalidOperationException($"Monster {template.Name} requires at least one main-hand weapon.");
             }
         }
+
+        foreach (var encounter in encounters)
+        {
+            var slots = encounter.Monsters.Sum(monster => GetCreature(monster.CreatureId ?? monster.CreatureName).Rank.Slots);
+            if (slots > MonsterRanks.EncounterSlots)
+            {
+                throw new InvalidOperationException(
+                    $"Encounter {encounter.Name} takes {slots} slots, and an encounter holds at most {MonsterRanks.EncounterSlots}.");
+            }
+        }
     }
 
     public void ValidateEncounterLevels(WorldState world)
@@ -190,6 +201,16 @@ internal sealed class CreatureCatalog : IMonsterDrops
         return new EquipmentPool(slots, materialOf, creature.NaturalGear);
     }
 
+    private static IReadOnlyList<EquipmentPool> ResolveExtraWeapons(CreatureDefinition creature, IReadOnlyDictionary<string, IEquipmentTemplate> gear,
+        Func<IEquipmentTemplate, MaterialItem?> materialOf) =>
+        (creature.ExtraWeapons ?? []).Select(extra => extra.Natural is { } natural
+            ? new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>(), materialOf,
+                new Dictionary<EquipmentSlot, NaturalGear> { [EquipmentSlot.MainHand] = natural })
+            : new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
+            {
+                [EquipmentSlot.MainHand] = extra.Weapons.Select(name => ResolveItem(name, EquipmentSlot.MainHand, creature.Name, gear)).ToArray()
+            }, materialOf)).ToArray();
+
     private static IEquipmentTemplate ResolveItem(string name, EquipmentSlot slot, string creature,
         IReadOnlyDictionary<string, IEquipmentTemplate> gear)
     {
@@ -225,7 +246,12 @@ internal sealed record CreatureDefinition(
     IReadOnlyList<string>? PowerIds = null,
     ItemDrop? AnimaStone = null,
     IReadOnlyDictionary<PropertyType, float>? PropertyBonuses = null,
-    CreatureTraits? Traits = null);
+    CreatureTraits? Traits = null,
+    MonsterRankProfile Rank = default,
+    IReadOnlyList<ExtraWeaponDefinition>? ExtraWeapons = null);
+
+/// <summary>An extra weapon as the content stores it: the main-hand weapon ids it is drawn from, or a natural weapon, never both.</summary>
+internal sealed record ExtraWeaponDefinition(IReadOnlyList<string> Weapons, NaturalGear? Natural);
 
 /// <summary>A drop list entry as the content stores it: the item id, the percent chance and the units that drop.</summary>
 internal sealed record DropDefinition(string Item, double Chance, int Quantity);

@@ -5,6 +5,7 @@ using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
 
@@ -25,7 +26,7 @@ public partial class HeroCombatPresenter : PanelContainer
 
     private sealed record CombatantRow(
         Combatant Combatant, Label Label, ProgressBar Life, Label SpiritPoints, ProgressBar SpiritBar, ProgressBar MainHand, ProgressBar? Offhand,
-        CastingBar Casting, RichTextLabel Effects);
+        IReadOnlyList<ProgressBar> ExtraWeapons, CastingBar Casting, RichTextLabel Effects);
 
     private GameApplication _application = null!;
     private MonsterSheetPresenter _monsterSheet = null!;
@@ -326,10 +327,10 @@ public partial class HeroCombatPresenter : PanelContainer
             }
         }
 
-        foreach (var (combatant, label, lifeBar, spiritPoints, spiritBar, mainHandBar, offhandBar, castingBar, effects) in _combatantRows)
+        foreach (var (combatant, label, lifeBar, spiritPoints, spiritBar, mainHandBar, offhandBar, extraBars, castingBar, effects) in _combatantRows)
         {
             var creature = combatant.Creature;
-            label.Text = $"{creature.Name}   {creature.Life:0.#} / {creature.MaxLife:0.#}";
+            label.Text = $"{DisplayName(creature)}   {creature.Life:0.#} / {creature.MaxLife:0.#}";
             lifeBar.MaxValue = creature.MaxLife;
             lifeBar.Value = creature.Life;
             spiritPoints.Text = $"SP   {creature.SpiritPoints} / {creature.MaxSpiritPoints}";
@@ -341,12 +342,21 @@ public partial class HeroCombatPresenter : PanelContainer
                 offhandBar.Value = creature.IsAlive ? offhand.Progress : 0;
             }
 
+            for (var index = 0; index < extraBars.Count; index++)
+            {
+                extraBars[index].Value = creature.IsAlive ? combatant.ExtraCooldowns[index].Progress : 0;
+            }
+
             var cast = combatant.ActiveCast;
             castingBar.Follow(cast, cast is null ? null : PowerDisplayName(cast.Power, cast.PowerId));
             effects.Text = DescribeEffects(combatant);
             effects.Visible = combatant.ActiveEffects.Count > 0;
         }
     }
+
+    /// <summary>The name of the creature, followed by its rank when it is a Superior or an Elite.</summary>
+    private static string DisplayName(Creature creature) =>
+        creature.Rank.Rank == MonsterRank.Normal ? creature.Name : $"{creature.Name} ({creature.Rank.Rank})";
 
     /// <summary>One line per active effect, such as "Slow 12s", green when it helps its bearer, red when it harms and yellow when it does both.</summary>
     private static string DescribeEffects(Combatant combatant) => string.Join("\n", combatant.ActiveEffects.Select(effect =>
@@ -399,13 +409,14 @@ public partial class HeroCombatPresenter : PanelContainer
             row.AddChild(spiritBar);
             var mainHand = AddAttackBar(row, combatant.MainHandCooldown);
             var offhand = combatant.OffhandCooldown is { } cooldown ? AddAttackBar(row, cooldown) : null;
+            var extraWeapons = combatant.ExtraCooldowns.Select(extra => AddAttackBar(row, extra)).ToArray();
             var casting = new CastingBar();
             row.AddChild(casting);
             var effects = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, Visible = false };
             row.AddChild(effects);
             panel.AddChild(row);
             container.AddChild(panel);
-            _combatantRows.Add(new CombatantRow(combatant, label, life, spiritPoints, spiritBar, mainHand, offhand, casting, effects));
+            _combatantRows.Add(new CombatantRow(combatant, label, life, spiritPoints, spiritBar, mainHand, offhand, extraWeapons, casting, effects));
         }
     }
 

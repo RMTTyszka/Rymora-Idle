@@ -8,6 +8,7 @@ signal removed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterRow = preload("res://addons/rymora_content_editor/encounter_monster_row.gd")
+const RankFields = preload("res://addons/rymora_content_editor/monster_rank_fields.gd")
 
 var encounter_id: String
 var _catalog: RefCounted
@@ -19,6 +20,7 @@ var _chance := LineEdit.new()
 var _body := VBoxContainer.new()
 var _monsters := VBoxContainer.new()
 var _rows: Array[Node] = []
+var _slots := Label.new()
 
 
 func _init(catalog: RefCounted, source: Dictionary, chance: String, expanded: bool) -> void:
@@ -39,19 +41,24 @@ func _ready() -> void:
 	layout.add_child(_body)
 	_monsters.add_theme_constant_override("separation", 6)
 	_body.add_child(_monsters)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	_body.add_child(footer)
 	var add := Button.new()
 	add.text = "Add monster"
-	add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	add.pressed.connect(func() -> void:
 		_add_row({})
 		changed.emit()
 	)
-	_body.add_child(add)
+	footer.add_child(add)
+	_slots.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	footer.add_child(_slots)
 	var monsters: Variant = Files.field(_source, "monsters")
 	for monster in monsters if monsters is Array else []:
 		if monster is Dictionary:
 			_add_row(monster)
 	_show_body(_expanded)
+	_update_slots()
 
 
 func chance_text() -> String:
@@ -73,6 +80,9 @@ func validated() -> Dictionary:
 	if _rows.is_empty():
 		_show_body(true)
 		return {"ok": false, "error": "%s needs at least 1 monster." % encounter_name}
+	if _used_slots() > RankFields.ENCOUNTER_SLOTS:
+		_show_body(true)
+		return {"ok": false, "error": "%s takes %d slots and an encounter holds %d." % [encounter_name, _used_slots(), RankFields.ENCOUNTER_SLOTS]}
 	var monsters: Array = []
 	for index in _rows.size():
 		var row: Node = _rows[index]
@@ -124,14 +134,30 @@ func _show_body(shown: bool) -> void:
 	_toggle.text = "▾" if shown else "▸"
 
 
+func _used_slots() -> int:
+	var used := 0
+	for row in _rows:
+		used += _catalog.slots_of(row.monster_id())
+	return used
+
+
+func _update_slots() -> void:
+	_slots.text = "Slots %d / %d" % [_used_slots(), RankFields.ENCOUNTER_SLOTS]
+
+
 func _add_row(source: Dictionary) -> void:
 	var row := MonsterRow.new(_catalog, source)
-	row.changed.connect(func() -> void: changed.emit())
+	row.changed.connect(func() -> void:
+		_update_slots()
+		changed.emit()
+	)
 	row.removed.connect(func() -> void:
 		_rows.erase(row)
 		_monsters.remove_child(row)
 		row.queue_free()
+		_update_slots()
 		changed.emit()
 	)
 	_rows.append(row)
 	_monsters.add_child(row)
+	_update_slots()

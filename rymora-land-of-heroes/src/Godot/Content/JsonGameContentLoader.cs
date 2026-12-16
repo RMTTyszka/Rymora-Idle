@@ -469,7 +469,14 @@ internal static class JsonGameContentLoader
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             creature.AnimaStone is { } stone ? CreateAnimaStone(creature.Name, stone) : null,
             ParsePropertyBonuses(creature.PropertyBonuses),
-            CreatureTraitsLoader.Load(creature.Id, creature.Name, creature.InnateEffects, creature.DamageReactions, effects)));
+            CreatureTraitsLoader.Load(creature.Id, creature.Name, creature.InnateEffects, creature.DamageReactions, effects),
+            ParseRank(creature),
+            (creature.ExtraWeapons ?? []).ConvertAll(weapon => new ExtraWeaponDefinition(weapon.Weapons ?? [],
+                weapon.Natural is null ? null : ParseNaturalGear(weapon.Natural)))));
+
+    private static MonsterRankProfile ParseRank(CreatureDto creature) => new(
+        string.IsNullOrWhiteSpace(creature.Rank) ? MonsterRank.Normal : ParseEnum<MonsterRank>(creature.Rank),
+        (creature.RankAbilities ?? []).Aggregate(MonsterRankAbilities.None, (abilities, name) => abilities | ParseEnum<MonsterRankAbilities>(name)));
 
     private static NaturalGear ParseNaturalGear(NaturalGearDto gear) => gear.Kind switch
     {
@@ -1060,6 +1067,9 @@ internal static class JsonGameContentLoader
         public Dictionary<string, List<string>>? EquipmentPools { get; set; }
         public List<DropDto>? Drops { get; set; }
         public Dictionary<string, NaturalGearDto>? NaturalGear { get; set; }
+        public string? Rank { get; set; }
+        public List<string>? RankAbilities { get; set; }
+        public List<ExtraWeaponDto>? ExtraWeapons { get; set; }
         public List<CombatStrategyRule>? Strategy { get; set; }
         public List<string>? PowerIds { get; set; }
         public List<JsonElement>? ExclusivePowers { get; set; }
@@ -1072,6 +1082,13 @@ internal static class JsonGameContentLoader
         public string PowerId { get; set; } = string.Empty;
         public double Chance { get; set; }
         public int RequiredQuantity { get; set; }
+    }
+
+    /// <summary>An extra weapon of a Superior or Elite: main-hand weapon ids to draw from, or a natural weapon.</summary>
+    private sealed class ExtraWeaponDto
+    {
+        public List<string>? Weapons { get; set; }
+        public NaturalGearDto? Natural { get; set; }
     }
 
     private sealed class NaturalGearDto

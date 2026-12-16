@@ -73,6 +73,8 @@ Each combatant attacks with the main weapon. If there is an off-hand weapon, it 
 
 `TotalCooldown = weapon.AttackSpeed / (1 + Combatant.AttackSpeedBonusOf(weapon))`, where the bonus is `max(-0.99, AttackSpeedConfig.BonusOf(points))` and `points = GetProperty(AttackSpeed) + Agility level x pointsPerAgilityLevel + Creature.WeaponBonus(weapon, AttackSpeed)` (AttackSpeed is in points, each worth `percentPerPoint` %, 2% by default; effect modifiers on AttackSpeed are points too). Agility level is `GetAttribute(Agility)`; the weapon term is 1 point per weapon level above 1 and applies only to that weapon's cooldown, so each `WeaponCooldown` keeps its own `AttackSpeedBonus`.
 
+A Fast monster (see 5.1) multiplies the speed `1 + bonus` by `Creature.Rank.AttackSpeedMultiplier` inside `Combatant.AttackSpeedBonusOf`, so the cooldown of every weapon is divided by the slots of its rank and everything that follows the bonus (`ChangeAttackSpeed`, saved cooldowns) follows this too. A monster with extra weapons has one more `WeaponCooldown` for each, in `Combatant.ExtraCooldowns`, and `Combatant.Cooldowns` lists main hand, off hand and extras; each one attacks on its own.
+
 The cooldown is reduced every tick by `deltaTime`. `AttackSpeed` speeds up attacks by lowering `TotalCooldown`, not by doubling the cooldown's progress.
 
 ---
@@ -87,6 +89,10 @@ aggro = targetingConfig.LowLifeWeight * (1 - currentLife / maxLife)
 ```
 
 The less life, the higher the aggro if `LowLifeWeight` is positive. The final weight stays in configuration until the targeting rule is validated.
+
+### 5.1 Rank abilities
+
+`Creature.Rank` is a `MonsterRankProfile` (`MonsterRank` Normal/Superior/Elite plus `MonsterRankAbilities` flags Area, Fast, ExtraWeapons; Core/Content). Every number comes from its slots (`Slots`: 1, 2, 3): `LifeMultiplier`, `AreaTargets`, `AttackSpeedMultiplier` and `ExtraWeaponCount` (slots - 1). `Creature.MaxLife` multiplies the whole formula result by `LifeMultiplier` on every read. `CombatInstance.ChooseAttackTargets` takes the living opponents in aggro order, highest first, and keeps `AreaTargets` of them (1 for anything without Area); `ResolveAttack(source, targets, weapon)` strikes each target with its own hit and damage test and applies the damage on attack of the attacker once. Powers and counterattacks are not affected by the abilities.
 
 ---
 
@@ -180,7 +186,8 @@ Every `Kill` event of a monster is counted in `CombatStatistics` and studied for
 - Active combat is saved per Party.
 - Heroes are referenced by their member index in the Party.
 - Monsters are saved in full, including life, stats, sprite and equipment.
-- Current weapon cooldowns are saved so combat continues after loading.
+- Current weapon cooldowns are saved so combat continues after loading, the extra weapons of a Superior or Elite included (`EquipmentSaveData.ExtraMainHands`, slots `ExtraMainHand0`, `ExtraMainHand1`...).
+- The rank is not saved: `SaveRestorer.RefreshFromTemplate` reads it from the current template of the monster's kind (`CreatureSaveData.Rank` is filled only there), as it does for the race and the own traits.
 - Events already published and subscribers are not part of the save; presenters resubscribe to events in the bootstrap.
 
 ---

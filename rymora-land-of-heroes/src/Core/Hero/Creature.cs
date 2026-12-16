@@ -34,11 +34,12 @@ public sealed class Creature
         IReadOnlyDictionary<PropertyType, float>? innateBonuses = null,
         CreatureTraits? traits = null,
         Race? race = null,
-        string? templateId = null)
+        string? templateId = null,
+        MonsterRankProfile? rank = null)
         : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, id: null, level: level,
             archetypeId: archetypeId, spiritPoints: null, passiveSpiritRecoverySeconds: 0, passiveLifeRecoverySeconds: 0,
             spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default,
-            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race, templateId)
+            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race, templateId, rank ?? MonsterRankProfile.Normal)
     {
     }
 
@@ -62,7 +63,8 @@ public sealed class Creature
         IReadOnlyDictionary<PropertyType, float>? innateBonuses,
         CreatureTraits? traits,
         Race? race,
-        string? templateId)
+        string? templateId,
+        MonsterRankProfile rank)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
@@ -78,6 +80,7 @@ public sealed class Creature
         Sprite = sprite;
         _lifeConfig = lifeConfig;
         TemplateId = templateId;
+        Rank = rank;
 
         Life = life ?? MaxLife;
         _spiritPointsConfig = spiritPointsConfig;
@@ -112,7 +115,8 @@ public sealed class Creature
         IReadOnlyDictionary<PropertyType, float>? innateBonuses = null,
         CreatureTraits? traits = null,
         Race? race = null,
-        string? templateId = null)
+        string? templateId = null,
+        MonsterRankProfile? rank = null)
     {
         if (!float.IsFinite(life) || life < 0)
         {
@@ -137,7 +141,7 @@ public sealed class Creature
         return new Creature(name, attributes, skills, properties, equipment, lifeConfig,
             sprite, life, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds,
             passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race,
-            templateId);
+            templateId, rank ?? MonsterRankProfile.Normal);
     }
 
     public string Id { get; }
@@ -159,11 +163,14 @@ public sealed class Creature
     /// <summary>The id of the content template the creature was made from, which its life rule and kind are read from.</summary>
     public string? TemplateId { get; }
 
+    /// <summary>The rank of the monster template this creature was made from, read from the template again whenever a save is restored. Heroes are Normal.</summary>
+    public MonsterRankProfile Rank { get; }
+
     /// <summary>
-    /// The maximum life, including what the Vitality of the active effects adds to it for as long as they last. It is a formula
-    /// of the life rule and the Vitality points, worked out at every query and never stored.
+    /// The maximum life, including what the Vitality of the active effects adds to it for as long as they last, times the slots
+    /// of the rank. It is a formula of the life rule and the Vitality points, worked out at every query and never stored.
     /// </summary>
-    public float MaxLife => MaxLifeFor(BaseMaxLife, MaxLifeBonus);
+    public float MaxLife => MaxLifeFor(BaseMaxLife, MaxLifeBonus) * Rank.LifeMultiplier;
 
     /// <summary>The maximum life without the effects: the base life plus what the creature's Vitality adds.</summary>
     public float BaseMaxLife => _lifeConfig.BaseLife + Attributes[AttributeType.Vitality].GetValue() * _lifeConfig.VitalityLifeMultiplier;

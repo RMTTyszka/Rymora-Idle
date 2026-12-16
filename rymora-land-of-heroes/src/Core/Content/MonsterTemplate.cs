@@ -11,12 +11,15 @@ public sealed class MonsterTemplate
     public MonsterTemplate(string name, MonsterArchetype archetype, LifeConfig life, SpriteReference sprite, EquipmentPool equipment,
         IReadOnlyDictionary<AttributeType, float>? attributeBonuses = null, IReadOnlyDictionary<SkillType, float>? skillBonuses = null,
         Race? race = null, IReadOnlyList<ItemDrop>? drops = null, IReadOnlyList<CombatStrategyRule>? strategy = null,
-        IReadOnlyList<string>? powerIds = null, IReadOnlyDictionary<PropertyType, float>? propertyBonuses = null, CreatureTraits? traits = null)
+        IReadOnlyList<string>? powerIds = null, IReadOnlyDictionary<PropertyType, float>? propertyBonuses = null, CreatureTraits? traits = null,
+        MonsterRankProfile rank = default, IReadOnlyList<EquipmentPool>? extraWeapons = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(archetype);
         ArgumentNullException.ThrowIfNull(equipment);
         Name = name;
+        Rank = rank;
+        ExtraWeapons = CaptureExtraWeapons(name, rank, extraWeapons);
         Race = race;
         Archetype = archetype;
         Life = life;
@@ -40,6 +43,12 @@ public sealed class MonsterTemplate
     }
 
     public string Name { get; }
+
+    /// <summary>The slots the monster takes up in an encounter and what makes up for its damage.</summary>
+    public MonsterRankProfile Rank { get; }
+
+    /// <summary>One pool per extra main-hand weapon, each holding only a main-hand weapon. Empty unless the rank has extra weapons.</summary>
+    public IReadOnlyList<EquipmentPool> ExtraWeapons { get; }
 
     /// <summary>The race of the monster, or null when it has none.</summary>
     public Race? Race { get; }
@@ -74,6 +83,22 @@ public sealed class MonsterTemplate
 
     /// <summary>The powers the monster has learned. Its strategy, and an encounter's override of it, can only use these.</summary>
     public IReadOnlyList<string> PowerIds { get; }
+
+    private static IReadOnlyList<EquipmentPool> CaptureExtraWeapons(string name, MonsterRankProfile rank, IReadOnlyList<EquipmentPool>? extraWeapons)
+    {
+        if (!rank.IsValid)
+        {
+            throw new ArgumentException($"Monster {name} has abilities its rank cannot have.", nameof(rank));
+        }
+
+        var weapons = extraWeapons ?? [];
+        if (weapons.Count != rank.ExtraWeaponCount || weapons.Any(weapon => weapon is null || !weapon.HasMainHand))
+        {
+            throw new ArgumentException($"Monster {name} needs exactly {rank.ExtraWeaponCount} extra weapons.", nameof(extraWeapons));
+        }
+
+        return weapons.ToArray();
+    }
 
     private static IReadOnlyList<string> CapturePowerIds(IReadOnlyList<string>? powerIds)
     {

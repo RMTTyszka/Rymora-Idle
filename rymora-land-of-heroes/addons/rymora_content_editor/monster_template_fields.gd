@@ -145,6 +145,15 @@ static func has_main_hand(record: Dictionary, main_weapons: Dictionary) -> bool:
 	return true
 
 
+## The main-hand weapons a monster can use, keyed by lowercase id, and the name shown for each id.
+func main_hand_candidates() -> Dictionary:
+	return _slot_candidates.get("MainHand", {})
+
+
+func candidate_labels() -> Dictionary:
+	return _candidate_labels
+
+
 func _add_candidate(slot: String, name: Variant, id: String) -> void:
 	if name is String and not name.strip_edges().is_empty() and not id.strip_edges().is_empty():
 		_slot_candidates[slot][id.to_lower()] = id

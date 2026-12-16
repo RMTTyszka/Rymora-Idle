@@ -11,7 +11,8 @@ namespace RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 internal static class TestObjectMother
 {
     public static Creature CreateCreature(string name, LifeConfig? lifeConfig = null, int level = 1, string? archetypeId = null,
-        IReadOnlyDictionary<PropertyType, float>? innateBonuses = null, CreatureTraits? traits = null, Race? race = null)
+        IReadOnlyDictionary<PropertyType, float>? innateBonuses = null, CreatureTraits? traits = null, Race? race = null,
+        MonsterRankProfile? rank = null)
     {
         var progression = new ProgressionConfig(5, 5, 5, 5);
         var attributes = StatBlock<AttributeType>.Create(progression.InitialAttributePoints, progression.AttributeValueDivisor);
@@ -23,7 +24,7 @@ internal static class TestObjectMother
         };
 
         return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10), level: level, archetypeId: archetypeId,
-            innateBonuses: innateBonuses, traits: traits, race: race);
+            innateBonuses: innateBonuses, traits: traits, race: race, rank: rank);
     }
 
     /// <summary>Takes the trained Agility away, which speeds every weapon up, so cooldown checks count only what they set.</summary>

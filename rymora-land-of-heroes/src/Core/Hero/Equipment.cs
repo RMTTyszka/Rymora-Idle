@@ -8,10 +8,24 @@ public sealed class Equipment
     private readonly Dictionary<EquipmentSlot, SlottedEquipmentInstance> _additionalItems = new();
     private WeaponInstance? _mainHand;
     private WeaponInstance? _offhand;
+    private readonly List<WeaponInstance> _extraMainHands = [];
 
     public Equipment()
     {
         AdditionalItems = new ReadOnlyDictionary<EquipmentSlot, SlottedEquipmentInstance>(_additionalItems);
+    }
+
+    /// <summary>
+    /// The weapons of a monster besides its main hand (Superior and Elite monsters with extra weapons). Each works as a main-hand
+    /// weapon with its own cooldown. They are not worn items: they add no weight and give no item bonus.
+    /// </summary>
+    public IReadOnlyList<WeaponInstance> ExtraMainHands => _extraMainHands;
+
+    public void AddExtraMainHand(WeaponInstance weapon)
+    {
+        ArgumentNullException.ThrowIfNull(weapon);
+        RequireCompatibleSlot(EquipmentSlot.MainHand, weapon);
+        _extraMainHands.Add(weapon);
     }
 
     public WeaponInstance? MainHand

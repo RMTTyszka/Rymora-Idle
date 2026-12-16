@@ -22,14 +22,16 @@ public sealed class Combatant
 		OffhandCooldown = creature.Equipment.Offhand is null
 			? null
 			: new WeaponCooldown(creature.Equipment.Offhand, AttackSpeedBonusOf(creature.Equipment.Offhand));
+		ExtraCooldowns = creature.Equipment.ExtraMainHands.Select(weapon => new WeaponCooldown(weapon, AttackSpeedBonusOf(weapon))).ToArray();
 	}
 
-	private Combatant(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown)
+	private Combatant(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown, IReadOnlyList<WeaponCooldown> extraCooldowns)
 	{
 		Creature = creature;
 		AddInnateEffects();
 		MainHandCooldown = mainHandCooldown;
 		OffhandCooldown = offhandCooldown;
+		ExtraCooldowns = extraCooldowns;
 		FollowRestoredAttackSpeed();
 	}
 
@@ -46,6 +48,9 @@ public sealed class Combatant
 	public WeaponCooldown MainHandCooldown { get; }
 	public WeaponCooldown? OffhandCooldown { get; }
 
+	/// <summary>The cooldowns of the extra main-hand weapons of a Superior or Elite monster, in the order of its equipment.</summary>
+	public IReadOnlyList<WeaponCooldown> ExtraCooldowns { get; }
+
 	public IEnumerable<WeaponCooldown> Cooldowns
 	{
 		get
@@ -54,6 +59,11 @@ public sealed class Combatant
 			if (OffhandCooldown is not null)
 			{
 				yield return OffhandCooldown;
+			}
+
+			foreach (var extra in ExtraCooldowns)
+			{
+				yield return extra;
 			}
 		}
 	}
@@ -81,14 +91,16 @@ public sealed class Combatant
 	/// <summary>
 	/// The attack speed bonus, as a fraction, of the attacks made with <paramref name="weapon"/>. Attack speed counts in points: the
 	/// character's AttackSpeed, plus what each level of Agility gives to every weapon, plus what the level of the weapon gives to its
-	/// own attacks; each point is worth <see cref="AttackSpeedConfig.PercentPerPoint"/> percent.
+	/// own attacks; each point is worth <see cref="AttackSpeedConfig.PercentPerPoint"/> percent. A Fast monster then multiplies the
+	/// resulting speed by the slots of its rank, so its attack time is divided by them.
 	/// </summary>
 	public float AttackSpeedBonusOf(WeaponInstance weapon)
 	{
 		var points = GetProperty(PropertyType.AttackSpeed)
 			+ GetAttribute(AttributeType.Agility) * Creature.AttackSpeed.PointsPerAgilityLevel
 			+ Creature.WeaponBonus(weapon, PropertyType.AttackSpeed);
-		return Math.Max(MinimumAttackSpeedBonus, Creature.AttackSpeed.BonusOf(points));
+		var bonus = Math.Max(MinimumAttackSpeedBonus, Creature.AttackSpeed.BonusOf(points));
+		return (1 + bonus) * Creature.Rank.AttackSpeedMultiplier - 1;
 	}
 
 	private void FollowRestoredAttackSpeed()
@@ -193,9 +205,10 @@ public sealed class Combatant
 		}
 	}
 
-	public static Combatant Restore(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown)
+	public static Combatant Restore(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown,
+		IReadOnlyList<WeaponCooldown>? extraCooldowns = null)
 	{
-		return new Combatant(creature, mainHandCooldown, offhandCooldown);
+		return new Combatant(creature, mainHandCooldown, offhandCooldown, extraCooldowns ?? []);
 	}
 
 	private WeaponCooldown CreateCooldown(WeaponInstance? weapon, string slotName)

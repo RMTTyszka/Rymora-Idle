@@ -69,7 +69,8 @@ public sealed record CreatureSaveData(
     IReadOnlyDictionary<PropertyType, float>? InnateBonuses = null,
     CreatureTraits? Traits = null,
     string? RaceId = null,
-    string? TemplateId = null);
+    string? TemplateId = null,
+    MonsterRankProfile? Rank = null);
 
 /// <summary>A saved stat is only its points: the divisor that turns them into a value is a rule, read from the config.</summary>
 public sealed record StatSaveData(float Points);
@@ -78,7 +79,8 @@ public sealed record EquipmentSaveData(
     WeaponInstance? MainHand,
     WeaponInstance? Offhand,
     ArmorInstance? Chest,
-    IReadOnlyList<SlottedEquipmentInstance>? AdditionalItems = null)
+    IReadOnlyList<SlottedEquipmentInstance>? AdditionalItems = null,
+    IReadOnlyList<WeaponInstance>? ExtraMainHands = null)
 {
     public static EquipmentSaveData Empty { get; } = new(null, null, null);
 }
@@ -246,4 +248,8 @@ public sealed record WeaponCooldownSaveData(
     string Slot,
     WeaponInstance Weapon,
     float CurrentCooldown,
-    float TotalCooldown);
+    float TotalCooldown)
+{
+    /// <summary>The slot of an extra main-hand weapon is this prefix followed by its position in the equipment.</summary>
+    public const string ExtraMainHandSlotPrefix = "ExtraMainHand";
+}

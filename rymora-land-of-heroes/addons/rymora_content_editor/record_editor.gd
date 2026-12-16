@@ -6,6 +6,8 @@ const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const MonsterStatFields = preload("res://addons/rymora_content_editor/monster_stat_fields.gd")
+const RankFields = preload("res://addons/rymora_content_editor/monster_rank_fields.gd")
+const ExtraWeaponFields = preload("res://addons/rymora_content_editor/extra_weapon_fields.gd")
 const AnimaStoneFields = preload("res://addons/rymora_content_editor/anima_stone_fields.gd")
 const FormTabs = preload("res://addons/rymora_content_editor/form_tabs.gd")
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
@@ -67,6 +69,8 @@ var _material_tabs: CategoryTabs
 var _material_fields: MaterialFields
 var _monster_fields: MonsterFields
 var _monster_stats: MonsterStatFields
+var _monster_rank: RankFields
+var _monster_extra_weapons: ExtraWeaponFields
 var _monster_traits: TraitsFields
 var _race_traits: TraitsFields
 var _monster_anima: AnimaStoneFields
@@ -295,6 +299,12 @@ func _build_general_page(page: VBoxContainer) -> void:
 	_monster_race.item_selected.connect(func(_index: int) -> void: _sync_monster_powers(true))
 	_monster_archetype = SearchablePicker.option()
 	_add_field(page, "Archetype", _monster_archetype)
+	_monster_rank = RankFields.new()
+	_monster_rank.edited.connect(func() -> void:
+		_monster_extra_weapons.set_count(_monster_rank.extra_weapon_count())
+		_mark_dirty()
+	)
+	page.add_child(_monster_rank)
 	_add_field(page, "Sprite ID (optional)", _sprite)
 
 
@@ -314,6 +324,9 @@ func _build_equipment_page(page: VBoxContainer) -> void:
 	_monster_fields = MonsterFields.new()
 	_monster_fields.edited.connect(_mark_dirty)
 	page.add_child(_monster_fields)
+	_monster_extra_weapons = ExtraWeaponFields.new()
+	_monster_extra_weapons.edited.connect(_mark_dirty)
+	page.add_child(_monster_extra_weapons)
 
 
 func _build_powers_page(page: VBoxContainer) -> void:
@@ -410,6 +423,8 @@ func _display_record(index: int) -> void:
 			_monster_stats.display(record)
 			_monster_traits.display(record)
 			_monster_fields.display(record)
+			_monster_rank.display(record)
+			_monster_extra_weapons.display(record, _monster_rank.extra_weapon_count())
 			_monster_powers.display(record)
 			_monster_anima.display(record)
 			_sync_monster_powers()
@@ -438,6 +453,7 @@ func _display_record(index: int) -> void:
 func _refresh_references() -> void:
 	if _catalog == Catalog.MONSTERS:
 		_reference_error = _monster_fields.reload_equipment()
+		_monster_extra_weapons.reload(_monster_fields.main_hand_candidates(), _monster_fields.candidate_labels())
 		var powers_error := _monster_powers.reload_powers()
 		_monster_strategy.reload_catalogs()
 		var items_error := _drop_fields.reload_items()
@@ -638,7 +654,7 @@ func _apply_fields(record: Dictionary) -> String:
 
 
 func _apply_monster(record: Dictionary) -> String:
-	for step: Callable in [_apply_monster_references, _apply_monster_template, _apply_monster_powers,
+	for step: Callable in [_apply_monster_references, _apply_monster_template, _apply_monster_rank, _apply_monster_powers,
 			_apply_monster_anima, _apply_monster_strategy, _apply_monster_drops]:
 		var message: String = step.call(record)
 		if not message.is_empty():
@@ -689,6 +705,19 @@ func _apply_monster_template(record: Dictionary) -> String:
 		record.erase(_field_key(record, MonsterFields.NATURAL_FIELD))
 	else:
 		_set_field(record, MonsterFields.NATURAL_FIELD, template.natural)
+	return ""
+
+
+func _apply_monster_rank(record: Dictionary) -> String:
+	var extra := _monster_extra_weapons.serialize()
+	if not extra.error.is_empty():
+		return _fail_in(PAGE_EQUIPMENT, extra.error)
+	_monster_rank.apply_to(record)
+	var key := _field_key(record, ExtraWeaponFields.FIELD)
+	if extra.weapons.is_empty():
+		record.erase(key)
+	else:
+		record[key] = extra.weapons
 	return ""
 
 

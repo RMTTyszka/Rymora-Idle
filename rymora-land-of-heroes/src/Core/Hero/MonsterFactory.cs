@@ -15,8 +15,9 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
         var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses, float.NegativeInfinity);
         var sprite = string.IsNullOrWhiteSpace(encounterSprite.Id) ? template.Sprite : encounterSprite;
         var monster = new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
-            template.Equipment.CreateMonsterEquipment(random, level, magicLevels ?? MonsterMagicLevelConfig.Default), template.Life, sprite, level: level, archetypeId: template.Archetype.Id,
-            spiritPointsConfig: spiritPointsConfig, itemBonuses: itemBonuses, innateBonuses: template.OwnPropertyBonuses, traits: template.OwnTraits, race: template.Race, templateId: templateId);
+            CreateEquipment(template, level), template.Life, sprite, level: level, archetypeId: template.Archetype.Id,
+            spiritPointsConfig: spiritPointsConfig, itemBonuses: itemBonuses, innateBonuses: template.OwnPropertyBonuses, traits: template.OwnTraits, race: template.Race, templateId: templateId,
+            rank: template.Rank);
         foreach (var powerId in template.PowerIds)
         {
             monster.Knowledge.LearnPower(powerId);
@@ -24,6 +25,18 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
 
         monster.SetCombatStrategy(template.Strategy);
         return monster;
+    }
+
+    private Equipment CreateEquipment(MonsterTemplate template, int level)
+    {
+        var magicLevel = magicLevels ?? MonsterMagicLevelConfig.Default;
+        var equipment = template.Equipment.CreateMonsterEquipment(random, level, magicLevel);
+        foreach (var pool in template.ExtraWeapons)
+        {
+            equipment.AddExtraMainHand(pool.CreateMonsterEquipment(random, level, magicLevel).MainHand!);
+        }
+
+        return equipment;
     }
 
     public void Validate(MonsterTemplate template, RollRange points)
