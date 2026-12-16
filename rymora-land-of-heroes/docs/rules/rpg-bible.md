@@ -1442,6 +1442,7 @@ Confirmed:
 - The player needs to see the action queue.
 - The player needs to see the current action's progress.
 - In the game and in the content editor, selectors for growing lists show the current value in a single editable field. The field is empty when no value is selected. Clicking it opens a scrollable list of options below, and typing filters the list immediately.
+- Content editor (Ramiro, repeated several times, last on 2026-12-16): a single-value field never has an Add button. The field is always shown, empty or with "None". Only lists of several entries have an Add button, which adds an empty row whose value is again a field of the kind above. When it is unclear whether something is a single value or a list, ask Ramiro.
 - In combat, the player needs to see life.
 - In combat, the player needs to see attack progress.
 - In combat, damage, healing and critical events can be highlighted.
