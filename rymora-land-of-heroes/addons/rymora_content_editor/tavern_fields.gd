@@ -7,7 +7,7 @@ var _places := {}
 
 
 func _init() -> void:
-	super("Taverns", "Tavern", "No taverns at this place.")
+	super("Taverns", "Tavern")
 
 
 func load_taverns(value: Variant, places: Array) -> void:
@@ -27,13 +27,6 @@ func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -
 	row.add_child(details)
 	entry.gossips = []
 	entry.gossip_list = VBoxContainer.new()
-	var add := Button.new()
-	add.text = "Add gossip"
-	add.pressed.connect(func() -> void:
-		_add_gossip(entry, {})
-		edited.emit()
-	)
-	details.add_child(add)
 	details.add_child(entry.gossip_list)
 	var gossips: Variant = original.get(_field_key(original, "gossips"), [])
 	if gossips != null and gossips is not Array:
@@ -41,6 +34,7 @@ func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -
 	elif gossips is Array:
 		for gossip in gossips:
 			_add_gossip(entry, gossip if gossip is Dictionary else {})
+	_ensure_blank_gossip(entry)
 
 
 func _add_gossip(tavern: Dictionary, original: Dictionary) -> void:
@@ -52,7 +46,6 @@ func _add_gossip(tavern: Dictionary, original: Dictionary) -> void:
 	text.placeholder_text = "Gossip text"
 	var source_text: Variant = original.get(_field_key(original, "text"))
 	text.text = source_text if source_text is String else ""
-	text.text_changed.connect(func() -> void: edited.emit())
 	fields.add_child(text)
 	var controls := HBoxContainer.new()
 	fields.add_child(controls)
@@ -76,27 +69,53 @@ func _add_gossip(tavern: Dictionary, original: Dictionary) -> void:
 		popup.set_item_metadata(index, id)
 		popup.set_item_checked(index, selected.has(id))
 	places.disabled = popup.item_count == 0
-	popup.index_pressed.connect(func(index: int) -> void:
-		popup.toggle_item_checked(index)
-		edited.emit()
-	)
 	var gossip := {"source": original, "id": str(original.get(_field_key(original, "id"), Files.new_guid())),
 		"text": text, "places": popup, "fields": fields}
+	text.text_changed.connect(func() -> void: _gossip_edited(tavern))
+	popup.index_pressed.connect(func(index: int) -> void:
+		popup.toggle_item_checked(index)
+		_gossip_edited(tavern)
+	)
 	tavern.gossips.append(gossip)
 	var remove := Button.new()
 	remove.text = "Remove"
 	remove.pressed.connect(func() -> void:
 		tavern.gossips.erase(gossip)
 		fields.queue_free()
-		edited.emit()
+		_ensure_blank_gossip(tavern)
+		_touch(tavern)
 	)
 	controls.add_child(remove)
+	gossip["remove"] = remove
+
+
+## Keeps one empty gossip at the end of the tavern, ready to be used.
+func _ensure_blank_gossip(tavern: Dictionary) -> void:
+	if tavern.gossips.is_empty() or not _gossip_is_blank(tavern.gossips.back()):
+		_add_gossip(tavern, {})
+	for gossip in tavern.gossips:
+		gossip.remove.visible = not _gossip_is_blank(gossip)
+
+
+func _gossip_edited(tavern: Dictionary) -> void:
+	_ensure_blank_gossip(tavern)
+	_touch(tavern)
+
+
+static func _gossip_is_blank(gossip: Dictionary) -> bool:
+	var popup: PopupMenu = gossip.places
+	for item in popup.item_count:
+		if popup.is_item_checked(item):
+			return false
+	return gossip.text.text.strip_edges().is_empty()
 
 
 func _write_details(entry: Dictionary, record: Dictionary) -> String:
 	var gossips := []
 	for index in entry.gossips.size():
 		var gossip: Dictionary = entry.gossips[index]
+		if _gossip_is_blank(gossip):
+			continue
 		var text: String = gossip.text.text
 		if text.strip_edges().is_empty():
 			return "Gossip %d needs text." % (index + 1)

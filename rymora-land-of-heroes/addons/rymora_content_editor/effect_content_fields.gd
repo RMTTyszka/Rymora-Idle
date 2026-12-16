@@ -34,20 +34,13 @@ func _init(original: Dictionary, with_duration := true) -> void:
 	content.add_child(parts_label)
 	_parts.add_theme_constant_override("separation", 8)
 	content.add_child(_parts)
-	var add := Button.new()
-	add.text = "Add part"
-	add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	add.pressed.connect(func() -> void:
-		_add_part({})
-		edited.emit()
-	)
-	content.add_child(add)
 	var stored: Variant = _read(original, "parts", [])
 	if stored is Array:
 		for part in stored:
 			_add_part(part if part is Dictionary else {"invalid": true})
 	else:
 		_add_part({"invalid": true})
+	_ensure_blank_part()
 
 
 ## Returns {"error": "", "content": {"minimumDuration", "parts"}} or {"error": message}.
@@ -57,6 +50,8 @@ func serialize() -> Dictionary:
 		return {"error": "Enter a minimum duration greater than zero."}
 	var parts: Array = []
 	for row in _rows:
+		if row.is_blank():
+			continue
 		var result := row.serialize()
 		if not result.error.is_empty():
 			return result
@@ -74,13 +69,26 @@ func _add_part(original: Dictionary) -> void:
 	var row := PartFields.new(original)
 	_parts.add_child(row)
 	_rows.append(row)
-	row.edited.connect(func() -> void: edited.emit())
+	row.edited.connect(_on_part_edited)
 	row.removed.connect(func() -> void:
 		_rows.erase(row)
 		_parts.remove_child(row)
 		row.queue_free()
-		edited.emit()
+		_on_part_edited()
 	)
+
+
+## Keeps one empty part at the end of the effect, ready to be used.
+func _ensure_blank_part() -> void:
+	if _rows.is_empty() or not _rows.back().is_blank():
+		_add_part({})
+	for row in _rows:
+		row.refresh_remove()
+
+
+func _on_part_edited() -> void:
+	_ensure_blank_part()
+	edited.emit()
 
 
 static func _read(record: Dictionary, key: String, fallback: Variant) -> Variant:

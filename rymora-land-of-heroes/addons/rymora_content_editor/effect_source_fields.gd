@@ -19,9 +19,12 @@ var _catalog := SearchablePicker.option()
 var _written := VBoxContainer.new()
 var _name := LineEdit.new()
 var _content: ContentFields
+var _remove := Button.new()
+var _source_record: Dictionary
 
 
 func _init(original: Dictionary, with_duration: bool, removable := true) -> void:
+	_source_record = original
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
 	add_child(body)
@@ -40,10 +43,9 @@ func _init(original: Dictionary, with_duration: bool, removable := true) -> void
 	_catalog.item_selected.connect(func(_index: int) -> void: edited.emit())
 	header.add_child(_catalog)
 	if removable:
-		var remove := Button.new()
-		remove.text = "Remove"
-		remove.pressed.connect(func() -> void: removed.emit())
-		header.add_child(remove)
+		_remove.text = "Remove"
+		_remove.pressed.connect(func() -> void: removed.emit())
+		header.add_child(_remove)
 	_written.add_theme_constant_override("separation", 8)
 	body.add_child(_written)
 	var name_label := Label.new()
@@ -57,6 +59,16 @@ func _init(original: Dictionary, with_duration: bool, removable := true) -> void
 	_written.add_child(_content)
 	_source.select(1 if original.has("parts") and not original.has("effectId") else 0)
 	_update_rows()
+
+
+## Whether no effect is chosen yet: the empty row at the end of the list.
+func is_blank() -> bool:
+	return _source_record.is_empty() and not _is_written() and (_catalog.selected < 0 or str(_catalog.get_item_metadata(_catalog.selected)).is_empty())
+
+
+## The empty row has nothing to remove.
+func refresh_remove() -> void:
+	_remove.visible = not is_blank()
 
 
 ## Returns {"error": "", "value": Dictionary}: {"effectId"} for a catalog effect, or the written effect with its name and parts.

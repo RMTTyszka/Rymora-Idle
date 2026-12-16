@@ -35,7 +35,7 @@ func _check_effects() -> void:
 	editor._save_effect()
 	_check(editor._status.text == "Enter a minimum duration greater than zero.", "Saving reports the invalid duration")
 	editor._display(-1)
-	_check(editor._content._rows.is_empty() and editor._content._duration.text.is_empty(), "A new effect starts empty")
+	_check(editor._content._rows.size() == 1 and editor._content._rows[0].is_blank() and editor._content._duration.text.is_empty(), "A new effect starts empty")
 	editor.queue_free()
 
 func _check_over_time_parts() -> void:

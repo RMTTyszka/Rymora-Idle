@@ -107,14 +107,17 @@ func _check_editor() -> void:
 	regions._modifier.text = "7"
 	var fields = regions._encounters
 	_check(not fields.has_encounters(), "A new region starts without encounters")
-	fields._add_card({}, "", true)
-	regions._save_region()
-	_check(regions._regions.size() == count and regions._status.text == "Enter the encounter name.", "An encounter needs a name")
+	_check(fields._list.size() == 1 and fields._list[0].is_blank(), "The encounter list starts with one empty encounter")
 	var card = fields._list[0]
 	card._name_field.text = "Pair"
 	regions._save_region()
 	_check(regions._regions.size() == count and "at least 1 monster" in regions._status.text, "An encounter needs a monster")
+	card._name_field.text = ""
 	_pick_monster(card)
+	_check(fields._list.size() == 2 and fields._list[1].is_blank(), "Filling the empty encounter adds another one")
+	regions._save_region()
+	_check(regions._regions.size() == count and regions._status.text == "Enter the encounter name.", "An encounter needs a name")
+	card._name_field.text = "Pair"
 	regions._save_region()
 	_check(regions._regions.size() == count + 1 and regions._status.text == "Region saved.", "A new region is saved")
 	var saved: Dictionary = regions._regions[regions._list.get_selected_items()[0]]
@@ -125,8 +128,8 @@ func _check_editor() -> void:
 		"The new region keeps the encounter it owns")
 	_check(not saved.has("encounterChances") and not saved.has("encounterIds"), "Automatic chances store nothing")
 	regions._modifier.text = "3"
-	fields._add_card({}, "40", true)
 	var second = fields._list[1]
+	second._chance.text = "40"
 	second._name_field.text = "Second"
 	_pick_monster(second)
 	fields._list[0]._chance.text = "60"
@@ -135,7 +138,7 @@ func _check_editor() -> void:
 	_check(is_equal_approx(edited.encounterProbabilityModifier, 3.0) and edited.encounters.size() == 2, "Editing a region saves its modifier and encounters")
 	_check(edited.encounterChances.size() == 2 and edited.encounterChances[edited.encounters[0].id] == 60.0, "Chances are saved by encounter id")
 	fields._list[0].removed.emit()
-	_check(fields._list.size() == 1, "Remove takes the encounter off the region")
+	_check(fields._list.size() == 2 and fields._list[1].is_blank(), "Remove takes the encounter off the region")
 	var painted: Vector2i = editor._map.used_cells()[0]
 	var previous_region: Dictionary = editor._map.cell_info(painted).region
 	regions.paint_cell(painted)
@@ -171,7 +174,6 @@ func _tile_pixels(coords: Vector2i) -> PackedByteArray:
 
 
 func _pick_monster(card: Node) -> void:
-	card._add_row({})
 	var row: Node = card._rows[card._rows.size() - 1]
 	row._monster.select(1)
 	row._on_monster_selected(1)

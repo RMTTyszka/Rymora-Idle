@@ -7,7 +7,7 @@ const DamageReactionFields = preload("res://addons/rymora_content_editor/damage_
 
 
 func _init() -> void:
-	super("Weaknesses and resistances", "Add reaction")
+	super("Weaknesses and resistances")
 
 
 func _create_row(original: Dictionary) -> Control:

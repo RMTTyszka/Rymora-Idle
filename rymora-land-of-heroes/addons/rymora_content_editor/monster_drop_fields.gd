@@ -12,11 +12,9 @@ const PLACEHOLDER := "Select an item"
 const MAX_CHANCE := 100.0
 const INT_MAX := 2147483647
 
-var _add := Button.new()
 var _grid := GridContainer.new()
-var _empty := Label.new()
 var _item_names: Dictionary = {}
-# One entry per row; a row nobody has filled yet has an empty item and is left out when saving.
+# One entry per row; the last row is always empty and ready to use, and empty rows are left out when saving.
 var _rows: Array[Dictionary] = []
 var _title := Label.new()
 
@@ -25,15 +23,10 @@ func _init() -> void:
 	add_theme_constant_override("separation", 8)
 	_title.text = "Drops"
 	add_child(_title)
-	_empty.text = "No drops added."
-	add_child(_empty)
 	_grid.columns = 4
 	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 4)
 	add_child(_grid)
-	_add.text = "Add drop"
-	_add.pressed.connect(_add_row)
-	add_child(_add)
 
 
 func set_title_visible(shown: bool) -> void:
@@ -88,10 +81,7 @@ func _render() -> void:
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
-	_empty.visible = _rows.is_empty()
-	_grid.visible = not _rows.is_empty()
-	if _rows.is_empty():
-		return
+	_ensure_blank_row()
 	for header in ["Item", "Chance (%)", "Quantity", ""]:
 		var label := Label.new()
 		label.text = header
@@ -110,6 +100,9 @@ func _add_row_controls(row: Dictionary, taken: Dictionary) -> void:
 	_grid.add_child(picker)
 	_grid.add_child(_number_field(row, "chance", 96))
 	_grid.add_child(_number_field(row, "quantity", 80))
+	if row.item.is_empty():
+		_grid.add_child(Control.new())
+		return
 	var remove := Button.new()
 	remove.text = "Remove"
 	remove.pressed.connect(_remove_row.bind(row))
@@ -126,14 +119,15 @@ func _number_field(row: Dictionary, key: String, width: float) -> LineEdit:
 	return field
 
 
-func _add_row() -> void:
-	_rows.append({"item": "", "chance": "", "quantity": "1"})
-	_render()
-	edited.emit()
+func _ensure_blank_row() -> void:
+	if _rows.is_empty() or not _rows[-1].item.is_empty():
+		_rows.append({"item": "", "chance": "", "quantity": "1"})
 
 
 func _replace(row: Dictionary, item: String) -> void:
 	row.item = item
+	if item.is_empty() and row != _rows[-1]:
+		_rows.erase(row)
 	# The field that was just used is rebuilt once its own signal has finished.
 	_render.call_deferred()
 	edited.emit()

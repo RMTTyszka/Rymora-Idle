@@ -23,7 +23,6 @@ var _value_choices: Dictionary = {}
 var _load_error := ""
 var _masters: Array[Dictionary] = []
 var _master_list := VBoxContainer.new()
-var _empty := Label.new()
 
 
 func _ready() -> void:
@@ -34,12 +33,6 @@ func _ready() -> void:
 	title.text = "Masters"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
-	_button(heading, "Add master", func() -> void:
-		_add_master({})
-		edited.emit()
-	)
-	_empty.text = "No masters at this place."
-	add_child(_empty)
 	_master_list.add_theme_constant_override("separation", 10)
 	add_child(_master_list)
 
@@ -57,7 +50,7 @@ func load_masters(value: Variant) -> void:
 	elif value != null:
 		for master in value:
 			_add_master(master if master is Dictionary else {})
-	_refresh_empty()
+	_ensure_blank_master()
 
 
 ## Reads the powers and values again and gives every technique field the current list, keeping what each one has chosen.
@@ -81,9 +74,13 @@ func serialize(other_places: Array = []) -> Dictionary:
 	var result: Array = []
 	for master_index in _masters.size():
 		var master := _masters[master_index]
+		if _master_is_blank(master):
+			continue
 		var master_name: String = master.name_input.text.strip_edges()
 		var techniques: Array = []
 		for technique_index in master.techniques.size():
+			if _technique_is_blank(master.techniques[technique_index]):
+				continue
 			var technique := _serialize_technique(master.techniques[technique_index])
 			if technique.is_empty():
 				return {"error": "Power %d of %s is incomplete." % [technique_index + 1, _master_label(master_name, master_index)]}
@@ -154,23 +151,20 @@ func _add_master(original: Dictionary) -> void:
 	var original_name: Variant = _field(original, "name", null)
 	name_input.text = original_name if original_name is String else ""
 	name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_input.text_changed.connect(func(_value: String) -> void: edited.emit())
+	name_input.text_changed.connect(func(_value: String) -> void: _changed())
 	header.add_child(name_input)
 	var technique_list := VBoxContainer.new()
 	var master := {"panel": panel, "source": original, "name_input": name_input, "techniques": [] as Array[Dictionary],
 		"list": technique_list, "id": str(_field(original, "id", Files.new_guid()))}
-	_button(header, "Add power", func() -> void:
-		_add_technique(master, {})
-		edited.emit()
-	)
-	_button(header, "Remove master", func() -> void: _remove_master(master))
+	master["remove"] = _button(header, "Remove master", func() -> void: _remove_master(master))
 	rows.add_child(technique_list)
 	var techniques: Variant = _field(original, "techniques", [])
 	if techniques is Array:
 		for technique in techniques:
 			_add_technique(master, technique if technique is Dictionary else {})
+	_ensure_blank_technique(master)
 	_masters.append(master)
-	_refresh_empty()
+	_refresh_remove_buttons()
 
 
 func _add_technique(master: Dictionary, original: Dictionary) -> void:
@@ -188,7 +182,7 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	power.custom_minimum_size.x = ITEM_WIDTH
 	condition.custom_minimum_size.x = ITEM_WIDTH
 	value.custom_minimum_size.x = ITEM_WIDTH
-	_fill(kind, KINDS, str(_field(original, "kind", "Condition")))
+	_fill_kind(kind, str(_field(original, "kind", "Condition")) if not original.is_empty() else "")
 	_fill(power, _powers, str(_field(original, "powerId", "")))
 	_fill(condition, CombatValues.CONDITIONS, str(_field(original, "condition", "Always")))
 	_fill(value, _value_choices, _saved_value_id(_field(original, "value", null)))
@@ -198,22 +192,26 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	var power_field := _field_control(fields, "Power", power)
 	var condition_field := _field_control(fields, "Condition", condition)
 	var value_field := _field_control(fields, "Value", value)
-	_field_control(fields, "Price", price)
-	_field_control(fields, "Total time", time)
+	var price_field := _field_control(fields, "Price", price)
+	var time_field := _field_control(fields, "Total time", time)
 	var technique := {"row": fields, "source": original, "id": str(_field(original, "id", Files.new_guid())),
 		"kind": kind, "power": power, "condition": condition, "value": value, "price": price, "time": time,
-		"power_field": power_field, "condition_field": condition_field, "value_field": value_field}
-	_button(fields, "Remove", func() -> void: _remove_technique(master, technique))
+		"power_field": power_field, "condition_field": condition_field, "value_field": value_field,
+		"price_field": price_field, "time_field": time_field}
+	technique["remove"] = _button(fields, "Remove", func() -> void: _remove_technique(master, technique))
 	master.techniques.append(technique)
 	_sync_kind(technique)
 	kind.item_selected.connect(func(_index: int) -> void:
 		_sync_kind(technique)
-		edited.emit()
+		if _option_value(kind).is_empty() and master.techniques.back() != technique:
+			_remove_technique(master, technique)
+			return
+		_changed()
 	)
 	for option in [power, condition, value]:
-		option.item_selected.connect(func(_index: int) -> void: edited.emit())
+		option.item_selected.connect(func(_index: int) -> void: _changed())
 	for spin in [price, time]:
-		spin.value_changed.connect(func(_value: float) -> void: edited.emit())
+		spin.value_changed.connect(func(_value: float) -> void: _changed())
 
 
 func _serialize_technique(technique: Dictionary) -> Dictionary:
@@ -254,25 +252,60 @@ func _sync_kind(technique: Dictionary) -> void:
 	technique.power_field.visible = kind == "Power"
 	technique.condition_field.visible = kind == "Condition"
 	technique.value_field.visible = kind == "Value"
+	technique.price_field.visible = not kind.is_empty()
+	technique.time_field.visible = not kind.is_empty()
+	technique.remove.visible = not kind.is_empty()
 
 
 func _remove_master(master: Dictionary) -> void:
 	_masters.erase(master)
 	_master_list.remove_child(master.panel)
 	master.panel.queue_free()
-	_refresh_empty()
-	edited.emit()
+	_ensure_blank_master()
+	_changed()
 
 
 func _remove_technique(master: Dictionary, technique: Dictionary) -> void:
 	master.techniques.erase(technique)
 	master.list.remove_child(technique.row)
 	technique.row.queue_free()
+	_ensure_blank_technique(master)
+	_changed()
+
+
+## Keeps one empty technique at the end of the master, ready to be used.
+func _ensure_blank_technique(master: Dictionary) -> void:
+	if master.techniques.is_empty() or not _technique_is_blank(master.techniques.back()):
+		_add_technique(master, {})
+
+
+## Keeps one empty master at the end of the list, ready to be used.
+func _ensure_blank_master() -> void:
+	if _masters.is_empty() or not _master_is_blank(_masters.back()):
+		_add_master({})
+	_refresh_remove_buttons()
+
+
+func _master_is_blank(master: Dictionary) -> bool:
+	return master.name_input.text.strip_edges().is_empty() and master.source.is_empty() \
+		and master.techniques.all(_technique_is_blank)
+
+
+## A new technique with no type chosen is the empty one at the end of the master.
+func _technique_is_blank(technique: Dictionary) -> bool:
+	return technique.source.is_empty() and _option_value(technique.kind).is_empty()
+
+
+func _refresh_remove_buttons() -> void:
+	for master in _masters:
+		master.remove.visible = not _master_is_blank(master)
+
+
+func _changed() -> void:
+	for master in _masters:
+		_ensure_blank_technique(master)
+	_ensure_blank_master()
 	edited.emit()
-
-
-func _refresh_empty() -> void:
-	_empty.visible = _masters.is_empty()
 
 
 func _uses_powers() -> bool:
@@ -342,6 +375,19 @@ static func _fill(option: OptionButton, choices: Dictionary, selected: String) -
 			option.select(index)
 	if option.selected < 0 and option.item_count > 0:
 		option.select(0)
+
+
+static func _fill_kind(option: OptionButton, selected: String) -> void:
+	option.clear()
+	option.add_item("None")
+	option.set_item_metadata(0, "")
+	for kind in KINDS:
+		option.add_item(KINDS[kind])
+		option.set_item_metadata(option.item_count - 1, kind)
+	option.select(0)
+	for index in option.item_count:
+		if str(option.get_item_metadata(index)).nocasecmp_to(selected) == 0:
+			option.select(index)
 
 
 static func _option_value(option: OptionButton) -> String:

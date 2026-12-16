@@ -15,12 +15,10 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const POWERS_PATH := "res://assets/data/content/powers.json"
 const PLACEHOLDER := "Select a power"
 
-var _add := Button.new()
 var _list := VBoxContainer.new()
-var _empty := Label.new()
 var _power_names: Dictionary = {}
 var _exclusive: Array = []
-# One id per row; a row nobody has filled yet holds an empty id and is left out when saving.
+# One id per learned power; the field after the last one is always empty and ready to use.
 var _learned: Array[String] = []
 var _shared_section := VBoxContainer.new()
 var _exclusive_count := Label.new()
@@ -35,13 +33,8 @@ func _init() -> void:
 	_title.text = "Powers"
 	add_child(_title)
 	add_child(_shared_section)
-	_empty.text = "No powers learned."
-	_shared_section.add_child(_empty)
 	_list.add_theme_constant_override("separation", 4)
 	_shared_section.add_child(_list)
-	_add.text = "Add power"
-	_add.pressed.connect(_add_row)
-	_shared_section.add_child(_add)
 	var exclusive_row := HBoxContainer.new()
 	_exclusive_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	exclusive_row.add_child(_exclusive_count)
@@ -166,9 +159,8 @@ func _render_rows() -> void:
 	var taken := {}
 	for id in _learned:
 		taken[id.to_lower()] = true
-	for index in _learned.size():
+	for index in _learned.size() + 1:
 		_list.add_child(_build_row(index, taken))
-	_empty.visible = _learned.is_empty()
 
 
 ## The ids and names of the learned powers and of the exclusive powers.
@@ -188,24 +180,27 @@ func power_choices() -> Dictionary:
 func _build_row(index: int, taken: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var picker := EntryPicker.create()
-	EntryPicker.fill(picker, _power_names, taken, _learned[index], PLACEHOLDER)
+	var current := _learned[index] if index < _learned.size() else ""
+	EntryPicker.fill(picker, _power_names, taken, current, PLACEHOLDER)
 	picker.item_selected.connect(func(_selected: int) -> void: _replace(index, EntryPicker.value(picker)))
 	row.add_child(picker)
-	var remove := Button.new()
-	remove.text = "Remove"
-	remove.pressed.connect(_remove_at.bind(index))
-	row.add_child(remove)
+	if index < _learned.size():
+		var remove := Button.new()
+		remove.text = "Remove"
+		remove.pressed.connect(_remove_at.bind(index))
+		row.add_child(remove)
 	return row
 
 
-func _add_row() -> void:
-	_learned.append("")
-	_render_rows()
-	edited.emit()
-
-
 func _replace(index: int, id: String) -> void:
-	_learned[index] = id
+	if index >= _learned.size():
+		if id.is_empty():
+			return
+		_learned.append(id)
+	elif id.is_empty():
+		_learned.remove_at(index)
+	else:
+		_learned[index] = id
 	choices_changed.emit(power_choices())
 	# The field that was just used is rebuilt once its own signal has finished.
 	_render_rows.call_deferred()

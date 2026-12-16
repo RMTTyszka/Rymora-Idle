@@ -24,7 +24,6 @@ var _values: Array = []
 var _rules: Array[Dictionary] = []
 var _rule_list := VBoxContainer.new()
 var _load_error := ""
-var _add_button: Button
 var _title := Label.new()
 
 
@@ -34,12 +33,8 @@ func _ready() -> void:
 	_title.text = "Strategy"
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(_title)
-	_add_button = _button(heading, "Add rule", func() -> void:
-		_add_rule({})
-		edited.emit()
-	)
-	_refresh_add_button()
 	add_child(_rule_list)
+	_ensure_blank_rule()
 
 
 func set_title_visible(shown: bool) -> void:
@@ -53,13 +48,12 @@ func load_rules(value: Variant) -> void:
 		row.panel.queue_free()
 	_rules.clear()
 	_load_error = ""
-	if value == null:
-		return
-	if value is not Array:
+	if value is not Array and value != null:
 		_load_error = "The strategy must be a list of rules."
 		return
-	for rule in value:
+	for rule in value if value is Array else []:
 		_add_rule(rule if rule is Dictionary else {"invalid": true})
+	_ensure_blank_rule()
 
 
 ## Limits the rules to these power ids, the powers the monster has learned. Without a limit every power can be used.
@@ -70,7 +64,6 @@ func restrict_powers(ids: Array, exclusive_powers: Array = []) -> void:
 		reload_catalogs()
 		return
 	_refill_power_options()
-	_refresh_add_button()
 
 
 func forget_powers(ids: Array) -> void:
@@ -88,6 +81,8 @@ func serialize() -> Dictionary:
 	var result: Array = []
 	for index in _rules.size():
 		var row := _rules[index]
+		if _is_blank(row):
+			continue
 		var power := _option_value(row.power)
 		var target := _option_value(row.target)
 		var condition := _option_value(row.condition)
@@ -114,7 +109,7 @@ func serialize() -> Dictionary:
 	return {"error": "", "rules": result}
 
 
-func _add_rule(original: Dictionary) -> void:
+func _add_rule(original: Dictionary, blank := false) -> void:
 	var panel := PanelContainer.new()
 	var fields := HFlowContainer.new()
 	fields.add_theme_constant_override("h_separation", 8)
@@ -126,32 +121,33 @@ func _add_rule(original: Dictionary) -> void:
 	var condition := SearchablePicker.option()
 	var value := SearchablePicker.option()
 	value.custom_minimum_size.x = 174
-	var saved_power := str(_field(original, "powerId", _field(original, "power", "Heal")))
-	if not _powers.has(saved_power):
+	var saved_power := "" if blank else str(_field(original, "powerId", _field(original, "power", "Heal")))
+	if not saved_power.is_empty() and not _powers.has(saved_power):
 		saved_power = str(_default_powers.get(saved_power, saved_power))
 	var saved_target := str(_field(original, "target", "Self"))
 	var saved_condition := str(_field(original, "condition", "LifeAtMost"))
 	_fill(power, _available_powers(), saved_power)
-	if original.is_empty():
-		_select_first_if_empty(power)
 	_fill(target, _targets_for(_option_value(power)), _canonical_target(saved_target))
 	_fill_conditions(condition, _option_value(target), saved_condition)
 	_fill_values(value, _option_value(condition), _saved_value_id(original))
 	if original.has("invalid"):
 		power.select(-1)
 	_field_control(fields, "Power", power)
-	_field_control(fields, "Target", target)
-	_field_control(fields, "Condition", condition)
+	var target_field := _field_control(fields, "Target", target)
+	var condition_field := _field_control(fields, "Condition", condition)
 	var value_field := _field_control(fields, "Value", value)
 	value_field.visible = not CombatValues.value_kind(_option_value(condition)).is_empty()
 	var up := _button(fields, "Move up", func() -> void: _move_rule(panel, -1))
 	var down := _button(fields, "Move down", func() -> void: _move_rule(panel, 1))
-	_button(fields, "Remove", func() -> void: _remove_rule(panel))
-	_rules.append({"panel": panel, "source": original, "power": power, "target": target,
-		"condition": condition, "value": value, "up": up, "down": down})
+	var remove := _button(fields, "Remove", func() -> void: _remove_rule(panel))
+	var row := {"panel": panel, "source": original, "power": power, "target": target,
+		"condition": condition, "value": value, "up": up, "down": down, "remove": remove,
+		"target_field": target_field, "condition_field": condition_field, "value_field": value_field}
+	_rules.append(row)
 	power.item_selected.connect(func(_index: int) -> void:
 		_fill(target, _targets_for(_option_value(power)), _default_target(_option_value(power)))
 		_refresh_conditions(condition, value, value_field, _option_value(target))
+		_ensure_blank_rule()
 		edited.emit()
 	)
 	target.item_selected.connect(func(_index: int) -> void:
@@ -163,6 +159,18 @@ func _add_rule(original: Dictionary) -> void:
 		edited.emit()
 	)
 	value.item_selected.connect(func(_index: int) -> void: edited.emit())
+	_refresh_buttons()
+
+
+## A new rule without a power is the empty one at the end of the list.
+func _is_blank(row: Dictionary) -> bool:
+	return row.source.is_empty() and row.power.selected < 0
+
+
+## Keeps one empty rule at the end of the strategy, ready to be used.
+func _ensure_blank_rule() -> void:
+	if _rules.is_empty() or not _is_blank(_rules.back()):
+		_add_rule({}, true)
 	_refresh_buttons()
 
 
@@ -188,14 +196,19 @@ func _remove_rule(panel: PanelContainer) -> void:
 			break
 	_rule_list.remove_child(panel)
 	panel.queue_free()
-	_refresh_buttons()
+	_ensure_blank_rule()
 	edited.emit()
 
 
 func _refresh_buttons() -> void:
 	for index in _rules.size():
-		_rules[index].up.disabled = index == 0
-		_rules[index].down.disabled = index == _rules.size() - 1
+		var row := _rules[index]
+		var blank := _is_blank(row)
+		row.up.disabled = index == 0
+		row.down.disabled = index >= _rules.size() - 2
+		for control in [row.up, row.down, row.remove, row.target_field, row.condition_field]:
+			control.visible = not blank
+		row.value_field.visible = not blank and not CombatValues.value_kind(_option_value(row.condition)).is_empty()
 
 
 func _available_powers() -> Dictionary:
@@ -214,11 +227,6 @@ func _refill_power_options() -> void:
 		var selected_target := _option_value(row.target)
 		_fill(row.power, _available_powers(), selected)
 		_fill(row.target, _targets_for(_option_value(row.power)), selected_target)
-
-
-func _refresh_add_button() -> void:
-	if _add_button != null:
-		_add_button.disabled = _available_powers().is_empty()
 
 
 func _targets_for(power: String) -> Dictionary:
@@ -301,7 +309,6 @@ func reload_catalogs() -> void:
 			if entry in snapshot.data and (bool(_field(entry, "isDefault", false)) or not _default_powers.has(behavior)):
 				_default_powers[behavior] = id
 	_refill_power_options()
-	_refresh_add_button()
 
 
 static func _canonical_target(target: String) -> String:

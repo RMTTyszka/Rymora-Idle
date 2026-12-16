@@ -10,7 +10,7 @@ const FLAGS := {
 
 
 func _init() -> void:
-	super("Merchants", "Merchant", "No merchants at this place.")
+	super("Merchants", "Merchant")
 
 
 func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -> void:
@@ -21,7 +21,7 @@ func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -
 		var flag := CheckBox.new()
 		flag.text = FLAGS[key]
 		flag.set_pressed_no_signal(original.get(_field_key(original, key), false) == true)
-		flag.toggled.connect(func(_pressed: bool) -> void: edited.emit())
+		flag.toggled.connect(func(_pressed: bool) -> void: _touch(entry))
 		flags.add_child(flag)
 		entry[key] = flag
 

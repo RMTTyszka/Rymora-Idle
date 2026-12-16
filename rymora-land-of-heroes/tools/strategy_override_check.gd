@@ -39,7 +39,7 @@ func _check_monster_strategy() -> void:
 	_check(record.powerIds == [HEAL_ID], "The learned powers are saved on the monster")
 	_check(monsters._monster_strategy._available_powers().keys() == [HEAL_ID], "The strategy offers only the learned powers")
 	monsters._monster_powers._remove_at(monsters._monster_powers._learned.find(HEAL_ID))
-	_check(monsters._monster_strategy._add_button.disabled, "A monster without powers cannot add rules")
+	_check(monsters._monster_strategy._available_powers().is_empty(), "A monster without powers has no power to pick for a rule")
 	monsters._monster_strategy.load_rules([])
 	monsters._monster_powers.display({})
 	_check(monsters._apply_fields(record).is_empty() and not record.has("powerIds"), "A monster without powers saves no power list")
@@ -61,7 +61,7 @@ func _check_encounter_override() -> void:
 	]}, "", true)
 	root.add_child(card)
 	var rows: Array = card._rows
-	_check(rows.size() == 4, "Every monster of the encounter has its own row")
+	_check(rows.size() == 5 and rows[4].is_blank(), "Every monster of the encounter has its own row, then one empty row")
 	_check(not rows[0]._override.button_pressed and not rows[0]._strategy.visible, "A slot without a strategy inherits the monster's")
 	_check(rows[1]._override.button_pressed and rows[1]._strategy.visible, "A slot with rules shows its override")
 	_check(rows[2]._override.button_pressed, "A slot with an empty list is an override")

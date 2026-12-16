@@ -21,9 +21,12 @@ var _percent_row := HBoxContainer.new()
 var _percent := LineEdit.new()
 var _effect_slot := VBoxContainer.new()
 var _effect: EffectSourceFields
+var _remove := Button.new()
+var _original: Dictionary
 
 
 func _init(original: Dictionary) -> void:
+	_original = original
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
 	add_child(body)
@@ -45,10 +48,9 @@ func _init(original: Dictionary) -> void:
 		edited.emit()
 	)
 	header.add_child(_kind)
-	var remove := Button.new()
-	remove.text = "Remove"
-	remove.pressed.connect(func() -> void: removed.emit())
-	header.add_child(remove)
+	_remove.text = "Remove"
+	_remove.pressed.connect(func() -> void: removed.emit())
+	header.add_child(_remove)
 	body.add_child(_percent_row)
 	_percent_row.add_theme_constant_override("separation", 8)
 	var percent_label := Label.new()
@@ -66,6 +68,16 @@ func _init(original: Dictionary) -> void:
 	_effect.edited.connect(func() -> void: edited.emit())
 	_effect_slot.add_child(_effect)
 	_update_rows()
+
+
+## Whether no damage type is chosen yet: the empty row at the end of the list.
+func is_blank() -> bool:
+	return _original.is_empty() and DamageTypes.value(_type).is_empty()
+
+
+## The empty row has nothing to remove.
+func refresh_remove() -> void:
+	_remove.visible = not is_blank()
 
 
 ## Returns {"error": "", "value": Dictionary} as the creature stores the reaction.

@@ -18,6 +18,7 @@ var _monster := SearchablePicker.option()
 var _sprite := LineEdit.new()
 var _override := CheckBox.new()
 var _strategy := StrategyFields.new()
+var _remove := Button.new()
 var _loading := true
 
 
@@ -45,11 +46,10 @@ func _ready() -> void:
 	_override.button_pressed = Files.field_key(_source, "strategy") in _source
 	_override.toggled.connect(_on_override_toggled)
 	fields.add_child(_override)
-	var remove := Button.new()
-	remove.text = "Remove"
-	remove.size_flags_vertical = Control.SIZE_SHRINK_END
-	remove.pressed.connect(func() -> void: removed.emit())
-	fields.add_child(remove)
+	_remove.text = "Remove"
+	_remove.size_flags_vertical = Control.SIZE_SHRINK_END
+	_remove.pressed.connect(func() -> void: removed.emit())
+	fields.add_child(_remove)
 	_strategy.edited.connect(func() -> void: changed.emit())
 	rows.add_child(_strategy)
 	reload_monsters()
@@ -57,6 +57,7 @@ func _ready() -> void:
 	_strategy.load_rules(rules if rules is Array else [])
 	_strategy.visible = _override.button_pressed
 	_loading = false
+	refresh_remove()
 
 
 ## Fills the monster list again from the catalog, keeping the monster that is chosen.
@@ -75,6 +76,16 @@ func reload_monsters() -> void:
 
 func monster_id() -> String:
 	return str(_monster.get_item_metadata(_monster.selected)) if _monster.selected >= 0 else ""
+
+
+## Whether no monster is chosen yet: the empty row at the end of the encounter.
+func is_blank() -> bool:
+	return monster_id().is_empty()
+
+
+## The empty row has nothing to remove.
+func refresh_remove() -> void:
+	_remove.visible = not is_blank()
 
 
 func is_valid() -> bool:

@@ -10,26 +10,16 @@ const EncounterChances = preload("res://addons/rymora_content_editor/encounter_c
 const MonsterCatalog = preload("res://addons/rymora_content_editor/encounter_monster_catalog.gd")
 const EncounterCard = preload("res://addons/rymora_content_editor/encounter_card.gd")
 
-var _add := Button.new()
 var _cards := VBoxContainer.new()
-var _empty := Label.new()
 var _catalog := MonsterCatalog.new()
 var _list: Array[Node] = []
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
-	_empty.text = "No encounters added."
-	add_child(_empty)
 	_cards.add_theme_constant_override("separation", 8)
 	add_child(_cards)
-	_add.text = "Add encounter"
-	_add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_add.pressed.connect(func() -> void:
-		_add_card({}, "", true)
-		changed.emit()
-	)
-	add_child(_add)
+	_ensure_blank_card()
 	reload_catalog()
 
 
@@ -52,11 +42,11 @@ func show_encounters(encounters: Variant, chances: Variant) -> void:
 			var id := str(Files.field(encounter, "id"))
 			var chance: Variant = chances.get(id, "") if chances is Dictionary else ""
 			_add_card(encounter, str(chance), false)
-	_refresh_empty()
+	_ensure_blank_card()
 
 
 func has_encounters() -> bool:
-	return not _list.is_empty()
+	return _list.any(func(card: Node) -> bool: return not card.is_blank())
 
 
 ## The encounters and their chances ready to save: {ok, error, encounters, chances}.
@@ -65,6 +55,8 @@ func validated() -> Dictionary:
 	var ids: Array = []
 	var chance_values := {}
 	for card in _list:
+		if card.is_blank():
+			continue
 		var result: Dictionary = card.validated()
 		if not result.ok:
 			return result
@@ -94,18 +86,25 @@ static func _store_or_erase(record: Dictionary, key: String, value: Variant) -> 
 
 func _add_card(source: Dictionary, chance: String, expanded: bool) -> void:
 	var card := EncounterCard.new(_catalog, source, chance, expanded)
-	card.changed.connect(func() -> void: changed.emit())
+	card.changed.connect(_on_card_changed)
 	card.removed.connect(func() -> void:
 		_list.erase(card)
 		_cards.remove_child(card)
 		card.queue_free()
-		_refresh_empty()
-		changed.emit()
+		_on_card_changed()
 	)
 	_list.append(card)
 	_cards.add_child(card)
-	_refresh_empty()
 
 
-func _refresh_empty() -> void:
-	_empty.visible = _list.is_empty()
+## Keeps one empty encounter at the end of the list, ready to be used.
+func _ensure_blank_card() -> void:
+	if _list.is_empty() or not _list.back().is_blank():
+		_add_card({}, "", true)
+	for card in _list:
+		card.refresh_remove()
+
+
+func _on_card_changed() -> void:
+	_ensure_blank_card()
+	changed.emit()

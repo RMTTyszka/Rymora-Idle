@@ -202,7 +202,6 @@ func _build_values_page(page: VBoxContainer) -> void:
 	terms_title.text = "Contributions"
 	_values.add_child(terms_title)
 	_values.add_child(_terms)
-	_button(_values, "Add contribution", func() -> void: _add_term({}); _mark_dirty())
 
 
 func _build_test_page(page: VBoxContainer) -> void:
@@ -220,11 +219,6 @@ func _build_test_page(page: VBoxContainer) -> void:
 
 func _build_effects_page(page: VBoxContainer) -> void:
 	page.add_child(_effects)
-	_button(page, "Add effect", func() -> void:
-		_add_effect({})
-		_mark_dirty()
-		_update_visibility()
-	)
 
 
 func reload_data() -> void:
@@ -322,6 +316,7 @@ func _display(index: int) -> void:
 		for term in terms: _add_term(term if term is Dictionary else {"invalid": true})
 	else:
 		_add_term({"invalid": true})
+	_ensure_blank_term()
 	_select(_test_skill, str(_read_field(record, "testSkill", "")))
 	_select(_test_attribute, str(_read_field(record, "testAttribute", "")))
 	_select(_resistance, str(_read_field(record, "resistance", "")))
@@ -338,6 +333,7 @@ func _display(index: int) -> void:
 		for entry in applied: _add_effect(entry if entry is Dictionary else {"invalid": true})
 	else:
 		_add_effect({"invalid": true})
+	_ensure_blank_effect()
 	_loading = false
 	_dirty = false
 	_save.disabled = index < 0
@@ -352,30 +348,44 @@ func _add_term(original: Dictionary) -> void:
 	var stat := SearchablePicker.option()
 	var multiplier := LineEdit.new()
 	multiplier.custom_minimum_size.x = 90
-	_fill(kind, KINDS, str(_read_field(original, "kind", "Attribute")))
-	_fill(stat, _stats(_value(kind)), str(_read_field(original, "stat", "Strength")))
+	_fill(kind, KINDS, str(_read_field(original, "kind", "")))
+	_fill(stat, _stats(_value(kind)), str(_read_field(original, "stat", "")))
 	multiplier.text = str(_read_field(original, "multiplier", 1))
 	if original.has("invalid"): kind.select(-1)
 	panel.add_child(kind)
 	panel.add_child(stat)
 	panel.add_child(multiplier)
-	_button(panel, "Remove", func() -> void:
+	var remove := _button(panel, "Remove", func() -> void:
 		for i in _rows.size():
 			if _rows[i].panel == panel:
 				_rows.remove_at(i)
 				break
 		_terms.remove_child(panel)
 		panel.queue_free()
+		_ensure_blank_term()
 		_mark_dirty()
 	)
-	_rows.append({"panel": panel, "kind": kind, "stat": stat, "multiplier": multiplier, "source": original})
+	_rows.append({"panel": panel, "kind": kind, "stat": stat, "multiplier": multiplier, "source": original, "remove": remove})
 	kind.item_selected.connect(func(_i: int) -> void:
 		_fill(stat, _stats(_value(kind)), "")
 		if stat.item_count > 0: stat.select(0)
+		_ensure_blank_term()
 		_mark_dirty()
 	)
 	stat.item_selected.connect(func(_i: int) -> void: _mark_dirty())
 	multiplier.text_changed.connect(func(_v: String) -> void: _mark_dirty())
+
+
+func _term_is_blank(row: Dictionary) -> bool:
+	return row.source.is_empty() and row.kind.selected < 0
+
+
+## Keeps one empty contribution at the end of the list, ready to be used.
+func _ensure_blank_term() -> void:
+	if _rows.is_empty() or not _term_is_blank(_rows.back()):
+		_add_term({})
+	for row in _rows:
+		row.remove.visible = not _term_is_blank(row)
 
 func _add_effect(original: Dictionary) -> void:
 	var panel := HFlowContainer.new()
@@ -386,21 +396,35 @@ func _add_effect(original: Dictionary) -> void:
 	_select(effect, str(_read_field(original, "effectId", "")))
 	if original.has("invalid"): effect.select(-1)
 	panel.add_child(effect)
-	_button(panel, "Remove", func() -> void:
+	var remove := _button(panel, "Remove", func() -> void:
 		for i in _effect_rows.size():
 			if _effect_rows[i].panel == panel:
 				_effect_rows.remove_at(i)
 				break
 		_effects.remove_child(panel)
 		panel.queue_free()
+		_ensure_blank_effect()
 		_mark_dirty()
 		_update_visibility()
 	)
-	_effect_rows.append({"panel": panel, "effect": effect, "source": original})
+	_effect_rows.append({"panel": panel, "effect": effect, "source": original, "remove": remove})
 	effect.item_selected.connect(func(_i: int) -> void:
+		_ensure_blank_effect()
 		_mark_dirty()
 		_update_visibility()
 	)
+
+
+func _effect_is_blank(row: Dictionary) -> bool:
+	return row.source.is_empty() and row.effect.selected < 0
+
+
+## Keeps one empty effect at the end of the list, ready to be used.
+func _ensure_blank_effect() -> void:
+	if _effect_rows.is_empty() or not _effect_is_blank(_effect_rows.back()):
+		_add_effect({})
+	for row in _effect_rows:
+		row.remove.visible = not _effect_is_blank(row)
 
 
 ## Reads the effects catalog again and gives every effect field the current list, keeping what each one has chosen.
@@ -428,7 +452,7 @@ func _update_visibility() -> void:
 	if meditating:
 		_spirit_cost.text = "0"
 	_values.visible = behavior != "ApplyEffects"
-	_test.visible = behavior in ["GoblinPunch", "ApplyEffects"] or not _effect_rows.is_empty()
+	_test.visible = behavior in ["GoblinPunch", "ApplyEffects"] or _effect_rows.any(func(row: Dictionary) -> bool: return not _effect_is_blank(row))
 	_resistance_row.visible = _test.visible
 	_target_row.visible = behavior != "GoblinPunch" and not meditating
 	_damage_row.visible = behavior == "GoblinPunch"
@@ -471,6 +495,8 @@ func _build_record() -> Dictionary:
 		return {"error": "Select the effect."}
 	var effects: Array = []
 	for row in _effect_rows:
+		if _effect_is_blank(row):
+			continue
 		if _value(row.effect).is_empty():
 			return {"error": "Select every applied effect."}
 		var entry: Dictionary = row.source.duplicate(true)
@@ -478,7 +504,7 @@ func _build_record() -> Dictionary:
 		entry.erase(_key(entry, "tier"))
 		effects.append(entry)
 	if _value(_behavior) == "ApplyEffects" and effects.is_empty():
-		return {"error": "Add at least one effect to apply."}
+		return {"error": "Select at least one effect to apply."}
 	if _test.visible and (_value(_test_skill).is_empty() or _value(_test_attribute).is_empty()):
 		return {"error": "Select the test skill and attribute."}
 	if _resistance_row.visible and _value(_behavior) == "GoblinPunch" and _value(_resistance).is_empty():
@@ -499,6 +525,8 @@ func _build_record() -> Dictionary:
 		_write_field(life_scaling, "coefficient", -coefficient if _value(_life_direction) == "Higher" else coefficient)
 	var terms: Array = []
 	for row in _rows if has_values else []:
+		if _term_is_blank(row):
+			continue
 		var multiplier := _number(row.multiplier.text)
 		if _value(row.kind).is_empty() or _value(row.stat).is_empty() or not is_finite(multiplier) or absf(multiplier) > MAX_FLOAT:
 			return {"error": "Check the type, stat and coefficient of the contributions."}
@@ -666,8 +694,9 @@ static func _read_field(record: Dictionary, key: String, fallback: Variant) -> V
 static func _write_field(record: Dictionary, key: String, value: Variant) -> void:
 	record[_key(record, key)] = value
 
-static func _button(parent: Control, title: String, action: Callable) -> void:
+static func _button(parent: Control, title: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = title
 	button.pressed.connect(action)
 	parent.add_child(button)
+	return button

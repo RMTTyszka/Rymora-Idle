@@ -7,7 +7,7 @@ const EffectSourceFields = preload("res://addons/rymora_content_editor/effect_so
 
 
 func _init() -> void:
-	super("Innate effects", "Add innate effect")
+	super("Innate effects")
 
 
 func _create_row(original: Dictionary) -> Control:

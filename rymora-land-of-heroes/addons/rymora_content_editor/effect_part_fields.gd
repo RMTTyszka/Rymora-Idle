@@ -39,6 +39,7 @@ var _details := HBoxContainer.new()
 var _choice: OptionButton
 var _mode: OptionButton
 var _inputs: Dictionary = {}
+var _remove := Button.new()
 
 
 func _init(original: Dictionary) -> void:
@@ -48,17 +49,27 @@ func _init(original: Dictionary) -> void:
 		_build_details({})
 		edited.emit()
 	)
-	_fill(_kind, KINDS, str(_read(original, "kind", "PropertyModifier")))
+	_fill(_kind, KINDS, str(_read(original, "kind", "")))
 	if original.has("invalid"):
 		_kind.select(-1)
 	add_child(_kind)
 	_details.add_theme_constant_override("separation", 8)
 	add_child(_details)
 	_build_details(original)
-	var remove := Button.new()
-	remove.text = "Remove"
-	remove.pressed.connect(func() -> void: removed.emit())
-	add_child(remove)
+	_remove.text = "Remove"
+	_remove.pressed.connect(func() -> void: removed.emit())
+	add_child(_remove)
+	refresh_remove()
+
+
+## Whether no kind is chosen yet: the empty part at the end of the effect.
+func is_blank() -> bool:
+	return _source.is_empty() and _selected(_kind).is_empty()
+
+
+## The empty part has nothing to remove.
+func refresh_remove() -> void:
+	_remove.visible = not is_blank()
 
 
 ## Returns {"error": "", "part": Dictionary} with the kind first, or {"error": message}.

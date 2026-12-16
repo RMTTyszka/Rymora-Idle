@@ -1,7 +1,8 @@
 @tool
 extends VBoxContainer
 
-## Edits services registered directly in a place. Subclasses add their own fields to each row.
+## Edits services registered directly in a place. Subclasses add their own fields to each row. The list always ends
+## with an empty row: it becomes an entry as soon as something is filled in, and an empty row is not saved.
 
 signal edited
 
@@ -9,17 +10,14 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 
 var _title: String
 var _entry_label: String
-var _empty_text: String
 var _load_error := ""
 var _entries: Array[Dictionary] = []
 var _list := VBoxContainer.new()
-var _empty := Label.new()
 
 
-func _init(title: String, entry_label: String, empty_text: String) -> void:
+func _init(title: String, entry_label: String) -> void:
 	_title = title
 	_entry_label = entry_label
-	_empty_text = empty_text
 
 
 func _ready() -> void:
@@ -30,17 +28,9 @@ func _ready() -> void:
 	title.text = _title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
-	var add := Button.new()
-	add.text = "Add %s" % _entry_label.to_lower()
-	add.pressed.connect(func() -> void:
-		_add_entry({})
-		edited.emit()
-	)
-	heading.add_child(add)
-	_empty.text = _empty_text
-	add_child(_empty)
 	_list.add_theme_constant_override("separation", 6)
 	add_child(_list)
+	_ensure_blank_entry()
 
 
 func load_entries(value: Variant) -> void:
@@ -54,7 +44,7 @@ func load_entries(value: Variant) -> void:
 	elif value != null:
 		for entry in value:
 			_add_entry(entry if entry is Dictionary else {})
-	_refresh_empty()
+	_ensure_blank_entry()
 
 
 ## Returns {"error": String, "entries": Array}; entries keep any extra fields they were loaded with.
@@ -64,6 +54,8 @@ func serialize() -> Dictionary:
 	var result: Array = []
 	for index in _entries.size():
 		var entry := _entries[index]
+		if not entry.used:
+			continue
 		var entry_name: String = entry.name_input.text.strip_edges()
 		var record: Dictionary = entry.source.duplicate(true)
 		record[_field_key(record, "id")] = entry.id
@@ -80,7 +72,8 @@ func serialize() -> Dictionary:
 	return {"error": "", "entries": result}
 
 
-func _add_entry(original: Dictionary) -> void:
+## [param used] is false for the empty row at the end of the list.
+func _add_entry(original: Dictionary, used := true) -> void:
 	var row := HBoxContainer.new()
 	_list.add_child(row)
 	var name_input := LineEdit.new()
@@ -88,24 +81,38 @@ func _add_entry(original: Dictionary) -> void:
 	var original_name: Variant = original.get(_field_key(original, "name"))
 	name_input.text = original_name if original_name is String else ""
 	name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_input.text_changed.connect(func(_value: String) -> void: edited.emit())
 	row.add_child(name_input)
-	var entry := {"row": row, "source": original, "name_input": name_input,
+	var entry := {"row": row, "source": original, "name_input": name_input, "used": used,
 		"id": str(original.get(_field_key(original, "id"), Files.new_guid()))}
+	name_input.text_changed.connect(func(_value: String) -> void: _touch(entry))
 	_add_details(row, original, entry)
 	var remove := Button.new()
 	remove.text = "Remove"
 	remove.pressed.connect(func() -> void: _remove_entry(entry))
+	remove.visible = used
 	row.add_child(remove)
+	entry["remove"] = remove
 	_entries.append(entry)
-	_refresh_empty()
+
+
+## Marks the entry as filled in and keeps an empty row at the end of the list.
+func _touch(entry: Dictionary) -> void:
+	entry.used = true
+	entry.remove.visible = true
+	_ensure_blank_entry()
+	edited.emit()
+
+
+func _ensure_blank_entry() -> void:
+	if _entries.is_empty() or _entries.back().used:
+		_add_entry({}, false)
 
 
 func _remove_entry(entry: Dictionary) -> void:
 	_entries.erase(entry)
 	_list.remove_child(entry.row)
 	entry.row.queue_free()
-	_refresh_empty()
+	_ensure_blank_entry()
 	edited.emit()
 
 
@@ -117,10 +124,6 @@ func _add_details(_row: HBoxContainer, _original: Dictionary, _entry: Dictionary
 ## Writes the subclass fields into record. Returns an error message, or an empty string.
 func _write_details(_entry: Dictionary, _record: Dictionary) -> String:
 	return ""
-
-
-func _refresh_empty() -> void:
-	_empty.visible = _entries.is_empty()
 
 
 static func _field_key(record: Dictionary, key: String) -> String:

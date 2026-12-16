@@ -22,11 +22,11 @@ const MERCHANTS := "merchants"
 const CHURCHES := "churches"
 const TAVERNS := "taverns"
 const WORKSHOPS := {
-	"forges": ["Forges", "Forge", "No forges at this place."],
-	"tanneries": ["Tanneries", "Tannery", "No tanneries at this place."],
-	"sawmills": ["Sawmills", "Sawmill", "No sawmills at this place."],
-	"jewelers": ["Jewelers", "Jeweler", "No jewelers at this place."],
-	"tailors": ["Tailors", "Tailor", "No tailors at this place."],
+	"forges": ["Forges", "Forge"],
+	"tanneries": ["Tanneries", "Tannery"],
+	"sawmills": ["Sawmills", "Sawmill"],
+	"jewelers": ["Jewelers", "Jeweler"],
+	"tailors": ["Tailors", "Tailor"],
 }
 const IS_SAFE := "isSafe"
 const IS_START := "isStart"
@@ -212,7 +212,7 @@ func _build_services_page(page: VBoxContainer) -> void:
 func _build_workshops_page(page: VBoxContainer) -> void:
 	for key in WORKSHOPS:
 		var labels: Array = WORKSHOPS[key]
-		_workshop_fields[key] = PlaceServiceFields.new(labels[0], labels[1], labels[2])
+		_workshop_fields[key] = PlaceServiceFields.new(labels[0], labels[1])
 	_add_service_fields(page, _workshop_fields.values())
 
 

@@ -8,7 +8,7 @@ const GOD_WIDTH := 180
 
 
 func _init() -> void:
-	super("Churches", "Church", "No churches at this place.")
+	super("Churches", "Church")
 
 
 func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -> void:
@@ -16,7 +16,7 @@ func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -
 	god.placeholder_text = "God"
 	god.custom_minimum_size.x = GOD_WIDTH
 	god.text = str(original.get(_field_key(original, GOD), ""))
-	god.text_changed.connect(func(_value: String) -> void: edited.emit())
+	god.text_changed.connect(func(_value: String) -> void: _touch(entry))
 	row.add_child(god)
 	entry.god = god
 

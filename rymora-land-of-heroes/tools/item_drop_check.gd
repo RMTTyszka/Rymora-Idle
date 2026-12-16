@@ -61,8 +61,7 @@ func _check_drops() -> void:
 	_check(_texts(_item_picker(0)) == ["Select an item", "Bone", "Wolf Fang"] and _item_picker(0).get_item_text(_item_picker(0).selected) == "Wolf Fang",
 		"The item field shows the current drop")
 
-	drops._add_row()
-	_check(_texts(_item_picker(1)) == ["Select an item", "Bone"], "A new row offers only items not listed yet")
+	_check(_texts(_item_picker(1)) == ["Select an item", "Bone"], "The empty row at the end offers only items not listed yet")
 	_check(monsters._apply_fields({}).is_empty(), "A row without an item is left out when saving")
 	drops._replace(drops._rows[1], "bone-id")
 	_check(drops._rows[1].item == "bone-id", "Picking an item fills the row")
@@ -84,7 +83,7 @@ func _check_drops() -> void:
 	drops._remove_row(_row("fang-id"))
 	record = {"drops": [{"item": "fang-id", "chance": 1}]}
 	_check(monsters._apply_fields(record).is_empty() and not record.has("drops"), "Removing every drop removes the list")
-	_check(drops._empty.visible, "An empty drop list says so")
+	_check(drops._rows.size() == 1 and drops._rows[0].item.is_empty(), "An empty drop list keeps one empty row")
 	_check_anima_stone(monsters)
 
 	drops.display({"drops": [{"item": "lost-id", "chance": 5}]})
