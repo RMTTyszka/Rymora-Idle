@@ -52,6 +52,19 @@
       "Wisdom": -3
     },
     "propertyBonuses": {},
-    "isHeroRace": false
+    "isHeroRace": false,
+    "innateEffects": [
+      {
+        "parts": [
+          {
+            "kind": "HealOverTime",
+            "mode": "PercentOfMaxLife",
+            "amount": 10,
+            "intervalSeconds": 5
+          }
+        ],
+        "name": "Regenerate"
+      }
+    ]
   }
 ]
