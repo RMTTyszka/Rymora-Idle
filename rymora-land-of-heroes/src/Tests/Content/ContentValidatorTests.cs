@@ -46,26 +46,6 @@ public sealed class ContentValidatorTests
     }
 
     [Fact]
-    public void Validate_rejects_a_region_encounter_that_is_not_in_the_catalog()
-    {
-        var data = ValidData() with
-        {
-            Regions = new[]
-            {
-                new ContentRegionData(
-                    "wild",
-                    0,
-                    0,
-                    ["demo-goblin", "missing-encounter"])
-            }
-        };
-
-        var exception = Assert.Throws<InvalidOperationException>(() => ContentValidator.Validate(data));
-
-        Assert.Contains("Region wild references unknown encounter missing-encounter.", exception.Message);
-    }
-
-    [Fact]
     public void Validate_throws_when_terrain_atlas_coords_are_duplicated()
     {
         var data = ValidData() with
@@ -94,11 +74,7 @@ public sealed class ContentValidatorTests
             Encounters: new[] { new ContentEncounterData("demo-goblin", new[] { "Goblin" }) },
             Regions: new[]
             {
-                new ContentRegionData(
-                    "wild",
-                    0,
-                    0,
-                    ["demo-goblin"])
+                new ContentRegionData("wild", 0, 0)
             },
             Zones: new[] { new ContentZoneData("edge", 0, 0) },
             TerrainTiles: new[] { new ContentTerrainTileData(0, 0, "Plain") });

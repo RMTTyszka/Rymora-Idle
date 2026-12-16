@@ -41,12 +41,6 @@ public interface IMonsterCatalog
     CreatureTemplate GetMonster(string name);
     IReadOnlyList<CreatureTemplate> GetMonstersByEncounter(string encounterId);
 }
-
-public interface IEncounterCatalog
-{
-    EncounterTemplate GetEncounter(string id);
-    IReadOnlyList<EncounterTemplate> GetEncountersByRegion(string regionName);
-}
 ```
 
 ---
@@ -137,7 +131,7 @@ public sealed class EncounterTemplate
 }
 ```
 
-The encounter's `Level` comes from `assets/data/content/encounters.json`. Regions, places and terrain tiles point to encounters by id in `encounterIds` (with optional `encounterChances`), in `assets/data/world/regions.json`, `places.json` and `terrain_tiles.json`. The tile's game level comes from `assets/data/world/zones.json`.
+There is no encounter catalog. Every encounter belongs to the region, place or terrain tile that carries it: `assets/data/world/regions.json`, `places.json` and `terrain_tiles.json` each hold an `encounters` list (`id`, `name`, `monsters`) and an optional `encounterChances` keyed by the encounter ids of that same record. A monster slot stores `creatureId` (a reference to `creatures.json`, never a copy) and an optional `strategy` override. The encounter id is a GUID, unique across all records. The tile's game level comes from `assets/data/world/zones.json`.
 
 ### 3.5 Material
 
@@ -215,12 +209,11 @@ Content files used in the Godot prototype:
 - `assets/data/content/races.json`
 - `assets/data/content/effects.json`
 - `assets/data/content/powers.json`
-- `assets/data/content/encounters.json`
 - `assets/data/world/regions.json`
 - `assets/data/world/zones.json`
 - `assets/data/world/terrain_tiles.json`
 
-`regions.json` defines region tiles, encounter chance modifier and encounters by biome. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` defines tiles/biomes, terrain rules and gatherable materials.
+`regions.json` defines region tiles, encounter chance modifier and the region's own encounters. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` defines tiles/biomes, terrain rules and gatherable materials.
 
 The equipment, material, creature, encounter, archetype, race, effect, power, region, zone and place catalogs use a GUID in `id`. The name is display only and can be changed without changing that identifier. The editor generates GUIDs for new records; references between catalogs store the GUID, not the name. In encounters, `creatureId` points to the creature; equipment pools and material references also store GUIDs. Default powers have `isDefault`, which ties a behavior to the respective GUID.
 
@@ -234,8 +227,8 @@ The current files were migrated to GUIDs. Saves from before the migration may co
 
 Current validations:
 - a weapon referenced by a creature exists in `weapons.json`.
-- a creature referenced by an encounter exists in `creatures.json`.
-- an encounter referenced by a region exists in `encounters.json`.
+- a creature referenced by an encounter of a region, place or terrain exists in `creatures.json`.
+- the chances of a record only name encounters of that record, and encounter ids are unique.
 - a material referenced by a terrain tile exists in `materials.json`.
 - terrain, region and zone atlas coords don't repeat.
 - an effect a power applies exists in `effects.json`.

@@ -21,8 +21,7 @@ public sealed record ContentEncounterData(string Id, IReadOnlyList<string> Creat
 public sealed record ContentRegionData(
     string Id,
     int AtlasX,
-    int AtlasY,
-    IReadOnlyList<string> EncounterIds);
+    int AtlasY);
 
 public sealed record ContentZoneData(string Id, int AtlasX, int AtlasY);
 
@@ -37,14 +36,12 @@ public static class ContentValidator
     {
         var weaponNames = ToNameSet(data.Weapons.Select(weapon => weapon.Name));
         var creatureNames = ToNameSet(data.Creatures.Select(creature => creature.Name));
-        var encounterIds = ToNameSet(data.Encounters.Select(encounter => encounter.Id));
 
         ValidateDuplicateAtlasCoords("terrain", data.TerrainTiles.Select(tile => (tile.AtlasX, tile.AtlasY)));
         ValidateDuplicateAtlasCoords("region", data.Regions.Select(region => (region.AtlasX, region.AtlasY)));
         ValidateDuplicateAtlasCoords("zone", data.Zones.Select(zone => (zone.AtlasX, zone.AtlasY)));
         ValidateCreatureWeapons(data.Creatures, weaponNames);
         ValidateEncounterCreatures(data.Encounters, creatureNames);
-        ValidateRegionEncounters(data.Regions, encounterIds);
     }
 
     private static HashSet<string> ToNameSet(IEnumerable<string> names)
@@ -94,20 +91,6 @@ public static class ContentValidator
                 }
 
                 throw new InvalidOperationException($"Encounter {encounter.Id} references unknown creature {creatureName}.");
-            }
-        }
-    }
-
-    private static void ValidateRegionEncounters(IReadOnlyList<ContentRegionData> regions, HashSet<string> encounterIds)
-    {
-        foreach (var region in regions)
-        {
-            foreach (var encounterId in region.EncounterIds)
-            {
-                if (!encounterIds.Contains(encounterId))
-                {
-                    throw new InvalidOperationException($"Region {region.Id} references unknown encounter {encounterId}.");
-                }
             }
         }
     }

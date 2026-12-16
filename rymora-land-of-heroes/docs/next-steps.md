@@ -109,7 +109,7 @@ Goal: turn travel encounters into a real game flow, not just a `Start Combat` me
 Main files:
 
 - `assets/data/game_config.json`
-- `assets/data/content/encounters.json`
+- `assets/data/world/regions.json`, `places.json` and `terrain_tiles.json` (each owns its encounters)
 - `src/Core/World/WorldState.cs`
 - `src/Core/Application/GameApplication.cs`
 

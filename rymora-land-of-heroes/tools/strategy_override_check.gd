@@ -1,6 +1,8 @@
 extends SceneTree
 
 const Records = preload("res://addons/rymora_content_editor/record_editor.gd")
+const MonsterCatalog = preload("res://addons/rymora_content_editor/encounter_monster_catalog.gd")
+const EncounterCard = preload("res://addons/rymora_content_editor/encounter_card.gd")
 const GOBLIN_ID := "f1884317-713e-4c29-87f9-3562de4d716a"
 const GOBLIN_ARCHETYPE_ID := "450bb7be-ffc4-4b2a-897a-51c9fb405491"
 const HEAL_ID := "1c480990-449a-4967-a5ff-484c86495817"
@@ -48,34 +50,31 @@ func _check_monster_strategy() -> void:
 
 
 func _check_encounter_override() -> void:
-	var encounters = Records.new()
-	encounters.configure(Records.Catalog.ENCOUNTERS)
-	root.add_child(encounters)
-	encounters.reload_data()
-	encounters._creature_defaults[GOBLIN_ID]["powerIds"] = [HEAL_ID]
-	encounters._record_name.text = "Trio"
-	encounters._fill_composition([
+	var catalog := MonsterCatalog.new()
+	_check(catalog.reload().is_empty(), "The monster catalog loads")
+	catalog._creatures[GOBLIN_ID]["powerIds"] = [HEAL_ID]
+	var card := EncounterCard.new(catalog, {"id": "trio-id", "name": "Trio", "monsters": [
 		{"creatureId": GOBLIN_ID},
 		{"creatureId": GOBLIN_ID, "strategy": [_heal_rule()]},
 		{"creatureId": GOBLIN_ID, "strategy": []},
 		{"creatureId": GOBLIN_ID},
-	])
-	var rows: Array = encounters._member_rows
+	]}, "", true)
+	root.add_child(card)
+	var rows: Array = card._rows
 	_check(rows.size() == 4, "Every monster of the encounter has its own row")
-	_check(not rows[0].override.button_pressed and not rows[0].strategy.visible, "A slot without a strategy inherits the monster's")
-	_check(rows[1].override.button_pressed and rows[1].strategy.visible, "A slot with rules shows its override")
-	_check(rows[2].override.button_pressed, "A slot with an empty list is an override")
-	var record := {"id": "trio-id"}
-	_check(encounters._apply_fields(record).is_empty(), "The encounter saves")
-	var saved: Array = record.monsters
+	_check(not rows[0]._override.button_pressed and not rows[0]._strategy.visible, "A slot without a strategy inherits the monster's")
+	_check(rows[1]._override.button_pressed and rows[1]._strategy.visible, "A slot with rules shows its override")
+	_check(rows[2]._override.button_pressed, "A slot with an empty list is an override")
+	var result: Dictionary = card.validated()
+	_check(result.ok, "The encounter saves")
+	var saved: Array = result.encounter.monsters
 	_check(saved.size() == 4, "Identical monsters are saved as separate slots")
 	_check(not saved[0].has("strategy"), "An inheriting slot stores no strategy")
 	_check(saved[1].strategy.size() == 1, "An override stores its rules")
 	_check(saved[2].has("strategy") and saved[2].strategy.is_empty(), "An empty override stores an empty list")
-	_check(rows[1].strategy._available_powers().keys() == [HEAL_ID], "An override offers only the powers of its monster")
-	rows[1].override.button_pressed = false
-	encounters._apply_fields(record)
-	_check(not record.monsters[1].has("strategy"), "Turning the override off drops the stored rules")
+	_check(rows[1]._strategy._available_powers().keys() == [HEAL_ID], "An override offers only the powers of its monster")
+	rows[1]._override.button_pressed = false
+	_check(not card.validated().encounter.monsters[1].has("strategy"), "Turning the override off drops the stored rules")
 
 
 func _arm(fields: Node) -> void:

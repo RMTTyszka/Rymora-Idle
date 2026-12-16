@@ -1,149 +1,111 @@
 @tool
 extends VBoxContainer
 
-## One searchable field per encounter of the list, each with the chance it has. Regions, places and terrains use it.
+## The encounters a region, a place or a terrain owns, each with the chance it has to be picked.
 
 signal changed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const EncounterChances = preload("res://addons/rymora_content_editor/encounter_chances.gd")
-const EntryPicker = preload("res://addons/rymora_content_editor/entry_picker.gd")
-const ENCOUNTERS := "res://assets/data/content/encounters.json"
-const PLACEHOLDER := "Select an encounter"
+const MonsterCatalog = preload("res://addons/rymora_content_editor/encounter_monster_catalog.gd")
+const EncounterCard = preload("res://addons/rymora_content_editor/encounter_card.gd")
 
 var _add := Button.new()
-var _rows := VBoxContainer.new()
+var _cards := VBoxContainer.new()
 var _empty := Label.new()
-var _entries: Dictionary = {}
-# One id per row; a row nobody has filled yet holds an empty id and is left out when saving.
-var _added: Array = []
-var _chance_values := {}
+var _catalog := MonsterCatalog.new()
+var _list: Array[Node] = []
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
 	_empty.text = "No encounters added."
 	add_child(_empty)
-	_rows.add_theme_constant_override("separation", 4)
-	add_child(_rows)
+	_cards.add_theme_constant_override("separation", 8)
+	add_child(_cards)
 	_add.text = "Add encounter"
-	_add.pressed.connect(_add_row)
+	_add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_add.pressed.connect(func() -> void:
+		_add_card({}, "", true)
+		changed.emit()
+	)
 	add_child(_add)
 	reload_catalog()
 
 
-## Reads the encounter catalog. Returns an error text, empty on success.
+## Reads the monster catalog again. Returns an error text, empty on success.
 func reload_catalog() -> String:
-	var catalog := Files.read_array(ENCOUNTERS)
-	if not catalog.ok:
-		return catalog.error
-	_entries.clear()
-	for encounter in catalog.data:
-		var id := str(encounter.get("id", ""))
-		if not id.is_empty():
-			_entries[id.to_lower()] = {"id": id, "name": str(encounter.get("name", id))}
-	_render()
-	return ""
+	var error := _catalog.reload()
+	for card in _list:
+		card.reload_monsters()
+	return error
 
 
 ## Shows the encounters and chances a record has now; null values start a record without any.
-func show_encounters(ids: Variant, chances: Variant) -> void:
-	_chance_values.clear()
-	if chances is Dictionary:
-		for id in chances:
-			_chance_values[str(id)] = str(chances[id])
-	_added = ids.duplicate() if ids is Array else []
-	_render()
+func show_encounters(encounters: Variant, chances: Variant) -> void:
+	for card in _list:
+		_cards.remove_child(card)
+		card.queue_free()
+	_list.clear()
+	for encounter in encounters if encounters is Array else []:
+		if encounter is Dictionary:
+			var id := str(Files.field(encounter, "id"))
+			var chance: Variant = chances.get(id, "") if chances is Dictionary else ""
+			_add_card(encounter, str(chance), false)
+	_refresh_empty()
 
 
-func selected_ids() -> Array:
-	return _added.filter(func(id: Variant) -> bool: return not str(id).is_empty())
+func has_encounters() -> bool:
+	return not _list.is_empty()
 
 
-## The added encounters and their chances ready to save: {ok, error, ids, chances}.
+## The encounters and their chances ready to save: {ok, error, encounters, chances}.
 func validated() -> Dictionary:
-	var ids := selected_ids()
-	var validation := EncounterChances.validate(ids, _chance_values)
-	if not validation.ok:
-		return validation
-	for id in ids:
-		if not _entries.has(str(id).to_lower()):
-			return {"ok": false, "error": "Encounter %s is no longer in the catalog. Reload and adjust the selection." % id}
-	return {"ok": true, "ids": ids, "chances": validation.chances}
+	var encounters: Array = []
+	var ids: Array = []
+	var chance_values := {}
+	for card in _list:
+		var result: Dictionary = card.validated()
+		if not result.ok:
+			return result
+		encounters.append(result.encounter)
+		ids.append(card.encounter_id)
+		chance_values[card.encounter_id] = card.chance_text()
+	var chances := EncounterChances.validate(ids, chance_values)
+	if not chances.ok:
+		return chances
+	return {"ok": true, "encounters": encounters, "chances": chances.chances}
 
 
 ## Writes the validated encounters into a record, leaving out whatever is empty.
 static func store(record: Dictionary, validation: Dictionary) -> void:
-	if validation.ids.is_empty():
-		record.erase("encounterIds")
+	record.erase(Files.field_key(record, "encounterIds"))
+	_store_or_erase(record, "encounters", validation.encounters)
+	_store_or_erase(record, "encounterChances", validation.chances)
+
+
+static func _store_or_erase(record: Dictionary, key: String, value: Variant) -> void:
+	var stored_key := Files.field_key(record, key)
+	if value.is_empty():
+		record.erase(stored_key)
 	else:
-		record["encounterIds"] = validation.ids
-	if validation.chances.is_empty():
-		record.erase("encounterChances")
-	else:
-		record["encounterChances"] = validation.chances
+		record[stored_key] = value
 
 
-func _render() -> void:
-	for child in _rows.get_children():
-		_rows.remove_child(child)
-		child.queue_free()
-	var taken := {}
-	for id in _added:
-		taken[str(id).to_lower()] = true
-	for index in _added.size():
-		_rows.add_child(_build_row(index, taken))
-	_empty.visible = _added.is_empty()
-
-
-func _build_row(index: int, taken: Dictionary) -> HBoxContainer:
-	var id := str(_added[index])
-	var row := HBoxContainer.new()
-	var picker := EntryPicker.create()
-	EntryPicker.fill(picker, _entries, taken, id, PLACEHOLDER)
-	picker.item_selected.connect(func(_selected: int) -> void: _replace(index, EntryPicker.value(picker)))
-	row.add_child(picker)
-	var input := LineEdit.new()
-	input.custom_minimum_size.x = 105
-	input.placeholder_text = "Automatic"
-	input.editable = not id.is_empty()
-	input.text = str(_chance_values.get(id, ""))
-	input.text_changed.connect(func(value: String) -> void:
-		_chance_values[id] = value
+func _add_card(source: Dictionary, chance: String, expanded: bool) -> void:
+	var card := EncounterCard.new(_catalog, source, chance, expanded)
+	card.changed.connect(func() -> void: changed.emit())
+	card.removed.connect(func() -> void:
+		_list.erase(card)
+		_cards.remove_child(card)
+		card.queue_free()
+		_refresh_empty()
 		changed.emit()
 	)
-	row.add_child(input)
-	var percent := Label.new()
-	percent.text = "%"
-	row.add_child(percent)
-	var remove := Button.new()
-	remove.text = "Remove"
-	remove.pressed.connect(_remove.bind(index))
-	row.add_child(remove)
-	return row
+	_list.append(card)
+	_cards.add_child(card)
+	_refresh_empty()
 
 
-func _add_row() -> void:
-	_added.append("")
-	_render()
-	changed.emit()
-
-
-func _replace(index: int, id: String) -> void:
-	var previous := str(_added[index])
-	if previous == id:
-		return
-	_added[index] = id
-	if _chance_values.has(previous):
-		_chance_values[id] = _chance_values[previous]
-		_chance_values.erase(previous)
-	# The field that was just used is rebuilt once its own signal has finished.
-	_render.call_deferred()
-	changed.emit()
-
-
-func _remove(index: int) -> void:
-	_chance_values.erase(str(_added[index]))
-	_added.remove_at(index)
-	_render()
-	changed.emit()
+func _refresh_empty() -> void:
+	_empty.visible = _list.is_empty()

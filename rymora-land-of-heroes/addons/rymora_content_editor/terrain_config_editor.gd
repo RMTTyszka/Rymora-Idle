@@ -178,7 +178,7 @@ func _show_terrain() -> void:
 func _show_encounters() -> void:
 	if _terrain_index < 0 or _terrain_index >= _terrain_snapshot.data.size(): return
 	var entry: Dictionary = _terrain_snapshot.data[_terrain_index]
-	_encounter_fields.show_encounters(entry.get("encounterIds"), entry.get("encounterChances"))
+	_encounter_fields.show_encounters(entry.get("encounters"), entry.get("encounterChances"))
 
 
 func _on_color_changed(value: Color) -> void:

@@ -5,8 +5,19 @@
     "id": "9a420ac8-f42f-4706-bf0f-8fbf2bfb858a",
     "name": "Wild",
     "encounterProbabilityModifier": 0,
-    "encounterIds": [
-      "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+    "encounters": [
+      {
+        "id": "3871d35c-c30f-43e2-82fa-a22ba60cfd6a",
+        "name": "Lone Goblin",
+        "monsters": [
+          {
+            "sprite": {
+              "id": "goblin"
+            },
+            "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
+          }
+        ]
+      }
     ],
     "color": "#B0472D"
   },
@@ -16,8 +27,19 @@
     "id": "8f27daa7-59c5-4f57-a8b9-350d100ede38",
     "name": "Grey Troll Mountain",
     "encounterProbabilityModifier": 5,
-    "encounterIds": [
-      "59d4a831-cac5-4fe5-9174-ea8b6486a046"
+    "encounters": [
+      {
+        "id": "5a19185e-8781-4d62-b670-c3c61b0fa95a",
+        "name": "Lone Goblin",
+        "monsters": [
+          {
+            "sprite": {
+              "id": "goblin"
+            },
+            "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
+          }
+        ]
+      }
     ],
     "color": "#6B5F5A"
   },
@@ -28,8 +50,22 @@
     "name": "Gnomes Forest",
     "encounterProbabilityModifier": 0,
     "color": "#5CA2CC",
-    "encounterIds": [
-      "84a4b7e9-8a13-4a63-ad82-8f3a57ffc8c8"
+    "encounters": [
+      {
+        "id": "4b292389-09f5-4f8a-8702-47a109134550",
+        "name": "Balanced Ents Group",
+        "monsters": [
+          {
+            "creatureId": "2ea1d98f-e174-4f92-a89e-687698e63aba"
+          },
+          {
+            "creatureId": "42813d25-3f0d-48b2-a2c0-1c0894d16ae6"
+          },
+          {
+            "creatureId": "2c96652b-f93f-4f68-8901-a4be8157b05a"
+          }
+        ]
+      }
     ]
   }
 ]

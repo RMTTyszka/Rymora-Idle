@@ -20,12 +20,6 @@ public interface IMonsterCatalog
     IReadOnlyList<CreatureTemplate> GetMonstersByEncounter(string encounterId);
 }
 
-public interface IEncounterCatalog
-{
-    EncounterTemplate GetEncounter(string id);
-    IReadOnlyList<EncounterTemplate> GetEncountersByRegion(string regionId);
-}
-
 public interface IMaterialCatalog
 {
     MaterialItem GetMaterial(string name);

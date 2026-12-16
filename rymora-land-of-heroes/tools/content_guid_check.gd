@@ -5,6 +5,9 @@ const RecordEditor = preload("res://addons/rymora_content_editor/record_editor.g
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const PowerEditor = preload("res://addons/rymora_content_editor/power_editor.gd")
 const StrategyFields = preload("res://addons/rymora_content_editor/monster_strategy_fields.gd")
+const MonsterCatalog = preload("res://addons/rymora_content_editor/encounter_monster_catalog.gd")
+const EncounterCard = preload("res://addons/rymora_content_editor/encounter_card.gd")
+const REGIONS := "res://assets/data/world/regions.json"
 var failed := false
 
 func _initialize() -> void:
@@ -12,7 +15,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var creatures_before: Array = Files.read_array("res://assets/data/content/creatures.json").data
-	var encounters_before: Array = Files.read_array("res://assets/data/content/encounters.json").data
+	var regions_before: Array = Files.read_array(REGIONS).data
 	var weapon = EquipmentEditor.new()
 	root.add_child(weapon)
 	var chosen := -1
@@ -49,22 +52,22 @@ func _run() -> void:
 	monster.reload_data()
 	monster._display_record(1)
 	var monster_id: String = monster._record_at(1).id
-	_check(encounters_before[0].monsters[0].creatureId == monster_id, "The test creature is referenced by an encounter")
+	_check(regions_before[0].encounters[0].monsters[0].creatureId == monster_id, "The test creature is referenced by an encounter")
 	_check(monster._key.editable, "Existing creature name should be editable")
 	monster._key.text = "Renamed test creature"
 	monster._mark_dirty()
 	monster._save_record()
 	var new_creatures: Array = Files.read_array(RecordEditor.PATHS[RecordEditor.Catalog.MONSTERS]).data
 	_check(new_creatures[1].id == monster_id and new_creatures[1].name == "Renamed test creature", "Creature rename preserves GUID")
-	_check(Files.read_array("res://assets/data/content/encounters.json").data == encounters_before, "Creature rename preserves encounter references")
-	var encounter = RecordEditor.new()
-	encounter.configure(RecordEditor.Catalog.ENCOUNTERS)
-	root.add_child(encounter)
-	encounter.reload_data()
-	_check(encounter._reference_names.get(monster_id) == "Renamed test creature", "Encounter editor displays the renamed creature by GUID")
-	_check(encounter._option_value(encounter._member_rows[0].creature) == monster_id, "Encounter retains the selected creature GUID")
-	encounter._display_record(-1)
-	_check(encounter._key.text.length() == 36 and encounter._key.text[14] == "4", "New encounters receive a GUID")
+	_check(Files.read_array(REGIONS).data == regions_before, "Creature rename preserves encounter references")
+	var monsters := MonsterCatalog.new()
+	monsters.reload()
+	_check(monsters.names.get(monster_id) == "Renamed test creature", "Encounter editor displays the renamed creature by GUID")
+	var card := EncounterCard.new(monsters, regions_before[0].encounters[0], "", true)
+	root.add_child(card)
+	_check(card._rows[0].monster_id() == monster_id, "Encounter retains the selected creature GUID")
+	var new_card := EncounterCard.new(monsters, {}, "", true)
+	_check(new_card.encounter_id.length() == 36 and new_card.encounter_id[14] == "4", "New encounters receive a GUID")
 	for catalog in [RecordEditor.Catalog.ARCHETYPES, RecordEditor.Catalog.RACES]:
 		var editor = RecordEditor.new()
 		editor.configure(catalog)

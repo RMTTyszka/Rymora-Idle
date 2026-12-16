@@ -22,7 +22,6 @@ func _ready() -> void:
 	var effects := EffectEditor.new()
 	effects.name = "Effects"
 	_tabs.add_child(effects)
-	_add_catalog("Encounters", RecordEditor.Catalog.ENCOUNTERS)
 	var equipment = EquipmentEditor.new()
 	equipment.name = "Equipment"
 	_tabs.add_child(equipment)

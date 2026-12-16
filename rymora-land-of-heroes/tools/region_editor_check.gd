@@ -106,28 +106,36 @@ func _check_editor() -> void:
 	_check(regions._regions.size() == count and regions._status.text == "Enter the encounter chance modifier.", "A new region needs its encounter chance modifier")
 	regions._modifier.text = "7"
 	var fields = regions._encounters
-	_check(fields._entries.size() > 1, "The catalog encounters are available")
-	_check(fields.selected_ids().is_empty(), "A new region starts without encounters")
-	fields._add_row()
-	_check(fields.selected_ids().is_empty() and fields._rows.get_child_count() == 1, "A new row stays empty and is not saved")
-	var first_name := _pick(fields, 0, 1)
-	_check(fields.selected_ids().size() == 1 and fields._rows.get_child_count() == 1, "Picking lists the encounter on the region")
+	_check(not fields.has_encounters(), "A new region starts without encounters")
+	fields._add_card({}, "", true)
+	regions._save_region()
+	_check(regions._regions.size() == count and regions._status.text == "Enter the encounter name.", "An encounter needs a name")
+	var card = fields._list[0]
+	card._name_field.text = "Pair"
+	regions._save_region()
+	_check(regions._regions.size() == count and "at least 1 monster" in regions._status.text, "An encounter needs a monster")
+	_pick_monster(card)
 	regions._save_region()
 	_check(regions._regions.size() == count + 1 and regions._status.text == "Region saved.", "A new region is saved")
 	var saved: Dictionary = regions._regions[regions._list.get_selected_items()[0]]
 	_check(saved.name == "Test Coast" and saved.color.begins_with("#"), "The new region gets the typed name and an automatic color")
 	_check(not regions._drafting and not regions._save.disabled, "The saved region stays selected")
 	_check(is_equal_approx(saved.encounterProbabilityModifier, 7.0), "The new region keeps its modifier")
-	_check(saved.encounterIds.size() == 1 and not saved.has("encounterChances"), "The new region keeps its chosen encounters")
+	_check(saved.encounters.size() == 1 and saved.encounters[0].name == "Pair" and saved.encounters[0].id.length() == 36,
+		"The new region keeps the encounter it owns")
+	_check(not saved.has("encounterChances") and not saved.has("encounterIds"), "Automatic chances store nothing")
 	regions._modifier.text = "3"
-	fields._add_row()
-	_check(not _picker_texts(fields, 1).has(first_name), "An encounter already on the list is not offered again")
-	_pick(fields, 1, 1)
+	fields._add_card({}, "40", true)
+	var second = fields._list[1]
+	second._name_field.text = "Second"
+	_pick_monster(second)
+	fields._list[0]._chance.text = "60"
 	regions._save_region()
 	var edited: Dictionary = regions._regions[regions._list.get_selected_items()[0]]
-	_check(is_equal_approx(edited.encounterProbabilityModifier, 3.0) and edited.encounterIds.size() == 2, "Editing a region saves its modifier and encounters")
-	fields._remove(0)
-	_check(fields.selected_ids().size() == 1 and fields._rows.get_child_count() == 1, "Remove takes the encounter off the region")
+	_check(is_equal_approx(edited.encounterProbabilityModifier, 3.0) and edited.encounters.size() == 2, "Editing a region saves its modifier and encounters")
+	_check(edited.encounterChances.size() == 2 and edited.encounterChances[edited.encounters[0].id] == 60.0, "Chances are saved by encounter id")
+	fields._list[0].removed.emit()
+	_check(fields._list.size() == 1, "Remove takes the encounter off the region")
 	var painted: Vector2i = editor._map.used_cells()[0]
 	var previous_region: Dictionary = editor._map.cell_info(painted).region
 	regions.paint_cell(painted)
@@ -162,20 +170,11 @@ func _tile_pixels(coords: Vector2i) -> PackedByteArray:
 	return image.get_region(Rect2i(coords * 96, Vector2i.ONE * 96)).get_data()
 
 
-## Chooses the entry at [param item] of the field in row [param row] and returns its name.
-func _pick(fields: Node, row: int, item: int) -> String:
-	var picker: OptionButton = fields._rows.get_child(row).get_child(0)
-	picker.select(item)
-	fields._replace(row, str(picker.get_item_metadata(item)))
-	return picker.get_item_text(item)
-
-
-func _picker_texts(fields: Node, row: int) -> Array:
-	var picker: OptionButton = fields._rows.get_child(row).get_child(0)
-	var texts := []
-	for index in picker.item_count:
-		texts.append(picker.get_item_text(index))
-	return texts
+func _pick_monster(card: Node) -> void:
+	card._add_row({})
+	var row: Node = card._rows[card._rows.size() - 1]
+	row._monster.select(1)
+	row._on_monster_selected(1)
 
 
 func _check(condition: bool, message: String) -> void:

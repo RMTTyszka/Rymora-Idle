@@ -46,34 +46,25 @@ internal static class JsonGameContentLoader
         var materialItems = ToMaterials(materialRecords);
         var creatureDefinitions = LoadCreatures(creatureRecords, powers, effects);
         var raceStones = LoadRaceStones(raceRecords, powers);
-        var encounterTemplates = LoadEncounters("res://assets/data/content/encounters.json", creatureDefinitions);
-        ValidateMonsterPowers(creatureDefinitions, encounterTemplates, powers);
+        var creatureNames = creatureDefinitions.Where(creature => !string.IsNullOrWhiteSpace(creature.Id))
+            .ToDictionary(creature => creature.Id, creature => creature.Name, StringComparer.OrdinalIgnoreCase);
         var items = new ItemCatalog(LoadItems("res://assets/data/content/items.json")
             .Concat(creatureDefinitions.Where(creature => creature.AnimaStone is not null)
                 .Select(creature => creature.AnimaStone!.Item))
             .Concat(raceStones.Values.Select(drop => drop.Item)));
-        var regionDefinitions = LoadRegions("res://assets/data/world/regions.json");
+        var regionDefinitions = LoadRegions("res://assets/data/world/regions.json", creatureNames);
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
         if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
             throw new InvalidOperationException("The map requires exactly one hazard level from 1 to 20.");
         var archetypes = LoadMonsterArchetypes("res://assets/data/content/monster_archetypes.json");
         var races = LoadRaces(raceRecords, effects);
-        var terrainTileDefinitions = LoadTerrainTiles("res://assets/data/world/terrain_tiles.json", encounterTemplates);
-
-        ContentValidator.Validate(CreateValidationData(
-            weaponTemplates,
-            creatureDefinitions,
-            encounterTemplates,
-            regionDefinitions,
-            zoneDefinitions,
-            terrainTileDefinitions));
+        var terrainTileDefinitions = LoadTerrainTiles("res://assets/data/world/terrain_tiles.json", creatureNames);
 
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
         var hazardMaterials = LoadHazardMaterials(materialItems, GroupHerbsByTerrain(materialRecords, materialItems), config.Collection);
         var recipes = LoadRecipes();
-        var encounters = new RuntimeEncounterCatalog(encounterTemplates, regionDefinitions);
-        var regions = new RuntimeRegionCatalog(regionDefinitions, encounters);
+        var regions = new RuntimeRegionCatalog(regionDefinitions);
         var zones = new RuntimeZoneCatalog(zoneDefinitions);
         var standardMaterial = new StandardEquipmentMaterial(materials.GetMaterial(standardEquipmentOre), config.Smelting, recipes);
         var creatures = new CreatureCatalog(
@@ -86,11 +77,23 @@ internal static class JsonGameContentLoader
             raceStones,
             monsterPoints.GetRange,
             standardMaterial.For);
-        creatures.ValidateEncounters(encounterTemplates);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
         var combatValues = new CombatValueCatalog(config.CombatStrategy.LifePercents, archetypes, effects.All, powers.All);
         config.ValidateStartingKnowledge(combatValues);
-        var places = LoadPlaces("res://assets/data/world/places.json", materials, encounters, powers, combatValues);
+        var places = LoadPlaces("res://assets/data/world/places.json", materials, creatureNames, powers, combatValues);
+        var encounterTemplates = regionDefinitions.SelectMany(region => region.Encounters)
+            .Concat(terrainTileDefinitions.SelectMany(tile => tile.Encounters))
+            .Concat(places.SelectMany(place => place.Encounters ?? []))
+            .ToArray();
+        ContentValidator.Validate(CreateValidationData(
+            weaponTemplates,
+            creatureDefinitions,
+            encounterTemplates,
+            regionDefinitions,
+            zoneDefinitions,
+            terrainTileDefinitions));
+        ValidateMonsterPowers(creatureDefinitions, encounterTemplates, powers);
+        creatures.ValidateEncounters(encounterTemplates);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
             .Concat(items.All.Select(item => (item.Id, item.Name)))
@@ -104,7 +107,7 @@ internal static class JsonGameContentLoader
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(places.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, items, encounters, regions, zones, creatures, terrainTiles, places, powers, effects, combatValues, hazardMaterials, otherEquipment, recipes, races);
+        return new GameContent(config, weapons, materials, items, regions, zones, creatures, terrainTiles, places, powers, effects, combatValues, hazardMaterials, otherEquipment, recipes, races);
     }
 
     /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>
@@ -218,8 +221,7 @@ internal static class JsonGameContentLoader
             Regions: regions.Select(region => new ContentRegionData(
                 region.Id,
                 region.AtlasCoords.X,
-                region.AtlasCoords.Y,
-                region.EncounterIds)).ToArray(),
+                region.AtlasCoords.Y)).ToArray(),
             Zones: zones.Select(zone => new ContentZoneData(zone.Id, zone.AtlasCoords.X, zone.AtlasCoords.Y)).ToArray(),
             TerrainTiles: terrainTiles.Select(tile => new ContentTerrainTileData(
                 tile.AtlasCoords.X,
@@ -530,15 +532,29 @@ internal static class JsonGameContentLoader
         }
     }
 
-    private static IReadOnlyList<EncounterTemplate> LoadEncounters(string path, IReadOnlyList<CreatureDefinition> creatures)
+    /// <summary>
+    /// The encounters one owner (a region, a place or a terrain) carries. The chances are keyed by encounter id and
+    /// must be consistent with the encounters of the same owner.
+    /// </summary>
+    private static IReadOnlyList<EncounterTemplate> ReadEncounters(
+        IEnumerable<EncounterDto>? records, IReadOnlyDictionary<string, double>? chances,
+        IReadOnlyDictionary<string, string> creatureNames, string owner)
     {
-        var encounters = ReadJson<List<EncounterDto>>(path);
-        var namesById = creatures.Where(creature => !string.IsNullOrWhiteSpace(creature.Id))
-            .ToDictionary(creature => creature.Id, creature => creature.Name, StringComparer.OrdinalIgnoreCase);
-        return encounters.ConvertAll(encounter => new EncounterTemplate(
-            encounter.Id,
-            encounter.Name,
-            encounter.Monsters.ConvertAll(monster => CreateEncounterMonster(monster, namesById))));
+        var encounters = (records ?? []).Select(record => string.IsNullOrWhiteSpace(record.Id)
+                ? throw new InvalidOperationException($"{owner} has an encounter without an id.")
+                : new EncounterTemplate(record.Id, record.Name,
+                    record.Monsters.ConvertAll(monster => CreateEncounterMonster(monster, creatureNames))))
+            .ToArray();
+        try
+        {
+            EncounterWeights.Resolve(encounters, chances);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new InvalidOperationException($"{owner}: {exception.Message}", exception);
+        }
+
+        return encounters;
     }
 
     private static CreatureTemplate CreateEncounterMonster(EncounterMonsterDto monster, IReadOnlyDictionary<string, string> namesById)
@@ -552,7 +568,7 @@ internal static class JsonGameContentLoader
             monster.Strategy?.ToArray(), monster.CreatureId);
     }
 
-    private static IReadOnlyList<RegionDefinition> LoadRegions(string path)
+    private static IReadOnlyList<RegionDefinition> LoadRegions(string path, IReadOnlyDictionary<string, string> creatureNames)
     {
         var regions = ReadJson<List<RegionDto>>(path);
         return regions.ConvertAll(region => new RegionDefinition(
@@ -560,7 +576,7 @@ internal static class JsonGameContentLoader
             region.Id,
             region.Name,
             region.EncounterProbabilityModifier,
-            region.EncounterIds ?? [],
+            ReadEncounters(region.Encounters, region.EncounterChances, creatureNames, $"Region {region.Name}"),
             region.EncounterChances,
             GodotColorParser.ParseHex(region.Color)));
     }
@@ -588,7 +604,7 @@ internal static class JsonGameContentLoader
     }
 
     private static IReadOnlyList<PlaceDefinition> LoadPlaces(
-        string path, RuntimeMaterialCatalog materials, RuntimeEncounterCatalog encounters,
+        string path, RuntimeMaterialCatalog materials, IReadOnlyDictionary<string, string> creatureNames,
         PowerCatalog powers, CombatValueCatalog combatValues)
     {
         if (!FileAccess.FileExists(path))
@@ -656,14 +672,13 @@ internal static class JsonGameContentLoader
 
             var place = new PlaceDefinition(
                 entry.Id, entry.Name, position,
-                Encounters: ResolveReferences(entry.EncounterIds, encounters.GetEncounter, $"Place {entry.Id}", "encounter"),
+                Encounters: ReadEncounters(entry.Encounters, entry.EncounterChances, creatureNames, $"Place {entry.Name}"),
                 Level: entry.Level, IsSafe: entry.IsSafe, IsStart: entry.IsStart,
                 Masters: masters?.ToArray(),
                 Merchants: merchants, Churches: churches, Workshops: workshops, Taverns: taverns)
             {
                 EncounterChances = entry.EncounterChances
             };
-            EncounterWeights.Resolve(place.Encounters ?? [], place.EncounterChances);
             places.Add(place);
         }
 
@@ -739,43 +754,12 @@ internal static class JsonGameContentLoader
         return services.AsReadOnly();
     }
 
-    private static IReadOnlyList<T>? ResolveReferences<T>(
-        IReadOnlyList<string?>? references, Func<string, T> getReference, string owner, string referenceType)
-    {
-        if (references is null)
-        {
-            return null;
-        }
-
-        var resolved = new List<T>(references.Count);
-        foreach (var reference in references)
-        {
-            if (string.IsNullOrWhiteSpace(reference))
-            {
-                throw new InvalidOperationException($"{owner} has an empty {referenceType} reference.");
-            }
-
-            try
-            {
-                resolved.Add(getReference(reference));
-            }
-            catch (KeyNotFoundException exception)
-            {
-                throw new InvalidOperationException($"{owner} references unknown {referenceType} '{reference}'.", exception);
-            }
-        }
-
-        return resolved.AsReadOnly();
-    }
-
-    private static IReadOnlyList<TerrainTileDefinition> LoadTerrainTiles(string path, IReadOnlyList<EncounterTemplate> encounters)
+    private static IReadOnlyList<TerrainTileDefinition> LoadTerrainTiles(string path, IReadOnlyDictionary<string, string> creatureNames)
     {
         var terrainTiles = ReadJson<List<TerrainTileDto>>(path);
-        var byId = encounters.ToDictionary(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase);
         return terrainTiles.ConvertAll(tile =>
         {
-            var terrainEncounters = ResolveReferences(tile.EncounterIds, id => byId[id], $"Terrain {tile.Type}", "encounter") ?? [];
-            EncounterWeights.Resolve(terrainEncounters, tile.EncounterChances);
+            var terrainEncounters = ReadEncounters(tile.Encounters, tile.EncounterChances, creatureNames, $"Terrain {tile.Type}");
             return new TerrainTileDefinition(
             new Vector2I(tile.AtlasX, tile.AtlasY),
             new TerrainData(
@@ -826,7 +810,7 @@ internal static class JsonGameContentLoader
         public required int X { get; set; }
         public required int Y { get; set; }
         public int? Level { get; set; }
-        public List<string?>? EncounterIds { get; set; }
+        public List<EncounterDto>? Encounters { get; set; }
         public List<MasterDefinition?>? Masters { get; set; }
         public List<MerchantDefinition?>? Merchants { get; set; }
         public List<ChurchDefinition?>? Churches { get; set; }
@@ -1125,7 +1109,7 @@ internal static class JsonGameContentLoader
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public float EncounterProbabilityModifier { get; set; }
-        public List<string>? EncounterIds { get; set; }
+        public List<EncounterDto>? Encounters { get; set; }
         public Dictionary<string, double>? EncounterChances { get; set; }
         public string Color { get; set; } = "#FFFFFF";
     }
@@ -1164,7 +1148,7 @@ internal static class JsonGameContentLoader
     private sealed class TerrainTileDto
     {
         public Dictionary<string, double>? EncounterChances { get; set; }
-        public List<string?>? EncounterIds { get; set; }
+        public List<EncounterDto>? Encounters { get; set; }
         public int SourceId { get; set; }
         public int AtlasX { get; set; }
         public int AtlasY { get; set; }

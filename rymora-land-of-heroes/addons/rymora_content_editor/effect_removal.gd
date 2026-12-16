@@ -9,8 +9,9 @@ const CATALOGS := {
 	"effects": "res://assets/data/content/effects.json",
 	"powers": "res://assets/data/content/powers.json",
 	"creatures": "res://assets/data/content/creatures.json",
-	"encounters": "res://assets/data/content/encounters.json",
 	"places": "res://assets/data/world/places.json",
+	"regions": "res://assets/data/world/regions.json",
+	"terrain": "res://assets/data/world/terrain_tiles.json",
 }
 
 
@@ -27,8 +28,9 @@ static func remove(effect_id: String, catalogs: Dictionary = CATALOGS) -> Dictio
 	for plan in [
 		_plan(catalogs.powers, func(powers: Array) -> void: _clean_powers(powers, effect_id, counts)),
 		_plan(catalogs.creatures, func(creatures: Array) -> void: _clean_creatures(creatures, effect_id, counts)),
-		_plan(catalogs.encounters, func(encounters: Array) -> void: _clean_encounters(encounters, effect_id, counts)),
 		_plan(catalogs.places, func(places: Array) -> void: _clean_places(places, effect_id, counts)),
+		_plan(catalogs.regions, func(regions: Array) -> void: _clean_owned_encounters(regions, effect_id, counts)),
+		_plan(catalogs.terrain, func(terrain: Array) -> void: _clean_owned_encounters(terrain, effect_id, counts)),
 	]:
 		if not plan.error.is_empty():
 			return _failure(plan.error)
@@ -79,6 +81,13 @@ static func _clean_creatures(creatures: Array, effect_id: String, counts: Dictio
 			_clean_strategy(creature, effect_id, counts)
 
 
+## Regions, places and terrains each own the encounters they carry.
+static func _clean_owned_encounters(owners: Array, effect_id: String, counts: Dictionary) -> void:
+	for owner in owners:
+		if owner is Dictionary and _field(owner, "encounters", null) is Array:
+			_clean_encounters(_field(owner, "encounters", []), effect_id, counts)
+
+
 static func _clean_encounters(encounters: Array, effect_id: String, counts: Dictionary) -> void:
 	for encounter in encounters:
 		if encounter is not Dictionary or _field(encounter, "monsters", null) is not Array:
@@ -100,6 +109,7 @@ static func _clean_strategy(owner: Dictionary, effect_id: String, counts: Dictio
 
 
 static func _clean_places(places: Array, effect_id: String, counts: Dictionary) -> void:
+	_clean_owned_encounters(places, effect_id, counts)
 	for place in places:
 		if place is not Dictionary or _field(place, "masters", null) is not Array:
 			continue

@@ -117,7 +117,7 @@ func _on_region_selected(index: int) -> void:
 	var region: Dictionary = _regions[index]
 	_name.text = str(region.get("name", ""))
 	_modifier.text = str(region.get("encounterProbabilityModifier", 0))
-	_encounters.show_encounters(region.get("encounterIds"), region.get("encounterChances"))
+	_encounters.show_encounters(region.get("encounters"), region.get("encounterChances"))
 	_map.set_highlighted_region(str(region.get("id", "")))
 
 

@@ -194,12 +194,11 @@ Initial content loaded from JSON:
 - `assets/data/content/weapons.json`
 - `assets/data/content/materials.json`
 - `assets/data/content/creatures.json`
-- `assets/data/content/encounters.json`
 - `assets/data/world/regions.json`
 - `assets/data/world/zones.json`
 - `assets/data/world/terrain_tiles.json`
 
-The Godot adapter builds the runtime catalogs (`IWeaponCatalog`, `IMaterialCatalog`, `IEncounterCatalog`) and injects factories into `GameApplication`. Core receives templates and config already parsed; it doesn't read files or reference Godot.
+The Godot adapter builds the runtime catalogs (`IWeaponCatalog`, `IMaterialCatalog`) and injects factories into `GameApplication`. Core receives templates and config already parsed; it doesn't read files or reference Godot.
 
 Before building the runtime catalogs, the adapter validates the cross references in the JSON content to fail early: weapons used by creatures, creatures used by encounters, encounters used by regions, materials used by terrain tiles and duplicate atlas coords in terrain/region/zone.
 

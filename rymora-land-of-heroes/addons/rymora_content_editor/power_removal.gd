@@ -5,11 +5,13 @@ extends RefCounted
 ## learned powers and strategy rules, and encounter strategy overrides. A strategy value can reference the power too.
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const OWNER_CATALOGS := ["places", "regions", "terrain"]
 const CATALOGS := {
 	"powers": "res://assets/data/content/powers.json",
 	"creatures": "res://assets/data/content/creatures.json",
-	"encounters": "res://assets/data/content/encounters.json",
 	"places": "res://assets/data/world/places.json",
+	"regions": "res://assets/data/world/regions.json",
+	"terrain": "res://assets/data/world/terrain_tiles.json",
 }
 
 
@@ -26,9 +28,10 @@ static func remove(power_id: String, catalogs: Dictionary = CATALOGS) -> Diction
 	var plans: Array[Dictionary] = []
 	var counts := {"techniques": 0, "powers": 0, "rules": 0, "stones": 0}
 	for plan in [
-		_plan(catalogs.places, func(places: Array) -> void: _clean_places(places, power_id, counts)),
+		_plan(catalogs.places, func(places: Array) -> void: _clean_places(places, power_id, legacy_behavior, counts)),
 		_plan(catalogs.creatures, func(creatures: Array) -> void: _clean_creatures(creatures, power_id, legacy_behavior, counts)),
-		_plan(catalogs.encounters, func(encounters: Array) -> void: _clean_encounters(encounters, power_id, legacy_behavior, counts)),
+		_plan(catalogs.regions, func(regions: Array) -> void: _clean_owned_encounters(regions, power_id, legacy_behavior, counts)),
+		_plan(catalogs.terrain, func(terrain: Array) -> void: _clean_owned_encounters(terrain, power_id, legacy_behavior, counts)),
 	]:
 		if not plan.error.is_empty():
 			return _failure(plan.error)
@@ -56,10 +59,11 @@ static func remove_scope_links(ids: Array, monster_id: String, catalogs: Diction
 			for id: String in ids:
 				_clean_creatures(creatures, id, "", counts)
 		))
-	plans.append(_plan(catalogs.encounters, func(encounters: Array) -> void:
-		for id: String in ids:
-			_clean_encounters(encounters, id, "", counts, monster_id, true)
-	))
+	for owner_catalog: String in OWNER_CATALOGS:
+		plans.append(_plan(catalogs[owner_catalog], func(owners: Array) -> void:
+			for id: String in ids:
+				_clean_owned_encounters(owners, id, "", counts, monster_id, true)
+		))
 	for plan in plans:
 		if not plan.error.is_empty():
 			return plan.error
@@ -75,16 +79,29 @@ static func validate_scoped_targets(powers: Dictionary, edited_monster_id: Strin
 	if powers.is_empty():
 		return ""
 	var creatures := Files.read_array(catalogs.creatures)
-	var encounters := Files.read_array(catalogs.encounters)
-	if not creatures.ok or not encounters.ok:
-		return creatures.error if not creatures.ok else encounters.error
+	if not creatures.ok:
+		return creatures.error
 	for monster in creatures.data:
 		if monster is not Dictionary or _is(monster, edited_monster_id):
 			continue
 		var power := _non_self_power(monster, powers)
 		if not power.is_empty():
 			return "Change the target of %s to Self in the strategy of %s before saving." % [power, _field(monster, "name", "the monster")]
-	for encounter in encounters.data:
+	for owner_catalog: String in OWNER_CATALOGS:
+		var owners := Files.read_array(catalogs[owner_catalog])
+		if not owners.ok:
+			return owners.error
+		for owner in owners.data:
+			var error := _scoped_target_error(owner, powers)
+			if not error.is_empty():
+				return error
+	return ""
+
+
+static func _scoped_target_error(owner: Variant, powers: Dictionary) -> String:
+	if owner is not Dictionary or _field(owner, "encounters", null) is not Array:
+		return ""
+	for encounter in _field(owner, "encounters", []):
 		if encounter is not Dictionary or _field(encounter, "monsters", null) is not Array:
 			continue
 		for monster in _field(encounter, "monsters", []):
@@ -121,7 +138,8 @@ static func _plan(path: String, clean: Callable) -> Dictionary:
 		"changed": JSON.stringify(entries) != JSON.stringify(catalog.data)}
 
 
-static func _clean_places(places: Array, power_id: String, counts: Dictionary) -> void:
+static func _clean_places(places: Array, power_id: String, legacy_behavior: String, counts: Dictionary) -> void:
+	_clean_owned_encounters(places, power_id, legacy_behavior, counts)
 	for place in places:
 		if place is not Dictionary or _field(place, "masters", null) is not Array:
 			continue
@@ -152,6 +170,14 @@ static func _clean_creatures(creatures: Array, power_id: String, legacy_behavior
 			creature.erase(_field_key(creature, "animaStone"))
 			counts.stones += 1
 		_clean_strategy(creature, power_id, legacy_behavior, counts)
+
+
+## Regions, places and terrains each own the encounters they carry.
+static func _clean_owned_encounters(owners: Array, power_id: String, legacy_behavior: String, counts: Dictionary,
+		monster_id := "", preserve_override := false) -> void:
+	for owner in owners:
+		if owner is Dictionary and _field(owner, "encounters", null) is Array:
+			_clean_encounters(_field(owner, "encounters", []), power_id, legacy_behavior, counts, monster_id, preserve_override)
 
 
 static func _clean_encounters(encounters: Array, power_id: String, legacy_behavior: String, counts: Dictionary,

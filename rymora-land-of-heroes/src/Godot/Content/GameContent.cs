@@ -21,7 +21,6 @@ internal sealed class GameContent
         RuntimeWeaponCatalog weapons,
         RuntimeMaterialCatalog materials,
         ItemCatalog items,
-        RuntimeEncounterCatalog encounters,
         RuntimeRegionCatalog regions,
         RuntimeZoneCatalog zones,
         CreatureCatalog creatures,
@@ -38,7 +37,6 @@ internal sealed class GameContent
         Weapons = weapons;
         Materials = materials;
         Items = items;
-        Encounters = encounters;
         Regions = regions;
         Zones = zones;
         Creatures = creatures;
@@ -62,7 +60,6 @@ internal sealed class GameContent
     public RuntimeWeaponCatalog Weapons { get; }
     public RuntimeMaterialCatalog Materials { get; }
     public ItemCatalog Items { get; }
-    public RuntimeEncounterCatalog Encounters { get; }
     public RuntimeRegionCatalog Regions { get; }
     public RuntimeZoneCatalog Zones { get; }
     public CreatureCatalog Creatures { get; }
@@ -114,55 +111,16 @@ internal sealed class RuntimeMaterialCatalog : IMaterialCatalog
     public IReadOnlyList<MaterialItem> GetAllMaterials() => _materials.Values.ToArray();
 }
 
-internal sealed class RuntimeEncounterCatalog : IEncounterCatalog
-{
-    private readonly Dictionary<string, EncounterTemplate> _encounters;
-    private readonly Dictionary<string, List<EncounterTemplate>> _encountersByRegion;
-
-    public RuntimeEncounterCatalog(IEnumerable<EncounterTemplate> encounters, IEnumerable<RegionDefinition> regions)
-    {
-        _encounters = encounters.ToDictionary(encounter => encounter.Id, StringComparer.OrdinalIgnoreCase);
-        _encountersByRegion = new Dictionary<string, List<EncounterTemplate>>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var region in regions)
-        {
-            _encountersByRegion.Add(region.Id, region.EncounterIds.Distinct(StringComparer.OrdinalIgnoreCase).Select(GetEncounter).ToList());
-        }
-    }
-
-    public EncounterTemplate GetEncounter(string id)
-    {
-        return _encounters.TryGetValue(id, out var encounter)
-            ? encounter
-            : throw new KeyNotFoundException($"Encounter not found: {id}.");
-    }
-
-    public IReadOnlyList<EncounterTemplate> GetEncountersByRegion(string regionId)
-    {
-        return _encountersByRegion.TryGetValue(regionId, out var encounters)
-            ? encounters
-            : Array.Empty<EncounterTemplate>();
-    }
-
-    public EncounterTemplate GetFirstEncounter()
-    {
-        return _encounters.Values.FirstOrDefault()
-            ?? throw new InvalidOperationException("Encounter catalog is empty.");
-    }
-}
-
 internal sealed class RuntimeRegionCatalog
 {
     private readonly Dictionary<Vector2I, RegionDefinition> _regionsByAtlasCoords;
     private readonly Dictionary<string, RegionDefinition> _regionsById;
-    private readonly IEncounterCatalog _encounters;
 
-    public RuntimeRegionCatalog(IEnumerable<RegionDefinition> regions, IEncounterCatalog encounters)
+    public RuntimeRegionCatalog(IEnumerable<RegionDefinition> regions)
     {
         var regionArray = regions.ToArray();
         _regionsByAtlasCoords = regionArray.ToDictionary(region => region.AtlasCoords);
         _regionsById = regionArray.ToDictionary(region => region.Id, StringComparer.OrdinalIgnoreCase);
-        _encounters = encounters;
     }
 
     public IReadOnlyList<RegionDefinition> All => _regionsByAtlasCoords.Values.ToArray();
@@ -173,10 +131,7 @@ internal sealed class RuntimeRegionCatalog
             ? region
             : throw new KeyNotFoundException($"Region not found at atlas coords {atlasCoords}.");
 
-        var encounters = definition.EncounterIds.Select(_encounters.GetEncounter).ToArray();
-        EncounterWeights.Resolve(encounters, definition.EncounterChances);
-
-        return new RegionData(definition.Id, definition.Name, definition.EncounterProbabilityModifier, encounters)
+        return new RegionData(definition.Id, definition.Name, definition.EncounterProbabilityModifier, definition.Encounters)
         {
             EncounterChances = definition.EncounterChances
         };
@@ -195,7 +150,7 @@ internal sealed record RegionDefinition(
     string Id,
     string Name,
     float EncounterProbabilityModifier,
-    IReadOnlyList<string> EncounterIds,
+    IReadOnlyList<EncounterTemplate> Encounters,
     IReadOnlyDictionary<string, double>? EncounterChances,
     Color Color);
 

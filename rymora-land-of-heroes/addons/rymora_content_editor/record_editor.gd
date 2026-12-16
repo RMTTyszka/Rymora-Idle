@@ -20,17 +20,16 @@ const DropFields = preload("res://addons/rymora_content_editor/monster_drop_fiel
 const PowerFields = preload("res://addons/rymora_content_editor/monster_power_fields.gd")
 const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.gd")
 
-enum Catalog { MATERIALS, MONSTERS, ENCOUNTERS, ARCHETYPES, RACES, ITEMS }
+enum Catalog { MATERIALS, MONSTERS, ARCHETYPES, RACES, ITEMS }
 
 const PATHS := [
 	"res://assets/data/content/materials.json",
 	"res://assets/data/content/creatures.json",
-	"res://assets/data/content/encounters.json",
 	"res://assets/data/content/monster_archetypes.json",
 	"res://assets/data/content/races.json",
 	"res://assets/data/content/items.json",
 ]
-const ID_KEYED := [Catalog.ENCOUNTERS, Catalog.ARCHETYPES, Catalog.RACES]
+const ID_KEYED := [Catalog.ARCHETYPES, Catalog.RACES]
 const NAME_KEYED := [Catalog.MATERIALS, Catalog.MONSTERS, Catalog.ITEMS]
 const LEVELED := [Catalog.MATERIALS, Catalog.ITEMS]
 const MATERIAL_KINDS := {"Ore": "Ore", "Wood": "Wood", "RawLeather": "Raw leather", "Fish": "Fish", "Herb": "Herb",
@@ -52,13 +51,11 @@ var _selected := -1
 var _dirty := false
 var _loading := false
 var _available := false
-var _reference_names: Dictionary = {}
 var _reference_error := ""
 var _archetypes: Dictionary = {}
 var _races: Dictionary = {}
 var _race_defaults: Dictionary = {}
 var _pending_action := Callable()
-var _member_rows: Array[Dictionary] = []
 
 var _list := ItemList.new()
 var _key := LineEdit.new()
@@ -81,13 +78,11 @@ var _monster_powers: PowerFields
 var _race_powers: PowerFields
 var _monster_strategy: StrategyFields
 var _current_race_power_ids: Array[String] = []
-var _creature_defaults: Dictionary = {}
 var _item_fields: ItemFields
 var _sprite: LineEdit
 var _monster_archetype: OptionButton
 var _monster_race: OptionButton
 var _record_name: LineEdit
-var _composition: VBoxContainer
 var _archetype_skills: StatBonusFields
 var _race_attributes: StatBonusFields
 var _race_properties: StatBonusFields
@@ -171,10 +166,6 @@ func _select_material_kind(kind: String) -> void:
 
 func reload_data() -> void:
 	_refresh_references()
-	if _catalog == Catalog.ENCOUNTERS:
-		for row in _member_rows:
-			row.strategy.reload_catalogs()
-			_restrict_slot_powers(row)
 	var snapshot := Files.read_array(PATHS[_catalog])
 	if _dirty:
 		if not snapshot.ok or snapshot.source != _source:
@@ -249,18 +240,6 @@ func _build_fields() -> void:
 			_item_fields = ItemFields.new()
 			_item_fields.edited.connect(_mark_dirty)
 			_form.add_child(_item_fields)
-		Catalog.ENCOUNTERS:
-			_record_name = LineEdit.new()
-			_add_field(_form, "Name", _record_name)
-			var heading := Label.new()
-			heading.text = "Composition"
-			_form.add_child(heading)
-			_composition = VBoxContainer.new()
-			_form.add_child(_composition)
-			_button(_form, "Add monster", func() -> void:
-				_add_member_row({})
-				_mark_dirty()
-			).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		Catalog.ARCHETYPES:
 			_record_name = LineEdit.new()
 			_add_field(_form, "Name", _record_name)
@@ -439,9 +418,6 @@ func _display_record(index: int) -> void:
 		Catalog.ITEMS:
 			_weight.text = str(_get_field(record, "weight", ""))
 			_item_fields.display(record)
-		Catalog.ENCOUNTERS:
-			_record_name.text = _get_string(record, "name")
-			_fill_composition(_get_field(record, "monsters", []))
 		Catalog.ARCHETYPES:
 			_record_name.text = _get_string(record, "name")
 			_archetype_skills.display(_get_field(record, "skillBonuses", {}))
@@ -474,25 +450,6 @@ func _refresh_references() -> void:
 		if _monster_race.item_count > 0:
 			_fill_race_option(_option_value(_monster_race))
 		_sync_monster_powers(true)
-		return
-	if _catalog != Catalog.ENCOUNTERS:
-		return
-	var weapons := Files.read_array(MonsterFields.WEAPONS_PATH)
-	var result := Files.read_array(PATHS[Catalog.MONSTERS])
-	_reference_error = weapons.error if not weapons.ok else result.error
-	_reload_named_records(Catalog.RACES, _races)
-	var main_weapons := MonsterFields.main_hand_weapons(weapons.data)
-	_reference_names.clear()
-	_creature_defaults.clear()
-	for entry in result.data:
-		if not entry is Dictionary:
-			continue
-		_creature_defaults[str(_get_field(entry, "id", _get_string(entry, "name")))] = entry
-		var display_name := _get_string(entry, "name")
-		if not display_name.strip_edges().is_empty() and MonsterFields.has_main_hand(entry, main_weapons):
-			_reference_names[str(_get_field(entry, "id", display_name))] = display_name
-	for row in _member_rows:
-		_fill_reference(row.creature, _option_value(row.creature), "Select a monster")
 
 
 func _reload_named_records(catalog: int, names: Dictionary) -> void:
@@ -510,75 +467,6 @@ func _reload_named_records(catalog: int, names: Dictionary) -> void:
 				names[id] = display_name
 				if catalog == Catalog.RACES:
 					_race_defaults[id.to_lower()] = entry
-
-
-func _fill_composition(monsters: Variant) -> void:
-	for row in _member_rows:
-		_composition.remove_child(row.panel)
-		row.panel.queue_free()
-	_member_rows.clear()
-	if not monsters is Array:
-		return
-	for monster in monsters:
-		if monster is Dictionary:
-			_add_member_row(monster)
-
-
-func _add_member_row(original: Dictionary) -> void:
-	var panel := PanelContainer.new()
-	var rows := VBoxContainer.new()
-	panel.add_child(rows)
-	var fields := HFlowContainer.new()
-	fields.add_theme_constant_override("h_separation", 8)
-	fields.add_theme_constant_override("v_separation", 6)
-	rows.add_child(fields)
-	_composition.add_child(panel)
-	var creature := SearchablePicker.option()
-	creature.custom_minimum_size.x = 160
-	creature.fit_to_longest_item = false
-	_fill_reference(creature, str(_get_field(original, "creatureId", _get_string(original, "creatureName"))), "Select a monster")
-	_add_member_field(fields, "Monster", creature)
-	var sprite := LineEdit.new()
-	sprite.custom_minimum_size.x = 114
-	sprite.text = _get_sprite_id(original)
-	_add_member_field(fields, "Sprite ID", sprite)
-	var override := CheckBox.new()
-	override.text = "Override strategy"
-	override.button_pressed = _has_field(original, "strategy")
-	fields.add_child(override)
-	_button(fields, "Remove", func() -> void: _remove_member_row(panel)).size_flags_vertical = Control.SIZE_SHRINK_END
-	var strategy := StrategyFields.new()
-	strategy.edited.connect(_mark_dirty)
-	rows.add_child(strategy)
-	var slot := {"creature": creature, "strategy": strategy}
-	_restrict_slot_powers(slot)
-	strategy.load_rules(_get_field(original, "strategy", []))
-	strategy.visible = override.button_pressed
-	creature.item_selected.connect(func(_index: int) -> void: _restrict_slot_powers(slot))
-	override.toggled.connect(func(enabled: bool) -> void:
-		strategy.visible = enabled
-		if enabled and not _loading:
-			strategy.load_rules(_creature_field(_option_value(creature), "strategy"))
-		_mark_dirty()
-	)
-	_member_rows.append({"panel": panel, "source": original, "creature": creature, "sprite": sprite,
-		"override": override, "strategy": strategy})
-
-
-func _remove_member_row(panel: PanelContainer) -> void:
-	for i in range(_member_rows.size()):
-		if _member_rows[i].panel == panel:
-			_member_rows.remove_at(i)
-			break
-	_composition.remove_child(panel)
-	panel.queue_free()
-	_mark_dirty()
-
-
-func _add_member_field(fields: HFlowContainer, title: String, control: Control) -> void:
-	var field := VBoxContainer.new()
-	fields.add_child(field)
-	_add_field(field, title, control)
 
 
 func _add_field(parent: VBoxContainer, title: String, control: Control) -> void:
@@ -718,8 +606,6 @@ func _apply_fields(record: Dictionary) -> String:
 			var item_error := _item_fields.apply(record)
 			if not item_error.is_empty():
 				return item_error
-		Catalog.ENCOUNTERS:
-			return _apply_encounter(record)
 		Catalog.ARCHETYPES:
 			var display_name := _record_name.text.strip_edges()
 			if display_name.is_empty():
@@ -836,26 +722,6 @@ func _apply_monster_drops(record: Dictionary) -> String:
 	return ""
 
 
-## Writes the slot's strategy override into the monster entry, or removes it when the slot keeps the monster's own strategy.
-func _apply_strategy_override(monster: Dictionary, row: Dictionary) -> String:
-	if not row.override.button_pressed:
-		monster.erase(_field_key(monster, "strategy"))
-		return ""
-	var strategy: Dictionary = row.strategy.serialize()
-	if not strategy.error.is_empty():
-		return strategy.error
-	_set_field(monster, "strategy", strategy.rules)
-	return ""
-
-
-## Limits the strategy of an encounter slot to the powers its monster has learned.
-func _restrict_slot_powers(slot: Dictionary) -> void:
-	var id := _option_value(slot.creature)
-	var creature: Dictionary = _creature_defaults.get(id, {})
-	var exclusive := _exclusive_powers(creature) + _racial_powers(_get_string(creature, "race"))
-	slot.strategy.restrict_powers(_creature_field(id, "powerIds") + PowerFields.exclusive_ids(exclusive), exclusive)
-
-
 func _sync_monster_powers(remove_previous_race := false) -> void:
 	var racial := _racial_powers(_option_value(_monster_race))
 	var race_power_ids := PowerFields.exclusive_ids(racial)
@@ -898,45 +764,12 @@ static func _set_or_erase(record: Dictionary, key: String, value: Variant) -> vo
 		_set_field(record, key, value)
 
 
-## A list kept by the monster of the catalog, such as its learned powers or its default strategy; empty when it has none.
-func _creature_field(creature_id: String, key: String) -> Array:
-	var entry: Variant = _creature_defaults.get(creature_id)
-	var value: Variant = _get_field(entry, key, []) if entry is Dictionary else []
-	return value if value is Array else []
-
-
 func _apply_weight(record: Dictionary) -> String:
 	var number := _weight.text.strip_edges().replace(",", ".")
 	var weight := number.to_float() if number.is_valid_float() else -1.0
 	if not is_finite(weight) or weight < 0.0 or weight > FLOAT_MAX:
 		return "Enter a numeric weight of zero or more."
 	_set_field(record, "weight", weight)
-	return ""
-
-
-func _apply_encounter(record: Dictionary) -> String:
-	record.erase(_field_key(record, "level"))
-	var encounter_name := _record_name.text.strip_edges()
-	if encounter_name.is_empty():
-		return "Enter the encounter name."
-	var monsters: Array = []
-	for i in range(_member_rows.size()):
-		var row := _member_rows[i]
-		var creature := _option_value(row.creature)
-		if not _has_reference(creature):
-			return "Select a monster with a valid weapon on line %d." % (i + 1)
-		var monster: Dictionary = row.source.duplicate(true)
-		var strategy_error := _apply_strategy_override(monster, row)
-		if not strategy_error.is_empty():
-			return "Line %d: %s" % [i + 1, strategy_error]
-		_set_field(monster, "creatureId", creature)
-		monster.erase(_field_key(monster, "creatureName"))
-		_set_sprite(monster, row.sprite.text.strip_edges())
-		monsters.append(monster)
-	if monsters.is_empty():
-		return "Add at least 1 monster."
-	_set_field(record, "name", encounter_name)
-	_set_field(record, "monsters", monsters)
 	return ""
 
 
@@ -960,23 +793,6 @@ static func _add_missing_option(option: OptionButton, choices: Dictionary, selec
 	if not selected.is_empty() and not choices.has(selected):
 		_add_option(option, "%s (missing reference)" % selected, selected)
 		_select_option(option, selected)
-
-
-func _fill_reference(option: OptionButton, selected: String, empty_label: String) -> void:
-	option.clear()
-	_add_option(option, empty_label, "")
-	for reference in Files.keys_by_label(_reference_names):
-		_add_option(option, _reference_names[reference], reference)
-	if not selected.is_empty() and not _has_reference(selected):
-		_add_option(option, "%s (missing reference)" % selected, selected)
-	_select_option(option, selected)
-
-
-func _has_reference(value: String) -> bool:
-	for reference in _reference_names:
-		if reference.nocasecmp_to(value) == 0:
-			return true
-	return false
 
 
 func _record_at(index: int) -> Dictionary:
@@ -1026,10 +842,6 @@ static func _set_sprite(record: Dictionary, sprite_id: String) -> void:
 
 static func _get_field(record: Dictionary, key: String, fallback: Variant = null) -> Variant:
 	return record.get(_field_key(record, key), fallback)
-
-
-static func _has_field(record: Dictionary, key: String) -> bool:
-	return record.has(_field_key(record, key))
 
 
 static func _set_field(record: Dictionary, key: String, value: Variant) -> void:

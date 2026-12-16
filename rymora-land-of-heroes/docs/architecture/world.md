@@ -89,7 +89,9 @@ Region config lives in a dedicated JSON so it's easy to balance without changing
   "id": "gray-troll-mountain",
   "name": "Grey Troll Mountain",
   "encounterProbabilityModifier": 0,
-  "encounterIds": ["young-troll", "gray-troll-warrior", "ash-imp"]
+  "encounters": [
+    { "id": "<guid>", "name": "Young Troll", "monsters": [{ "creatureId": "<guid>" }] }
+  ]
 }
 ```
 

@@ -32,7 +32,7 @@ const IS_SAFE := "isSafe"
 const IS_START := "isStart"
 const LEGACY_IS_CITY := "isCity"
 const LEGACY_WOODCUTTING := "woodcuttingMaterials"
-const ENCOUNTER_IDS := "encounterIds"
+const ENCOUNTERS := "encounters"
 const ENCOUNTER_CHANCES := "encounterChances"
 
 var _places: Array = []
@@ -292,7 +292,7 @@ func _load_form(place: Dictionary) -> void:
 	_x_input.text = _coordinate_text(place.get("x"))
 	_y_input.text = _coordinate_text(place.get("y"))
 	_choose_position.button_pressed = false
-	_encounter_fields.show_encounters(place.get(_field_key(place, ENCOUNTER_IDS)), place.get(_field_key(place, ENCOUNTER_CHANCES)))
+	_encounter_fields.show_encounters(place.get(_field_key(place, ENCOUNTERS)), place.get(_field_key(place, ENCOUNTER_CHANCES)))
 	_master_fields.load_masters(place.get(_field_key(place, MASTERS)))
 	_merchant_fields.load_entries(place.get(_field_key(place, MERCHANTS)))
 	_church_fields.load_entries(place.get(_field_key(place, CHURCHES)))
@@ -487,7 +487,7 @@ func _save_place() -> void:
 	if not encounters.ok:
 		_status.text = encounters.error
 		return
-	if not encounters.ids.is_empty() and not _allows_encounters(info):
+	if not encounters.encounters.is_empty() and not _allows_encounters(info):
 		_status.text = "Encounters are incompatible with the terrain."
 		_refresh_cell()
 		return
