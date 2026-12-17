@@ -144,13 +144,7 @@
     "name": "Hazard 3",
     "level": 3,
     "encounterProbabilityModifier": 10,
-    "color": "#ffe45c",
-    "cells": [
-      {
-        "x": 0,
-        "y": 0
-      }
-    ]
+    "color": "#ffe45c"
   },
   {
     "atlasX": 3,
@@ -159,7 +153,13 @@
     "name": "Hazard 4",
     "level": 4,
     "encounterProbabilityModifier": 0,
-    "color": "#FFDC3A"
+    "color": "#ffdc3a",
+    "cells": [
+      {
+        "x": 0,
+        "y": 0
+      }
+    ]
   },
   {
     "atlasX": 4,

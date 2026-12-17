@@ -27,20 +27,6 @@
     "id": "8f27daa7-59c5-4f57-a8b9-350d100ede38",
     "name": "Grey Troll Mountain",
     "encounterProbabilityModifier": 5,
-    "encounters": [
-      {
-        "id": "5a19185e-8781-4d62-b670-c3c61b0fa95a",
-        "name": "Lone Goblin",
-        "monsters": [
-          {
-            "sprite": {
-              "id": "goblin"
-            },
-            "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
-          }
-        ]
-      }
-    ],
     "color": "#6B5F5A"
   },
   {

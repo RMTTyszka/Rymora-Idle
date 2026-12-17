@@ -57,13 +57,18 @@
         "name": "Troll",
         "techniques": [
           {
-            "powerId": "a415020d-4773-4c4b-85b9-07fe1f55c521",
             "id": "f093dab2-efa9-4727-9a65-e371ef082a43",
             "kind": "Power",
             "price": 0,
-            "trainingSeconds": 60
+            "trainingSeconds": 60,
+            "powerId": "a415020d-4773-4c4b-85b9-07fe1f55c521"
           }
         ]
+      }
+    ],
+    "levels": [
+      {
+        "levelModifier": 1
       }
     ]
   },
