@@ -249,8 +249,7 @@ public partial class WorldTileMapAdapter : Node
         {
             throw new InvalidOperationException($"Place {place.Id} is on unwalkable terrain at {place.Position}.");
         }
-        if (place.IsSafe
-            && place.Encounters is { Count: > 0 })
+        if (place.IsSafe && place.Levels.Any(level => level.Encounters.Count > 0 || level.Boss is not null))
         {
             throw new InvalidOperationException($"Place {place.Id} assigns encounters to a safe place.");
         }

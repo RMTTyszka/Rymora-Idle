@@ -84,8 +84,8 @@ static func _clean_creatures(creatures: Array, effect_id: String, counts: Dictio
 ## Regions, places and terrains each own the encounters they carry.
 static func _clean_owned_encounters(owners: Array, effect_id: String, counts: Dictionary) -> void:
 	for owner in owners:
-		if owner is Dictionary and _field(owner, "encounters", null) is Array:
-			_clean_encounters(_field(owner, "encounters", []), effect_id, counts)
+		if owner is Dictionary:
+			_clean_encounters(Files.owned_encounters(owner), effect_id, counts)
 
 
 static func _clean_encounters(encounters: Array, effect_id: String, counts: Dictionary) -> void:

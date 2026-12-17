@@ -143,7 +143,7 @@ public sealed class GossipTests
     {
         var terrain = new TerrainData(TerrainType.Plain, true, 90, 1, 0, false, false, false);
         var encounter = new EncounterTemplate("patrol", "Patrol", [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]);
-        var forest = new PlaceDefinition("forest", "Forest", ForestPosition, Encounters: [encounter]);
+        var forest = new PlaceDefinition("forest", "Forest", ForestPosition, Levels: [new PlaceLevel([encounter])]);
         var tavern = new TavernDefinition("tavern", "Tavern",
         [
             new GossipDefinition("reveal", "There is a forest nearby.", [forest.Id]),

@@ -9,7 +9,7 @@ signal places_changed
 const ContentFiles = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const FormTabs = preload("res://addons/rymora_content_editor/form_tabs.gd")
-const EncounterListFields = preload("res://addons/rymora_content_editor/encounter_list_fields.gd")
+const PlaceLevelList = preload("res://addons/rymora_content_editor/place_level_list.gd")
 const MasterFields = preload("res://addons/rymora_content_editor/master_fields.gd")
 const MerchantFields = preload("res://addons/rymora_content_editor/merchant_fields.gd")
 const ChurchFields = preload("res://addons/rymora_content_editor/church_fields.gd")
@@ -32,13 +32,10 @@ const IS_SAFE := "isSafe"
 const IS_START := "isStart"
 const LEGACY_IS_CITY := "isCity"
 const LEGACY_WOODCUTTING := "woodcuttingMaterials"
-const ENCOUNTERS := "encounters"
-const ENCOUNTER_CHANCES := "encounterChances"
 
 var _places: Array = []
 var _expected_source := ""
-var _encounter_hint: Label
-var _encounter_fields := EncounterListFields.new()
+var _levels: PlaceLevelList
 var _editing_id := ""
 var _dirty := false
 var _file_loaded := false
@@ -86,7 +83,8 @@ func _ready() -> void:
 	var tabs := FormTabs.new()
 	add_child(tabs)
 	_build_general_page(tabs.add_page("General"))
-	_add_encounter_section(tabs.add_page("Encounters"))
+	_levels = PlaceLevelList.new(tabs, 1)
+	_levels.changed.connect(_mark_dirty)
 	_build_services_page(tabs.add_page("Services"))
 	_build_workshops_page(tabs.add_page("Workshops"))
 
@@ -106,7 +104,7 @@ func reload_data() -> void:
 
 
 func _reload(discard_changes: bool) -> void:
-	var error := _encounter_fields.reload_catalog()
+	var error := _levels.reload_catalogs()
 	if not error.is_empty():
 		_status.text = error
 		return
@@ -225,12 +223,6 @@ func _add_service_fields(page: VBoxContainer, fields_list: Array) -> void:
 		page.add_child(fields_list[index])
 
 
-func _add_encounter_section(form: Control) -> void:
-	_encounter_hint = _add_label(form, "")
-	_encounter_fields.changed.connect(_mark_dirty)
-	form.add_child(_encounter_fields)
-
-
 func _on_place_selected(index: int) -> void:
 	var id: String = _place_list.get_item_metadata(index)
 	if id != _editing_id:
@@ -292,7 +284,7 @@ func _load_form(place: Dictionary) -> void:
 	_x_input.text = _coordinate_text(place.get("x"))
 	_y_input.text = _coordinate_text(place.get("y"))
 	_choose_position.button_pressed = false
-	_encounter_fields.show_encounters(place.get(_field_key(place, ENCOUNTERS)), place.get(_field_key(place, ENCOUNTER_CHANCES)))
+	_levels.show_levels(place)
 	_master_fields.load_masters(place.get(_field_key(place, MASTERS)))
 	_merchant_fields.load_entries(place.get(_field_key(place, MERCHANTS)))
 	_church_fields.load_entries(place.get(_field_key(place, CHURCHES)))
@@ -397,14 +389,7 @@ func _allows_encounters(info: Dictionary) -> bool:
 
 
 func _refresh_encounters(info: Dictionary) -> void:
-	var allowed := _allows_encounters(info)
-	_set_hint(_encounter_hint, "Unavailable on this terrain." if not allowed else "")
-	_encounter_fields.visible = allowed
-
-
-func _set_hint(hint: Label, text: String) -> void:
-	hint.text = text
-	hint.visible = not text.is_empty()
+	_levels.set_shown(_allows_encounters(info))
 
 
 static func _field_key(record: Dictionary, key: String) -> String:
@@ -423,7 +408,7 @@ func _mark_dirty() -> void:
 func _save_place() -> void:
 	if not _file_loaded:
 		return
-	var error := _encounter_fields.reload_catalog()
+	var error := _levels.reload_catalogs()
 	if not error.is_empty():
 		_status.text = error
 		return
@@ -483,16 +468,15 @@ func _save_place() -> void:
 	else:
 		place[_field_key(place, "level")] = level_text.to_int()
 	place.erase(_field_key(place, LEGACY_WOODCUTTING))
-	var encounters: Dictionary = _encounter_fields.validated()
-	if not encounters.ok:
-		_status.text = encounters.error
+	var levels: Dictionary = _levels.validated()
+	if not levels.ok:
+		_status.text = levels.error
 		return
-	if not encounters.encounters.is_empty() and not _allows_encounters(info):
+	if not levels.levels.is_empty() and not _allows_encounters(info):
 		_status.text = "Encounters are incompatible with the terrain."
 		_refresh_cell()
 		return
-	place.erase(_field_key(place, ENCOUNTER_CHANCES))
-	EncounterListFields.store(place, encounters)
+	PlaceLevelList.store(place, levels.levels)
 
 	var updated := _places.duplicate()
 	if current_index >= 0:

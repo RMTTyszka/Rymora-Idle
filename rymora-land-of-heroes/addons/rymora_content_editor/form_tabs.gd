@@ -47,3 +47,22 @@ func show_page(page: Control) -> void:
 
 func _tab_index(page: Control) -> int:
 	return get_tab_idx_from_control(page.get_parent().get_parent())
+
+
+## Adds a tab named [param title] at position [param index] and returns the column its fields go into.
+func insert_page(title: String, index: int) -> VBoxContainer:
+	var page := add_page(title)
+	move_child(page.get_parent().get_parent(), index)
+	set_tab_title(index, title)
+	return page
+
+
+## Takes away the tab of [param page].
+func remove_page(page: Control) -> void:
+	var scroll := page.get_parent().get_parent()
+	remove_child(scroll)
+	scroll.queue_free()
+
+
+func set_page_title(page: Control, title: String) -> void:
+	set_tab_title(_tab_index(page), title)

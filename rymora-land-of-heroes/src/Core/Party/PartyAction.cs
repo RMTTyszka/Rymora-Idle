@@ -70,6 +70,7 @@ public sealed class PartyActionState
     public PartyActionState(PartyActionRequest request)
     {
         Request = request;
+        Exploration = request.ActionType == PartyActionType.Explore ? new ExplorationProgress() : null;
     }
 
     public static PartyActionState Restore(
@@ -77,7 +78,8 @@ public sealed class PartyActionState
         float currentTime,
         double passedTime,
         int executedCount,
-        bool started, float? cautiousSpeed = null, int consecutiveFailures = 0, double explorationSecondsSinceReset = 0)
+        bool started, float? cautiousSpeed = null, int consecutiveFailures = 0, double explorationSecondsSinceReset = 0,
+        ExplorationProgress? exploration = null)
     {
         if (!float.IsFinite(currentTime) || !double.IsFinite(passedTime) || currentTime < 0 || passedTime < 0 || executedCount < 0
             || consecutiveFailures < 0 || !double.IsFinite(explorationSecondsSinceReset) || explorationSecondsSinceReset < 0)
@@ -93,7 +95,8 @@ public sealed class PartyActionState
             Started = started,
             CautiousSpeed = cautiousSpeed,
             ConsecutiveFailures = consecutiveFailures,
-            ExplorationSecondsSinceReset = explorationSecondsSinceReset
+            ExplorationSecondsSinceReset = explorationSecondsSinceReset,
+            Exploration = request.ActionType == PartyActionType.Explore ? exploration ?? new ExplorationProgress() : null
         };
     }
 
@@ -102,6 +105,9 @@ public sealed class PartyActionState
     public double PassedTime { get; private set; }
     public int ExecutedCount { get; private set; }
     internal double ExplorationSecondsSinceReset { get; private set; }
+
+    /// <summary>The level and boss countdown of an Explore run; empty for every other action.</summary>
+    public ExplorationProgress? Exploration { get; private init; }
     public bool Started { get; private set; }
     public float? CautiousSpeed { get; private set; }
 

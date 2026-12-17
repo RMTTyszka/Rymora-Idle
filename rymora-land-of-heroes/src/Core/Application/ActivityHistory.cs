@@ -50,7 +50,9 @@ public enum ActivityEventKind
     LootLeftOnGround,
     ItemDiscarded,
     SkillIncreased,
-    AttributeIncreased
+    AttributeIncreased,
+    BossAppeared,
+    PlaceLevelReached
 }
 
 public sealed record ActivityHistoryEntry(

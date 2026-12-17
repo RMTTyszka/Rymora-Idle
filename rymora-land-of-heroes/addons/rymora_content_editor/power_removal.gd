@@ -99,10 +99,10 @@ static func validate_scoped_targets(powers: Dictionary, edited_monster_id: Strin
 
 
 static func _scoped_target_error(owner: Variant, powers: Dictionary) -> String:
-	if owner is not Dictionary or _field(owner, "encounters", null) is not Array:
+	if owner is not Dictionary:
 		return ""
-	for encounter in _field(owner, "encounters", []):
-		if encounter is not Dictionary or _field(encounter, "monsters", null) is not Array:
+	for encounter in Files.owned_encounters(owner):
+		if _field(encounter, "monsters", null) is not Array:
 			continue
 		for monster in _field(encounter, "monsters", []):
 			if monster is not Dictionary:
@@ -176,8 +176,8 @@ static func _clean_creatures(creatures: Array, power_id: String, legacy_behavior
 static func _clean_owned_encounters(owners: Array, power_id: String, legacy_behavior: String, counts: Dictionary,
 		monster_id := "", preserve_override := false) -> void:
 	for owner in owners:
-		if owner is Dictionary and _field(owner, "encounters", null) is Array:
-			_clean_encounters(_field(owner, "encounters", []), power_id, legacy_behavior, counts, monster_id, preserve_override)
+		if owner is Dictionary:
+			_clean_encounters(Files.owned_encounters(owner), power_id, legacy_behavior, counts, monster_id, preserve_override)
 
 
 static func _clean_encounters(encounters: Array, power_id: String, legacy_behavior: String, counts: Dictionary,

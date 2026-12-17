@@ -18,7 +18,7 @@ using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
 namespace RymoraLandOfHeroes.Core.Application;
 
-public sealed class GameApplication
+public sealed partial class GameApplication
 {
     private readonly Dictionary<string, CombatInstance> _combats = new();
     private readonly Dictionary<string, Action<CombatEvent>> _killListeners = new();
@@ -1241,10 +1241,15 @@ public sealed class GameApplication
         SyncScreen();
     }
 
-    public CombatInstance StartCombat(string partyId, EncounterTemplate encounter, EncounterContext context = EncounterContext.Travel)
+    /// <summary>
+    /// Starts a fight against <paramref name="encounter"/> where the party stands. Its monsters take the location's level plus
+    /// <paramref name="levelModifier"/>, which a place level adds to the place.
+    /// </summary>
+    public CombatInstance StartCombat(string partyId, EncounterTemplate encounter, EncounterContext context = EncounterContext.Travel,
+        int levelModifier = 0)
     {
         var party = Parties.Get(partyId);
-        var level = World.GetLocationLevel(party.Position);
+        var level = World.GetLocationLevel(party.Position) + levelModifier;
         var monsters = encounter.Monsters.Select(monster =>
         {
             var creature = _monsterFactory(monster, level);
@@ -1794,7 +1799,7 @@ public sealed class GameApplication
 
             var baseChance = GetExplorationBaseChance(exploration);
             exploration.CompleteExplorationCycle();
-            if (TryStartEncounter(party, baseChance, EncounterContext.Exploration))
+            if (TryStartExplorationEncounter(party, exploration, baseChance))
             {
                 exploration.ResetExplorationCycles();
                 return;
@@ -2243,15 +2248,22 @@ public sealed class GameApplication
             RecordActivity(party, ActivityEventKind.CombatWon);
             PromoteLivingLeader(party);
             CollectCombatLoot(party, combat);
+            RecordExplorationVictory(party);
         }
     }
 
-    /// <summary>Rolls what the defeated monsters drop and hands it to the heroes; what they cannot carry stays on the ground.</summary>
+    /// <summary>Rolls what the defeated monsters drop and hands it to the heroes.</summary>
     private void CollectCombatLoot(GameParty party, CombatInstance combat)
     {
         var sources = combat.Monsters.Select(monster =>
             (Monster: (Creature?)monster.Creature, Drops: _monsterDrops.DropsOf(monster.MonsterTemplateId ?? monster.Creature.Name)));
-        foreach (var stack in _lootRoller.Roll(sources, CreateRollRecorder(party)))
+        HandOutLoot(party, _lootRoller.Roll(sources, CreateRollRecorder(party)));
+    }
+
+    /// <summary>Hands <paramref name="loot"/> to the heroes; what they cannot carry stays on the ground.</summary>
+    private void HandOutLoot(GameParty party, IEnumerable<Item> loot)
+    {
+        foreach (var stack in loot)
         {
             var leftover = GiveLoot(party, stack);
             if (leftover > 0)

@@ -23,6 +23,23 @@ static func field(record: Dictionary, key: String) -> Variant:
 	return record.get(field_key(record, key))
 
 
+## Every encounter a region, place, terrain or tile owns, the encounters and bosses of a place's levels included.
+static func owned_encounters(owner: Dictionary) -> Array:
+	var encounters: Array = []
+	var sources: Array = [owner]
+	var levels: Variant = field(owner, "levels")
+	if levels is Array:
+		sources.append_array(levels.filter(func(level: Variant) -> bool: return level is Dictionary))
+	for source: Dictionary in sources:
+		var list: Variant = field(source, "encounters")
+		if list is Array:
+			encounters.append_array(list.filter(func(encounter: Variant) -> bool: return encounter is Dictionary))
+		var boss: Variant = field(source, "boss")
+		if boss is Dictionary:
+			encounters.append(boss)
+	return encounters
+
+
 static func name_before(first: String, second: String) -> bool:
 	var left := _sort_key(first)
 	var right := _sort_key(second)

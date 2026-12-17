@@ -214,6 +214,10 @@ public sealed class WorldState
         return EncounterWeights.Select(pool.Encounters, pool.Chances, _randomSource, recordRoll);
     }
 
+    /// <summary>The encounter exploring <paramref name="level"/> of a place meets, honoring the chance of each one.</summary>
+    public EncounterTemplate SelectExplorationEncounter(PlaceLevel level, Action<RollResult>? recordRoll = null) =>
+        EncounterWeights.Select(level.Encounters, level.EncounterChances, _randomSource, recordRoll);
+
     /// <summary>Picks which creatures of <paramref name="encounter"/> take part when it starts outside exploration.</summary>
     public EncounterTemplate DrawCreatures(EncounterTemplate encounter, Action<RollResult>? recordRoll = null,
         EncounterTuningConfig? tuning = null) => EncounterCreatureDraw.Draw(encounter, _randomSource, recordRoll, tuning);
@@ -302,8 +306,8 @@ public sealed class WorldState
 
     /// <summary>
     /// The encounter lists that can start on <paramref name="tile"/>, the main one first and the one used 10% of the time
-    /// second. A place without encounters is treated as having no list. Exploring only happens at a place and uses the place's
-    /// list and the region's (the terrain's when the tile has no region or the region has no list);
+    /// second. A place without encounters is treated as having no list. Exploring only happens at a place and uses only the
+    /// place's own encounters (its first level stands for all of them here: see <see cref="SelectExplorationEncounter"/>);
     /// elsewhere a place with encounters replaces the others, and without one the region's list and the terrain's apply.
     /// With a single list, that list is always used.
     /// </summary>
@@ -323,17 +327,12 @@ public sealed class WorldState
         var terrain = tile.TerrainEncounters.Count > 0
             ? new EncounterPool("Terrain", tile.TerrainEncounters, tile.TerrainEncounterChances)
             : null;
-        if (context == EncounterContext.Exploration)
-        {
-            return tile.Place is null ? [] : DistinctPools(place, region ?? terrain);
-        }
-
         if (place is not null)
         {
             return [place];
         }
 
-        return DistinctPools(region, terrain);
+        return context == EncounterContext.Exploration ? [] : DistinctPools(region, terrain);
     }
 
     /// <summary>

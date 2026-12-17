@@ -2,6 +2,7 @@
 extends PanelContainer
 
 ## One encounter owned by a region, a place or a terrain: its name, the chance it has to be picked and its monsters.
+## A boss is an encounter of its own, with no chance and nothing to remove: emptying it leaves the level without a boss.
 
 signal changed
 signal removed
@@ -19,11 +20,13 @@ var _body := VBoxContainer.new()
 var _monsters := VBoxContainer.new()
 var _rows: Array[Node] = []
 var _remove := Button.new()
+var _is_boss: bool
 
 
-func _init(catalog: RefCounted, source: Dictionary, chance: String) -> void:
+func _init(catalog: RefCounted, source: Dictionary, chance: String, is_boss := false) -> void:
 	_catalog = catalog
 	_source = source
+	_is_boss = is_boss
 	_chance.text = chance
 	var stored_name: Variant = Files.field(source, "name")
 	_name_field.text = "" if stored_name == null else str(stored_name)
@@ -64,9 +67,9 @@ func is_blank() -> bool:
 		and _rows.all(func(row: Node) -> bool: return row.is_blank())
 
 
-## The empty encounter has nothing to remove.
+## The empty encounter has nothing to remove, and a boss is emptied instead of removed.
 func refresh_remove() -> void:
-	_remove.visible = not is_blank()
+	_remove.visible = not _is_boss and not is_blank()
 
 
 ## Fills the monster lists again from the catalog.
@@ -106,10 +109,12 @@ func _build_header() -> HBoxContainer:
 	header.add_theme_constant_override("separation", 6)
 	var stored_name: Variant = Files.field(_source, "name")
 	_name_field.text = "" if stored_name == null else str(stored_name)
-	_name_field.placeholder_text = "Encounter name"
+	_name_field.placeholder_text = "Boss name" if _is_boss else "Encounter name"
 	_name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_field.text_changed.connect(func(_text: String) -> void: _on_changed())
 	header.add_child(_name_field)
+	if _is_boss:
+		return header
 	_chance.custom_minimum_size.x = 105
 	_chance.placeholder_text = "Automatic"
 	_chance.text_changed.connect(func(_text: String) -> void: _on_changed())

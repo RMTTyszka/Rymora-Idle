@@ -43,6 +43,7 @@ public sealed record GameConfig(
     public AttackSpeedConfig AttackSpeed { get; init; } = AttackSpeedConfig.Default;
     public MonsterMagicLevelConfig MonsterMagicLevels { get; init; } = MonsterMagicLevelConfig.Default;
     public EncounterTuningConfig EncounterTuning { get; init; } = EncounterTuningConfig.Default;
+    public PlaceLevelConfig PlaceLevels { get; init; } = PlaceLevelConfig.Default;
     public double GroundLootLifetimeSeconds { get; init; } = Loot.LootGround.LifetimeSeconds;
 
     public void Validate()
@@ -136,6 +137,9 @@ public sealed record GameConfig(
 
         if (Training is null || !Training.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Training), "Training settings are invalid.");
+
+        if (PlaceLevels is null || !PlaceLevels.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(PlaceLevels), "Victories before a boss need positive counts with positive weights.");
 
         if (Bestiary is null || !Bestiary.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Bestiary), "Bestiary needs positive thresholds and a progression level of 0 or more.");

@@ -102,7 +102,11 @@ public sealed record PartyActionStateSaveData(
     bool Started,
     float? CautiousSpeed = null,
     int ConsecutiveFailures = 0,
-    double? ExplorationSecondsSinceReset = null);
+    double? ExplorationSecondsSinceReset = null,
+    ExplorationProgressSaveData? Exploration = null);
+
+/// <summary>The level an Explore run reached and its victories toward that level's boss.</summary>
+public sealed record ExplorationProgressSaveData(int LevelIndex, int Victories, int? VictoriesBeforeBoss);
 
 public sealed record PartyActionRequestSaveData(
     string ActionType,

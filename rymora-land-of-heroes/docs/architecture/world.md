@@ -226,6 +226,10 @@ While traveling, on each tile covered:
 9. Draws which creatures of the encounter take part (`EncounterCreatureDraw`: 94% one, 5% two, 1% all).
 10. Starts combat through Application and resets the accumulated travel time.
 
+### 4.1 Exploring a place with levels
+
+A place holds `PlaceDefinition.Levels` (`PlaceLevel`: encounters and chances, `LevelModifier`, optional `Boss`, `Loot`). `PlaceDefinition.Encounters` is the first level's list, used by travel and gathering. Exploring meets only the place's encounters: `GameApplication.PlaceLevels.cs` reads the level of the run from `PartyActionState.Exploration` (`ExplorationProgress`: level index, victories, victories before the boss), picks the encounter with `WorldState.SelectExplorationEncounter`, or the level's boss once `ExplorationProgress.IsBossDue`, and starts the fight at the place level plus `LevelModifier`. A won fight of the run counts a victory; a won boss fight rolls the level's loot and moves to the next level (the last level stays). The countdown is drawn from `GameConfig.PlaceLevels` (`RollKind.BossCountdown`). The progress lives in the Explore action state, so stopping Explore (by hand or by the party's defeat) loses it; it is saved with the action (`ExplorationProgressSaveData`).
+
 `GameConfig.EncounterProbability` is the global base encounter chance while traveling. `GameApplication` adds a linear time bonus based on the time traveled since the last reset, capped by `GameConfig.EncounterRampMaxBonus`, before calling `WorldState.ShouldTriggerEncounter`. `RegionData.EncounterProbabilityModifier` adjusts a specific region and `ZoneData.EncounterProbabilityModifier` adjusts the depth/sub-region. `TerrainData.EncounterRateModifier` exists in the model and can be applied according to `EncounterModifierMode`, but the config shipped today uses `None`, so the terrain modifier stays off at runtime.
 
 ---

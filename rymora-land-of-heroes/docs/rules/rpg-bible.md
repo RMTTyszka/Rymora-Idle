@@ -913,7 +913,7 @@ Confirmed:
 - An encounter is a name and its monsters, plus an optional percentage chance of being picked from its record's list. A monster slot references the creature by id and can override the creature's strategy.
 - A region can contain encounters, as one list that doesn't depend on terrain.
 - A place can have its own list of encounters. When traveling through its tile (or gathering there), it replaces the region's list. A place with an empty list is the same as a place without a list.
-- A place always has encounters when it is in a region. Exploring a place uses the place's list 90% of the time and the region's list 10% of the time. When the place has no list, only the region's list is used. When the tile has no region, or the region has no list (Ramiro, 2026-12-14), the 10% comes from the terrain's default list instead (and a place without a list in that case uses the terrain's list alone).
+- Exploring a place uses only the place's own encounters (Ramiro, 2026-12-17): the region and terrain lists never take part in Explore, and a place without encounters can't be explored. This replaces the earlier 90% place / 10% region (or terrain) rule. Travel and gathering on the place's tile keep using the place's list as before (the list of its first level, see Place Levels and Bosses).
 - Exploring only happens at a place.
 - A single map tile can have its own encounters (Ramiro, 2026-12-16), created in the map editor's "Tile encounters" tab by clicking the tile. They are the tile's alone, like those of a region, place or terrain. The tile list enters together with the region and terrain lists, and a place always wins: on a tile with a place, the tile's list is ignored.
 - A tile's list has its own Chance % (set per tile, no default). While traveling or gathering on that tile, the tile's list is used that percentage of the time; the rest of the time the region and terrain rule above applies. When the tile has no region or terrain list (my reading, not confirmed), its list is always used. The tile's list is never used when exploring a place.
@@ -931,6 +931,21 @@ Pending decision:
 - Define whether encounters are random, fixed, from a weighted table or from events.
 - Define whether encounters scale by terrain, region, party or another criterion.
 - Define whether encounters can hold rewards beyond monster loot.
+
+## Place Levels and Bosses
+
+Confirmed (Ramiro, 2026-12-17):
+
+- A place has levels. Each level has its own encounter list, a level modifier (+0, +1, +2...) added to the place's level for the level of its monsters, a boss (one encounter) and a loot list.
+- Exploring a place meets only the encounters of the level the party is on. Travel and gathering on the place's tile use the first level's list.
+- Only victories while exploring count toward the boss. Once the party has won the required number of fights, the boss replaces the next encounter (the normal encounter chance still decides when it comes). The boss brings every creature of its encounter.
+- The number of victories before a boss is drawn from 4 to 8, the same for the whole game, with 5 a little more likely (Ramiro let Claude choose the weights): 4 = 18, 5 = 28, 6 = 18, 7 = 18, 8 = 18 (`placeLevels.victoriesBeforeBoss` in game_config.json, shown in the Balance screen). A new number is drawn every time a countdown starts.
+- Beating the boss rolls the level's loot (item, chance % and quantity, each line rolled once, like a monster's drops) and moves the party to the next level, where the count starts again.
+- Beating the boss of the last level keeps the party on that level and starts the count again, so the boss comes back and its loot is rolled every time.
+- The progress belongs to one Explore run of one party: every Explore starts at level 1 with no victories. Stopping the exploration, by hand or because the whole party was defeated, sends the next Explore back to level 1. Leaving the place stops it too. Two parties exploring the same place count separately. A hero dying while the party wins the fight doesn't reset anything. The player can't choose the level.
+- A place with a single level and no boss works like a place without levels.
+- The player sees only the level the party is exploring ("Exploring · Level 2"), never the count.
+- Editor: once a place has a boss or more than one level, every level needs encounters, and only the last level may lack a boss (a level without a boss can't be left). The level modifier is 0 or more.
 
 ## Monsters
 
@@ -1338,7 +1353,7 @@ Pending decision:
 
 - Define how dungeons work.
 - Define whether dungeons are fixed places, temporary events or instances.
-- Define whether dungeons have floors, a boss, rewards, a time limit or risk of death.
+- Define whether dungeons have floors, a boss, rewards, a time limit or risk of death. Places already have levels and bosses (see Place Levels and Bosses).
 - Define whether entering a dungeon interrupts map travel.
 
 ## Safe Places, Merchants and Churches
@@ -1445,7 +1460,7 @@ Confirmed:
 - The player needs to see the current action's progress.
 - In the game and in the content editor, selectors for growing lists show the current value in a single editable field. The field is empty when no value is selected. Clicking it opens a scrollable list of options below, and typing filters the list immediately.
 - Content editor (Ramiro, repeated several times, last on 2026-12-16): there are no Add buttons anywhere. A single-value field is always shown, empty or with "None". A list of several entries always ends with one empty row ready to use: filling it in adds another empty row below, and empty rows are not saved. Remove stays on the filled rows. When it is unclear whether something is a single value or a list, ask Ramiro.
-- Content editor (Ramiro, 2026-12-16): there are no accordions or collapsible sections. Sections are tabs of the form (`FormTabs`), with no tab inside another tab: a creature has the tabs General, Attributes, Skills, Properties, Innate effects, Weaknesses and resistances, Equipment, Powers, Strategy and Loot; a race has Attributes, Properties, Innate effects, Weaknesses and resistances and Powers. The only tabs inside a tab are the encounters of a list (one tab per encounter, named after it), such as in the Encounters tab of a place.
+- Content editor (Ramiro, 2026-12-16): there are no accordions or collapsible sections. Sections are tabs of the form (`FormTabs`), with no tab inside another tab: a creature has the tabs General, Attributes, Skills, Properties, Innate effects, Weaknesses and resistances, Equipment, Powers, Strategy and Loot; a race has Attributes, Properties, Innate effects, Weaknesses and resistances and Powers. The only tabs inside a tab are the encounters of a list (one tab per encounter, named after it), such as in each level tab of a place. A place has the tabs General, one tab per level (Level 1, Level 2... and an empty New level at the end), Services and Workshops; a level tab holds the level modifier, the boss, the boss loot and the level's encounters.
 - In combat, the player needs to see life.
 - In combat, the player needs to see attack progress.
 - In combat, damage, healing and critical events can be highlighted.

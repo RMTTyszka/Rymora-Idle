@@ -862,7 +862,7 @@ public partial class HeroDashboardPresenter : Control
             PartyActionType.Fish => "Fishing",
             PartyActionType.GatherHerbs => "Gathering herbs",
             PartyActionType.Prospect => "Prospecting",
-            PartyActionType.Explore => "Exploring",
+            PartyActionType.Explore => _application.GetExplorationLevel(party.Id) is { } level ? $"Exploring · Level {level}" : "Exploring",
             PartyActionType.Rest => "Resting",
             PartyActionType.Train => "Training",
             PartyActionType.Craft => $"Crafting {CraftedName(request.Crafting!)}",

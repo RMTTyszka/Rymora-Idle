@@ -52,10 +52,7 @@ public sealed class EncounterWeightsTests
         Assert.Equal("b", world.SelectRandomEncounter(position)!.Id);
         Assert.Equal("a", world.SelectRandomEncounter(position)!.Id);
 
-        var place = new PlaceDefinition("place", "Place", position, Encounters: Encounters)
-        {
-            EncounterChances = chances
-        };
+        var place = new PlaceDefinition("place", "Place", position, Levels: [new PlaceLevel(Encounters) { EncounterChances = chances }]);
         var placeWorld = new WorldState([tile with { Place = place }], new SequenceRandomSource(850000));
         Assert.Equal("b", placeWorld.SelectRandomEncounter(position, context: EncounterContext.Exploration)!.Id);
     }

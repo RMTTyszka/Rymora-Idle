@@ -277,7 +277,7 @@ public sealed class HeroExplorationTests
             {
                 Region = null,
                 TerrainEncounters = [],
-                Place = new PlaceDefinition($"place-{tile.Position.X}", "Place", tile.Position, Encounters: encounters,
+                Place = new PlaceDefinition($"place-{tile.Position.X}", "Place", tile.Position, Levels: [new PlaceLevel(encounters)],
                     Taverns: [new TavernDefinition($"tavern-{tile.Position.X}", "Tavern",
                         [new GossipDefinition($"gossip-{tile.Position.X}", "Two places nearby.", ["place-0", "place-1"])])])
             }

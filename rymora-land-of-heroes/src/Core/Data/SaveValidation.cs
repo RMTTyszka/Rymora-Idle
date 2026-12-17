@@ -385,6 +385,12 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {partyId} action state has invalid progress values.");
         }
 
+        if (state.Exploration is { } exploration && (state.Request.ActionType != nameof(PartyActionType.Explore)
+            || exploration.LevelIndex < 0 || exploration.Victories < 0 || exploration.VictoriesBeforeBoss <= 0))
+        {
+            throw new InvalidOperationException($"Party {partyId} has invalid exploration progress.");
+        }
+
         if (state.CautiousSpeed is { } speed && (!state.Request.Cautious || !float.IsFinite(speed) || speed <= 0 || speed > 1))
         {
             throw new InvalidOperationException($"Party {partyId} has invalid cautious speed.");

@@ -119,7 +119,10 @@ public static class SaveSnapshotBuilder
             state.Started,
             state.CautiousSpeed,
             state.ConsecutiveFailures,
-            state.Request.ActionType == PartyActionType.Explore ? state.ExplorationSecondsSinceReset : null);
+            state.Request.ActionType == PartyActionType.Explore ? state.ExplorationSecondsSinceReset : null,
+            state.Exploration is { } progress
+                ? new ExplorationProgressSaveData(progress.LevelIndex, progress.Victories, progress.VictoriesBeforeBoss)
+                : null);
     }
 
     private static PartyActionRequestSaveData CreateRequest(PartyActionRequest request)

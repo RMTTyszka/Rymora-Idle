@@ -28,7 +28,8 @@ public enum RollKind
     Gossip,
     LootDrop,
     BonusMaterial,
-    Discovery
+    Discovery,
+    BossCountdown
 }
 
 public readonly record struct RollResult(

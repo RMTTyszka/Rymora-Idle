@@ -1,7 +1,8 @@
 @tool
 extends VBoxContainer
 
-## Edits what a monster drops: one row per drop with a searchable item field, its chance and its quantity.
+## Edits a list of drops (what a monster drops, or what beating a place boss gives): one row per drop with a searchable
+## item field, its chance and its quantity.
 
 signal edited
 
@@ -45,8 +46,12 @@ func reload_items() -> String:
 
 
 func display(record: Dictionary) -> void:
+	show_drops(record.get("drops", []))
+
+
+## Shows [param drops], a list of {item, chance, quantity}; anything else starts an empty list.
+func show_drops(drops: Variant) -> void:
 	_rows.clear()
-	var drops: Variant = record.get("drops", [])
 	if drops is Array:
 		for drop in drops:
 			if drop is Dictionary:
@@ -56,6 +61,10 @@ func display(record: Dictionary) -> void:
 					"quantity": _number_text(drop.get("quantity", 1)),
 				})
 	_render()
+
+
+func has_drops() -> bool:
+	return _rows.any(func(row: Dictionary) -> bool: return not row.item.is_empty())
 
 
 func serialize() -> Dictionary:

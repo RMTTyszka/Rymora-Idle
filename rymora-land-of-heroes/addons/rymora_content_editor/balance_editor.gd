@@ -6,7 +6,7 @@ const CONFIG_PATH := "res://assets/data/game_config.json"
 const VALIDATOR_PATH := "res://src/Godot/Content/BalanceConfigValidator.cs"
 
 const SECTIONS := {
-	"Encounters": ["encounterProbability", "encounterInterval", "encounterRampPerSecond", "encounterRampMaxBonus", "encounterPolicy", "encounterTuning"],
+	"Encounters": ["encounterProbability", "encounterInterval", "encounterRampPerSecond", "encounterRampMaxBonus", "encounterPolicy", "encounterTuning", "placeLevels"],
 	"Life and recovery": ["life", "spiritPoints", "recovery"],
 	"Combat": ["combat", "combatStrategy", "corpseDecayTime", "groundLootLifetimeSeconds"],
 	"Gathering": ["collection"],
@@ -27,6 +27,7 @@ const LABELS := {
 	"encounterTuning.secondaryPoolChance": "Chance to use the secondary encounter pool",
 	"encounterTuning.gatheringChanceMultiplier": "Gathering encounter chance multiplier",
 	"encounterTuning.cautiousChanceMultiplier": "Cautious encounter chance multiplier",
+	"placeLevels.victoriesBeforeBoss.#": "Weight of %d victories before a place boss",
 	"corpseDecayTime": "Corpse decay time (reserved)",
 	"combat.channelingProgressLossPercent": "Channeling progress lost per hit",
 	"spiritPoints.defaultPowerCost": "Default cost for powers without a cost set",
@@ -54,6 +55,7 @@ const LABELS := {
 	"monsterMagicLevels.chances.#.chancePercent": "Monster gear roll %d: chance",
 }
 const UNITS := {
+	"placeLevels.victoriesBeforeBoss": "weight",
 	"encounterProbability": "%",
 	"encounterInterval": "s",
 	"encounterRampPerSecond": "percentage points / s",

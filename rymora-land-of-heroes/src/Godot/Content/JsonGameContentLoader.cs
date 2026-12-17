@@ -80,12 +80,12 @@ internal static class JsonGameContentLoader
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
         var combatValues = new CombatValueCatalog(config.CombatStrategy.LifePercents, archetypes, effects.All, powers.All);
         config.ValidateStartingKnowledge(combatValues);
-        var places = LoadPlaces("res://assets/data/world/places.json", materials, creatureNames, powers, combatValues);
+        var places = LoadPlaces("res://assets/data/world/places.json", materials, creatureNames, powers, combatValues, items);
         var tileEncounters = LoadTileEncounters("res://assets/data/world/tile_encounters.json", creatureNames);
         var encounterTemplates = regionDefinitions.SelectMany(region => region.Encounters)
             .Concat(terrainTileDefinitions.SelectMany(tile => tile.Encounters))
             .Concat(tileEncounters.SelectMany(tile => tile.Encounters))
-            .Concat(places.SelectMany(place => place.Encounters ?? []))
+            .Concat(places.SelectMany(place => place.Levels.SelectMany(PlaceLevelEncounters)))
             .ToArray();
         ContentValidator.Validate(CreateValidationData(
             weaponTemplates,
@@ -294,6 +294,7 @@ internal static class JsonGameContentLoader
             AttackSpeed = config.AttackSpeed,
             MonsterMagicLevels = config.MonsterMagicLevels,
             EncounterTuning = config.EncounterTuning,
+            PlaceLevels = config.PlaceLevels,
             GroundLootLifetimeSeconds = config.GroundLootLifetimeSeconds
         };
 
@@ -566,6 +567,63 @@ internal static class JsonGameContentLoader
         return encounters;
     }
 
+    /// <summary>
+    /// The levels of a place. A place written before levels existed keeps its encounters as its only level. Once a place has
+    /// a boss or more than one level, every level needs encounters, and only the last level can lack a boss.
+    /// </summary>
+    private static IReadOnlyList<PlaceLevel> ReadPlaceLevels(PlaceDto place, IReadOnlyDictionary<string, string> creatureNames, ItemCatalog items)
+    {
+        if (place.Levels is not null && (place.Encounters is not null || place.EncounterChances is not null))
+        {
+            throw new InvalidOperationException($"Place {place.Name} has encounters outside its levels.");
+        }
+
+        var records = place.Levels ?? [new PlaceLevelDto { Encounters = place.Encounters, EncounterChances = place.EncounterChances }];
+        var levels = records.Select((record, index) =>
+            ReadPlaceLevel(record, creatureNames, items, $"Place {place.Name}, level {index + 1}")).ToArray();
+        if (levels.Length == 1 && levels[0].Boss is null)
+        {
+            return levels;
+        }
+
+        for (var index = 0; index < levels.Length; index++)
+        {
+            if (levels[index].Encounters.Count == 0)
+            {
+                throw new InvalidOperationException($"Place {place.Name}, level {index + 1} needs at least one encounter.");
+            }
+            if (levels[index].Boss is null && index < levels.Length - 1)
+            {
+                throw new InvalidOperationException($"Place {place.Name}, level {index + 1} needs a boss to reach level {index + 2}.");
+            }
+        }
+
+        return levels;
+    }
+
+    private static PlaceLevel ReadPlaceLevel(PlaceLevelDto? record, IReadOnlyDictionary<string, string> creatureNames, ItemCatalog items,
+        string owner)
+    {
+        if (record is null || record.LevelModifier < 0)
+        {
+            throw new InvalidOperationException($"{owner} needs a level modifier of 0 or more.");
+        }
+
+        var boss = record.Boss is null ? null : ReadEncounters([record.Boss], null, creatureNames, $"{owner} boss")[0];
+        var loot = (record.Loot ?? []).ConvertAll(drop => drop is not null && items.TryGet(drop.Item, out var item) && item.AnimaStone is null
+            ? new ItemDrop(item, drop.Chance, drop.Quantity)
+            : throw new InvalidOperationException($"{owner} has loot with an unknown item {drop?.Item}."));
+        return new PlaceLevel(ReadEncounters(record.Encounters, record.EncounterChances, creatureNames, owner),
+            record.LevelModifier, boss, loot)
+        {
+            EncounterChances = record.EncounterChances
+        };
+    }
+
+    /// <summary>Every encounter a place level holds, its boss included.</summary>
+    private static IEnumerable<EncounterTemplate> PlaceLevelEncounters(PlaceLevel level) =>
+        level.Boss is null ? level.Encounters : level.Encounters.Append(level.Boss);
+
     private static CreatureTemplate CreateEncounterMonster(EncounterMonsterDto monster, IReadOnlyDictionary<string, string> namesById)
     {
         if (monster.Strategy?.Any(rule => rule is null || !rule.IsValid()) == true)
@@ -640,7 +698,7 @@ internal static class JsonGameContentLoader
 
     private static IReadOnlyList<PlaceDefinition> LoadPlaces(
         string path, RuntimeMaterialCatalog materials, IReadOnlyDictionary<string, string> creatureNames,
-        PowerCatalog powers, CombatValueCatalog combatValues)
+        PowerCatalog powers, CombatValueCatalog combatValues, ItemCatalog items)
     {
         if (!FileAccess.FileExists(path))
         {
@@ -707,13 +765,10 @@ internal static class JsonGameContentLoader
 
             var place = new PlaceDefinition(
                 entry.Id, entry.Name, position,
-                Encounters: ReadEncounters(entry.Encounters, entry.EncounterChances, creatureNames, $"Place {entry.Name}"),
+                Levels: ReadPlaceLevels(entry, creatureNames, items),
                 Level: entry.Level, IsSafe: entry.IsSafe, IsStart: entry.IsStart,
                 Masters: masters?.ToArray(),
-                Merchants: merchants, Churches: churches, Workshops: workshops, Taverns: taverns)
-            {
-                EncounterChances = entry.EncounterChances
-            };
+                Merchants: merchants, Churches: churches, Workshops: workshops, Taverns: taverns);
             places.Add(place);
         }
 
@@ -846,6 +901,7 @@ internal static class JsonGameContentLoader
         public required int Y { get; set; }
         public int? Level { get; set; }
         public List<EncounterDto>? Encounters { get; set; }
+        public List<PlaceLevelDto?>? Levels { get; set; }
         public List<MasterDefinition?>? Masters { get; set; }
         public List<MerchantDefinition?>? Merchants { get; set; }
         public List<ChurchDefinition?>? Churches { get; set; }
@@ -894,6 +950,7 @@ internal static class JsonGameContentLoader
         public CastingSpeedConfig CastingSpeed { get; set; } = CastingSpeedConfig.Default;
         public MonsterMagicLevelConfig MonsterMagicLevels { get; set; } = MonsterMagicLevelConfig.Default;
         public EncounterTuningConfig EncounterTuning { get; set; } = EncounterTuningConfig.Default;
+        public PlaceLevelConfig PlaceLevels { get; set; } = PlaceLevelConfig.Default;
         public double GroundLootLifetimeSeconds { get; set; } = LootGround.LifetimeSeconds;
         public string StandardEquipmentOre { get; set; } = string.Empty;
     }
@@ -1138,6 +1195,15 @@ internal static class JsonGameContentLoader
         public List<DamageReactionDto>? DamageReactions { get; set; }
         public List<JsonElement>? ExclusivePowers { get; set; }
         public AnimaStoneDto? AnimaStone { get; set; }
+    }
+
+    private sealed class PlaceLevelDto
+    {
+        public int LevelModifier { get; set; }
+        public List<EncounterDto>? Encounters { get; set; }
+        public Dictionary<string, double>? EncounterChances { get; set; }
+        public EncounterDto? Boss { get; set; }
+        public List<DropDto?>? Loot { get; set; }
     }
 
     private sealed class EncounterDto

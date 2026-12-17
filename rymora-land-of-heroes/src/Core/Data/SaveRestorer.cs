@@ -366,7 +366,10 @@ public static class SaveRestorer
             save.Started,
             save.CautiousSpeed,
             save.ConsecutiveFailures,
-            explorationSeconds);
+            explorationSeconds,
+            save.Exploration is { } progress
+                ? ExplorationProgress.Restore(progress.LevelIndex, progress.Victories, progress.VictoriesBeforeBoss)
+                : null);
     }
 
     private static PartyActionRequest RestoreRequest(PartyActionRequestSaveData save, GameConfig config, IReadOnlyDictionary<string, MaterialItem> materials)
