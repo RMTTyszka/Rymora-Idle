@@ -53,11 +53,12 @@ var _armor_category := OptionButton.new()
 var _crafting_kind := OptionButton.new()
 var _crafting_quantity_row := VBoxContainer.new()
 var _crafting_quantity := LineEdit.new()
-var _save := Button.new()
+var _auto_save := preload("res://addons/rymora_content_editor/auto_save.gd").new(_save_item.bind(true))
 var _confirm := ConfirmationDialog.new()
 
 
 func _ready() -> void:
+	add_child(_auto_save)
 	var split := HSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(split)
@@ -133,10 +134,6 @@ func _ready() -> void:
 	_fill_options(_armor_category, SIZES, "")
 	_build_crafting_fields()
 
-	_save.text = "Save equipment"
-	_save.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_save.pressed.connect(_save_item)
-	detail.add_child(_save)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(_status)
 	_confirm.title = "Unsaved changes"
@@ -158,7 +155,7 @@ func reload_data() -> void:
 	_load_catalogs(catalogs, _selected_name())
 
 
-func _load_catalogs(catalogs: Dictionary, selected_name: String) -> void:
+func _load_catalogs(catalogs: Dictionary, selected_name: String, keep_form := false) -> void:
 	_catalogs = catalogs
 	_items.clear()
 	_list.clear()
@@ -168,7 +165,6 @@ func _load_catalogs(catalogs: Dictionary, selected_name: String) -> void:
 	_list.visible = true
 	if not message.is_empty():
 		_selected = -1
-		_save.disabled = true
 		_status.text = message
 		return
 	var selection := -1
@@ -191,17 +187,21 @@ func _load_catalogs(catalogs: Dictionary, selected_name: String) -> void:
 	_list.visible = not _items.is_empty()
 	if selection < 0 and not _items.is_empty():
 		selection = 0
-	_display_item(selection)
+	_display_item(selection, keep_form)
 
 
-func _display_item(index: int) -> void:
+func _display_item(index: int, keep_form := false) -> void:
 	if not _form.visible:
 		return
+	_auto_save.cancel()
+	_dirty = false
 	_selected = index
 	_restore_list_selection()
 	var record := _item_at(index)
 	var path: String = _items[index].path if index >= 0 else WEAPONS_PATH
 	_title.text = "New equipment" if index < 0 else "Edit equipment"
+	if keep_form:
+		return
 	_name.editable = true
 	_name.text = str(_get_field(record, "name", ""))
 	var allowed_kinds := _kinds_for_slot(_active_slot)
@@ -232,7 +232,6 @@ func _display_item(index: int) -> void:
 	_crafting_quantity.text = str(_get_field(record, CRAFTING_QUANTITY, 1))
 	_show_crafting_quantity()
 	_dirty = false
-	_save.disabled = index < 0
 	_status.text = ""
 
 
@@ -269,8 +268,11 @@ func _set_active_slot(slot: String) -> void:
 func _on_item_selected(index: int) -> void:
 	if index == _selected:
 		return
+	var name: String = _items[index].name
 	_restore_list_selection()
-	_confirm_discard(func() -> void: _display_item(index))
+	_confirm_discard(func() -> void:
+		_display_item(_items.find_custom(func(item: Dictionary) -> bool: return item.name == name))
+	)
 
 
 func _restore_list_selection() -> void:
@@ -280,6 +282,7 @@ func _restore_list_selection() -> void:
 
 
 func _confirm_discard(action: Callable) -> void:
+	_auto_save.flush()
 	if _dirty:
 		_pending_action = action
 		_confirm.popup_centered()
@@ -297,11 +300,13 @@ func _discard_changes() -> void:
 
 func _mark_dirty() -> void:
 	_dirty = true
-	_save.disabled = false
-	_status.text = "Changes not saved yet."
+	_auto_save.schedule(_selected < 0 and _active_slot == "Offhand")
 
 
-func _save_item() -> void:
+func _save_item(automatic := false) -> void:
+	if not _form.visible or (automatic and not _dirty):
+		return
+	_auto_save.cancel()
 	var item_name := _name.text.strip_edges()
 	if item_name.is_empty():
 		_status.text = "Enter the equipment name."
@@ -340,7 +345,9 @@ func _save_item() -> void:
 	if not message.is_empty():
 		_status.text = message
 		return
-	_load_catalogs(_read_catalogs(), item_name)
+	# A new offhand entry locks to its existing catalog after creation.
+	var keep_form := automatic and (_selected >= 0 or _active_slot != "Offhand")
+	_load_catalogs(_read_catalogs(), item_name, keep_form)
 	if _form.visible:
 		_status.text = "Equipment saved."
 

@@ -11,6 +11,7 @@ const PNG_COPY := "user://region_atlas_check.png"
 const TILESET_COPY := "user://region_tileset_check.tres"
 ## The atlas files live outside the catalogs, so the check puts them back.
 const EDITED_FILES := [RegionAtlas.PNG_PATH, RegionAtlas.TILESET_PATH]
+const ZONES := "res://assets/data/world/zones.json"
 var failed := false
 
 
@@ -96,6 +97,7 @@ func _check_editor() -> void:
 	var editor := MapEditor.new()
 	root.add_child(editor)
 	await process_frame
+	_check_hazard_paint(editor)
 	var regions = editor._regions
 	var count: int = regions._regions.size()
 	regions._start_draft()
@@ -125,7 +127,7 @@ func _check_editor() -> void:
 	_check(regions._regions.size() == count + 1 and regions._status.text == "Region saved.", "A new region is saved")
 	var saved: Dictionary = regions._regions[regions._list.get_selected_items()[0]]
 	_check(saved.name == "Test Coast" and saved.color.begins_with("#"), "The new region gets the typed name and an automatic color")
-	_check(not regions._drafting and not regions._save.disabled, "The saved region stays selected")
+	_check(not regions._drafting and regions.selected_region_id() == saved.id, "The saved region stays selected")
 	_check(is_equal_approx(saved.encounterProbabilityModifier, 7.0), "The new region keeps its modifier")
 	_check(saved.encounters.size() == 1 and saved.encounters[0].name == "Pair" and saved.encounters[0].id.length() == 36,
 		"The new region keeps the encounter it owns")
@@ -174,6 +176,24 @@ func _check_editor() -> void:
 func _tile_pixels(coords: Vector2i) -> PackedByteArray:
 	var image := Image.load_from_file(ProjectSettings.globalize_path(PNG_COPY))
 	return image.get_region(Rect2i(coords * 96, Vector2i.ONE * 96)).get_data()
+
+
+func _check_hazard_paint(editor: MapEditor) -> void:
+	var cell: Vector2i = editor._map.used_cells()[0]
+	var current: Dictionary = editor._map.cell_info(cell).zone
+	var palette_index := 1 if int(current.get("level", 0)) == 1 else 0
+	editor._editors.current_tab = editor._editors.get_tab_idx_from_control(editor._zones)
+	editor._zones._select_zone(palette_index)
+	editor._map.cell_selected.emit(cell)
+	var saved := Files.read_array(ZONES)
+	var painted_levels: Array = []
+	for zone in saved.data:
+		if zone.get("cells", []).any(func(entry: Dictionary) -> bool: return int(entry.x) == cell.x and int(entry.y) == cell.y):
+			painted_levels.append(int(zone.level))
+	_check(painted_levels == [palette_index + 1], "Painting a hazard writes the cell immediately")
+	editor._zones.reload_data()
+	_check(int(editor._map.cell_info(cell).zone.level) == palette_index + 1, "The painted hazard survives reloading")
+	editor._editors.current_tab = editor._editors.get_tab_idx_from_control(editor._regions)
 
 
 func _pick_monster(card: Node) -> void:

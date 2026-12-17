@@ -40,6 +40,7 @@ var _tabs := FormTabs.new()
 var _levels := PlaceLevelList.new()
 var _editing_id := ""
 var _dirty := false
+var _loading := false
 var _file_loaded := false
 var _pending_navigation: Callable
 
@@ -47,7 +48,7 @@ var _place_list: OptionButton
 var _map: MapPicker
 var _status: Label
 var _cell_status: Label
-var _save_button: Button
+var _auto_save := preload("res://addons/rymora_content_editor/auto_save.gd").new(_save_place.bind(true))
 var _discard: ConfirmationDialog
 var _id_input: LineEdit
 var _name_input: LineEdit
@@ -68,6 +69,7 @@ func _init(map: MapPicker) -> void:
 
 
 func _ready() -> void:
+	add_child(_auto_save)
 	add_theme_constant_override("separation", 10)
 	var toolbar := HBoxContainer.new()
 	add_child(toolbar)
@@ -77,8 +79,6 @@ func _ready() -> void:
 	_place_list.item_selected.connect(_on_place_selected)
 	toolbar.add_child(_place_list)
 	_add_button(toolbar, "Reload", func(): _after_unsaved(_reload.bind(true)))
-	_save_button = _add_button(toolbar, "Save place", _save_place)
-	_save_button.disabled = true
 	_status = _add_label(self, "")
 
 	add_child(_tabs)
@@ -120,7 +120,6 @@ func _reload(discard_changes: bool) -> void:
 func _read_places() -> bool:
 	var result := ContentFiles.read_array(PLACES)
 	_file_loaded = result.ok
-	_save_button.disabled = not _file_loaded
 	if not _file_loaded:
 		_status.text = result.error
 		return false
@@ -239,6 +238,7 @@ func _sync_place_selection() -> void:
 
 
 func _after_unsaved(action: Callable) -> void:
+	_auto_save.flush()
 	if not _dirty:
 		action.call()
 		return
@@ -247,6 +247,7 @@ func _after_unsaved(action: Callable) -> void:
 
 
 func _discard_changes() -> void:
+	_auto_save.stop()
 	var action := _pending_navigation
 	_pending_navigation = Callable()
 	if action.is_valid():
@@ -273,6 +274,8 @@ func _open_draft(cell: Vector2i) -> void:
 
 
 func _load_form(place: Dictionary) -> void:
+	_auto_save.stop()
+	_loading = true
 	_editing_id = str(place.get("id", ""))
 	_id_input.text = _editing_id if not _editing_id.is_empty() else ContentFiles.new_guid()
 	_id_input.editable = false
@@ -290,6 +293,7 @@ func _load_form(place: Dictionary) -> void:
 	for key in _workshop_fields:
 		_workshop_fields[key].load_entries(place.get(_field_key(place, key)))
 	_dirty = false
+	_loading = false
 	_status.text = ""
 	_sync_place_selection()
 	_refresh_cell()
@@ -399,13 +403,16 @@ static func _field_key(record: Dictionary, key: String) -> String:
 
 
 func _mark_dirty() -> void:
-	_dirty = true
-	_status.text = "Changes not saved yet."
-
-
-func _save_place() -> void:
-	if not _file_loaded:
+	if _loading or not _file_loaded:
 		return
+	_dirty = true
+	_auto_save.start()
+
+
+func _save_place(automatic := false) -> void:
+	if not _file_loaded or (automatic and not _dirty):
+		return
+	_auto_save.stop()
 	var error := _levels.reload_catalogs()
 	if not error.is_empty():
 		_status.text = error
@@ -461,7 +468,8 @@ func _save_place() -> void:
 	place.erase(_field_key(place, LEGACY_WOODCUTTING))
 	var levels: Dictionary = _levels.validated()
 	if not levels.ok:
-		_tabs.show_page(_levels.get_parent())
+		if not automatic:
+			_tabs.show_page(_levels.get_parent())
 		_status.text = levels.error
 		return
 	if not levels.levels.is_empty() and not _allows_encounters(info):
@@ -470,7 +478,7 @@ func _save_place() -> void:
 		return
 	PlaceLevelList.store(place, levels.levels)
 
-	var updated := _places.duplicate()
+	var updated := _places.duplicate(true)
 	if current_index >= 0:
 		updated[current_index] = place
 	else:
@@ -482,7 +490,13 @@ func _save_place() -> void:
 		_status.text = save_error
 		return
 	if _read_places():
-		_open_place(id)
+		if automatic:
+			_dirty = false
+			_editing_id = id
+			_sync_place_selection()
+			_refresh_cell(false)
+		else:
+			_open_place(id)
 		_status.text = "Place saved."
 
 

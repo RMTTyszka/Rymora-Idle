@@ -17,6 +17,7 @@ var _terrain_order: Array[int] = []
 var _loading := false
 var _terrain_dirty := false
 var _encounters_dirty := false
+var _auto_save := preload("res://addons/rymora_content_editor/auto_save.gd").new(_save_pending)
 var _terrain_select := OptionButton.new()
 var _terrain_title := Label.new()
 var _speed := LineEdit.new()
@@ -37,6 +38,7 @@ func _init(map: MapPicker) -> void:
 
 
 func _ready() -> void:
+	add_child(_auto_save)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -76,13 +78,11 @@ func _ready() -> void:
 	_prospecting.text = "Allows prospecting"
 	form.add_child(_prospecting)
 	_prospecting.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
-	_add_button(form, "Save terrain", _save_terrain)
 	_add_button(form, "Discard terrain changes", _discard_terrain)
 	form.add_child(HSeparator.new())
 	_add_label(form, "Default encounters")
 	_encounter_fields.changed.connect(_mark_encounters_dirty)
 	form.add_child(_encounter_fields)
-	_add_button(form, "Save encounters", _save_encounters)
 	_add_button(form, "Discard encounter changes", _discard_encounters)
 	_add_button(form, "Reload catalogs", reload_data)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -92,8 +92,8 @@ func _ready() -> void:
 
 func reload_data() -> void:
 	if not is_node_ready(): return
+	_auto_save.flush()
 	if _terrain_dirty or _encounters_dirty:
-		_status.text = "There are unsaved changes. Save before reloading or switching terrain."
 		return
 	var result := Files.read_array(TERRAIN)
 	if not result.ok:
@@ -132,9 +132,9 @@ func _selected_id(option: OptionButton) -> String:
 
 
 func _on_terrain_selected(index: int) -> void:
+	_auto_save.flush()
 	if _terrain_dirty or _encounters_dirty:
 		_terrain_select.select(_terrain_order.find(_terrain_index))
-		_status.text = "Save the pending changes before switching terrain."
 		return
 	_terrain_index = _terrain_order[index]
 	_show_terrain()
@@ -143,8 +143,8 @@ func _on_terrain_selected(index: int) -> void:
 
 func select_terrain(id: String) -> bool:
 	if _selected_id(_terrain_select) == id: return true
+	_auto_save.flush()
 	if _terrain_dirty or _encounters_dirty:
-		_status.text = "Save or discard the changes before switching terrain."
 		return false
 	for index in _terrain_select.item_count:
 		if str(_terrain_select.get_item_metadata(index)) == id:
@@ -192,13 +192,13 @@ func _on_color_changed(value: Color) -> void:
 func _mark_terrain_dirty() -> void:
 	if not _loading:
 		_terrain_dirty = true
-		_status.text = "Terrain has unsaved changes."
+		_auto_save.start()
 
 
 func _mark_encounters_dirty() -> void:
 	if not _loading:
 		_encounters_dirty = true
-		_status.text = "Encounters have unsaved changes."
+		_auto_save.start()
 
 
 func _discard_terrain() -> void:
@@ -206,12 +206,26 @@ func _discard_terrain() -> void:
 	_show_terrain()
 	if _terrain_index >= 0: terrain_previewed.emit(_terrain_snapshot.data[_terrain_index])
 	_status.text = "Terrain changes discarded."
+	if not _encounters_dirty:
+		_auto_save.stop()
 
 
 func _discard_encounters() -> void:
 	_encounters_dirty = false
 	_show_encounters()
 	_status.text = "Encounter changes discarded."
+	if not _terrain_dirty:
+		_auto_save.stop()
+
+
+func _save_pending() -> void:
+	if _terrain_dirty:
+		_save_terrain()
+	var terrain_error := _status.text if _terrain_dirty else ""
+	if _encounters_dirty:
+		_save_encounters()
+	if not terrain_error.is_empty() and not _encounters_dirty:
+		_status.text = terrain_error
 
 
 func _save_terrain() -> void:

@@ -1452,6 +1452,8 @@ Pending decision:
 
 ## Game Interface as a Product Rule
 
+The content editor saves valid form edits automatically after a short pause. Painting a map tile writes the change immediately. A new power or offhand item is saved when leaving its draft so the type can be chosen before the record is created. Validation errors stay visible until the form is corrected, and destructive catalog removals keep their confirmation.
+
 Confirmed:
 
 - The player needs to see the current hero.

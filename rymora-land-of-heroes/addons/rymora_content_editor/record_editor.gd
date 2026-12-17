@@ -31,6 +31,8 @@ const PATHS := [
 	"res://assets/data/content/races.json",
 	"res://assets/data/content/items.json",
 ]
+const MONSTER_REFERENCES := [MonsterFields.WEAPONS_PATH, MonsterFields.EQUIPMENT_PATH,
+	PowerFields.POWERS_PATH, PATHS[Catalog.ITEMS], PATHS[Catalog.ARCHETYPES], PATHS[Catalog.RACES]]
 const ID_KEYED := [Catalog.ARCHETYPES, Catalog.RACES]
 const NAME_KEYED := [Catalog.MATERIALS, Catalog.MONSTERS, Catalog.ITEMS]
 const LEVELED := [Catalog.MATERIALS, Catalog.ITEMS]
@@ -52,6 +54,7 @@ var _dirty := false
 var _loading := false
 var _available := false
 var _reference_error := ""
+var _reference_versions: Array = []
 var _archetypes: Dictionary = {}
 var _races: Dictionary = {}
 var _race_defaults: Dictionary = {}
@@ -92,7 +95,7 @@ var _hero_race := CheckBox.new()
 var _form := VBoxContainer.new()
 var _form_title := Label.new()
 var _status := Label.new()
-var _save := Button.new()
+var _auto_save := preload("res://addons/rymora_content_editor/auto_save.gd").new(_save_record.bind(true))
 var _confirm := ConfirmationDialog.new()
 
 
@@ -101,6 +104,7 @@ func configure(catalog: int) -> void:
 
 
 func _ready() -> void:
+	add_child(_auto_save)
 	add_theme_constant_override("separation", 8)
 	if _catalog == Catalog.MATERIALS:
 		_material_tabs = CategoryTabs.new(MATERIAL_KINDS)
@@ -139,11 +143,6 @@ func _ready() -> void:
 		_form.add_child(_key_row)
 		_add_scrolling_form(detail)
 	_build_fields()
-	_save.text = "Save record"
-	_save.disabled = true
-	_save.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_save.pressed.connect(_save_record)
-	detail.add_child(_save)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(_status)
 	_confirm.title = "Unsaved changes"
@@ -185,7 +184,7 @@ func _reload_snapshot() -> void:
 	_load_snapshot(Files.read_array(PATHS[_catalog]), _selected_key())
 
 
-func _load_snapshot(snapshot: Dictionary, key: String) -> void:
+func _load_snapshot(snapshot: Dictionary, key: String, keep_form := false) -> void:
 	_available = snapshot.ok
 	_form.visible = _available
 	_records = snapshot.data
@@ -193,12 +192,11 @@ func _load_snapshot(snapshot: Dictionary, key: String) -> void:
 	if not _available:
 		_list.clear()
 		_status.text = snapshot.error
-		_save.disabled = true
 		return
-	_fill_list(key)
+	_fill_list(key, keep_form)
 
 
-func _fill_list(key: String) -> void:
+func _fill_list(key: String, keep_form := false) -> void:
 	_list.clear()
 	var selection := -1
 	var rows: Array[Dictionary] = []
@@ -223,7 +221,7 @@ func _fill_list(key: String) -> void:
 		_list.set_item_metadata(_list.item_count - 1, row.index)
 	if selection < 0 and not rows.is_empty():
 		selection = rows[0].index
-	_display_record(selection)
+	_display_record(selection, keep_form)
 
 
 func _is_listed(record: Dictionary) -> bool:
@@ -390,15 +388,19 @@ func _restore_selection() -> void:
 			return
 
 
-func _display_record(index: int) -> void:
+func _display_record(index: int, keep_form := false) -> void:
 	if not _available:
 		return
-	_loading = true
+	_auto_save.stop()
+	_dirty = false
 	_selected = index
 	_restore_selection()
 	var record := _record_at(index)
 	_form_title.text = "New record" if index < 0 else "Edit record"
 	_key.editable = index < 0 or _catalog in NAME_KEYED
+	if keep_form:
+		return
+	_loading = true
 	_key.text = _get_string(record, _key_property())
 	if index < 0 and _catalog in ID_KEYED:
 		_key.text = Files.new_guid()
@@ -441,12 +443,15 @@ func _display_record(index: int) -> void:
 			_race_anima.display(record)
 	_loading = false
 	_dirty = false
-	_save.disabled = index < 0
 	_status.text = _reference_error
 
 
 func _refresh_references() -> void:
 	if _catalog == Catalog.MONSTERS:
+		var versions := MONSTER_REFERENCES.map(func(path: String) -> String: return FileAccess.get_sha256(Files.resolve(path)))
+		if versions == _reference_versions:
+			return
+		_reference_versions = versions
 		_reference_error = _monster_fields.reload_equipment()
 		_monster_extra_weapons.reload(_monster_fields.main_hand_candidates(), _monster_fields.candidate_labels())
 		var powers_error := _monster_powers.reload_powers()
@@ -495,11 +500,11 @@ func _mark_dirty() -> void:
 	if _loading or not _available:
 		return
 	_dirty = true
-	_save.disabled = false
-	_status.text = "Changes not saved yet."
+	_auto_save.start()
 
 
 func _confirm_discard(action: Callable) -> void:
+	_auto_save.flush()
 	if _dirty:
 		_pending_action = action
 		_confirm.popup_centered()
@@ -515,9 +520,10 @@ func _on_discard_confirmed() -> void:
 		action.call()
 
 
-func _save_record() -> void:
-	if not _available:
+func _save_record(automatic := false) -> void:
+	if not _available or (automatic and not _dirty):
 		return
+	_auto_save.stop()
 	var key := _key.text.strip_edges() if _selected < 0 or _catalog in NAME_KEYED else _selected_key()
 	if key.is_empty():
 		_status.text = "Enter the record key."
@@ -553,7 +559,7 @@ func _save_record() -> void:
 	if not message.is_empty():
 		_status.text = message
 		return
-	_load_snapshot(Files.read_array(path), _record_identity(record))
+	_load_snapshot(Files.read_array(path), _record_identity(record), automatic)
 	if _available:
 		_status.text = "Record saved in %s." % path.get_file()
 

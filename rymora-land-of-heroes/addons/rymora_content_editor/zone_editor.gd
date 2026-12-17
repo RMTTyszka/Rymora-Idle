@@ -5,6 +5,7 @@ signal map_changed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
+const AutoSave = preload("res://addons/rymora_content_editor/auto_save.gd")
 const ZONES := "res://assets/data/world/zones.json"
 const TERRAIN := "res://assets/data/world/terrain_tiles.json"
 const REGIONS := "res://assets/data/world/regions.json"
@@ -12,7 +13,7 @@ const REGIONS := "res://assets/data/world/regions.json"
 var _zones: Array = []
 var _painted: Dictionary = {}
 var _zone_source_order: Dictionary = {}
-var _source := ""
+var _snapshot := {}
 var _selected := -1
 var _dirty := false
 var _loading := false
@@ -24,7 +25,7 @@ var _modifier := LineEdit.new()
 var _color := ColorPickerButton.new()
 var _map: MapPicker
 var _status := Label.new()
-var _save: Button
+var _auto_save := AutoSave.new(_save_zone)
 var _form := VBoxContainer.new()
 var _confirm := ConfirmationDialog.new()
 
@@ -34,12 +35,11 @@ func _init(map: MapPicker) -> void:
 
 
 func _ready() -> void:
+	add_child(_auto_save)
 	add_theme_constant_override("separation", 8)
 	var toolbar := HBoxContainer.new()
 	add_child(toolbar)
 	_button(toolbar, "Reload", func() -> void: _confirm_discard(_reload))
-	_save = _button(toolbar, "Save", _save_zone)
-	_save.disabled = true
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_status)
 	_list.icon_mode = ItemList.ICON_MODE_TOP
@@ -71,13 +71,14 @@ func reload_data() -> void:
 		return
 	var snapshot := Files.read_array(ZONES)
 	if _dirty:
-		if not snapshot.ok or snapshot.source != _source:
+		if not snapshot.ok or snapshot.source != _snapshot.source:
 			_status.text = "Hazards changed on disk. The form was kept."
 		return
 	_reload()
 
 
 func _reload() -> void:
+	_auto_save.stop()
 	var snapshot := Files.read_array(ZONES)
 	var terrain := Files.read_array(TERRAIN)
 	var regions := Files.read_array(REGIONS)
@@ -85,7 +86,7 @@ func _reload() -> void:
 		if not result.ok:
 			_set_error(result.error)
 			return
-	var zones: Array = snapshot.data
+	var zones: Array = snapshot.data.duplicate(true)
 	if zones.size() != 20:
 		_set_error("The map must have all 20 hazard levels.")
 		return
@@ -109,7 +110,7 @@ func _reload() -> void:
 	if not error.is_empty():
 		_set_error(error)
 		return
-	_source = snapshot.source
+	_snapshot = snapshot
 	_zone_source_order.clear()
 	for index in zones.size():
 		_zone_source_order[str(zones[index].id)] = index
@@ -127,7 +128,6 @@ func _reload() -> void:
 	_available = true
 	_form.visible = not _zones.is_empty()
 	_dirty = false
-	_save.disabled = true
 	if _zones.is_empty():
 		_selected = -1
 		_status.text = "Add a zone."
@@ -140,19 +140,17 @@ func _reload() -> void:
 func _set_error(message: String) -> void:
 	_available = false
 	_form.visible = false
-	_save.disabled = true
 	_status.text = message
 
 
 func _select_zone(index: int) -> void:
 	if index == _selected:
 		return
+	_auto_save.flush()
 	if _dirty:
-		var modifier := _modifier.text.strip_edges().replace(",", ".")
-		if not modifier.is_valid_float() or not is_finite(modifier.to_float()) or absf(modifier.to_float()) > 3.4028234663852886e38:
-			_restore_selection()
-			_status.text = "Enter a valid numeric modifier."
-			return
+		_restore_selection()
+		_confirm_discard(_display_zone.bind(index))
+		return
 	_display_zone(index)
 
 
@@ -188,13 +186,31 @@ func _form_changed() -> void:
 
 
 func paint_cell(cell: Vector2i) -> void:
-	if not _available or _selected < 0 or _map.cell_info(cell).is_empty():
+	var info := _map.cell_info(cell)
+	if not _available or _selected < 0 or info.is_empty():
 		return
-	if _painted.get(cell, -1) == _selected or (_painted.get(cell, -1) == -1 and _map.cell_info(cell).zone.get("id", "") == _zones[_selected].id):
+	var zone: Dictionary = _zones[_selected]
+	if str(info.zone.get("id", "")).nocasecmp_to(str(zone.id)) == 0:
+		return
+	var updated: Array = _snapshot.data.duplicate(true)
+	if _painted.has(cell):
+		var previous: Dictionary = updated[_zone_source_order[str(_zones[_painted[cell]].id)]]
+		var cells: Array = previous.get("cells", [])
+		var index := cells.find_custom(func(entry: Dictionary) -> bool: return int(entry.x) == cell.x and int(entry.y) == cell.y)
+		if index >= 0:
+			cells.remove_at(index)
+		if cells.is_empty():
+			previous.erase("cells")
+	var target: Dictionary = updated[_zone_source_order[str(zone.id)]]
+	var target_cells: Array = target.get("cells", [])
+	target_cells.append({"x": cell.x, "y": cell.y})
+	target["cells"] = target_cells
+	if not _write_zones(updated):
 		return
 	_painted[cell] = _selected
-	_map.set_cell_zone(cell, _zones[_selected])
-	_mark_dirty()
+	_map.set_cell_zone(cell, zone)
+	if not _dirty:
+		_status.text = "Hazard applied at (%d, %d)." % [cell.x, cell.y]
 
 
 func zones() -> Array:
@@ -202,46 +218,45 @@ func zones() -> Array:
 
 
 func has_pending_changes() -> bool:
+	_auto_save.flush()
 	return _dirty
 
 
 func _save_zone() -> void:
-	if not _available or _selected < 0:
+	if not _available or _selected < 0 or not _dirty:
 		return
 	var modifier_text := _modifier.text.strip_edges().replace(",", ".")
 	if not modifier_text.is_valid_float() or not is_finite(modifier_text.to_float()) or absf(modifier_text.to_float()) > 3.4028234663852886e38:
 		_status.text = "Enter a valid numeric modifier."
 		return
-	var zone: Dictionary = _zones[_selected]
-	zone["encounterProbabilityModifier"] = modifier_text.to_float()
-	zone["color"] = "#" + _color.color.to_html(false)
-	var updated := _zones.duplicate(true)
-	updated.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _zone_source_order[str(a.id)] < _zone_source_order[str(b.id)])
-	for entry in updated:
-		entry.erase("cells")
-	for cell in _painted:
-		var target_id: String = _zones[_painted[cell]].id
-		var target: Dictionary = updated[_zone_source_order[target_id]]
-		if not target.has("cells"):
-			target["cells"] = []
-		target.cells.append({"x": cell.x, "y": cell.y})
-	var message := Files.save_array(ZONES, updated, _source)
+	var updated: Array = _snapshot.data.duplicate(true)
+	var target: Dictionary = updated[_zone_source_order[str(_zones[_selected].id)]]
+	target["encounterProbabilityModifier"] = modifier_text.to_float()
+	target["color"] = "#" + _color.color.to_html(false)
+	if _write_zones(updated):
+		_dirty = false
+		_status.text = "Hazard settings saved."
+
+
+func _write_zones(updated: Array) -> bool:
+	var message := Files.save_array(ZONES, updated, _snapshot.source)
 	if not message.is_empty():
 		_status.text = message
-		return
-	_dirty = false
-	_reload()
-	if _available:
-		_status.text = "Hazard saved."
+		return false
+	_snapshot = Files.read_array(ZONES)
+	if not _snapshot.ok:
+		_set_error(_snapshot.error)
+		return false
+	return true
 
 
 func _mark_dirty() -> void:
 	_dirty = true
-	_save.disabled = false
-	_status.text = "Changes not saved yet."
+	_auto_save.start()
 
 
 func _confirm_discard(action: Callable) -> void:
+	_auto_save.flush()
 	if not _dirty:
 		action.call()
 		return

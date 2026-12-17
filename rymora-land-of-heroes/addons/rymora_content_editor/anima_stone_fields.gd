@@ -95,8 +95,10 @@ func serialize() -> Dictionary:
 	var quantity := _quantity.text.strip_edges()
 	if not quantity.is_valid_int() or quantity.to_int() < 1 or quantity.to_int() > 2147483647:
 		return {"error": "Enter a positive whole number of Anima Stones needed."}
+	if _item_id.is_empty():
+		_item_id = Files.new_guid()
 	return {"error": "", "animaStone": {
-		"itemId": Files.new_guid() if _item_id.is_empty() else _item_id,
+		"itemId": _item_id,
 		"powerId": power_id[0],
 		"chance": chance.to_float(),
 		"requiredQuantity": quantity.to_int(),

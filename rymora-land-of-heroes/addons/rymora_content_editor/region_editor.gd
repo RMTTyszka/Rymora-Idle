@@ -16,12 +16,16 @@ var _regions: Array = []
 var _snapshot := {}
 var _regions_snapshot := {}
 var _drafting := false
+var _editing_id := ""
+var _dirty := false
+var _pending_navigation := Callable()
 var _rng := RandomNumberGenerator.new()
 var _list := ItemList.new()
 var _name := LineEdit.new()
 var _modifier := LineEdit.new()
 var _encounters := EncounterListFields.new()
-var _save := Button.new()
+var _auto_save := preload("res://addons/rymora_content_editor/auto_save.gd").new(_save_region.bind(true))
+var _discard_dialog := ConfirmationDialog.new()
 var _delete := Button.new()
 var _delete_dialog := ConfirmationDialog.new()
 var _status := Label.new()
@@ -33,13 +37,22 @@ func _init(map: Control) -> void:
 
 
 func _ready() -> void:
+	add_child(_auto_save)
 	add_theme_constant_override("separation", 8)
 	var toolbar := HBoxContainer.new()
 	add_child(toolbar)
-	_add_button(toolbar, "New region", _start_draft)
-	_save.text = "Save region"
-	_save.pressed.connect(_save_region)
-	toolbar.add_child(_save)
+	_add_button(toolbar, "New region", func() -> void: _navigate(_start_draft))
+	_discard_dialog.title = "Unsaved changes"
+	_discard_dialog.dialog_text = "Discard the changes to this region?"
+	_discard_dialog.ok_button_text = "Discard"
+	_discard_dialog.confirmed.connect(func() -> void:
+		_dirty = false
+		reload_data(_editing_id)
+		if _pending_navigation.is_valid():
+			_pending_navigation.call()
+		_pending_navigation = Callable()
+	)
+	add_child(_discard_dialog)
 	_delete.text = "Delete region"
 	_delete.pressed.connect(_confirm_delete)
 	toolbar.add_child(_delete)
@@ -48,7 +61,14 @@ func _ready() -> void:
 	add_child(_delete_dialog)
 	_add_button(toolbar, "Randomize colors", _randomize_colors)
 	_list.custom_minimum_size.y = 150
-	_list.item_selected.connect(_on_region_selected)
+	_list.item_selected.connect(func(index: int) -> void:
+		var id := str(_regions[index].id)
+		_list.deselect_all()
+		var current := _index_of(_editing_id)
+		if current >= 0:
+			_list.select(current)
+		_navigate(func() -> void: _select_region(_index_of(id)))
+	)
 	add_child(_list)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -61,17 +81,22 @@ func _ready() -> void:
 	_add_field(form, "Name", _name)
 	_add_field(form, "Encounter chance modifier", _modifier)
 	_add_field(form, "Encounters", _encounters)
+	_name.text_changed.connect(func(_text: String) -> void: _mark_dirty())
+	_modifier.text_changed.connect(func(_text: String) -> void: _mark_dirty())
+	_encounters.changed.connect(_mark_dirty)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_status)
 	reload_data()
 
 
-func reload_data(keep_id := "") -> void:
+func reload_data(keep_id := "", keep_form := false) -> void:
+	_auto_save.flush()
+	if _dirty:
+		return
 	var catalog := Files.read_array(REGIONS)
 	_snapshot = Files.read_array(OVERRIDES)
 	_regions_snapshot = catalog
 	var encounter_error := _encounters.reload_catalog()
-	_save.disabled = true
 	_delete.disabled = true
 	if not catalog.ok or not _snapshot.ok or not encounter_error.is_empty():
 		_status.text = catalog.error if not catalog.ok else _snapshot.error if not _snapshot.ok else encounter_error
@@ -84,14 +109,17 @@ func reload_data(keep_id := "") -> void:
 	for region in _regions:
 		_list.add_item(str(region.get("name", "")))
 	if not _regions.is_empty():
-		_select_region(maxi(_index_of(previous), 0))
+		_select_region(maxi(_index_of(previous), 0), keep_form)
 	else:
+		_editing_id = ""
 		_map.set_highlighted_region("")
 
 
-func _select_region(index: int) -> void:
+func _select_region(index: int, keep_form := false) -> void:
+	if index < 0 or index >= _regions.size():
+		return
 	_list.select(index)
-	_on_region_selected(index)
+	_on_region_selected(index, keep_form)
 
 
 func _index_of(region_id: String) -> int:
@@ -102,46 +130,71 @@ func _index_of(region_id: String) -> int:
 
 
 func selected_region_id() -> String:
-	var selected := _list.get_selected_items()
-	return str(_regions[selected[0]].get("id", "")) if not selected.is_empty() and selected[0] < _regions.size() else ""
+	return _editing_id
 
 
-func _on_region_selected(index: int) -> void:
+func _on_region_selected(index: int, keep_form := false) -> void:
+	_auto_save.stop()
+	_dirty = false
 	_drafting = false
-	_save.disabled = index < 0 or index >= _regions.size()
-	_delete.disabled = _save.disabled
+	var valid := index >= 0 and index < _regions.size()
+	_delete.disabled = not valid
 	_status.text = ""
-	if _save.disabled:
+	_editing_id = str(_regions[index].id) if valid else ""
+	if not valid:
 		_map.set_highlighted_region("")
+		return
+	_map.set_highlighted_region(_editing_id)
+	if keep_form:
 		return
 	var region: Dictionary = _regions[index]
 	_name.text = str(region.get("name", ""))
 	_modifier.text = str(region.get("encounterProbabilityModifier", 0))
 	_encounters.show_encounters(region.get("encounters"), region.get("encounterChances"))
-	_map.set_highlighted_region(str(region.get("id", "")))
+	_auto_save.stop()
+	_dirty = false
 
 
 func _start_draft() -> void:
 	_drafting = true
+	_editing_id = ""
 	_list.deselect_all()
 	_map.set_highlighted_region("")
 	_name.text = ""
 	_modifier.text = ""
 	_encounters.show_encounters(null, null)
-	_save.disabled = false
 	_delete.disabled = true
 	_status.text = ""
 	_name.grab_focus()
+	_auto_save.stop()
+	_dirty = false
 
 
-func _save_region() -> void:
-	if not _regions_snapshot.get("ok", false):
+func _mark_dirty() -> void:
+	if _drafting or not _editing_id.is_empty():
+		_dirty = true
+		_auto_save.start()
+
+
+func _navigate(action: Callable) -> void:
+	_auto_save.flush()
+	if _dirty:
+		_pending_navigation = action
+		_discard_dialog.popup_centered()
+	else:
+		action.call()
+
+
+func _save_region(automatic := false) -> void:
+	if not _regions_snapshot.get("ok", false) or (automatic and not _dirty):
 		return
+	_auto_save.stop()
 	var name_error := _name_error()
 	if not name_error.is_empty():
 		_status.text = name_error
 		return
-	if not _modifier.text.strip_edges().replace(",", ".").is_valid_float():
+	var modifier := _modifier.text.strip_edges().replace(",", ".")
+	if not modifier.is_valid_float() or not is_finite(modifier.to_float()) or absf(modifier.to_float()) > 3.4028234663852886e38:
 		_status.text = "Enter the encounter chance modifier."
 		return
 	var encounters: Dictionary = _encounters.validated()
@@ -154,15 +207,14 @@ func _save_region() -> void:
 		region_id = Files.new_guid()
 		updated.append(_new_region(region_id, updated, encounters))
 	else:
-		var region: Dictionary = updated[_catalog_index(updated, region_id)]
+		var region_index := _catalog_index(updated, region_id)
+		if region_index < 0:
+			return
+		var region: Dictionary = updated[region_index]
 		region.name = _name.text.strip_edges()
 		region.encounterProbabilityModifier = _modifier_value()
 		EncounterListFields.store(region, encounters)
-	var error := _write_catalog(updated)
-	if not error.is_empty():
-		_status.text = error
-		return
-	_after_catalog_saved(region_id, "Region saved.")
+	_write_catalog(updated, region_id, "Region saved.", _drafting, automatic)
 
 
 func _confirm_delete() -> void:
@@ -185,13 +237,11 @@ func _delete_region() -> void:
 		_status.text = error
 		return
 	var updated: Array = _regions_snapshot.data.filter(func(region: Dictionary) -> bool: return str(region.get("id", "")) != region_id)
-	error = _write_catalog(updated)
-	if not error.is_empty():
-		_status.text = error
+	if not _write_catalog(updated, "", "Region deleted."):
 		return
 	for cell in cells:
 		_map.set_cell_region(cell, {})
-	_after_catalog_saved("", "Region deleted.")
+	region_changed.emit()
 
 
 func _cells_of(region_id: String) -> Array:
@@ -223,6 +273,9 @@ func _clear_region_tiles(region_id: String, cells: Array) -> String:
 
 
 func _randomize_colors() -> void:
+	_auto_save.flush()
+	if _dirty:
+		return
 	if not _regions_snapshot.get("ok", false) or _regions.is_empty():
 		return
 	var updated: Array = _regions_snapshot.data.duplicate(true)
@@ -230,26 +283,22 @@ func _randomize_colors() -> void:
 	var colors := RegionPalette.assign(ids, _map.region_adjacency(), _rng)
 	for region in updated:
 		region.color = _color_html(colors[str(region.id)])
-	var error := _write_catalog(updated)
-	if not error.is_empty():
-		_status.text = error
-		return
-	_after_catalog_saved(selected_region_id(), "Region colors randomized.")
+	_write_catalog(updated, selected_region_id(), "Region colors randomized.")
 
 
-func _write_catalog(updated: Array) -> String:
+func _write_catalog(updated: Array, region_id: String, message: String, sync_atlas := true, keep_form := false) -> bool:
 	var error := Files.save_array(REGIONS, updated, _regions_snapshot.source)
 	if not error.is_empty():
-		return error
-	var atlas_error := RegionAtlas.sync(updated)
-	return "Saved, but the region atlas couldn't be updated: %s" % atlas_error if not atlas_error.is_empty() else ""
-
-
-func _after_catalog_saved(region_id: String, message: String) -> void:
-	reload_data(region_id)
+		_status.text = error
+		return false
+	var atlas_error := RegionAtlas.sync(updated) if sync_atlas else ""
+	_auto_save.stop()
+	_dirty = false
+	reload_data(region_id, keep_form)
 	_map.refresh_regions(_regions)
-	_status.text = message
+	_status.text = message if atlas_error.is_empty() else "Region saved. Atlas update failed: %s" % atlas_error
 	region_changed.emit()
+	return true
 
 
 func _name_error() -> String:
@@ -316,6 +365,7 @@ func _add_field(parent: Control, text: String, field: Control) -> void:
 
 
 func paint_cell(cell: Vector2i) -> void:
+	_auto_save.flush()
 	if not _snapshot.get("ok", false) or _list.get_selected_items().is_empty(): return
 	var region: Dictionary = _regions[_list.get_selected_items()[0]]
 	var info: Dictionary = _map.cell_info(cell)

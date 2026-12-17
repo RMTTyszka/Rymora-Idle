@@ -86,7 +86,7 @@ func add_cell(cell: Vector2i) -> void:
 	if terrain.is_empty():
 		return
 	if _zones_editor.has_pending_changes():
-		_status.text = "Save or discard the hazard changes before adding terrain."
+		_status.text = "Correct or discard the pending hazard settings before adding terrain."
 		return
 	var updated: Array = _tiles.data.duplicate(true)
 	updated.append({"x": cell.x, "y": cell.y, "terrain": terrain.type})
@@ -172,7 +172,7 @@ func _on_terrain_selected(index: int) -> void:
 	var entry: Dictionary = _terrain.get_item_metadata(index)
 	if not _config.select_terrain(str(entry.type)):
 		_select_palette(_config.selected_terrain_id())
-		_status.text = "Save or discard the changes before switching terrain."
+		_status.text = "Correct or discard the pending changes before switching terrain."
 	else:
 		_status.text = ""
 

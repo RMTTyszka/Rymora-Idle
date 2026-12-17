@@ -2,6 +2,7 @@
 extends EditorPlugin
 
 const ContentEditor = preload("res://addons/rymora_content_editor/content_editor.gd")
+const AutoSave = preload("res://addons/rymora_content_editor/auto_save.gd")
 
 var _editor: ContentEditor
 
@@ -18,6 +19,7 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	if is_instance_valid(_editor):
+		_save_external_data()
 		_editor.get_parent().remove_child(_editor)
 		_editor.queue_free()
 
@@ -28,9 +30,16 @@ func _has_main_screen() -> bool:
 
 func _make_visible(visible: bool) -> void:
 	if is_instance_valid(_editor):
+		if not visible:
+			_save_external_data()
 		_editor.visible = visible
 		if visible:
 			_editor.reload_current_tab()
+
+
+func _save_external_data() -> void:
+	if is_inside_tree():
+		AutoSave.flush_all(get_tree())
 
 
 func _get_plugin_name() -> String:

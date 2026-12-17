@@ -41,10 +41,10 @@ func _run() -> void:
 	balance.reload_data()
 	_check(points.input.text == "7", "Switching tabs keeps pending edits.")
 
-	balance._save_config()
+	await create_timer(0.6).timeout
 	var saved := Files.read_object(path)
 	var changes: Dictionary = saved.data.get("recovery", {}).get("passiveSpirit", {})
-	_check(changes.get("points") == 7 and changes.get("intervalSeconds") == 2.5, "Valid recovery edits reach the global configuration.")
+	_check(changes.get("points") == 7 and changes.get("intervalSeconds") == 2.5, "Valid recovery edits autosave to the global configuration.")
 	_check(saved.data.get("collection") == JSON.parse_string(source).collection, "Other settings survive the write.")
 
 	balance._search.text = ""

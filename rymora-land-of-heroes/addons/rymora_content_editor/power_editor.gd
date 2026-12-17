@@ -7,6 +7,7 @@ const DamageTypes = preload("res://addons/rymora_content_editor/damage_types.gd"
 const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const AutoSave = preload("res://addons/rymora_content_editor/auto_save.gd")
 const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.gd")
@@ -69,7 +70,7 @@ var _target := OptionButton.new()
 var _resistance_row := VBoxContainer.new()
 var _resistance := OptionButton.new()
 var _effects := VBoxContainer.new()
-var _save := Button.new()
+var _auto_save := AutoSave.new(_save_power.bind(true))
 var _remove := Button.new()
 var _status := Label.new()
 var _confirm := ConfirmationDialog.new()
@@ -87,6 +88,7 @@ func close_scoped(close_window: Callable) -> void:
 	_discard_or(close_window)
 
 func _ready() -> void:
+	add_child(_auto_save)
 	add_theme_constant_override("separation", 8)
 	_categories.change_requested.connect(func(category: String) -> void:
 		_discard_or(func() -> void: _select_category(category)))
@@ -126,9 +128,6 @@ func _ready() -> void:
 	_build_effects_page(_tabs.add_page("Effects"))
 	var buttons := HBoxContainer.new()
 	detail.add_child(buttons)
-	_save.text = "Apply power" if _scoped else "Save power"
-	_save.pressed.connect(_save_power)
-	buttons.add_child(_save)
 	_remove.text = "Remove power"
 	_remove.pressed.connect(_ask_removal)
 	buttons.add_child(_remove)
@@ -235,24 +234,22 @@ func _select_category(category: String) -> void:
 	_categories.select(category)
 	_fill_list("")
 
-func _load(snapshot: Dictionary, selected_id: String) -> void:
+func _load(snapshot: Dictionary, selected_id: String, keep_form := false) -> void:
 	_snapshot = snapshot
 	_list.clear()
 	_records = snapshot.data
 	_form.visible = snapshot.ok
-	_save.disabled = not snapshot.ok
 	_remove.disabled = true
 	if not snapshot.ok:
 		_status.text = snapshot.error
 		return
 	if _records.any(func(record: Variant) -> bool: return record is not Dictionary):
 		_form.visible = false
-		_save.disabled = true
 		_status.text = "There is an invalid power in the catalog."
 		return
-	_fill_list(selected_id)
+	_fill_list(selected_id, keep_form)
 
-func _fill_list(selected_id: String) -> void:
+func _fill_list(selected_id: String, keep_form := false) -> void:
 	_list.clear()
 	var selection := -1
 	var rows: Array[Dictionary] = []
@@ -267,11 +264,12 @@ func _fill_list(selected_id: String) -> void:
 		_list.add_item(row.name)
 		_list.set_item_metadata(_list.item_count - 1, row.index)
 	if selection < 0 and not rows.is_empty(): selection = rows[0].index
-	_display(selection)
+	_display(selection, keep_form)
 
-func _display(index: int) -> void:
+func _display(index: int, keep_form := false) -> void:
 	if not _form.visible: return
-	_loading = true
+	_auto_save.cancel()
+	_dirty = false
 	_selected = index
 	_remove.disabled = index < 0
 	_restore_selection()
@@ -279,6 +277,9 @@ func _display(index: int) -> void:
 	_title.text = "New power" if index < 0 else "Edit power"
 	_id.editable = index < 0 and not _scoped
 	_behavior.disabled = index >= 0
+	if keep_form:
+		return
+	_loading = true
 	_id.text = str(_read_field(record, "id", ""))
 	if index < 0:
 		_id.text = Files.new_guid()
@@ -336,7 +337,6 @@ func _display(index: int) -> void:
 	_ensure_blank_effect()
 	_loading = false
 	_dirty = false
-	_save.disabled = index < 0
 	_status.text = summaries.error
 	_update_visibility()
 
@@ -559,7 +559,10 @@ func _build_record() -> Dictionary:
 	_write_field(record, "lifeScaling", life_scaling)
 	return {"error": "", "record": record, "id": id}
 
-func _save_power() -> void:
+func _save_power(automatic := false) -> void:
+	if automatic and not _dirty:
+		return
+	_auto_save.cancel()
 	var built := _build_record()
 	if not built.error.is_empty():
 		_status.text = built.error
@@ -570,15 +573,15 @@ func _save_power() -> void:
 	if _selected < 0: entries.append(record)
 	else: entries[_selected] = record
 	if _scoped:
-		_load({"ok": true, "data": entries, "error": "", "source": ""}, id)
+		_load({"ok": true, "data": entries, "error": "", "source": ""}, id, automatic)
 		scoped_powers_changed.emit(entries)
-		_status.text = "Power applied to the record. Save the monster or race to keep it."
+		_status.text = "Power applied to the record."
 		return
 	var error := Files.save_array(PATH, entries, _snapshot.source)
 	if not error.is_empty():
 		_status.text = error
 		return
-	_load(Files.read_array(PATH), id)
+	_load(Files.read_array(PATH), id, automatic)
 	_status.text = "Power saved. Restart the game to load the changes."
 
 func _ask_removal() -> void:
@@ -594,7 +597,7 @@ func _remove_power() -> void:
 		entries.remove_at(_selected)
 		_load({"ok": true, "data": entries, "error": "", "source": ""}, "")
 		scoped_powers_changed.emit(entries)
-		_status.text = "Power removed from the record. Save the monster or race to keep the change."
+		_status.text = "Power removed from the record."
 		return
 	var result := PowerRemoval.remove(_selected_id())
 	_dirty = false
@@ -612,10 +615,10 @@ func _field(title: String, control: Control, parent: Control) -> void:
 func _mark_dirty() -> void:
 	if _loading: return
 	_dirty = true
-	_save.disabled = false
-	_status.text = "Changes not saved yet."
+	_auto_save.schedule(_selected < 0)
 
 func _discard_or(action: Callable) -> void:
+	_auto_save.flush()
 	if _dirty:
 		_pending = action
 		_confirm.popup_centered()

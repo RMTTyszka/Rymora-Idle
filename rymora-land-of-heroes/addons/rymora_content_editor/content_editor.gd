@@ -7,6 +7,7 @@ const EquipmentEditor = preload("res://addons/rymora_content_editor/equipment_ed
 const PowerEditor = preload("res://addons/rymora_content_editor/power_editor.gd")
 const EffectEditor = preload("res://addons/rymora_content_editor/effect_editor.gd")
 const BalanceEditor = preload("res://addons/rymora_content_editor/balance_editor.gd")
+const AutoSave = preload("res://addons/rymora_content_editor/auto_save.gd")
 
 var _tabs := TabContainer.new()
 
@@ -37,7 +38,10 @@ func _ready() -> void:
 	_tabs.add_child(powers)
 	_add_catalog("Races", RecordEditor.Catalog.RACES)
 	_tabs.current_tab = materials_tab
-	_tabs.tab_changed.connect(func(_index: int) -> void: reload_current_tab())
+	_tabs.tab_changed.connect(func(_index: int) -> void:
+		AutoSave.flush_all(get_tree())
+		reload_current_tab()
+	)
 
 
 func reload_current_tab() -> void:

@@ -2,6 +2,7 @@
 extends VBoxContainer
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const AutoSave = preload("res://addons/rymora_content_editor/auto_save.gd")
 const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
 const ContentFields = preload("res://addons/rymora_content_editor/effect_content_fields.gd")
 const EffectRemoval = preload("res://addons/rymora_content_editor/effect_removal.gd")
@@ -19,7 +20,7 @@ var _title := Label.new()
 var _id := LineEdit.new()
 var _name := LineEdit.new()
 var _content_slot := VBoxContainer.new()
-var _save := Button.new()
+var _auto_save := AutoSave.new(_save_effect.bind(true))
 var _remove := Button.new()
 var _status := Label.new()
 var _confirm := ConfirmationDialog.new()
@@ -27,6 +28,7 @@ var _remove_confirm := ConfirmationDialog.new()
 
 
 func _ready() -> void:
+	add_child(_auto_save)
 	add_theme_constant_override("separation", 8)
 	var split := HSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -66,9 +68,6 @@ func _ready() -> void:
 	_form.add_child(_content_slot)
 	var buttons := HBoxContainer.new()
 	detail.add_child(buttons)
-	_save.text = "Save effect"
-	_save.pressed.connect(_save_effect)
-	buttons.add_child(_save)
 	_remove.text = "Remove effect"
 	_remove.pressed.connect(_ask_removal)
 	buttons.add_child(_remove)
@@ -103,25 +102,23 @@ func reload_data() -> void:
 	_load(fresh, _selected_id())
 
 
-func _load(snapshot: Dictionary, selected_id: String) -> void:
+func _load(snapshot: Dictionary, selected_id: String, keep_form := false) -> void:
 	_snapshot = snapshot
 	_list.clear()
 	_records = snapshot.data
 	_form.visible = snapshot.ok
-	_save.disabled = not snapshot.ok
 	_remove.disabled = true
 	if not snapshot.ok:
 		_status.text = snapshot.error
 		return
 	if _records.any(func(record: Variant) -> bool: return record is not Dictionary):
 		_form.visible = false
-		_save.disabled = true
 		_status.text = "There is an invalid effect in the catalog."
 		return
-	_fill_list(selected_id)
+	_fill_list(selected_id, keep_form)
 
 
-func _fill_list(selected_id: String) -> void:
+func _fill_list(selected_id: String, keep_form := false) -> void:
 	_list.clear()
 	var selection := -1
 	var rows: Array[Dictionary] = []
@@ -134,17 +131,21 @@ func _fill_list(selected_id: String) -> void:
 		_list.add_item(row.name)
 		_list.set_item_metadata(_list.item_count - 1, row.index)
 	if selection < 0 and not rows.is_empty(): selection = rows[0].index
-	_display(selection)
+	_display(selection, keep_form)
 
 
-func _display(index: int) -> void:
+func _display(index: int, keep_form := false) -> void:
 	if not _form.visible: return
-	_loading = true
+	_auto_save.stop()
+	_dirty = false
 	_selected = index
 	_restore_selection()
 	var record: Dictionary = _records[index] if index >= 0 else {}
 	_title.text = "New effect" if index < 0 else "Edit effect"
 	_id.editable = index < 0
+	if keep_form:
+		return
+	_loading = true
 	_id.text = str(_read_field(record, "id", ""))
 	if index < 0:
 		_id.text = Files.new_guid()
@@ -152,7 +153,6 @@ func _display(index: int) -> void:
 	_show_content(record)
 	_loading = false
 	_dirty = false
-	_save.disabled = index < 0
 	_remove.disabled = index < 0
 	_status.text = ""
 
@@ -170,7 +170,10 @@ func _show_content(record: Dictionary) -> void:
 	_content_slot.add_child(_content)
 
 
-func _save_effect() -> void:
+func _save_effect(automatic := false) -> void:
+	if automatic and not _dirty:
+		return
+	_auto_save.stop()
 	var id := _id.text.strip_edges()
 	var title := _name.text.strip_edges()
 	if id.is_empty() or title.is_empty():
@@ -201,7 +204,7 @@ func _save_effect() -> void:
 	if not error.is_empty():
 		_status.text = error
 		return
-	_load(Files.read_array(EffectCatalog.PATH), id)
+	_load(Files.read_array(EffectCatalog.PATH), id, automatic)
 	_status.text = "Effect saved. Restart the game to load the changes."
 
 
@@ -230,11 +233,11 @@ func _field(title: String, control: Control, parent: Control = _form) -> void:
 func _mark_dirty() -> void:
 	if _loading: return
 	_dirty = true
-	_save.disabled = false
-	_status.text = "Changes not saved yet."
+	_auto_save.start()
 
 
 func _discard_or(action: Callable) -> void:
+	_auto_save.flush()
 	if _dirty:
 		_pending = action
 		_confirm.popup_centered()

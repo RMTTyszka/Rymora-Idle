@@ -18,7 +18,7 @@ var _title := Label.new()
 var _share := LineEdit.new()
 var _form := VBoxContainer.new()
 var _encounters := EncounterListFields.new()
-var _save := Button.new()
+var _auto_save := preload("res://addons/rymora_content_editor/auto_save.gd").new(_save_tile)
 var _discard := Button.new()
 var _status := Label.new()
 
@@ -28,6 +28,7 @@ func _init(map: MapPicker) -> void:
 
 
 func _ready() -> void:
+	add_child(_auto_save)
 	add_theme_constant_override("separation", 8)
 	var toolbar := HBoxContainer.new()
 	add_child(toolbar)
@@ -37,9 +38,6 @@ func _ready() -> void:
 	_discard.text = "Discard"
 	_discard.pressed.connect(_discard_changes)
 	toolbar.add_child(_discard)
-	_save.text = "Save tile encounters"
-	_save.pressed.connect(_save_tile)
-	toolbar.add_child(_save)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -64,7 +62,11 @@ func _ready() -> void:
 
 
 func reload_data() -> void:
-	_snapshot = Files.read_array(TILE_ENCOUNTERS)
+	var fresh := Files.read_array(TILE_ENCOUNTERS)
+	if _dirty and (not fresh.ok or fresh.source != _snapshot.source):
+		_status.text = "Tile encounters changed on disk. The form was kept."
+		return
+	_snapshot = fresh
 	var error := _encounters.reload_catalog()
 	if not _snapshot.ok or not error.is_empty():
 		_status.text = _snapshot.error if not _snapshot.ok else error
@@ -79,8 +81,10 @@ func has_pending_changes() -> bool:
 
 ## Opens the encounters of [param cell]. Returns false when unsaved edits of the current tile stop the switch.
 func select_cell(cell: Vector2i) -> bool:
-	if _dirty and cell != _cell:
-		_status.text = "Save or discard the changes before selecting another tile."
+	if cell == _cell:
+		return true
+	_auto_save.flush()
+	if _dirty:
 		return false
 	_cell = cell
 	_show_cell()
@@ -92,7 +96,6 @@ func _show_cell() -> void:
 	_form.visible = has_cell
 	if not has_cell:
 		_title.text = "Select a tile on the map"
-		_save.disabled = true
 		_discard.disabled = true
 		return
 	var entry := _entry_at(_cell)
@@ -105,13 +108,16 @@ func _show_cell() -> void:
 
 func _set_dirty(value: bool) -> void:
 	_dirty = value
-	_save.disabled = not _snapshot.get("ok", false) or not (_cell is Vector2i) or not value
 	_discard.disabled = not value
+	if value:
+		_auto_save.start()
+	else:
+		_auto_save.stop()
 
 
 func _discard_changes() -> void:
-	_dirty = false
-	_show_cell()
+	_set_dirty(false)
+	reload_data()
 
 
 func _entry_at(cell: Vector2i) -> Dictionary:
@@ -122,7 +128,7 @@ func _entry_at(cell: Vector2i) -> Dictionary:
 
 
 func _save_tile() -> void:
-	if not _snapshot.get("ok", false) or not _cell is Vector2i:
+	if not _dirty or not _snapshot.get("ok", false) or not _cell is Vector2i:
 		return
 	var validation: Dictionary = _encounters.validated()
 	if not validation.ok:

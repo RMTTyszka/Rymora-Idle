@@ -7,6 +7,7 @@ const ZoneEditor = preload("res://addons/rymora_content_editor/zone_editor.gd")
 const TileEditor = preload("res://addons/rymora_content_editor/tile_editor.gd")
 const RegionEditor = preload("res://addons/rymora_content_editor/region_editor.gd")
 const TileEncounterEditor = preload("res://addons/rymora_content_editor/tile_encounter_editor.gd")
+const AutoSave = preload("res://addons/rymora_content_editor/auto_save.gd")
 
 var _map := MapPicker.new()
 var _places := PlaceEditor.new(_map)
@@ -130,6 +131,7 @@ func _update_map_editing() -> void:
 
 
 func _on_editor_changed(_index: int) -> void:
+	AutoSave.flush_all(get_tree())
 	_places.stop_choosing_position()
 	var showing_regions := _editors.get_current_tab_control() == _regions
 	_map.set_region_highlight_enabled(showing_regions)

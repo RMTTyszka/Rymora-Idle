@@ -84,7 +84,7 @@ var _sections: Dictionary = {}
 
 var _search := LineEdit.new()
 var _category := OptionButton.new()
-var _save := Button.new()
+var _auto_save := preload("res://addons/rymora_content_editor/auto_save.gd").new(_save_config)
 var _status := Label.new()
 var _form := VBoxContainer.new()
 var _empty := Label.new()
@@ -92,6 +92,7 @@ var _confirm_reload := ConfirmationDialog.new()
 
 
 func _ready() -> void:
+	add_child(_auto_save)
 	add_theme_constant_override("separation", 10)
 	var toolbar := HBoxContainer.new()
 	_search.placeholder_text = "Search global settings"
@@ -101,13 +102,10 @@ func _ready() -> void:
 	toolbar.add_child(_search)
 	_category.item_selected.connect(func(_index: int) -> void: _filter())
 	toolbar.add_child(_category)
-	_save.text = "Save"
-	_save.disabled = true
-	_save.pressed.connect(_save_config)
-	toolbar.add_child(_save)
 	var reload := Button.new()
 	reload.text = "Reload"
 	reload.pressed.connect(func() -> void:
+		_auto_save.flush()
 		if _dirty:
 			_confirm_reload.popup_centered()
 		else:
@@ -148,7 +146,7 @@ func _load_config() -> void:
 	_config = result.data
 	_source = result.source
 	_dirty = false
-	_save.disabled = true
+	_auto_save.stop()
 	_build_form()
 	_status.text = "Changes take effect when the game starts again."
 
@@ -258,13 +256,13 @@ func _filter() -> void:
 
 func _mark_dirty() -> void:
 	_dirty = true
-	_save.disabled = false
-	_status.text = "Unsaved changes."
+	_auto_save.start()
 
 
 func _save_config() -> void:
 	if not _dirty:
 		return
+	_auto_save.stop()
 	var candidate := _config.duplicate(true)
 	for field in _fields:
 		var value: Variant
@@ -286,11 +284,11 @@ func _save_config() -> void:
 
 	var script := load(VALIDATOR_PATH) as Script
 	if script == null or not script.can_instantiate():
-		_status.text = "Build the Godot C# project to enable validation, then save again."
+		_status.text = "Build the Godot C# project to enable validation."
 		return
 	var validator: Object = script.new()
 	if not is_instance_valid(validator) or not validator.has_method("ValidateJson"):
-		_status.text = "Build the Godot C# project to enable validation, then save again."
+		_status.text = "Build the Godot C# project to enable validation."
 		return
 	var error: String = validator.call("ValidateJson", Files.compact_json(candidate))
 	if error.is_empty():
@@ -298,8 +296,16 @@ func _save_config() -> void:
 	if not error.is_empty():
 		_status.text = error
 		return
+	var saved := Files.read_object(config_path)
+	if not saved.ok:
+		_status.text = saved.error
+		return
+	_config = saved.data
+	_source = saved.source
 	_dirty = false
-	_load_config()
+	for field in _fields:
+		if field.type != TYPE_BOOL:
+			field.original = field.input.text
 	_status.text = "Global settings saved. Changes take effect when the game starts again."
 
 
