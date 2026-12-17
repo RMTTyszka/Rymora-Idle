@@ -213,17 +213,6 @@ public sealed class WorldPlaceTests
     }
 
     [Fact]
-    public void Explicit_place_level_still_takes_precedence_over_a_painted_zone()
-    {
-        var painted = new ZoneData("cave", "Cave", 4, 12);
-        var tile = BaseTile with { Place = new PlaceDefinition("mine", "Mine", Origin, Level: 7) };
-        var world = new WorldState([tile], zoneOverrides: new Dictionary<TilePosition, ZoneData> { [Origin] = painted });
-
-        Assert.Equal(painted, world.GetZone(Origin));
-        Assert.Equal(7, world.GetLocationLevel(Origin));
-    }
-
-    [Fact]
     public void Painted_zone_cannot_reference_a_missing_map_cell()
     {
         var painted = new ZoneData("cave", "Cave", 4, 12);
@@ -232,14 +221,12 @@ public sealed class WorldPlaceTests
     }
 
     [Fact]
-    public void Place_level_overrides_zone_level_and_older_places_inherit_the_zone()
+    public void A_place_takes_the_hazard_level_of_its_tile()
     {
         var tile = BaseTile with { Zone = BaseTile.Zone! with { Level = 3 } };
-        var inherited = new WorldState([tile with { Place = new PlaceDefinition("mine", "Mine", Origin) }]);
-        var custom = new WorldState([tile with { Place = new PlaceDefinition("mine", "Mine", Origin, Level: 5) }]);
+        var world = new WorldState([tile with { Place = new PlaceDefinition("mine", "Mine", Origin) }]);
 
-        Assert.Equal(3, inherited.GetLocationLevel(Origin));
-        Assert.Equal(5, custom.GetLocationLevel(Origin));
+        Assert.Equal(3, world.GetLocationLevel(Origin));
     }
 
     [Fact]

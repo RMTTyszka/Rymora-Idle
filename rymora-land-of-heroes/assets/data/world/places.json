@@ -51,7 +51,6 @@
     "name": "Troll Lair",
     "x": 0,
     "y": 0,
-    "level": 4,
     "masters": [
       {
         "id": "ce071e4f-39e1-49f4-bf95-5f04cc0972d2",

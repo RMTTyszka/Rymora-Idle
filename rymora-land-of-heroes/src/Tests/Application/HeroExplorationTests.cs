@@ -74,12 +74,12 @@ public sealed class HeroExplorationTests
     }
 
     [Fact]
-    public void Encounter_monsters_use_the_level_of_the_place_where_combat_starts()
+    public void Encounter_monsters_use_the_hazard_level_of_the_place_where_combat_starts()
     {
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource());
         var position = new TilePosition(0, 0);
         var world = new WorldState(source.Tiles.Select(tile => tile.Position == position
-            ? tile with { Place = new PlaceDefinition("mine", "Mine", position, Level: 4) }
+            ? tile with { Zone = tile.Zone! with { Level = 4 }, Place = new PlaceDefinition("mine", "Mine", position) }
             : tile));
         var party = new GameParty("party", position);
         party.AddMember(TestObjectMother.CreateCreature("Hero"));

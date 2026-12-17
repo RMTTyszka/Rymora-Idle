@@ -368,9 +368,10 @@ public sealed class RecoveryTests
         Func<CreatureTemplate, int, Creature>? monsterFactory = null)
     {
         var position = new TilePosition(0, 0);
-        var tile = new WorldTile(position, new TerrainData(TerrainType.Plain, true, 100, 1, 0, false, false, false), null, null)
+        var tile = new WorldTile(position, new TerrainData(TerrainType.Plain, true, 100, 1, 0, false, false, false), null,
+            new ZoneData("zone", "Zone", 1, 0))
         {
-            Place = new PlaceDefinition("place", "Place", position, Level: 1, IsSafe: isSafe)
+            Place = new PlaceDefinition("place", "Place", position, IsSafe: isSafe)
         };
         var party = new GameParty("party", position);
         party.AddMember(leader ?? TestObjectMother.CreateCreature("Hero"));

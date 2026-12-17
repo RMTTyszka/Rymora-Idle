@@ -720,10 +720,6 @@ internal static class JsonGameContentLoader
             {
                 throw new InvalidOperationException("Every place must have an id and a name.");
             }
-            if (entry.Level is <= 0)
-            {
-                throw new InvalidOperationException($"Place {entry.Id} has an invalid level.");
-            }
 
             var position = new TilePosition(entry.X, entry.Y);
             if (!ids.Add(entry.Id))
@@ -766,7 +762,7 @@ internal static class JsonGameContentLoader
             var place = new PlaceDefinition(
                 entry.Id, entry.Name, position,
                 Levels: ReadPlaceLevels(entry, creatureNames, items),
-                Level: entry.Level, IsSafe: entry.IsSafe, IsStart: entry.IsStart,
+                IsSafe: entry.IsSafe, IsStart: entry.IsStart,
                 Masters: masters?.ToArray(),
                 Merchants: merchants, Churches: churches, Workshops: workshops, Taverns: taverns);
             places.Add(place);
@@ -899,7 +895,6 @@ internal static class JsonGameContentLoader
         public string? Name { get; set; }
         public required int X { get; set; }
         public required int Y { get; set; }
-        public int? Level { get; set; }
         public List<EncounterDto>? Encounters { get; set; }
         public List<PlaceLevelDto?>? Levels { get; set; }
         public List<MasterDefinition?>? Masters { get; set; }

@@ -83,7 +83,7 @@ public sealed class WorldState
     public int GetLocationLevel(TilePosition position)
     {
         var tile = GetTile(position);
-        var level = tile.Place?.Level ?? tile.Zone?.Level;
+        var level = tile.Zone?.Level;
         return level is > 0 ? level.Value : throw new InvalidOperationException($"Location {position} has no valid level.");
     }
 

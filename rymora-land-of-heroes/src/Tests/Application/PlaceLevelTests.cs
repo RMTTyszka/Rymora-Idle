@@ -12,7 +12,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 
 public sealed class PlaceLevelTests
 {
-    private const int PlaceLevel = 3;
+    private const int HazardLevel = 3;
     private const int NoProgressionRoll = 10_000;
 
     /// <summary>A roll of 1 draws the smallest count of the default weights.</summary>
@@ -76,7 +76,7 @@ public sealed class PlaceLevelTests
 
         WinNextFight(application, party);
 
-        Assert.Equal(PlaceLevel + 2, Assert.Single(monsterLevels));
+        Assert.Equal(HazardLevel + 2, Assert.Single(monsterLevels));
     }
 
     [Fact]
@@ -156,9 +156,9 @@ public sealed class PlaceLevelTests
     private static (GameApplication Application, GameParty Party, List<int> MonsterLevels) CreateApplication(params PlaceLevel[] levels)
     {
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource());
-        var place = new PlaceDefinition("den", "Den", Origin, levels, Level: PlaceLevel, IsStart: true);
+        var place = new PlaceDefinition("den", "Den", Origin, levels, IsStart: true);
         var world = new WorldState(source.Tiles.Select(tile => tile.Position == Origin
-            ? tile with { Region = null, TerrainEncounters = [], Place = place }
+            ? tile with { Region = null, TerrainEncounters = [], Zone = tile.Zone! with { Level = HazardLevel }, Place = place }
             : tile), new FixedRandomSource(1));
         var party = new GameParty("party", Origin);
         var hero = TestObjectMother.CreateCreature("Hero");

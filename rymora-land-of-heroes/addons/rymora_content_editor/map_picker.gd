@@ -488,9 +488,7 @@ func describe_cell(cell: Vector2i) -> String:
 		parts.append("Blocked")
 	var place: Dictionary = info.place
 	if not place.is_empty():
-		var level: Variant = place.get("level")
-		var suffix := " (own level %d)" % int(level) if level is int or level is float else ""
-		parts.append(str(place.name) + suffix)
+		parts.append(str(place.name))
 	var zone: Dictionary = info.zone
 	if not zone.is_empty():
 		parts.append("Hazard %d" % int(zone.get("level", 1)))

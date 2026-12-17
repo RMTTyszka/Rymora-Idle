@@ -936,7 +936,7 @@ Pending decision:
 
 Confirmed (Ramiro, 2026-12-17):
 
-- A place has levels. Each level has its own encounter list, a level modifier (+0, +1, +2...) added to the place's level for the level of its monsters, a boss (one encounter) and a loot list.
+- A place has levels. Each level has its own encounter list, a level modifier (+0, +1, +2...) added to the Hazard of the place's tile for the level of its monsters, a boss (one encounter) and a loot list.
 - Exploring a place meets only the encounters of the level the party is on. Travel and gathering on the place's tile use the first level's list.
 - Only victories while exploring count toward the boss. Once the party has won the required number of fights, the boss replaces the next encounter (the normal encounter chance still decides when it comes). The boss brings every creature of its encounter.
 - The number of victories before a boss is drawn from 4 to 8, the same for the whole game, with 5 a little more likely (Ramiro let Claude choose the weights): 4 = 18, 5 = 28, 6 = 18, 7 = 18, 8 = 18 (`placeLevels.victoriesBeforeBoss` in game_config.json, shown in the Balance screen). A new number is drawn every time a countdown starts.
@@ -1341,7 +1341,7 @@ Confirmed:
 - Place can allow entering a dungeon.
 - A dungeon has encounters.
 - A dungeon has a level.
-- The dungeon level can come from the Place level.
+- A place has no level of its own (Ramiro, 2026-12-17: the old optional Place level field was removed): its monsters take the Hazard of its tile, plus the level modifier when exploring.
 
 Postponed:
 

@@ -10,7 +10,6 @@ public sealed record PlaceDefinition(
     string Name,
     TilePosition Position,
     IReadOnlyList<PlaceLevel>? Levels = null,
-    int? Level = null,
     bool IsSafe = false,
     bool IsStart = false,
     IReadOnlyList<MasterDefinition>? Masters = null,
