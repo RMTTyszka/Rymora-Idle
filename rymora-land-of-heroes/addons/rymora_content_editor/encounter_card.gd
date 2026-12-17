@@ -109,7 +109,7 @@ func _build_header() -> HBoxContainer:
 	header.add_theme_constant_override("separation", 6)
 	var stored_name: Variant = Files.field(_source, "name")
 	_name_field.text = "" if stored_name == null else str(stored_name)
-	_name_field.placeholder_text = "Boss name" if _is_boss else "Encounter name"
+	_name_field.placeholder_text = "Encounter name"
 	_name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_field.text_changed.connect(func(_text: String) -> void: _on_changed())
 	header.add_child(_name_field)

@@ -34,7 +34,7 @@ func _init(source: Dictionary) -> void:
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	add_child(_build_header())
-	_add_section("Boss", _boss_slot)
+	_add_section("Boss encounter", _boss_slot)
 	_loot.set_title_visible(false)
 	_loot.edited.connect(_on_changed)
 	_add_section("Boss loot", _loot)
