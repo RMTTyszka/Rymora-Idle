@@ -772,34 +772,17 @@ public partial class HeroDashboardPresenter : Control
         }
     }
 
-    /// <summary>One row for a gathering action, listing every material level its table rolls and the level's chance.</summary>
     private void AddGathering(TilePosition position, PartyActionType action, string title, string verb)
     {
-        if (_application.World.GetHazardTable(position, action) is not { } table)
+        if (_application.World.GetHazardTable(position, action) is null)
         {
             return;
         }
 
-        var chances = string.Join("\n", DisplayOrder.ByLevel(table.Chances, chance => chance.Level, chance => chance.Name).Select(chance =>
-            $"{DescribeMaterials(chance)} · {chance.Percentage}%{(chance.IsRare ? " · rare" : "")}"));
-        var (button, _, _) = AddRow(_activityList, title, chances, verb);
+        var (button, description, _) = AddRow(_activityList, title, "", verb);
+        description.Hide();
         button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, null, _cautious.ButtonPressed));
         _gatherButtons.Add((button, action, verb));
-    }
-
-    /// <summary>
-    /// The materials a chance yields: their names, or only their level when any of the tile's common materials can come
-    /// out at it. A rare material without a catalog level also tells the level it is collected at.
-    /// </summary>
-    private static string DescribeMaterials(MaterialChance chance)
-    {
-        var names = string.Join(" / ", chance.Materials.Select(material => MaterialName(material.Name, material.Kind)));
-        if (chance.Materials[0].Kind is not { } kind || kind.HasCatalogLevel())
-        {
-            return names;
-        }
-
-        return chance.IsRare ? $"{names} (level {chance.Level})" : $"Level {chance.Level} {kind.ToString().ToLowerInvariant()}s";
     }
 
     private static (Button Button, Label Description, Control Panel) AddRow(VBoxContainer list, string title, string description, string verb, string? category = null, int level = 0)
@@ -875,7 +858,6 @@ public partial class HeroDashboardPresenter : Control
         {
             PartyActionType.Mine => "Mining",
             PartyActionType.Hunt => "Hunting",
-            PartyActionType.CutWood when request.ItemName is { } wood => $"Cutting {MaterialName(wood, MaterialKind.Wood).ToLowerInvariant()}",
             PartyActionType.CutWood => "Woodcutting",
             PartyActionType.Fish => "Fishing",
             PartyActionType.GatherHerbs => "Gathering herbs",
@@ -904,28 +886,15 @@ public partial class HeroDashboardPresenter : Control
             return "Combat in progress";
         }
 
-        if (action?.CurrentMaterial is { } gathering)
+        if (request is not null && GatheringAction.IsGathering(request.ActionType))
         {
-            return $"{GatheredMaterialName(gathering)}  ·  {action.ExecutedCount:N0} cycles done";
-        }
-
-        if (request is { ItemName: not null, ItemLevel: not null })
-        {
-            var quantity = party.Leader?.Inventory.GetQuantity(string.IsNullOrEmpty(request.ItemId) ? request.ItemName : request.ItemId, request.ItemLevel.Value) ?? 0;
             var cycles = request.AutomationActionId is null
                 ? action?.ExecutedCount ?? 0
                 : Math.Max(0, party.Automation.Runner.CurrentActionIteration - 1);
-            return $"{cycles:N0} cycles done  ·  {quantity:N0} in backpack";
+            return $"{cycles:N0} cycles done";
         }
 
         return canRevive ? "Revive at the church to resume activities." : "Choose a destination or a local activity.";
-    }
-
-    /// <summary>The material a cycle is collecting; herbs have no catalog level, so theirs is told.</summary>
-    private static string GatheredMaterialName(MaterialItem material)
-    {
-        var name = MaterialName(material.Name, material.Kind);
-        return material.Kind is { } kind && !kind.HasCatalogLevel() ? $"{name} (level {material.Level})" : name;
     }
 
     private string LocationName(TilePosition position)

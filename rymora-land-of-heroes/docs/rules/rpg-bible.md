@@ -889,6 +889,7 @@ Confirmed:
 - Mining gathers metals.
 - Lumberjacking gathers wood.
 - When an item is gathered, it goes into the party leader's inventory.
+- The game shows available gathering actions and cycle progress. Material names are revealed when collected. The list of possible materials and their selection chances are hidden from the player.
 - Each successful Hunting cycle has a 20% chance to add one Wool alongside raw leather. Each successful herb gathering cycle has a separate 20% chance to add one Cotton alongside the herb. The extra material takes the level of the main reward and needs room in the leader's inventory. The two chances are set under `collection` in `game_config.json`.
 
 Confirmed:

@@ -101,6 +101,11 @@ public partial class HeroHistoryPresenter : PanelContainer
         var index = 0;
         foreach (var entry in entries.Reverse())
         {
+            if (entry.Roll is { Kind: RollKind.MaterialSelection or RollKind.BonusMaterial })
+            {
+                continue;
+            }
+
             var party = _application.Parties.Get(entry.PartyId);
             if (heroId is not null && !(entry.HeroIds?.Contains(heroId) ?? (party.OriginalHeroId == heroId)))
             {
@@ -224,17 +229,16 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.TravelReturned => $"Finished returning to {location}",
             ActivityEventKind.SpiritTravelStarted => $"Left as a spirit for {location}",
             ActivityEventKind.SpiritArrived => $"Arrived as a spirit at {location}",
-            ActivityEventKind.MiningStarted when entry.Subject is null => $"Started mining · {location}",
-            ActivityEventKind.MiningStarted => $"Started mining {material} · {location}",
-            ActivityEventKind.WoodcuttingStarted => $"Started cutting {material} · {location}",
+            ActivityEventKind.MiningStarted => $"Started mining · {location}",
+            ActivityEventKind.WoodcuttingStarted => $"Started cutting wood · {location}",
             ActivityEventKind.HuntingStarted => $"Started hunting · {location}",
             ActivityEventKind.FishingStarted => $"Started fishing · {location}",
             ActivityEventKind.HerbGatheringStarted => $"Started gathering herbs · {location}",
             ActivityEventKind.ProspectingStarted => $"Started prospecting · {location}",
             ActivityEventKind.ItemGathered => $"Gathered {entry.Quantity:N0} × {material} · {location}",
             ActivityEventKind.CollectionFailed => entry.Quantity == 1
-                ? $"Failed to gather {material} · {location}"
-                : $"{entry.Quantity:N0} attempts without gathering {material} · {location}",
+                ? $"Gathering failed · {location}"
+                : $"{entry.Quantity:N0} failed gathering attempts · {location}",
             ActivityEventKind.ItemSold => $"Sold {entry.Quantity:N0} × {crafted} for {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
             ActivityEventKind.ItemLooted => $"Looted {entry.Quantity:N0} × {entry.Subject} · {location}",
             ActivityEventKind.LootLeftOnGround => $"Left {entry.Quantity:N0} × {entry.Subject} on the ground · {location}",
@@ -278,7 +282,6 @@ public partial class HeroHistoryPresenter : PanelContainer
         var (label, comparison) = roll.Kind switch
         {
             RollKind.Collection => ("Gathering", ">"),
-            RollKind.MaterialSelection => ("Material draw", ""),
             RollKind.Hit => ("Hit", "≥"),
             RollKind.Evade => ("Evasion", ">"),
             RollKind.Critical => ("Critical", "≤"),
@@ -300,12 +303,11 @@ public partial class HeroHistoryPresenter : PanelContainer
             RollKind.PowerResistance => ("Power resistance", ">"),
             RollKind.EffectTest => ("Effect test", ">"),
             RollKind.LootDrop => ("Loot drop", "≤"),
-            RollKind.BonusMaterial => ("Bonus material", "≤"),
             _ => throw new ArgumentOutOfRangeException(nameof(roll), roll.Kind, "Unknown roll kind.")
         };
 
         var parts = new List<string> { label };
-        if (!string.IsNullOrWhiteSpace(roll.Subject))
+        if (roll.Kind != RollKind.Collection && !string.IsNullOrWhiteSpace(roll.Subject))
         {
             var subject = roll.Kind switch
             {
