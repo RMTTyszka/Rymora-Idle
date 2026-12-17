@@ -47,6 +47,7 @@ const INT_MAX := 2147483647
 const FLOAT_MAX := 3.4028234663852886e38
 
 var _catalog: int
+var _race_scope_id := ""
 var _records: Array = []
 var _source := ""
 var _selected := -1
@@ -92,6 +93,10 @@ var _archetype_skills: StatBonusFields
 var _race_attributes: StatBonusFields
 var _race_properties: StatBonusFields
 var _hero_race := CheckBox.new()
+var _catalog_view: HSplitContainer
+var _race_monsters_button: Button
+var _race_monsters_view: VBoxContainer
+var _race_monsters_editor: Control
 var _form := VBoxContainer.new()
 var _form_title := Label.new()
 var _status := Label.new()
@@ -99,8 +104,9 @@ var _auto_save := preload("res://addons/rymora_content_editor/auto_save.gd").new
 var _confirm := ConfirmationDialog.new()
 
 
-func configure(catalog: int) -> void:
+func configure(catalog: int, race_scope_id := "") -> void:
 	_catalog = catalog
+	_race_scope_id = race_scope_id
 
 
 func _ready() -> void:
@@ -111,15 +117,16 @@ func _ready() -> void:
 		_material_tabs.change_requested.connect(func(kind: String) -> void:
 			_confirm_discard(func() -> void: _select_material_kind(kind)))
 		add_child(_material_tabs)
-	var split := HSplitContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(split)
+	_catalog_view = HSplitContainer.new()
+	_catalog_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_catalog_view)
 	var browser := VBoxContainer.new()
 	browser.custom_minimum_size.x = 220
-	split.add_child(browser)
+	_catalog_view.add_child(browser)
 	var actions := HBoxContainer.new()
 	browser.add_child(actions)
-	_button(actions, "New", func() -> void: _confirm_discard(func() -> void: _display_record(-1)))
+	var new_label := "New" if _race_scope_id.is_empty() else "New monster"
+	_button(actions, new_label, func() -> void: _confirm_discard(func() -> void: _display_record(-1)))
 	_button(actions, "Reload", func() -> void: _confirm_discard(_reload_snapshot))
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -127,7 +134,7 @@ func _ready() -> void:
 	_list.item_selected.connect(_on_record_selected)
 	var detail := VBoxContainer.new()
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	split.add_child(detail)
+	_catalog_view.add_child(detail)
 	_form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_form.add_theme_constant_override("separation", 10)
 	_form_title.add_theme_font_size_override("font_size", 19)
@@ -168,6 +175,9 @@ func _select_material_kind(kind: String) -> void:
 
 
 func reload_data() -> void:
+	if is_instance_valid(_race_monsters_editor):
+		_race_monsters_editor.reload_data()
+		return
 	_refresh_references()
 	var snapshot := Files.read_array(PATHS[_catalog])
 	if _dirty:
@@ -225,6 +235,8 @@ func _fill_list(key: String, keep_form := false) -> void:
 
 
 func _is_listed(record: Dictionary) -> bool:
+	if _catalog == Catalog.MONSTERS and not _race_scope_id.is_empty():
+		return _get_string(record, "race").nocasecmp_to(_race_scope_id) == 0
 	return _catalog != Catalog.MATERIALS or _get_string(record, "kind") == _material_tabs.selected
 
 
@@ -254,6 +266,9 @@ func _build_fields() -> void:
 			_hero_race.text = "Hero race"
 			_hero_race.toggled.connect(func(_pressed: bool) -> void: _mark_dirty())
 			_form.add_child(_hero_race)
+			_race_monsters_button = _button(_form, "Monsters", func() -> void: _confirm_discard(_open_race_monsters))
+			_race_monsters_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			_race_monsters_button.disabled = true
 			_tabs = FormTabs.new()
 			_form.add_child(_tabs)
 			_race_attributes = StatBonusFields.new("Attributes", StatBonusFields.ATTRIBUTES, -RACE_MAX_ATTRIBUTE_PENALTY)
@@ -272,6 +287,41 @@ func _build_fields() -> void:
 			powers_page.add_child(_race_powers)
 			_race_anima = _add_anima_fields(powers_page, _race_powers)
 			_race_anima.set_caption("Monsters of this race drop an Anima Stone")
+
+
+func _open_race_monsters() -> void:
+	var race := _record_at(_selected)
+	var race_id := _get_string(race, "id")
+	if race_id.is_empty() or is_instance_valid(_race_monsters_editor):
+		return
+	_race_monsters_view = VBoxContainer.new()
+	_race_monsters_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_race_monsters_view.add_theme_constant_override("separation", 8)
+	var header := HBoxContainer.new()
+	_race_monsters_view.add_child(header)
+	_button(header, "Back to race", func() -> void: _race_monsters_editor._confirm_discard(_close_race_monsters))
+	var race_name := Label.new()
+	race_name.text = _get_string(race, "name")
+	race_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	race_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	header.add_child(race_name)
+
+	_race_monsters_editor = get_script().new()
+	_race_monsters_editor.configure(Catalog.MONSTERS, race_id)
+	_race_monsters_editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_race_monsters_view.add_child(_race_monsters_editor)
+	_catalog_view.hide()
+	add_child(_race_monsters_view)
+	_race_monsters_editor.reload_data()
+
+
+func _close_race_monsters() -> void:
+	remove_child(_race_monsters_view)
+	_race_monsters_view.queue_free()
+	_race_monsters_view = null
+	_race_monsters_editor = null
+	_catalog_view.show()
+	_reload_snapshot()
 
 
 func _build_monster_form() -> void:
@@ -300,6 +350,7 @@ func _build_general_page(page: VBoxContainer) -> void:
 	page.add_child(_key_row)
 	_sprite = LineEdit.new()
 	_monster_race = SearchablePicker.option()
+	_monster_race.disabled = not _race_scope_id.is_empty()
 	_add_field(page, "Race", _monster_race)
 	_monster_race.item_selected.connect(func(_index: int) -> void: _sync_monster_powers(true))
 	_monster_archetype = SearchablePicker.option()
@@ -398,6 +449,8 @@ func _display_record(index: int, keep_form := false) -> void:
 	var record := _record_at(index)
 	_form_title.text = "New record" if index < 0 else "Edit record"
 	_key.editable = index < 0 or _catalog in NAME_KEYED
+	if _catalog == Catalog.RACES:
+		_race_monsters_button.disabled = _get_string(record, "id").is_empty()
 	if keep_form:
 		return
 	_loading = true
@@ -415,7 +468,7 @@ func _display_record(index: int, keep_form := false) -> void:
 			_material_fields.display(record)
 		Catalog.MONSTERS:
 			_sprite.text = _get_sprite_id(record)
-			_fill_race_option(_get_string(record, "race"))
+			_fill_race_option(_get_string(record, "race") if _race_scope_id.is_empty() else _race_scope_id)
 			_fill_archetype_option(_get_string(record, "archetype"))
 			_monster_stats.display(record)
 			_monster_traits.display(record)
@@ -673,7 +726,7 @@ func _fail_in(page: String, message: String) -> String:
 
 
 func _apply_monster_references(record: Dictionary) -> String:
-	var race := _option_value(_monster_race)
+	var race := _option_value(_monster_race) if _race_scope_id.is_empty() else _race_scope_id
 	if not race.is_empty() and not _races.has(race):
 		return _fail_in(PAGE_GENERAL, "Select a valid race.")
 	var archetype := _option_value(_monster_archetype)

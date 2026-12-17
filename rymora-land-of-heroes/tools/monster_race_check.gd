@@ -1,6 +1,8 @@
 extends SceneTree
 
 const Records = preload("res://addons/rymora_content_editor/record_editor.gd")
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const Sandbox = preload("res://tools/check_sandbox.gd")
 var _failed := false
 
 
@@ -50,7 +52,75 @@ func _run() -> void:
 	monsters._fill_race_option("lost-id")
 	_check(_texts(monsters._monster_race).back() == "lost-id (missing reference)", "A deleted race is flagged")
 	_check(not monsters._apply_fields(record).is_empty(), "A missing race is rejected on save")
+	races.free()
+	monsters.free()
+	Sandbox.enter()
+	await _check_race_monster_editor()
+	Sandbox.leave()
+	if not _failed:
+		print("MONSTER_RACE_CHECK_OK")
 	quit(1 if _failed else 0)
+
+
+func _check_race_monster_editor() -> void:
+	var creatures_path: String = Records.PATHS[Records.Catalog.MONSTERS]
+	var before: Array = Files.read_array(creatures_path).data
+	var race_id := ""
+	for creature in before:
+		var candidate: String = creature.get("race", "")
+		if not candidate.is_empty() and before.filter(func(row: Dictionary) -> bool: return row.get("race", "") == candidate).size() > 1:
+			race_id = candidate
+			break
+	_check(not race_id.is_empty(), "The fixture has a race with multiple monsters")
+	if race_id.is_empty():
+		return
+
+	var races := Records.new()
+	races.configure(Records.Catalog.RACES)
+	root.add_child(races)
+	races.reload_data()
+	races._fill_list(race_id)
+	races._race_monsters_button.pressed.emit()
+	var scoped: Control = races._race_monsters_editor
+	_check(is_instance_valid(scoped), "The race opens its monster editor")
+	if not is_instance_valid(scoped):
+		races.free()
+		return
+	var expected := before.filter(func(row: Dictionary) -> bool: return row.get("race", "") == race_id)
+	_check(scoped._list.item_count == expected.size(), "The race editor lists only its monsters")
+	for index in scoped._list.item_count:
+		_check(scoped._record_at(scoped._list.get_item_metadata(index)).race == race_id, "A listed monster belongs to this race")
+	var existing_id: String = scoped._selected_key()
+	scoped._key.text = "Scoped editor renamed monster"
+	scoped._key.text_changed.emit(scoped._key.text)
+	await create_timer(0.6).timeout
+	var edited: Array = Files.read_array(creatures_path).data
+	var renamed := edited.any(func(row: Dictionary) -> bool:
+		return row.id == existing_id and row.race == race_id and row.name == "Scoped editor renamed monster"
+	)
+	_check(renamed, "Editing a monster here autosaves its existing record")
+	for index in before.size():
+		if before[index].id != existing_id:
+			_check(edited[index] == before[index], "Editing one monster preserves the other catalog records")
+
+	var new_buttons := scoped.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.text == "New monster")
+	_check(new_buttons.size() == 1, "The race offers a New monster button")
+	if new_buttons.size() == 1:
+		new_buttons[0].pressed.emit()
+		_check(scoped._monster_race.disabled and Records._option_value(scoped._monster_race) == race_id, "New monsters start with this race selected")
+		scoped._monster_fields._use_natural_everywhere()
+		var gear: Dictionary = scoped._monster_fields._panels
+		gear.MainHand._natural.display({"kind": "Weapon", "size": "Light", "damageCategory": "Cutting"})
+		gear.Chest._natural.display({"kind": "Armor", "category": "Light"})
+		scoped._key.text = "Scoped editor new monster"
+		scoped._key.text_changed.emit(scoped._key.text)
+		var back := races._race_monsters_view.get_child(0).get_child(0) as Button
+		back.pressed.emit()
+		var saved: Array = Files.read_array(creatures_path).data
+		_check(saved.size() == before.size() + 1 and saved.any(func(row: Dictionary) -> bool:
+			return row.name == "Scoped editor new monster" and row.race == race_id), "Leaving saves the new monster with this race")
+		_check(races._race_monsters_editor == null and races._selected_key() == race_id, "Back returns to the original race")
+	races.free()
 
 
 func _arm(fields: Node) -> void:
