@@ -126,9 +126,9 @@ func _remove_level(level: Dictionary) -> void:
 	changed.emit()
 
 
-## Keeps one empty level at the end of the list, ready to be used.
+## Keeps one empty level at the end of the list, ready to be used, after the first level, which is always there.
 func _ensure_blank_level() -> void:
-	if _levels.is_empty() or not _levels.back().page.is_blank():
+	while _levels.size() < 2 or not _levels.back().page.is_blank():
 		_add_level({})
 	_refresh_titles()
 
