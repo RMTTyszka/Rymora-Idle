@@ -131,7 +131,7 @@ public sealed class PlaceLevelTests
     }
 
     private static EncounterTemplate Encounter(string id, string name) =>
-        new(id, name, [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]);
+        new(id, name, [new CreatureTemplate("Goblin")]);
 
     /// <summary>Explores until a fight starts and wins it, returning the name of the encounter fought.</summary>
     private static string WinNextFight(GameApplication application, GameParty party)

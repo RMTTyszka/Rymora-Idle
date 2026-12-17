@@ -15,7 +15,7 @@ public sealed class HeroPartyTests
     private static readonly TilePosition Town = new(3, 0);
     private static readonly MaterialItem Iron = new("Iron", 1, 3);
     private static readonly EncounterTemplate Goblin = new("plain-encounter", "Goblin",
-        [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]);
+        [new CreatureTemplate("Goblin")]);
 
     [Fact]
     public void A_hero_moves_at_the_same_location_with_equipment_and_items_but_party_resources_and_macros_stay()

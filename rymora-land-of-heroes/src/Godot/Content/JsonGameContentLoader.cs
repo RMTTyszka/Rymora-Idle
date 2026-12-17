@@ -631,8 +631,7 @@ internal static class JsonGameContentLoader
             throw new InvalidOperationException($"Monster {monster.CreatureName} has an invalid encounter strategy.");
         }
         var name = monster.CreatureId is not null && namesById.TryGetValue(monster.CreatureId, out var resolved) ? resolved : monster.CreatureName;
-        return new CreatureTemplate(name, new SpriteReference(monster.Sprite?.Id ?? string.Empty),
-            monster.Strategy?.ToArray(), monster.CreatureId);
+        return new CreatureTemplate(name, monster.Strategy?.ToArray(), monster.CreatureId);
     }
 
     private static IReadOnlyList<RegionDefinition> LoadRegions(string path, IReadOnlyDictionary<string, string> creatureNames)
@@ -1251,7 +1250,6 @@ internal static class JsonGameContentLoader
     {
         public string? CreatureId { get; set; }
         public string CreatureName { get; set; } = string.Empty;
-        public SpriteDto? Sprite { get; set; }
         public List<CombatStrategyRule>? Strategy { get; set; }
     }
 

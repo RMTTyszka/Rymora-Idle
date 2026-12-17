@@ -57,7 +57,7 @@ public sealed class RollJournalTests
         var journal = new CapturingRollJournal();
         var application = CreateApplication(journal);
         application.StartCombat("party-1", new EncounterTemplate("goblin", "Goblin",
-            [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]));
+            [new CreatureTemplate("Goblin")]));
 
         application.Update(1);
 
@@ -79,7 +79,7 @@ public sealed class RollJournalTests
         var application = CreateApplication(journal);
         application.SetAdvancedHistoryEnabled(false);
         application.StartCombat("party-1", new EncounterTemplate("goblin", "Goblin",
-            [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]));
+            [new CreatureTemplate("Goblin")]));
 
         application.Update(1);
 

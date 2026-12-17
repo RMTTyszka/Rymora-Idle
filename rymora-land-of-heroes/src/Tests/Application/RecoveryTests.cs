@@ -145,7 +145,7 @@ public sealed class RecoveryTests
         hero.Properties[PropertyType.Evasion].AddPoints(1000);
         hero.TakeDamage(20);
         var injuredLife = hero.Life;
-        application.StartCombat(party.Id, new EncounterTemplate("encounter", "Encounter", [new CreatureTemplate("Monster", default)]));
+        application.StartCombat(party.Id, new EncounterTemplate("encounter", "Encounter", [new CreatureTemplate("Monster")]));
 
         application.Update(10);
 
@@ -360,7 +360,7 @@ public sealed class RecoveryTests
             monsterFactory: (template, _) => DrainedMonster(template.CreatureName, monsterBonuses));
         var party = application.Parties.Get("party");
         var combat = application.StartCombat(party.Id,
-            new EncounterTemplate("encounter", "Encounter", [new CreatureTemplate("Monster", default)]));
+            new EncounterTemplate("encounter", "Encounter", [new CreatureTemplate("Monster")]));
         return (application, combat);
     }
 

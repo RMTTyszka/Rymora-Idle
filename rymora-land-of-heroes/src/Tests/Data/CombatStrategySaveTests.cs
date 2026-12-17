@@ -69,7 +69,7 @@ public sealed class CombatStrategySaveTests
             });
         var rule = new CombatStrategyRule(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(50));
         var combat = application.StartCombat(party.Id, new EncounterTemplate("pair", "Pair",
-            [new CreatureTemplate("Healer", default, [rule]), new CreatureTemplate("Wounded", default)]));
+            [new CreatureTemplate("Healer", [rule]), new CreatureTemplate("Wounded")]));
         combat.Monsters[1].Creature.TakeDamage(60);
         application.Update(2);
         Assert.Same(combat.Monsters[1], combat.Monsters[0].ActiveCast!.Target);
@@ -380,7 +380,7 @@ public sealed class CombatStrategySaveTests
                 return monster;
             }, powers: powers);
         application.StartCombat(party.Id, new EncounterTemplate("goblin", "Goblin",
-            [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]));
+            [new CreatureTemplate("Goblin")]));
         return application;
     }
 

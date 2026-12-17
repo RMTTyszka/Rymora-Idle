@@ -154,7 +154,7 @@ public sealed class GameApplicationTests
         var encounter = new EncounterTemplate(
             "test-encounter",
             "Test Encounter",
-            new[] { new CreatureTemplate("Goblin", new SpriteReference("goblin")) });
+            new[] { new CreatureTemplate("Goblin") });
         scenario.AssertParty.EncounterState.AddTravelTime(4f);
 
         scenario.InputApplication.StartCombat(scenario.AssertParty.Id, encounter);

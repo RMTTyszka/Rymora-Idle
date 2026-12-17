@@ -142,7 +142,7 @@ internal static class EffectObjectMother
                 return monster;
             }, combatValues: CombatValues, effects: Catalog);
         application.StartCombat(party.Id, new EncounterTemplate("goblin", "Goblin",
-            [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]));
+            [new CreatureTemplate("Goblin")]));
         return application;
     }
 

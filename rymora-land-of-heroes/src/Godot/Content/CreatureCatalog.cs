@@ -167,7 +167,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
     public Creature CreateCreature(CreatureTemplate reference, int level)
     {
         var template = GetCreature(reference.CreatureId ?? reference.CreatureName);
-        return _monsterFactory.Create(template, level, _monsterPoints(level), reference.Sprite, reference.CreatureId ?? reference.CreatureName);
+        return _monsterFactory.Create(template, level, _monsterPoints(level), reference.CreatureId ?? reference.CreatureName);
     }
 
     private MonsterTemplate GetCreature(string name) => _creatures.TryGetValue(name, out var creature)

@@ -12,7 +12,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 
 public sealed class HeroExplorationTests
 {
-    private static readonly CreatureTemplate Goblin = new("Goblin", new SpriteReference("goblin"));
+    private static readonly CreatureTemplate Goblin = new("Goblin");
     private static readonly EncounterTemplate LoneGoblin = new("lone-goblin", "Lone Goblin", [Goblin]);
     private static readonly EncounterTemplate GoblinPatrol = new("goblin-patrol", "Goblin Patrol", [Goblin, Goblin]);
 

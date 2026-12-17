@@ -182,7 +182,7 @@ public sealed class EquipmentInstantiationTests
             level: 3);
         var application = new GameApplication(world, [party], config, (_, _) => monster);
         application.StartCombat(party.Id, new EncounterTemplate("guards", "Guards",
-            [new CreatureTemplate("Guard", default)]));
+            [new CreatureTemplate("Guard")]));
         var json = JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch));
         var save = JsonSerializer.Deserialize<SaveData>(json)!;
 

@@ -87,7 +87,7 @@ public sealed class SaveDerivedValuesTests
     public void A_monster_of_a_saved_combat_follows_the_current_template_of_its_kind()
     {
         var (application, _) = CreateApplication();
-        application.StartCombat("party-1", new EncounterTemplate("goblin", "Goblin", [new CreatureTemplate("Goblin", default)]));
+        application.StartCombat("party-1", new EncounterTemplate("goblin", "Goblin", [new CreatureTemplate("Goblin")]));
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
         var edited = new MonsterTemplate("Goblin", new MonsterArchetype("fighter-id", "Fighter"), new LifeConfig(500, 0), default,
             new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
@@ -107,7 +107,7 @@ public sealed class SaveDerivedValuesTests
     public void A_monster_of_a_saved_combat_reads_its_rank_from_the_current_template_of_its_kind()
     {
         var (application, _) = CreateApplication();
-        application.StartCombat("party-1", new EncounterTemplate("goblin", "Goblin", [new CreatureTemplate("Goblin", default)]));
+        application.StartCombat("party-1", new EncounterTemplate("goblin", "Goblin", [new CreatureTemplate("Goblin")]));
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
         var elite = new MonsterTemplate("Goblin", new MonsterArchetype("fighter-id", "Fighter"), new LifeConfig(500, 0), default,
             new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
@@ -138,7 +138,7 @@ public sealed class SaveDerivedValuesTests
 
         var application = new GameApplication(TestObjectMother.CreateWorld(random: new SequenceRandomSource(1)), new[] { party },
             TestObjectMother.CreateGameConfig(), MonsterWithClaws, new SequenceRandomSource(1));
-        application.StartCombat("party-1", new EncounterTemplate("ogre", "Ogre", [new CreatureTemplate("Ogre", default)]));
+        application.StartCombat("party-1", new EncounterTemplate("ogre", "Ogre", [new CreatureTemplate("Ogre")]));
         var save = JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch)))!;
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config, MonsterWithClaws, new SequenceRandomSource(1))
