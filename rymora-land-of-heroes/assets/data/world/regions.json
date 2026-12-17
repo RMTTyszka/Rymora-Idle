@@ -11,9 +11,6 @@
         "name": "Lone Goblin",
         "monsters": [
           {
-            "sprite": {
-              "id": "goblin"
-            },
             "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
           }
         ]
@@ -33,9 +30,6 @@
         "name": "Lone Goblin",
         "monsters": [
           {
-            "sprite": {
-              "id": "goblin"
-            },
             "creatureId": "f1884317-713e-4c29-87f9-3562de4d716a"
           }
         ]

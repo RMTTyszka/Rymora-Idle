@@ -139,7 +139,7 @@ public sealed class CombatLootTests
     private static void WinCombat(GameApplication application, GameParty party)
     {
         application.StartCombat(party.Id, new EncounterTemplate("goblin", "Goblin",
-            [new CreatureTemplate("Goblin", new SpriteReference("goblin"), CreatureId: MonsterId)]));
+            [new CreatureTemplate("Goblin", CreatureId: MonsterId)]));
         for (var second = 0; second < 30 && application.ActiveCombats.Count > 0; second++)
         {
             application.Update(1);

@@ -56,7 +56,6 @@ public record SlottedEquipmentTemplate(string Name, EquipmentSlot Slot, Equipmen
 /// </summary>
 public sealed record CreatureTemplate(
     string CreatureName,
-    SpriteReference Sprite,
     IReadOnlyList<CombatStrategyRule>? Strategy = null,
     string? CreatureId = null);
 

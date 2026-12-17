@@ -113,7 +113,7 @@ public sealed class GatheringEncounterTests
     }
 
     private static EncounterTemplate CreateEncounter(string name, string monster) =>
-        new(name, name, [new CreatureTemplate(monster, new SpriteReference(monster))]);
+        new(name, name, [new CreatureTemplate(monster)]);
 
     private static IEnumerable<RollResult> Checks(GameApplication application) => application.ActivityHistory.EntriesWithRolls
         .Where(entry => entry.Roll is { Kind: RollKind.EncounterCheck }).Select(entry => entry.Roll!.Value);

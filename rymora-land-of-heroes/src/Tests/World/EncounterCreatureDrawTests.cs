@@ -6,9 +6,9 @@ namespace RymoraLandOfHeroes.Core.Tests.World;
 
 public sealed class EncounterCreatureDrawTests
 {
-    private static readonly CreatureTemplate Goblin = new("Goblin", new SpriteReference("goblin"));
-    private static readonly CreatureTemplate Wolf = new("Wolf", new SpriteReference("wolf"));
-    private static readonly CreatureTemplate Troll = new("Troll", new SpriteReference("troll"));
+    private static readonly CreatureTemplate Goblin = new("Goblin");
+    private static readonly CreatureTemplate Wolf = new("Wolf");
+    private static readonly CreatureTemplate Troll = new("Troll");
     private static readonly EncounterTemplate Band = new("band", "Band", [Goblin, Wolf, Troll]);
 
     [Theory]

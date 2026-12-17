@@ -142,7 +142,7 @@ public sealed class GossipTests
     private static GameApplication CreateApplication(bool startsAtTheMeetingPlace, params int[] rolls)
     {
         var terrain = new TerrainData(TerrainType.Plain, true, 90, 1, 0, false, false, false);
-        var encounter = new EncounterTemplate("patrol", "Patrol", [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]);
+        var encounter = new EncounterTemplate("patrol", "Patrol", [new CreatureTemplate("Goblin")]);
         var forest = new PlaceDefinition("forest", "Forest", ForestPosition, Levels: [new PlaceLevel([encounter])]);
         var tavern = new TavernDefinition("tavern", "Tavern",
         [

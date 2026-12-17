@@ -911,6 +911,7 @@ Confirmed:
 - There is a single kind of encounter: no separate travel and exploration encounters.
 - There is no encounter catalog (Ramiro, 2026-12-16). Every encounter is created inside the Region, Place or Terrain record that uses it and belongs only to that record; nothing is shared, and the content editor has no Encounters tab. Existing catalog encounters were copied into each record that used them (the unused ones were dropped).
 - An encounter is a name and its monsters, plus an optional percentage chance of being picked from its record's list. A monster slot references the creature by id and can override the creature's strategy.
+- A monster slot has no sprite of its own (Ramiro, 2026-12-17: a sprite per encounter makes no sense): a monster always uses the sprite of its creature record.
 - A region can contain encounters, as one list that doesn't depend on terrain.
 - A place can have its own list of encounters. When traveling through its tile (or gathering there), it replaces the region's list. A place with an empty list is the same as a place without a list.
 - Exploring a place uses only the place's own encounters (Ramiro, 2026-12-17): the region and terrain lists never take part in Explore, and a place without encounters can't be explored. This replaces the earlier 90% place / 10% region (or terrain) rule. Travel and gathering on the place's tile keep using the place's list as before (the list of its first level, see Place Levels and Bosses).

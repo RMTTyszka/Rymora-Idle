@@ -7,15 +7,14 @@ namespace RymoraLandOfHeroes.Core.Hero;
 public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource random, SpiritPointsConfig? spiritPointsConfig = null,
     MonsterMagicLevelConfig? magicLevels = null, ItemLevelBonusRules? itemBonuses = null)
 {
-    public Creature Create(MonsterTemplate template, int level, RollRange points, SpriteReference encounterSprite = default, string? templateId = null)
+    public Creature Create(MonsterTemplate template, int level, RollRange points, string? templateId = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
         Validate(template, points);
         var attributes = RollStats(points, progression.AttributeValueDivisor, template.AttributeBonuses, AttributeLimits.MinimumPoints);
         var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses, float.NegativeInfinity);
-        var sprite = string.IsNullOrWhiteSpace(encounterSprite.Id) ? template.Sprite : encounterSprite;
         var monster = new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
-            CreateEquipment(template, level), template.Life, sprite, level: level, archetypeId: template.Archetype.Id,
+            CreateEquipment(template, level), template.Life, template.Sprite, level: level, archetypeId: template.Archetype.Id,
             spiritPointsConfig: spiritPointsConfig, itemBonuses: itemBonuses, innateBonuses: template.OwnPropertyBonuses, traits: template.OwnTraits, race: template.Race, templateId: templateId,
             rank: template.Rank);
         foreach (var powerId in template.PowerIds)

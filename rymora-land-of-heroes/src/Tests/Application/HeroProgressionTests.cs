@@ -118,7 +118,7 @@ public sealed class HeroProgressionTests
         var hero = application.Parties.Get("party-1").Leader!;
         hero.Skills[SkillType.Swordmanship].AddPoints(5);
         application.StartCombat("party-1", new EncounterTemplate("goblin", "Goblin",
-            [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]));
+            [new CreatureTemplate("Goblin")]));
         var payload = JsonSerializer.SerializeToNode(application.CreateSaveData(DateTimeOffset.UnixEpoch))!;
         var combat = payload["ActiveCombats"]![0]!.AsObject();
         combat["ChallengeLevel"] = 5;
@@ -226,7 +226,7 @@ public sealed class HeroProgressionTests
         hero.Attributes[AttributeType.Agility].AddPoints(5);
         application.SetAdvancedHistoryEnabled(true);
         var original = application.StartCombat("party-1", new EncounterTemplate("goblin", "Goblin",
-            [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]));
+            [new CreatureTemplate("Goblin")]));
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
 
         var restored = SaveRestorer.Restore(save, application.World, application.Config with { Life = new LifeConfig(100, 20) },

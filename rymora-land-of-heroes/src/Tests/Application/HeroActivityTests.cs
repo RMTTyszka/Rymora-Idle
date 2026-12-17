@@ -21,7 +21,7 @@ public sealed class HeroActivityTests
     private static readonly MaterialItem Oak = new("Oak", 1, 4, Kind: MaterialKind.Wood);
     private static readonly EncounterTemplate Goblin = new(
         "plain-encounter", "Goblin",
-        [new CreatureTemplate("Goblin", new SpriteReference("goblin"))]);
+        [new CreatureTemplate("Goblin")]);
 
     [Fact]
     public void Gatherers_continue_working_after_selecting_a_hero_in_combat()

@@ -141,7 +141,7 @@ internal static class TestObjectMother
             new EncounterTemplate(
                 "plain-encounter",
                 "Plain Encounter",
-                new[] { new CreatureTemplate("Goblin", new SpriteReference("goblin")) })
+                new[] { new CreatureTemplate("Goblin") })
         };
         var wild = new RegionData(
             "wild",
