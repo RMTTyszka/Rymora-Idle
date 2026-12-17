@@ -528,5 +528,15 @@
     "x": -2,
     "y": -2,
     "terrain": "DenseForest"
+  },
+  {
+    "x": 0,
+    "y": 5,
+    "terrain": "Water"
+  },
+  {
+    "x": 2,
+    "y": 5,
+    "terrain": "Water"
   }
 ]
