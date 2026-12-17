@@ -36,7 +36,8 @@ const LEGACY_LEVEL := "level"
 
 var _places: Array = []
 var _expected_source := ""
-var _levels: PlaceLevelList
+var _tabs := FormTabs.new()
+var _levels := PlaceLevelList.new()
 var _editing_id := ""
 var _dirty := false
 var _file_loaded := false
@@ -80,13 +81,12 @@ func _ready() -> void:
 	_save_button.disabled = true
 	_status = _add_label(self, "")
 
-	var tabs := FormTabs.new()
-	add_child(tabs)
-	_build_general_page(tabs.add_page("General"))
-	_levels = PlaceLevelList.new(tabs, 1)
+	add_child(_tabs)
+	_build_general_page(_tabs.add_page("General"))
 	_levels.changed.connect(_mark_dirty)
-	_build_services_page(tabs.add_page("Services"))
-	_build_workshops_page(tabs.add_page("Workshops"))
+	_tabs.add_page("Levels").add_child(_levels)
+	_build_services_page(_tabs.add_page("Services"))
+	_build_workshops_page(_tabs.add_page("Workshops"))
 
 	_discard = ConfirmationDialog.new()
 	_discard.title = "Unsaved changes"
@@ -387,7 +387,7 @@ func _allows_encounters(info: Dictionary) -> bool:
 
 
 func _refresh_encounters(info: Dictionary) -> void:
-	_levels.set_shown(_allows_encounters(info))
+	_tabs.set_page_visible(_levels.get_parent(), _allows_encounters(info))
 
 
 static func _field_key(record: Dictionary, key: String) -> String:
@@ -461,6 +461,7 @@ func _save_place() -> void:
 	place.erase(_field_key(place, LEGACY_WOODCUTTING))
 	var levels: Dictionary = _levels.validated()
 	if not levels.ok:
+		_tabs.show_page(_levels.get_parent())
 		_status.text = levels.error
 		return
 	if not levels.levels.is_empty() and not _allows_encounters(info):

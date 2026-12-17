@@ -1,36 +1,46 @@
 @tool
-extends RefCounted
+extends VBoxContainer
 
-## The levels of a place, one form tab each. The list always ends with an empty level ready to use, and the first level
-## is always there: its encounters are also the ones met when traveling or gathering on the place's tile.
+## The levels of a place, edited one at a time: a picker at the top chooses the level shown below it. The list always
+## ends with an empty "New level" ready to use, and the first level is always there: its encounters are also the ones
+## met when traveling or gathering on the place's tile.
 
 signal changed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const LevelPage = preload("res://addons/rymora_content_editor/place_level_page.gd")
-const FormTabs = preload("res://addons/rymora_content_editor/form_tabs.gd")
+const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
 const LEVELS := "levels"
 const LEGACY_ENCOUNTERS := "encounters"
 const LEGACY_CHANCES := "encounterChances"
 const NEW_TITLE := "New level"
 
-var _tabs: FormTabs
-var _first_tab: int
-# One {column, page} per level, in order; the column is the tab's content and the page the level's fields.
-var _levels: Array[Dictionary] = []
-var _shown := true
+var _picker: OptionButton
+var _pages := VBoxContainer.new()
+var _levels: Array[Node] = []
 
 
-## The level tabs go into [param tabs], starting at position [param first_tab].
-func _init(tabs: FormTabs, first_tab: int) -> void:
-	_tabs = tabs
-	_first_tab = first_tab
+func _ready() -> void:
+	add_theme_constant_override("separation", 10)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 8)
+	var label := Label.new()
+	label.text = "Level"
+	header.add_child(label)
+	_picker = SearchablePicker.option()
+	_picker.custom_minimum_size.x = 200
+	_picker.item_selected.connect(_select)
+	header.add_child(_picker)
+	add_child(header)
+	add_child(HSeparator.new())
+	add_child(_pages)
 
 
 ## Shows the levels of [param place]. A place saved before levels existed shows its encounters as its first level.
 func show_levels(place: Dictionary) -> void:
-	for level in _levels:
-		_tabs.remove_page(level.column)
+	for page in _levels:
+		_pages.remove_child(page)
+		page.queue_free()
 	_levels.clear()
 	var levels: Variant = Files.field(place, LEVELS)
 	if levels is Array:
@@ -40,26 +50,16 @@ func show_levels(place: Dictionary) -> void:
 	elif Files.field(place, LEGACY_ENCOUNTERS) is Array:
 		_add_level({LEGACY_ENCOUNTERS: Files.field(place, LEGACY_ENCOUNTERS), LEGACY_CHANCES: Files.field(place, LEGACY_CHANCES)})
 	_ensure_blank_level()
+	_select(0)
 
 
 ## Reads the monster and item catalogs again. Returns an error text, empty on success.
 func reload_catalogs() -> String:
-	for level in _levels:
-		var error: String = level.page.reload_catalogs()
+	for page in _levels:
+		var error: String = page.reload_catalogs()
 		if not error.is_empty():
 			return error
 	return ""
-
-
-## Shows the level tabs only where the place can have encounters.
-func set_shown(shown: bool) -> void:
-	_shown = shown
-	for level in _levels:
-		_tabs.set_page_visible(level.column, shown)
-
-
-func has_content() -> bool:
-	return _filled_pages().size() > 0
 
 
 ## The levels ready to save: {ok, error, levels}. Once a place has a boss or more than one level, every level needs
@@ -93,54 +93,62 @@ static func store(place: Dictionary, levels: Array) -> void:
 
 func _filled_pages() -> Array[Node]:
 	var pages: Array[Node] = []
-	for level in _levels:
-		if not level.page.is_blank():
-			pages.append(level.page)
+	for page in _levels:
+		if not page.is_blank():
+			pages.append(page)
 	return pages
 
 
 func _failure(page: Node, error: String) -> Dictionary:
-	for level in _levels:
-		if level.page == page:
-			_tabs.show_page(level.column)
+	_select(_levels.find(page))
 	return {"ok": false, "error": error}
 
 
 func _add_level(source: Dictionary) -> void:
-	var column: VBoxContainer = _tabs.insert_page(NEW_TITLE, _first_tab + _levels.size())
 	var page := LevelPage.new(source)
-	var level := {"column": column, "page": page}
-	_levels.append(level)
-	column.add_child(page)
-	_tabs.set_page_visible(column, _shown)
+	_levels.append(page)
+	_pages.add_child(page)
+	page.visible = false
 	page.changed.connect(_on_level_changed)
-	page.removed.connect(_remove_level.bind(level))
+	page.removed.connect(_remove_level.bind(page))
 
 
-func _remove_level(level: Dictionary) -> void:
-	var index := _levels.find(level)
+func _remove_level(page: Node) -> void:
+	var index := _levels.find(page)
 	_levels.remove_at(index)
-	_tabs.remove_page(level.column)
+	_pages.remove_child(page)
+	page.queue_free()
 	_ensure_blank_level()
-	_tabs.show_page(_levels[mini(index, _levels.size() - 1)].column)
+	_select(mini(index, _levels.size() - 1))
 	changed.emit()
+
+
+## Shows the level at [param index] and hides the others.
+func _select(index: int) -> void:
+	for position in _levels.size():
+		_levels[position].visible = position == index
+	_picker.select(index)
 
 
 ## Keeps one empty level at the end of the list, ready to be used, after the first level, which is always there.
 func _ensure_blank_level() -> void:
-	while _levels.size() < 2 or not _levels.back().page.is_blank():
+	while _levels.size() < 2 or not _levels.back().is_blank():
 		_add_level({})
-	_refresh_titles()
+	_refresh_picker()
 
 
-func _refresh_titles() -> void:
+func _refresh_picker() -> void:
+	var selected := _picker.selected
+	_picker.clear()
 	for index in _levels.size():
-		_tabs.set_page_title(_levels[index].column, _title(index))
+		_picker.add_item(_title(index))
+	if selected >= 0 and selected < _levels.size():
+		_picker.select(selected)
 
 
 ## The first level is always "Level 1"; the empty level after the others is the new one.
 func _title(index: int) -> String:
-	var is_new: bool = index > 0 and index == _levels.size() - 1 and _levels[index].page.is_blank()
+	var is_new: bool = index > 0 and index == _levels.size() - 1 and _levels[index].is_blank()
 	return NEW_TITLE if is_new else "Level %d" % (index + 1)
 
 
