@@ -236,5 +236,52 @@
         "category": "Medium"
       }
     }
+  },
+  {
+    "id": "6b7b9196-d35d-4301-ba2c-ce685c8c398a",
+    "name": "Cave Troll",
+    "race": "a27edad2-57ea-4bda-88c8-a2aa8b136cb6",
+    "archetype": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
+    "attributeBonuses": {},
+    "skillBonuses": {},
+    "propertyBonuses": {},
+    "equipmentPools": {
+      "MainHand": [
+        "c8111af3-0901-45c9-a728-48619a91f588"
+      ]
+    },
+    "naturalGear": {
+      "Offhand": {
+        "kind": "Shield"
+      },
+      "Head": {
+        "kind": "None"
+      },
+      "Neck": {
+        "kind": "None"
+      },
+      "Chest": {
+        "kind": "Armor",
+        "category": "Heavy"
+      },
+      "Wrist": {
+        "kind": "None"
+      },
+      "Hand": {
+        "kind": "None"
+      },
+      "FingerLeft": {
+        "kind": "None"
+      },
+      "FingerRight": {
+        "kind": "None"
+      },
+      "Waist": {
+        "kind": "None"
+      },
+      "Feet": {
+        "kind": "None"
+      }
+    }
   }
 ]

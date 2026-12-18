@@ -68,7 +68,33 @@
     ],
     "levels": [
       {
-        "levelModifier": 1
+        "levelModifier": 1,
+        "boss": {
+          "id": "32c28a9b-e2aa-4255-b0a9-8cfa1c8fb579",
+          "name": "Grey Troll Lair",
+          "monsters": [
+            {
+              "creatureId": "08bbe46c-008e-4461-b783-9e30b9bbb7bf"
+            }
+          ]
+        },
+        "encounters": [
+          {
+            "id": "5a452934-e1e7-4134-9015-c104058944c2",
+            "name": "Group of Trolls",
+            "monsters": [
+              {
+                "creatureId": "6b7b9196-d35d-4301-ba2c-ce685c8c398a"
+              },
+              {
+                "creatureId": "6b7b9196-d35d-4301-ba2c-ce685c8c398a"
+              },
+              {
+                "creatureId": "6b7b9196-d35d-4301-ba2c-ce685c8c398a"
+              }
+            ]
+          }
+        ]
       }
     ]
   },
