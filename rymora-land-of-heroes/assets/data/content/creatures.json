@@ -174,5 +174,67 @@
     "rankAbilities": [
       "Area"
     ]
+  },
+  {
+    "id": "83394a94-4cac-4942-bc02-0eea14db39cc",
+    "name": "Skeleton Warrior",
+    "race": "9d18dda3-6923-4479-afae-e178d6ce1d42",
+    "archetype": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
+    "attributeBonuses": {},
+    "skillBonuses": {},
+    "equipmentPools": {
+      "MainHand": [
+        "faf43464-155f-4f7e-86d1-69c06af6f647"
+      ]
+    }
+  },
+  {
+    "id": "15eb373c-569d-4bcb-8aa5-32ae924c6653",
+    "name": "Skeleton Rogue",
+    "race": "9d18dda3-6923-4479-afae-e178d6ce1d42",
+    "archetype": "1674857d-7ab3-4db2-affc-c496bb4ec629",
+    "attributeBonuses": {},
+    "skillBonuses": {},
+    "equipmentPools": {
+      "MainHand": [
+        "56aa84f3-f688-4dab-ac13-c10c0eb70215"
+      ]
+    }
+  },
+  {
+    "id": "95731e44-8dc9-451b-be23-e124f49a484b",
+    "name": "Zombie Shambler",
+    "race": "0dfa703e-24aa-4936-9b90-287debf794c6",
+    "archetype": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
+    "attributeBonuses": {},
+    "skillBonuses": {},
+    "equipmentPools": {},
+    "naturalGear": {
+      "MainHand": {
+        "kind": "Weapon",
+        "size": "Medium",
+        "damageCategory": "Smashing"
+      }
+    }
+  },
+  {
+    "id": "a79772d8-8d0d-4475-b927-5cbe4178f12d",
+    "name": "Zombie Brute",
+    "race": "0dfa703e-24aa-4936-9b90-287debf794c6",
+    "archetype": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
+    "attributeBonuses": {},
+    "skillBonuses": {},
+    "equipmentPools": {},
+    "naturalGear": {
+      "MainHand": {
+        "kind": "Weapon",
+        "size": "Medium",
+        "damageCategory": "Smashing"
+      },
+      "Chest": {
+        "kind": "Armor",
+        "category": "Medium"
+      }
+    }
   }
 ]

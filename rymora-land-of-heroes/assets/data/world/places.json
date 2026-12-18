@@ -167,5 +167,63 @@
         ]
       }
     ]
+  },
+  {
+    "id": "937b5e66-6ed6-47ff-a8db-d85b19f3a4af",
+    "name": "Graveyard",
+    "x": 0,
+    "y": -3,
+    "levels": [
+      {
+        "levelModifier": 0,
+        "encounters": [
+          {
+            "id": "67b80306-a399-4820-a3bc-f371c64b7d48",
+            "name": "Restless Patrol",
+            "monsters": [
+              {
+                "creatureId": "83394a94-4cac-4942-bc02-0eea14db39cc"
+              },
+              {
+                "creatureId": "15eb373c-569d-4bcb-8aa5-32ae924c6653"
+              },
+              {
+                "creatureId": "95731e44-8dc9-451b-be23-e124f49a484b"
+              }
+            ]
+          },
+          {
+            "id": "62a739a4-4b46-40df-bf6c-fdd678ad2dd4",
+            "name": "Rotting Horde",
+            "monsters": [
+              {
+                "creatureId": "95731e44-8dc9-451b-be23-e124f49a484b"
+              },
+              {
+                "creatureId": "95731e44-8dc9-451b-be23-e124f49a484b"
+              },
+              {
+                "creatureId": "83394a94-4cac-4942-bc02-0eea14db39cc"
+              }
+            ]
+          },
+          {
+            "id": "c8a08beb-7d7c-4b65-ae59-019a604442bf",
+            "name": "Grave Guard",
+            "monsters": [
+              {
+                "creatureId": "a79772d8-8d0d-4475-b927-5cbe4178f12d"
+              },
+              {
+                "creatureId": "83394a94-4cac-4942-bc02-0eea14db39cc"
+              },
+              {
+                "creatureId": "15eb373c-569d-4bcb-8aa5-32ae924c6653"
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 ]

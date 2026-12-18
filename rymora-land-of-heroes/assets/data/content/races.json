@@ -66,5 +66,62 @@
         "name": "Regenerate"
       }
     ]
+  },
+  {
+    "id": "9d18dda3-6923-4479-afae-e178d6ce1d42",
+    "name": "Skeleton",
+    "attributeBonuses": {
+      "Agility": 2,
+      "Vitality": -2
+    },
+    "isHeroRace": false,
+    "damageReactions": [
+      {
+        "kind": "DamageTaken",
+        "damageType": "Smashing",
+        "percent": 50
+      },
+      {
+        "kind": "DamageTaken",
+        "damageType": "Holy",
+        "percent": 50
+      },
+      {
+        "kind": "DamageTaken",
+        "damageType": "Poison",
+        "percent": -50
+      },
+      {
+        "kind": "DamageTaken",
+        "damageType": "Cutting",
+        "percent": -25
+      }
+    ]
+  },
+  {
+    "id": "0dfa703e-24aa-4936-9b90-287debf794c6",
+    "name": "Zombie",
+    "attributeBonuses": {
+      "Agility": -3,
+      "Vitality": 4
+    },
+    "isHeroRace": false,
+    "damageReactions": [
+      {
+        "kind": "DamageTaken",
+        "damageType": "Fire",
+        "percent": 50
+      },
+      {
+        "kind": "DamageTaken",
+        "damageType": "Holy",
+        "percent": 50
+      },
+      {
+        "kind": "DamageTaken",
+        "damageType": "Poison",
+        "percent": -50
+      }
+    ]
   }
 ]
