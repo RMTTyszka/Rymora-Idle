@@ -42,7 +42,16 @@
     ],
     "taverns": [
       {
-        "id": "135df313-f227-4743-9549-c6aaad750789"
+        "id": "135df313-f227-4743-9549-c6aaad750789",
+        "gossips": [
+          {
+            "id": "745482ef-ed9b-4601-bb40-baf16faa58d3",
+            "text": "There is an old graveyard to the north, where the dead do not rest.",
+            "placeIds": [
+              "937b5e66-6ed6-47ff-a8db-d85b19f3a4af"
+            ]
+          }
+        ]
       }
     ]
   },
