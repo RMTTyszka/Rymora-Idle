@@ -326,6 +326,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Current" type="PanelContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking"]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Current"]

@@ -37,6 +37,7 @@ public partial class HeroDashboardPresenter : Control
     private Label _heroSpiritPoints = null!;
     private ProgressBar _lifeBar = null!;
     private ProgressBar _spiritBar = null!;
+    private PanelContainer _currentActivity = null!;
     private Label _activityDetails = null!;
     private Label _activityAvailability = null!;
     private VBoxContainer _activityList = null!;
@@ -84,6 +85,7 @@ public partial class HeroDashboardPresenter : Control
         _heroSpiritPoints = GetNode<Label>("%HeroSpiritPoints");
         _lifeBar = GetNode<ProgressBar>("%LifeBar");
         _spiritBar = GetNode<ProgressBar>("%SpiritBar");
+        _currentActivity = GetNode<PanelContainer>("%Current");
         _activityDetails = GetNode<Label>("%ActivityDetails");
         _activityAvailability = GetNode<Label>("%ActivityAvailability");
         _activityList = GetNode<VBoxContainer>("%ActivityList");
@@ -552,8 +554,11 @@ public partial class HeroDashboardPresenter : Control
             }
         }
 
-        _activityDetails.Visible = !isResting || isInCombat;
-        if (request?.Crafting is { } order && action is not null)
+        if (isInCombat || isResting || isExploring)
+        {
+            _activityDetails.Text = "";
+        }
+        else if (request?.Crafting is { } order && action is not null)
         {
             _activityDetails.Text = $"{CraftedName(order)}  ·  {action.ExecutedCount} of {request.LimitCount ?? 1} done";
         }
@@ -562,16 +567,11 @@ public partial class HeroDashboardPresenter : Control
             var technique = $"{TrainingLabels.Kind(lesson.Technique.Kind)} {TrainingLabels.Subject(lesson.Technique, _application.Powers, _application.CombatValues)}";
             _activityDetails.Text = $"{technique} with {lesson.MasterName}  ·  {TrainingLabels.Progress(action)}";
         }
-        else if (isTraveling && !isInCombat && request?.Destination is { } destination)
+        else if (isTraveling && request?.Destination is { } destination)
         {
             _activityDetails.Text = request.Cautious
                 ? $"Cautious travel to {LocationName(destination)}"
                 : $"{FormatTime(travelRemaining)} to {LocationName(destination)}";
-        }
-        else if (isExploring && !isInCombat)
-        {
-            var chance = _application.GetExplorationEncounterChance(selected.Id);
-            _activityDetails.Text = $"Encounter chance next cycle   {chance:0.#}%";
         }
         else if (selected.IsDefeated && !canRevive)
         {
@@ -581,8 +581,10 @@ public partial class HeroDashboardPresenter : Control
         }
         else
         {
-            _activityDetails.Text = GetActivityDetails(selected, request, action, canRevive);
+            _activityDetails.Text = GetActivityDetails(selected, request, action);
         }
+        _activityDetails.Visible = _activityDetails.Text.Length > 0;
+        _currentActivity.Visible = _activityDetails.Visible || _cycleBar.Visible || _stopButton.Visible || _reviveButton.Visible;
 
         _inventory.Sync();
         _emptyBackpack.Sync();
@@ -695,8 +697,7 @@ public partial class HeroDashboardPresenter : Control
         AddGroundLootActivity(drafting);
         if (showServices && _application.World.IsSafe(position))
         {
-            var (button, description, _) = AddRow(_activityList, "Rest", "", drafting ? "Add rest" : "Start");
-            description.Hide();
+            var (button, _, _) = AddRow(_activityList, "Rest", "", drafting ? "Add rest" : "Start");
             button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Rest), _application.StartRestingActivity,
                 "Rest", "Duration (seconds)", Math.Max(1, (int)Math.Ceiling(_application.Config.Recovery.RestSpirit.IntervalSeconds)));
             _restButton = button;
@@ -723,8 +724,7 @@ public partial class HeroDashboardPresenter : Control
 
         foreach (var tavern in showServices ? _application.World.GetTaverns(position) : [])
         {
-            var (button, description, _) = AddRow(_activityList, tavern.Name, "", drafting ? "Add gossip" : "Gossip", "Tavern");
-            description.Hide();
+            var (button, _, _) = AddRow(_activityList, tavern.Name, "", drafting ? "Add gossip" : "Gossip", "Tavern");
             button.Pressed += () =>
             {
                 if (drafting)
@@ -745,8 +745,7 @@ public partial class HeroDashboardPresenter : Control
 
         if (_application.CanExplorePlace(party.Id, position))
         {
-            var interval = FormatTime(_application.Config.EncounterInterval);
-            var (button, _, _) = AddRow(_activityList, "Surroundings", $"Searches for encounters every {interval}", drafting ? "Add explore" : "Explore");
+            var (button, _, _) = AddRow(_activityList, "Surroundings", "", drafting ? "Add explore" : "Explore");
             button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Explore), _application.StartExplorationActivity,
                 "Explore", "Duration (seconds)", Math.Max(1, (int)Math.Ceiling(_application.Config.EncounterInterval)));
             _exploreButton = button;
@@ -823,8 +822,7 @@ public partial class HeroDashboardPresenter : Control
             return;
         }
 
-        var (button, description, _) = AddRow(_activityList, title, "", verb);
-        description.Hide();
+        var (button, _, _) = AddRow(_activityList, title, "", verb);
         button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Gather, Gathering: action, Cautious: _cautious.ButtonPressed),
             id => _application.StartGatheringActivity(id, action, null, _cautious.ButtonPressed), title, "Cycles", 1);
         _gatherButtons.Add((button, action, verb));
@@ -840,7 +838,7 @@ public partial class HeroDashboardPresenter : Control
         row.AddThemeConstantOverride("separation", 12);
         var labels = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         labels.AddChild(new Label { Text = title });
-        var detail = new Label { Text = description, ThemeTypeVariation = "SecondaryLabel" };
+        var detail = new Label { Text = description, ThemeTypeVariation = "SecondaryLabel", Visible = description.Length > 0 };
         labels.AddChild(detail);
         var button = new Button { Text = verb, CustomMinimumSize = new Vector2(106, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         row.AddChild(labels);
@@ -919,16 +917,11 @@ public partial class HeroDashboardPresenter : Control
     }
 
     private static string GetActivityDetails(
-        GameParty party, PartyActionRequest? request, PartyActionState? action, bool canRevive)
+        GameParty party, PartyActionRequest? request, PartyActionState? action)
     {
         if (!party.HasHero)
         {
             return "The party needs a hero to act.";
-        }
-
-        if (party.IsInCombat)
-        {
-            return "Combat in progress";
         }
 
         if (request is not null && GatheringAction.IsGathering(request.ActionType))
@@ -939,7 +932,7 @@ public partial class HeroDashboardPresenter : Control
             return $"{cycles:N0} cycles done";
         }
 
-        return canRevive ? "Revive at the church to resume activities." : "Choose a destination or a local activity.";
+        return "";
     }
 
     private string LocationName(TilePosition position)
