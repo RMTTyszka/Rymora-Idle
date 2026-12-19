@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
@@ -41,11 +42,7 @@ public partial class HeroMastersPresenter : PanelContainer
         _trainingDetail = GetNode<Label>("%MastersTrainingDetail");
         _trainingBar = GetNode<ProgressBar>("%MastersTrainingBar");
         _list = GetNode<VBoxContainer>("%MastersList");
-        GetNode<Button>("%MastersBack").Pressed += () =>
-        {
-            Hide();
-            Closed?.Invoke();
-        };
+        GetNode<Button>("%MastersBack").Pressed += Close;
     }
 
     internal void Open()
@@ -65,11 +62,24 @@ public partial class HeroMastersPresenter : PanelContainer
 
         _trainee.Text = TraineeText(party);
         _coins.Text = CoinLabels.Format(party.Coins, _application.Config.Currency);
-        SyncTraining(party);
+        var planning = party.Plan?.Status == PartyPlanStatus.Draft;
+        if (planning)
+            _training.Hide();
+        else
+            SyncTraining(party);
         foreach (var (masterId, technique, button) in _techniqueRows)
         {
+            if (planning)
+            {
+                var learned = party.Owner is { } owner && technique.IsKnownBy(owner.Knowledge);
+                var queued = party.Plan!.Steps.Any(step => step.Action == PartyPlanAction.Train
+                    && step.TargetId == masterId && step.SubjectId == technique.Id);
+                button.Disabled = learned || queued;
+                button.Text = learned ? "Learned" : queued ? "Added to plan" : "Add training";
+                continue;
+            }
             var availability = _application.GetTrainingAvailability(party.Id, masterId, technique.Id);
-            button.Disabled = availability != TrainingAvailability.Available;
+            button.Disabled = availability != TrainingAvailability.Available || party.Plan?.Status == PartyPlanStatus.Running;
             button.Text = availability switch
             {
                 TrainingAvailability.AlreadyKnown => "Learned",
@@ -129,8 +139,9 @@ public partial class HeroMastersPresenter : PanelContainer
             return;
         }
 
-        _title.Text = $"Masters · {_locationName(party.Position)}";
-        foreach (var master in DisplayOrder.ByName(_application.GetMasters(party.Id), master => master.Name))
+        var position = _application.GetActivityPosition(party.Id);
+        _title.Text = $"Masters · {_locationName(position)}";
+        foreach (var master in DisplayOrder.ByName(_application.World.GetMasters(position), master => master.Name))
         {
             _list.AddChild(BuildMaster(master));
         }
@@ -187,10 +198,26 @@ public partial class HeroMastersPresenter : PanelContainer
 
     private void StartTraining(string masterId, string techniqueId)
     {
-        if (_party is { } party && _application.StartTraining(party.Id, masterId, techniqueId))
+        if (_party is not { } party)
+        {
+            return;
+        }
+
+        if (party.Plan?.Status == PartyPlanStatus.Draft)
+        {
+            if (_application.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.Train, TargetId: masterId, SubjectId: techniqueId)))
+                Close();
+        }
+        else if (_application.StartTraining(party.Id, masterId, techniqueId))
         {
             Sync();
         }
+    }
+
+    private void Close()
+    {
+        Hide();
+        Closed?.Invoke();
     }
 
     private sealed record TechniqueRow(string MasterId, TechniqueDefinition Technique, Button Button);

@@ -62,8 +62,11 @@ public partial class HeroDashboardPresenter : Control
     private HeroWorkshopPresenter _workshop = null!;
     private HeroTravelMapPresenter _travelMap = null!;
     private TilePosition? _previewPosition;
+    private bool _previewIsPlanning;
     private TilePosition? _activityPosition;
     private bool _activityPlaceKnown;
+    private bool _activityShowsServices;
+    private bool _activityIsPlanning;
     private IReadOnlyList<SaleItem> _displayedSaleItems = Array.Empty<SaleItem>();
     private IReadOnlyList<GroundLoot> _displayedGroundLoot = Array.Empty<GroundLoot>();
     private Button? _lootButton;
@@ -89,7 +92,7 @@ public partial class HeroDashboardPresenter : Control
         _stopButton = GetNode<Button>("%StopActivity");
         _stopButton.Pressed += StopActivity;
         _reviveButton = GetNode<Button>("%ReviveHero");
-        _reviveButton.Pressed += () => StartActivity(application.ReviveHero);
+        _reviveButton.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Revive), application.ReviveHero);
         _gossipDialog = new AcceptDialog { Title = "Gossip", DialogAutowrap = true, Exclusive = true };
         AddChild(_gossipDialog);
 
@@ -121,7 +124,12 @@ public partial class HeroDashboardPresenter : Control
         _cautious.Toggled += enabled =>
         {
             if (_application.Parties.Selected is { } selectedParty)
-                _application.SetCautiousMode(selectedParty.Id, enabled);
+            {
+                if (selectedParty.Plan?.Status == PartyPlanStatus.Draft)
+                    _application.SetPlanCautiousMode(selectedParty.Id, enabled);
+                else
+                    _application.SetCautiousMode(selectedParty.Id, enabled);
+            }
         };
         foreach (var place in DisplayOrder.ByName(content.Places, place => place.Name))
         {
@@ -129,6 +137,7 @@ public partial class HeroDashboardPresenter : Control
         }
 
         ConfigureTravelMap(terrain);
+        ConfigurePlanning();
         ConfigureMacros(macros);
         ConfigureStatus();
         ConfigureHistory();
@@ -225,7 +234,7 @@ public partial class HeroDashboardPresenter : Control
         _travelMap = GetNode<HeroTravelMapPresenter>("HeroTravelMap");
         _travelMap.Bind(_application, terrain, LocationName, destination =>
             _application.Parties.Selected is { } party
-            && _application.StartTravelActivity(party.Id, destination, _cautious.ButtonPressed));
+            && StartTravel(party, destination));
         GetNode<Button>("%TravelMapButton").Pressed += () =>
         {
             scroll.Hide();
@@ -316,9 +325,9 @@ public partial class HeroDashboardPresenter : Control
         _programPause = GetNode<Button>("%ProgramPause");
         _programStop = GetNode<Button>("%ProgramStop");
         _programStatus = GetNode<Label>("%ProgramStatus");
-        _programPlay.Pressed += () => RunProgramCommand(id => _application.PlayProgram(id, replaceManualAction: true));
-        _programPause.Pressed += () => RunProgramCommand(_application.PauseProgram);
-        _programStop.Pressed += () => RunProgramCommand(_application.StopProgram);
+        _programPlay.Pressed += () => RunPartyCommand(id => _application.PlayProgram(id, replaceManualAction: true));
+        _programPause.Pressed += () => RunPartyCommand(_application.PauseProgram);
+        _programStop.Pressed += () => RunPartyCommand(_application.StopProgram);
 
         _macrosButton = GetNode<Button>("%MacrosButton");
         _macrosButton.Disabled = macros is null;
@@ -353,7 +362,7 @@ public partial class HeroDashboardPresenter : Control
         };
     }
 
-    private void RunProgramCommand(Action<string> command)
+    private void RunPartyCommand(Action<string> command)
     {
         if (_application.Parties.Selected is { } party)
         {
@@ -387,7 +396,12 @@ public partial class HeroDashboardPresenter : Control
             return;
         }
 
-        _cautious.SetPressedNoSignal(selected.CautiousMode);
+        var drafting = selected.Plan?.Status == PartyPlanStatus.Draft;
+        var runningPlan = selected.Plan?.Status == PartyPlanStatus.Running;
+        var activityPosition = _application.GetActivityPosition(selected.Id);
+        SyncPlan(selected, activityPosition);
+        _cautious.SetPressedNoSignal(drafting ? selected.Plan!.Cautious : selected.CautiousMode);
+        _cautious.Disabled = runningPlan;
         var hero = selected.Leader;
         var isInCombat = selected.IsInCombat;
         var action = selected.ActionQueue.Current;
@@ -419,7 +433,7 @@ public partial class HeroDashboardPresenter : Control
             _spiritBar.Value = hero.SpiritPoints;
         }
         _stopButton.Visible = !isInCombat && request is not null && !selected.IsReturning && !selected.IsTraining
-            && request.AutomationActionId is null && !automationActive;
+            && request.AutomationActionId is null && !automationActive && !runningPlan;
         _stopButton.Text = request?.ActionType switch
         {
             PartyActionType.Travel => "Cancel travel",
@@ -427,37 +441,45 @@ public partial class HeroDashboardPresenter : Control
             PartyActionType.Rest => "Stop resting",
             _ => "Stop activity"
         };
-        _reviveButton.Visible = canRevive;
-        if (canRevive)
+        var fallen = selected.Members.FirstOrDefault(member => !member.IsAlive && member.MaxLife > 0);
+        var canPlanRevive = drafting && fallen is not null && _application.World.HasChurch(activityPosition)
+            && (activityPosition == selected.Position || _application.KnowsPlace(selected.Id, activityPosition));
+        _reviveButton.Visible = drafting ? canPlanRevive : canRevive;
+        if (fallen is not null)
         {
-            var fallen = selected.Members.First(member => !member.IsAlive && member.MaxLife > 0);
-            _reviveButton.Text = selected.Members.Count > 1 ? $"Revive {fallen.Name} at the church" : "Revive at the church";
+            _reviveButton.Text = drafting ? $"Add revival for {fallen.Name}"
+                : selected.Members.Count > 1 ? $"Revive {fallen.Name} at the church" : "Revive at the church";
         }
 
-        var canGiveOrder = !isInCombat && !isTraveling && !automationActive && !selected.IsTraining;
+        var canGiveOrder = !isInCombat && !isTraveling && !automationActive && !selected.IsTraining && !runningPlan;
         var leaderIsAlive = hero?.IsAlive == true;
-        var canChoose = leaderIsAlive && canGiveOrder;
+        var canChoose = drafting || (leaderIsAlive && canGiveOrder);
         var overloaded = !selected.IsDefeated && _application.IsOverloaded(selected.Id);
-        var canTravel = canGiveOrder && !overloaded && (leaderIsAlive || selected.IsDefeated);
-        SyncDestinations(selected, canTravel);
-        _travelMap.Sync(selected, canTravel);
-        SyncTravelBlocked(selected, overloaded);
+        var canTravel = drafting || (canGiveOrder && !overloaded && (leaderIsAlive || selected.IsDefeated));
+        SyncDestinations(selected, activityPosition, canTravel, drafting);
+        _travelMap.Sync(selected, activityPosition, canTravel, drafting);
+        SyncTravelBlocked(selected, overloaded && !drafting);
+        var knowsPlace = _application.KnowsPlace(selected.Id, activityPosition);
+        var showServices = !drafting || knowsPlace || activityPosition == selected.Position;
         var saleItems = selected.Members
             .SelectMany(member => DisplayOrder.ByLevel(member.Inventory.Items, item => item.Level, ItemName).Select(item => new SaleItem(member, item)))
-            .Where(sale => !sale.Item.Locked && _application.FindBuyer(selected.Position, sale.Item) is not null)
+            .Where(sale => !sale.Item.Locked && showServices && _application.FindBuyer(activityPosition, sale.Item) is not null)
             .ToArray();
-        var hasMerchant = _application.World.HasMerchant(selected.Position);
-        var groundLoot = _application.Ground.At(selected.Position, _application.PlayTimeSeconds);
-        var knowsPlace = _application.KnowsPlace(selected.Id, selected.Position);
-        if (!isTraveling && (_activityPosition != selected.Position || _activityPlaceKnown != knowsPlace
+        var hasMerchant = showServices && _application.World.HasMerchant(activityPosition);
+        var groundLoot = showServices ? _application.Ground.At(activityPosition, _application.PlayTimeSeconds) : [];
+        if ((drafting || !isTraveling) && (_activityPosition != activityPosition || _activityPlaceKnown != knowsPlace
+            || _activityShowsServices != showServices
+            || _activityIsPlanning != drafting
             || (hasMerchant && !_displayedSaleItems.SequenceEqual(saleItems))
             || !_displayedGroundLoot.SequenceEqual(groundLoot)))
         {
-            _activityPosition = selected.Position;
+            _activityPosition = activityPosition;
             _activityPlaceKnown = knowsPlace;
+            _activityShowsServices = showServices;
+            _activityIsPlanning = drafting;
             _displayedSaleItems = saleItems;
             _displayedGroundLoot = groundLoot;
-            PopulateLocalActivities(selected);
+            PopulateLocalActivities(selected, activityPosition, drafting, showServices);
         }
 
         if (_lootDescription is not null)
@@ -465,29 +487,29 @@ public partial class HeroDashboardPresenter : Control
             _lootDescription.Text = DescribeGroundLoot(_displayedGroundLoot);
         }
 
-        _activityList.Visible = selected.HasHero && !isTraveling && !selected.IsDefeated;
-        _activityAvailability.Visible = isTraveling || (_activityList.Visible && _activityList.GetChildCount() == 0);
+        _activityList.Visible = drafting || (selected.HasHero && !isTraveling && !selected.IsDefeated);
+        _activityAvailability.Visible = (isTraveling && !drafting) || (_activityList.Visible && _activityList.GetChildCount() == 0);
         _activityAvailability.Text = request?.TravelPurpose switch
         {
-            TravelPurpose.ManualSpiritToChurch => "The church becomes available when the spirit reaches the destination.",
-            _ when isTraveling => "Reach the destination to see its activities.",
+            TravelPurpose.ManualSpiritToChurch when !drafting => "The church becomes available when the spirit reaches the destination.",
+            _ when isTraveling && !drafting => "Reach the destination to see its activities.",
             _ => "No activities available here."
         };
 
         foreach (var (button, actionType, verb) in _gatherButtons)
         {
-            button.Text = verb;
-            button.Disabled = !canChoose || request?.ActionType == actionType;
+            button.Text = drafting ? $"Add: {verb}" : verb;
+            button.Disabled = !canChoose || (!drafting && request?.ActionType == actionType);
         }
 
         if (_exploreButton is not null)
         {
-            _exploreButton.Disabled = !canChoose || isExploring || overloaded;
+            _exploreButton.Disabled = !canChoose || (!drafting && (isExploring || overloaded));
         }
 
         if (_restButton is not null)
         {
-            _restButton.Disabled = !canChoose || isResting;
+            _restButton.Disabled = !canChoose || (!drafting && isResting);
         }
 
         foreach (var button in _saleButtons)
@@ -577,13 +599,15 @@ public partial class HeroDashboardPresenter : Control
         var hasProgram = party.Automation.Program.Steps.Count > 0;
         var state = runner.State;
         var recording = party.Automation.Recording;
+        var runningPlan = party.Plan?.Status == PartyPlanStatus.Running;
         _macrosButton.Text = recording is null ? "Macros" : "Review recording";
+        _macrosButton.Disabled = _macros is null || runningPlan;
         _programStatus.ThemeTypeVariation = recording is null ? "SecondaryLabel" : "StatusLabel";
         _programStatus.Text = recording is null
             ? runner.ErrorMessage ?? (hasProgram ? MacrosPresenter.FormatProgramState(state) : "No program")
             : $"Recording · {recording.Actions.Count} {(recording.Actions.Count == 1 ? "step" : "steps")}";
         _programPlay.Text = state == ProgramRunnerState.Paused ? "Resume" : "Start";
-        _programPlay.Disabled = !party.CanRunMapActions || party.IsReturning || !hasProgram || recording is not null
+        _programPlay.Disabled = runningPlan || !party.CanRunMapActions || party.IsReturning || !hasProgram || recording is not null
             || (party.IsTraveling && state != ProgramRunnerState.Paused)
             || state is not (ProgramRunnerState.Idle or ProgramRunnerState.Error or ProgramRunnerState.Paused);
         _programPause.Disabled = state != ProgramRunnerState.Running;
@@ -599,8 +623,14 @@ public partial class HeroDashboardPresenter : Control
     {
         var (button, summary, row) = AddRow(list, name, "", "Travel");
         row.Hide();
-        button.Pressed += () => StartActivity(id => _application.KnowsPlace(id, position)
-            && _application.StartTravelActivity(id, position, _cautious.ButtonPressed));
+        button.Pressed += () =>
+        {
+            if (_application.Parties.Selected is { } party && _application.KnowsPlace(party.Id, position))
+            {
+                StartTravel(party, position);
+                Sync();
+            }
+        };
         _destinations.Add(position, (name, summary, button, row));
     }
 
@@ -614,15 +644,16 @@ public partial class HeroDashboardPresenter : Control
         }
     }
 
-    private void SyncDestinations(GameParty party, bool canTravel)
+    private void SyncDestinations(GameParty party, TilePosition origin, bool canTravel, bool drafting)
     {
-        if (_previewPosition != party.Position)
+        if (_previewPosition != origin || _previewIsPlanning != drafting)
         {
-            _previewPosition = party.Position;
+            _previewPosition = origin;
+            _previewIsPlanning = drafting;
             _reachableDestinations.Clear();
             foreach (var (position, (_, summary, _, _)) in _destinations)
             {
-                var route = _application.PlanTravelActivity(party.Id, position);
+                var route = _application.PreviewTravelActivity(party.Id, position);
                 if (route?.TravelStepTimes is { } steps)
                 {
                     _reachableDestinations.Add(position);
@@ -631,7 +662,7 @@ public partial class HeroDashboardPresenter : Control
                 }
                 else
                 {
-                    summary.Text = position == party.Position ? "Current location" : "No route";
+                    summary.Text = position == origin ? (drafting ? "Planned location" : "Current location") : "No route";
                 }
             }
         }
@@ -640,14 +671,14 @@ public partial class HeroDashboardPresenter : Control
         {
             var isKnown = _application.KnowsPlace(party.Id, position);
             row.Visible = isKnown;
+            button.Text = drafting ? "Add travel" : "Travel";
             button.Disabled = !isKnown || !canTravel || !_reachableDestinations.Contains(position)
-                || (party.IsDefeated && !_application.World.HasChurch(position));
+                || (!drafting && party.IsDefeated && !_application.World.HasChurch(position));
         }
     }
 
-    private void PopulateLocalActivities(GameParty party)
+    private void PopulateLocalActivities(GameParty party, TilePosition position, bool drafting, bool showServices)
     {
-        var position = party.Position;
         foreach (var child in _activityList.GetChildren())
         {
             _activityList.RemoveChild(child);
@@ -661,18 +692,19 @@ public partial class HeroDashboardPresenter : Control
         _lootButton = null;
         _lootDescription = null;
 
-        AddGroundLootActivity();
-        if (_application.World.IsSafe(position))
+        AddGroundLootActivity(drafting);
+        if (showServices && _application.World.IsSafe(position))
         {
-            var (button, description, _) = AddRow(_activityList, "Rest", "", "Start");
+            var (button, description, _) = AddRow(_activityList, "Rest", "", drafting ? "Add rest" : "Start");
             description.Hide();
-            button.Pressed += () => StartActivity(_application.StartRestingActivity);
+            button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Rest), _application.StartRestingActivity,
+                "Rest", "Duration (seconds)", Math.Max(1, (int)Math.Ceiling(_application.Config.Recovery.RestSpirit.IntervalSeconds)));
             _restButton = button;
         }
 
-        if (_application.World.HasMerchant(position))
+        if (showServices && _application.World.HasMerchant(position))
         {
-            AddSaleActivities(position);
+            AddSaleActivities(position, drafting);
         }
 
         AddGathering(position, PartyActionType.Mine, "Mining", "Mine");
@@ -682,31 +714,41 @@ public partial class HeroDashboardPresenter : Control
         AddGathering(position, PartyActionType.GatherHerbs, "Herb gathering", "Gather");
         AddGathering(position, PartyActionType.Prospect, "Prospecting", "Prospect");
 
-        if (_application.World.GetMasters(position) is { Count: > 0 } masters)
+        if (showServices && _application.World.GetMasters(position) is { Count: > 0 } masters)
         {
             var names = string.Join(", ", DisplayOrder.ByName(masters, master => master.Name).Select(master => master.Name));
             var (button, _, _) = AddRow(_activityList, "Training", names, "Masters");
             button.Pressed += OpenMasters;
         }
 
-        foreach (var tavern in _application.World.GetTaverns(position))
+        foreach (var tavern in showServices ? _application.World.GetTaverns(position) : [])
         {
-            var (button, description, _) = AddRow(_activityList, tavern.Name, "", "Gossip", "Tavern");
+            var (button, description, _) = AddRow(_activityList, tavern.Name, "", drafting ? "Add gossip" : "Gossip", "Tavern");
             description.Hide();
-            button.Pressed += () => ShowGossip(tavern.Id);
+            button.Pressed += () =>
+            {
+                if (drafting)
+                    AddPlanStep(new PartyPlanStep(PartyPlanAction.Gossip, TargetId: tavern.Id));
+                else
+                    ShowGossip(tavern.Id);
+            };
             _gossipButtons.Add((button, tavern.Gossips is { Count: > 0 }));
         }
 
-        foreach (var workshop in Enum.GetValues<Workshop>())
+        if (showServices)
         {
-            AddWorkshopActivity(position, workshop);
+            foreach (var workshop in Enum.GetValues<Workshop>())
+            {
+                AddWorkshopActivity(position, workshop);
+            }
         }
 
-        if (_application.CanExploreCurrentPlace(party.Id))
+        if (_application.CanExplorePlace(party.Id, position))
         {
             var interval = FormatTime(_application.Config.EncounterInterval);
-            var (button, _, _) = AddRow(_activityList, "Surroundings", $"Searches for encounters every {interval}", "Explore");
-            button.Pressed += () => StartActivity(_application.StartExplorationActivity);
+            var (button, _, _) = AddRow(_activityList, "Surroundings", $"Searches for encounters every {interval}", drafting ? "Add explore" : "Explore");
+            button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Explore), _application.StartExplorationActivity,
+                "Explore", "Duration (seconds)", Math.Max(1, (int)Math.Ceiling(_application.Config.EncounterInterval)));
             _exploreButton = button;
         }
 
@@ -729,15 +771,15 @@ public partial class HeroDashboardPresenter : Control
         button.Pressed += () => OpenWorkshop(workshop);
     }
 
-    private void AddGroundLootActivity()
+    private void AddGroundLootActivity(bool drafting)
     {
         if (_displayedGroundLoot.Count == 0)
         {
             return;
         }
 
-        var (button, description, _) = AddRow(_activityList, "Ground loot", DescribeGroundLoot(_displayedGroundLoot), "Loot", "Ground loot");
-        button.Pressed += () => StartActivity(_application.CollectGroundLoot);
+        var (button, description, _) = AddRow(_activityList, "Ground loot", DescribeGroundLoot(_displayedGroundLoot), drafting ? "Add loot" : "Loot", "Ground loot");
+        button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Loot), _application.CollectGroundLoot);
         _lootButton = button;
         _lootDescription = description;
     }
@@ -750,7 +792,7 @@ public partial class HeroDashboardPresenter : Control
         return $"{items}\nGone in {TimeSpan.FromSeconds(Math.Ceiling(remaining)):m\\:ss}";
     }
 
-    private void AddSaleActivities(TilePosition position)
+    private void AddSaleActivities(TilePosition position, bool drafting)
     {
         if (_displayedSaleItems.Count == 0)
         {
@@ -766,8 +808,10 @@ public partial class HeroDashboardPresenter : Control
             var title = $"{ItemName(item)}  ×{item.Quantity:N0}";
             var buyer = _application.FindBuyer(position, item)!.Name;
             var description = $"{CoinLabels.Format(price, _application.Config.Currency)} for the stack · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
-            var (button, _, _) = AddRow(_activityList, title, description, "Sell", "Sell items", item.Level);
-            button.Pressed += () => StartActivity(id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity));
+            var (button, _, _) = AddRow(_activityList, title, description, drafting ? "Add sale" : "Sell", "Sell items", item.Level);
+            button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Sell, Amount: item.Quantity,
+                    TargetId: seller.Id, SubjectId: string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id, ItemLevel: item.Level),
+                id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity));
             _saleButtons.Add(button);
         }
     }
@@ -781,7 +825,8 @@ public partial class HeroDashboardPresenter : Control
 
         var (button, description, _) = AddRow(_activityList, title, "", verb);
         description.Hide();
-        button.Pressed += () => StartActivity(id => _application.StartGatheringActivity(id, action, null, _cautious.ButtonPressed));
+        button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Gather, Gathering: action, Cautious: _cautious.ButtonPressed),
+            id => _application.StartGatheringActivity(id, action, null, _cautious.ButtonPressed), title, "Cycles", 1);
         _gatherButtons.Add((button, action, verb));
     }
 

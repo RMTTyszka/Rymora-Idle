@@ -48,7 +48,8 @@ public static class SaveSnapshotBuilder
             party.Name,
             party.OriginalHeroId,
             party.EncounterState.GatheringSecondsSinceReset,
-            party.CautiousMode);
+            party.CautiousMode,
+            party.Plan);
     }
 
     private static CreatureSaveData CreateCreature(Creature creature)

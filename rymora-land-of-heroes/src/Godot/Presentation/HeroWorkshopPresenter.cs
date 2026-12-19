@@ -51,11 +51,7 @@ public partial class HeroWorkshopPresenter : PanelContainer
         _list = GetNode<VBoxContainer>("%WorkshopList");
         _empty = GetNode<Label>("%WorkshopEmpty");
         GetNode<Button>("%WorkshopStop").Pressed += StopCrafting;
-        GetNode<Button>("%WorkshopBack").Pressed += () =>
-        {
-            Hide();
-            Closed?.Invoke();
-        };
+        GetNode<Button>("%WorkshopBack").Pressed += Close;
     }
 
     internal void Open(Workshop workshop)
@@ -80,7 +76,10 @@ public partial class HeroWorkshopPresenter : PanelContainer
         }
 
         _crafter.Text = CrafterText(party);
-        SyncCrafting(party);
+        if (party.Plan?.Status == PartyPlanStatus.Draft)
+            _crafting.Hide();
+        else
+            SyncCrafting(party);
         foreach (var section in _sections)
         {
             var success = Percent(_application.GetCraftingSuccessChance(party.Id, _workshop, section.Order.Material));
@@ -120,9 +119,18 @@ public partial class HeroWorkshopPresenter : PanelContainer
 
     private void SyncRecipe(GameParty party, RecipeRow row)
     {
-        var availability = _application.GetCraftingAvailability(party.Id, row.Order);
         var craftable = party.Leader is { } crafter ? row.Order.CountCraftable(crafter.Inventory) : 0;
-        var available = availability == CraftingAvailability.Available;
+        if (party.Plan?.Status == PartyPlanStatus.Draft)
+        {
+            row.CraftOne.Disabled = false;
+            row.CraftAll.Disabled = false;
+            row.CraftOne.Text = "Add craft 1";
+            row.CraftAll.Text = "Add craft all";
+            return;
+        }
+
+        var availability = _application.GetCraftingAvailability(party.Id, row.Order);
+        var available = availability == CraftingAvailability.Available && party.Plan?.Status != PartyPlanStatus.Running;
         row.CraftOne.Disabled = !available;
         row.CraftAll.Disabled = !available || craftable < 2;
         row.CraftOne.Text = availability switch
@@ -151,8 +159,9 @@ public partial class HeroWorkshopPresenter : PanelContainer
         }
 
         _options = _application.GetCraftingOptions(party.Id, _workshop);
-        _title.Text = $"{WorkshopLabels.Name(_workshop)} · {_locationName(party.Position)}";
-        _workshopNames.Text = string.Join(", ", DisplayOrder.ByName(_application.World.GetWorkshops(party.Position, _workshop), workshop => workshop.Name)
+        var position = _application.GetActivityPosition(party.Id);
+        _title.Text = $"{WorkshopLabels.Name(_workshop)} · {_locationName(position)}";
+        _workshopNames.Text = string.Join(", ", DisplayOrder.ByName(_application.World.GetWorkshops(position, _workshop), workshop => workshop.Name)
             .Select(workshop => workshop.Name));
         var byMaterial = _options
             .GroupBy(order => (order.MaterialKey, order.Material.Level))
@@ -224,10 +233,26 @@ public partial class HeroWorkshopPresenter : PanelContainer
 
     private void StartCrafting(CraftingOrder order, int quantity)
     {
-        if (_party is { } party && _application.StartCrafting(party.Id, order, quantity))
+        if (_party is not { } party)
+        {
+            return;
+        }
+
+        if (party.Plan?.Status == PartyPlanStatus.Draft)
+        {
+            if (_application.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.Craft, Amount: quantity, Crafting: order)))
+                Close();
+        }
+        else if (_application.StartCrafting(party.Id, order, quantity))
         {
             Sync();
         }
+    }
+
+    private void Close()
+    {
+        Hide();
+        Closed?.Invoke();
     }
 
     private void StopCrafting()

@@ -411,7 +411,8 @@ public sealed partial class GameApplication
     public bool EnqueueAction(string partyId, PartyActionRequest request)
     {
         var party = Parties.Get(partyId);
-        if (party.IsReturning || party.IsTraining || request.TravelPurpose != TravelPurpose.Outbound
+        if (party.IsReturning || party.IsTraining || party.Plan?.Status == PartyPlanStatus.Running
+            || request.TravelPurpose != TravelPurpose.Outbound
             || request.ActionType is PartyActionType.Train or PartyActionType.Craft or PartyActionType.Rest)
         {
             return false;
@@ -475,6 +476,7 @@ public sealed partial class GameApplication
             RecordProgramTransition(party, previous);
         }
 
+        StopRunningPlan(party, "Plan interrupted by a manual action.");
         party.ActionQueue.Clear();
     }
 
@@ -558,9 +560,13 @@ public sealed partial class GameApplication
 
     public bool CanExploreCurrentPlace(string partyId) => CanExploreCurrentPlace(Parties.Get(partyId));
 
-    private bool CanExploreCurrentPlace(GameParty party) => KnowsPlace(party.Id, party.Position)
-        && World.IsWalkable(party.Position)
-        && World.GetEncounters(party.Position, EncounterContext.Exploration).Count > 0;
+    private bool CanExploreCurrentPlace(GameParty party) => CanExplorePlace(party, party.Position);
+
+    public bool CanExplorePlace(string partyId, TilePosition position) => CanExplorePlace(Parties.Get(partyId), position);
+
+    private bool CanExplorePlace(GameParty party, TilePosition position) => KnowsPlace(party.Id, position)
+        && World.IsWalkable(position)
+        && World.GetEncounters(position, EncounterContext.Exploration).Count > 0;
 
     /// <summary>Sells items <paramref name="seller"/> carries; the coins go to their group.</summary>
     public bool SellItem(string partyId, Creature seller, string itemName, int itemLevel, int quantity)
@@ -691,11 +697,17 @@ public sealed partial class GameApplication
     /// <summary>A group cannot travel or explore while one of its heroes carries more than they can.</summary>
     public bool IsOverloaded(string partyId) => Config.Carrying.IsImmobile(Parties.Get(partyId).Members);
 
-    public PartyActionRequest? PlanTravelActivity(string partyId, TilePosition destination)
+    public PartyActionRequest? PlanTravelActivity(string partyId, TilePosition destination) =>
+        PlanTravelFrom(Parties.Get(partyId).Position, destination);
+
+    public PartyActionRequest? PreviewTravelActivity(string partyId, TilePosition destination) =>
+        PlanTravelFrom(GetActivityPosition(partyId), destination);
+
+    private PartyActionRequest? PlanTravelFrom(TilePosition origin, TilePosition destination)
     {
         var request = new PartyActionRequest(
             PartyActionType.Travel, PartyActionEndType.ByCount, Config.Travel.ActionTime, Destination: destination);
-        return PrepareAction(Parties.Get(partyId), request, useTerrainTiming: true);
+        return PrepareTravel(origin, request, useTerrainTiming: true);
     }
 
     public bool StartTravelActivity(string partyId, TilePosition destination, bool cautious = false)
@@ -790,7 +802,7 @@ public sealed partial class GameApplication
     public TrainingAvailability GetTrainingAvailability(string partyId, string masterId, string techniqueId)
     {
         var party = Parties.Get(partyId);
-        if (FindTechnique(party, masterId, techniqueId) is not { Technique: var technique })
+        if (FindTechnique(party.Position, masterId, techniqueId) is not { Technique: var technique })
         {
             return TrainingAvailability.Unavailable;
         }
@@ -837,18 +849,24 @@ public sealed partial class GameApplication
     /// Starts a lesson that cannot be stopped: Lore tests repeat until they gather the progress the technique needs.
     /// The group stays safe from encounters until it ends.
     /// </summary>
-    public bool StartTraining(string partyId, string masterId, string techniqueId)
+    public bool StartTraining(string partyId, string masterId, string techniqueId) =>
+        StartTraining(partyId, masterId, techniqueId, fromPlan: false);
+
+    private bool StartTraining(string partyId, string masterId, string techniqueId, bool fromPlan)
     {
         var party = Parties.Get(partyId);
         if (GetTrainingAvailability(partyId, masterId, techniqueId) != TrainingAvailability.Available
-            || FindTechnique(party, masterId, techniqueId) is not { Master: var master, Technique: var technique }
+            || FindTechnique(party.Position, masterId, techniqueId) is not { Master: var master, Technique: var technique }
             || !party.TrySpendCoins(technique.Price))
         {
             return false;
         }
 
         var owner = party.Owner!;
-        ClearActionQueueForManualAction(partyId);
+        if (!fromPlan)
+        {
+            ClearActionQueueForManualAction(partyId);
+        }
         party.ActionQueue.Enqueue(new PartyActionRequest(
             PartyActionType.Train, PartyActionEndType.ByCount, Config.Training.GetTestSeconds(technique.TrainingSeconds),
             LimitCount: Config.Training.RequiredProgress,
@@ -857,9 +875,9 @@ public sealed partial class GameApplication
         return true;
     }
 
-    private (MasterDefinition Master, TechniqueDefinition Technique)? FindTechnique(GameParty party, string masterId, string techniqueId)
+    private (MasterDefinition Master, TechniqueDefinition Technique)? FindTechnique(TilePosition position, string masterId, string techniqueId)
     {
-        var master = World.GetMasters(party.Position)
+        var master = World.GetMasters(position)
             .FirstOrDefault(candidate => string.Equals(candidate.Id, masterId, StringComparison.OrdinalIgnoreCase));
         return master?.FindTechnique(techniqueId) is { } technique ? (master, technique) : null;
     }
@@ -920,7 +938,10 @@ public sealed partial class GameApplication
     /// Starts crafting <paramref name="quantity"/> items. Failed attempts are repeated, and the work stops early when
     /// the material runs out or the next item would weigh the crafter down past what they can carry.
     /// </summary>
-    public bool StartCrafting(string partyId, CraftingOrder order, int quantity)
+    public bool StartCrafting(string partyId, CraftingOrder order, int quantity) =>
+        StartCrafting(partyId, order, quantity, fromPlan: false);
+
+    private bool StartCrafting(string partyId, CraftingOrder order, int quantity, bool fromPlan)
     {
         var party = Parties.Get(partyId);
         if (quantity <= 0 || GetCraftingAvailability(partyId, order) != CraftingAvailability.Available)
@@ -928,7 +949,10 @@ public sealed partial class GameApplication
             return false;
         }
 
-        ClearActionQueueForManualAction(partyId);
+        if (!fromPlan)
+        {
+            ClearActionQueueForManualAction(partyId);
+        }
         party.ActionQueue.Enqueue(new PartyActionRequest(
             PartyActionType.Craft, PartyActionEndType.ByCount, Config.Crafting.AttemptSeconds,
             LimitCount: Math.Min(quantity, order.CountCraftable(party.Leader!.Inventory)), Crafting: order));
@@ -1076,7 +1100,8 @@ public sealed partial class GameApplication
     public void PlayProgram(string partyId, bool replaceManualAction = false)
     {
         var party = Parties.Get(partyId);
-        if (party.IsReturning || (replaceManualAction && party.Automation.Recording is not null))
+        if (party.IsReturning || party.Plan?.Status == PartyPlanStatus.Running
+            || (replaceManualAction && party.Automation.Recording is not null))
         {
             return;
         }
@@ -1216,6 +1241,12 @@ public sealed partial class GameApplication
         foreach (var party in Parties.All)
         {
             var previous = party.Automation.Runner.State;
+            if (!party.IsInCombat && !party.IsDefeated && party.ActionQueue.IsIdle && party.Plan?.Status == PartyPlanStatus.Running)
+            {
+                PromoteLivingLeader(party);
+                StartNextPlanStep(party);
+            }
+
             if (party.IsInCombat || party.ActionQueue.CurrentOrNextRequest?.ActionType != PartyActionType.Rest
                 || !World.IsSafe(party.Position))
             {
@@ -1381,14 +1412,19 @@ public sealed partial class GameApplication
             return request.TravelStepTimes is null ? request : null;
         }
 
-        if (request.Destination is null)
+        return PrepareTravel(party.Position, request, useTerrainTiming);
+    }
+
+    private PartyActionRequest? PrepareTravel(TilePosition origin, PartyActionRequest request, bool useTerrainTiming)
+    {
+        if (request.Destination is not { } destination)
         {
             return null;
         }
 
         useTerrainTiming |= request.TravelStepTimes is not null;
-        var path = World.FindPath(party.Position, request.Destination.Value);
-        if (path.Count == 0 && (useTerrainTiming || party.Position != request.Destination.Value))
+        var path = World.FindPath(origin, destination);
+        if (path.Count == 0 && (useTerrainTiming || origin != destination))
         {
             return null;
         }
@@ -1398,7 +1434,7 @@ public sealed partial class GameApplication
             EndType = PartyActionEndType.ByCount,
             LimitCount = path.Count,
             Path = path,
-            TravelOrigin = party.Position
+            TravelOrigin = origin
         };
         if (!useTerrainTiming)
         {
@@ -1406,7 +1442,7 @@ public sealed partial class GameApplication
         }
 
         var stepTimes = new float[path.Count];
-        var from = party.Position;
+        var from = origin;
         for (var index = 0; index < path.Count; index++)
         {
             var to = path[index];
@@ -1426,7 +1462,7 @@ public sealed partial class GameApplication
 
     private void RunPartyActions(GameParty party, float deltaTime)
     {
-        if (party.ActionQueue.IsIdle)
+        if (party.ActionQueue.IsIdle && party.Plan?.Status != PartyPlanStatus.Running)
         {
             QueueNextAutomationAction(party, deltaTime);
         }
@@ -1440,7 +1476,7 @@ public sealed partial class GameApplication
 
         if (current.IsComplete(GetCurrentItemQuantity(party, current.Request)))
         {
-            var completed = party.ActionQueue.CompleteCurrentIfFinished(GetCurrentItemQuantity(party, current.Request));
+            var completed = CompleteCurrentActionIfFinished(party, GetCurrentItemQuantity(party, current.Request));
             NotifyAutomationActionCompleted(party, completed);
             return;
         }
@@ -1481,7 +1517,7 @@ public sealed partial class GameApplication
 
             var lifeCycle = Config.Recovery.RestLife;
             var previousLifeCycles = current.CompletedFixedCycles(lifeCycle.IntervalSeconds);
-            var spiritCycles = current.AdvanceFixedCycles(deltaTime);
+            var spiritCycles = current.AdvanceFixedCycles(LimitToActionTime(current, deltaTime));
             var lifeRecovery = (current.CompletedFixedCycles(lifeCycle.IntervalSeconds) - previousLifeCycles) * lifeCycle.Points;
             if (spiritCycles > 0 || lifeRecovery > 0)
             {
@@ -1495,6 +1531,7 @@ public sealed partial class GameApplication
                     }
                 }
             }
+            CompleteCurrentActionIfFinished(party);
             return;
         }
 
@@ -1705,7 +1742,7 @@ public sealed partial class GameApplication
         var path = state.Request.Path ?? Array.Empty<TilePosition>();
         if (state.ExecutedCount >= path.Count)
         {
-            var completed = party.ActionQueue.CompleteCurrentIfFinished();
+            var completed = CompleteCurrentActionIfFinished(party);
             NotifyAutomationActionCompleted(party, completed);
             return;
         }
@@ -1713,7 +1750,7 @@ public sealed partial class GameApplication
         var previousPosition = party.Position;
         party.Position = path[state.ExecutedCount];
         state.MarkExecuted();
-        var travelCompleted = party.ActionQueue.CompleteCurrentIfFinished();
+        var travelCompleted = CompleteCurrentActionIfFinished(party);
         NotifyAutomationActionCompleted(party, travelCompleted);
         if (travelCompleted is not null)
         {
@@ -1788,13 +1825,14 @@ public sealed partial class GameApplication
 
     private void AdvanceExploration(GameParty party, PartyActionState exploration, float deltaTime)
     {
+        deltaTime = LimitToActionTime(exploration, deltaTime);
         while (deltaTime > 0)
         {
             var elapsed = Math.Min(deltaTime, Math.Max(0, exploration.CurrentDuration - exploration.CurrentTime));
             exploration.AddProgress(elapsed);
             if (!exploration.IsReadyToExecute)
             {
-                return;
+                break;
             }
 
             var baseChance = GetExplorationBaseChance(exploration);
@@ -1807,6 +1845,7 @@ public sealed partial class GameApplication
 
             deltaTime -= elapsed;
         }
+        CompleteCurrentActionIfFinished(party);
     }
 
     /// <summary>Rolls the chance of a gathering action to yield its bonus material along with <paramref name="material"/>.</summary>
@@ -1995,7 +2034,7 @@ public sealed partial class GameApplication
             return;
         }
 
-        var completed = party.ActionQueue.CompleteCurrentIfFinished(GetCurrentItemQuantity(party, request));
+        var completed = CompleteCurrentActionIfFinished(party, GetCurrentItemQuantity(party, request));
         NotifyAutomationActionCompleted(party, completed);
         if (ambush is not null)
         {
@@ -2040,7 +2079,7 @@ public sealed partial class GameApplication
             state.AddProgress(remaining);
             deltaTime -= remaining;
             state.MarkExecuted(TakeTrainingTest(party, hero, lesson));
-            if (party.ActionQueue.CompleteCurrentIfFinished() is not null)
+            if (CompleteCurrentActionIfFinished(party) is not null)
             {
                 lesson.Technique.TeachTo(hero.Knowledge);
                 RecordActivity(party, ActivityEventKind.TrainingCompleted, subject: lesson.MasterName, actor: hero);
@@ -2107,7 +2146,7 @@ public sealed partial class GameApplication
             }
 
             state.MarkExecuted();
-            if (party.ActionQueue.CompleteCurrentIfFinished() is not null)
+            if (CompleteCurrentActionIfFinished(party) is not null)
             {
                 break;
             }
@@ -2317,6 +2356,7 @@ public sealed partial class GameApplication
 
     private void HandlePartyDeath(GameParty party)
     {
+        StopRunningPlan(party, "The party was defeated.");
         FailActiveAutomationForDefeatedParty(party);
         party.ActionQueue.Clear();
         party.EncounterState.Reset();

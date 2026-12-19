@@ -202,6 +202,60 @@ layout_mode = 2
 theme_type_variation = &"SpiritBar"
 show_percentage = false
 
+[node name="PlanStart" type="Button" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Planejar"
+
+[node name="PlanPanel" type="PanelContainer" parent="Scroll/Margin/Page/Columns/Hero"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlanSummary" type="Label" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+autowrap_mode = 3
+
+[node name="PlanSteps" type="RichTextLabel" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+scroll_following = true
+
+[node name="PlanControls" type="HFlowContainer" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows"]
+layout_mode = 2
+
+[node name="PlanExecute" type="Button" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows/PlanControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Executar plano"
+
+[node name="PlanUndo" type="Button" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows/PlanControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Desfazer última ação"
+
+[node name="PlanDiscard" type="Button" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows/PlanControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Descartar plano"
+
+[node name="PlanStop" type="Button" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows/PlanControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Parar plano"
+
 [node name="Details" type="HBoxContainer" parent="Scroll/Margin/Page/Columns/Hero"]
 layout_mode = 2
 theme_override_constants/separation = 14
@@ -254,7 +308,8 @@ layout_mode = 2
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Activities/Rows"]
+[node name="ActivityTitle" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Activities/Rows"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
 text = "Local activities"

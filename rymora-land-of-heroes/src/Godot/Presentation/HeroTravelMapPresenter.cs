@@ -18,9 +18,11 @@ public partial class HeroTravelMapPresenter : PanelContainer
     private Rect2 _mapBounds;
     private GameParty? _party;
     private TilePosition? _origin;
+    private TilePosition? _actualPosition;
     private TilePosition? _destination;
     private bool _canTravel;
     private bool _isDefeated;
+    private bool _drafting;
 
     internal event Action? Closed;
 
@@ -67,17 +69,21 @@ public partial class HeroTravelMapPresenter : PanelContainer
         FitMap();
     }
 
-    internal void Sync(GameParty party, bool canTravel)
+    internal void Sync(GameParty party, TilePosition origin, bool canTravel, bool drafting)
     {
-        if (!Visible || (_party == party && _origin == party.Position && _canTravel == canTravel && _isDefeated == party.IsDefeated))
+        if (!Visible || (_party == party && _origin == origin && _actualPosition == party.Position
+            && _canTravel == canTravel && _isDefeated == party.IsDefeated && _drafting == drafting))
         {
             return;
         }
 
         _party = party;
-        _origin = party.Position;
+        _origin = origin;
+        _actualPosition = party.Position;
         _canTravel = canTravel;
         _isDefeated = party.IsDefeated;
+        _drafting = drafting;
+        _confirm.Text = drafting ? "Add travel" : "Travel";
         RefreshSelection();
         _canvas.QueueRedraw();
     }
@@ -125,9 +131,9 @@ public partial class HeroTravelMapPresenter : PanelContainer
         }
 
         var label = $"{_locationName(destination)} ({destination.X}, {destination.Y})";
-        if (destination == party.Position && party.HasHero)
+        if (destination == _origin && party.HasHero)
         {
-            _selection.Text = $"{label} · Current location";
+            _selection.Text = $"{label} · {(_drafting ? "Planned location" : "Current location")}";
             return;
         }
 
@@ -137,9 +143,9 @@ public partial class HeroTravelMapPresenter : PanelContainer
             return;
         }
 
-        var canReach = party.HasHero && (!party.IsDefeated || (_application.KnowsPlace(party.Id, destination)
-            && _application.World.HasChurch(destination)));
-        var route = canReach ? _application.PlanTravelActivity(party.Id, destination) : null;
+        var canReach = _drafting || (party.HasHero && (!party.IsDefeated || (_application.KnowsPlace(party.Id, destination)
+            && _application.World.HasChurch(destination))));
+        var route = canReach ? _application.PreviewTravelActivity(party.Id, destination) : null;
         _selection.Text = route is null ? $"{label} · No route" : $"{label} · {route.TravelDuration:0.#} s";
         _confirm.Disabled = !_canTravel || route is null;
     }
@@ -168,6 +174,11 @@ public partial class HeroTravelMapPresenter : PanelContainer
             var center = ToCanvasPosition(selected.Position);
             _canvas.DrawCircle(center, radius + 2, Colors.Black, true, -1, true);
             _canvas.DrawCircle(center, radius, Colors.White, true, -1, true);
+        }
+
+        if (_drafting && _origin is { } origin && origin != _actualPosition)
+        {
+            _canvas.DrawCircle(ToCanvasPosition(origin), radius + 4, Colors.LightSkyBlue, false, 2, true);
         }
 
         if (_destination is { } destination)

@@ -28,6 +28,7 @@ public sealed class Party
     public IReadOnlyList<Creature> Members => _members;
     public Creature? Leader => _members.Count == 0 ? null : _members[0];
     public PartyActionQueue ActionQueue { get; } = new();
+    public PartyPlan? Plan { get; internal set; }
     public PartyEncounterState EncounterState { get; } = new();
     public long Coins { get; private set; }
     public PartyAutomation Automation { get; } = new();

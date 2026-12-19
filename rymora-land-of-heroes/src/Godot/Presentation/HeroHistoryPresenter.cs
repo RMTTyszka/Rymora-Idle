@@ -251,6 +251,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.ExplorationStarted => $"Started exploring · {location}",
             ActivityEventKind.BossAppeared => $"The boss {entry.Subject} appeared · {location}",
             ActivityEventKind.PlaceLevelReached => $"Reached level {entry.Level} · {location}",
+            ActivityEventKind.Gossip => $"Gossip · {location}\n{entry.Subject}",
             ActivityEventKind.CombatStarted => $"Entered combat against {entry.Subject} · {location}",
             ActivityEventKind.CombatRetreated => $"Retreated from combat · {location}",
             ActivityEventKind.CombatWon => $"Won the combat · {location}",

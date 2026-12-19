@@ -145,7 +145,8 @@ public static class SaveRestorer
             save.Name, save.OriginalHeroId)
         {
             IsInCombat = save.IsInCombat,
-            CautiousMode = save.CautiousMode
+            CautiousMode = save.CautiousMode,
+            Plan = save.Plan
         };
 
         foreach (var member in save.Members)

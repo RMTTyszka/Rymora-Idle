@@ -50,6 +50,7 @@ public static class SaveValidation
             partiesById.Add(party.PartyId, party);
 
             ValidateQueue(party.PartyId, party.ActionQueue);
+            ValidatePlan(party);
             ValidateAutomation(party.PartyId, party.Automation);
             ValidateEncounterState(party);
             foreach (var member in party.Members)
@@ -288,6 +289,24 @@ public static class SaveValidation
         }
     }
 
+    private static void ValidatePlan(PartySaveData party)
+    {
+        if (party.Plan is not { } plan)
+        {
+            return;
+        }
+
+        if (!Enum.IsDefined(plan.Status) || plan.Steps is null || plan.Steps.Any(step => step?.IsValid() != true)
+            || plan.CompletedSteps < 0 || plan.CompletedSteps > plan.Steps.Count
+            || (plan.Status == PartyPlanStatus.Draft && plan.CompletedSteps != 0)
+            || (plan.Status == PartyPlanStatus.Running && plan.CompletedSteps == plan.Steps.Count)
+            || (plan.Status == PartyPlanStatus.Completed && plan.CompletedSteps != plan.Steps.Count)
+            || (plan.IsWorking && plan.Status != PartyPlanStatus.Running))
+        {
+            throw new InvalidOperationException($"Party {party.PartyId} has an invalid action plan.");
+        }
+    }
+
     private static void ValidateRequest(string partyId, PartyActionRequestSaveData request)
     {
         if (!float.IsFinite(request.TimeToExecute) || request.TimeToExecute < 0)
@@ -310,16 +329,12 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {partyId} Travel action missing Destination.");
         }
 
-        if (request.ActionType == nameof(PartyActionType.Explore)
-            && (request.EndType != nameof(PartyActionEndType.UntilStopped) || request.TimeToExecute <= 0))
+        var timeLimited = request.EndType == nameof(PartyActionEndType.ByTime) && request.EndTime is > 0;
+        var indefinite = request.EndType == nameof(PartyActionEndType.UntilStopped);
+        if (request.ActionType is nameof(PartyActionType.Explore) or nameof(PartyActionType.Rest)
+            && ((!indefinite && !timeLimited) || request.TimeToExecute <= 0))
         {
-            throw new InvalidOperationException($"Party {partyId} Explore action requires a positive cycle duration and UntilStopped.");
-        }
-
-        if (request.ActionType == nameof(PartyActionType.Rest)
-            && (request.EndType != nameof(PartyActionEndType.UntilStopped) || request.TimeToExecute <= 0))
-        {
-            throw new InvalidOperationException($"Party {partyId} has an invalid rest action.");
+            throw new InvalidOperationException($"Party {partyId} has an invalid {request.ActionType} action.");
         }
 
         var isTraining = request.ActionType == nameof(PartyActionType.Train);
@@ -369,8 +384,8 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {partyId} collection action missing item fields.");
         }
 
-        if (request.IsDirectGathering && (!isGathering
-            || request.EndType != nameof(PartyActionEndType.UntilStopped) || request.TimeToExecute <= 0))
+        var countLimited = request.EndType == nameof(PartyActionEndType.ByCount) && request.LimitCount is > 0;
+        if (request.IsDirectGathering && (!isGathering || (!indefinite && !countLimited) || request.TimeToExecute <= 0))
         {
             throw new InvalidOperationException($"Party {partyId} direct gathering action has invalid settings.");
         }
