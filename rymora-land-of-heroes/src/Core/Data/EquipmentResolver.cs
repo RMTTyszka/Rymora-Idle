@@ -60,8 +60,12 @@ internal sealed class EquipmentResolver
             : (ArmorInstance)_factory.Create(template, saved.Level) with { Material = saved.Material, Weight = saved.Weight };
     }
 
-    public SlottedEquipmentInstance Slotted(SlottedEquipmentInstance saved) =>
-        !string.IsNullOrEmpty(saved.Id) && _equipment.TryGetValue(saved.Id, out var found) && found is SlottedEquipmentTemplate template
-            ? (SlottedEquipmentInstance)_factory.Create(template, saved.Level)
-            : saved;
+    public SlottedEquipmentInstance Slotted(SlottedEquipmentInstance saved)
+    {
+        if (string.IsNullOrEmpty(saved.Id) || !_equipment.TryGetValue(saved.Id, out var found) || found is not SlottedEquipmentTemplate template)
+            return saved;
+
+        var restored = (SlottedEquipmentInstance)_factory.Create(template, saved.Level);
+        return restored with { Material = saved.Material };
+    }
 }

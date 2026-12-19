@@ -57,6 +57,13 @@ public sealed class Equipment
         }
     }
 
+    /// <summary>The slots a hero wears gear in, in the order a sheet lists them.</summary>
+    public static IReadOnlyList<EquipmentSlot> HeroSlots { get; } =
+    [
+        EquipmentSlot.MainHand, EquipmentSlot.Offhand, EquipmentSlot.Head, EquipmentSlot.Neck, EquipmentSlot.Chest, EquipmentSlot.Wrist,
+        EquipmentSlot.Hand, EquipmentSlot.FingerLeft, EquipmentSlot.FingerRight, EquipmentSlot.Waist, EquipmentSlot.Feet
+    ];
+
     public ArmorInstance? Chest { get; set; }
     public IReadOnlyDictionary<EquipmentSlot, SlottedEquipmentInstance> AdditionalItems { get; }
 
@@ -129,6 +136,39 @@ public sealed class Equipment
                 _additionalItems[slot] = item.Slot == slot ? item : item with { Slot = slot };
                 break;
         }
+    }
+
+    /// <summary>The piece worn in <paramref name="slot"/>, if any.</summary>
+    public IEquipmentInstance? Get(EquipmentSlot slot) => slot switch
+    {
+        EquipmentSlot.MainHand => MainHand,
+        EquipmentSlot.Offhand => (IEquipmentInstance?)Offhand ?? _additionalItems.GetValueOrDefault(EquipmentSlot.Offhand),
+        EquipmentSlot.Chest => Chest,
+        _ => _additionalItems.GetValueOrDefault(slot)
+    };
+
+    /// <summary>Takes off the piece worn in <paramref name="slot"/> and returns it, or null when the slot is empty.</summary>
+    public IEquipmentInstance? Unequip(EquipmentSlot slot)
+    {
+        var piece = Get(slot);
+        switch (slot)
+        {
+            case EquipmentSlot.MainHand:
+                _mainHand = null;
+                break;
+            case EquipmentSlot.Offhand:
+                _offhand = null;
+                _additionalItems.Remove(slot);
+                break;
+            case EquipmentSlot.Chest:
+                Chest = null;
+                break;
+            default:
+                _additionalItems.Remove(slot);
+                break;
+        }
+
+        return piece;
     }
 
     private static bool IsFingerPosition(EquipmentSlot slot) =>

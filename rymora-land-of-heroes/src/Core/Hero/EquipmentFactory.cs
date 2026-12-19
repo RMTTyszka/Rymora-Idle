@@ -7,6 +7,9 @@ namespace RymoraLandOfHeroes.Core.Hero;
 public interface IEquipmentInstance : IEquipmentTemplate
 {
     int Level { get; }
+
+    /// <summary>The name of what the piece is made of, when it is made of something.</summary>
+    string? Material { get; }
 }
 
 /// <summary>A weapon in use. <paramref name="Material"/> names what it is made of, such as iron.</summary>
@@ -30,7 +33,7 @@ public sealed record ArmorInstance(string Name, int Level, ArmorCategory Categor
 }
 
 public sealed record SlottedEquipmentInstance(string Name, int Level, EquipmentSlot Slot, EquipmentKind Kind = EquipmentKind.Other, string Id = "",
-    float Weight = 0)
+    float Weight = 0, string? Material = null)
     : SlottedEquipmentTemplate(Name, Slot, Kind, Id, Weight), IEquipmentInstance;
 
 public sealed class EquipmentFactory
@@ -51,7 +54,7 @@ public sealed class EquipmentFactory
             WeaponTemplate weapon => new WeaponInstance(weapon.Name, level, weapon.Size, weapon.DamageCategory,
                 weapon.Slot, weapon.Traits, weapon.Id, weight, material?.Name, weapon.Element) { Stats = weapon.Stats },
             ArmorTemplate armor => new ArmorInstance(armor.Name, level, armor.Category, armor.Id, weight, material?.Name),
-            SlottedEquipmentTemplate item => new SlottedEquipmentInstance(item.Name, level, item.Slot, item.Kind, item.Id, item.Weight),
+            SlottedEquipmentTemplate item => new SlottedEquipmentInstance(item.Name, level, item.Slot, item.Kind, item.Id, item.Weight, material?.Name),
             _ => throw new ArgumentException("Unsupported equipment template.", nameof(template))
         };
     }

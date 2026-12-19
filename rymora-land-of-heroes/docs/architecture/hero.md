@@ -196,6 +196,8 @@ public sealed class Equipment
 }
 ```
 
+`Equipment.Get(slot)` and `Unequip(slot)` read and take off a piece by slot; `Equipment.HeroSlots` lists the slots a hero wears gear in. `EquipmentCatalog` (`src/Core/Hero/`) turns a backpack stack into the piece it holds (`CreateInstance`: the stack id is `pieceId:materialKey`, the id crafting stores it under, and the level is the piece's level) and a worn piece into its stack (`CreateItem`). Both read the current templates and materials, so nothing is copied. `GameApplication.EquipItem`, `UnequipItem`, `GetEquipSlots` and `CanChangeEquipment` (`GameApplication.Equipment.cs`) use it. A slotted piece (`SlottedEquipmentInstance`) now carries its `Material` name like weapons and armor, so taking it off gives back the same stack.
+
 ### 6.1 Weapons
 
 ```csharp

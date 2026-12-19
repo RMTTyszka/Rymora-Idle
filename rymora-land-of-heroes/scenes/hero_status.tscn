@@ -192,10 +192,20 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Equipment" type="PanelContainer" parent="Content/Body/Sheet/Details"]
-custom_minimum_size = Vector2(242, 0)
+[node name="Inventory" type="ScrollContainer" parent="Content/Body/Sheet/Details/StatusTabs"]
+visible = false
 layout_mode = 2
-size_flags_vertical = 0
+horizontal_scroll_mode = 0
+
+[node name="StatusInventory" type="VBoxContainer" parent="Content/Body/Sheet/Details/StatusTabs/Inventory"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Equipment" type="PanelContainer" parent="Content/Body/Sheet/Details"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
 
 [node name="Rows" type="VBoxContainer" parent="Content/Body/Sheet/Details/Equipment"]
 layout_mode = 2
@@ -206,42 +216,13 @@ layout_mode = 2
 theme_type_variation = &"SectionTitle"
 text = "Equipment"
 
-[node name="MainHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
+[node name="Scroll" type="ScrollContainer" parent="Content/Body/Sheet/Details/Equipment/Rows"]
 layout_mode = 2
-theme_type_variation = &"SecondaryLabel"
-text = "Main hand"
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
-[node name="StatusMainHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
+[node name="StatusEquipmentSlots" type="VBoxContainer" parent="Content/Body/Sheet/Details/Equipment/Rows/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
-autowrap_mode = 3
-
-[node name="OffHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
-layout_mode = 2
-theme_type_variation = &"SecondaryLabel"
-text = "Off hand"
-
-[node name="StatusOffHand" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 3
-
-[node name="Hands" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
-layout_mode = 2
-theme_type_variation = &"SecondaryLabel"
-text = "Hands"
-
-[node name="StatusHands" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 3
-
-[node name="Chest" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
-layout_mode = 2
-theme_type_variation = &"SecondaryLabel"
-text = "Armor"
-
-[node name="StatusChest" type="Label" parent="Content/Body/Sheet/Details/Equipment/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 3
+size_flags_horizontal = 3
+theme_override_constants/separation = 10

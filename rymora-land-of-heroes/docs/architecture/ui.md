@@ -72,6 +72,7 @@ Current implementation:
 - Lists the heroes of every party and shows the selected hero's sheet.
 - The `Strategy` button on the sheet opens that hero's combat strategy; `Back` returns to the status.
 - The `Powers` tab lists the powers, conditions and values the hero has learned.
+- The `Inventory` tab shows the hero's load and backpack (`HeroBackpackList`, the same list the Inventory screen uses for each hero, here with an `Equip` button on equipment rows). The Equipment panel beside the tabs lists every slot in `Equipment.HeroSlots` with its piece and a `Take off` button. Equipping and taking off call `GameApplication.EquipItem` / `UnequipItem`; the screen only offers the slots `GetEquipSlots` returns and disables the buttons while the party is in combat (`CanChangeEquipment`).
 - The strategy editor offers only the hero's Powers. With no known power or condition, the editor gives way to a notice.
 - The Condition picker lists the learned conditions usable with the selected target that have at least one learned value of their kind. The Value picker lists the learned values of that kind and is hidden for conditions without a value.
 - Combat strategy belongs to each hero (`Creature.CombatStrategy`). Macros and Program belong to the party (`Party.Automation`).

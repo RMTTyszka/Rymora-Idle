@@ -25,6 +25,16 @@ internal static class HeroStatusLabels
         _ => EnumLabels.Words(property)
     };
 
+    /// <summary>The slot as the equipment panel names it.</summary>
+    public static string Slot(EquipmentSlot slot) => slot switch
+    {
+        EquipmentSlot.Chest => "Armor",
+        EquipmentSlot.Hand => "Hands",
+        EquipmentSlot.FingerLeft => "Left finger",
+        EquipmentSlot.FingerRight => "Right finger",
+        _ => EnumLabels.Words(slot)
+    };
+
     /// <summary>One bonus of an item, such as "Critical +3" or "Parry level +2".</summary>
     public static string ItemBonus(ItemBonus bonus) => bonus switch
     {

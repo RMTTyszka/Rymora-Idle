@@ -31,16 +31,17 @@ public partial class HeroStatusPresenter : PanelContainer
     private Label _spiritPoints = null!;
     private ProgressBar _lifeBar = null!;
     private ProgressBar _spiritBar = null!;
-    private Label _mainHand = null!;
-    private Label _offHand = null!;
-    private Label _hands = null!;
-    private Label _chest = null!;
+    private readonly Dictionary<EquipmentSlot, (Label Item, Button TakeOff)> _slots = new();
     private TabContainer _tabs = null!;
     private Dictionary<AttributeType, Label> _attributes = null!;
     private Dictionary<SkillType, Label> _skills = null!;
     private Dictionary<PropertyType, Label> _properties = null!;
     private VBoxContainer _knowledge = null!;
     private Creature? _knowledgeShownFor;
+    private VBoxContainer _backpackRows = null!;
+    private HeroLoadView _load = null!;
+    private HeroBackpackList? _backpack;
+    private Creature? _backpackShownFor;
 
     internal void Bind(
         GameApplication application, Func<GameParty, string> describeActivity, Func<TilePosition, string> locationName)
@@ -65,10 +66,7 @@ public partial class HeroStatusPresenter : PanelContainer
         _spiritPoints = GetNode<Label>("%StatusSpiritPoints");
         _lifeBar = GetNode<ProgressBar>("%StatusLifeBar");
         _spiritBar = GetNode<ProgressBar>("%StatusSpiritBar");
-        _mainHand = GetNode<Label>("%StatusMainHand");
-        _offHand = GetNode<Label>("%StatusOffHand");
-        _hands = GetNode<Label>("%StatusHands");
-        _chest = GetNode<Label>("%StatusChest");
+        BuildEquipmentSlots(GetNode<VBoxContainer>("%StatusEquipmentSlots"));
         _tabs = GetNode<TabContainer>("%StatusTabs");
         _tabs.TabChanged += _ => Sync();
         GetNode<Button>("%StatusBack").Pressed += () =>
@@ -105,6 +103,45 @@ public partial class HeroStatusPresenter : PanelContainer
         _skills = BuildStatTable<SkillType>(GetNode<VBoxContainer>("%StatusSkills"), "Skill", HeroStatusLabels.Skill);
         _properties = BuildStatTable<PropertyType>(GetNode<VBoxContainer>("%StatusProperties"), "Property", HeroStatusLabels.Property);
         _knowledge = GetNode<VBoxContainer>("%StatusPowers");
+        BuildBackpack(GetNode<VBoxContainer>("%StatusInventory"));
+    }
+
+    /// <summary>One row for each slot a hero wears gear in: its name, the piece worn and a button to take it off.</summary>
+    private void BuildEquipmentSlots(VBoxContainer panel)
+    {
+        foreach (var slot in Equipment.HeroSlots)
+        {
+            var caption = new Label { Text = HeroStatusLabels.Slot(slot), ThemeTypeVariation = "SecondaryLabel" };
+            var item = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            var takeOff = new Button { Text = "Take off", SizeFlagsVertical = SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(84, 0) };
+            takeOff.Pressed += () =>
+            {
+                if (_selectedHero is { } hero && _application.UnequipItem(hero, slot))
+                {
+                    Sync();
+                }
+            };
+            var line = new HBoxContainer();
+            line.AddThemeConstantOverride("separation", 8);
+            line.AddChild(item);
+            line.AddChild(takeOff);
+            var entry = new VBoxContainer();
+            entry.AddThemeConstantOverride("separation", 2);
+            entry.AddChild(caption);
+            entry.AddChild(line);
+            panel.AddChild(entry);
+            _slots.Add(slot, (item, takeOff));
+        }
+    }
+
+    private void BuildBackpack(VBoxContainer tab)
+    {
+        _load = new HeroLoadView();
+        _backpackRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _backpackRows.AddThemeConstantOverride("separation", 8);
+        tab.AddChild(_load.Root);
+        tab.AddChild(new HSeparator());
+        tab.AddChild(_backpackRows);
     }
 
     internal void Open()
@@ -119,6 +156,7 @@ public partial class HeroStatusPresenter : PanelContainer
         }
 
         _knowledgeShownFor = null;
+        _backpackShownFor = null;
         Show();
         Sync();
     }
@@ -165,11 +203,7 @@ public partial class HeroStatusPresenter : PanelContainer
         _lifeBar.Value = hero.Life;
         _spiritBar.MaxValue = hero.MaxSpiritPoints;
         _spiritBar.Value = hero.SpiritPoints;
-        _mainHand.Text = FormatEquipment(hero, EquipmentSlot.MainHand, hero.Equipment.MainHand);
-        _offHand.Text = FormatEquipment(hero, EquipmentSlot.Offhand,
-            (IEquipmentInstance?)hero.Equipment.Offhand ?? hero.Equipment.AdditionalItems.GetValueOrDefault(EquipmentSlot.Offhand));
-        _hands.Text = FormatEquipment(hero, EquipmentSlot.Hand, hero.Equipment.AdditionalItems.GetValueOrDefault(EquipmentSlot.Hand));
-        _chest.Text = FormatEquipment(hero, EquipmentSlot.Chest, hero.Equipment.Chest);
+        SyncEquipment(hero);
 
         switch (_tabs.CurrentTab)
         {
@@ -185,7 +219,36 @@ public partial class HeroStatusPresenter : PanelContainer
             case 3:
                 SyncKnowledge(hero);
                 break;
+            case 4:
+                SyncBackpack(hero);
+                break;
         }
+    }
+
+    private void SyncEquipment(Creature hero)
+    {
+        var canChange = _application.CanChangeEquipment(hero);
+        foreach (var (slot, (item, takeOff)) in _slots)
+        {
+            var worn = hero.Equipment.Get(slot);
+            item.Text = FormatEquipment(hero, slot, worn);
+            item.ThemeTypeVariation = worn is null ? "SecondaryLabel" : "";
+            takeOff.Visible = worn is not null;
+            takeOff.Disabled = !canChange;
+        }
+    }
+
+    /// <summary>The backpack list belongs to one hero, so it is made again when another hero is shown.</summary>
+    private void SyncBackpack(Creature hero)
+    {
+        if (_backpackShownFor != hero)
+        {
+            _backpackShownFor = hero;
+            _backpack = new HeroBackpackList(_application, hero, _backpackRows, canEquip: true);
+        }
+
+        _load.Sync(_application, hero);
+        _backpack!.Sync();
     }
 
     /// <summary>Knowledge only changes outside this screen, so the list is rebuilt when another hero is shown.</summary>
@@ -361,6 +424,7 @@ public partial class HeroStatusPresenter : PanelContainer
     {
         WeaponInstance { Material: { } material } => HeroDashboardPresenter.CraftedName(item.Name, material),
         ArmorInstance { Material: { } material } => HeroDashboardPresenter.CraftedName(item.Name, material),
+        SlottedEquipmentInstance { Material: { } material } => HeroDashboardPresenter.CraftedName(item.Name, material),
         _ => item.Name
     };
 }

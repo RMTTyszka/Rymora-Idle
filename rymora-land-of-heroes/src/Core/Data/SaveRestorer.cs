@@ -81,7 +81,8 @@ public static class SaveRestorer
             combatValues: combatValues,
             effects: effects,
             items: currentItems,
-            monsterDrops: monsterDrops);
+            monsterDrops: monsterDrops,
+            equipment: new EquipmentCatalog(currentWeapons ?? [], equipmentById.Values, currentMaterials ?? []));
         application.Ground.Restore((save.GroundLoot ?? []).Select(loot => new GroundLoot(
             RestorePosition(loot.Position), RestoreGroundItem(loot.Item, currentItems), loot.ExpiresAtSeconds)));
         application.ActivityHistory.Restore(save.ActivityHistory ?? []);

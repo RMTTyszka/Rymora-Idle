@@ -30,6 +30,7 @@ public sealed partial class GameApplication
     private readonly SkillTester _skillTests;
     private readonly SkillTester _gatheringAndCraftingTests;
     private readonly ItemCatalog _items;
+    private readonly EquipmentCatalog _equipment;
     private readonly IMonsterDrops _monsterDrops;
     private readonly LootRoller _lootRoller;
     private readonly LootDistributor _lootDistributor;
@@ -49,7 +50,8 @@ public sealed partial class GameApplication
         CombatValueCatalog? combatValues = null,
         EffectCatalog? effects = null,
         ItemCatalog? items = null,
-        IMonsterDrops? monsterDrops = null)
+        IMonsterDrops? monsterDrops = null,
+        EquipmentCatalog? equipment = null)
     {
         if (!double.IsFinite(playTimeSeconds) || playTimeSeconds < 0)
         {
@@ -92,6 +94,7 @@ public sealed partial class GameApplication
         _skillTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource);
         _gatheringAndCraftingTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource, config.SkillTests.GatheringAndCrafting);
         _items = items ?? ItemCatalog.Empty;
+        _equipment = equipment ?? EquipmentCatalog.Empty;
         Pricing = new ItemPricing(config.Selling, world.RareMaterials, CraftingRecipes, _items);
         _monsterDrops = monsterDrops ?? NoMonsterDrops.Instance;
         _monsterSheets = new MonsterSheetBuilder(config.Bestiary, powers);

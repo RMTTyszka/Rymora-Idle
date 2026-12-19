@@ -499,6 +499,7 @@ Confirmed:
 - Offhand can hold secondary equipment.
 - Chest holds armor.
 - Equipping an item replaces the previous item in that slot.
+- Equipment is changed from the hero's Inventory tab on the Status screen (Ramiro, 2026-12-19). Equip wears one unit of a backpack stack; when two slots fit (a weapon in the main hand or the off hand, a ring on the left or the right finger) the player picks the slot. The piece that was worn there goes back to the hero's backpack, and Take off sends a worn piece to the backpack. The Status screen lists every slot a hero wears: Main hand, Off hand, Head, Neck, Armor (Chest), Wrist, Hands, Left finger, Right finger, Waist and Feet. Extra is not shown yet. Equipment can be changed only outside combat (Ramiro, 2026-12-19; anywhere else, traveling included). Which slot takes which piece is decided by the equipment rules above (`Equipment.CanEquip`); the screen adds no restriction of its own.
 
 Pending decision:
 
