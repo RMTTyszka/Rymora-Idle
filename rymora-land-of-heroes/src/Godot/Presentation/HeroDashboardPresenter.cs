@@ -140,7 +140,7 @@ public partial class HeroDashboardPresenter : Control
             AddDestination(destinationList, place.Position, place.Name);
         }
 
-        ConfigureTravelMap(terrain);
+        ConfigureTravelMap(terrain, content.TerrainTiles);
         ConfigurePlanning();
         ConfigureMacros(macros);
         ConfigureStatus();
@@ -232,11 +232,11 @@ public partial class HeroDashboardPresenter : Control
         };
     }
 
-    private void ConfigureTravelMap(TileMapLayer terrain)
+    private void ConfigureTravelMap(TileMapLayer terrain, TerrainTileCatalog terrainTiles)
     {
         var scroll = GetNode<ScrollContainer>("Scroll");
         _travelMap = GetNode<HeroTravelMapPresenter>("HeroTravelMap");
-        _travelMap.Bind(_application, terrain, LocationName, destination =>
+        _travelMap.Bind(_application, terrain, terrainTiles, LocationName, destination =>
             _application.Parties.Selected is { } party
             && StartTravel(party, destination));
         GetNode<Button>("%TravelMapButton").Pressed += () =>

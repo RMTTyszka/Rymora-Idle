@@ -131,6 +131,7 @@ Initial implementation:
 - `assets/data/world/regions.json` maps `RegionLayer` atlas coords to region, local chance and its encounters.
 - `assets/data/world/zones.json` maps `ZoneLayer` atlas coords to zone, level and local chance.
 - `src/Godot/World/TerrainTileCodes.cs` holds only the provisional TileSet constants (`SourceId`, `TileSize`).
+- Each terrain in `terrain_tiles.json` may list `sprites` (`res://` paths, edited in the terrain settings of the map editor with one blank row at the end). `src/Godot/World/TerrainSpriteLayer.cs` draws one of them on every tile of that terrain on the travel map: the pick depends only on the tile position, so a tile shows the same sprite on every run, and each sprite is scaled to fit inside the hex keeping its aspect ratio. The sprite art lives in `assets/art/terrain/` (`trees/`, `mountains/`), extracted from the author's brush files as dark ink on a transparent background.
 - `assets/art/world/terrain_hex_atlas.png` holds the provisional visual atlas of the hex tiles, with no text or labels inside the hexes.
 - The `color` of each terrain in `terrain_tiles.json` is the source of the tile colors: saving a terrain in the map editor repaints its tile in `terrain_hex_atlas.png` (and in `extra_terrain_hex_atlas.svg` for source 1) through `addons/rymora_content_editor/terrain_atlas.gd`. Do not recolor those tiles by hand.
 - `assets/world/terrain_hex_tileset.tres` is the editable TileSet used by `TerrainLayer`.

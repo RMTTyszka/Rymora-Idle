@@ -870,7 +870,7 @@ internal static class JsonGameContentLoader
                 tile.AllowsProspecting),
             GodotColorParser.ParseHex(tile.Color),
             tile.SourceId,
-            terrainEncounters, tile.EncounterChances);
+            terrainEncounters, tile.EncounterChances, tile.Sprites ?? []);
         });
     }
 
@@ -1289,5 +1289,6 @@ internal static class JsonGameContentLoader
         public bool AllowsProspecting { get; set; }
         public bool IsPlace { get; set; }
         public string Color { get; set; } = "#FFFFFF";
+        public List<string>? Sprites { get; set; }
     }
 }

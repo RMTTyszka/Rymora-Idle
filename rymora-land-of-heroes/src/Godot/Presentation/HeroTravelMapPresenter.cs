@@ -2,6 +2,8 @@ using System;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.GodotAdapter.Content;
+using RymoraLandOfHeroes.GodotAdapter.World;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
@@ -26,8 +28,8 @@ public partial class HeroTravelMapPresenter : PanelContainer
 
     internal event Action? Closed;
 
-    internal void Bind(GameApplication application, TileMapLayer terrain, Func<TilePosition, string> locationName,
-        Func<TilePosition, bool> startTravel)
+    internal void Bind(GameApplication application, TileMapLayer terrain, TerrainTileCatalog terrainTiles,
+        Func<TilePosition, string> locationName, Func<TilePosition, bool> startTravel)
     {
         _application = application;
         _locationName = locationName;
@@ -53,6 +55,7 @@ public partial class HeroTravelMapPresenter : PanelContainer
             var bounds = new Rect2(terrain.MapToLocal(cell) - tileSize / 2, tileSize);
             _mapBounds = _mapBounds.HasArea() ? _mapBounds.Merge(bounds) : bounds;
         }
+        _terrain.AddChild(TerrainSpriteLayer.Create(terrain, terrainTiles));
         _canvas.AddChild(_terrain);
         _canvas.Resized += FitMap;
         _canvas.Draw += DrawMarkers;

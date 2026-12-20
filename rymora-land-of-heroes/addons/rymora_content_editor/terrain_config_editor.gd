@@ -8,6 +8,7 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const TerrainAtlas = preload("res://addons/rymora_content_editor/terrain_atlas.gd")
 const EncounterListFields = preload("res://addons/rymora_content_editor/encounter_list_fields.gd")
+const TerrainSpriteFields = preload("res://addons/rymora_content_editor/terrain_sprite_fields.gd")
 const TERRAIN := "res://assets/data/world/terrain_tiles.json"
 
 var _map: MapPicker
@@ -29,6 +30,7 @@ var _woodcutting := CheckBox.new()
 var _hunting := CheckBox.new()
 var _fishing := CheckBox.new()
 var _prospecting := CheckBox.new()
+var _sprite_fields := TerrainSpriteFields.new()
 var _encounter_fields := EncounterListFields.new()
 var _status := Label.new()
 
@@ -78,6 +80,8 @@ func _ready() -> void:
 	_prospecting.text = "Allows prospecting"
 	form.add_child(_prospecting)
 	_prospecting.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
+	_sprite_fields.edited.connect(_mark_terrain_dirty)
+	form.add_child(_sprite_fields)
 	_add_button(form, "Discard terrain changes", _discard_terrain)
 	form.add_child(HSeparator.new())
 	_add_label(form, "Default encounters")
@@ -172,6 +176,7 @@ func _show_terrain() -> void:
 	_hunting.button_pressed = bool(entry.get("allowsHunting", false))
 	_fishing.button_pressed = bool(entry.get("allowsFishing", false))
 	_prospecting.button_pressed = bool(entry.get("allowsProspecting", false))
+	_sprite_fields.show_sprites(entry.get("sprites"))
 	_loading = false
 
 
@@ -238,6 +243,10 @@ func _save_terrain() -> void:
 	if not modifier.is_valid_int() or modifier.to_int() < -2147483648 or modifier.to_int() > 2147483647:
 		_status.text = "Enter a valid whole-number modifier."
 		return
+	var sprites := _sprite_fields.sprite_paths()
+	if not sprites.error.is_empty():
+		_status.text = sprites.error
+		return
 	var terrain: Dictionary = _terrain_snapshot.data[_terrain_index]
 	for cell in _map.used_cells():
 		var info: Dictionary = _map.cell_info(cell)
@@ -257,6 +266,10 @@ func _save_terrain() -> void:
 	entry.allowsFishing = _fishing.button_pressed
 	entry.allowsProspecting = _prospecting.button_pressed
 	entry.erase("woodcuttingMaterial")
+	if sprites.paths.is_empty():
+		entry.erase("sprites")
+	else:
+		entry.sprites = sprites.paths
 	var error := Files.save_array(TERRAIN, updated, _terrain_snapshot.source)
 	if not error.is_empty():
 		_status.text = error

@@ -254,7 +254,8 @@ internal sealed record TerrainTileDefinition(
     Color Color,
     int SourceId,
     IReadOnlyList<EncounterTemplate> Encounters,
-    IReadOnlyDictionary<string, double>? EncounterChances);
+    IReadOnlyDictionary<string, double>? EncounterChances,
+    IReadOnlyList<string> Sprites);
 
 internal static class GodotColorParser
 {
