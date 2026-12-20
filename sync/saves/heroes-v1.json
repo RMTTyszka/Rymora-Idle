@@ -1,0 +1,1023 @@
+{
+  "SaveVersion": "3",
+  "SavedAtUtc": "2026-12-20T01:56:39.1619779+00:00",
+  "PlayTimeSeconds": 1307.5871705188183,
+  "SelectedPartyId": "party-1",
+  "CurrentScreen": "Map",
+  "Parties": [
+    {
+      "PartyId": "party-1",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "IsInCombat": false,
+      "Members": [
+        {
+          "Name": "jiji",
+          "Life": 130,
+          "SpriteId": "",
+          "Attributes": {
+            "Strength": {
+              "Points": 15
+            },
+            "Agility": {
+              "Points": 5
+            },
+            "Vitality": {
+              "Points": 15
+            },
+            "Wisdom": {
+              "Points": 5
+            },
+            "Intuition": {
+              "Points": 5
+            },
+            "Charisma": {
+              "Points": 6
+            }
+          },
+          "Skills": {
+            "Alchemy": {
+              "Points": 5
+            },
+            "Anatomy": {
+              "Points": 5
+            },
+            "AnimalTaming": {
+              "Points": 5
+            },
+            "Archery": {
+              "Points": 5
+            },
+            "Armslore": {
+              "Points": 5
+            },
+            "Awareness": {
+              "Points": 5
+            },
+            "Blacksmithing": {
+              "Points": 5
+            },
+            "Carpentery": {
+              "Points": 5
+            },
+            "Fencing": {
+              "Points": 5
+            },
+            "Fishing": {
+              "Points": 5
+            },
+            "Gathering": {
+              "Points": 5
+            },
+            "Healing": {
+              "Points": 5
+            },
+            "Heavyweaponship": {
+              "Points": 5
+            },
+            "Jewelcrafting": {
+              "Points": 5
+            },
+            "Leatherworking": {
+              "Points": 5
+            },
+            "Lore": {
+              "Points": 5
+            },
+            "Lumberjacking": {
+              "Points": 5
+            },
+            "Magery": {
+              "Points": 5
+            },
+            "Mercantilism": {
+              "Points": 5
+            },
+            "Military": {
+              "Points": 5
+            },
+            "Mining": {
+              "Points": 30
+            },
+            "Parry": {
+              "Points": 5
+            },
+            "Prospecting": {
+              "Points": 5
+            },
+            "Reflex": {
+              "Points": 5
+            },
+            "ResistSpells": {
+              "Points": 5
+            },
+            "Skinning": {
+              "Points": 5
+            },
+            "Stealth": {
+              "Points": 5
+            },
+            "Swordmanship": {
+              "Points": 30
+            },
+            "SpiritSpeaking": {
+              "Points": 5
+            },
+            "Tactics": {
+              "Points": 5
+            },
+            "Tailoring": {
+              "Points": 5
+            },
+            "Tinkering": {
+              "Points": 5
+            },
+            "Vigor": {
+              "Points": 5
+            },
+            "Wrestling": {
+              "Points": 5
+            },
+            "Persuasion": {
+              "Points": 5
+            }
+          },
+          "Properties": {
+            "Critical": {
+              "Points": 0
+            },
+            "Resiliense": {
+              "Points": 0
+            },
+            "Hit": {
+              "Points": 0
+            },
+            "SpecialHit": {
+              "Points": 0
+            },
+            "Evasion": {
+              "Points": 0
+            },
+            "PowerDefense": {
+              "Points": 0
+            },
+            "SpiritPoints": {
+              "Points": 0
+            },
+            "Life": {
+              "Points": 0
+            },
+            "ValiantPoints": {
+              "Points": 0
+            },
+            "Protection": {
+              "Points": 0
+            },
+            "Fortitude": {
+              "Points": 0
+            },
+            "AttackDamage": {
+              "Points": 0
+            },
+            "SpecialPower": {
+              "Points": 0
+            },
+            "AttackSpeed": {
+              "Points": 0
+            },
+            "CastingSpeed": {
+              "Points": 0
+            },
+            "CriticalDamage": {
+              "Points": 0
+            },
+            "ArmorPenetration": {
+              "Points": 0
+            },
+            "Reaction": {
+              "Points": 0
+            },
+            "Counter": {
+              "Points": 0
+            },
+            "Threat": {
+              "Points": 0
+            },
+            "LifeRegen": {
+              "Points": 0
+            },
+            "SpiritPointsRegen": {
+              "Points": 0
+            }
+          },
+          "Equipment": {
+            "MainHand": {
+              "Level": 1,
+              "Material": "Primordial Iron",
+              "Penetration": 1,
+              "Name": "Longsword",
+              "Size": 1,
+              "DamageCategory": 2,
+              "Slot": "MainHand",
+              "Traits": "None",
+              "Id": "faf43464-155f-4f7e-86d1-69c06af6f647",
+              "Weight": 7.5,
+              "Element": null,
+              "TwoHanded": false
+            },
+            "Offhand": null,
+            "Chest": null,
+            "AdditionalItems": [],
+            "ExtraMainHands": null
+          },
+          "Id": "672b0d2e65a345819471aee8cf363e2c",
+          "CombatStrategy": [],
+          "Level": 1,
+          "Knowledge": {
+            "PowerIds": [],
+            "Conditions": [
+              "LifeAtMost",
+              "LifeAtLeast"
+            ],
+            "Values": [
+              {
+                "Kind": "LifePercent",
+                "Key": "50"
+              }
+            ]
+          },
+          "InventoryItems": [],
+          "ArchetypeId": null,
+          "KnownPlaceIds": [
+            "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
+            "937b5e66-6ed6-47ff-a8db-d85b19f3a4af"
+          ],
+          "SpiritPoints": 60,
+          "PassiveSpiritRecoverySeconds": 0,
+          "PassiveLifeRecoverySeconds": 0,
+          "InnateBonuses": null,
+          "Traits": null,
+          "RaceId": "9aa6d97d-0004-428b-8626-21a966adc625",
+          "TemplateId": "3f34b693-8bf8-4dbc-8857-632bbba991d5",
+          "Rank": null
+        },
+        {
+          "Name": "huhu",
+          "Life": 130,
+          "SpriteId": "",
+          "Attributes": {
+            "Strength": {
+              "Points": 5
+            },
+            "Agility": {
+              "Points": 15
+            },
+            "Vitality": {
+              "Points": 15
+            },
+            "Wisdom": {
+              "Points": 5
+            },
+            "Intuition": {
+              "Points": 5
+            },
+            "Charisma": {
+              "Points": 5
+            }
+          },
+          "Skills": {
+            "Alchemy": {
+              "Points": 5
+            },
+            "Anatomy": {
+              "Points": 5
+            },
+            "AnimalTaming": {
+              "Points": 5
+            },
+            "Archery": {
+              "Points": 5
+            },
+            "Armslore": {
+              "Points": 5
+            },
+            "Awareness": {
+              "Points": 5
+            },
+            "Blacksmithing": {
+              "Points": 5
+            },
+            "Carpentery": {
+              "Points": 5
+            },
+            "Fencing": {
+              "Points": 30
+            },
+            "Fishing": {
+              "Points": 5
+            },
+            "Gathering": {
+              "Points": 5
+            },
+            "Healing": {
+              "Points": 5
+            },
+            "Heavyweaponship": {
+              "Points": 5
+            },
+            "Jewelcrafting": {
+              "Points": 5
+            },
+            "Leatherworking": {
+              "Points": 5
+            },
+            "Lore": {
+              "Points": 5
+            },
+            "Lumberjacking": {
+              "Points": 5
+            },
+            "Magery": {
+              "Points": 5
+            },
+            "Mercantilism": {
+              "Points": 5
+            },
+            "Military": {
+              "Points": 5
+            },
+            "Mining": {
+              "Points": 5
+            },
+            "Parry": {
+              "Points": 5
+            },
+            "Prospecting": {
+              "Points": 5
+            },
+            "Reflex": {
+              "Points": 5
+            },
+            "ResistSpells": {
+              "Points": 5
+            },
+            "Skinning": {
+              "Points": 30
+            },
+            "Stealth": {
+              "Points": 5
+            },
+            "Swordmanship": {
+              "Points": 5
+            },
+            "SpiritSpeaking": {
+              "Points": 5
+            },
+            "Tactics": {
+              "Points": 5
+            },
+            "Tailoring": {
+              "Points": 5
+            },
+            "Tinkering": {
+              "Points": 5
+            },
+            "Vigor": {
+              "Points": 5
+            },
+            "Wrestling": {
+              "Points": 5
+            },
+            "Persuasion": {
+              "Points": 5
+            }
+          },
+          "Properties": {
+            "Critical": {
+              "Points": 0
+            },
+            "Resiliense": {
+              "Points": 0
+            },
+            "Hit": {
+              "Points": 0
+            },
+            "SpecialHit": {
+              "Points": 0
+            },
+            "Evasion": {
+              "Points": 0
+            },
+            "PowerDefense": {
+              "Points": 0
+            },
+            "SpiritPoints": {
+              "Points": 0
+            },
+            "Life": {
+              "Points": 0
+            },
+            "ValiantPoints": {
+              "Points": 0
+            },
+            "Protection": {
+              "Points": 0
+            },
+            "Fortitude": {
+              "Points": 0
+            },
+            "AttackDamage": {
+              "Points": 0
+            },
+            "SpecialPower": {
+              "Points": 0
+            },
+            "AttackSpeed": {
+              "Points": 0
+            },
+            "CastingSpeed": {
+              "Points": 0
+            },
+            "CriticalDamage": {
+              "Points": 0
+            },
+            "ArmorPenetration": {
+              "Points": 0
+            },
+            "Reaction": {
+              "Points": 0
+            },
+            "Counter": {
+              "Points": 0
+            },
+            "Threat": {
+              "Points": 0
+            },
+            "LifeRegen": {
+              "Points": 0
+            },
+            "SpiritPointsRegen": {
+              "Points": 0
+            }
+          },
+          "Equipment": {
+            "MainHand": {
+              "Level": 1,
+              "Material": "Primordial Iron",
+              "Penetration": 0,
+              "Name": "Dagger",
+              "Size": 0,
+              "DamageCategory": 1,
+              "Slot": "MainHand",
+              "Traits": "None",
+              "Id": "56aa84f3-f688-4dab-ac13-c10c0eb70215",
+              "Weight": 3.75,
+              "Element": null,
+              "TwoHanded": false
+            },
+            "Offhand": null,
+            "Chest": null,
+            "AdditionalItems": [],
+            "ExtraMainHands": null
+          },
+          "Id": "5589f1df0f7b46bb95cc31e851dea62e",
+          "CombatStrategy": [],
+          "Level": 1,
+          "Knowledge": {
+            "PowerIds": [],
+            "Conditions": [
+              "LifeAtMost",
+              "LifeAtLeast"
+            ],
+            "Values": [
+              {
+                "Kind": "LifePercent",
+                "Key": "50"
+              }
+            ]
+          },
+          "InventoryItems": [],
+          "ArchetypeId": null,
+          "KnownPlaceIds": [
+            "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
+            "937b5e66-6ed6-47ff-a8db-d85b19f3a4af"
+          ],
+          "SpiritPoints": 60,
+          "PassiveSpiritRecoverySeconds": 0,
+          "PassiveLifeRecoverySeconds": 0,
+          "InnateBonuses": null,
+          "Traits": null,
+          "RaceId": "9aa6d97d-0004-428b-8626-21a966adc625",
+          "TemplateId": "3f34b693-8bf8-4dbc-8857-632bbba991d5",
+          "Rank": null
+        },
+        {
+          "Name": "koko",
+          "Life": 110,
+          "SpriteId": "",
+          "Attributes": {
+            "Strength": {
+              "Points": 5
+            },
+            "Agility": {
+              "Points": 5
+            },
+            "Vitality": {
+              "Points": 5
+            },
+            "Wisdom": {
+              "Points": 15
+            },
+            "Intuition": {
+              "Points": 15
+            },
+            "Charisma": {
+              "Points": 5
+            }
+          },
+          "Skills": {
+            "Alchemy": {
+              "Points": 5
+            },
+            "Anatomy": {
+              "Points": 5
+            },
+            "AnimalTaming": {
+              "Points": 5
+            },
+            "Archery": {
+              "Points": 5
+            },
+            "Armslore": {
+              "Points": 5
+            },
+            "Awareness": {
+              "Points": 5
+            },
+            "Blacksmithing": {
+              "Points": 5
+            },
+            "Carpentery": {
+              "Points": 5
+            },
+            "Fencing": {
+              "Points": 5
+            },
+            "Fishing": {
+              "Points": 5
+            },
+            "Gathering": {
+              "Points": 30
+            },
+            "Healing": {
+              "Points": 5
+            },
+            "Heavyweaponship": {
+              "Points": 30
+            },
+            "Jewelcrafting": {
+              "Points": 5
+            },
+            "Leatherworking": {
+              "Points": 5
+            },
+            "Lore": {
+              "Points": 5
+            },
+            "Lumberjacking": {
+              "Points": 5
+            },
+            "Magery": {
+              "Points": 5
+            },
+            "Mercantilism": {
+              "Points": 5
+            },
+            "Military": {
+              "Points": 5
+            },
+            "Mining": {
+              "Points": 5
+            },
+            "Parry": {
+              "Points": 5
+            },
+            "Prospecting": {
+              "Points": 5
+            },
+            "Reflex": {
+              "Points": 5
+            },
+            "ResistSpells": {
+              "Points": 5
+            },
+            "Skinning": {
+              "Points": 5
+            },
+            "Stealth": {
+              "Points": 5
+            },
+            "Swordmanship": {
+              "Points": 5
+            },
+            "SpiritSpeaking": {
+              "Points": 5
+            },
+            "Tactics": {
+              "Points": 5
+            },
+            "Tailoring": {
+              "Points": 5
+            },
+            "Tinkering": {
+              "Points": 5
+            },
+            "Vigor": {
+              "Points": 5
+            },
+            "Wrestling": {
+              "Points": 5
+            },
+            "Persuasion": {
+              "Points": 5
+            }
+          },
+          "Properties": {
+            "Critical": {
+              "Points": 0
+            },
+            "Resiliense": {
+              "Points": 0
+            },
+            "Hit": {
+              "Points": 0
+            },
+            "SpecialHit": {
+              "Points": 0
+            },
+            "Evasion": {
+              "Points": 0
+            },
+            "PowerDefense": {
+              "Points": 0
+            },
+            "SpiritPoints": {
+              "Points": 0
+            },
+            "Life": {
+              "Points": 0
+            },
+            "ValiantPoints": {
+              "Points": 0
+            },
+            "Protection": {
+              "Points": 0
+            },
+            "Fortitude": {
+              "Points": 0
+            },
+            "AttackDamage": {
+              "Points": 0
+            },
+            "SpecialPower": {
+              "Points": 0
+            },
+            "AttackSpeed": {
+              "Points": 0
+            },
+            "CastingSpeed": {
+              "Points": 0
+            },
+            "CriticalDamage": {
+              "Points": 0
+            },
+            "ArmorPenetration": {
+              "Points": 0
+            },
+            "Reaction": {
+              "Points": 0
+            },
+            "Counter": {
+              "Points": 0
+            },
+            "Threat": {
+              "Points": 0
+            },
+            "LifeRegen": {
+              "Points": 0
+            },
+            "SpiritPointsRegen": {
+              "Points": 0
+            }
+          },
+          "Equipment": {
+            "MainHand": {
+              "Level": 1,
+              "Material": "Primordial Iron",
+              "Penetration": 8,
+              "Name": "Maul",
+              "Size": 2,
+              "DamageCategory": 0,
+              "Slot": "MainHand",
+              "Traits": "None",
+              "Id": "2e07aeff-0755-4ea8-a8df-f234d5e938e9",
+              "Weight": 11.25,
+              "Element": null,
+              "TwoHanded": false
+            },
+            "Offhand": null,
+            "Chest": null,
+            "AdditionalItems": [],
+            "ExtraMainHands": null
+          },
+          "Id": "2d651dde1aea435194feadee319f97f3",
+          "CombatStrategy": [],
+          "Level": 1,
+          "Knowledge": {
+            "PowerIds": [],
+            "Conditions": [
+              "LifeAtMost",
+              "LifeAtLeast"
+            ],
+            "Values": [
+              {
+                "Kind": "LifePercent",
+                "Key": "50"
+              }
+            ]
+          },
+          "InventoryItems": [],
+          "ArchetypeId": null,
+          "KnownPlaceIds": [
+            "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
+            "937b5e66-6ed6-47ff-a8db-d85b19f3a4af"
+          ],
+          "SpiritPoints": 80,
+          "PassiveSpiritRecoverySeconds": 0,
+          "PassiveLifeRecoverySeconds": 0,
+          "InnateBonuses": null,
+          "Traits": null,
+          "RaceId": "9aa6d97d-0004-428b-8626-21a966adc625",
+          "TemplateId": "3f34b693-8bf8-4dbc-8857-632bbba991d5",
+          "Rank": null
+        }
+      ],
+      "ActionQueue": {
+        "Current": null,
+        "Pending": []
+      },
+      "Automation": {
+        "Recording": null,
+        "Macros": [],
+        "Program": {
+          "RepeatMode": "Once",
+          "RepeatCount": 1,
+          "RepeatSeconds": null,
+          "NextStepNumber": 0,
+          "Steps": []
+        },
+        "Runner": {
+          "State": "Idle",
+          "ErrorMessage": null,
+          "CurrentMacroActions": [],
+          "CurrentAction": null,
+          "ProgramStepIndex": 0,
+          "MacroActionIndex": 0,
+          "StepIteration": 0,
+          "ProgramIteration": 0,
+          "ActionIteration": 0,
+          "ProgramElapsedSeconds": 0,
+          "StepElapsedSeconds": 0,
+          "ActionElapsedSeconds": 0,
+          "CurrentExecutionId": null
+        }
+      },
+      "TravelSecondsSinceEncounterReset": 0,
+      "Coins": 0,
+      "Name": "jiji",
+      "OriginalHeroId": "672b0d2e65a345819471aee8cf363e2c",
+      "GatheringSecondsSinceEncounterReset": 0,
+      "CautiousMode": false,
+      "Plan": null
+    },
+    {
+      "PartyId": "party-2",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "IsInCombat": false,
+      "Members": [],
+      "ActionQueue": {
+        "Current": null,
+        "Pending": []
+      },
+      "Automation": {
+        "Recording": null,
+        "Macros": [],
+        "Program": {
+          "RepeatMode": "Once",
+          "RepeatCount": 1,
+          "RepeatSeconds": null,
+          "NextStepNumber": 0,
+          "Steps": []
+        },
+        "Runner": {
+          "State": "Idle",
+          "ErrorMessage": null,
+          "CurrentMacroActions": [],
+          "CurrentAction": null,
+          "ProgramStepIndex": 0,
+          "MacroActionIndex": 0,
+          "StepIteration": 0,
+          "ProgramIteration": 0,
+          "ActionIteration": 0,
+          "ProgramElapsedSeconds": 0,
+          "StepElapsedSeconds": 0,
+          "ActionElapsedSeconds": 0,
+          "CurrentExecutionId": null
+        }
+      },
+      "TravelSecondsSinceEncounterReset": 0,
+      "Coins": 0,
+      "Name": "huhu",
+      "OriginalHeroId": "5589f1df0f7b46bb95cc31e851dea62e",
+      "GatheringSecondsSinceEncounterReset": 0,
+      "CautiousMode": false,
+      "Plan": null
+    },
+    {
+      "PartyId": "party-3",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "IsInCombat": false,
+      "Members": [],
+      "ActionQueue": {
+        "Current": null,
+        "Pending": []
+      },
+      "Automation": {
+        "Recording": null,
+        "Macros": [],
+        "Program": {
+          "RepeatMode": "Once",
+          "RepeatCount": 1,
+          "RepeatSeconds": null,
+          "NextStepNumber": 0,
+          "Steps": []
+        },
+        "Runner": {
+          "State": "Idle",
+          "ErrorMessage": null,
+          "CurrentMacroActions": [],
+          "CurrentAction": null,
+          "ProgramStepIndex": 0,
+          "MacroActionIndex": 0,
+          "StepIteration": 0,
+          "ProgramIteration": 0,
+          "ActionIteration": 0,
+          "ProgramElapsedSeconds": 0,
+          "StepElapsedSeconds": 0,
+          "ActionElapsedSeconds": 0,
+          "CurrentExecutionId": null
+        }
+      },
+      "TravelSecondsSinceEncounterReset": 0,
+      "Coins": 0,
+      "Name": "koko",
+      "OriginalHeroId": "2d651dde1aea435194feadee319f97f3",
+      "GatheringSecondsSinceEncounterReset": 0,
+      "CautiousMode": false,
+      "Plan": null
+    }
+  ],
+  "ActiveCombats": [],
+  "ActivityHistory": [
+    {
+      "PlayTimeSeconds": 10.01064045901876,
+      "PartyId": "party-2",
+      "Kind": "HeroLeftParty",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "Subject": "huhu",
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 1,
+      "ActorName": "huhu",
+      "HeroIds": [
+        "5589f1df0f7b46bb95cc31e851dea62e"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 10.01064045901876,
+      "PartyId": "party-1",
+      "Kind": "HeroJoinedParty",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "Subject": "jiji",
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 2,
+      "ActorName": "huhu",
+      "HeroIds": [
+        "672b0d2e65a345819471aee8cf363e2c",
+        "5589f1df0f7b46bb95cc31e851dea62e"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 11.052307133446448,
+      "PartyId": "party-3",
+      "Kind": "HeroLeftParty",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "Subject": "koko",
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 3,
+      "ActorName": "koko",
+      "HeroIds": [
+        "2d651dde1aea435194feadee319f97f3"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 11.052307133446448,
+      "PartyId": "party-1",
+      "Kind": "HeroJoinedParty",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "Subject": "jiji",
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 4,
+      "ActorName": "koko",
+      "HeroIds": [
+        "672b0d2e65a345819471aee8cf363e2c",
+        "5589f1df0f7b46bb95cc31e851dea62e",
+        "2d651dde1aea435194feadee319f97f3"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 48.50369630136993,
+      "PartyId": "party-1",
+      "Kind": "AttributeIncreased",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "Subject": "Charisma",
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5,
+      "ActorName": "jiji",
+      "HeroIds": [
+        "672b0d2e65a345819471aee8cf363e2c",
+        "5589f1df0f7b46bb95cc31e851dea62e",
+        "2d651dde1aea435194feadee319f97f3"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": 6
+    }
+  ],
+  "AdvancedHistoryEnabled": false,
+  "CombatStatistics": {
+    "EncountersFaced": [],
+    "MonstersKilled": []
+  },
+  "GroundLoot": [],
+  "Bestiary": []
+}
