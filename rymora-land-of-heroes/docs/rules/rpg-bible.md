@@ -423,7 +423,7 @@ Confirmed:
 - Coins still belong to the party.
 - Identical items stack by name and level.
 - Loot (combat drops) goes to the living heroes in order, each taking units until the next one would slow them down. What nobody can carry stays on the ground at that place for 600 seconds of play time and can be collected by a party standing there.
-- Gathered items and crafted items go to the party leader.
+- Gathered items and crafted items go to the inventory of the hero the player picked to gather or craft (Ramiro, 2026-12-20).
 - A hero can discard items from their inventory, except locked ones.
 
 Weight limit (confirmed):
@@ -902,9 +902,9 @@ Confirmed:
 - The success chance uses the skill test (see Skill Tests) against the material's level, with the gathering and crafting formula (Ramiro, 2026-12-10): 1 to 100 + 4 x points against 120 + 40 x (level - 1), so a hero at the material's level has a 20% chance and each extra point adds 4%. This holds for every gathering: mining, woodcutting, hunting and skinning, fishing, herb gathering and prospecting.
 - Mining gathers metals.
 - Lumberjacking gathers wood.
-- When an item is gathered, it goes into the party leader's inventory.
+- When an item is gathered, it goes into the inventory of the hero who gathers. The player picks that hero in a modal when starting the gathering (Ramiro, 2026-12-20); a party with a single living hero skips the question. A planned Gather step and a recorded Macro gathering store the hero. A hero who dies or leaves the party stops the gathering (a Macro or Plan step naming a hero who is gone fails).
 - The game shows available gathering actions and cycle progress. Material names are revealed when collected. The list of possible materials and their selection chances are hidden from the player.
-- Each successful Hunting cycle has a 20% chance to add one Wool alongside raw leather. Each successful herb gathering cycle has a separate 20% chance to add one Cotton alongside the herb. The extra material takes the level of the main reward and needs room in the leader's inventory. The two chances are set under `collection` in `game_config.json`.
+- Each successful Hunting cycle has a 20% chance to add one Wool alongside raw leather. Each successful herb gathering cycle has a separate 20% chance to add one Cotton alongside the herb. The extra material takes the level of the main reward and needs room in the gathering hero's inventory. The two chances are set under `collection` in `game_config.json`.
 
 Confirmed:
 
@@ -1438,7 +1438,7 @@ Confirmed:
 Confirmed (blacksmithing):
 
 - Equipment doesn't define which material to use. The catalog entry gives the material kind (Ingot, Leather or Timber) and the quantity per item. Equipment without a material kind can't be crafted.
-- The player chooses the material when crafting, among the ones of the right kind the party leader carries. A metal weapon can be made from an ingot of any metal.
+- The player chooses the material when crafting, among the ones of the right kind the crafting hero carries. The workshop lists what any hero of the party carries; pressing Craft opens a modal with the heroes who can craft it, each with their success and material-loss chances (Ramiro, 2026-12-20). A metal weapon can be made from an ingot of any metal.
 - Smelting: at the forge, 5 ores of the same metal become 1 ingot of that metal, which weighs 2.5x one ore. Smelting follows the same rules as crafting (Blacksmithing test against the ore's level, time per attempt and loss of the material on the second failure in a row). Values under `smelting` in game_config.json.
 - A merchant who buys ore also buys ingots.
 - Tanning (2026-12-07): at the tannery, 1 raw leather becomes 1 tanned leather of the same level and weight (7.5), with a Leatherworking (Agility) test. Values under `tanning`.
@@ -1451,9 +1451,9 @@ Confirmed (blacksmithing):
 - Non-crafted equipment (the hero's starting weapon, monster equipment) is iron (`standardEquipmentOre` in game_config.json). The hero's starting weapon is level 1; a monster's item gets its level from the magic level roll (Ramiro, 2026-12-14, see Monster magic level). Monsters with other materials will come later.
 - The hero starts with an iron Longsword, level 1. The goblin uses an iron Spear. Club is timber; the other weapons are ingot. Armor can't be wood.
 - Difficulty comes from the material, not the equipment: a silver dagger is harder to make than an iron one.
-- A crafted item has the material's level, a name in the format "Silver Dagger" and goes into the party leader's inventory.
+- A crafted item has the material's level, a name in the format "Silver Dagger" and goes into the inventory of the hero who crafted it.
 - Crafting only happens at places with the recipe's workshop listed on the place.
-- The crafter is the party leader, using the workshop's skill. Armorcrafting and Bowcrafting were removed.
+- The crafter is the hero the player picks, using the workshop's skill. Armorcrafting and Bowcrafting were removed.
 - Each attempt is a test of the workshop's skill (see Skill Tests) against the material's level, with the gathering and crafting formula (Ramiro, 2026-12-10): 1 to 100 + 4 x points against 120 + 40 x (level - 1), so a hero at the material's level has a 20% chance and each extra point adds 4%. Smelting, tanning and sawing follow the same rule.
 - A failure loses only the time and the attempt repeats. The second failure in a row on the same item also loses the material, and the next item starts with no failures.
 - Each attempt can raise the workshop's skill and its attribute.

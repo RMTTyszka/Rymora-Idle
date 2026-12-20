@@ -51,14 +51,18 @@ public sealed class HeroPartyTests
         Assert.Equal(6, ayla.Leader.Skills[SkillType.Mining].Points);
         Assert.Equal(5, follower.Skills[SkillType.Mining].Points);
 
+        var chosen = ayla.Leader!;
         Assert.True(application.SetPartyLeader(ayla.Id, follower));
+        Assert.Equal(chosen.Id, ayla.ActionQueue.Current!.Request.HeroId);
+
+        Assert.True(application.StartGatheringActivity(ayla.Id, follower.Id, PartyActionType.Mine, Iron));
         application.Update(1);
         Assert.Equal(6, follower.Skills[SkillType.Mining].Points);
         Assert.Equal(3, follower.Inventory.GetQuantity("Iron", 1));
         Assert.True(application.MoveHero(ayla.Id, follower, bram.Id));
         Assert.Same(follower, bram.Leader);
         Assert.Equal(3, bram.Leader!.Inventory.GetQuantity("Iron", 1));
-        Assert.Equal(1, ayla.Leader!.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(1, chosen.Inventory.GetQuantity("Iron", 1));
     }
 
     [Fact]

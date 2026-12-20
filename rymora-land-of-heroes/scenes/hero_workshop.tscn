@@ -43,12 +43,6 @@ layout_mode = 2
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="WorkshopCrafter" type="Label" parent="Content/Summary"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-autowrap_mode = 3
-
 [node name="WorkshopNames" type="Label" parent="Content/Summary"]
 unique_name_in_owner = true
 layout_mode = 2

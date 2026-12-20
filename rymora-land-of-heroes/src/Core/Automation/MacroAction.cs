@@ -87,7 +87,7 @@ public sealed class EmptyBackpackMacroAction : MacroAction
 
 public sealed class GatherMacroAction : MacroAction
 {
-    public GatherMacroAction(string id, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, RepeatPolicy repeat, bool cautious = false, string? itemId = null)
+    public GatherMacroAction(string id, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, RepeatPolicy repeat, bool cautious = false, string? itemId = null, string? heroId = null)
         : base(RequireId(id), ValidateKind(kind))
     {
         if (itemName is not null || itemLevel is not null || itemWeight is not null)
@@ -108,6 +108,7 @@ public sealed class GatherMacroAction : MacroAction
         ItemLevel = itemLevel;
         ItemWeight = itemWeight;
         ItemId = itemId;
+        HeroId = heroId;
         Repeat = repeat ?? throw new ArgumentNullException(nameof(repeat));
         Cautious = cautious;
     }
@@ -118,6 +119,9 @@ public sealed class GatherMacroAction : MacroAction
     public int? ItemLevel { get; }
     public float? ItemWeight { get; }
     public string? ItemId { get; }
+
+    /// <summary>The hero who gathers. Macros recorded before heroes were chosen have none and use the party leader.</summary>
+    public string? HeroId { get; }
     public RepeatPolicy Repeat { get; private set; }
 
     public void SetRepeat(RepeatPolicy repeat)

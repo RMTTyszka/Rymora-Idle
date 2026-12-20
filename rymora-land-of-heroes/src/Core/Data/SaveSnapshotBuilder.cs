@@ -149,7 +149,8 @@ public static class SaveSnapshotBuilder
             request.Cautious,
             request.ItemId,
             request.Lesson,
-            request.Crafting);
+            request.Crafting,
+            request.HeroId);
     }
 
     private static AutomationSaveData CreateAutomation(PartyAutomation automation)
@@ -197,7 +198,7 @@ public static class SaveSnapshotBuilder
                 gather.ItemName,
                 gather.ItemLevel,
                 gather.ItemWeight,
-                CreateRepeat(gather.Repeat), Cautious: gather.Cautious, ItemId: gather.ItemId),
+                CreateRepeat(gather.Repeat), Cautious: gather.Cautious, ItemId: gather.ItemId, HeroId: gather.HeroId),
             SellMacroAction sell => new MacroActionSaveData(
                 action.Id, action.Kind.ToString(), Destination: null, sell.ItemName, sell.ItemLevel,
                 ItemWeight: null, Repeat: null, ItemId: sell.ItemId),

@@ -58,7 +58,8 @@ public sealed record PartyActionRequest(
     bool Cautious = false,
     string? ItemId = null,
     TrainingLesson? Lesson = null,
-    CraftingOrder? Crafting = null)
+    CraftingOrder? Crafting = null,
+    string? HeroId = null)
 {
     public float TravelDuration => TravelStepTimes?.Sum() ?? (Path?.Count ?? 0) * TimeToExecute;
 }

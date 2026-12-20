@@ -73,6 +73,7 @@ public partial class HeroDashboardPresenter : Control
     private Button? _lootButton;
     private Label? _lootDescription;
     private AcceptDialog _gossipDialog = null!;
+    private readonly PickerModal _heroPicker = new();
 
     internal void Bind(GameApplication application, GameContent content, MacrosPresenter? macros, TileMapLayer terrain)
     {
@@ -97,6 +98,7 @@ public partial class HeroDashboardPresenter : Control
         _reviveButton.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Revive), application.ReviveHero);
         _gossipDialog = new AcceptDialog { Title = "Gossip", DialogAutowrap = true, Exclusive = true };
         AddChild(_gossipDialog);
+        AddChild(_heroPicker);
 
         var heroList = GetNode<VBoxContainer>("%HeroList");
         var heroSelection = new ButtonGroup();
@@ -823,9 +825,23 @@ public partial class HeroDashboardPresenter : Control
         }
 
         var (button, _, _) = AddRow(_activityList, title, "", verb);
-        button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Gather, Gathering: action, Cautious: _cautious.ButtonPressed),
-            id => _application.StartGatheringActivity(id, action, null, _cautious.ButtonPressed), title, "Cycles", 1);
+        button.Pressed += () => ChooseGatherer(title, heroId => StartPlannableActivity(
+            new PartyPlanStep(PartyPlanAction.Gather, Gathering: action, Cautious: _cautious.ButtonPressed, HeroId: heroId),
+            id => _application.StartGatheringActivity(id, heroId, action, null, _cautious.ButtonPressed), title, "Cycles", 1));
         _gatherButtons.Add((button, action, verb));
+    }
+
+    /// <summary>Asks which living hero of the selected party gathers; a party with a single living hero needs no question.</summary>
+    private void ChooseGatherer(string title, Action<string> chosen)
+    {
+        if (_application.Parties.Selected is not { } party)
+        {
+            return;
+        }
+
+        var heroes = party.Members.Where(hero => hero.IsAlive)
+            .Select(hero => new PickerChoice(hero.Id, hero.Name, $"Level {hero.Level}")).ToArray();
+        _heroPicker.OpenUnlessSingle($"{title}: choose hero", heroes, id => chosen(id!));
     }
 
     private static (Button Button, Label Description, Control Panel) AddRow(VBoxContainer list, string title, string description, string verb, string? category = null, int level = 0)

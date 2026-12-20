@@ -55,6 +55,19 @@ internal sealed partial class PickerModal : AcceptDialog
         PopupCentered(PopupSize);
     }
 
+    /// <summary>Like <see cref="Open"/>, but a lone choice is picked at once: there is nothing to decide.</summary>
+    internal void OpenUnlessSingle(string title, IReadOnlyList<PickerChoice> choices, Action<string?> picked)
+    {
+        if (choices.Count == 1)
+        {
+            picked(choices[0].Id);
+        }
+        else if (choices.Count > 1)
+        {
+            Open(title, choices, selectedId: null, picked);
+        }
+    }
+
     private void OnItemSelected(long index)
     {
         var picked = _picked;

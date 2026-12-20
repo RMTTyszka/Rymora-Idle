@@ -370,6 +370,33 @@ public sealed class HeroCraftingTests
             (template, _) => TestObjectMother.CreateMonster(template), recipes: [Dagger with { EquipmentId = CraftingRecipe.IngotId }]));
     }
 
+    [Fact]
+    public void The_chosen_hero_crafts_with_their_own_materials()
+    {
+        var (application, party) = CreateApplication(iron: 0);
+        var companion = TestObjectMother.CreateCreature("Bram");
+        party.AddMember(companion);
+        companion.Inventory.AddItem(new Item(Iron.Name, Iron.Level, Iron.Weight, 4, Iron.Id, Iron.Kind));
+
+        Assert.Equal(CraftingAvailability.NotEnoughMaterial, application.GetCraftingAvailability(party.Id, party.Leader!.Id, IronDagger));
+        Assert.Equal(CraftingAvailability.Available, application.GetCraftingAvailability(party.Id, companion.Id, IronDagger));
+        Assert.Contains(IronDagger, application.GetCraftingOptions(party.Id, Workshop.Forge));
+        Assert.True(application.StartCrafting(party.Id, companion.Id, IronDagger, 2));
+        application.Update(10);
+
+        Assert.Equal(2, companion.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
+        Assert.Equal(0, party.Leader.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
+    }
+
+    [Fact]
+    public void A_hero_outside_the_party_cannot_craft()
+    {
+        var (application, party) = CreateApplication(iron: 4);
+
+        Assert.Equal(CraftingAvailability.CrafterAbsent, application.GetCraftingAvailability(party.Id, "nobody", IronDagger));
+        Assert.False(application.StartCrafting(party.Id, "nobody", IronDagger, 1));
+    }
+
     private static (GameApplication Application, GameParty Party) CreateApplication(
         int iron = 0, int silver = 0, int oak = 0, int[]? rolls = null, TilePosition? position = null, int ironOre = 0,
         int oakTimber = 0, int rawLeather = 0)

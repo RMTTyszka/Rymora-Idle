@@ -130,7 +130,8 @@ public sealed record PartyActionRequestSaveData(
     bool Cautious = false,
     string? ItemId = null,
     TrainingLesson? Lesson = null,
-    CraftingOrder? Crafting = null);
+    CraftingOrder? Crafting = null,
+    string? HeroId = null);
 
 public sealed record AutomationSaveData(
     MacroRecordingSaveData? Recording,
@@ -166,7 +167,8 @@ public sealed record MacroActionSaveData(
     bool UseTerrainTiming = false,
     bool Cautious = false,
     string? ItemId = null,
-    IReadOnlyList<BackpackConditionSaveData>? Conditions = null);
+    IReadOnlyList<BackpackConditionSaveData>? Conditions = null,
+    string? HeroId = null);
 
 public sealed record BackpackConditionSaveData(string Kind, float Value);
 

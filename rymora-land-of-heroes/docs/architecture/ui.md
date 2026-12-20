@@ -106,7 +106,8 @@ Late TODO:
 ### 3.6 Picker modal
 
 - Selector fields don't live on screens. A screen shows a button with the current choice; pressing it opens `PickerModal` (`src/Godot/Presentation/PickerModal.cs`), an `AcceptDialog` listing `PickerChoice` rows (`Cancel` closes it, clicking a row picks it and closes it).
-- Used by the Masters trainee, the strategy hero, the history hero filter (with an `All heroes` row) and the combat party selector.
+- Used by the Masters trainee, the strategy hero, the history hero filter (with an `All heroes` row), the combat party selector, and the hero who gathers (dashboard gathering rows) or crafts (workshop `Craft` buttons). `OpenUnlessSingle` skips the question when there is only one choice.
+- The workshop screen no longer shows a crafter; it lists what any hero of the party carries, and the modal for `Craft` lists only the heroes who can craft the order, with their chances.
 
 ---
 

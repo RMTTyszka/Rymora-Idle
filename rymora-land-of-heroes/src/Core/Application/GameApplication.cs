@@ -479,12 +479,14 @@ public sealed partial class GameApplication
         party.ActionQueue.Clear();
     }
 
-    public bool StartGatheringActivity(string partyId, PartyActionType action, MaterialItem? material, bool cautious = false)
+    /// <summary>Hero <paramref name="heroId"/> gathers until stopped; the materials go to their backpack.</summary>
+    public bool StartGatheringActivity(string partyId, string heroId, PartyActionType action, MaterialItem? material, bool cautious = false)
     {
         var duration = Config.Collection.GetGatheringActionTime(action);
         var party = Parties.Get(partyId);
-        if (!CanStartLocalActivity(party) || !CanGatherAt(party.Position, action, string.IsNullOrEmpty(material?.Id) ? material?.Name : material.Id, material?.Level)
-            || material is not null && !CanCarry(party.Leader!, material.Weight))
+        if (FindLivingMember(party, heroId) is not { } gatherer || !CanStartLocalActivity(party)
+            || !CanGatherAt(party.Position, action, string.IsNullOrEmpty(material?.Id) ? material?.Name : material.Id, material?.Level)
+            || material is not null && !CanCarry(gatherer, material.Weight))
         {
             return false;
         }
@@ -493,7 +495,7 @@ public sealed partial class GameApplication
         party.ActionQueue.Enqueue(new PartyActionRequest(
             action, PartyActionEndType.UntilStopped, duration,
             ItemName: material?.Name, ItemLevel: material?.Level, ItemWeight: material?.Weight,
-            IsDirectGathering: true, RecordingId: party.Automation.Recording?.Id, Cautious: cautious, ItemId: material?.Id));
+            IsDirectGathering: true, RecordingId: party.Automation.Recording?.Id, Cautious: cautious, ItemId: material?.Id, HeroId: gatherer.Id));
         return true;
     }
 
@@ -885,19 +887,21 @@ public sealed partial class GameApplication
     }
 
     /// <summary>
-    /// Every recipe of <paramref name="workshop"/> the group's leader could make from each material they carry, whether
-    /// or not they carry enough.
+    /// Every recipe of <paramref name="workshop"/> the group's heroes could make from each material they carry, whether
+    /// or not they carry enough. A material several heroes carry gives one recipe.
     /// </summary>
     public IReadOnlyList<CraftingOrder> GetCraftingOptions(string partyId, Workshop workshop) =>
-        (Parties.Get(partyId).Leader?.Inventory.Items ?? [])
+        Parties.Get(partyId).Members
+            .SelectMany(hero => hero.Inventory.Items)
             .Where(item => item.Kind is not null)
             .Select(ToMaterial)
+            .Distinct()
             .SelectMany(material => CraftingRecipes.Where(recipe => recipe.Workshop == workshop && recipe.Accepts(material))
                 .Select(recipe => new CraftingOrder(recipe, material)))
             .ToArray();
 
-    /// <summary>The group's leader crafts, in a place with the recipe's workshop, using the materials they carry.</summary>
-    public CraftingAvailability GetCraftingAvailability(string partyId, CraftingOrder order)
+    /// <summary>Hero <paramref name="heroId"/> crafts, in a place with the recipe's workshop, using the materials they carry.</summary>
+    public CraftingAvailability GetCraftingAvailability(string partyId, string heroId, CraftingOrder order)
     {
         var party = Parties.Get(partyId);
         if (!IsKnownOrder(order))
@@ -908,7 +912,7 @@ public sealed partial class GameApplication
         {
             return CraftingAvailability.NoWorkshop;
         }
-        if (party.Leader is not { IsAlive: true } crafter)
+        if (FindLivingMember(party, heroId) is not { } crafter)
         {
             return CraftingAvailability.CrafterAbsent;
         }
@@ -924,32 +928,34 @@ public sealed partial class GameApplication
         return Config.Carrying.CanCarry(crafter, order.WeightChange) ? CraftingAvailability.Available : CraftingAvailability.TooHeavy;
     }
 
-    /// <summary>Chance, from 0 to 1, that one attempt of the group's leader at <paramref name="workshop"/> with this material succeeds.</summary>
-    public float GetCraftingSuccessChance(string partyId, Workshop workshop, MaterialItem material) =>
-        GetLivingLeader(partyId) is { } crafter
+    /// <summary>Chance, from 0 to 1, that one attempt of hero <paramref name="heroId"/> at <paramref name="workshop"/> with this material succeeds.</summary>
+    public float GetCraftingSuccessChance(string partyId, string heroId, Workshop workshop, MaterialItem material) =>
+        FindLivingMember(Parties.Get(partyId), heroId) is { } crafter
             ? _gatheringAndCraftingTests.GetSuccessChance(crafter, workshop.Skill(), material.Level, allowUnpairedSkill: workshop == Workshop.Tailor)
             : 0;
 
-    /// <summary>Chance, from 0 to 1, that an item the group's leader crafts at <paramref name="workshop"/> with this material loses it.</summary>
-    public float GetCraftingMaterialLossChance(string partyId, Workshop workshop, MaterialItem material) =>
-        GetLivingLeader(partyId) is null
+    /// <summary>Chance, from 0 to 1, that an item hero <paramref name="heroId"/> crafts at <paramref name="workshop"/> with this material loses it.</summary>
+    public float GetCraftingMaterialLossChance(string partyId, string heroId, Workshop workshop, MaterialItem material) =>
+        FindLivingMember(Parties.Get(partyId), heroId) is null
             ? 0
-            : Config.Crafting.GetMaterialLossChance(GetCraftingSuccessChance(partyId, workshop, material));
+            : Config.Crafting.GetMaterialLossChance(GetCraftingSuccessChance(partyId, heroId, workshop, material));
 
     /// <summary>
     /// Starts crafting <paramref name="quantity"/> items. Failed attempts are repeated, and the work stops early when
     /// the material runs out or the next item would weigh the crafter down past what they can carry.
     /// </summary>
-    public bool StartCrafting(string partyId, CraftingOrder order, int quantity) =>
-        StartCrafting(partyId, order, quantity, fromPlan: false);
+    public bool StartCrafting(string partyId, string heroId, CraftingOrder order, int quantity) =>
+        StartCrafting(partyId, heroId, order, quantity, fromPlan: false);
 
-    private bool StartCrafting(string partyId, CraftingOrder order, int quantity, bool fromPlan)
+    private bool StartCrafting(string partyId, string heroId, CraftingOrder order, int quantity, bool fromPlan)
     {
         var party = Parties.Get(partyId);
-        if (quantity <= 0 || GetCraftingAvailability(partyId, order) != CraftingAvailability.Available)
+        if (quantity <= 0 || GetCraftingAvailability(partyId, heroId, order) != CraftingAvailability.Available)
         {
             return false;
         }
+
+        var crafter = FindLivingMember(party, heroId)!;
 
         if (!fromPlan)
         {
@@ -957,14 +963,22 @@ public sealed partial class GameApplication
         }
         party.ActionQueue.Enqueue(new PartyActionRequest(
             PartyActionType.Craft, PartyActionEndType.ByCount, Config.Crafting.AttemptSeconds,
-            LimitCount: Math.Min(quantity, order.CountCraftable(party.Leader!.Inventory)), Crafting: order));
-        RecordCrafting(party, ActivityEventKind.CraftingStarted, order, quantity: 0, party.Leader!);
+            LimitCount: Math.Min(quantity, order.CountCraftable(crafter.Inventory)), Crafting: order, HeroId: crafter.Id));
+        RecordCrafting(party, ActivityEventKind.CraftingStarted, order, quantity: 0, crafter);
         return true;
     }
 
     private bool IsKnownOrder(CraftingOrder order) => order.IsValid() && CraftingRecipes.Contains(order.Recipe);
 
-    private Creature? GetLivingLeader(string partyId) => Parties.Get(partyId).Leader is { IsAlive: true } leader ? leader : null;
+    private static Creature? FindLivingMember(GameParty party, string? heroId) =>
+        party.Members.FirstOrDefault(member => member.Id == heroId && member.IsAlive);
+
+    /// <summary>The hero a gathering or crafting request belongs to. Requests saved before heroes were chosen name none and belong to the leader.</summary>
+    private static Creature? ActingHero(GameParty party, PartyActionRequest request) =>
+        request.HeroId is null ? party.Leader : party.Members.FirstOrDefault(member => member.Id == request.HeroId);
+
+    /// <summary>The hero a plan step or macro action names, or the leader when it names none (plans and macros saved before heroes were chosen).</summary>
+    private static string? HeroIdOrLeader(GameParty party, string? heroId) => heroId ?? party.Leader?.Id;
 
     private static MaterialItem ToMaterial(Item item) => new(item.Name, item.Level, item.Weight, item.Id, item.Kind);
 
@@ -1722,6 +1736,12 @@ public sealed partial class GameApplication
             return null;
         }
 
+        if (FindLivingMember(party, HeroIdOrLeader(party, gather.HeroId)) is not { } gatherer)
+        {
+            party.Automation.Runner.Fail($"The hero who should {gathering.Verb} is not in the party or cannot act.");
+            return null;
+        }
+
         return new PartyActionRequest(
             action,
             PartyActionEndType.ByCount,
@@ -1730,7 +1750,7 @@ public sealed partial class GameApplication
             ItemName: gather.ItemName,
             ItemLevel: gather.ItemLevel,
             ItemWeight: gather.ItemWeight,
-            AutomationActionId: executionId, Cautious: gather.Cautious, ItemId: gather.ItemId);
+            AutomationActionId: executionId, Cautious: gather.Cautious, ItemId: gather.ItemId, HeroId: gatherer.Id);
     }
 
     private static bool CanExecuteCurrentAction(GameParty party, PartyActionRequest request)
@@ -1912,7 +1932,13 @@ public sealed partial class GameApplication
         }
 
         var progressionChanceMultiplier = Config.Collection.GetProgressionChanceMultiplier(request.ActionType);
-        var gatherer = party.Leader!;
+        if (ActingHero(party, request) is not { IsAlive: true } gatherer)
+        {
+            FailAutomationIfCurrentActionIsAutomated(party, state, "The gathering hero is no longer able to gather.");
+            party.ActionQueue.Clear();
+            return;
+        }
+
         var bonus = World.GetGatheringBonus(request.ActionType);
         var inventoryFull = false;
         var previousCycles = state.ExecutedCount;
@@ -2002,18 +2028,18 @@ public sealed partial class GameApplication
             foreach (var (result, quantity) in tileResults)
             {
                 RecordActivity(party, result.Collected ? ActivityEventKind.ItemGathered : ActivityEventKind.CollectionFailed,
-                    subject: result.Name, quantity: quantity, materialKind: gathering.MaterialKind, level: result.Level);
+                    subject: result.Name, quantity: quantity, actor: gatherer, materialKind: gathering.MaterialKind, level: result.Level);
             }
         }
         else if (gathered > 0)
         {
             RecordActivity(party, ActivityEventKind.ItemGathered, subject: request.ItemName, quantity: gathered,
-                materialKind: gathering.MaterialKind);
+                actor: gatherer, materialKind: gathering.MaterialKind);
         }
         else
         {
             RecordActivity(party, ActivityEventKind.CollectionFailed, subject: request.ItemName, quantity: cycles,
-                materialKind: gathering.MaterialKind);
+                actor: gatherer, materialKind: gathering.MaterialKind);
         }
 
         if (bonus is { Material: var bonusMaterial } && bonusResults is not null)
@@ -2021,13 +2047,13 @@ public sealed partial class GameApplication
             foreach (var (level, quantity) in bonusResults)
             {
                 RecordActivity(party, ActivityEventKind.ItemGathered, subject: bonusMaterial.Name, quantity: quantity,
-                    materialKind: bonusMaterial.Kind, level: level);
+                    actor: gatherer, materialKind: bonusMaterial.Kind, level: level);
             }
         }
 
         if (GetRecordingForAction(party, request) is { } recording)
         {
-            recording.RecordCollectionCycles(party.Position, gathering.MacroKind, fixedMaterial, cycles, request.Cautious);
+            recording.RecordCollectionCycles(party.Position, gathering.MacroKind, fixedMaterial, cycles, request.Cautious, gatherer.Id);
         }
 
         if (inventoryFull)
@@ -2100,7 +2126,7 @@ public sealed partial class GameApplication
 
     private void AdvanceCrafting(GameParty party, PartyActionState state, float deltaTime)
     {
-        if (state.Request.Crafting is not { } order || party.Leader is not { IsAlive: true } crafter)
+        if (state.Request.Crafting is not { } order || ActingHero(party, state.Request) is not { IsAlive: true } crafter)
         {
             party.ActionQueue.Clear();
             return;
@@ -2437,7 +2463,7 @@ public sealed partial class GameApplication
 
     private int GetCurrentItemQuantity(GameParty party, PartyActionRequest request)
     {
-        return request.ItemName is null || request.ItemLevel is null || party.Leader is not { } gatherer
+        return request.ItemName is null || request.ItemLevel is null || ActingHero(party, request) is not { } gatherer
             ? 0
             : gatherer.Inventory.GetQuantity(string.IsNullOrEmpty(request.ItemId) ? request.ItemName : request.ItemId, request.ItemLevel.Value);
     }

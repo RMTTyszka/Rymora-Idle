@@ -226,7 +226,7 @@ public sealed class Inventory
 
 - Combat loot is handed to the living heroes in order (`LootDistributor`) until the next unit would slow a hero down.
 - What nobody can carry stays on the ground at that tile for 600 seconds of play time (`LootGround`) and can be collected by a party standing there.
-- Gathered and crafted items go to the party leader.
+- Gathered and crafted items go to the hero the player picked (`PartyActionRequest.HeroId`; requests, plan steps and Macro gathering actions saved before heroes were chosen name none and belong to the leader).
 
 ---
 
@@ -240,7 +240,7 @@ public sealed class Inventory
    - selects the material based on the tile's quality.
    - rolls `Mining` against the difficulty defined in `CollectionConfig` for the material's level.
 3. `Mine()`:
-   - on success: adds the material to the leader's inventory.
+   - on success: adds the material to the gathering hero's inventory.
    - increments the executed count.
 
 ### 6.2 Woodcutting

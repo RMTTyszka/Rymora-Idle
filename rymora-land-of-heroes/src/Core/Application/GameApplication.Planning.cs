@@ -56,12 +56,12 @@ public sealed partial class GameApplication
         return step.Action switch
         {
             PartyPlanAction.Travel => PlanTravelFrom(position, step.Destination!.Value) is not null,
-            PartyPlanAction.Gather => CanGatherAt(position, step.Gathering!.Value, null, null),
+            PartyPlanAction.Gather => IsPlannedHeroInParty(party, step.HeroId) && CanGatherAt(position, step.Gathering!.Value, null, null),
             PartyPlanAction.Explore => CanExplorePlace(party, position),
             PartyPlanAction.Rest => World.IsSafe(position),
             PartyPlanAction.Train => FindTechnique(position, step.TargetId!, step.SubjectId!) is not null
                 && party.Members.Any(hero => hero.Id == step.HeroId),
-            PartyPlanAction.Craft => IsKnownOrder(step.Crafting!) && World.HasWorkshop(position, step.Crafting!.Recipe.Workshop),
+            PartyPlanAction.Craft => IsPlannedHeroInParty(party, step.HeroId) && IsKnownOrder(step.Crafting!) && World.HasWorkshop(position, step.Crafting!.Recipe.Workshop),
             PartyPlanAction.Sell => World.HasMerchant(position),
             PartyPlanAction.Gossip => World.GetTaverns(position).Any(tavern => tavern.Id == step.TargetId && tavern.Gossips is { Count: > 0 }),
             PartyPlanAction.Loot => true,
@@ -69,6 +69,10 @@ public sealed partial class GameApplication
             _ => false
         };
     }
+
+    /// <summary>A step that names no hero comes from a plan saved before heroes were chosen and belongs to the leader.</summary>
+    private static bool IsPlannedHeroInParty(GameParty party, string? heroId) =>
+        heroId is null || party.Members.Any(hero => hero.Id == heroId);
 
     public void SetPlanCautiousMode(string partyId, bool enabled)
     {
@@ -186,9 +190,14 @@ public sealed partial class GameApplication
                 return true;
             case PartyPlanAction.Gather:
                 var gathering = step.Gathering!.Value;
+                if (FindLivingMember(party, HeroIdOrLeader(party, step.HeroId)) is not { } gatherer)
+                {
+                    return false;
+                }
+
                 party.ActionQueue.Enqueue(new PartyActionRequest(gathering, PartyActionEndType.ByCount,
                     Config.Collection.GetGatheringActionTime(gathering), LimitCount: step.Amount,
-                    IsDirectGathering: true, Cautious: step.Cautious));
+                    IsDirectGathering: true, Cautious: step.Cautious, HeroId: gatherer.Id));
                 return true;
             case PartyPlanAction.Explore:
                 if (IsOverloaded(party.Id))
@@ -205,7 +214,7 @@ public sealed partial class GameApplication
             case PartyPlanAction.Train:
                 return StartTraining(party.Id, step.HeroId!, step.TargetId!, step.SubjectId!, fromPlan: true);
             case PartyPlanAction.Craft:
-                return StartCrafting(party.Id, step.Crafting!, step.Amount, fromPlan: true);
+                return HeroIdOrLeader(party, step.HeroId) is { } crafterId && StartCrafting(party.Id, crafterId, step.Crafting!, step.Amount, fromPlan: true);
             case PartyPlanAction.Sell:
                 return party.Members.FirstOrDefault(hero => hero.Id == step.TargetId) is { } seller
                     && SellItem(party.Id, seller, step.SubjectId!, step.ItemLevel, step.Amount);

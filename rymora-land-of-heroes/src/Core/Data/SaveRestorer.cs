@@ -404,7 +404,8 @@ public static class SaveRestorer
             save.Cautious,
             save.ItemId,
             save.Lesson,
-            save.Crafting);
+            save.Crafting,
+            save.HeroId);
     }
 
     private static MacroRecordingSession RestoreRecording(MacroRecordingSaveData save, IReadOnlyDictionary<string, MaterialItem> materials)
@@ -430,7 +431,7 @@ public static class SaveRestorer
                 ResolveMaterialName(save.ItemId, save.ItemName, materials),
                 save.ItemLevel,
                 save.ItemWeight,
-                RestoreRepeat(save.Repeat!), save.Cautious, save.ItemId),
+                RestoreRepeat(save.Repeat!), save.Cautious, save.ItemId, save.HeroId),
             MacroActionKind.Sell => new SellMacroAction(save.Id, ResolveMaterialName(save.ItemId, save.ItemName, materials)!, save.ItemLevel!.Value, save.ItemId),
             MacroActionKind.EmptyBackpack => new EmptyBackpackMacroAction(save.Id, (save.Conditions ?? []).Select(condition =>
                 new BackpackCondition(ParseEnum<BackpackConditionKind>(condition.Kind), condition.Value))),

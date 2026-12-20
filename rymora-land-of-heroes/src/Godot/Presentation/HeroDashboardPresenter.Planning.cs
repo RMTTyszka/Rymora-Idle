@@ -115,11 +115,11 @@ public partial class HeroDashboardPresenter
     private string DescribePlanStep(GameParty party, PartyPlanStep step, TilePosition position) => step.Action switch
     {
         PartyPlanAction.Travel => $"Travel to {LocationName(step.Destination!.Value)}{(step.Cautious ? " · cautious" : "")}",
-        PartyPlanAction.Gather => $"{EnumLabels.Words(step.Gathering!.Value)} · {step.Amount} cycles{(step.Cautious ? " · cautious" : "")}",
+        PartyPlanAction.Gather => $"{EnumLabels.Words(step.Gathering!.Value)} · {step.Amount} cycles{(step.Cautious ? " · cautious" : "")}{PlannedHero(party, step)}",
         PartyPlanAction.Explore => $"Explore {LocationName(position)} · {step.Amount} s",
         PartyPlanAction.Rest => $"Rest at {LocationName(position)} · {step.Amount} s",
         PartyPlanAction.Train => DescribePlannedTraining(step, position),
-        PartyPlanAction.Craft => $"Craft {(step.Amount == int.MaxValue ? "as many as possible" : step.Amount.ToString())} · {CraftedName(step.Crafting!)}",
+        PartyPlanAction.Craft => $"Craft {(step.Amount == int.MaxValue ? "as many as possible" : step.Amount.ToString())} · {CraftedName(step.Crafting!)}{PlannedHero(party, step)}",
         PartyPlanAction.Sell => $"Sell {step.Amount} × {PlannedSaleItemName(party, step)}",
         PartyPlanAction.Gossip => $"Gossip at {_application.World.GetTaverns(position).FirstOrDefault(tavern => tavern.Id == step.TargetId)?.Name ?? LocationName(position)}",
         PartyPlanAction.Loot => $"Collect ground loot at {LocationName(position)}",
@@ -134,6 +134,9 @@ public partial class HeroDashboardPresenter
             ? $"Train {TrainingLabels.Subject(technique, _application.Powers, _application.CombatValues)} with {master.Name}"
             : $"Train at {LocationName(position)}";
     }
+
+    private static string PlannedHero(GameParty party, PartyPlanStep step) =>
+        party.Members.FirstOrDefault(hero => hero.Id == step.HeroId) is { } hero ? $" · {hero.Name}" : "";
 
     private static string PlannedSaleItemName(GameParty party, PartyPlanStep step) =>
         party.Members.FirstOrDefault(hero => hero.Id == step.TargetId)?.Inventory.GetItem(step.SubjectId!, step.ItemLevel) is { } item

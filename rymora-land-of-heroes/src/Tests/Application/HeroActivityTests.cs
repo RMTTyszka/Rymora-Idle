@@ -106,6 +106,56 @@ public sealed class HeroActivityTests
         Assert.Equal(2, restored.Parties.Get("miner").Leader!.Inventory.GetQuantity("Iron", 1));
     }
 
+    [Fact]
+    public void The_chosen_hero_gathers_and_keeps_gathering_after_loading()
+    {
+        var application = CreateApplication();
+        var party = application.Parties.Get("miner");
+        var companion = TestObjectMother.CreateCreature("Bram");
+        party.AddMember(companion);
+        Assert.True(application.StartGatheringActivity("miner", companion.Id, PartyActionType.Mine, Iron));
+        application.Update(1);
+        var save = application.CreateSaveData(DateTimeOffset.UtcNow);
+
+        var restored = SaveRestorer.Restore(
+            save, application.World, application.Config, TestObjectMother.CreateMonster,
+            new SequenceRandomSource(1, 1));
+        restored.Update(1);
+
+        var restoredParty = restored.Parties.Get("miner");
+        Assert.Equal(2, restoredParty.Members.Single(member => member.Id == companion.Id).Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(0, restoredParty.Leader!.Inventory.GetQuantity("Iron", 1));
+    }
+
+    [Fact]
+    public void A_recorded_gathering_remembers_which_hero_gathered()
+    {
+        var application = CreateApplication();
+        var party = application.Parties.Get("miner");
+        var companion = TestObjectMother.CreateCreature("Bram");
+        party.AddMember(companion);
+        application.StartRecordingMacro("miner");
+
+        application.StartGatheringActivity("miner", companion.Id, PartyActionType.Mine, Iron);
+        application.Update(1);
+
+        var gather = Assert.Single(party.Automation.Recording!.Actions.OfType<GatherMacroAction>());
+        Assert.Equal(companion.Id, gather.HeroId);
+    }
+
+    [Fact]
+    public void A_dead_or_unknown_hero_cannot_start_gathering()
+    {
+        var application = CreateApplication();
+        var party = application.Parties.Get("miner");
+        var companion = TestObjectMother.CreateCreature("Bram");
+        party.AddMember(companion);
+        companion.TakeDamage(companion.MaxLife);
+
+        Assert.False(application.StartGatheringActivity("miner", companion.Id, PartyActionType.Mine, Iron));
+        Assert.False(application.StartGatheringActivity("miner", "nobody", PartyActionType.Mine, Iron));
+    }
+
     [Theory]
     [InlineData(PartyActionType.Mine, 3)]
     [InlineData(PartyActionType.CutWood, 2)]
