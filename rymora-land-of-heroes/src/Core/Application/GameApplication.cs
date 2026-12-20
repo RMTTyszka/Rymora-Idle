@@ -206,18 +206,14 @@ public sealed partial class GameApplication
     }
 
     /// <summary>
-    /// A hero gives up a power, for free and at once. Its strategy rules that use the power are removed, and the power
-    /// can be taught again, to this hero or to another one. Returns whether the hero knew it.
+    /// Outside combat, a hero gives up a power for free and at once. Its strategy rules that use the power are removed,
+    /// and the power can be taught again to this hero or to another one. Returns whether the hero gave up the power.
     /// </summary>
     public bool UnlearnPower(Creature hero, string powerId)
     {
         ArgumentNullException.ThrowIfNull(hero);
-        if (!Parties.All.Any(party => party.Members.Contains(hero)))
-        {
-            throw new ArgumentException($"Creature {hero.Name} is not a hero of any party.", nameof(hero));
-        }
-
-        return hero.UnlearnPower(powerId, Powers);
+        var party = FindParty(hero) ?? throw new ArgumentException($"Creature {hero.Name} is not a hero of any party.", nameof(hero));
+        return !party.IsInCombat && hero.UnlearnPower(powerId, Powers);
     }
 
     public SaveData CreateSaveData(DateTimeOffset savedAtUtc)

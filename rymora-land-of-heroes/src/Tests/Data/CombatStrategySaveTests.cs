@@ -89,8 +89,8 @@ public sealed class CombatStrategySaveTests
         var application = CreateApplication();
         var heroes = application.Parties.Get("party-1").Members;
         // A power belongs to one hero, so each hero keeps a different one.
-        application.UnlearnPower(heroes[0], "GoblinPunch");
-        application.UnlearnPower(heroes[1], "Heal");
+        heroes[0].UnlearnPower("GoblinPunch", application.Powers);
+        heroes[1].UnlearnPower("Heal", application.Powers);
         CombatStrategyRule[] rules =
         [
             new(CombatPower.Heal, CombatRuleTarget.Allies, CombatRuleCondition.LifeAtMost, CombatRuleValue.Life(40)),

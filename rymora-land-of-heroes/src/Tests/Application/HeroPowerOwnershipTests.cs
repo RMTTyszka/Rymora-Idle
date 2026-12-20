@@ -3,6 +3,7 @@ using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
+using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
@@ -105,6 +106,30 @@ public sealed class HeroPowerOwnershipTests
 
         Assert.False(application.UnlearnPower(hero, "GoblinPunch"));
         Assert.True(hero.Knowledge.KnowsPower("Heal"));
+    }
+
+    [Fact]
+    public void Unlearning_is_blocked_only_while_the_heros_party_is_in_combat()
+    {
+        var (application, party, other) = CreateApplication();
+        var hero = party.Owner!;
+        hero.Knowledge.LearnPower("Heal");
+        hero.Knowledge.LearnCondition(CombatRuleCondition.Always);
+        hero.SetCombatStrategy([HealRule]);
+        other.Owner.Knowledge.LearnPower("GoblinPunch");
+        party.Position = new TilePosition(1, 0);
+        application.StartCombat(party.Id, new EncounterTemplate("goblin", "Goblin", [new CreatureTemplate("Goblin")]));
+
+        Assert.False(application.UnlearnPower(hero, "Heal"));
+        Assert.True(hero.Knowledge.KnowsPower("Heal"));
+        Assert.Equal(HealRule, Assert.Single(hero.CombatStrategy));
+        Assert.True(application.UnlearnPower(other.Owner, "GoblinPunch"));
+
+        application.StopActivity(party.Id);
+
+        Assert.True(application.UnlearnPower(hero, "Heal"));
+        Assert.False(hero.Knowledge.KnowsPower("Heal"));
+        Assert.Empty(hero.CombatStrategy);
     }
 
     [Fact]

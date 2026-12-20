@@ -38,6 +38,7 @@ public partial class HeroStatusPresenter : PanelContainer
     private Dictionary<PropertyType, Label> _properties = null!;
     private VBoxContainer _knowledge = null!;
     private Creature? _knowledgeShownFor;
+    private (int Powers, int Conditions, int Values, bool InCombat) _knowledgeState;
     private VBoxContainer _backpackRows = null!;
     private HeroLoadView _load = null!;
     private HeroBackpackList? _backpack;
@@ -217,7 +218,7 @@ public partial class HeroStatusPresenter : PanelContainer
                 SyncProperties(hero);
                 break;
             case 3:
-                SyncKnowledge(hero);
+                SyncKnowledge(hero, selected.IsInCombat);
                 break;
             case 4:
                 SyncBackpack(hero);
@@ -251,22 +252,24 @@ public partial class HeroStatusPresenter : PanelContainer
         _backpack!.Sync();
     }
 
-    /// <summary>Knowledge only changes outside this screen, so the list is rebuilt when another hero is shown.</summary>
-    private void SyncKnowledge(Creature hero)
+    private void SyncKnowledge(Creature hero, bool inCombat)
     {
-        if (_knowledgeShownFor == hero)
+        var knowledge = hero.Knowledge;
+        var state = (knowledge.PowerIds.Count, knowledge.Conditions.Count, knowledge.Values.Count, inCombat);
+        if (_knowledgeShownFor == hero && _knowledgeState == state)
         {
             return;
         }
 
         _knowledgeShownFor = hero;
+        _knowledgeState = state;
         foreach (var child in _knowledge.GetChildren())
         {
+            _knowledge.RemoveChild(child);
             child.QueueFree();
         }
 
-        var knowledge = hero.Knowledge;
-        AddPowerGroup(hero, DisplayOrder.ByName(_application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)), power => power.Name));
+        AddPowerGroup(hero, DisplayOrder.ByName(_application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)), power => power.Name), inCombat);
         AddKnowledgeGroup("Conditions", "No conditions learned", DisplayOrder.ByName(knowledge.Conditions.Select(CombatStrategyLabels.Condition), name => name));
         AddKnowledgeGroup("Values", "No values learned", knowledge.Values.OrderBy(value => value.Kind)
             .ThenBy(value => value.Kind == CombatValueKind.LifePercent ? value.LifePercent : 0)
@@ -290,7 +293,7 @@ public partial class HeroStatusPresenter : PanelContainer
     }
 
     /// <summary>Trained powers can be unlearned so they can be taught to another hero.</summary>
-    private void AddPowerGroup(Creature hero, IEnumerable<PowerDefinition> powers)
+    private void AddPowerGroup(Creature hero, IEnumerable<PowerDefinition> powers, bool inCombat)
     {
         AddStatRow(_knowledge, "Powers", "", heading: true);
         var learned = powers.ToArray();
@@ -302,34 +305,24 @@ public partial class HeroStatusPresenter : PanelContainer
         {
             var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 33) };
             row.AddChild(new Label { Text = power.Name, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter });
-            var unlearn = new Button { Text = "Unlearn", CustomMinimumSize = new Vector2(100, 0) };
-            unlearn.Pressed += () => ConfirmUnlearn(hero, power);
+            var unlearn = new Button
+            {
+                Text = "Unlearn",
+                CustomMinimumSize = new Vector2(100, 0),
+                Disabled = inCombat,
+                TooltipText = inCombat ? "Unavailable during combat." : ""
+            };
+            unlearn.Pressed += () =>
+            {
+                if (_application.UnlearnPower(hero, power.Id))
+                {
+                    Sync();
+                }
+            };
             row.AddChild(unlearn);
             _knowledge.AddChild(row);
         }
         AddKnowledgeSpacer();
-    }
-
-    private void ConfirmUnlearn(Creature hero, PowerDefinition power)
-    {
-        var dialog = new ConfirmationDialog
-        {
-            Title = "Unlearn power",
-            DialogText = $"{hero.Name} will unlearn {power.Name}. The strategy rules that use it will be removed.",
-            OkButtonText = "Unlearn"
-        };
-        dialog.Confirmed += () =>
-        {
-            if (_application.UnlearnPower(hero, power.Id))
-            {
-                _knowledgeShownFor = null;
-                Sync();
-            }
-        };
-        dialog.Canceled += dialog.QueueFree;
-        dialog.Confirmed += dialog.QueueFree;
-        AddChild(dialog);
-        dialog.PopupCentered();
     }
 
     private void AddEmptyKnowledgeLabel(string text) =>
