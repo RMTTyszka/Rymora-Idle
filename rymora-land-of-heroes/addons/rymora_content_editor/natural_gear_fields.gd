@@ -1,8 +1,8 @@
 @tool
 extends VBoxContainer
 
-## The natural gear of one creature slot: its kind and, for a weapon or armor, the values that describe it.
-## The creature stores it as a dictionary with a "kind" key plus the weapon's size and damage type or the armor's category.
+## The natural gear of one creature slot: its kind and, for a weapon, armor or shield, the values that describe it.
+## The creature stores it as a dictionary with a "kind" key plus the weapon's size and damage type, the armor's category or the shield's size.
 
 signal edited
 
@@ -29,8 +29,10 @@ var _size := OptionButton.new()
 var _damage_category := OptionButton.new()
 var _element := OptionButton.new()
 var _armor_category := OptionButton.new()
+var _shield_size := OptionButton.new()
 var _weapon_rows := VBoxContainer.new()
 var _armor_rows := VBoxContainer.new()
+var _shield_rows := VBoxContainer.new()
 
 
 func _init(slot: String) -> void:
@@ -39,7 +41,7 @@ func _init(slot: String) -> void:
 	var kind_row := _add_row(self, "Type", _kind, _kinds)
 	kind_row.visible = _kinds.size() > 1
 	_kind.item_selected.connect(func(_index: int) -> void: _update_rows())
-	for rows in [_weapon_rows, _armor_rows]:
+	for rows in [_weapon_rows, _armor_rows, _shield_rows]:
 		rows.add_theme_constant_override("separation", 6)
 		add_child(rows)
 	_add_row(_weapon_rows, "Size", _size, EquipmentEditor.SIZES.keys(), EquipmentEditor.SIZES)
@@ -48,6 +50,7 @@ func _init(slot: String) -> void:
 	_add_row(_weapon_rows, "Element", _element, [])
 	DamageTypes.fill(_element, DamageTypes.ELEMENTS, "", "None")
 	_add_row(_armor_rows, "Armor category", _armor_category, EquipmentEditor.SIZES.keys(), EquipmentEditor.SIZES)
+	_add_row(_shield_rows, "Shield size", _shield_size, EquipmentEditor.SIZES.keys(), EquipmentEditor.SIZES)
 	_kind.select(0)
 	_update_rows()
 
@@ -61,6 +64,7 @@ func display(value: Variant) -> void:
 	_select(_damage_category, str(gear.get("damageCategory", "")))
 	DamageTypes.select(_element, str(gear.get("element", "")))
 	_select(_armor_category, str(gear.get("category", "")))
+	_select(_shield_size, str(gear.get("size", "")))
 	_update_rows()
 
 
@@ -85,6 +89,11 @@ func serialize() -> Dictionary:
 		if armor.is_empty():
 			return {"error": "Select the natural armor category."}
 		return {"error": "", "value": {"kind": kind, "category": armor}}
+	if kind == KIND_SHIELD:
+		var shield := _value(_shield_size)
+		if shield.is_empty():
+			return {"error": "Select the natural shield's size."}
+		return {"error": "", "value": {"kind": kind, "size": shield}}
 	return {"error": "", "value": {"kind": kind}}
 
 
@@ -92,6 +101,7 @@ func _update_rows() -> void:
 	var kind := _value(_kind)
 	_weapon_rows.visible = kind == KIND_WEAPON
 	_armor_rows.visible = kind == KIND_ARMOR
+	_shield_rows.visible = kind == KIND_SHIELD
 
 
 func _add_row(parent: Control, title: String, option: OptionButton, keys: Array, labels: Dictionary = {}) -> VBoxContainer:

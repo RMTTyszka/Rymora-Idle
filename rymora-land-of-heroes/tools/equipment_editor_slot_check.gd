@@ -61,7 +61,11 @@ func _run() -> void:
 		editor._show_kind()
 		var offhand_record := {}
 		editor._weight.text = "1"
+		if kind == "Shield":
+			_assert(not editor._apply_fields({}).is_empty(), "A shield needs its size")
+			editor._select_option(editor._shield_size, "Medium")
 		_assert(editor._apply_fields(offhand_record).is_empty() and offhand_record.get("slot") == "Offhand" and offhand_record.get("kind") == kind, "Offhand type is preserved when creating %s" % kind)
+		_assert(kind != "Shield" or (offhand_record.get("size") == "Medium" and not offhand_record.has("weight")), "A shield saves its size and follows the material rule")
 		_assert(EquipmentEditorScript._kind_for(EquipmentEditorScript.EQUIPMENT_PATH, offhand_record) == kind, "Saved offhand types are recognized when reopened")
 	_assert(EquipmentEditorScript.DAMAGE_CATEGORIES.size() == 3 and EquipmentEditorScript.DAMAGE_CATEGORIES.has("Cutting") and EquipmentEditorScript.DAMAGE_CATEGORIES.has("Piercing") and EquipmentEditorScript.DAMAGE_CATEGORIES.has("Smashing"), "Weapon damage categories are cutting, piercing and smashing")
 	editor._set_active_slot("Feet")

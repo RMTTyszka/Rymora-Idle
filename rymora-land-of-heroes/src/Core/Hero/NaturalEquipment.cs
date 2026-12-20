@@ -23,7 +23,7 @@ internal static class NaturalEquipment
     {
         NaturalWeapon weapon => new WeaponInstance(WeaponName, level, weapon.Size, weapon.DamageCategory, slot, Element: weapon.Element),
         NaturalArmor armor => new ArmorInstance(ArmorName, level, armor.Category),
-        NaturalShield => new SlottedEquipmentInstance(ShieldName, level, slot, EquipmentKind.Shield),
+        NaturalShield shield => new SlottedEquipmentInstance(ShieldName, level, slot, EquipmentKind.Shield, ShieldSize: shield.Size),
         NaturalPiece => new SlottedEquipmentInstance(PieceName, level, slot),
         _ => throw new ArgumentException("Unsupported natural gear.", nameof(gear))
     };

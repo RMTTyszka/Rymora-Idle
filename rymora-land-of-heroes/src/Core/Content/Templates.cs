@@ -20,7 +20,8 @@ public record WeaponTemplate(
     WeaponTrait Traits = WeaponTrait.None,
     string Id = "",
     float Weight = 0,
-    DamageType? Element = null) : IEquipmentTemplate
+    DamageType? Element = null,
+    bool TwoHanded = false) : IEquipmentTemplate
 {
     private readonly WeaponStats? _statsOverride;
 
@@ -47,8 +48,14 @@ public record ArmorTemplate(
     public ArmorStats Stats => ArmorStats.For(Category);
 }
 
-public record SlottedEquipmentTemplate(string Name, EquipmentSlot Slot, EquipmentKind Kind = EquipmentKind.Other, string Id = "", float Weight = 0)
-    : IEquipmentTemplate;
+/// <summary>Gear of a slot other than the main hand and the chest. A <see cref="EquipmentKind.Shield"/> has a <see cref="ShieldSize"/>.</summary>
+public record SlottedEquipmentTemplate(string Name, EquipmentSlot Slot, EquipmentKind Kind = EquipmentKind.Other, string Id = "", float Weight = 0,
+    ShieldSize? ShieldSize = null) : IEquipmentTemplate
+{
+    /// <summary>The defense numbers of the shield size, or null for gear that is not a shield or has no size.</summary>
+    [JsonIgnore]
+    public ShieldStats? Shield => Kind == EquipmentKind.Shield && ShieldSize is { } size ? ShieldStats.For(size) : null;
+}
 
 /// <summary>
 /// One monster slot of an encounter. A null <paramref name="Strategy"/> keeps the strategy of the monster;

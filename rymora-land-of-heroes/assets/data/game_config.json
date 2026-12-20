@@ -44,7 +44,6 @@
 	"weaponAttackDamagePerLevel": 2,
 	"weaponExtraAttackDamagePerLevel": 10,
 	"chestEvasionPerLevel": 1,
-	"shieldParryLevelsPerLevel": 1,
 	"catalystSpecialHitPerLevel": 1,
 	"handSpecialHitPerLevel": 1,
 	"headPowerDefensePerLevel": 1,

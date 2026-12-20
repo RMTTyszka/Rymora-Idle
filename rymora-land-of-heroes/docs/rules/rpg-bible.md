@@ -504,8 +504,21 @@ Confirmed:
 Pending decision:
 
 - Define whether the Wrist, Hand, FingerLeft, FingerRight, Waist, Feet, Neck, Head and Extra slots will have items in the first version.
-- Define whether Offhand accepts a shield, a weapon, a magic focus or any secondary item.
+- Rules for a weapon or a catalyst in the Offhand (Ramiro, 2026-12-19: not now; an offhand weapon or catalyst gets no rule beyond what exists).
 - Define whether there are attribute, level or skill requirements to equip.
+
+## Shields
+
+Confirmed (Ramiro, 2026-12-19):
+
+- A shield is Offhand equipment (kind Shield) with a size: Light, Medium or Heavy. Its only stat for now is Parry, plus the Hit its size takes from the bearer.
+- Parry levels = the size's Parry times the item level (`ShieldStats`, fixed by the size like weapon and armor stats, never editable): Light 1, Medium 3, Heavy 5 per item level. A level 1 shield already gives its Parry. A Parry level reduces each hit by 1 before armor (Fortitude), see Combat.
+- Hit: a Light shield takes nothing, a Medium shield takes 5 points of Hit and a Heavy shield 10, from every attack its bearer makes (a term of the hit roll, shown as `shieldHitPenalty` in the roll journal).
+- Balance basis (level 1, goblin-like hit of about 30, Fortitude about 3): the Parry gives roughly 4% (Light), 13% (Medium) and 21% (Heavy) less damage taken with medium armor, against 0%, 8% and 16% less damage dealt from the Hit penalty. Weapon damage grows with level and so does the shield, so the shares hold at higher levels.
+- Crafting: like weapons, a shield takes 1, 2 or 3 units of material by size (Light, Medium, Heavy) and weighs half of the material used. Current shields are wooden (Timber): Buckler (Light), Medium Shield (Medium) and Body Shield (Heavy). The crafted name carries the wood, such as "Oak Buckler".
+- A two-handed weapon blocks the shield: a weapon has a Two-handed flag set in the editor (no weapon is two-handed yet), and a hero cannot wear a shield with a two-handed main hand weapon nor wield one with a shield on (the Inventory tab disables Equip with the reason). A monster cannot have a shield and a two-handed main hand weapon, which the content refuses.
+- A shield does not affect the counterattack.
+- A weapon or a catalyst in the Offhand has no rule yet.
 
 ## Weapons
 
@@ -609,7 +622,7 @@ Confirmed (Ramiro, 2026-12-14):
 - Per slot:
   - Weapon, in the MainHand or the Offhand: Hit +n and AttackDamage +2n, plus an additional +10n (both from the Unity project, kept as two configurable values); this per-level AttackDamage is multiplied by the weapon size's damage multiplier, Light x1, Medium x2, Heavy x3 (Ramiro, 2026-12-15), so it is 12n, 24n or 36n with the default values (Hit and AttackSpeed are not multiplied). These are not global Properties: each weapon's bonus applies only to the attacks made with that weapon, so an off-hand weapon gives the same bonus to its own attacks and the main hand weapon's bonus never helps them. The weapon's penetration is the fixed one of its size, whatever the item level. The weapon also gives AttackSpeed +n points, again only to the cooldown of that weapon (see Attack speed below). The weapon gives no Critical and no SpecialPower.
   - Chest armor: Protection is the category's protection times the item level; Evasion is the category's evasion plus n (flat).
-  - Offhand, by item: a Shield (equipment kind Shield or natural shield) gives +n levels of Parry (a skill; Fortitude reads Parry as a level, points / 5, so each item level above 1 is 1 damage reduction). This is the shield's own stat for its defense, not a character Property. A Catalyst gives SpecialHit +n, the catalyst's own stat: it is added to the caster's total in the power test (the catalyst is what powers are cast with), on top of the character's SpecialHit, and is not part of the SpecialHit Property. A natural offhand set to None gives nothing; kind Other gives nothing.
+  - Offhand, by item: a Shield (equipment kind Shield or natural shield) gives Parry levels from its size and its level (see Shields below; a Parry level is 1 damage reduction, Fortitude reads Parry as a level, points / 5). This is the shield's own stat for its defense, not a character Property. A Catalyst gives SpecialHit +n, the catalyst's own stat: it is added to the caster's total in the power test (the catalyst is what powers are cast with), on top of the character's SpecialHit, and is not part of the SpecialHit Property. A natural offhand set to None gives nothing; kind Other gives nothing.
   - Hands (gloves): SpecialHit +n, a character bonus that counts in the SpecialHit Property total.
   - Head: PowerDefense +n.
   - Neck: SpiritPoints +n, meaning the maximum Spirit Points rise by n. Equipping does not raise the current Spirit Points.
@@ -966,7 +979,7 @@ Confirmed:
 - Each slot uses one source or the other, never both. A creature can wear real armor and carry a shield and still attack with natural claws. A monster still needs a main hand, which can be a natural weapon.
 - Natural gear is not an item: it has no material, no weight, never drops and its level is rolled like any monster item (see Monster magic level). The monster's drops stay the list set in the editor.
 - Natural in every slot (Ramiro, 2026-12-14): each of the 11 monster slots (main hand, offhand, head, neck, chest, wrist, hands, left finger, right finger, waist, feet) can be natural. The main hand is always a natural weapon and the chest always a natural armor, as above.
-- The offhand, when natural, is set to None, Weapon or Shield, starting at None. A natural offhand weapon has a size and a damage type, as the main hand does. A natural shield is a shield of the creature (shields have no stats yet). None is a natural offhand that holds nothing but exists as a natural slot.
+- The offhand, when natural, is set to None, Weapon or Shield, starting at None. A natural offhand weapon has a size and a damage type, as the main hand does. A natural shield is a shield of the creature with a size chosen per monster in the editor (Ramiro, 2026-12-19); one whose size is not chosen yet gives nothing. None is a natural offhand that holds nothing but exists as a natural slot.
 - Every other natural slot (head, neck, wrist, hands, fingers, waist, feet) is a natural piece with no base stats. It exists so the slot can carry a magic level and bonus like a real item (see Item level bonuses).
 - The monster editor has a shortcut that marks all slots natural at once. The main hand, chest and offhand then take the initial values of a newly chosen natural weapon, armor and offhand (None).
 - A race's Monsters view lists its monsters and uses the same editor to create and update them. New monsters created there take that race automatically.
@@ -1173,7 +1186,6 @@ Pending decision:
 - Define whether a counterattack uses the defender's weapon or the attacker's.
 - Define whether a counterattack can trigger another counterattack.
 - Define the final base counterattack chance.
-- Define whether shields affect counterattacks.
 
 ## Powers and Magic
 

@@ -21,7 +21,7 @@ internal sealed class HeroBackpackList(
 {
     private IReadOnlyList<Item>? _shownItems;
     private readonly List<(Button Button, string ItemId)> _learningButtons = new();
-    private readonly List<Button> _equipButtons = new();
+    private readonly List<(Button Button, Item Item)> _equipButtons = new();
 
     public void Sync()
     {
@@ -63,9 +63,11 @@ internal sealed class HeroBackpackList(
         }
 
         var canChange = application.CanChangeEquipment(hero);
-        foreach (var button in _equipButtons)
+        foreach (var (button, item) in _equipButtons)
         {
-            button.Disabled = !canChange;
+            var block = application.GetEquipBlock(hero, item);
+            button.Disabled = !canChange || block is not null;
+            button.TooltipText = block ?? string.Empty;
         }
     }
 
@@ -156,7 +158,7 @@ internal sealed class HeroBackpackList(
 
             menu.Popup(new Rect2I((Vector2I)button.GetScreenPosition() + new Vector2I(0, (int)button.Size.Y), Vector2I.Zero));
         };
-        _equipButtons.Add(button);
+        _equipButtons.Add((button, item));
         return button;
     }
 

@@ -42,4 +42,7 @@ internal static class HeroStatusLabels
         SkillLevelBonus skill => $"{Skill(skill.Skill)} level +{skill.Amount:0.##}",
         _ => throw new ArgumentOutOfRangeException(nameof(bonus), bonus, "Unknown item bonus.")
     };
+
+    /// <summary>What a shield takes from the Hit of its bearer, such as "Hit -5".</summary>
+    public static string ShieldHitPenalty(float penalty) => $"{Property(PropertyType.Hit)} -{penalty:0.##}";
 }

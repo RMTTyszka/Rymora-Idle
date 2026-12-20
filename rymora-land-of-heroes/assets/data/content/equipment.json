@@ -143,5 +143,29 @@
     "slot": "Chest",
     "category": "Heavy",
     "id": "4e098247-c489-43e3-aab9-abec44a6f9b9"
+  },
+  {
+    "name": "Buckler",
+    "slot": "Offhand",
+    "kind": "Shield",
+    "size": "Light",
+    "id": "39941510-9dc8-44e2-b1de-c82b47bef422",
+    "craftingMaterialKind": "Timber"
+  },
+  {
+    "name": "Medium Shield",
+    "slot": "Offhand",
+    "kind": "Shield",
+    "size": "Medium",
+    "id": "4c8cc687-b082-4d01-a62c-658baab83e45",
+    "craftingMaterialKind": "Timber"
+  },
+  {
+    "name": "Body Shield",
+    "slot": "Offhand",
+    "kind": "Shield",
+    "size": "Heavy",
+    "id": "ba7307d1-5d1a-437d-8464-8f55c22f8f94",
+    "craftingMaterialKind": "Timber"
   }
 ]

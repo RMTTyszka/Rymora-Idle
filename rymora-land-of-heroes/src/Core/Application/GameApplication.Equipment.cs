@@ -6,11 +6,15 @@ namespace RymoraLandOfHeroes.Core.Application;
 /// <summary>Putting backpack equipment on a hero and taking worn equipment off.</summary>
 public sealed partial class GameApplication
 {
-    /// <summary>The slots of <paramref name="hero"/> that the equipment in <paramref name="stack"/> fits, in sheet order.</summary>
+    /// <summary>The slots of a hero that the equipment in <paramref name="stack"/> fits, in sheet order.</summary>
     public IReadOnlyList<EquipmentSlot> GetEquipSlots(Item stack) =>
         _equipment.CreateInstance(stack) is { } piece
             ? Equipment.HeroSlots.Where(slot => Equipment.CanEquip(slot, piece)).ToArray()
             : [];
+
+    /// <summary>Why <paramref name="hero"/> cannot wear the equipment in <paramref name="stack"/> with what is worn now, or null.</summary>
+    public string? GetEquipBlock(Creature hero, Item stack) =>
+        _equipment.CreateInstance(stack) is { } piece ? hero.Equipment.WearBlockOf(piece) : null;
 
     /// <summary>Whether <paramref name="hero"/> can put on or take off equipment now: only outside combat (Ramiro, 2026-12-19).</summary>
     public bool CanChangeEquipment(Creature hero) => FindParty(hero) is { IsInCombat: false };
@@ -21,7 +25,7 @@ public sealed partial class GameApplication
     public bool EquipItem(Creature hero, string stackKey, int stackLevel, EquipmentSlot slot)
     {
         if (!CanChangeEquipment(hero) || hero.Inventory.GetItem(stackKey, stackLevel) is not { } stack
-            || _equipment.CreateInstance(stack) is not { } piece || !Equipment.CanEquip(slot, piece)
+            || _equipment.CreateInstance(stack) is not { } piece || !hero.Equipment.CanWear(slot, piece)
             || !hero.Inventory.RemoveItem(stackKey, stackLevel, 1))
         {
             return false;

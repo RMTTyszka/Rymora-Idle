@@ -224,6 +224,9 @@ public sealed class Creature
     /// <summary>The levels the off hand item adds to <paramref name="skill"/> as its own stat: a shield's Parry, read by its defense.</summary>
     public float OffhandSkillLevels(SkillType skill) => _itemBonuses.OffhandSkillLevel(Equipment, skill);
 
+    /// <summary>The points of Hit the worn shield takes from every attack its bearer makes.</summary>
+    public float ShieldHitPenalty => Equipment.Shield?.Shield?.HitPenalty ?? 0;
+
     /// <summary>The bonuses the equipped items give, for showing.</summary>
     public IEnumerable<ItemBonus> BonusesOf(EquipmentSlot slot, IEquipmentInstance item) => _itemBonuses.BonusesOf(slot, item);
 

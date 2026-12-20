@@ -17,6 +17,9 @@ public sealed class ItemLevelBonusTests
     private static SlottedEquipmentInstance Piece(EquipmentSlot slot, int level, EquipmentKind kind = EquipmentKind.Other) =>
         new("Piece", level, slot, kind);
 
+    private static SlottedEquipmentInstance Shield(ShieldSize size, int level) =>
+        new("Shield", level, EquipmentSlot.Offhand, EquipmentKind.Shield, ShieldSize: size);
+
     private static WeaponInstance Sword(int level, WeaponSize size = WeaponSize.Medium) =>
         new("Sword", level, size, WeaponDamageCategory.Cutting);
 
@@ -49,7 +52,7 @@ public sealed class ItemLevelBonusTests
         {
             EquipmentSlot.MainHand => Sword(1),
             EquipmentSlot.Chest => new ArmorInstance("Armor", 1, ArmorCategory.Light),
-            _ => Piece(slot, 1, EquipmentKind.Shield)
+            _ => Piece(slot, 1)
         };
 
         Assert.Empty(Rules.BonusesOf(slot, item));
@@ -119,12 +122,24 @@ public sealed class ItemLevelBonusTests
         Assert.Equal(0, creature.EquipmentBonus(PropertyType.Hit));
     }
 
-    [Fact]
-    public void A_shield_gives_levels_of_parry()
+    [Theory]
+    [InlineData(ShieldSize.Light, 1, 1)]
+    [InlineData(ShieldSize.Medium, 1, 3)]
+    [InlineData(ShieldSize.Heavy, 1, 5)]
+    [InlineData(ShieldSize.Light, 4, 4)]
+    [InlineData(ShieldSize.Medium, 4, 12)]
+    [InlineData(ShieldSize.Heavy, 4, 20)]
+    public void A_shield_gives_the_parry_of_its_size_times_its_level(ShieldSize size, int level, float parry)
     {
-        var bonus = Assert.Single(Rules.BonusesOf(EquipmentSlot.Offhand, Piece(EquipmentSlot.Offhand, 4, EquipmentKind.Shield)));
+        var bonus = Assert.Single(Rules.BonusesOf(EquipmentSlot.Offhand, Shield(size, level)));
 
-        Assert.Equal(new SkillLevelBonus(SkillType.Parry, 3), bonus);
+        Assert.Equal(new SkillLevelBonus(SkillType.Parry, parry), bonus);
+    }
+
+    [Fact]
+    public void A_shield_without_a_size_gives_nothing()
+    {
+        Assert.Empty(Rules.BonusesOf(EquipmentSlot.Offhand, Piece(EquipmentSlot.Offhand, 4, EquipmentKind.Shield)));
     }
 
     [Fact]
@@ -158,10 +173,10 @@ public sealed class ItemLevelBonusTests
         Assert.Equal(0, creature.EquipmentBonus(PropertyType.SpecialHit));
         Assert.Equal(3, creature.OffhandBonus(PropertyType.SpecialHit));
 
-        creature.Equipment.Equip(EquipmentSlot.Offhand, Piece(EquipmentSlot.Offhand, 4, EquipmentKind.Shield));
+        creature.Equipment.Equip(EquipmentSlot.Offhand, Shield(ShieldSize.Light, 4));
 
         Assert.Equal(0, creature.OffhandBonus(PropertyType.SpecialHit));
-        Assert.Equal(3, creature.OffhandSkillLevels(SkillType.Parry));
+        Assert.Equal(4, creature.OffhandSkillLevels(SkillType.Parry));
     }
 
     [Fact]
@@ -230,9 +245,9 @@ public sealed class ItemLevelBonusTests
     public void A_shield_adds_levels_to_parry_only_while_it_is_worn()
     {
         var creature = TestObjectMother.CreateCreature("Ayla");
-        creature.Equipment.Equip(EquipmentSlot.Offhand, Piece(EquipmentSlot.Offhand, 4, EquipmentKind.Shield));
+        creature.Equipment.Equip(EquipmentSlot.Offhand, Shield(ShieldSize.Medium, 4));
 
-        Assert.Equal(3, creature.OffhandSkillLevels(SkillType.Parry));
+        Assert.Equal(12, creature.OffhandSkillLevels(SkillType.Parry));
         Assert.Equal(0, creature.OffhandSkillLevels(SkillType.Tactics));
     }
 

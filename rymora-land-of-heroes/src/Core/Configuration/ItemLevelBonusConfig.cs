@@ -10,7 +10,6 @@ public sealed record ItemLevelBonusConfig(
     float WeaponAttackDamagePerLevel,
     float WeaponExtraAttackDamagePerLevel,
     float ChestEvasionPerLevel,
-    float ShieldParryLevelsPerLevel,
     float CatalystSpecialHitPerLevel,
     float HandSpecialHitPerLevel,
     float HeadPowerDefensePerLevel,
@@ -23,13 +22,13 @@ public sealed record ItemLevelBonusConfig(
 {
     public static ItemLevelBonusConfig Default { get; } = new(
         WeaponHitPerLevel: 1, WeaponAttackDamagePerLevel: 2, WeaponExtraAttackDamagePerLevel: 10, ChestEvasionPerLevel: 1,
-        ShieldParryLevelsPerLevel: 1, CatalystSpecialHitPerLevel: 1, HandSpecialHitPerLevel: 1, HeadPowerDefensePerLevel: 1, NeckSpiritPointsPerLevel: 1,
+        CatalystSpecialHitPerLevel: 1, HandSpecialHitPerLevel: 1, HeadPowerDefensePerLevel: 1, NeckSpiritPointsPerLevel: 1,
         RingSpecialPowerPerLevel: 1, WaistResiliensePerLevel: 1, WristCriticalPerLevel: 1, FeetAttackSpeedPerLevel: 1,
         WeaponAttackSpeedPerLevel: 1);
 
     public bool IsValid() => new[]
     {
-        WeaponHitPerLevel, WeaponAttackDamagePerLevel, WeaponExtraAttackDamagePerLevel, ChestEvasionPerLevel, ShieldParryLevelsPerLevel,
+        WeaponHitPerLevel, WeaponAttackDamagePerLevel, WeaponExtraAttackDamagePerLevel, ChestEvasionPerLevel,
         CatalystSpecialHitPerLevel, HandSpecialHitPerLevel, HeadPowerDefensePerLevel, NeckSpiritPointsPerLevel, RingSpecialPowerPerLevel,
         WaistResiliensePerLevel, WristCriticalPerLevel, FeetAttackSpeedPerLevel, WeaponAttackSpeedPerLevel
     }.All(value => float.IsFinite(value) && value >= 0);

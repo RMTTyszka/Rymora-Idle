@@ -41,4 +41,16 @@ public sealed class EquipmentMaterialRuleTests
         Assert.Equal(quantity, recipe.MaterialQuantity);
         Assert.Equal(weight, recipe.GetProductWeight(IronIngot));
     }
+
+    [Theory]
+    [InlineData(ShieldSize.Light, 1, 0.5f)]
+    [InlineData(ShieldSize.Medium, 2, 1f)]
+    [InlineData(ShieldSize.Heavy, 3, 1.5f)]
+    public void A_shield_takes_material_by_its_size_like_a_weapon_and_weighs_half_of_it(ShieldSize size, int quantity, float weight)
+    {
+        var recipe = CraftingRecipe.Shield("shield", "Shield", MaterialKind.Timber, size);
+
+        Assert.Equal(quantity, recipe.MaterialQuantity);
+        Assert.Equal(weight, recipe.GetProductWeight(OakTimber));
+    }
 }

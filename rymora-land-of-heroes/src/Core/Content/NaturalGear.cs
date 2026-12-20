@@ -14,8 +14,16 @@ public sealed record NaturalArmor(ArmorCategory Category) : NaturalGear
         : throw new ArgumentOutOfRangeException(nameof(Category), Category, "Unknown armor category.");
 }
 
-/// <summary>A shield that is part of the creature, such as a carapace plate. It fills the offhand and has no stats yet.</summary>
-public sealed record NaturalShield : NaturalGear;
+/// <summary>
+/// A shield that is part of the creature, such as a carapace plate. It fills the offhand and has the stats of its size; a
+/// shield whose size is not chosen yet has none, and the content editor asks for the size.
+/// </summary>
+public sealed record NaturalShield(ShieldSize? Size = null) : NaturalGear
+{
+    public ShieldSize? Size { get; } = Size is null || Enum.IsDefined(Size.Value)
+        ? Size
+        : throw new ArgumentOutOfRangeException(nameof(Size), Size, "Unknown shield size.");
+}
 
 /// <summary>
 /// A natural slot that holds nothing on its own: no base stats. It exists so the slot can carry a magic level and

@@ -416,8 +416,13 @@ public partial class HeroStatusPresenter : PanelContainer
         }
 
         var title = $"{EquipmentName(item)} · Level {item.Level}";
-        var bonuses = hero.BonusesOf(slot, item).Select(HeroStatusLabels.ItemBonus).ToArray();
-        return bonuses.Length == 0 ? title : $"{title}\n{string.Join(", ", bonuses)}";
+        var bonuses = hero.BonusesOf(slot, item).Select(HeroStatusLabels.ItemBonus).ToList();
+        if (item is SlottedEquipmentInstance { Shield: { HitPenalty: > 0 } shield })
+        {
+            bonuses.Add(HeroStatusLabels.ShieldHitPenalty(shield.HitPenalty));
+        }
+
+        return bonuses.Count == 0 ? title : $"{title}\n{string.Join(", ", bonuses)}";
     }
 
     private static string EquipmentName(IEquipmentInstance item) => item switch

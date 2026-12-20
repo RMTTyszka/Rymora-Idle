@@ -34,6 +34,7 @@ public sealed class EquipmentPool
             return (Slot: entry.Key, Items: items);
         }).Where(entry => entry.Items.Length > 0).ToArray();
         RequireOneSourcePerSlot();
+        RequireNoShieldWithTwoHandedWeapon();
     }
 
     /// <summary>
@@ -83,6 +84,18 @@ public sealed class EquipmentPool
         }
 
         return equipment;
+    }
+
+    /// <summary>A two-handed weapon leaves no hand for a shield, natural or not.</summary>
+    private void RequireNoShieldWithTwoHandedWeapon()
+    {
+        var hasShield = _naturalGear.GetValueOrDefault(EquipmentSlot.Offhand) is NaturalShield
+            || _slots.Any(entry => entry.Slot == EquipmentSlot.Offhand && entry.Items.Any(item => item is SlottedEquipmentTemplate { Kind: EquipmentKind.Shield }));
+        var hasTwoHandedWeapon = _slots.Any(entry => entry.Slot == EquipmentSlot.MainHand && entry.Items.Any(item => item is WeaponTemplate { TwoHanded: true }));
+        if (hasShield && hasTwoHandedWeapon)
+        {
+            throw new ArgumentException("A shield cannot be used with a two-handed weapon.");
+        }
     }
 
     private void RequireOneSourcePerSlot()

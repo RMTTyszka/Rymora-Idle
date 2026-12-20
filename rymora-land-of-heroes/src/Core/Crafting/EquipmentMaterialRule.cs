@@ -18,6 +18,14 @@ public static class EquipmentMaterialRule
         _ => throw new ArgumentOutOfRangeException(nameof(size), size, "Unknown weapon size.")
     };
 
+    public static int MaterialQuantity(ShieldSize size) => size switch
+    {
+        ShieldSize.Light => 1,
+        ShieldSize.Medium => 2,
+        ShieldSize.Heavy => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(size), size, "Unknown shield size.")
+    };
+
     public static int MaterialQuantity(ArmorCategory category) => category switch
     {
         ArmorCategory.Light => 2,
@@ -26,11 +34,12 @@ public static class EquipmentMaterialRule
         _ => throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown armor category.")
     };
 
-    /// <summary>The material a weapon or a chest armor takes; other equipment is not ruled by size.</summary>
+    /// <summary>The material a weapon, a shield or a chest armor takes; other equipment is not ruled by size.</summary>
     public static int? MaterialQuantity(IEquipmentTemplate template) => template switch
     {
         WeaponTemplate weapon => MaterialQuantity(weapon.Size),
         ArmorTemplate armor => MaterialQuantity(armor.Category),
+        SlottedEquipmentTemplate { Kind: EquipmentKind.Shield, ShieldSize: { } size } => MaterialQuantity(size),
         _ => null
     };
 

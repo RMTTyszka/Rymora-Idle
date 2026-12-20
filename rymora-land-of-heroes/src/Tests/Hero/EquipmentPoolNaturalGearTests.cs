@@ -63,12 +63,34 @@ public sealed class EquipmentPoolNaturalGearTests
     [Fact]
     public void A_natural_offhand_can_be_a_shield()
     {
-        var equipment = Pool((EquipmentSlot.Offhand, new NaturalShield())).CreateEquipment(new SequenceRandomSource(), 5);
+        var equipment = Pool((EquipmentSlot.Offhand, new NaturalShield(ShieldSize.Medium))).CreateEquipment(new SequenceRandomSource(), 5);
 
         var shield = equipment.AdditionalItems[EquipmentSlot.Offhand];
         Assert.Equal(EquipmentKind.Shield, shield.Kind);
+        Assert.Equal(ShieldSize.Medium, shield.ShieldSize);
+        Assert.Equal(15, shield.ParryLevels);
         Assert.Equal(5, shield.Level);
         Assert.Null(equipment.Offhand);
+    }
+
+    [Fact]
+    public void A_natural_shield_whose_size_is_not_chosen_has_no_stats()
+    {
+        var equipment = Pool((EquipmentSlot.Offhand, new NaturalShield())).CreateEquipment(new SequenceRandomSource(), 5);
+
+        var shield = equipment.AdditionalItems[EquipmentSlot.Offhand];
+        Assert.Null(shield.Shield);
+        Assert.Equal(0, shield.ParryLevels);
+    }
+
+    [Fact]
+    public void A_natural_shield_cannot_come_with_a_two_handed_weapon()
+    {
+        var club = new WeaponTemplate("Greatclub", WeaponSize.Heavy, WeaponDamageCategory.Smashing, TwoHanded: true);
+        var candidates = new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>> { [EquipmentSlot.MainHand] = [club] };
+
+        Assert.Throws<ArgumentException>(() => new EquipmentPool(candidates,
+            naturalGear: new Dictionary<EquipmentSlot, NaturalGear> { [EquipmentSlot.Offhand] = new NaturalShield(ShieldSize.Heavy) }));
     }
 
     [Fact]

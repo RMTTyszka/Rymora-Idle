@@ -97,6 +97,20 @@ public sealed class Equipment
     public float TotalWeight => (MainHand?.Weight ?? 0) + (Offhand?.Weight ?? 0) + (Chest?.Weight ?? 0)
         + AdditionalItems.Values.Sum(item => item.Weight);
 
+    /// <summary>The shield worn in the off hand, if any.</summary>
+    public SlottedEquipmentInstance? Shield => _additionalItems.GetValueOrDefault(EquipmentSlot.Offhand) is { Kind: EquipmentKind.Shield } shield ? shield : null;
+
+    /// <summary>Why <paramref name="piece"/> cannot be put on next to what is worn now, or null: a two-handed weapon and a shield are never worn together (Ramiro, 2026-12-19).</summary>
+    public string? WearBlockOf(IEquipmentInstance piece) => piece switch
+    {
+        WeaponInstance { TwoHanded: true } when Shield is not null => "Take off the shield to wield a two-handed weapon.",
+        SlottedEquipmentInstance { Kind: EquipmentKind.Shield } when MainHand is { TwoHanded: true } => "A two-handed weapon leaves no hand for a shield.",
+        _ => null
+    };
+
+    /// <summary>Whether <paramref name="piece"/> fits <paramref name="slot"/> and nothing worn blocks it.</summary>
+    public bool CanWear(EquipmentSlot slot, IEquipmentInstance piece) => CanEquip(slot, piece) && WearBlockOf(piece) is null;
+
     public static bool CanEquip(EquipmentSlot slot, IEquipmentTemplate template) => template switch
     {
         WeaponTemplate weapon => slot == EquipmentSlot.MainHand && weapon.Slot == EquipmentSlot.MainHand

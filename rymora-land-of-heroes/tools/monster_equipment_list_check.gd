@@ -94,8 +94,8 @@ func _check_offhand_and_pieces(monster: Node, light_claws: Dictionary) -> void:
 	_check(not saved.natural.has("Neck"), "Slots left on equipment save no natural gear")
 	var offhand = monster._panels["Offhand"]
 	_check(offhand._natural._kind.get_item_text(0) == "None" and offhand._natural._kind.get_item_count() == 3, "The offhand offers None, Weapon and Shield, starting at None")
-	monster.display({"naturalGear": {"MainHand": light_claws, "Offhand": {"kind": "Shield"}}})
-	_check(monster.serialize().natural.get("Offhand", {}) == {"kind": "Shield"}, "A natural shield is saved")
+	monster.display({"naturalGear": {"MainHand": light_claws, "Offhand": {"kind": "Shield", "size": "Heavy"}}})
+	_check(monster.serialize().natural.get("Offhand", {}) == {"kind": "Shield", "size": "Heavy"}, "A natural shield is saved with its size")
 	var offhand_claws := {"kind": "Weapon", "size": "Medium", "damageCategory": "Piercing"}
 	monster.display({"naturalGear": {"MainHand": light_claws, "Offhand": offhand_claws}})
 	_check(monster.serialize().natural.get("Offhand", {}) == offhand_claws, "A natural offhand weapon keeps its size and damage type")

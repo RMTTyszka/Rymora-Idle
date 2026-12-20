@@ -54,6 +54,13 @@ public enum WeaponSize
     Heavy
 }
 
+public enum ShieldSize
+{
+    Light,
+    Medium,
+    Heavy
+}
+
 public enum WeaponDamageCategory
 {
     Smashing,

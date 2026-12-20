@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
@@ -16,8 +17,8 @@ public interface IEquipmentInstance : IEquipmentTemplate
 public sealed record WeaponInstance(
     string Name, int Level, WeaponSize Size, WeaponDamageCategory DamageCategory,
     EquipmentSlot Slot = EquipmentSlot.MainHand, WeaponTrait Traits = WeaponTrait.None, string Id = "", float Weight = 0,
-    string? Material = null, DamageType? Element = null)
-    : WeaponTemplate(Name, Size, DamageCategory, Slot, Traits, Id, Weight, Element), IEquipmentInstance
+    string? Material = null, DamageType? Element = null, bool TwoHanded = false)
+    : WeaponTemplate(Name, Size, DamageCategory, Slot, Traits, Id, Weight, Element, TwoHanded), IEquipmentInstance
 {
     /// <summary>The weapon's penetration: the one of its size, whatever its level.</summary>
     public float Penetration => Stats.Penetration;
@@ -33,8 +34,13 @@ public sealed record ArmorInstance(string Name, int Level, ArmorCategory Categor
 }
 
 public sealed record SlottedEquipmentInstance(string Name, int Level, EquipmentSlot Slot, EquipmentKind Kind = EquipmentKind.Other, string Id = "",
-    float Weight = 0, string? Material = null)
-    : SlottedEquipmentTemplate(Name, Slot, Kind, Id, Weight), IEquipmentInstance;
+    float Weight = 0, string? Material = null, ShieldSize? ShieldSize = null)
+    : SlottedEquipmentTemplate(Name, Slot, Kind, Id, Weight, ShieldSize), IEquipmentInstance
+{
+    /// <summary>The Parry levels the shield gives: the ones of its size times its item level (Ramiro, 2026-12-19).</summary>
+    [JsonIgnore]
+    public float ParryLevels => Shield is { } shield ? shield.ParryPerLevel * Level : 0;
+}
 
 public sealed class EquipmentFactory
 {
@@ -52,9 +58,9 @@ public sealed class EquipmentFactory
         return template switch
         {
             WeaponTemplate weapon => new WeaponInstance(weapon.Name, level, weapon.Size, weapon.DamageCategory,
-                weapon.Slot, weapon.Traits, weapon.Id, weight, material?.Name, weapon.Element) { Stats = weapon.Stats },
+                weapon.Slot, weapon.Traits, weapon.Id, weight, material?.Name, weapon.Element, weapon.TwoHanded) { Stats = weapon.Stats },
             ArmorTemplate armor => new ArmorInstance(armor.Name, level, armor.Category, armor.Id, weight, material?.Name),
-            SlottedEquipmentTemplate item => new SlottedEquipmentInstance(item.Name, level, item.Slot, item.Kind, item.Id, item.Weight, material?.Name),
+            SlottedEquipmentTemplate item => new SlottedEquipmentInstance(item.Name, level, item.Slot, item.Kind, item.Id, item.Weight, material?.Name, item.ShieldSize),
             _ => throw new ArgumentException("Unsupported equipment template.", nameof(template))
         };
     }

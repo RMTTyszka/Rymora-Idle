@@ -44,8 +44,11 @@ var _kind_row := VBoxContainer.new()
 var _weight_row := VBoxContainer.new()
 var _weight := LineEdit.new()
 var _weapon_form := VBoxContainer.new()
+var _shield_form := VBoxContainer.new()
 var _armor_form := VBoxContainer.new()
 var _size := OptionButton.new()
+var _shield_size := OptionButton.new()
+var _two_handed := CheckBox.new()
 var _damage_category := OptionButton.new()
 var _element := OptionButton.new()
 var _trait_checks: Dictionary = {}
@@ -129,6 +132,12 @@ func _ready() -> void:
 		check.toggled.connect(func(_pressed: bool) -> void: _mark_dirty())
 		_weapon_form.add_child(check)
 		_trait_checks[trait_id] = check
+	_two_handed.text = "Two-handed"
+	_two_handed.toggled.connect(func(_pressed: bool) -> void: _mark_dirty())
+	_weapon_form.add_child(_two_handed)
+	_form.add_child(_shield_form)
+	_add_field(_shield_form, "Shield size", _shield_size)
+	_fill_options(_shield_size, SIZES, "")
 	_form.add_child(_armor_form)
 	_add_field(_armor_form, "Armor category", _armor_category)
 	_fill_options(_armor_category, SIZES, "")
@@ -216,6 +225,8 @@ func _display_item(index: int, keep_form := false) -> void:
 	_kind.disabled = allowed_kinds.size() == 1
 	_show_kind()
 	_select_option(_size, str(_get_field(record, "size", "")))
+	_select_option(_shield_size, str(_get_field(record, "size", "")))
+	_two_handed.set_pressed_no_signal(bool(_get_field(record, "twoHanded", false)))
 	_select_option(_damage_category, str(_get_field(record, "damageCategory", "")))
 	DamageTypes.select(_element, str(_get_field(record, "element", "")))
 	var stored_traits: Variant = _get_field(record, "traits", [])
@@ -238,6 +249,7 @@ func _display_item(index: int, keep_form := false) -> void:
 func _show_kind() -> void:
 	var kind := _option_value(_kind)
 	_weapon_form.visible = kind == "Weapon"
+	_shield_form.visible = kind == "Shield"
 	_armor_form.visible = kind == "Armor"
 	_weight_row.visible = not _follows_material_rule()
 	_refresh_crafting_kinds()
@@ -245,7 +257,7 @@ func _show_kind() -> void:
 
 
 func _follows_material_rule() -> bool:
-	return _option_value(_kind) in ["Weapon", "Armor"]
+	return _option_value(_kind) in ["Weapon", "Armor", "Shield"]
 
 
 func _on_slot_button_pressed(slot: String) -> void:
@@ -379,6 +391,10 @@ func _apply_fields(record: Dictionary) -> String:
 				record.erase(_field_key(record, "element"))
 			else:
 				_set_field(record, "element", _option_value(_element))
+			if _two_handed.button_pressed:
+				_set_field(record, "twoHanded", true)
+			else:
+				record.erase(_field_key(record, "twoHanded"))
 			var traits: Array[String] = []
 			for trait_id in _trait_checks:
 				if _trait_checks[trait_id].button_pressed:
@@ -392,10 +408,18 @@ func _apply_fields(record: Dictionary) -> String:
 			if category.is_empty():
 				return "Select the armor category."
 			_set_field(record, "category", category)
-		"Shield", "Catalyst":
-			_set_field(record, "kind", _option_value(_kind))
+		"Shield":
+			var shield_size := _option_value(_shield_size)
+			if shield_size.is_empty():
+				return "Select the shield's size."
+			_set_field(record, "kind", "Shield")
+			_set_field(record, "size", shield_size)
+		"Catalyst":
+			_set_field(record, "kind", "Catalyst")
 		"Other":
 			record.erase(_field_key(record, "kind"))
+	if _option_value(_kind) != "Shield" and _option_value(_kind) != "Weapon":
+		record.erase(_field_key(record, "size"))
 	return ""
 
 

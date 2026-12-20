@@ -7,7 +7,7 @@ namespace RymoraLandOfHeroes.Core.Crafting;
 /// <summary>
 /// How one item is crafted: the kind of material it takes, how many units of it and the <see cref="Workshop"/> that
 /// makes it. Any material of that kind can be used; the material chosen when crafting sets how hard it is. The product
-/// weighs <see cref="Weight"/> plus <see cref="MaterialWeightMultiplier"/> times one unit of the material: weapons and
+/// weighs <see cref="Weight"/> plus <see cref="MaterialWeightMultiplier"/> times one unit of the material: weapons, shields and
 /// chest armors follow <see cref="EquipmentMaterialRule"/>, other equipment weighs what its record says. A recipe that
 /// <see cref="Produces"/> a material, such as an ingot, makes <see cref="ProductQuantity"/> units of that kind out of
 /// the one it takes.
@@ -53,6 +53,9 @@ public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, Ma
     public static bool IsProcessingId(string equipmentId) => ProcessingIds.Contains(equipmentId, StringComparer.OrdinalIgnoreCase);
 
     public static CraftingRecipe Weapon(string id, string name, MaterialKind materialKind, WeaponSize size) =>
+        FollowingMaterialRule(id, name, materialKind, EquipmentMaterialRule.MaterialQuantity(size));
+
+    public static CraftingRecipe Shield(string id, string name, MaterialKind materialKind, ShieldSize size) =>
         FollowingMaterialRule(id, name, materialKind, EquipmentMaterialRule.MaterialQuantity(size));
 
     public static CraftingRecipe Armor(string id, string name, MaterialKind materialKind, ArmorCategory category) =>

@@ -18,7 +18,11 @@ public sealed class HeroEquippingTests
     private static readonly ArmorTemplate Mail = new("Mail", ArmorCategory.Medium, "mail");
     private static readonly SlottedEquipmentTemplate Helmet = new("Helmet", EquipmentSlot.Head, Id: "helmet", Weight: 2);
     private static readonly SlottedEquipmentTemplate Ring = new("Ring", EquipmentSlot.Finger, Id: "ring", Weight: 0.5f);
-    private static readonly EquipmentCatalog Catalog = new([Sword], [Mail, Helmet, Ring], [Iron, Steel]);
+    private static readonly WeaponTemplate Greatsword =
+        new("Greatsword", WeaponSize.Heavy, WeaponDamageCategory.Cutting, Id: "greatsword", TwoHanded: true);
+    private static readonly SlottedEquipmentTemplate Shield =
+        new("Shield", EquipmentSlot.Offhand, EquipmentKind.Shield, "shield", ShieldSize: ShieldSize.Medium);
+    private static readonly EquipmentCatalog Catalog = new([Sword, Greatsword], [Mail, Helmet, Ring, Shield], [Iron, Steel]);
 
     [Fact]
     public void A_crafted_stack_becomes_the_piece_with_the_level_and_material_of_the_stack()
@@ -59,6 +63,24 @@ public sealed class HeroEquippingTests
         Assert.Equal([EquipmentSlot.FingerLeft, EquipmentSlot.FingerRight], application.GetEquipSlots(Stack("ring:iron", "Ring", 1, "Iron")));
         Assert.Empty(application.GetEquipSlots(new Item("Pebble", 1, 1, 5, "pebble")));
         Assert.NotNull(hero);
+    }
+
+    [Fact]
+    public void A_shield_and_a_two_handed_weapon_block_each_other_and_the_backpack_says_why()
+    {
+        var (application, hero) = CreateApplication();
+        hero.Inventory.AddItem(Stack("greatsword:iron", "Greatsword", 1, "Iron"));
+        hero.Inventory.AddItem(Stack("shield:iron", "Shield", 1, "Iron"));
+        Assert.True(application.EquipItem(hero, "greatsword:iron", 1, EquipmentSlot.MainHand));
+
+        Assert.False(application.EquipItem(hero, "shield:iron", 1, EquipmentSlot.Offhand));
+        Assert.NotNull(application.GetEquipBlock(hero, Stack("shield:iron", "Shield", 1, "Iron")));
+        Assert.Equal(1, hero.Inventory.GetQuantity("shield:iron", 1));
+
+        Assert.True(application.UnequipItem(hero, EquipmentSlot.MainHand));
+        Assert.True(application.EquipItem(hero, "shield:iron", 1, EquipmentSlot.Offhand));
+        Assert.NotNull(application.GetEquipBlock(hero, Stack("greatsword:iron", "Greatsword", 1, "Iron")));
+        Assert.False(application.EquipItem(hero, "greatsword:iron", 1, EquipmentSlot.MainHand));
     }
 
     [Fact]

@@ -22,6 +22,12 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config, AttackSpeed
     public IReadOnlyList<ItemBonus> BonusesOf(EquipmentSlot slot, IEquipmentInstance item)
     {
         ArgumentNullException.ThrowIfNull(item);
+        if (item is SlottedEquipmentInstance { Shield: not null } shield)
+        {
+            // A shield gives its Parry from level 1: its size sets it, so it is not a bonus for the levels above the first.
+            return [new SkillLevelBonus(SkillType.Parry, shield.ParryLevels)];
+        }
+
         var levelsAbove = item.Level - 1;
         if (levelsAbove <= 0)
         {
@@ -95,8 +101,6 @@ public sealed class ItemLevelBonusRules(ItemLevelBonusConfig config, AttackSpeed
 
     private IReadOnlyList<ItemBonus> OffhandBonuses(IEquipmentInstance item, int levelsAbove) => item switch
     {
-        SlottedEquipmentInstance { Kind: EquipmentKind.Shield } =>
-            [new SkillLevelBonus(SkillType.Parry, levelsAbove * config.ShieldParryLevelsPerLevel)],
         SlottedEquipmentInstance { Kind: EquipmentKind.Catalyst } =>
             [new PropertyBonus(PropertyType.SpecialHit, levelsAbove * config.CatalystSpecialHitPerLevel)],
         _ => []

@@ -119,7 +119,9 @@ public sealed class MonsterTemplate
 
 In `creatures.json`, `archetype` stores the archetype GUID (`monster_archetypes.json`) and the optional `race` stores the race GUID (`races.json`).
 
-The optional `naturalGear` maps a slot name (`MainHand`, `Offhand`, `Head`, `Neck`, `Chest`, `Wrist`, `Hand`, `FingerLeft`, `FingerRight`, `Waist`, `Feet`) to its natural source, replacing the items of that slot (`equipmentPools`). Each value has a `kind`: `Weapon` (`size`, `damageCategory`; main hand or offhand), `Armor` (`category`; chest), `Shield` (offhand) or `None` (a natural piece with no stats; any slot except main hand and chest, and the offhand's empty option). The main hand only takes `Weapon` and the chest only `Armor`.
+The optional `naturalGear` maps a slot name (`MainHand`, `Offhand`, `Head`, `Neck`, `Chest`, `Wrist`, `Hand`, `FingerLeft`, `FingerRight`, `Waist`, `Feet`) to its natural source, replacing the items of that slot (`equipmentPools`). Each value has a `kind`: `Weapon` (`size`, `damageCategory`; main hand or offhand), `Armor` (`category`; chest), `Shield` (offhand; `size` Light, Medium or Heavy, chosen in the editor, a shield without it gives nothing) or `None` (a natural piece with no stats; any slot except main hand and chest, and the offhand's empty option). The main hand only takes `Weapon` and the chest only `Armor`.
+
+A weapon in `weapons.json` may set `twoHanded: true` (absent means one-handed). A shield is an `equipment.json` record with `slot: Offhand`, `kind: Shield` and a `size` (Light, Medium or Heavy; only shields have one), and its crafting takes 1, 2 or 3 materials by size, with no weight or quantity of its own.
 
 ### 3.4 EncounterTemplate
 

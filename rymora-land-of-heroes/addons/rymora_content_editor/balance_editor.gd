@@ -36,7 +36,6 @@ const LABELS := {
 	"itemLevelBonuses.weaponExtraAttackDamagePerLevel": "Weapon: extra Attack damage per level",
 	"itemLevelBonuses.weaponAttackSpeedPerLevel": "Weapon: Attack speed points per level",
 	"itemLevelBonuses.chestEvasionPerLevel": "Chest: Evasion per level",
-	"itemLevelBonuses.shieldParryLevelsPerLevel": "Shield: Parry levels per level",
 	"itemLevelBonuses.catalystSpecialHitPerLevel": "Catalyst: Special hit per level",
 	"itemLevelBonuses.handSpecialHitPerLevel": "Hands: Special hit per level",
 	"itemLevelBonuses.headPowerDefensePerLevel": "Head: Power defense per level",

@@ -128,6 +128,9 @@ internal static class JsonGameContentLoader
 
     private static CraftingRecipe CreateEquipmentRecipe(CraftingDto item)
     {
+        if (ParseEnum<EquipmentKind>(item.Kind) == EquipmentKind.Shield)
+            return CraftingRecipe.Shield(item.Id, item.Name, RequireEquipmentMaterial(item, EquipmentMaterials), ParseEnum<ShieldSize>(item.Size));
+
         if (ParseEnum<EquipmentSlot>(item.Slot) != EquipmentSlot.Chest)
             return CraftingRecipe.Equipment(item.Id, item.Name, RequireEquipmentMaterial(item, AccessoryMaterials), item.CraftingMaterialQuantity, item.Weight);
 
@@ -335,7 +338,7 @@ internal static class JsonGameContentLoader
                 ParseEnum<WeaponSize>(weapon.Size),
                 ParseEnum<WeaponDamageCategory>(weapon.DamageCategory),
                 slot,
-                ParseWeaponTraits(weapon.Traits, weapon.Name), weapon.Id, weapon.Weight, ParseElement(weapon.Element));
+                ParseWeaponTraits(weapon.Traits, weapon.Name), weapon.Id, weapon.Weight, ParseElement(weapon.Element), weapon.TwoHanded);
         });
     }
 
@@ -390,9 +393,15 @@ internal static class JsonGameContentLoader
                 throw new InvalidOperationException($"Equipment {item.Name} of type {kind} requires the offhand slot.");
             }
 
+            var hasSize = !string.IsNullOrWhiteSpace(item.Size);
+            if (hasSize != (kind == EquipmentKind.Shield))
+            {
+                throw new InvalidOperationException($"Equipment {item.Name} needs a size if and only if it is a shield.");
+            }
+
             if (slot != EquipmentSlot.Chest)
             {
-                return new SlottedEquipmentTemplate(item.Name, slot, kind, item.Id, item.Weight);
+                return new SlottedEquipmentTemplate(item.Name, slot, kind, item.Id, item.Weight, hasSize ? ParseEnum<ShieldSize>(item.Size) : null);
             }
 
             return new ArmorTemplate(item.Name, ParseEnum<ArmorCategory>(item.Category), item.Id, item.Weight);
@@ -484,7 +493,7 @@ internal static class JsonGameContentLoader
         "Weapon" => new NaturalWeapon(ParseEnum<WeaponSize>(gear.Size), ParseEnum<WeaponDamageCategory>(gear.DamageCategory),
             ParseElement(gear.Element)),
         "Armor" => new NaturalArmor(ParseEnum<ArmorCategory>(gear.Category)),
-        "Shield" => new NaturalShield(),
+        "Shield" => new NaturalShield(string.IsNullOrWhiteSpace(gear.Size) ? null : ParseEnum<ShieldSize>(gear.Size)),
         "None" => new NaturalPiece(),
         _ => throw new InvalidOperationException($"Unknown natural gear kind: {gear.Kind}.")
     };
@@ -967,6 +976,7 @@ internal static class JsonGameContentLoader
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string Slot { get; set; } = string.Empty;
+        public string Kind { get; set; } = nameof(EquipmentKind.Other);
         public string Size { get; set; } = string.Empty;
         public string Category { get; set; } = string.Empty;
         public MaterialKind? CraftingMaterialKind { get; set; }
@@ -1077,6 +1087,7 @@ internal static class JsonGameContentLoader
         public List<string>? Traits { get; set; }
         public float Weight { get; set; }
         public string? Element { get; set; }
+        public bool TwoHanded { get; set; }
     }
 
     private sealed class EquipmentDto
@@ -1086,6 +1097,7 @@ internal static class JsonGameContentLoader
         public string Slot { get; set; } = string.Empty;
         public string Kind { get; set; } = nameof(EquipmentKind.Other);
         public string Category { get; set; } = string.Empty;
+        public string Size { get; set; } = string.Empty;
         public float Weight { get; set; }
     }
 

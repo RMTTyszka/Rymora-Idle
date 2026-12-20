@@ -524,7 +524,8 @@ public sealed partial class CombatInstance
             ("attributePoints", source.GetAttributePoints(hitAttribute)),
             ("hitProperty", source.GetProperty(PropertyType.Hit)),
             ("weaponHitBonus", source.Creature.WeaponBonus(weapon, PropertyType.Hit)),
-            ("weaponHitModifier", weapon.Stats.HitModifier)
+            ("weaponHitModifier", weapon.Stats.HitModifier),
+            ("shieldHitPenalty", -source.Creature.ShieldHitPenalty)
         };
         var hitRoll = hitValue + hitTerms.Sum(term => term.Value);
 

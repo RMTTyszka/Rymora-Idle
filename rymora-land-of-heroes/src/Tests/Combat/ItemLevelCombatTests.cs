@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Combat;
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
@@ -19,21 +20,51 @@ public sealed class ItemLevelCombatTests
         combat.RecentEvents.Where(entry => entry.Type == type);
 
     [Theory]
-    [InlineData(1, 0)]
-    [InlineData(4, 3)]
-    public void A_shield_adds_levels_of_parry_to_the_fortitude_of_its_wearer(int shieldLevel, int extraFortitude)
+    [InlineData(ShieldSize.Light, 1, 1)]
+    [InlineData(ShieldSize.Medium, 1, 3)]
+    [InlineData(ShieldSize.Heavy, 1, 5)]
+    [InlineData(ShieldSize.Medium, 2, 6)]
+    public void A_shield_adds_levels_of_parry_to_the_fortitude_of_its_wearer(ShieldSize size, int shieldLevel, int extraFortitude)
     {
         var hero = QuietFighter("Hero");
         hero.Creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Quick weapon", 1, baseDamage: 10);
         var monster = QuietFighter("Monster");
         monster.Creature.Equipment.Equip(EquipmentSlot.Offhand, new SlottedEquipmentInstance("Shield", shieldLevel, EquipmentSlot.Offhand,
-            EquipmentKind.Shield));
+            EquipmentKind.Shield, ShieldSize: size));
         var combat = CombatBetween(new Combatant(hero.Creature), monster, new FixedRandomSource(1));
 
         combat.RunTurn(1);
 
         var hit = Of(combat, CombatEventType.Hit).Single();
         Assert.Equal(HitDamageOfTenBaseDamage - UntrainedFortitude - extraFortitude, hit.Damage);
+    }
+
+    [Theory]
+    [InlineData(null, 50, CombatEventType.Hit)]
+    [InlineData(ShieldSize.Light, 50, CombatEventType.Hit)]
+    [InlineData(ShieldSize.Medium, 54, CombatEventType.Miss)]
+    [InlineData(ShieldSize.Medium, 55, CombatEventType.Hit)]
+    [InlineData(ShieldSize.Heavy, 59, CombatEventType.Miss)]
+    [InlineData(ShieldSize.Heavy, 60, CombatEventType.Hit)]
+    public void A_shield_takes_points_of_hit_from_every_attack_of_its_bearer(ShieldSize? size, int hitRoll, CombatEventType expected)
+    {
+        var hero = TestObjectMother.CreateCreature("Hero", new(1000, 0));
+        hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", attackSpeed: 1);
+        if (size is { } shieldSize)
+        {
+            hero.Equipment.Equip(EquipmentSlot.Offhand, new SlottedEquipmentInstance("Shield", 1, EquipmentSlot.Offhand,
+                EquipmentKind.Shield, ShieldSize: shieldSize));
+        }
+
+        var monster = TestObjectMother.CreateCreature("Goblin", new(1000, 0));
+        monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", attackSpeed: 100);
+        var rules = TestObjectMother.CreateGameConfig().Combat with { HitRollRange = new RollRange(1, 100), DefenseBase = 50 };
+        var combat = new CombatInstance([hero], [monster], rules, new SequenceRandomSource(hitRoll),
+            initiativeRandomSource: new SequenceRandomSource(100, 1));
+
+        combat.RunTurn(1);
+
+        Assert.Equal(expected, combat.RecentEvents.First().Type);
     }
 
     [Fact]

@@ -39,7 +39,7 @@ The format is JSON Lines: one JSON object per line, UTF-8, keys in camelCase, ab
 
 Tests (the die is added to the inputs): `collection`, `crafting`, `training`, `gossip`, `cautious` (skill tests, terms `skillPoints`,
 `attributePoints`, `pointsMultiplier`, `baseDifficulty`, `difficultyPerLevel`); `hit` and `evade` (terms of both sides: `skillPoints`,
-`attributePoints`, `hitProperty`, `weaponHitBonus`, `weaponHitModifier` against `opponent.defenseBase`, `agilityPoints`, `tacticsPoints`,
+`attributePoints`, `hitProperty`, `weaponHitBonus`, `weaponHitModifier`, `shieldHitPenalty` (negative) against `opponent.defenseBase`, `agilityPoints`, `tacticsPoints`,
 `evasionProperty`, `armorEvasion`); `powerTest` and `powerResistance` (`skillPoints`, `attributePoints`, `specialHitProperty`,
 `offhandSpecialHit` against `opponent.defenseBase`, `skillPoints`, `attributePoints`, `powerDefenseProperty`); `effectTest` (`skillPoints`,
 `attributePoints` against the difficulty).
