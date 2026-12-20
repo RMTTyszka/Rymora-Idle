@@ -24,7 +24,8 @@ public partial class HeroMastersPresenter : PanelContainer
     private GameParty? _party;
     private string? _heroId;
     private Label _title = null!;
-    private OptionButton _hero = null!;
+    private Button _hero = null!;
+    private readonly PickerModal _heroPicker = new();
     private Label _trainee = null!;
     private Label _coins = null!;
     private PanelContainer _training = null!;
@@ -38,8 +39,9 @@ public partial class HeroMastersPresenter : PanelContainer
         _application = application;
         _locationName = locationName;
         _title = GetNode<Label>("%MastersTitle");
-        _hero = GetNode<OptionButton>("%MastersHero");
-        _hero.ItemSelected += OnHeroSelected;
+        _hero = GetNode<Button>("%MastersHero");
+        _hero.Pressed += OpenHeroPicker;
+        AddChild(_heroPicker);
         _trainee = GetNode<Label>("%MastersTrainee");
         _coins = GetNode<Label>("%MastersCoins");
         _training = GetNode<PanelContainer>("%MastersTraining");
@@ -53,7 +55,7 @@ public partial class HeroMastersPresenter : PanelContainer
     internal void Open()
     {
         _party = _application.Parties.Selected;
-        BuildHeroPicker();
+        SelectInitialHero();
         BuildMasters();
         Show();
         Sync();
@@ -67,6 +69,7 @@ public partial class HeroMastersPresenter : PanelContainer
         }
 
         _hero.Disabled = party.IsTraining;
+        _hero.Text = SelectedHero(party) is { } trainee ? $"Trainee: {trainee.Name}" : "Choose trainee";
         _trainee.Text = TraineeText(party);
         _coins.Text = CoinLabels.Format(party.Coins, _application.Config.Currency);
         var planning = party.Plan?.Status == PartyPlanStatus.Draft;
@@ -106,30 +109,32 @@ public partial class HeroMastersPresenter : PanelContainer
 
     private Creature? SelectedHero(GameParty party) => party.Members.FirstOrDefault(member => member.Id == _heroId);
 
-    private void BuildHeroPicker()
+    private void SelectInitialHero()
     {
-        _hero.Clear();
         if (_party is not { } party)
         {
             return;
         }
 
-        foreach (var member in party.Members)
-        {
-            _hero.AddItem(member.Name);
-            _hero.SetItemMetadata(_hero.ItemCount - 1, member.Id);
-        }
         var lessonHeroId = party.ActionQueue.Current?.Request.Lesson?.HeroId;
         var selected = party.Members.FirstOrDefault(member => member.Id == lessonHeroId)
             ?? SelectedHero(party) ?? party.Leader ?? party.Members.FirstOrDefault();
         _heroId = selected?.Id;
-        _hero.Selected = selected is null ? -1 : party.Members.ToList().IndexOf(selected);
     }
 
-    private void OnHeroSelected(long index)
+    private void OpenHeroPicker()
     {
-        _heroId = (string)_hero.GetItemMetadata((int)index);
-        Sync();
+        if (_party is not { } party)
+        {
+            return;
+        }
+
+        var choices = party.Members.Select(member => new PickerChoice(member.Id, member.Name, $"Level {member.Level}")).ToArray();
+        _heroPicker.Open("Choose trainee", choices, _heroId, id =>
+        {
+            _heroId = id;
+            Sync();
+        });
     }
 
     private string TraineeText(GameParty party)

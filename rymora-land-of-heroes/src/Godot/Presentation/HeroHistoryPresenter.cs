@@ -11,13 +11,17 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
 public partial class HeroHistoryPresenter : PanelContainer
 {
+    private const string AllHeroes = "All heroes";
+
     internal event Action? Closed;
 
-    private readonly List<string?> _heroIds = [null];
+    private readonly PickerModal _heroPicker = new();
+    private PickerChoice[] _heroChoices = [];
+    private string? _heroId;
     private readonly List<(PanelContainer Panel, Label Time, Label Hero, Label Details)> _rows = new();
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
-    private OptionButton _filter = null!;
+    private Button _filter = null!;
     private CheckBox _advanced = null!;
     private Label _empty = null!;
     private ScrollContainer _scroll = null!;
@@ -31,7 +35,7 @@ public partial class HeroHistoryPresenter : PanelContainer
     {
         _application = application;
         _locationName = locationName;
-        _filter = GetNode<OptionButton>("%HeroFilter");
+        _filter = GetNode<Button>("%HeroFilter");
         _advanced = GetNode<CheckBox>("%AdvancedHistory");
         _empty = GetNode<Label>("%HistoryEmpty");
         _scroll = GetNode<ScrollContainer>("%HistoryScroll");
@@ -39,19 +43,18 @@ public partial class HeroHistoryPresenter : PanelContainer
         _statistics = GetNode<Button>("%HistoryStatistics");
         _statisticsRows = GetNode<VBoxContainer>("%StatisticsRows");
         _statistics.Toggled += ShowStatistics;
-        _filter.AddItem("All heroes");
-        foreach (var hero in DisplayOrder.ByName(application.Parties.All.SelectMany(party => party.Members), hero => hero.Name))
+        _heroChoices = [new PickerChoice(null, AllHeroes), .. DisplayOrder.ByName(application.Parties.All.SelectMany(party => party.Members), hero => hero.Name)
+            .Select(hero => new PickerChoice(hero.Id, hero.Name))];
+        AddChild(_heroPicker);
+        ShowHeroFilter();
+        _filter.Pressed += () => _heroPicker.Open("Filter by hero", _heroChoices, _heroId, id =>
         {
-            _filter.AddItem(hero.Name);
-            _heroIds.Add(hero.Id);
-        }
-        _filter.Select(0);
-        _filter.ItemSelected += _ =>
-        {
+            _heroId = id;
+            ShowHeroFilter();
             _renderedRevision = -1;
             _scroll.ScrollVertical = 0;
             Sync();
-        };
+        });
 
         _advanced.SetPressedNoSignal(application.ActivityHistory.AdvancedEnabled);
         _advanced.Toggled += enabled =>
@@ -67,6 +70,9 @@ public partial class HeroHistoryPresenter : PanelContainer
             Closed?.Invoke();
         };
     }
+
+    private void ShowHeroFilter() =>
+        _filter.Text = _heroChoices.First(choice => choice.Id == _heroId).Title;
 
     internal void Open()
     {
@@ -97,7 +103,6 @@ public partial class HeroHistoryPresenter : PanelContainer
         _renderedRevision = history.Revision;
         _advanced.SetPressedNoSignal(history.AdvancedEnabled);
         var entries = history.AdvancedEnabled ? history.EntriesWithRolls : history.Entries;
-        var heroId = _heroIds[_filter.Selected];
         var index = 0;
         foreach (var entry in entries.Reverse())
         {
@@ -107,7 +112,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             }
 
             var party = _application.Parties.Get(entry.PartyId);
-            if (heroId is not null && !(entry.HeroIds?.Contains(heroId) ?? (party.OriginalHeroId == heroId)))
+            if (_heroId is not null && !(entry.HeroIds?.Contains(_heroId) ?? (party.OriginalHeroId == _heroId)))
             {
                 continue;
             }

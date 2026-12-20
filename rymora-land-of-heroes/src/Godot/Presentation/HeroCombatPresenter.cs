@@ -8,6 +8,7 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
+using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
@@ -15,7 +16,7 @@ public partial class HeroCombatPresenter : PanelContainer
 {
     internal event Action? Closed;
 
-    private readonly List<(string Id, int HeroCount)> _partyOptions = new();
+    private readonly PickerModal _partyPicker = new();
     private readonly Dictionary<string, ActivityHistoryEntry> _lastResults = new();
     private readonly Dictionary<string, CombatInstance> _latestCombats = new();
     private static readonly Color BeneficialEffectColor = new(0.35f, 0.80f, 0.40f);
@@ -33,7 +34,7 @@ public partial class HeroCombatPresenter : PanelContainer
     private Combatant? _inspected;
     private long _inspectedRevision = -1;
     private Func<TilePosition, string> _locationName = null!;
-    private OptionButton _partyFilter = null!;
+    private Button _partyFilter = null!;
     private Label _location = null!;
     private Label _state = null!;
     private Control _lineup = null!;
@@ -52,7 +53,7 @@ public partial class HeroCombatPresenter : PanelContainer
         _application = application;
         _monsterSheet = monsterSheet;
         _locationName = locationName;
-        _partyFilter = GetNode<OptionButton>("%CombatHeroFilter");
+        _partyFilter = GetNode<Button>("%CombatHeroFilter");
         _location = GetNode<Label>("%CombatLocation");
         _state = GetNode<Label>("%CombatState");
         _lineup = GetNode<Control>("%CombatLineup");
@@ -63,11 +64,13 @@ public partial class HeroCombatPresenter : PanelContainer
         _logLatest = GetNode<Button>("%CombatLogLatest");
         _logLatest.Pressed += () => _log.ScrollToLine(_log.GetLineCount() - 1);
 
-        _partyFilter.ItemSelected += index =>
-        {
-            application.SelectParty(_partyOptions[(int)index].Id);
-            Sync();
-        };
+        AddChild(_partyPicker);
+        _partyFilter.Pressed += () => _partyPicker.Open("Select party", PartyChoices(),
+            _application.Parties.Selected?.Id, id =>
+            {
+                application.SelectParty(id!);
+                Sync();
+            });
         _retreat.Pressed += Retreat;
         GetNode<Button>("%CombatBack").Pressed += () =>
         {
@@ -97,16 +100,14 @@ public partial class HeroCombatPresenter : PanelContainer
 
         RefreshInspectedMonster();
 
-        SyncPartyOptions();
+        var parties = PartiesWithHeroes().ToArray();
         var party = _application.Parties.Selected;
-        var selectedIndex = _partyOptions.FindIndex(option => option.Id == party?.Id);
-        if (_partyFilter.Selected != selectedIndex)
-        {
-            _partyFilter.Select(selectedIndex);
-        }
+        var hasSelectedParty = party is not null && parties.Contains(party);
+        _partyFilter.Disabled = parties.Length == 0;
+        _partyFilter.Text = hasSelectedParty ? PartyLabel(party!) : "Select party";
 
         CombatInstance? combat = null;
-        if (party is not null && selectedIndex >= 0)
+        if (party is not null && hasSelectedParty)
         {
             combat = GetActiveCombat(party.Id);
             _location.Text = $"Current location · {_locationName(party.Position)}";
@@ -115,13 +116,13 @@ public partial class HeroCombatPresenter : PanelContainer
         else
         {
             _location.Text = string.Empty;
-            _state.Text = _partyOptions.Count > 0 ? "Select a party." : "No party with heroes.";
+            _state.Text = parties.Length > 0 ? "Select a party." : "No party with heroes.";
         }
 
         _lineup.Visible = combat is not null;
         _retreat.Visible = combat is not null;
         SyncCombatantRows(combat);
-        SyncLog(party is not null && selectedIndex >= 0 ? _latestCombats.GetValueOrDefault(party.Id) : null);
+        SyncLog(party is not null && hasSelectedParty ? _latestCombats.GetValueOrDefault(party.Id) : null);
     }
 
     private void Inspect(Combatant monster)
@@ -143,43 +144,14 @@ public partial class HeroCombatPresenter : PanelContainer
         _monsterSheet.Display(_application.GetMonsterSheet(_inspected));
     }
 
-    private void SyncPartyOptions()
-    {
-        var index = 0;
-        foreach (var party in DisplayOrder.ByName(_application.Parties.All, party => party.Name))
-        {
-            if (!party.HasHero)
-            {
-                continue;
-            }
+    private IEnumerable<GameParty> PartiesWithHeroes() =>
+        DisplayOrder.ByName(_application.Parties.All, party => party.Name).Where(party => party.HasHero);
 
-            var option = (party.Id, HeroCount: party.Members.Count);
-            if (index == _partyOptions.Count || _partyOptions[index] != option)
-            {
-                var label = option.HeroCount == 1 ? party.Name : $"{party.Name} · {option.HeroCount} heroes";
-                if (index == _partyOptions.Count)
-                {
-                    _partyOptions.Add(option);
-                    _partyFilter.AddItem(label);
-                }
-                else
-                {
-                    _partyOptions[index] = option;
-                    _partyFilter.SetItemText(index, label);
-                }
-            }
+    private PickerChoice[] PartyChoices() =>
+        PartiesWithHeroes().Select(party => new PickerChoice(party.Id, PartyLabel(party))).ToArray();
 
-            index++;
-        }
-
-        for (var i = _partyOptions.Count - 1; i >= index; i--)
-        {
-            _partyOptions.RemoveAt(i);
-            _partyFilter.RemoveItem(i);
-        }
-
-        _partyFilter.Disabled = _partyOptions.Count == 0;
-    }
+    private static string PartyLabel(GameParty party) =>
+        party.Members.Count == 1 ? party.Name : $"{party.Name} · {party.Members.Count} heroes";
 
     private CombatInstance? GetActiveCombat(string partyId) =>
         _application.ActiveCombats.TryGetValue(partyId, out var combat) && combat.State == CombatState.Ongoing

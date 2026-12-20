@@ -43,7 +43,7 @@ layout_mode = 2
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="MastersHero" type="OptionButton" parent="Content/Summary"]
+[node name="MastersHero" type="Button" parent="Content/Summary"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2

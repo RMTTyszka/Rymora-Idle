@@ -85,7 +85,7 @@ Monster sheet and Bestiary:
 ### 3.4 Masters
 
 - Among the local activities, the `Training` row lists the place's masters and the `Masters` button opens the masters screen.
-- The screen shows a picker with the party's heroes (the trainee, starting on the leader) and the trainee's average progress, the party's coins and, for each master, the Powers it teaches with price, time and the `Train` button.
+- The screen shows a `Trainee` button (it opens the picker modal with the party's heroes, starting on the leader) and the trainee's average progress, the party's coins and, for each master, the Powers it teaches with price, time and the `Train` button.
 - The button reads `Learned`, `Not enough coins` or `Party busy` when the entry can't be trained.
 - During training, the screen and the current activity show the entry being learned, the master and the remaining time. The stop activity button is hidden.
 
@@ -100,6 +100,13 @@ Macro flow:
 
 Late TODO:
 - `Dungeon`/`EnterDungeon` isn't part of the current focus and must not appear as an immediate action or Macro action at this stage.
+
+---
+
+### 3.6 Picker modal
+
+- Selector fields don't live on screens. A screen shows a button with the current choice; pressing it opens `PickerModal` (`src/Godot/Presentation/PickerModal.cs`), an `AcceptDialog` listing `PickerChoice` rows (`Cancel` closes it, clicking a row picks it and closes it).
+- Used by the Masters trainee, the strategy hero, the history hero filter (with an `All heroes` row) and the combat party selector.
 
 ---
 

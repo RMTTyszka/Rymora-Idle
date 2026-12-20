@@ -23,7 +23,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
     private CombatRuleValue[] _knownValues = [];
     private Creature? _selectedHero;
     private int _editingIndex = -1;
-    private OptionButton _heroPicker = null!;
+    private Button _heroButton = null!;
+    private readonly PickerModal _heroPicker = new();
     private ItemList _rules = null!;
     private Label _empty = null!;
     private Button _new = null!;
@@ -46,7 +47,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
     internal void Bind(GameApplication application)
     {
         _application = application;
-        _heroPicker = GetNode<OptionButton>("%StrategyHero");
+        _heroButton = GetNode<Button>("%StrategyHero");
         _rules = GetNode<ItemList>("%StrategyRules");
         _empty = GetNode<Label>("%StrategyEmpty");
         _new = GetNode<Button>("%StrategyNew");
@@ -64,7 +65,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _value = GetNode<OptionButton>("%StrategyValue");
         _apply = GetNode<Button>("%StrategyApply");
 
-        _heroPicker.ItemSelected += index => SelectHero((int)index);
+        _heroButton.Pressed += OpenHeroPicker;
+        AddChild(_heroPicker);
         _rules.ItemSelected += index => ShowRule((int)index);
         _power.ItemSelected += _ =>
         {
@@ -96,27 +98,21 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
             .SelectMany(party => party.Members)
             .OrderBy(member => member.Name, DisplayOrder.NameComparer)
             .ToArray();
-        _heroPicker.Clear();
-        foreach (var member in _heroes)
-        {
-            _heroPicker.AddItem(member.Name);
-        }
-
-        _heroPicker.Disabled = _heroes.Length == 0;
-        var selectedIndex = Array.IndexOf(_heroes, hero);
-        if (selectedIndex < 0 && _heroes.Length > 0)
-        {
-            selectedIndex = 0;
-        }
-
-        _heroPicker.Select(selectedIndex);
-        SelectHero(selectedIndex);
+        _heroButton.Disabled = _heroes.Length == 0;
+        SelectHero(Math.Max(Array.IndexOf(_heroes, hero), _heroes.Length > 0 ? 0 : -1));
         Show();
+    }
+
+    private void OpenHeroPicker()
+    {
+        var choices = _heroes.Select(member => new PickerChoice(member.Id, member.Name, $"Level {member.Level}")).ToArray();
+        _heroPicker.Open("Choose hero", choices, _selectedHero?.Id, id => SelectHero(Array.FindIndex(_heroes, member => member.Id == id)));
     }
 
     private void SelectHero(int index)
     {
         _selectedHero = index >= 0 && index < _heroes.Length ? _heroes[index] : null;
+        _heroButton.Text = _selectedHero?.Name ?? "No hero";
         LoadKnowledge();
         RefreshRules(_selectedHero?.CombatStrategy.Count > 0 ? 0 : -1);
     }

@@ -61,11 +61,11 @@ layout_mode = 2
 theme_type_variation = &"SectionTitle"
 text = "Hero"
 
-[node name="StrategyHero" type="OptionButton" parent="Content/Scroll/Rows/Roster"]
+[node name="StrategyHero" type="Button" parent="Content/Scroll/Rows/Roster"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 36)
 layout_mode = 2
-fit_to_longest_item = false
+alignment = 0
 
 [node name="Priority" type="PanelContainer" parent="Content/Scroll/Rows"]
 layout_mode = 2
