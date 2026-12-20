@@ -259,6 +259,21 @@
           }
         ]
       }
+    ],
+    "masters": [
+      {
+        "id": "fa232c92-0b8e-444e-8434-e5fe5a1e8f4e",
+        "name": "rfdfds",
+        "techniques": [
+          {
+            "powerId": "4edc2110-d9ea-4b29-90ce-ec1ef35beecd",
+            "id": "841f3ff8-a398-4040-962d-c5fef27eb393",
+            "kind": "Power",
+            "price": 0,
+            "trainingSeconds": 60
+          }
+        ]
+      }
     ]
   }
 ]
