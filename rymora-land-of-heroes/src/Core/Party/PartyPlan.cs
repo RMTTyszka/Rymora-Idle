@@ -16,14 +16,15 @@ public sealed record PartyPlanStep(
     string? TargetId = null,
     string? SubjectId = null,
     int ItemLevel = 0,
-    CraftingOrder? Crafting = null)
+    CraftingOrder? Crafting = null,
+    string? HeroId = null)
 {
     internal bool IsValid() => Action switch
     {
         PartyPlanAction.Travel => Destination is not null,
         PartyPlanAction.Gather => Gathering is { } type && GatheringAction.IsGathering(type) && Amount > 0,
         PartyPlanAction.Explore or PartyPlanAction.Rest => Amount > 0,
-        PartyPlanAction.Train => HasTarget && !string.IsNullOrWhiteSpace(SubjectId),
+        PartyPlanAction.Train => HasTarget && !string.IsNullOrWhiteSpace(SubjectId) && !string.IsNullOrWhiteSpace(HeroId),
         PartyPlanAction.Craft => Crafting?.IsValid() == true && Amount > 0,
         PartyPlanAction.Sell => HasTarget && !string.IsNullOrWhiteSpace(SubjectId) && ItemLevel > 0 && Amount > 0,
         PartyPlanAction.Gossip => HasTarget,

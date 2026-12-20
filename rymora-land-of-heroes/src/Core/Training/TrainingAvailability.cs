@@ -4,7 +4,7 @@ public enum TrainingAvailability
 {
     Available,
     Unavailable,
-    OwnerAbsent,
+    HeroUnavailable,
     AlreadyKnown,
     PowerKnownByOtherHero,
     MasterBusy,

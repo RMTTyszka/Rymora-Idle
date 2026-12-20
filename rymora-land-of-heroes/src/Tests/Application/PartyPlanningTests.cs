@@ -26,12 +26,12 @@ public sealed class PartyPlanningTests
     {
         var (app, party) = CreateGame();
         Assert.True(app.BeginPlan(party.Id));
-        Assert.False(app.AddPlanStep(party.Id, new(PartyPlanAction.Train, TargetId: Master, SubjectId: Lesson)));
+        Assert.False(app.AddPlanStep(party.Id, new(PartyPlanAction.Train, TargetId: Master, SubjectId: Lesson, HeroId: party.Leader!.Id)));
         Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Travel, Destination: City)));
         Assert.Equal(City, app.GetActivityPosition(party.Id));
         Assert.Null(app.PreviewTravelActivity(party.Id, City));
         Assert.NotNull(app.PreviewTravelActivity(party.Id, Origin));
-        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Train, TargetId: Master, SubjectId: Lesson)));
+        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Train, TargetId: Master, SubjectId: Lesson, HeroId: party.Leader!.Id)));
         Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Gossip, TargetId: Tavern)));
 
         app.Update(10);
@@ -58,7 +58,7 @@ public sealed class PartyPlanningTests
         app.BeginPlan(party.Id);
         Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Travel, Destination: City)));
         Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Gather, Gathering: PartyActionType.Mine, Amount: 2)));
-        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Train, TargetId: Master, SubjectId: Lesson)));
+        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Train, TargetId: Master, SubjectId: Lesson, HeroId: party.Leader!.Id)));
         Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Rest, Amount: 2)));
         Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Travel, Destination: Origin)));
         app = Reload(app);
@@ -103,7 +103,7 @@ public sealed class PartyPlanningTests
         var (app, party) = CreateGame(coins: 0);
         app.BeginPlan(party.Id);
         Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Travel, Destination: City)));
-        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Train, TargetId: Master, SubjectId: Lesson)));
+        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Train, TargetId: Master, SubjectId: Lesson, HeroId: party.Leader!.Id)));
         Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Travel, Destination: Origin)));
         Assert.True(app.ExecutePlan(party.Id));
 

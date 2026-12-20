@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
@@ -11,7 +12,7 @@ using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
 /// <summary>
-/// Lists the masters of the selected group's location and lets the group's owner pay to learn their techniques.
+/// Lists the masters of the selected group's location and lets the group pay for the hero it picks to learn their techniques.
 /// </summary>
 public partial class HeroMastersPresenter : PanelContainer
 {
@@ -21,7 +22,9 @@ public partial class HeroMastersPresenter : PanelContainer
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
     private GameParty? _party;
+    private string? _heroId;
     private Label _title = null!;
+    private OptionButton _hero = null!;
     private Label _trainee = null!;
     private Label _coins = null!;
     private PanelContainer _training = null!;
@@ -35,6 +38,8 @@ public partial class HeroMastersPresenter : PanelContainer
         _application = application;
         _locationName = locationName;
         _title = GetNode<Label>("%MastersTitle");
+        _hero = GetNode<OptionButton>("%MastersHero");
+        _hero.ItemSelected += OnHeroSelected;
         _trainee = GetNode<Label>("%MastersTrainee");
         _coins = GetNode<Label>("%MastersCoins");
         _training = GetNode<PanelContainer>("%MastersTraining");
@@ -48,6 +53,7 @@ public partial class HeroMastersPresenter : PanelContainer
     internal void Open()
     {
         _party = _application.Parties.Selected;
+        BuildHeroPicker();
         BuildMasters();
         Show();
         Sync();
@@ -60,6 +66,7 @@ public partial class HeroMastersPresenter : PanelContainer
             return;
         }
 
+        _hero.Disabled = party.IsTraining;
         _trainee.Text = TraineeText(party);
         _coins.Text = CoinLabels.Format(party.Coins, _application.Config.Currency);
         var planning = party.Plan?.Status == PartyPlanStatus.Draft;
@@ -71,14 +78,14 @@ public partial class HeroMastersPresenter : PanelContainer
         {
             if (planning)
             {
-                var learned = party.Owner is { } owner && technique.IsKnownBy(owner.Knowledge);
+                var learned = SelectedHero(party) is { } hero && technique.IsKnownBy(hero.Knowledge);
                 var queued = party.Plan!.Steps.Any(step => step.Action == PartyPlanAction.Train
-                    && step.TargetId == masterId && step.SubjectId == technique.Id);
+                    && step.HeroId == _heroId && step.TargetId == masterId && step.SubjectId == technique.Id);
                 button.Disabled = learned || queued;
                 button.Text = learned ? "Learned" : queued ? "Added to plan" : "Add training";
                 continue;
             }
-            var availability = _application.GetTrainingAvailability(party.Id, masterId, technique.Id);
+            var availability = _application.GetTrainingAvailability(party.Id, _heroId ?? string.Empty, masterId, technique.Id);
             button.Disabled = availability != TrainingAvailability.Available || party.Plan?.Status == PartyPlanStatus.Running;
             button.Text = availability switch
             {
@@ -97,15 +104,38 @@ public partial class HeroMastersPresenter : PanelContainer
             ? $"Learned by {holder.Name}"
             : "Learned";
 
-    private string TraineeText(GameParty party)
+    private Creature? SelectedHero(GameParty party) => party.Members.FirstOrDefault(member => member.Id == _heroId);
+
+    private void BuildHeroPicker()
     {
-        if (party.Owner is not { } owner)
+        _hero.Clear();
+        if (_party is not { } party)
         {
-            return "The party owner must be in the party to train.";
+            return;
         }
 
-        var progress = (int)Math.Round(_application.GetTrainingAverageProgress(party.Id));
-        return $"Trainee   {owner.Name}  ·  {progress} progress per Lore test, on average";
+        foreach (var member in party.Members)
+        {
+            _hero.AddItem(member.Name);
+            _hero.SetItemMetadata(_hero.ItemCount - 1, member.Id);
+        }
+        var lessonHeroId = party.ActionQueue.Current?.Request.Lesson?.HeroId;
+        var selected = party.Members.FirstOrDefault(member => member.Id == lessonHeroId)
+            ?? SelectedHero(party) ?? party.Leader ?? party.Members.FirstOrDefault();
+        _heroId = selected?.Id;
+        _hero.Selected = selected is null ? -1 : party.Members.ToList().IndexOf(selected);
+    }
+
+    private void OnHeroSelected(long index)
+    {
+        _heroId = (string)_hero.GetItemMetadata((int)index);
+        Sync();
+    }
+
+    private string TraineeText(GameParty party)
+    {
+        var progress = (int)Math.Round(_application.GetTrainingAverageProgress(party.Id, _heroId ?? string.Empty));
+        return $"{progress} progress per Lore test, on average";
     }
 
     private void SyncTraining(GameParty party)
@@ -205,10 +235,10 @@ public partial class HeroMastersPresenter : PanelContainer
 
         if (party.Plan?.Status == PartyPlanStatus.Draft)
         {
-            if (_application.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.Train, TargetId: masterId, SubjectId: techniqueId)))
+            if (_application.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.Train, TargetId: masterId, SubjectId: techniqueId, HeroId: _heroId)))
                 Close();
         }
-        else if (_application.StartTraining(party.Id, masterId, techniqueId))
+        else if (_application.StartTraining(party.Id, _heroId ?? string.Empty, masterId, techniqueId))
         {
             Sync();
         }

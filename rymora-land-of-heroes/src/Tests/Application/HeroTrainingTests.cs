@@ -29,11 +29,11 @@ public sealed class HeroTrainingTests
     private const int Fail = 1;
 
     [Fact]
-    public void Owner_pays_up_front_and_learns_the_technique_after_gathering_the_required_progress()
+    public void Hero_pays_up_front_and_learns_the_technique_after_gathering_the_required_progress()
     {
-        var (application, party, owner) = CreateApplication(coins: 100, rolls: [Pass, Fail, Pass]);
+        var (application, party, hero) = CreateApplication(coins: 100, rolls: [Pass, Fail, Pass]);
 
-        Assert.True(application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id));
+        Assert.True(application.StartTraining(party.Id, party.Leader!.Id, MasterId, AlwaysTechnique.Id));
         Assert.Equal(70, party.Coins);
         Assert.True(party.IsTraining);
 
@@ -44,52 +44,53 @@ public sealed class HeroTrainingTests
         Assert.Equal(60, party.ActionQueue.Current!.ExecutedCount);
 
         application.Update(4);
-        Assert.False(owner.Knowledge.KnowsCondition(CombatRuleCondition.Always));
+        Assert.False(hero.Knowledge.KnowsCondition(CombatRuleCondition.Always));
 
         application.Update(1);
 
-        Assert.True(owner.Knowledge.KnowsCondition(CombatRuleCondition.Always));
+        Assert.True(hero.Knowledge.KnowsCondition(CombatRuleCondition.Always));
         Assert.False(party.IsTraining);
         Assert.Contains(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.TrainingStarted && entry.Coins == 30);
         Assert.Contains(application.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.TrainingCompleted && entry.Subject == "Master Kaito");
     }
 
     [Fact]
-    public void Only_the_owner_learns_when_the_whole_group_trains()
+    public void Only_the_picked_hero_learns_when_the_whole_group_trains()
     {
-        var (application, party, owner) = CreateApplication(coins: 100);
+        var (application, party, leader) = CreateApplication(coins: 100);
         var companion = TestObjectMother.CreateCreature("Bram");
         party.AddMember(companion);
 
-        application.StartTraining(party.Id, MasterId, HealTechnique.Id);
+        Assert.True(application.StartTraining(party.Id, companion.Id, MasterId, HealTechnique.Id));
         application.Update(20);
 
-        Assert.True(owner.Knowledge.KnowsPower("Heal"));
-        Assert.False(companion.Knowledge.KnowsPower("Heal"));
+        Assert.True(companion.Knowledge.KnowsPower("Heal"));
+        Assert.False(leader.Knowledge.KnowsPower("Heal"));
     }
 
     [Fact]
     public void Training_reports_why_a_technique_cannot_be_learned()
     {
-        var (application, party, owner) = CreateApplication(coins: 100);
-        owner.Knowledge.LearnCondition(CombatRuleCondition.Always);
+        var (application, party, hero) = CreateApplication(coins: 100);
+        hero.Knowledge.LearnCondition(CombatRuleCondition.Always);
 
-        Assert.Equal(TrainingAvailability.AlreadyKnown, application.GetTrainingAvailability(party.Id, MasterId, AlwaysTechnique.Id));
-        Assert.Equal(TrainingAvailability.NotEnoughCoins, application.GetTrainingAvailability(party.Id, MasterId, QuarterTechnique.Id));
-        Assert.Equal(TrainingAvailability.Unavailable, application.GetTrainingAvailability(party.Id, MasterId, "missing"));
-        Assert.Equal(TrainingAvailability.Unavailable, application.GetTrainingAvailability(party.Id, "missing", AlwaysTechnique.Id));
-        Assert.False(application.StartTraining(party.Id, MasterId, QuarterTechnique.Id));
+        Assert.Equal(TrainingAvailability.AlreadyKnown, application.GetTrainingAvailability(party.Id, party.Leader!.Id, MasterId, AlwaysTechnique.Id));
+        Assert.Equal(TrainingAvailability.NotEnoughCoins, application.GetTrainingAvailability(party.Id, party.Leader!.Id, MasterId, QuarterTechnique.Id));
+        Assert.Equal(TrainingAvailability.Unavailable, application.GetTrainingAvailability(party.Id, party.Leader!.Id, MasterId, "missing"));
+        Assert.Equal(TrainingAvailability.Unavailable, application.GetTrainingAvailability(party.Id, party.Leader!.Id, "missing", AlwaysTechnique.Id));
+        Assert.False(application.StartTraining(party.Id, party.Leader!.Id, MasterId, QuarterTechnique.Id));
         Assert.Equal(100, party.Coins);
     }
 
     [Fact]
-    public void Group_without_its_owner_cannot_train()
+    public void A_hero_outside_the_group_cannot_train()
     {
-        var (application, party, owner) = CreateApplication(coins: 100);
+        var (application, party, hero) = CreateApplication(coins: 100);
         party.AddMember(TestObjectMother.CreateCreature("Bram"));
-        party.RemoveMember(owner);
+        party.RemoveMember(hero);
 
-        Assert.Equal(TrainingAvailability.OwnerAbsent, application.GetTrainingAvailability(party.Id, MasterId, AlwaysTechnique.Id));
+        Assert.Equal(TrainingAvailability.HeroUnavailable, application.GetTrainingAvailability(party.Id, hero.Id, MasterId, AlwaysTechnique.Id));
+        Assert.False(application.StartTraining(party.Id, hero.Id, MasterId, AlwaysTechnique.Id));
     }
 
     [Fact]
@@ -97,14 +98,14 @@ public sealed class HeroTrainingTests
     {
         var otherParty = new GameParty("party-2", Origin);
         otherParty.AddMember(TestObjectMother.CreateCreature("Bram"));
-        var (application, party, owner) = CreateApplication(coins: 100, otherParties: otherParty);
-        application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
+        var (application, party, hero) = CreateApplication(coins: 100, otherParties: otherParty);
+        application.StartTraining(party.Id, party.Leader!.Id, MasterId, AlwaysTechnique.Id);
 
         application.StopActivity(party.Id);
         Assert.False(application.StartTravelActivity(party.Id, new TilePosition(1, 0)));
         Assert.False(application.StartExplorationActivity(party.Id));
-        Assert.False(application.StartTraining(party.Id, MasterId, HealTechnique.Id));
-        Assert.False(application.MoveHero(party.Id, owner, otherParty.Id));
+        Assert.False(application.StartTraining(party.Id, party.Leader!.Id, MasterId, HealTechnique.Id));
+        Assert.False(application.MoveHero(party.Id, hero, otherParty.Id));
 
         Assert.True(party.IsTraining);
         Assert.Equal(70, party.Coins);
@@ -115,7 +116,7 @@ public sealed class HeroTrainingTests
     {
         var (application, party, _) = CreateApplication(coins: 100, encounterProbability: 100);
 
-        application.StartTraining(party.Id, MasterId, HealTechnique.Id);
+        application.StartTraining(party.Id, party.Leader!.Id, MasterId, HealTechnique.Id);
         for (var second = 0; second < 20; second++)
         {
             application.Update(1);
@@ -129,7 +130,7 @@ public sealed class HeroTrainingTests
     public void Training_in_progress_survives_a_save_and_finishes_after_loading()
     {
         var (application, party, _) = CreateApplication(coins: 100, rolls: [Pass]);
-        application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
+        application.StartTraining(party.Id, party.Leader!.Id, MasterId, AlwaysTechnique.Id);
         application.Update(7);
 
         var json = JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch));
@@ -141,7 +142,7 @@ public sealed class HeroTrainingTests
 
         restored.Update(3);
 
-        Assert.True(restoredParty.Owner!.Knowledge.KnowsCondition(CombatRuleCondition.Always));
+        Assert.True(restoredParty.Leader!.Knowledge.KnowsCondition(CombatRuleCondition.Always));
         Assert.Equal(70, restoredParty.Coins);
     }
 
@@ -150,7 +151,7 @@ public sealed class HeroTrainingTests
     {
         var (application, party, _) = CreateApplication(coins: 100);
 
-        application.StartTraining(party.Id, MasterId, HealTechnique.Id);
+        application.StartTraining(party.Id, party.Leader!.Id, MasterId, HealTechnique.Id);
 
         var lesson = party.ActionQueue.CurrentOrNextRequest!;
         Assert.Equal(10, lesson.TimeToExecute);
@@ -165,7 +166,7 @@ public sealed class HeroTrainingTests
     {
         var (application, party, _) = CreateApplication(coins: 100, rolls: [roll]);
 
-        application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
+        application.StartTraining(party.Id, party.Leader!.Id, MasterId, AlwaysTechnique.Id);
         application.Update(5);
 
         Assert.Equal(progress, party.ActionQueue.Current!.ExecutedCount);
@@ -174,56 +175,56 @@ public sealed class HeroTrainingTests
     [Fact]
     public void Higher_lore_raises_the_average_progress_of_each_test()
     {
-        var (application, party, owner) = CreateApplication(coins: 100);
-        Assert.Equal(18.3f, application.GetTrainingAverageProgress(party.Id), 3);
+        var (application, party, hero) = CreateApplication(coins: 100);
+        Assert.Equal(18.3f, application.GetTrainingAverageProgress(party.Id, party.Leader!.Id), 3);
 
-        owner.Skills[SkillType.Lore].AddPoints(20);
+        hero.Skills[SkillType.Lore].AddPoints(20);
 
-        Assert.Equal(32.4f, application.GetTrainingAverageProgress(party.Id), 3);
+        Assert.Equal(32.4f, application.GetTrainingAverageProgress(party.Id, party.Leader!.Id), 3);
     }
 
     [Fact]
     public void Wisdom_raises_the_average_progress_of_each_test()
     {
-        var (application, party, owner) = CreateApplication(coins: 100);
+        var (application, party, hero) = CreateApplication(coins: 100);
 
-        owner.Attributes[AttributeType.Wisdom].AddPoints(20);
+        hero.Attributes[AttributeType.Wisdom].AddPoints(20);
 
-        Assert.Equal(32.4f, application.GetTrainingAverageProgress(party.Id), 3);
+        Assert.Equal(32.4f, application.GetTrainingAverageProgress(party.Id, party.Leader!.Id), 3);
     }
 
     [Fact]
     public void Training_tests_can_raise_lore()
     {
         var config = TwoTests with { ProgressionLevel = 20 };
-        var (application, party, owner) = CreateApplication(coins: 100, rolls: [Pass], training: config, progressionRolls: [1, 10_000]);
+        var (application, party, hero) = CreateApplication(coins: 100, rolls: [Pass], training: config, progressionRolls: [1, 10_000]);
 
-        application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
+        application.StartTraining(party.Id, party.Leader!.Id, MasterId, AlwaysTechnique.Id);
         application.Update(5);
 
-        Assert.Equal(6, owner.Skills[SkillType.Lore].Points);
+        Assert.Equal(6, hero.Skills[SkillType.Lore].Points);
     }
 
     [Fact]
     public void Failed_training_test_does_not_try_to_raise_lore()
     {
         var config = TwoTests with { ProgressionLevel = 20 };
-        var (application, party, owner) = CreateApplication(coins: 100, rolls: [Fail], training: config, progressionRolls: []);
+        var (application, party, hero) = CreateApplication(coins: 100, rolls: [Fail], training: config, progressionRolls: []);
 
-        application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
+        application.StartTraining(party.Id, party.Leader!.Id, MasterId, AlwaysTechnique.Id);
         application.Update(5);
 
-        Assert.Equal(5, owner.Skills[SkillType.Lore].Points);
+        Assert.Equal(5, hero.Skills[SkillType.Lore].Points);
     }
 
     [Fact]
-    public void Group_without_its_owner_has_no_chance_to_pass_tests()
+    public void A_hero_outside_the_group_has_no_chance_to_pass_tests()
     {
-        var (application, party, owner) = CreateApplication(coins: 100);
+        var (application, party, hero) = CreateApplication(coins: 100);
         party.AddMember(TestObjectMother.CreateCreature("Bram"));
-        party.RemoveMember(owner);
+        party.RemoveMember(hero);
 
-        Assert.Equal(0, application.GetTrainingAverageProgress(party.Id));
+        Assert.Equal(0, application.GetTrainingAverageProgress(party.Id, hero.Id));
     }
 
     [Fact]
@@ -256,7 +257,7 @@ public sealed class HeroTrainingTests
         Assert.False((HealTechnique with { Price = -1 }).IsValid());
     }
 
-    private static (GameApplication Application, GameParty Party, Creature Owner) CreateApplication(
+    private static (GameApplication Application, GameParty Party, Creature Hero) CreateApplication(
         long coins, float encounterProbability = 0, int[]? rolls = null, TrainingConfig? training = null,
         int[]? progressionRolls = null, params GameParty[] otherParties)
     {
@@ -267,14 +268,14 @@ public sealed class HeroTrainingTests
                 : tile);
         var world = new WorldState(tiles, new SequenceRandomSource());
         var party = new GameParty("party-1", Origin, coins: coins);
-        var owner = TestObjectMother.CreateCreature("Ayla");
-        party.AddMember(owner);
+        var hero = TestObjectMother.CreateCreature("Ayla");
+        party.AddMember(hero);
         var application = new GameApplication(world, [party, .. otherParties],
             TestObjectMother.CreateGameConfig(encounterProbability: encounterProbability)
                 with { SkillTests = SkillTestConfig.Default, Training = training ?? TwoTests },
             (template, _) => TestObjectMother.CreateMonster(template),
             new SequenceRandomSource(rolls ?? Enumerable.Repeat(Pass, 20).ToArray()),
             progressionRandomSource: new SequenceRandomSource(progressionRolls ?? []));
-        return (application, party, owner);
+        return (application, party, hero);
     }
 }

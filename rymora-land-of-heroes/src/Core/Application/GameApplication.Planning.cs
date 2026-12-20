@@ -59,7 +59,8 @@ public sealed partial class GameApplication
             PartyPlanAction.Gather => CanGatherAt(position, step.Gathering!.Value, null, null),
             PartyPlanAction.Explore => CanExplorePlace(party, position),
             PartyPlanAction.Rest => World.IsSafe(position),
-            PartyPlanAction.Train => FindTechnique(position, step.TargetId!, step.SubjectId!) is not null,
+            PartyPlanAction.Train => FindTechnique(position, step.TargetId!, step.SubjectId!) is not null
+                && party.Members.Any(hero => hero.Id == step.HeroId),
             PartyPlanAction.Craft => IsKnownOrder(step.Crafting!) && World.HasWorkshop(position, step.Crafting!.Recipe.Workshop),
             PartyPlanAction.Sell => World.HasMerchant(position),
             PartyPlanAction.Gossip => World.GetTaverns(position).Any(tavern => tavern.Id == step.TargetId && tavern.Gossips is { Count: > 0 }),
@@ -202,7 +203,7 @@ public sealed partial class GameApplication
                     Config.Recovery.RestSpirit.IntervalSeconds, EndTime: step.Amount));
                 return true;
             case PartyPlanAction.Train:
-                return StartTraining(party.Id, step.TargetId!, step.SubjectId!, fromPlan: true);
+                return StartTraining(party.Id, step.HeroId!, step.TargetId!, step.SubjectId!, fromPlan: true);
             case PartyPlanAction.Craft:
                 return StartCrafting(party.Id, step.Crafting!, step.Amount, fromPlan: true);
             case PartyPlanAction.Sell:

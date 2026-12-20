@@ -1281,7 +1281,7 @@ Masters and training (confirmed):
 
 - Masters are added directly to the place, in the place editor. There is no separate master catalog.
 - Each master has a name and a list of Powers to teach. Each entry is a power, a condition or a value and has its own price and training time.
-- Training is a party activity. Only the party owner (the hero the party is named after) trains, one entry at a time. To train another hero, the player splits the parties.
+- Training is a party activity, one entry at a time, and the player picks which hero of the party learns it on the Masters screen (Ramiro, 2026-12-20; the picker starts on the party leader). Only that hero takes the Lore tests and learns the entry; the party pays. There is no "party owner" in the game (Ramiro, 2026-12-20). A planned Train step stores the picked hero.
 - A power is taught by one master only (Ramiro, 2026-12-10): the content loader rejects content where two masters teach the same power, and the place editor refuses to save a place whose master teaches a power another master already teaches. Conditions and Values can be on several masters.
 - A master trains one hero at a time (Ramiro, 2026-12-10), whichever party the hero belongs to. While a lesson is under way, the master's other entries show "Master busy" for every other party.
 - A power that another hero has learned shows on the Masters screen as blocked, "Learned by {hero}", and cannot be trained.

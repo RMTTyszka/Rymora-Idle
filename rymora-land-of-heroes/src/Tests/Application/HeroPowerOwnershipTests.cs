@@ -32,8 +32,8 @@ public sealed class HeroPowerOwnershipTests
         var (application, party, other) = CreateApplication();
         other.Owner.Knowledge.LearnPower("Heal");
 
-        Assert.Equal(TrainingAvailability.PowerKnownByOtherHero, application.GetTrainingAvailability(party.Id, MasterId, HealTechnique.Id));
-        Assert.False(application.StartTraining(party.Id, MasterId, HealTechnique.Id));
+        Assert.Equal(TrainingAvailability.PowerKnownByOtherHero, application.GetTrainingAvailability(party.Id, party.Leader!.Id, MasterId, HealTechnique.Id));
+        Assert.False(application.StartTraining(party.Id, party.Leader!.Id, MasterId, HealTechnique.Id));
         Assert.Same(other.Owner, application.FindPowerHolder("Heal"));
         Assert.Equal(100, party.Coins);
     }
@@ -44,7 +44,7 @@ public sealed class HeroPowerOwnershipTests
         var (application, party, _) = CreateApplication();
         party.Owner!.Knowledge.LearnPower("Heal");
 
-        Assert.Equal(TrainingAvailability.AlreadyKnown, application.GetTrainingAvailability(party.Id, MasterId, HealTechnique.Id));
+        Assert.Equal(TrainingAvailability.AlreadyKnown, application.GetTrainingAvailability(party.Id, party.Leader!.Id, MasterId, HealTechnique.Id));
     }
 
     [Fact]
@@ -53,17 +53,17 @@ public sealed class HeroPowerOwnershipTests
         var (application, party, other) = CreateApplication();
         other.Owner.Knowledge.LearnCondition(CombatRuleCondition.Always);
 
-        Assert.Equal(TrainingAvailability.Available, application.GetTrainingAvailability(party.Id, MasterId, AlwaysTechnique.Id));
+        Assert.Equal(TrainingAvailability.Available, application.GetTrainingAvailability(party.Id, party.Leader!.Id, MasterId, AlwaysTechnique.Id));
     }
 
     [Fact]
     public void A_master_trains_one_hero_at_a_time_even_for_another_party()
     {
         var (application, party, other) = CreateApplication();
-        Assert.True(application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id));
+        Assert.True(application.StartTraining(party.Id, party.Leader!.Id, MasterId, AlwaysTechnique.Id));
 
-        Assert.Equal(TrainingAvailability.MasterBusy, application.GetTrainingAvailability(other.Party.Id, MasterId, HealTechnique.Id));
-        Assert.False(application.StartTraining(other.Party.Id, MasterId, HealTechnique.Id));
+        Assert.Equal(TrainingAvailability.MasterBusy, application.GetTrainingAvailability(other.Party.Id, other.Owner.Id, MasterId, HealTechnique.Id));
+        Assert.False(application.StartTraining(other.Party.Id, other.Owner.Id, MasterId, HealTechnique.Id));
         Assert.Equal(100, other.Party.Coins);
     }
 
@@ -71,10 +71,10 @@ public sealed class HeroPowerOwnershipTests
     public void The_master_trains_again_once_the_lesson_ends()
     {
         var (application, party, other) = CreateApplication();
-        application.StartTraining(party.Id, MasterId, AlwaysTechnique.Id);
+        application.StartTraining(party.Id, party.Leader!.Id, MasterId, AlwaysTechnique.Id);
         application.Update(10);
 
-        Assert.Equal(TrainingAvailability.Available, application.GetTrainingAvailability(other.Party.Id, MasterId, HealTechnique.Id));
+        Assert.Equal(TrainingAvailability.Available, application.GetTrainingAvailability(other.Party.Id, other.Owner.Id, MasterId, HealTechnique.Id));
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class HeroPowerOwnershipTests
         Assert.Equal(keptRule, Assert.Single(hero.CombatStrategy));
         Assert.Equal(100, party.Coins);
         Assert.Null(application.FindPowerHolder("Heal"));
-        Assert.Equal(TrainingAvailability.Available, application.GetTrainingAvailability(other.Party.Id, MasterId, HealTechnique.Id));
+        Assert.Equal(TrainingAvailability.Available, application.GetTrainingAvailability(other.Party.Id, other.Owner.Id, MasterId, HealTechnique.Id));
     }
 
     [Fact]
@@ -176,10 +176,10 @@ public sealed class HeroPowerOwnershipTests
         party.Owner.Knowledge.LearnCondition(CombatRuleCondition.Always);
         Assert.Throws<InvalidOperationException>(() => application.SetCombatStrategy(party.Owner, [rule]));
 
-        Assert.True(application.StartTraining(party.Id, MasterId, lesson.Id));
+        Assert.True(application.StartTraining(party.Id, party.Leader!.Id, MasterId, lesson.Id));
         application.Update(20);
         application.SetCombatStrategy(party.Owner, [rule]);
-        Assert.Equal(TrainingAvailability.PowerKnownByOtherHero, application.GetTrainingAvailability(other.Party.Id, MasterId, lesson.Id));
+        Assert.Equal(TrainingAvailability.PowerKnownByOtherHero, application.GetTrainingAvailability(other.Party.Id, other.Owner.Id, MasterId, lesson.Id));
 
         var json = JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch));
         var restored = SaveRestorer.Restore(JsonSerializer.Deserialize<SaveData>(json)!, application.World, application.Config,

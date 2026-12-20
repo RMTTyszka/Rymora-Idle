@@ -797,8 +797,8 @@ public sealed partial class GameApplication
 
     public IReadOnlyList<MasterDefinition> GetMasters(string partyId) => World.GetMasters(Parties.Get(partyId).Position);
 
-    /// <summary>Only the group's owner trains, one technique at a time, paying up front with the group's coins.</summary>
-    public TrainingAvailability GetTrainingAvailability(string partyId, string masterId, string techniqueId)
+    /// <summary>A hero of the group trains, one technique at a time, paying up front with the group's coins.</summary>
+    public TrainingAvailability GetTrainingAvailability(string partyId, string heroId, string masterId, string techniqueId)
     {
         var party = Parties.Get(partyId);
         if (FindTechnique(party.Position, masterId, techniqueId) is not { Technique: var technique })
@@ -809,11 +809,11 @@ public sealed partial class GameApplication
         {
             return TrainingAvailability.Unavailable;
         }
-        if (party.Owner is not { IsAlive: true } owner)
+        if (FindTrainee(party, heroId) is not { IsAlive: true } trainee)
         {
-            return TrainingAvailability.OwnerAbsent;
+            return TrainingAvailability.HeroUnavailable;
         }
-        if (technique.IsKnownBy(owner.Knowledge))
+        if (technique.IsKnownBy(trainee.Knowledge))
         {
             return TrainingAvailability.AlreadyKnown;
         }
@@ -838,30 +838,33 @@ public sealed partial class GameApplication
         Parties.All.Any(party => party.ActionQueue.CurrentOrNextRequest?.Lesson is { } lesson
             && string.Equals(lesson.MasterId, masterId, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Progress the group's owner adds on average with each training test; 0 when the owner is absent.</summary>
-    public float GetTrainingAverageProgress(string partyId) =>
-        Parties.Get(partyId).Owner is { IsAlive: true } owner
-            ? _skillTests.GetAverageMargin(owner, SkillType.Lore, TrainingConfig.TestLevel)
+    /// <summary>Progress the hero adds on average with each training test; 0 when the hero is not an alive member of the group.</summary>
+    public float GetTrainingAverageProgress(string partyId, string heroId) =>
+        FindTrainee(Parties.Get(partyId), heroId) is { IsAlive: true } trainee
+            ? _skillTests.GetAverageMargin(trainee, SkillType.Lore, TrainingConfig.TestLevel)
             : 0;
+
+    private static Creature? FindTrainee(GameParty party, string heroId) =>
+        party.Members.FirstOrDefault(member => string.Equals(member.Id, heroId, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Starts a lesson that cannot be stopped: Lore tests repeat until they gather the progress the technique needs.
     /// The group stays safe from encounters until it ends.
     /// </summary>
-    public bool StartTraining(string partyId, string masterId, string techniqueId) =>
-        StartTraining(partyId, masterId, techniqueId, fromPlan: false);
+    public bool StartTraining(string partyId, string heroId, string masterId, string techniqueId) =>
+        StartTraining(partyId, heroId, masterId, techniqueId, fromPlan: false);
 
-    private bool StartTraining(string partyId, string masterId, string techniqueId, bool fromPlan)
+    private bool StartTraining(string partyId, string heroId, string masterId, string techniqueId, bool fromPlan)
     {
         var party = Parties.Get(partyId);
-        if (GetTrainingAvailability(partyId, masterId, techniqueId) != TrainingAvailability.Available
+        if (GetTrainingAvailability(partyId, heroId, masterId, techniqueId) != TrainingAvailability.Available
             || FindTechnique(party.Position, masterId, techniqueId) is not { Master: var master, Technique: var technique }
             || !party.TrySpendCoins(technique.Price))
         {
             return false;
         }
 
-        var owner = party.Owner!;
+        var trainee = FindTrainee(party, heroId)!;
         if (!fromPlan)
         {
             ClearActionQueueForManualAction(partyId);
@@ -869,8 +872,8 @@ public sealed partial class GameApplication
         party.ActionQueue.Enqueue(new PartyActionRequest(
             PartyActionType.Train, PartyActionEndType.ByCount, Config.Training.GetTestSeconds(technique.TrainingSeconds),
             LimitCount: Config.Training.RequiredProgress,
-            Lesson: new TrainingLesson(master.Id, master.Name, technique, owner.Id)));
-        RecordActivity(party, ActivityEventKind.TrainingStarted, subject: master.Name, coins: technique.Price, actor: owner);
+            Lesson: new TrainingLesson(master.Id, master.Name, technique, trainee.Id)));
+        RecordActivity(party, ActivityEventKind.TrainingStarted, subject: master.Name, coins: technique.Price, actor: trainee);
         return true;
     }
 

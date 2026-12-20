@@ -85,7 +85,7 @@ Monster sheet and Bestiary:
 ### 3.4 Masters
 
 - Among the local activities, the `Training` row lists the place's masters and the `Masters` button opens the masters screen.
-- The screen shows the trainee (party owner), the party's coins and, for each master, the Powers it teaches with price, time and the `Train` button.
+- The screen shows a picker with the party's heroes (the trainee, starting on the leader) and the trainee's average progress, the party's coins and, for each master, the Powers it teaches with price, time and the `Train` button.
 - The button reads `Learned`, `Not enough coins` or `Party busy` when the entry can't be trained.
 - During training, the screen and the current activity show the entry being learned, the master and the remaining time. The stop activity button is hidden.
 
