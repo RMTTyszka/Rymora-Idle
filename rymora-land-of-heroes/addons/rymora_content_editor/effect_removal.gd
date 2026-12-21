@@ -2,7 +2,12 @@
 extends RefCounted
 
 ## Removes an effect from the catalog together with everything that refers to it: the effect lists of powers,
-## and the strategy rules and master techniques that use it as a Has effect / Lacks effect value.
+## and the strategy rules and master techniques that use it as a Has effect / Lacks effect value. A power that only
+## works through its effects (it applies effects, or it is passive) is removed with the last effect it had, together
+## with everything that refers to it, because without an effect the game could not load it.
+
+const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.gd")
+const EFFECT_ONLY_BEHAVIORS := ["ApplyEffects", "Passive"]
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const CATALOGS := {
@@ -23,7 +28,12 @@ static func remove(effect_id: String, catalogs: Dictionary = CATALOGS) -> Dictio
 		return _failure(effects.error)
 	if not effects.data.any(func(entry: Variant) -> bool: return _is(entry, effect_id)):
 		return _failure("This effect is no longer in the catalog. Reload it.")
-	var counts := {"powers": 0, "rules": 0, "techniques": 0}
+	var counts := {"powers": 0, "rules": 0, "techniques": 0, "removed_powers": 0}
+	for power_id in _powers_left_without_effects(_read_powers(catalogs), effect_id):
+		var removal := PowerRemoval.remove(power_id, catalogs)
+		if not str(removal.error).is_empty():
+			return _failure(removal.error)
+		counts.removed_powers += 1
 	var plans: Array[Dictionary] = []
 	for plan in [
 		_plan(catalogs.powers, func(powers: Array) -> void: _clean_powers(powers, effect_id, counts)),
@@ -45,6 +55,26 @@ static func remove(effect_id: String, catalogs: Dictionary = CATALOGS) -> Dictio
 	if not error.is_empty():
 		return _failure(error)
 	return {"error": "", "summary": _summary(counts)}
+
+
+static func _read_powers(catalogs: Dictionary) -> Array:
+	var powers := Files.read_array(catalogs.powers)
+	return powers.data if powers.ok else []
+
+
+## The powers that only work through effects and have no other effect than this one.
+static func _powers_left_without_effects(powers: Array, effect_id: String) -> Array[String]:
+	var ids: Array[String] = []
+	for power in powers:
+		if power is not Dictionary or str(_field(power, "behavior", "")) not in EFFECT_ONLY_BEHAVIORS:
+			continue
+		var applied: Variant = _field(power, "effects", [])
+		if applied is not Array or applied.is_empty():
+			continue
+		if applied.all(func(entry: Variant) -> bool:
+			return entry is Dictionary and str(_field(entry, "effectId", "")).nocasecmp_to(effect_id) == 0):
+			ids.append(str(_field(power, "id", "")))
+	return ids
 
 
 static func _failure(message: String) -> Dictionary:
@@ -138,6 +168,8 @@ static func _summary(counts: Dictionary) -> String:
 		parts.append("%d strategy %s" % [counts.rules, "rule" if counts.rules == 1 else "rules"])
 	if counts.techniques > 0:
 		parts.append("%d master %s" % [counts.techniques, "technique" if counts.techniques == 1 else "techniques"])
+	if counts.removed_powers > 0:
+		parts.append("%d %s left with no effect" % [counts.removed_powers, "power" if counts.removed_powers == 1 else "powers"])
 	return "" if parts.is_empty() else " Also removed: %s." % ", ".join(parts)
 
 
