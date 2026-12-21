@@ -142,10 +142,10 @@ func _ready() -> void:
 	_form.add_child(_form_title)
 	_key_row.visible = _catalog in NAME_KEYED
 	_add_field(_key_row, "Name", _key)
-	if _catalog == Catalog.MONSTERS or _catalog == Catalog.RACES:
+	if _catalog in [Catalog.MONSTERS, Catalog.RACES, Catalog.ARCHETYPES]:
 		_form.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		detail.add_child(_form)
-		if _catalog == Catalog.RACES:
+		if _catalog != Catalog.MONSTERS:
 			_form.add_child(_key_row)
 	else:
 		_form.add_child(_key_row)
