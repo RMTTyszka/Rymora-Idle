@@ -30,8 +30,9 @@ public sealed class MonsterTemplate
         PowerIds = CapturePowerIds(powerIds);
         AttributeBonuses = StatBonuses.Sum(race?.AttributeBonuses ?? StatBonuses.None<AttributeType>(),
             StatBonuses.Capture(attributeBonuses, nameof(attributeBonuses)));
-        OwnPropertyBonuses = StatBonuses.CapturePropertyBonuses(propertyBonuses, nameof(propertyBonuses));
-        PropertyBonuses = StatBonuses.Sum(race?.PropertyBonuses ?? StatBonuses.None<PropertyType>(), OwnPropertyBonuses);
+        InnatePropertyBonuses = StatBonuses.Sum(archetype.PropertyBonuses,
+            StatBonuses.CapturePropertyBonuses(propertyBonuses, nameof(propertyBonuses)));
+        PropertyBonuses = StatBonuses.Sum(race?.PropertyBonuses ?? StatBonuses.None<PropertyType>(), InnatePropertyBonuses);
         if (traits is not null && !traits.IsValid())
         {
             throw new ArgumentException($"Monster {name} has an invalid innate effect or damage reaction.", nameof(traits));
@@ -60,13 +61,13 @@ public sealed class MonsterTemplate
     /// <summary>The race attribute points plus the monster's own attribute points.</summary>
     public IReadOnlyDictionary<AttributeType, float> AttributeBonuses { get; }
 
-    /// <summary>The monster's own property points, apart from its race's.</summary>
-    public IReadOnlyDictionary<PropertyType, float> OwnPropertyBonuses { get; }
+    /// <summary>The archetype property points plus the monster's own property points, apart from its race's.</summary>
+    public IReadOnlyDictionary<PropertyType, float> InnatePropertyBonuses { get; }
 
     /// <summary>The monster's own innate effects and damage reactions, apart from its race's.</summary>
     public CreatureTraits OwnTraits { get; }
 
-    /// <summary>The race property points plus the monster's own property points.</summary>
+    /// <summary>The race property points plus the archetype and the monster's own property points.</summary>
     public IReadOnlyDictionary<PropertyType, float> PropertyBonuses { get; }
 
     /// <summary>The innate effects and damage reactions of the race plus the monster's own.</summary>

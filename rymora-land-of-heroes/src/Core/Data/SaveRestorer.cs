@@ -124,7 +124,7 @@ public static class SaveRestorer
                 Rank = template.Rank,
                 RaceId = template.Race?.Id,
                 Traits = template.OwnTraits.IsEmpty ? null : template.OwnTraits,
-                InnateBonuses = template.OwnPropertyBonuses.Count == 0 ? null : template.OwnPropertyBonuses
+                InnateBonuses = template.InnatePropertyBonuses.Count == 0 ? null : template.InnatePropertyBonuses
             }
             : creature;
     }

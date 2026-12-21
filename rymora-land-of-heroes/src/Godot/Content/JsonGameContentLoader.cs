@@ -426,7 +426,8 @@ internal static class JsonGameContentLoader
 
     private static IReadOnlyList<MonsterArchetype> LoadMonsterArchetypes(string path) =>
         ReadJson<List<MonsterArchetypeDto>>(path).ConvertAll(archetype => new MonsterArchetype(archetype.Id, archetype.Name,
-            archetype.SkillBonuses?.ToDictionary(item => ParseEnum<SkillType>(item.Key), item => item.Value)));
+            archetype.SkillBonuses?.ToDictionary(item => ParseEnum<SkillType>(item.Key), item => item.Value),
+            ParsePropertyBonuses(archetype.PropertyBonuses)));
 
     private static IReadOnlyList<Race> LoadRaces(List<RaceDto> races, EffectCatalog effects) =>
         races.ConvertAll(race => new Race(race.Id, race.Name,
@@ -1188,6 +1189,7 @@ internal static class JsonGameContentLoader
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public Dictionary<string, float>? SkillBonuses { get; set; }
+        public Dictionary<string, float>? PropertyBonuses { get; set; }
     }
 
     private sealed class RaceDto

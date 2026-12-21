@@ -417,6 +417,32 @@ public sealed class MonsterFactoryTests
     }
 
     [Fact]
+    public void A_monster_has_the_property_bonuses_of_its_archetype_on_top_of_its_race_and_its_own_kind()
+    {
+        var goblin = new Race("goblin-id", "Goblin", propertyBonuses: new Dictionary<PropertyType, float> { [PropertyType.Evasion] = 3 });
+        var agile = new MonsterArchetype("agile-id", "Agile", propertyBonuses: new Dictionary<PropertyType, float>
+        {
+            [PropertyType.Evasion] = 4, [PropertyType.Hit] = -2
+        });
+        var template = new MonsterTemplate("Goblin Scout", agile, new LifeConfig(100, 10), default, ArmedPool(), race: goblin,
+            propertyBonuses: new Dictionary<PropertyType, float> { [PropertyType.Evasion] = 1 });
+        var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, new FixedRandomSource(NoMagicRoll));
+
+        var monster = factory.Create(template, 20, new RollRange(100, 100));
+
+        Assert.Equal(8, monster.InnateBonus(PropertyType.Evasion));
+        Assert.Equal(-2, monster.InnateBonus(PropertyType.Hit));
+        Assert.Equal(8, template.PropertyBonuses[PropertyType.Evasion]);
+    }
+
+    [Fact]
+    public void An_archetype_cannot_give_a_property_that_has_no_function_yet()
+    {
+        Assert.Throws<ArgumentException>(() => new MonsterArchetype("odd-id", "Odd",
+            propertyBonuses: new Dictionary<PropertyType, float> { [PropertyType.Life] = 2 }));
+    }
+
+    [Fact]
     public void The_property_bonuses_of_a_monster_do_not_grow_with_its_level()
     {
         var template = new MonsterTemplate("Scout", Combatant, new LifeConfig(100, 10), default, ArmedPool(),
