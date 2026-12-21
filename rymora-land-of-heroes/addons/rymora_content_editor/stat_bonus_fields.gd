@@ -34,6 +34,9 @@ const PROPERTIES := {
 }
 ## Properties that have no function in the game yet; effects, races and creatures cannot give them.
 const UNSUPPORTED_PROPERTIES := ["Life", "SpiritPoints", "ValiantPoints", "Reaction"]
+const NAME_WIDTH := 230.0
+const VALUE_WIDTH := 90.0
+const STRIPE := Color(1, 1, 1, 0.05)
 
 var _labels: Dictionary
 var _min_value: float
@@ -44,21 +47,37 @@ func _init(title: String, labels: Dictionary, min_value := -FLOAT_MAX) -> void:
 	name = title
 	_labels = labels
 	_min_value = min_value
-	add_theme_constant_override("separation", 8)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	add_child(grid)
+	add_theme_constant_override("separation", 0)
+	var striped := false
 	for key in Files.keys_by_label(labels):
-		var label := Label.new()
-		label.text = labels[key]
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(label)
 		var value := LineEdit.new()
 		value.placeholder_text = "0"
-		value.custom_minimum_size.x = 90.0
+		value.custom_minimum_size.x = VALUE_WIDTH
 		value.text_changed.connect(func(_text: String) -> void: edited.emit())
-		grid.add_child(value)
+		add_child(_row(labels[key], value, striped))
+		striped = not striped
 		_inputs[key] = value
+
+
+## One line: the name in a fixed column with its field right beside it, on a background that alternates line by line.
+static func _row(title: String, value: LineEdit, striped: bool) -> PanelContainer:
+	var row := PanelContainer.new()
+	var background := StyleBoxFlat.new()
+	background.bg_color = STRIPE if striped else Color(0, 0, 0, 0)
+	background.content_margin_left = 8
+	background.content_margin_right = 8
+	background.content_margin_top = 3
+	background.content_margin_bottom = 3
+	row.add_theme_stylebox_override("panel", background)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	row.add_child(line)
+	var label := Label.new()
+	label.text = title
+	label.custom_minimum_size.x = NAME_WIDTH
+	line.add_child(label)
+	line.add_child(value)
+	return row
 
 
 func display(stored: Variant) -> void:
