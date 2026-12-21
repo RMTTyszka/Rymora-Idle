@@ -1303,14 +1303,14 @@ Confirmed (Ramiro, 2026-12-21):
 - A hero learns a passive power like any other power: from a master, with its own price and training time (the same training rules, one hero per power, Unlearn, Remove power). Unlearning it also turns it off.
 - A hero turns passive powers on and off in the Powers tab of the hero sheet, listed by category, with an Activate / Deactivate button. This is possible only outside combat (Ramiro, 2026-12-21: for now it cannot be done in combat). The active ones are saved with the hero and stay active across combats, saves and loads.
 - Monsters can have passive powers too, in their power list (or as exclusive powers of a monster or race). A monster cannot choose, so every passive power it knows is active; the content loader refuses a monster with two passive powers of the same category.
-- The effect of a passive power is an ordinary effect, so the existing stacking rule applies: when different effects change the same property, only the highest bonus and the worst penalty count (this includes the innate effects of the race).
+- Stacking (Ramiro, 2026-12-21: bonuses of different origins already have a rule): the stance's effect is an ordinary effect, so it adds on top of the innate bonuses (the property's own points, race and creature property bonuses) and of the equipment bonus, and it shares the highest-bonus / worst-penalty rule with the other effects on the creature (timed effects and innate effects of a race or monster). A stance does not have an origin of its own: if it should add up with other effects instead, that needs a new rule.
 
 Battle Stances (Ramiro, 2026-12-21; each one points to an effect of the same name that has no duration):
 
-- Bulkwark Stance: Protection +10 and Threat +20.
-- Assault Stance: Hit +10 and Threat -20.
+- Bulwark Stance: Protection +10 and Threat +20.
+- Assault Stance: Hit +10 (Ramiro, 2026-12-21: no Threat change; his first message said it lowers Threat, then he removed it).
 - Empowered Stance: SpecialPower +10.
-- Which master teaches each stance, its price and its training time are not decided yet, so none is taught for now.
+- Provisional masters (Ramiro, 2026-12-21: drawn at random, he will redo them): Bulwark Stance is taught in Rymora Crossing (40 coins, 120 s), Assault Stance by the Graveyard master (70 coins, 30 s) and Empowered Stance in Rymora Crossing (70 coins, 120 s).
 
 Idea bank (Ramiro, 2026-12-21): spending Valiant Points to change the stance during combat.
 

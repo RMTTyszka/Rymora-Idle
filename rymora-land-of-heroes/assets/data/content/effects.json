@@ -139,7 +139,7 @@
   },
   {
     "id": "4b713233-28ba-4e13-8633-562b05a985fd",
-    "name": "Bulkwark Stance",
+    "name": "Bulwark Stance",
     "minimumDuration": 1,
     "parts": [
       {
@@ -163,11 +163,6 @@
         "kind": "PropertyModifier",
         "property": "Hit",
         "value": 10
-      },
-      {
-        "kind": "PropertyModifier",
-        "property": "Threat",
-        "value": -20
       }
     ]
   },

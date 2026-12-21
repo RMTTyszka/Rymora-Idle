@@ -36,6 +36,20 @@
             "kind": "Power",
             "price": 30,
             "trainingSeconds": 60
+          },
+          {
+            "id": "8778eb61-9def-4e5f-8afe-11162c39c1e8",
+            "kind": "Power",
+            "price": 40,
+            "trainingSeconds": 120,
+            "powerId": "7de89edc-b3fb-4734-9a5a-818e2a79cb99"
+          },
+          {
+            "id": "3d70ba9f-992d-4d61-b112-e66f7aa8b0c2",
+            "kind": "Power",
+            "price": 70,
+            "trainingSeconds": 120,
+            "powerId": "aec05929-4421-4254-9cbf-7302c07449de"
           }
         ]
       }
@@ -271,6 +285,13 @@
             "kind": "Power",
             "price": 0,
             "trainingSeconds": 60
+          },
+          {
+            "id": "36dc1549-e65f-49a2-8569-09bfd56abb2c",
+            "kind": "Power",
+            "price": 70,
+            "trainingSeconds": 30,
+            "powerId": "fad851e4-d593-4930-b61f-b7f83dbac339"
           }
         ]
       }
