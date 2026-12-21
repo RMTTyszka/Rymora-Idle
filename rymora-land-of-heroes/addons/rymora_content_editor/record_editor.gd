@@ -90,6 +90,7 @@ var _monster_archetype: OptionButton
 var _monster_race: OptionButton
 var _record_name: LineEdit
 var _archetype_skills: StatBonusFields
+var _archetype_properties: StatBonusFields
 var _race_attributes: StatBonusFields
 var _race_properties: StatBonusFields
 var _hero_race := CheckBox.new()
@@ -257,9 +258,14 @@ func _build_fields() -> void:
 		Catalog.ARCHETYPES:
 			_record_name = LineEdit.new()
 			_add_field(_form, "Name", _record_name)
+			_tabs = FormTabs.new()
+			_form.add_child(_tabs)
 			_archetype_skills = StatBonusFields.new("Skills", StatBonusFields.SKILLS)
 			_archetype_skills.edited.connect(_mark_dirty)
-			_form.add_child(_archetype_skills)
+			_add_page(_archetype_skills.name).add_child(_archetype_skills)
+			_archetype_properties = StatBonusFields.new("Properties", StatBonusFields.bonus_properties())
+			_archetype_properties.edited.connect(_mark_dirty)
+			_add_page(_archetype_properties.name).add_child(_archetype_properties)
 		Catalog.RACES:
 			_record_name = LineEdit.new()
 			_add_field(_form, "Name", _record_name)
@@ -486,6 +492,7 @@ func _display_record(index: int, keep_form := false) -> void:
 		Catalog.ARCHETYPES:
 			_record_name.text = _get_string(record, "name")
 			_archetype_skills.display(_get_field(record, "skillBonuses", {}))
+			_archetype_properties.display(_get_field(record, "propertyBonuses", {}))
 		Catalog.RACES:
 			_record_name.text = _get_string(record, "name")
 			_hero_race.button_pressed = _get_field(record, "isHeroRace", false) == true
@@ -682,9 +689,13 @@ func _apply_fields(record: Dictionary) -> String:
 				return "Enter the archetype name."
 			var skills := _archetype_skills.serialize()
 			if not skills.error.is_empty():
-				return skills.error
+				return _fail_in(_archetype_skills.name, skills.error)
+			var properties := _archetype_properties.serialize()
+			if not properties.error.is_empty():
+				return _fail_in(_archetype_properties.name, properties.error)
 			_set_field(record, "name", display_name)
 			_set_field(record, "skillBonuses", skills.values)
+			_set_field(record, "propertyBonuses", properties.values)
 		Catalog.RACES:
 			var display_name := _record_name.text.strip_edges()
 			if display_name.is_empty():
