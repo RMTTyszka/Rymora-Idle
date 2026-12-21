@@ -264,10 +264,12 @@ Besides the fields that existed before, a power has:
 | Field | Meaning |
 |---|---|
 | `category` | `Technique` or `Spell`. |
-| `behavior` | `Heal`, `GoblinPunch` (damage) or `ApplyEffects` (only applies effects). |
+| `behavior` | `Heal`, `GoblinPunch` (damage), `ApplyEffects` (only applies effects), `Meditate` or `Passive` (never cast; see below). |
 | `testSkill`, `testAttribute` | The skill and attribute of the caster's test. Required when the power deals damage or applies effects. |
 | `resistance` | The skill the target resists the power with: ResistSpells, Reflex, Military, Vigor or Awareness. Required when the power deals damage. Without it the power tests against the difficulty of the enemies' level. |
 | `target` | `Caster` when the power can only be aimed at its caster. Absent (`Free`) when the strategy chooses. Not allowed on a power that deals damage. |
 | `effects` | List of `{ "effectId" }` the power applies. |
+
+| `passiveCategory` | `BattleStance`. Required on a `Passive` power, not allowed on any other. A `Passive` power has exactly one entry in `effects` and needs no casting time, cost, test, target or values; the editor lists passive powers in their own tab. |
 
 A power in the catalog that needs a test but lacks the test fields is rejected on load. A cast in progress always reads its power from the current catalog.

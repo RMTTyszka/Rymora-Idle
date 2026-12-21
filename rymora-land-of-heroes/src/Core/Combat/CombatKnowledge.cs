@@ -11,12 +11,14 @@ namespace RymoraLandOfHeroes.Core.Combat;
 public sealed record CombatKnowledgeData(
     IReadOnlyList<string>? PowerIds = null,
     IReadOnlyList<CombatRuleCondition>? Conditions = null,
-    IReadOnlyList<CombatRuleValue>? Values = null)
+    IReadOnlyList<CombatRuleValue>? Values = null,
+    IReadOnlyList<string>? ActivePassiveIds = null)
 {
     public static CombatKnowledgeData Empty { get; } = new();
 
     public bool IsValid() =>
         (PowerIds ?? []).All(id => !string.IsNullOrWhiteSpace(id))
+        && (ActivePassiveIds ?? []).All(id => !string.IsNullOrWhiteSpace(id))
         && (Conditions ?? []).All(Enum.IsDefined)
         && (Values ?? []).All(value => value is not null && value.IsValid());
 }
@@ -28,16 +30,17 @@ internal sealed class CombatKnowledgeDataJsonConverter : JsonConverter<CombatKno
     {
         var stored = JsonSerializer.Deserialize<StoredKnowledge>(ref reader, options) ?? throw new JsonException("Invalid combat knowledge.");
         var values = (stored.Values ?? []).Concat((stored.LifePercents ?? []).Select(CombatRuleValue.Life)).ToArray();
-        return new CombatKnowledgeData(stored.PowerIds, stored.Conditions, values);
+        return new CombatKnowledgeData(stored.PowerIds, stored.Conditions, values, stored.ActivePassiveIds);
     }
 
     public override void Write(Utf8JsonWriter writer, CombatKnowledgeData knowledge, JsonSerializerOptions options) =>
-        JsonSerializer.Serialize(writer, new StoredKnowledge(knowledge.PowerIds, knowledge.Conditions, knowledge.Values), options);
+        JsonSerializer.Serialize(writer, new StoredKnowledge(knowledge.PowerIds, knowledge.Conditions, knowledge.Values, knowledge.ActivePassiveIds), options);
 
     private sealed record StoredKnowledge(
         IReadOnlyList<string>? PowerIds = null,
         IReadOnlyList<CombatRuleCondition>? Conditions = null,
         IReadOnlyList<CombatRuleValue>? Values = null,
+        IReadOnlyList<string>? ActivePassiveIds = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<int>? LifePercents = null);
 }
 
@@ -49,10 +52,14 @@ public sealed class CombatKnowledge
     private readonly HashSet<string> _powerIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<CombatRuleCondition> _conditions = [];
     private readonly HashSet<CombatRuleValue> _values = [];
+    private readonly HashSet<string> _activePassiveIds = new(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyCollection<string> PowerIds => _powerIds;
     public IReadOnlyCollection<CombatRuleCondition> Conditions => _conditions;
     public IReadOnlyCollection<CombatRuleValue> Values => _values;
+
+    /// <summary>The known passive powers the creature keeps active. Which ones may be active together is decided by <see cref="Creature.ActivatePassive"/>.</summary>
+    public IReadOnlyCollection<string> ActivePassiveIds => _activePassiveIds;
 
     public void LearnPower(string powerId)
     {
@@ -64,8 +71,15 @@ public sealed class CombatKnowledge
     public bool UnlearnPower(string powerId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(powerId);
+        _activePassiveIds.Remove(powerId);
         return _powerIds.Remove(powerId);
     }
+
+    internal bool ActivatePassive(string powerId) => KnowsPower(powerId) && _activePassiveIds.Add(powerId);
+
+    internal bool DeactivatePassive(string powerId) => _activePassiveIds.Remove(powerId);
+
+    public bool IsPassiveActive(string powerId) => _activePassiveIds.Contains(powerId);
 
     public void LearnCondition(CombatRuleCondition condition)
     {
@@ -138,5 +152,6 @@ public sealed class CombatKnowledge
     public CombatKnowledgeData ToData() => new(
         _powerIds.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
         _conditions.Order().ToArray(),
-        _values.OrderBy(value => value.Kind).ThenBy(value => value.Key, StringComparer.Ordinal).ToArray());
+        _values.OrderBy(value => value.Kind).ThenBy(value => value.Key, StringComparer.Ordinal).ToArray(),
+        _activePassiveIds.Order(StringComparer.OrdinalIgnoreCase).ToArray());
 }

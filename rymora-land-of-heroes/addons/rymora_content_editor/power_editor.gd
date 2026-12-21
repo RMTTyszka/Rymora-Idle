@@ -14,8 +14,11 @@ const CategoryTabs = preload("res://addons/rymora_content_editor/category_tabs.g
 const FormTabs = preload("res://addons/rymora_content_editor/form_tabs.gd")
 const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.gd")
 const PATH := "res://assets/data/content/powers.json"
-const CATEGORIES := {"Technique": "Techniques", "Spell": "Spells"}
+const PASSIVE_TAB := "Passive"
+const CATEGORIES := {"Technique": "Techniques", "Spell": "Spells", PASSIVE_TAB: "Passive powers"}
 const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage", "ApplyEffects": "Apply effects", "Meditate": "Meditate"}
+const PASSIVE_BEHAVIOR := "Passive"
+const PASSIVE_CATEGORIES := {"BattleStance": "Battle stance"}
 const RESISTANCES := {"ResistSpells": "Resist spells", "Reflex": "Reflexes", "Military": "Military training", "Vigor": "Vigor", "Awareness": "Awareness"}
 const TARGETS := {"Free": "Free", "Caster": "Caster only"}
 const LIFE_DIRECTIONS := {"Lower": "Stronger with less life", "Higher": "Stronger with more life"}
@@ -45,6 +48,9 @@ var _title := Label.new()
 var _id := LineEdit.new()
 var _name := LineEdit.new()
 var _behavior := OptionButton.new()
+var _passive_row := VBoxContainer.new()
+var _passive_category := OptionButton.new()
+var _cast_rows := VBoxContainer.new()
 var _casting := LineEdit.new()
 var _channeling := CheckBox.new()
 var _spirit_cost := LineEdit.new()
@@ -81,7 +87,7 @@ func configure_scoped() -> void:
 
 func display_scoped(records: Array) -> void:
 	if not records.is_empty():
-		_categories.select(str(_read_field(records[0], "category", "Technique")))
+		_categories.select(_tab_of(records[0]))
 	_load({"ok": true, "data": records.duplicate(true), "error": "", "source": ""}, "")
 
 func close_scoped(close_window: Callable) -> void:
@@ -158,18 +164,24 @@ func _build_general_page(page: VBoxContainer) -> void:
 	page.add_child(id_row)
 	_field("Identifier", _id, id_row)
 	_field("Name", _name, page)
-	_fill(_behavior, BEHAVIORS, "Heal")
+	_fill(_behavior, _behaviors_of_tab(), "Heal")
 	_field("Effect", _behavior, page)
 	_behavior.item_selected.connect(func(_i: int) -> void: _update_visibility())
-	_field("Casting time (seconds)", _casting, page)
+	_passive_row.add_theme_constant_override("separation", 8)
+	page.add_child(_passive_row)
+	_fill(_passive_category, PASSIVE_CATEGORIES, "")
+	_field("Passive category", _passive_category, _passive_row)
+	_cast_rows.add_theme_constant_override("separation", 8)
+	page.add_child(_cast_rows)
+	_field("Casting time (seconds)", _casting, _cast_rows)
 	_channeling.text = "Channeling"
 	_channeling.toggled.connect(func(_enabled: bool) -> void: _mark_dirty())
-	page.add_child(_channeling)
-	_field("Spirit Points cost", _spirit_cost, page)
+	_cast_rows.add_child(_channeling)
+	_field("Spirit Points cost", _spirit_cost, _cast_rows)
 	_fill(_material_kind, MATERIALS, "")
-	_field("Material cost", _material_kind, page)
+	_field("Material cost", _material_kind, _cast_rows)
 	_material_kind.item_selected.connect(func(_index: int) -> void: _update_material_cost())
-	page.add_child(_material_amount_row)
+	_cast_rows.add_child(_material_amount_row)
 	_field("Material quantity", _material_amount, _material_amount_row)
 	_target_row.add_theme_constant_override("separation", 8)
 	page.add_child(_target_row)
@@ -254,7 +266,7 @@ func _fill_list(selected_id: String, keep_form := false) -> void:
 	var selection := -1
 	var rows: Array[Dictionary] = []
 	for i in _records.size():
-		if str(_read_field(_records[i], "category", "")) != _categories.selected:
+		if _tab_of(_records[i]) != _categories.selected:
 			continue
 		rows.append({"index": i, "name": str(_read_field(_records[i], "name", ""))})
 		if str(_read_field(_records[i], "id", "")).nocasecmp_to(selected_id) == 0:
@@ -280,11 +292,13 @@ func _display(index: int, keep_form := false) -> void:
 	if keep_form:
 		return
 	_loading = true
+	_fill(_behavior, _behaviors_of_tab(), "")
 	_id.text = str(_read_field(record, "id", ""))
 	if index < 0:
 		_id.text = Files.new_guid()
 	_name.text = str(_read_field(record, "name", ""))
-	_select(_behavior, str(_read_field(record, "behavior", "Heal")))
+	_select(_behavior, str(_read_field(record, "behavior", PASSIVE_BEHAVIOR if _categories.selected == PASSIVE_TAB else "Heal")))
+	_select(_passive_category, str(_read_field(record, "passiveCategory", "")))
 	_casting.text = str(_read_field(record, "castingTime", 6))
 	_channeling.set_pressed_no_signal(bool(_read_field(record, "channeling", false)))
 	_spirit_cost.text = _integer_text(_read_field(record, "spiritPointCost", _default_spirit_cost()))
@@ -451,10 +465,13 @@ func _update_visibility() -> void:
 	_spirit_cost.editable = not meditating
 	if meditating:
 		_spirit_cost.text = "0"
-	_values.visible = behavior != "ApplyEffects"
-	_test.visible = behavior in ["GoblinPunch", "ApplyEffects"] or _effect_rows.any(func(row: Dictionary) -> bool: return not _effect_is_blank(row))
+	var passive := behavior == PASSIVE_BEHAVIOR
+	_passive_row.visible = passive
+	_cast_rows.visible = not passive
+	_values.visible = behavior not in ["ApplyEffects", PASSIVE_BEHAVIOR]
+	_test.visible = not passive and (behavior in ["GoblinPunch", "ApplyEffects"] or _effect_rows.any(func(row: Dictionary) -> bool: return not _effect_is_blank(row)))
 	_resistance_row.visible = _test.visible
-	_target_row.visible = behavior != "GoblinPunch" and not meditating
+	_target_row.visible = behavior != "GoblinPunch" and not meditating and not passive
 	_damage_row.visible = behavior == "GoblinPunch"
 	_tabs.set_page_visible(_values_page, _values.visible)
 	_tabs.set_page_visible(_test_page, _test.visible)
@@ -471,19 +488,22 @@ func _build_record() -> Dictionary:
 	for i in _records.size():
 		if i != _selected and str(_read_field(_records[i], "id", "")).nocasecmp_to(id) == 0:
 			return {"error": "A power with this identifier already exists."}
+	var passive := _value(_behavior) == PASSIVE_BEHAVIOR
 	var casting := _number(_casting.text)
 	var spirit_cost := _spirit_cost.text.strip_edges()
 	var material_kind := _value(_material_kind)
 	var material_amount := _material_amount.text.strip_edges()
 	var minimum := _minimum.text.strip_edges()
 	var maximum := _maximum.text.strip_edges()
-	if not is_finite(casting) or casting <= 0 or casting > MAX_FLOAT:
+	if not passive and (not is_finite(casting) or casting <= 0 or casting > MAX_FLOAT):
 		return {"error": "Enter a casting time greater than zero."}
-	if not spirit_cost.is_valid_int() or spirit_cost.to_int() < 0 or spirit_cost.to_int() > 2147483647:
+	if not passive and (not spirit_cost.is_valid_int() or spirit_cost.to_int() < 0 or spirit_cost.to_int() > 2147483647):
 		return {"error": "Enter a non-negative whole Spirit Points cost."}
-	if _material_kind.selected < 0:
+	if not passive and _material_kind.selected < 0:
 		return {"error": "Select the material for the cost."}
-	if not material_kind.is_empty() and (not material_amount.is_valid_int() or material_amount.to_int() <= 0 or material_amount.to_int() > 2147483647):
+	if passive and _value(_passive_category).is_empty():
+		return {"error": "Select the passive category."}
+	if not passive and not material_kind.is_empty() and (not material_amount.is_valid_int() or material_amount.to_int() <= 0 or material_amount.to_int() > 2147483647):
 		return {"error": "Enter a whole material quantity greater than zero."}
 	var has_values := _values.visible
 	if not has_values:
@@ -505,6 +525,8 @@ func _build_record() -> Dictionary:
 		effects.append(entry)
 	if _value(_behavior) == "ApplyEffects" and effects.is_empty():
 		return {"error": "Select at least one effect to apply."}
+	if passive and effects.size() != 1:
+		return {"error": "Select the one effect of the passive power."}
 	if _test.visible and (_value(_test_skill).is_empty() or _value(_test_attribute).is_empty()):
 		return {"error": "Select the test skill and attribute."}
 	if _resistance_row.visible and _value(_behavior) == "GoblinPunch" and _value(_resistance).is_empty():
@@ -538,14 +560,17 @@ func _build_record() -> Dictionary:
 	var record: Dictionary = _records[_selected].duplicate(true) if _selected >= 0 else {}
 	_write_field(record, "id", id)
 	_write_field(record, "name", title)
-	_write_field(record, "category", _categories.selected)
+	_write_field(record, "category", "Technique" if _categories.selected == PASSIVE_TAB else _categories.selected)
 	_write_field(record, "behavior", _value(_behavior))
-	_write_field(record, "castingTime", casting)
-	_write_optional(record, "channeling", true, _channeling.button_pressed)
-	if _read_field(record, "spiritPointCost", null) != null or _value(_behavior) == "Meditate" \
+	_write_optional(record, "passiveCategory", _value(_passive_category), passive)
+	_write_optional(record, "castingTime", casting, not passive)
+	_write_optional(record, "channeling", true, not passive and _channeling.button_pressed)
+	if passive:
+		record.erase(_key(record, "spiritPointCost"))
+	elif _read_field(record, "spiritPointCost", null) != null or _value(_behavior) == "Meditate" \
 		or spirit_cost.to_int() != int(_default_spirit_cost()):
 		_write_field(record, "spiritPointCost", spirit_cost.to_int())
-	_write_optional(record, "materialCost", {"kind": material_kind, "quantity": material_amount.to_int()}, not material_kind.is_empty())
+	_write_optional(record, "materialCost", {"kind": material_kind, "quantity": material_amount.to_int()}, not passive and not material_kind.is_empty())
 	_write_field(record, "minimum", minimum.to_int())
 	_write_field(record, "maximum", maximum.to_int())
 	_write_field(record, "terms", terms)
@@ -633,6 +658,18 @@ func _restore_selection() -> void:
 
 func _selected_id() -> String:
 	return str(_read_field(_records[_selected], "id", "")) if _selected >= 0 and _selected < _records.size() and _records[_selected] is Dictionary else ""
+
+## Passive powers have their own tab; every other power is listed by its category.
+static func _tab_of(record: Variant) -> String:
+	if record is not Dictionary:
+		return ""
+	if str(_read_field(record, "behavior", "")) == PASSIVE_BEHAVIOR:
+		return PASSIVE_TAB
+	return str(_read_field(record, "category", ""))
+
+## A new power takes the behaviors of the tab it is made in: the passive tab offers only Passive.
+func _behaviors_of_tab() -> Dictionary:
+	return {PASSIVE_BEHAVIOR: "Passive"} if _categories.selected == PASSIVE_TAB else BEHAVIORS
 
 static func _default_spirit_cost() -> Variant:
 	var config := Files.read_object("res://assets/data/game_config.json")

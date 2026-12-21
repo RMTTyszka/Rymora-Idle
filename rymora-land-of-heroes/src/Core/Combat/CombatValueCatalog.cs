@@ -22,7 +22,7 @@ public sealed class CombatValueCatalog
         ArgumentNullException.ThrowIfNull(archetypes);
         _archetypeNames = archetypes.ToDictionary(archetype => archetype.Id, archetype => archetype.Name, StringComparer.Ordinal);
         _effectNames = (effects ?? []).ToDictionary(effect => effect.Id, effect => effect.Name, StringComparer.Ordinal);
-        _powerNames = (powers ?? []).Where(power => power.Owner is null)
+        _powerNames = (powers ?? []).Where(power => power.Owner is null && !power.IsPassive)
             .ToDictionary(power => power.Id, power => power.Name, StringComparer.Ordinal);
         All =
         [

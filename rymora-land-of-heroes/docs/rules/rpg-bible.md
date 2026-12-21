@@ -1293,6 +1293,27 @@ Masters and training (confirmed):
 - Training can't be interrupted. During training the party is safe, with no encounters.
 - The "Masters" button appears among the local activities when the place has masters.
 
+## Passive Powers
+
+Confirmed (Ramiro, 2026-12-21):
+
+- A passive power is a kind of power that is never cast. It points to one effect of the Effects catalog, and while the power is active that effect is on its bearer for the whole combat, exactly like an innate effect of a race: no duration, it never ends, it does not scale and it is not saved with the combat. The effect is read from the catalog every time, so a change to it applies at once.
+- Every passive power has a category, and a creature keeps at most one active passive power of each category. Turning one on turns off the active one of the same category. A hero can also have no active power in a category. Battle Stance is the first category; more categories and more stances will come, and BattleStance is not the only kind of passive power.
+- A passive power has no casting time, no Spirit Points cost, no material cost, no test and no target. A strategy rule can never use it, and it is not a value of "Is casting".
+- A hero learns a passive power like any other power: from a master, with its own price and training time (the same training rules, one hero per power, Unlearn, Remove power). Unlearning it also turns it off.
+- A hero turns passive powers on and off in the Powers tab of the hero sheet, listed by category, with an Activate / Deactivate button. This is possible only outside combat (Ramiro, 2026-12-21: for now it cannot be done in combat). The active ones are saved with the hero and stay active across combats, saves and loads.
+- Monsters can have passive powers too, in their power list (or as exclusive powers of a monster or race). A monster cannot choose, so every passive power it knows is active; the content loader refuses a monster with two passive powers of the same category.
+- The effect of a passive power is an ordinary effect, so the existing stacking rule applies: when different effects change the same property, only the highest bonus and the worst penalty count (this includes the innate effects of the race).
+
+Battle Stances (Ramiro, 2026-12-21; each one points to an effect of the same name that has no duration):
+
+- Bulkwark Stance: Protection +10 and Threat +20.
+- Assault Stance: Hit +10 and Threat -20.
+- Empowered Stance: SpecialPower +10.
+- Which master teaches each stance, its price and its training time are not decided yet, so none is taught for now.
+
+Idea bank (Ramiro, 2026-12-21): spending Valiant Points to change the stance during combat.
+
 ## Effects and Conditions
 
 Confirmed (2026-12-08):

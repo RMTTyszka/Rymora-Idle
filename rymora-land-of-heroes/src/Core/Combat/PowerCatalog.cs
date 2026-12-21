@@ -38,6 +38,16 @@ public enum PowerTarget
     Caster
 }
 
+/// <summary>
+/// The kind of a passive power. A creature keeps at most one active passive power of each category. New categories are
+/// added here as they are designed.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<PassiveCategory>))]
+public enum PassiveCategory
+{
+    BattleStance
+}
+
 /// <summary>An effect a power applies to its target.</summary>
 public sealed record PowerEffect(string EffectId);
 
@@ -83,6 +93,13 @@ public sealed record PowerDefinition(
 
     public bool Channeling { get; init; }
 
+    /// <summary>The category of a passive power (<see cref="CombatPower.Passive"/>); null for every other power.</summary>
+    public PassiveCategory? PassiveCategory { get; init; }
+
+    /// <summary>A passive power is never cast: its single effect stays on the bearer through the combat while the power is active.</summary>
+    [JsonIgnore]
+    public bool IsPassive => Behavior == CombatPower.Passive;
+
     /// <summary>The skills a power can be resisted with.</summary>
     public static IReadOnlyList<SkillType> Resistances { get; } =
         [SkillType.ResistSpells, SkillType.Reflex, SkillType.Military, SkillType.Vigor, SkillType.Awareness];
@@ -90,8 +107,8 @@ public sealed record PowerDefinition(
     /// <summary>What the power applies to its target besides its damage or healing.</summary>
     public IReadOnlyList<PowerEffect> Effects { get; init; } = [];
 
-    /// <summary>Damage and effects need the caster to pass a test; a plain heal does not.</summary>
-    public bool NeedsTest => Behavior.DealsDamage() || Effects.Count > 0;
+    /// <summary>Damage and effects need the caster to pass a test; a plain heal and a passive power do not.</summary>
+    public bool NeedsTest => !IsPassive && (Behavior.DealsDamage() || Effects.Count > 0);
 
     /// <summary>False for a power saved before the test existed, which has no test skill and attribute to roll.</summary>
     public bool IsComplete => !NeedsTest || (TestSkill is not null && TestAttribute is not null);
@@ -148,7 +165,7 @@ public sealed class PowerCatalog
     internal PowerDefinition Get(CombatPowerCast cast) => Get(cast.Power, cast.PowerId);
 
     public bool SupportsValue(CombatRuleValue? value) => value is not { Kind: CombatValueKind.Power }
-        || value == CombatRuleValue.AnyPower || (value.Key is not null && IsSharedPower(value.Key));
+        || value == CombatRuleValue.AnyPower || (value.Key is not null && Find(value.Key) is { Owner: null, IsPassive: false });
 
     /// <summary>Whether the power exists with the given effect. Without an id it is the default power of that effect.</summary>
     public bool TryGet(CombatPower behavior, string? id, [NotNullWhen(true)] out PowerDefinition? definition)
@@ -163,7 +180,8 @@ public sealed class PowerCatalog
         ArgumentNullException.ThrowIfNull(definition);
         if (string.IsNullOrWhiteSpace(definition.Id) || definition.Id == CombatRuleValue.AnyPower.Key
             || string.IsNullOrWhiteSpace(definition.Name)
-            || !Enum.IsDefined(definition.Behavior) || !float.IsFinite(definition.CastingTime) || definition.CastingTime <= 0
+            || !Enum.IsDefined(definition.Behavior) || !float.IsFinite(definition.CastingTime)
+            || (!definition.IsPassive && definition.CastingTime <= 0)
             || definition.SpiritPointCost < 0 || (definition.Behavior == CombatPower.Meditate && definition.SpiritPointCost != 0)
             || (definition.MaterialCost is { } cost && (!Enum.IsDefined(cost.Kind) || cost.Quantity <= 0))
             || definition.Minimum < 0 || definition.Maximum < definition.Minimum
@@ -204,14 +222,20 @@ public sealed class PowerCatalog
         var validResistance = definition.Resistance is { } resistance
             ? PowerDefinition.Resistances.Contains(resistance)
             : !definition.Behavior.DealsDamage();
-        var validTarget = Enum.IsDefined(definition.Target) && definition.AllowedTargets.Count > 0;
+        var validTarget = Enum.IsDefined(definition.Target) && (definition.IsPassive || definition.AllowedTargets.Count > 0);
         var validDamageType = definition.DamageType is { } type ? Enum.IsDefined(type) : !definition.Behavior.DealsDamage();
         if (!Enum.IsDefined(definition.Category) || !validEffects || !validTest || !validResistance || !validTarget || !validDamageType
-            || (definition.Behavior == CombatPower.ApplyEffects && definition.Effects.Count == 0))
+            || (definition.Behavior == CombatPower.ApplyEffects && definition.Effects.Count == 0)
+            || !HasValidPassiveCategory(definition))
         {
             throw new ArgumentException($"Power {definition.Id} has an invalid test or effects.", nameof(definition));
         }
     }
+
+    /// <summary>A passive power has a category and exactly one effect; no other power has a passive category.</summary>
+    private static bool HasValidPassiveCategory(PowerDefinition definition) => definition.IsPassive
+        ? definition.PassiveCategory is { } category && Enum.IsDefined(category) && definition.Effects.Count == 1
+        : definition.PassiveCategory is null;
 
     /// <summary>Checks that every effect a power applies exists.</summary>
     public void ValidateEffects(EffectCatalog effects)

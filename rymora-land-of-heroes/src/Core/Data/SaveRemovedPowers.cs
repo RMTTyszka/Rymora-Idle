@@ -43,6 +43,7 @@ internal static class SaveRemovedPowers
             {
                 PowerIds = knowledge.PowerIds?.Where(id => powers.Find(id) is { } power
                     && (!hadGrantedMeditate || power.Behavior != CombatPower.Meditate)).ToArray(),
+                ActivePassiveIds = knowledge.ActivePassiveIds?.Where(id => powers.Find(id)?.IsPassive == true).ToArray(),
                 Values = knowledge.Values?.Where(powers.SupportsValue).ToArray()
             }
             : null,

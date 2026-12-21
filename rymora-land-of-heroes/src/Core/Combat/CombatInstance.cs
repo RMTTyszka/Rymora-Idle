@@ -31,8 +31,8 @@ public sealed partial class CombatInstance
         EffectCatalog? effects = null,
         SkillTestConfig? skillTests = null)
         : this(
-            heroes.Select(hero => new Combatant(hero)).ToArray(),
-            monsters.Select(monster => new Combatant(monster)).ToArray(),
+            heroes.Select(hero => new Combatant(hero, PassivePowers.EffectsOf(hero, false, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))).ToArray(),
+            monsters.Select(monster => new Combatant(monster, PassivePowers.EffectsOf(monster, true, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))).ToArray(),
             config,
             randomSource,
             progressionRandomSource,

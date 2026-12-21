@@ -5,6 +5,8 @@ const CONFIG_PATH := "res://assets/data/game_config.json"
 const ARCHETYPES_PATH := "res://assets/data/content/monster_archetypes.json"
 const EFFECTS_PATH := "res://assets/data/content/effects.json"
 const POWERS_PATH := "res://assets/data/content/powers.json"
+## A passive power is never cast, so it is not a value of "Is casting".
+const PASSIVE_BEHAVIOR := "Passive"
 const ANY_POWER_KEY := "*"
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const CONDITIONS := {
@@ -68,6 +70,8 @@ static func load_values() -> Dictionary:
 		for entry in catalog[1]:
 			if entry is not Dictionary or not entry.has("id") or not entry.has("name"):
 				return {"error": "Combat values could not be loaded.", "values": []}
+			if catalog[0] == "Power" and str(entry.get("behavior", "")) == PASSIVE_BEHAVIOR:
+				continue
 			values.append(_value(catalog[0], str(entry.id), str(entry.name)))
 	return {"error": "", "values": values}
 

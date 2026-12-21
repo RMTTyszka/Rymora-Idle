@@ -221,6 +221,12 @@ A creature carries `CreatureTraits` (`Creature.Traits`): `InnateEffects` and `Da
 
 Innate effects are put in the `ActiveEffectSet` by the `Combatant` constructors with infinite remaining time (`ActiveEffect.IsInnate`). `ActiveEffectSet.Apply` refuses to replace an effect with the same id as an innate one (`Combatant.ApplyEffect` returns false and `PutEffect` publishes `EffectBlocked`); `Restore` and `Clear` keep them, and they are not saved as active effects. An inline effect gets the id `inline:{ownerId}:innate:{i}` (reaction effects: `:reaction:{i}`), so no power can apply it.
 
+### 9.1.2 Passive powers
+
+A power with behavior `CombatPower.Passive` (`PowerDefinition.IsPassive`, `PassiveCategory`) is never cast: `AllowedTargets` is empty, so no strategy rule can use it, and `NeedsTest` is false. Its single effect is put on the bearer like an innate effect (`ActiveEffect.Innate`) when the `Combatant` is created, by `PassivePowers.EffectsOf(creature, isMonster, powers, effects)`, which reads the catalogs every time. A hero's effects come from `CombatKnowledge.ActivePassiveIds`; a monster has every passive power it knows active. `CombatInstance` and `SaveRestorer` both pass the effects to the `Combatant` constructor (and to `Combatant.Restore`), so a restored combat gets the same attack speed as before.
+
+`Creature.ActivatePassive(powerId, powers)` needs a known passive power and turns off the active one of the same `PassiveCategory`; `DeactivatePassive` leaves the category empty. `GameApplication.ActivatePassivePower` and `DeactivatePassivePower` do the same only outside combat. `CombatKnowledge.UnlearnPower` also turns the power off. The active ids are saved in `CombatKnowledgeData.ActivePassiveIds`; a save that lost the power from the catalog drops the id (`SaveRemovedPowers`). The Powers tab of the hero sheet lists passive powers by category with Activate/Deactivate (`HeroStatusPresenter`).
+
 ### 9.2 Active effects
 
 `ActiveEffectSet` (one per `Combatant`) holds the `ActiveEffect` instances (definition, scaling, remaining seconds). Applying an effect the bearer already has always replaces it, even with a weaker one.

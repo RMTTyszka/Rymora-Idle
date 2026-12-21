@@ -522,6 +522,7 @@ internal static class JsonGameContentLoader
                 learned.LearnPower(powerId);
             }
 
+            ValidateOnePassivePerCategory(creature.Name, learned, powers);
             if (creature.AnimaStone?.Item.AnimaStone is { } stone
                 && (!learned.KnowsPower(stone.PowerId) || powers.Find(stone.PowerId)?.Owner is { Kind: PowerOwnerKind.Race }))
                 throw new InvalidOperationException($"Creature {creature.Name} must use its own Anima Stone for a learned shared or monster power: {stone.PowerId}.");
@@ -536,6 +537,15 @@ internal static class JsonGameContentLoader
             if (knowledge.TryGetValue(key, out var learned))
                 ValidateStrategyPowers(monster.CreatureName, monster.Strategy, learned, powers);
         }
+    }
+
+    /// <summary>A monster cannot choose between passive powers, so it cannot have two of the same category.</summary>
+    private static void ValidateOnePassivePerCategory(string creature, CombatKnowledge learned, PowerCatalog powers)
+    {
+        var repeated = learned.PowerIds.Select(powers.Find).OfType<PowerDefinition>().Where(power => power.IsPassive)
+            .GroupBy(power => power.PassiveCategory).FirstOrDefault(category => category.Count() > 1);
+        if (repeated is not null)
+            throw new InvalidOperationException($"Creature {creature} has more than one passive power of the category {repeated.Key}.");
     }
 
     private static void ValidateStrategyPowers(string creature, IEnumerable<CombatStrategyRule>? strategy, CombatKnowledge learned,

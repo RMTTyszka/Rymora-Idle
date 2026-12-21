@@ -272,6 +272,29 @@ public sealed class Creature
         return true;
     }
 
+    /// <summary>
+    /// Turns a known passive power on. The creature keeps one active passive power per category, so the one it had
+    /// in the same category is turned off. Returns false when the power is not known or is not passive.
+    /// </summary>
+    public bool ActivatePassive(string powerId, PowerCatalog powers)
+    {
+        ArgumentNullException.ThrowIfNull(powers);
+        if (powers.Find(powerId) is not { IsPassive: true } power || !Knowledge.KnowsPower(power.Id))
+        {
+            return false;
+        }
+
+        foreach (var active in Knowledge.ActivePassiveIds.Where(id => powers.Find(id)?.PassiveCategory == power.PassiveCategory).ToArray())
+        {
+            Knowledge.DeactivatePassive(active);
+        }
+
+        return Knowledge.ActivatePassive(power.Id);
+    }
+
+    /// <summary>Turns a passive power off, leaving its category with no active power. Returns whether it was active.</summary>
+    public bool DeactivatePassive(string powerId) => Knowledge.DeactivatePassive(powerId);
+
     private static float MaxLifeFor(float baseMaxLife, float bonus) => bonus < 0
         ? Math.Max(Math.Min(baseMaxLife, MinimumPenalizedMaxLife), baseMaxLife + bonus)
         : baseMaxLife + bonus;

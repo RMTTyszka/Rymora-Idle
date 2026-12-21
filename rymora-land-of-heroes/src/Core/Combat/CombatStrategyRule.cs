@@ -10,7 +10,10 @@ public enum CombatPower
     Heal,
     GoblinPunch,
     ApplyEffects,
-    Meditate
+    Meditate,
+
+    /// <summary>A passive power is never cast: while it is active its effect is on its bearer for the whole combat.</summary>
+    Passive
 }
 
 public static class CombatPowerExtensions

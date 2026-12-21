@@ -186,5 +186,50 @@
       }
     ],
     "lifeScaling": null
+  },
+  {
+    "id": "7de89edc-b3fb-4734-9a5a-818e2a79cb99",
+    "name": "Bulkwark Stance",
+    "category": "Technique",
+    "behavior": "Passive",
+    "passiveCategory": "BattleStance",
+    "minimum": 0,
+    "maximum": 0,
+    "terms": [],
+    "effects": [
+      {
+        "effectId": "4b713233-28ba-4e13-8633-562b05a985fd"
+      }
+    ]
+  },
+  {
+    "id": "fad851e4-d593-4930-b61f-b7f83dbac339",
+    "name": "Assault Stance",
+    "category": "Technique",
+    "behavior": "Passive",
+    "passiveCategory": "BattleStance",
+    "minimum": 0,
+    "maximum": 0,
+    "terms": [],
+    "effects": [
+      {
+        "effectId": "e45069e1-fff8-4854-a1e9-19f3e471c571"
+      }
+    ]
+  },
+  {
+    "id": "aec05929-4421-4254-9cbf-7302c07449de",
+    "name": "Empowered Stance",
+    "category": "Technique",
+    "behavior": "Passive",
+    "passiveCategory": "BattleStance",
+    "minimum": 0,
+    "maximum": 0,
+    "terms": [],
+    "effects": [
+      {
+        "effectId": "4ffd5e51-817a-4447-a3ba-a11c9adaf3bb"
+      }
+    ]
   }
 ]

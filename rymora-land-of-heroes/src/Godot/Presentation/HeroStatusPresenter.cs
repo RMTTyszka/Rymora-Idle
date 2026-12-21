@@ -38,7 +38,7 @@ public partial class HeroStatusPresenter : PanelContainer
     private Dictionary<PropertyType, Label> _properties = null!;
     private VBoxContainer _knowledge = null!;
     private Creature? _knowledgeShownFor;
-    private (int Powers, int Conditions, int Values, bool InCombat) _knowledgeState;
+    private (int Powers, int Conditions, int Values, string ActivePassives, bool InCombat) _knowledgeState;
     private VBoxContainer _backpackRows = null!;
     private HeroLoadView _load = null!;
     private HeroBackpackList? _backpack;
@@ -255,7 +255,8 @@ public partial class HeroStatusPresenter : PanelContainer
     private void SyncKnowledge(Creature hero, bool inCombat)
     {
         var knowledge = hero.Knowledge;
-        var state = (knowledge.PowerIds.Count, knowledge.Conditions.Count, knowledge.Values.Count, inCombat);
+        var state = (knowledge.PowerIds.Count, knowledge.Conditions.Count, knowledge.Values.Count,
+            string.Join(',', knowledge.ActivePassiveIds.Order(StringComparer.OrdinalIgnoreCase)), inCombat);
         if (_knowledgeShownFor == hero && _knowledgeState == state)
         {
             return;
@@ -269,7 +270,9 @@ public partial class HeroStatusPresenter : PanelContainer
             child.QueueFree();
         }
 
-        AddPowerGroup(hero, DisplayOrder.ByName(_application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)), power => power.Name), inCombat);
+        var learned = DisplayOrder.ByName(_application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)), power => power.Name).ToArray();
+        AddPowerGroup(hero, learned.Where(power => !power.IsPassive), inCombat);
+        AddPassivePowerGroup(hero, learned.Where(power => power.IsPassive), inCombat);
         AddKnowledgeGroup("Conditions", "No conditions learned", DisplayOrder.ByName(knowledge.Conditions.Select(CombatStrategyLabels.Condition), name => name));
         AddKnowledgeGroup("Values", "No values learned", knowledge.Values.OrderBy(value => value.Kind)
             .ThenBy(value => value.Kind == CombatValueKind.LifePercent ? value.LifePercent : 0)
@@ -305,24 +308,79 @@ public partial class HeroStatusPresenter : PanelContainer
         {
             var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 33) };
             row.AddChild(new Label { Text = power.Name, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter });
-            var unlearn = new Button
-            {
-                Text = "Unlearn",
-                CustomMinimumSize = new Vector2(100, 0),
-                Disabled = inCombat,
-                TooltipText = inCombat ? "Unavailable during combat." : ""
-            };
-            unlearn.Pressed += () =>
-            {
-                if (_application.UnlearnPower(hero, power.Id))
-                {
-                    Sync();
-                }
-            };
-            row.AddChild(unlearn);
+            row.AddChild(CreateUnlearnButton(hero, power, inCombat));
             _knowledge.AddChild(row);
         }
         AddKnowledgeSpacer();
+    }
+
+    /// <summary>Passive powers are listed by category; each can be turned on or off outside combat, one active per category.</summary>
+    private void AddPassivePowerGroup(Creature hero, IEnumerable<PowerDefinition> powers, bool inCombat)
+    {
+        var learned = powers.ToArray();
+        if (learned.Length == 0)
+        {
+            return;
+        }
+
+        foreach (var category in learned.GroupBy(power => power.PassiveCategory!.Value).OrderBy(group => group.Key))
+        {
+            AddStatRow(_knowledge, EnumLabels.Words(category.Key), "", heading: true);
+            foreach (var power in category)
+            {
+                var active = hero.Knowledge.IsPassiveActive(power.Id);
+                var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 33) };
+                row.AddChild(new Label
+                {
+                    Text = active ? $"{power.Name} (active)" : power.Name,
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    SizeFlagsVertical = SizeFlags.ShrinkCenter
+                });
+                row.AddChild(CreateToggleButton(hero, power, active, inCombat));
+                row.AddChild(CreateUnlearnButton(hero, power, inCombat));
+                _knowledge.AddChild(row);
+            }
+            AddKnowledgeSpacer();
+        }
+    }
+
+    private Button CreateToggleButton(Creature hero, PowerDefinition power, bool active, bool inCombat)
+    {
+        var toggle = new Button
+        {
+            Text = active ? "Deactivate" : "Activate",
+            CustomMinimumSize = new Vector2(100, 0),
+            Disabled = inCombat,
+            TooltipText = inCombat ? "Unavailable during combat." : ""
+        };
+        toggle.Pressed += () =>
+        {
+            var changed = active ? _application.DeactivatePassivePower(hero, power.Id) : _application.ActivatePassivePower(hero, power.Id);
+            if (changed)
+            {
+                Sync();
+            }
+        };
+        return toggle;
+    }
+
+    private Button CreateUnlearnButton(Creature hero, PowerDefinition power, bool inCombat)
+    {
+        var unlearn = new Button
+        {
+            Text = "Unlearn",
+            CustomMinimumSize = new Vector2(100, 0),
+            Disabled = inCombat,
+            TooltipText = inCombat ? "Unavailable during combat." : ""
+        };
+        unlearn.Pressed += () =>
+        {
+            if (_application.UnlearnPower(hero, power.Id))
+            {
+                Sync();
+            }
+        };
+        return unlearn;
     }
 
     private void AddEmptyKnowledgeLabel(string text) =>

@@ -13,10 +13,12 @@ public sealed class Combatant
 	private readonly ActiveEffectSet _effects = new();
 	private CarryingConfig? _carrying;
 
-	public Combatant(Creature creature)
+	/// <param name="creature">Who fights.</param>
+	/// <param name="passiveEffects">The effects of its active passive powers (see <see cref="PassivePowers"/>): like innate ones, they last the whole combat.</param>
+	public Combatant(Creature creature, IEnumerable<EffectDefinition>? passiveEffects = null)
 	{
 		Creature = creature;
-		AddInnateEffects();
+		AddInnateEffects(passiveEffects);
 		FollowMaxLife();
 		MainHandCooldown = CreateCooldown(creature.Equipment.MainHand, nameof(creature.Equipment.MainHand));
 		OffhandCooldown = creature.Equipment.Offhand is null
@@ -25,10 +27,11 @@ public sealed class Combatant
 		ExtraCooldowns = creature.Equipment.ExtraMainHands.Select(weapon => new WeaponCooldown(weapon, AttackSpeedBonusOf(weapon))).ToArray();
 	}
 
-	private Combatant(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown, IReadOnlyList<WeaponCooldown> extraCooldowns)
+	private Combatant(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown, IReadOnlyList<WeaponCooldown> extraCooldowns,
+		IEnumerable<EffectDefinition>? passiveEffects)
 	{
 		Creature = creature;
-		AddInnateEffects();
+		AddInnateEffects(passiveEffects);
 		MainHandCooldown = mainHandCooldown;
 		OffhandCooldown = offhandCooldown;
 		ExtraCooldowns = extraCooldowns;
@@ -139,9 +142,9 @@ public sealed class Combatant
 	/// <summary>How this combatant's damage taken changes by type, and what damage of each type applies to it.</summary>
 	public IReadOnlyList<DamageReaction> DamageReactions => Creature.Traits.DamageReactions;
 
-	private void AddInnateEffects()
+	private void AddInnateEffects(IEnumerable<EffectDefinition>? passiveEffects)
 	{
-		foreach (var definition in Creature.Traits.InnateEffects)
+		foreach (var definition in Creature.Traits.InnateEffects.Concat(passiveEffects ?? []))
 		{
 			_effects.AddInnate(ActiveEffect.Innate(definition, this));
 		}
@@ -209,9 +212,9 @@ public sealed class Combatant
 	}
 
 	public static Combatant Restore(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown,
-		IReadOnlyList<WeaponCooldown>? extraCooldowns = null)
+		IReadOnlyList<WeaponCooldown>? extraCooldowns = null, IEnumerable<EffectDefinition>? passiveEffects = null)
 	{
-		return new Combatant(creature, mainHandCooldown, offhandCooldown, extraCooldowns ?? []);
+		return new Combatant(creature, mainHandCooldown, offhandCooldown, extraCooldowns ?? [], passiveEffects);
 	}
 
 	private WeaponCooldown CreateCooldown(WeaponInstance? weapon, string slotName)

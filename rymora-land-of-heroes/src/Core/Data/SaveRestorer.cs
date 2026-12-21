@@ -284,6 +284,11 @@ public static class SaveRestorer
         hero.Knowledge.LearnAll(combatValues is null
             ? knowledge
             : knowledge with { Values = knowledge.Values?.Where(combatValues.Contains).ToArray() });
+        foreach (var powerId in knowledge.ActivePassiveIds ?? [])
+        {
+            hero.ActivatePassive(powerId, powers);
+        }
+
         hero.SetCombatStrategy(hero.CombatStrategy.Where(rule => hero.Knowledge.Allows(rule, powers)));
     }
 
@@ -486,8 +491,8 @@ public static class SaveRestorer
         Func<string, Race?> findRace,
         Func<string, LifeConfig?> findLife)
     {
-        var heroes = save.Heroes.Select(hero => RestoreHeroCombatant(hero, party, resolver)).ToArray();
-        var monsters = save.Monsters.Select(monster => RestoreMonsterCombatant(monster, resolver, config, findRace, findLife)).ToArray();
+        var heroes = save.Heroes.Select(hero => RestoreHeroCombatant(hero, party, resolver, powers, effects)).ToArray();
+        var monsters = save.Monsters.Select(monster => RestoreMonsterCombatant(monster, resolver, config, findRace, findLife, powers, effects)).ToArray();
         for (var index = 0; index < heroes.Length; index++)
         {
             if (save.Heroes[index].ActiveCast is { } cast)
@@ -537,10 +542,13 @@ public static class SaveRestorer
     private static Combatant RestoreHeroCombatant(
         HeroCombatantSaveData save,
         GameParty party,
-        EquipmentResolver resolver)
+        EquipmentResolver resolver,
+        PowerCatalog powers,
+        EffectCatalog effects)
     {
         var cooldowns = RestoreCooldowns(save.Cooldowns, resolver);
-        return Combatant.Restore(party.Members[save.MemberIndex], cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras);
+        var hero = party.Members[save.MemberIndex];
+        return Combatant.Restore(hero, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(hero, false, powers, effects));
     }
 
     private static Combatant RestoreMonsterCombatant(
@@ -548,10 +556,14 @@ public static class SaveRestorer
         EquipmentResolver resolver,
         GameConfig config,
         Func<string, Race?> findRace,
-        Func<string, LifeConfig?> findLife)
+        Func<string, LifeConfig?> findLife,
+        PowerCatalog powers,
+        EffectCatalog effects)
     {
         var cooldowns = RestoreCooldowns(save.Cooldowns, resolver);
-        var monster = Combatant.Restore(RestoreCreature(save.Creature with { TemplateId = save.Creature.TemplateId ?? save.TemplateId }, resolver, config, findRace, findLife, attributesFollowRace: false), cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras);
+        var creature = RestoreCreature(save.Creature with { TemplateId = save.Creature.TemplateId ?? save.TemplateId }, resolver, config, findRace, findLife, attributesFollowRace: false);
+        creature.Knowledge.LearnAll(save.Creature.Knowledge ?? CombatKnowledgeData.Empty);
+        var monster = Combatant.Restore(creature, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(creature, true, powers, effects));
         monster.MonsterTemplateName = save.TemplateName ?? save.Creature.Name;
         monster.MonsterTemplateId = save.TemplateId ?? monster.MonsterTemplateName;
         return monster;

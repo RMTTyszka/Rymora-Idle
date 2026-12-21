@@ -122,7 +122,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         var knowledge = _selectedHero?.Knowledge;
         _knownPowers = knowledge is null
             ? []
-            : DisplayOrder.ByName(_application.Powers.All.Where(power => knowledge.KnowsPower(power.Id)), power => power.Name).ToArray();
+            : DisplayOrder.ByName(_application.Powers.All.Where(power => !power.IsPassive && knowledge.KnowsPower(power.Id)), power => power.Name).ToArray();
         _knownConditions = knowledge is null
             ? []
             : DisplayOrder.ByName(knowledge.Conditions.Where(knowledge.CanUse), CombatStrategyLabels.Condition).ToArray();

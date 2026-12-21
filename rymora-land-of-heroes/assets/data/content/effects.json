@@ -136,5 +136,51 @@
         "value": -15
       }
     ]
+  },
+  {
+    "id": "4b713233-28ba-4e13-8633-562b05a985fd",
+    "name": "Bulkwark Stance",
+    "minimumDuration": 1,
+    "parts": [
+      {
+        "kind": "PropertyModifier",
+        "property": "Protection",
+        "value": 10
+      },
+      {
+        "kind": "PropertyModifier",
+        "property": "Threat",
+        "value": 20
+      }
+    ]
+  },
+  {
+    "id": "e45069e1-fff8-4854-a1e9-19f3e471c571",
+    "name": "Assault Stance",
+    "minimumDuration": 1,
+    "parts": [
+      {
+        "kind": "PropertyModifier",
+        "property": "Hit",
+        "value": 10
+      },
+      {
+        "kind": "PropertyModifier",
+        "property": "Threat",
+        "value": -20
+      }
+    ]
+  },
+  {
+    "id": "4ffd5e51-817a-4447-a3ba-a11c9adaf3bb",
+    "name": "Empowered Stance",
+    "minimumDuration": 1,
+    "parts": [
+      {
+        "kind": "PropertyModifier",
+        "property": "SpecialPower",
+        "value": 10
+      }
+    ]
   }
 ]

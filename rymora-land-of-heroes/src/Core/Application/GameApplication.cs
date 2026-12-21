@@ -216,6 +216,25 @@ public sealed partial class GameApplication
         return !party.IsInCombat && hero.UnlearnPower(powerId, Powers);
     }
 
+    /// <summary>
+    /// Outside combat, a hero turns a known passive power on. The active power of the same category, if any, is turned off.
+    /// Returns whether the power is now active.
+    /// </summary>
+    public bool ActivatePassivePower(Creature hero, string powerId)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        var party = FindParty(hero) ?? throw new ArgumentException($"Creature {hero.Name} is not a hero of any party.", nameof(hero));
+        return !party.IsInCombat && hero.ActivatePassive(powerId, Powers);
+    }
+
+    /// <summary>Outside combat, a hero turns a passive power off. Returns whether it was active.</summary>
+    public bool DeactivatePassivePower(Creature hero, string powerId)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        var party = FindParty(hero) ?? throw new ArgumentException($"Creature {hero.Name} is not a hero of any party.", nameof(hero));
+        return !party.IsInCombat && hero.DeactivatePassive(powerId);
+    }
+
     public SaveData CreateSaveData(DateTimeOffset savedAtUtc)
     {
         return SaveSnapshotBuilder.Create(this, savedAtUtc);
