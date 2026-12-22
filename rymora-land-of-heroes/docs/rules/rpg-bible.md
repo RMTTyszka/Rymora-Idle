@@ -332,7 +332,7 @@ Confirmed (Ramiro, 2026-12-15):
 - The bonuses are fixed: they do not grow with the level of the monster or the hero.
 - A penalty can be any size; there is no cap like the attribute penalty of 5 (Ramiro answered "pode" to negative values and did not ask for a limit).
 - A monster's bonus is its race's bonus plus its own. A hero of a race has the bonus of that race, from creation on, whatever the race was for (hero race or not).
-- These bonuses are innate bonuses: they add up with each other, with the Property's own points and with the equipment bonus (see Bonuses). Active effects add to the total on top, with their own highest bonus and worst penalty rule.
+- These bonuses are innate bonuses: they add up with each other, with the Property's own points and with the equipment bonus (see Bonuses). Active effects add to the total on top, and each effect has its own bonus type (see "Bonuses of effects" under Effects and Conditions).
 - They count in every calculation that reads the property: hit, evasion, protection, critical, attack and casting speed, powers and the rest.
 - Life, SpiritPoints, ValiantPoints and Reaction cannot be given, the same properties effects cannot modify. (Ramiro answered "sim" to excluding these four; if SpiritPoints should be allowed, tell it.)
 - The hero status screen shows the property points plus this bonus.
@@ -1303,7 +1303,7 @@ Confirmed (Ramiro, 2026-12-21):
 - A hero learns a passive power like any other power: from a master, with its own price and training time (the same training rules, one hero per power, Unlearn, Remove power). Unlearning it also turns it off.
 - A hero turns passive powers on and off in the Powers tab of the hero sheet, listed by category, with an Activate / Deactivate button. This is possible only outside combat (Ramiro, 2026-12-21: for now it cannot be done in combat). The active ones are saved with the hero and stay active across combats, saves and loads.
 - Monsters can have passive powers too, in their power list (or as exclusive powers of a monster or race). A monster cannot choose, so every passive power it knows is active; the content loader refuses a monster with two passive powers of the same category.
-- Stacking (Ramiro, 2026-12-21: bonuses of different origins already have a rule): the stance's effect is an ordinary effect, so it adds on top of the innate bonuses (the property's own points, race and creature property bonuses) and of the equipment bonus, and it shares the highest-bonus / worst-penalty rule with the other effects on the creature (timed effects and innate effects of a race or monster). A stance does not have an origin of its own: if it should add up with other effects instead, that needs a new rule.
+- Stacking (Ramiro, 2026-12-22): a passive power's effect is an Innate bonus, the same as the innate effects of a race, so it always adds up with the other bonuses (see "Bonuses of effects"). Bulwark Stance's Threat +20 with a Magic effect of Threat +10 gives +30.
 
 Battle Stances (Ramiro, 2026-12-21; each one points to an effect of the same name that has no duration):
 
@@ -1345,7 +1345,13 @@ Confirmed (2026-12-08):
   - The duration does not scale: the effect's minimum duration + 0.2 seconds per point of margin, as before.
 - Applying an effect the target already has always replaces it with the new one, even when the new one is weaker; the duration and the scaling are the new ones.
 - An effect the bearer has as innate is never replaced: the application is blocked and logged ("X cannot be applied to Y: it is innate.").
-- When different effects change the same property, only the highest bonus and the worst penalty count. The same rule applies to each attribute.
+- Bonuses of effects (Ramiro, 2026-12-22; this follows the Bonuses section): every effect in the catalog has a bonus type, edited in the Effects tab: Innate, Magic, Equipment, Food or Furniture. It decides how the property and attribute modifiers of the effect add up with the modifiers of the other effects on the same property or attribute (the same rule for each attribute):
+  - Bonuses of different types add up.
+  - Innate bonuses always add up, all of them.
+  - Within each other type, only the highest bonus and the worst penalty count.
+  - An effect a creature has as innate (from a race, a monster record or a passive power) is always an Innate bonus, whatever type its catalog entry has. A passive power's effect is therefore Innate.
+  - The type of a timed effect (applied by a power) comes from its catalog entry. An effect with no type chosen yet is not guessed: until it is set, the untyped effects form one group that keeps only the highest bonus and the worst penalty, as all effects did before the types existed. Effects with no property or attribute modifier are not affected by the type.
+  - The innate bonuses of the creature (its own points, race and creature property bonuses) and the equipment bonus add up with the effects, as before.
 - Attribute modifiers (Ramiro, 2026-12-09): the bonus counts in points, in every combat test and calculation that uses the attribute: weapon hit and evasion, the power test and the resistance, the beneficial effect test, the caster's scaling points (P) and the attribute terms of power amounts. Training still improves the creature's own points, never the effect's.
 - A Vitality bonus or penalty changes the maximum life by what the same points would give a hero at creation, for as long as the effect lasts. It does not give current life: the life stays as it was.
   - When the maximum life drops, by the end of the effect or by a penalty, and the current life is above the new maximum, the current life drops to the new maximum (Ramiro, 2026-12-09).

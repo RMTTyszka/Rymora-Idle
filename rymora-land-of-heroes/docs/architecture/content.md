@@ -252,6 +252,7 @@ Current validations:
 }
 ```
 
+- `bonusType` (optional): `Innate`, `Magic`, `Equipment`, `Food` or `Furniture`. It decides how the property and attribute modifiers of the effect add up with the other effects (see `combat.md` 9.2). Missing means not chosen yet. Effects a creature has as innate or through a passive power are Innate whatever it says.
 - `minimumDuration` is in seconds and must be positive. Files saved with the old `nature` field still load; the field is ignored and removed on the next save.
 - A part has a `kind`: `PropertyModifier` (`property`, `value`), `AttributeModifier` (`attribute`, `value`, in points), `Restriction` (`cannotAttack`, `cannotCastSpells`, `cannotUseTechniques`, `cannotHealOverTime`, `cannotBeDirectHealed`: booleans, false when missing), `DamageOnAttack` (`damage`) or `DamageOverTime` or `HealOverTime` (`mode`, `amount`, `intervalSeconds`; `mode` is `PercentOfMaxLife` or `Fixed`).
 - `Life`, `SpiritPoints`, `ValiantPoints` and `Reaction` are rejected as modified properties.

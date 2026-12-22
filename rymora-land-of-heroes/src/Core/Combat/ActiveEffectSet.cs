@@ -55,17 +55,16 @@ internal sealed class ActiveEffectSet
     }
 
     /// <summary>
-    /// What the effects add to a property: of all the bonuses only the highest counts, and of all the penalties only
-    /// the worst, whichever effects they come from.
+    /// What the effects add to a property. Bonuses of different types add up. Innate bonuses (innate effects and passive
+    /// powers) all add up; within any other type only the highest bonus and the worst penalty count. Effects with no
+    /// type yet are one group of their own that follows that same rule.
     /// </summary>
-    public float Modifier(PropertyType property) => BestOf(_effects
-        .SelectMany(effect => effect.Parts<PropertyModifierPart>())
-        .Where(part => part.Property == property).Select(part => part.Value));
+    public float Modifier(PropertyType property) => Total(_effects
+        .SelectMany(effect => effect.Parts<PropertyModifierPart>().Where(part => part.Property == property).Select(part => (effect.BonusType, part.Value))));
 
     /// <summary>What the effects add to an attribute, in points, with the same rule as <see cref="Modifier(PropertyType)"/>.</summary>
-    public float Modifier(AttributeType attribute) => BestOf(_effects
-        .SelectMany(effect => effect.Parts<AttributeModifierPart>())
-        .Where(part => part.Attribute == attribute).Select(part => part.Value));
+    public float Modifier(AttributeType attribute) => Total(_effects
+        .SelectMany(effect => effect.Parts<AttributeModifierPart>().Where(part => part.Attribute == attribute).Select(part => (effect.BonusType, part.Value))));
 
     /// <summary>Whether any of the effects stops the bearer from making weapon attacks.</summary>
     public bool BlocksAttacks => Restrictions.Any(part => part.CannotAttack);
@@ -80,6 +79,10 @@ internal sealed class ActiveEffectSet
     public bool BlocksDirectHeals => Restrictions.Any(part => part.CannotBeDirectHealed);
 
     private IEnumerable<RestrictionPart> Restrictions => _effects.SelectMany(effect => effect.Parts<RestrictionPart>());
+
+    private static float Total(IEnumerable<(BonusType? Type, float Value)> bonuses) => bonuses
+        .GroupBy(bonus => bonus.Type)
+        .Sum(group => group.Key == BonusType.Innate ? group.Sum(bonus => bonus.Value) : BestOf(group.Select(bonus => bonus.Value)));
 
     private static float BestOf(IEnumerable<float> values)
     {

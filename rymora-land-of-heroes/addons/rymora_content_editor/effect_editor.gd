@@ -6,6 +6,8 @@ const AutoSave = preload("res://addons/rymora_content_editor/auto_save.gd")
 const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
 const ContentFields = preload("res://addons/rymora_content_editor/effect_content_fields.gd")
 const EffectRemoval = preload("res://addons/rymora_content_editor/effect_removal.gd")
+## Where the bonuses of the effect come from. Types add up with each other; within a type only the highest bonus and the worst penalty count, except Innate, which always adds up.
+const BONUS_TYPES := {"": "None", "Innate": "Innate", "Magic": "Magic", "Equipment": "Equipment", "Food": "Food", "Furniture": "Furniture"}
 
 var _snapshot := {}
 var _records: Array = []
@@ -19,6 +21,7 @@ var _form := VBoxContainer.new()
 var _title := Label.new()
 var _id := LineEdit.new()
 var _name := LineEdit.new()
+var _bonus_type := OptionButton.new()
 var _content_slot := VBoxContainer.new()
 var _auto_save := AutoSave.new(_save_effect.bind(true))
 var _remove := Button.new()
@@ -65,6 +68,8 @@ func _ready() -> void:
 	_form.add_child(id_row)
 	_field("Identifier", _id, id_row)
 	_field("Name", _name)
+	_fill_bonus_types()
+	_field("Bonus type", _bonus_type)
 	_form.add_child(_content_slot)
 	var buttons := HBoxContainer.new()
 	detail.add_child(buttons)
@@ -150,6 +155,7 @@ func _display(index: int, keep_form := false) -> void:
 	if index < 0:
 		_id.text = Files.new_guid()
 	_name.text = str(_read_field(record, "name", ""))
+	_select_bonus_type(str(_read_field(record, "bonusType", "")))
 	_show_content(record)
 	_loading = false
 	_dirty = false
@@ -193,6 +199,9 @@ func _save_effect(automatic := false) -> void:
 	var record: Dictionary = _records[_selected].duplicate(true) if _selected >= 0 else {}
 	_write_field(record, "id", id)
 	_write_field(record, "name", title)
+	var bonus_type := str(_bonus_type.get_item_metadata(_bonus_type.selected))
+	if bonus_type.is_empty(): record.erase(_key(record, "bonusType"))
+	else: _write_field(record, "bonusType", bonus_type)
 	record.erase(_key(record, "nature"))
 	record.erase(_key(record, "tiers"))
 	_write_field(record, "minimumDuration", content.content.minimumDuration)
@@ -220,6 +229,21 @@ func _remove_effect() -> void:
 	_dirty = false
 	_load(Files.read_array(EffectCatalog.PATH), "")
 	_status.text = str(result.error) if not str(result.error).is_empty() else "Effect removed. Restart the game to load the changes.%s" % result.summary
+
+
+func _fill_bonus_types() -> void:
+	for key in BONUS_TYPES:
+		_bonus_type.add_item(BONUS_TYPES[key])
+		_bonus_type.set_item_metadata(_bonus_type.item_count - 1, key)
+	_bonus_type.item_selected.connect(func(_i: int) -> void: _mark_dirty())
+
+
+func _select_bonus_type(type: String) -> void:
+	_bonus_type.select(0)
+	for i in _bonus_type.item_count:
+		if str(_bonus_type.get_item_metadata(i)).nocasecmp_to(type) == 0:
+			_bonus_type.select(i)
+			return
 
 
 func _field(title: String, control: Control, parent: Control = _form) -> void:

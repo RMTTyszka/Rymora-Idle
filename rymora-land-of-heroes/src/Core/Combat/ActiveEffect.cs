@@ -32,6 +32,9 @@ public sealed class ActiveEffect(EffectDefinition definition, float scaling, flo
     public static ActiveEffect Innate(EffectDefinition definition, Combatant bearer) =>
         new(definition, 1, float.PositiveInfinity, bearer);
 
+    /// <summary>An innate effect is always an Innate bonus; any other takes the type its definition has, which is null when none was chosen.</summary>
+    public BonusType? BonusType => IsInnate ? Effects.BonusType.Innate : Definition.BonusType;
+
     public string Name => Definition.Name;
     public EffectTone Tone => Definition.Tone;
 
