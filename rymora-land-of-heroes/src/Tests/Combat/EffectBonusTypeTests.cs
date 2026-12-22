@@ -129,16 +129,54 @@ public sealed class EffectBonusTypeTests
     }
 
     [Fact]
-    public void The_same_effect_from_another_source_replaces_the_one_the_bearer_has_with_its_own_type()
+    public void The_same_effect_from_sources_of_different_types_stays_twice_and_adds_up()
     {
         var bearer = QuietFighter("Bearer");
         var baseline = Threat(bearer);
-        bearer.ApplyEffect(Typed("regen", BonusType.Food, PropertyType.Threat, 4, bearer));
 
+        bearer.ApplyEffect(Typed("regen", BonusType.Food, PropertyType.Threat, 4, bearer));
         bearer.ApplyEffect(Typed("regen", BonusType.Magic, PropertyType.Threat, 6, bearer));
 
-        Assert.Equal(BonusType.Magic, Assert.Single(bearer.ActiveEffects).BonusType);
-        Assert.Equal(baseline + 6, Threat(bearer));
+        Assert.Equal(2, bearer.ActiveEffects.Count);
+        Assert.Equal(baseline + 10, Threat(bearer));
+    }
+
+    [Fact]
+    public void The_same_effect_from_a_source_of_the_same_type_replaces_it_even_when_weaker()
+    {
+        var bearer = QuietFighter("Bearer");
+        var baseline = Threat(bearer);
+        bearer.ApplyEffect(Typed("regen", BonusType.Magic, PropertyType.Threat, 6, bearer));
+
+        bearer.ApplyEffect(Typed("regen", BonusType.Magic, PropertyType.Threat, 2, bearer));
+
+        Assert.Single(bearer.ActiveEffects);
+        Assert.Equal(baseline + 2, Threat(bearer));
+    }
+
+    [Fact]
+    public void The_same_effect_from_a_source_with_no_type_replaces_one_with_no_type_but_not_a_typed_one()
+    {
+        var bearer = QuietFighter("Bearer");
+        bearer.ApplyEffect(Typed("regen", null, PropertyType.Threat, 6, bearer));
+        bearer.ApplyEffect(Typed("regen", null, PropertyType.Threat, 2, bearer));
+        Assert.Single(bearer.ActiveEffects);
+
+        bearer.ApplyEffect(Typed("regen", BonusType.Magic, PropertyType.Threat, 2, bearer));
+
+        Assert.Equal(2, bearer.ActiveEffects.Count);
+    }
+
+    [Fact]
+    public void An_effect_the_bearer_has_as_innate_blocks_the_same_effect_whatever_its_type()
+    {
+        var creature = QuietFighter("Bearer").Creature;
+        var bearer = new Combatant(creature, [Innate("regen", PropertyType.Threat, 6)]);
+
+        var applied = bearer.ApplyEffect(Typed("regen", BonusType.Food, PropertyType.Threat, 4, bearer));
+
+        Assert.False(applied);
+        Assert.Single(bearer.ActiveEffects);
     }
 
     [Fact]

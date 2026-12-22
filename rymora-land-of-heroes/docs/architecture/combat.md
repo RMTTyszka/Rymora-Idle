@@ -229,7 +229,7 @@ A power with behavior `CombatPower.Passive` (`PowerDefinition.IsPassive`, `Passi
 
 ### 9.2 Active effects
 
-`ActiveEffectSet` (one per `Combatant`) holds the `ActiveEffect` instances (definition, scaling, remaining seconds). Applying an effect the bearer already has always replaces it, even with a weaker one.
+`ActiveEffectSet` (one per `Combatant`) holds the `ActiveEffect` instances (definition, scaling, remaining seconds). Applying an effect the bearer already has from a source of the same bonus type (`ActiveEffectSet.Apply`, null counts as a type) replaces it, even with a weaker one; the same effect from another bonus type stays as a second `ActiveEffect` and both count. An innate effect still blocks the same effect of any type.
 
 An `ActiveEffect` scales its parts once, in its constructor, with the scaling it receives (`1 + P / K`); `Parts<T>()` returns the scaled parts. `CombatInstance.ApplyEffects` computes P from the caster's points in the power's test skill and attribute and K from `powerTests.effectScalingPoints` (100), through `PowerTestConfig.GetEffectScaling`. Later gains of the caster do not change an effect already applied.
 

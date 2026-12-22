@@ -15,17 +15,18 @@ internal sealed class ActiveEffectSet
     public bool Contains(ActiveEffect effect) => _effects.Contains(effect);
 
     /// <summary>
-    /// Applying an effect the bearer already has replaces it with the new one, even when the new one is weaker. An effect
-    /// the bearer has as innate is never replaced: the application is blocked and this returns false.
+    /// Applying an effect the bearer already has from a source of the same bonus type replaces it with the new one, even when
+    /// the new one is weaker. The same effect from a source of another type is a separate effect and both stay (Ramiro, 2026-12-22).
+    /// An effect the bearer has as innate is never replaced: the application is blocked and this returns false.
     /// </summary>
     public bool Apply(ActiveEffect effect)
     {
-        var current = Find(effect.Definition.Id);
-        if (current is { IsInnate: true })
+        if (Find(effect.Definition.Id) is { IsInnate: true })
         {
             return false;
         }
 
+        var current = _effects.FirstOrDefault(other => SameEffectAndType(other, effect));
         if (current is not null)
         {
             _effects.Remove(current);
@@ -89,6 +90,9 @@ internal sealed class ActiveEffectSet
         var all = values.ToArray();
         return all.Where(value => value > 0).DefaultIfEmpty(0).Max() + all.Where(value => value < 0).DefaultIfEmpty(0).Min();
     }
+
+    private static bool SameEffectAndType(ActiveEffect first, ActiveEffect second) =>
+        string.Equals(first.Definition.Id, second.Definition.Id, StringComparison.OrdinalIgnoreCase) && first.BonusType == second.BonusType;
 
     private ActiveEffect? Find(string effectId) =>
         _effects.FirstOrDefault(effect => string.Equals(effect.Definition.Id, effectId, StringComparison.OrdinalIgnoreCase));
