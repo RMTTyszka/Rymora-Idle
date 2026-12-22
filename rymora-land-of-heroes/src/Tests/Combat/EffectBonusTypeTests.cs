@@ -168,15 +168,29 @@ public sealed class EffectBonusTypeTests
     }
 
     [Fact]
-    public void An_effect_the_bearer_has_as_innate_blocks_the_same_effect_whatever_its_type()
+    public void An_effect_the_bearer_has_as_innate_stays_and_adds_up_with_the_same_effect_from_a_power()
     {
         var creature = QuietFighter("Bearer").Creature;
-        var bearer = new Combatant(creature, [Innate("regen", PropertyType.Threat, 6)]);
+        var baseline = Threat(new Combatant(creature));
+        var bearer = new Combatant(creature, [Innate("sturdy", PropertyType.Threat, 10)]);
 
-        var applied = bearer.ApplyEffect(Typed("regen", BonusType.Food, PropertyType.Threat, 4, bearer));
+        bearer.ApplyEffect(Typed("sturdy", BonusType.Magic, PropertyType.Threat, 10, bearer));
 
-        Assert.False(applied);
-        Assert.Single(bearer.ActiveEffects);
+        Assert.Equal(2, bearer.ActiveEffects.Count);
+        Assert.Equal(baseline + 20, Threat(bearer));
+    }
+
+    [Fact]
+    public void A_power_of_the_Innate_type_never_replaces_the_innate_effect_it_matches()
+    {
+        var creature = QuietFighter("Bearer").Creature;
+        var baseline = Threat(new Combatant(creature));
+        var bearer = new Combatant(creature, [Innate("sturdy", PropertyType.Threat, 10)]);
+
+        bearer.ApplyEffect(Typed("sturdy", BonusType.Innate, PropertyType.Threat, 10, bearer));
+
+        Assert.Equal(2, bearer.ActiveEffects.Count);
+        Assert.Equal(baseline + 20, Threat(bearer));
     }
 
     [Fact]

@@ -127,16 +127,11 @@ public sealed class Combatant
 	public void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery) =>
 		Creature.AdvancePassiveRecovery(deltaTime, recovery, GetProperty, canRecoverLife: !CannotRegenerate);
 
-	/// <summary>Puts the effect on the combatant. Returns false when it is blocked because the combatant has that effect as innate.</summary>
-	public bool ApplyEffect(ActiveEffect effect)
+	/// <summary>Puts the effect on the combatant, replacing the one it already has from a source of the same bonus type.</summary>
+	public void ApplyEffect(ActiveEffect effect)
 	{
-		if (!_effects.Apply(effect))
-		{
-			return false;
-		}
-
+		_effects.Apply(effect);
 		FollowEffects();
-		return true;
 	}
 
 	/// <summary>How this combatant's damage taken changes by type, and what damage of each type applies to it.</summary>

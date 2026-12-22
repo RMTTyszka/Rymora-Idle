@@ -215,11 +215,11 @@ public sealed partial class CombatInstance
         CancelBlockedCast(target);
     }
 
-    /// <summary>Puts an effect on the target, or says that it was blocked because the target has it as innate.</summary>
+    /// <summary>Puts an effect on the target and says so in the combat log.</summary>
     private void PutEffect(Combatant source, Combatant target, EffectDefinition effect, float scaling, float duration, BonusType? bonusType = null)
     {
-        var applied = target.ApplyEffect(new ActiveEffect(effect, scaling, duration, source, bonusType: bonusType));
-        PublishEffect(applied ? CombatEventType.EffectApplied : CombatEventType.EffectBlocked, source, target, effect);
+        target.ApplyEffect(new ActiveEffect(effect, scaling, duration, source, bonusType: bonusType));
+        PublishEffect(CombatEventType.EffectApplied, source, target, effect);
     }
 
     /// <summary>A restriction that lands cancels the power its bearer is casting when it blocks that power's category.</summary>

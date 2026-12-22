@@ -16,24 +16,18 @@ internal sealed class ActiveEffectSet
 
     /// <summary>
     /// Applying an effect the bearer already has from a source of the same bonus type replaces it with the new one, even when
-    /// the new one is weaker. The same effect from a source of another type is a separate effect and both stay (Ramiro, 2026-12-22).
-    /// An effect the bearer has as innate is never replaced: the application is blocked and this returns false.
+    /// the new one is weaker. The same effect from a source of another type is a separate effect and both stay, and so does an effect
+    /// the bearer has as innate (Ramiro, 2026-12-22). An innate effect is never replaced.
     /// </summary>
-    public bool Apply(ActiveEffect effect)
+    public void Apply(ActiveEffect effect)
     {
-        if (Find(effect.Definition.Id) is { IsInnate: true })
-        {
-            return false;
-        }
-
-        var current = _effects.FirstOrDefault(other => SameEffectAndType(other, effect));
+        var current = _effects.FirstOrDefault(other => !other.IsInnate && SameEffectAndType(other, effect));
         if (current is not null)
         {
             _effects.Remove(current);
         }
 
         _effects.Add(effect);
-        return true;
     }
 
     /// <summary>Puts back the timed effects of a saved combat. The innate effects stay.</summary>

@@ -68,7 +68,7 @@ public sealed class InnateEffectTests
     }
 
     [Fact]
-    public void A_power_cannot_replace_an_effect_the_target_has_as_innate()
+    public void A_power_can_apply_an_effect_the_target_has_as_innate_and_both_stay()
     {
         var troll = Troll(Slow);
         var power = Hex("hex", Slow.Id);
@@ -78,10 +78,8 @@ public sealed class InnateEffectTests
         var combat = Fight(hero, troll, new PowerCatalog([power]));
         combat.RunTurn(power.CastingTime);
 
-        var slow = Assert.Single(troll.ActiveEffects);
-        Assert.True(slow.IsInnate);
-        Assert.Single(Of(combat, CombatEventType.EffectBlocked));
-        Assert.Empty(Of(combat, CombatEventType.EffectApplied));
+        Assert.Equal([true, false], troll.ActiveEffects.Select(effect => effect.IsInnate));
+        Assert.Single(Of(combat, CombatEventType.EffectApplied));
     }
 
     [Fact]

@@ -15,7 +15,6 @@ public enum CombatEventType
     Healed,
     PowerResisted,
     EffectApplied,
-    EffectBlocked,
     EffectResisted,
     EffectFailed,
     EffectExpired,

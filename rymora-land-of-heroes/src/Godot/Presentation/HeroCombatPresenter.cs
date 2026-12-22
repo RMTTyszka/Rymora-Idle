@@ -259,7 +259,6 @@ public partial class HeroCombatPresenter : PanelContainer
             CombatEventType.SpiritPointsRecovered => $"{source} recovered {combatEvent.RecoveredSpiritPoints} SP.",
             CombatEventType.PowerResisted => $"{target} resisted {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)}.",
             CombatEventType.EffectApplied => $"{source} applied {combatEvent.EffectName} to {target}.",
-            CombatEventType.EffectBlocked => $"{combatEvent.EffectName} cannot be applied to {target}: it is innate.",
             CombatEventType.EffectResisted => $"{target} resisted {combatEvent.EffectName}.",
             CombatEventType.EffectFailed => $"{source} failed to apply {combatEvent.EffectName} to {target}.",
             CombatEventType.EffectExpired => $"{combatEvent.EffectName} expired on {target}.",

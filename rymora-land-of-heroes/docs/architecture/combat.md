@@ -219,7 +219,7 @@ A `RestrictionPart` has five flags, all false by default: `CannotAttack`, `Canno
 
 A creature carries `CreatureTraits` (`Creature.Traits`): `InnateEffects` and `DamageReactions`. The reactions are `DamageTakenReaction(type, percent)` (signed: weakness positive, resistance negative) and `ApplyEffectReaction(type, effect)`. `CombatInstance.FinalDamage` multiplies the damage by `max(0, 1 + sum% / 100)` as the very last step, after Fortitude, Protection and the critical, also for effect damage, and never returns less than `MinimumDamage` (1): there is no zero damage. `ApplyDamageReactionEffects` applies the effects of the reactions that match the type, with no test, scaling 1 and the effect's minimum duration, on every landed damage of that type while the target is alive. Race and monster traits are combined (`CreatureTraits.Combine`); a hero takes the traits of its race.
 
-Innate effects are put in the `ActiveEffectSet` by the `Combatant` constructors with infinite remaining time (`ActiveEffect.IsInnate`). `ActiveEffectSet.Apply` refuses to replace an effect with the same id as an innate one (`Combatant.ApplyEffect` returns false and `PutEffect` publishes `EffectBlocked`); `Restore` and `Clear` keep them, and they are not saved as active effects. An inline effect gets the id `inline:{ownerId}:innate:{i}` (reaction effects: `:reaction:{i}`), so no power can apply it.
+Innate effects are put in the `ActiveEffectSet` by the `Combatant` constructors with infinite remaining time (`ActiveEffect.IsInnate`). `ActiveEffectSet.Apply` never replaces an innate effect and does not block the same effect from a power: both stay as separate `ActiveEffect`s; `Restore` and `Clear` keep them, and they are not saved as active effects. An inline effect gets the id `inline:{ownerId}:innate:{i}` (reaction effects: `:reaction:{i}`), so no power can apply it.
 
 ### 9.1.2 Passive powers
 
@@ -229,7 +229,7 @@ A power with behavior `CombatPower.Passive` (`PowerDefinition.IsPassive`, `Passi
 
 ### 9.2 Active effects
 
-`ActiveEffectSet` (one per `Combatant`) holds the `ActiveEffect` instances (definition, scaling, remaining seconds). Applying an effect the bearer already has from a source of the same bonus type (`ActiveEffectSet.Apply`, null counts as a type) replaces it, even with a weaker one; the same effect from another bonus type stays as a second `ActiveEffect` and both count. An innate effect still blocks the same effect of any type.
+`ActiveEffectSet` (one per `Combatant`) holds the `ActiveEffect` instances (definition, scaling, remaining seconds). Applying an effect the bearer already has from a source of the same bonus type (`ActiveEffectSet.Apply`, null counts as a type) replaces it, even with a weaker one; the same effect from another bonus type stays as a second `ActiveEffect` and both count. An innate effect is never replaced and does not block it either.
 
 An `ActiveEffect` scales its parts once, in its constructor, with the scaling it receives (`1 + P / K`); `Parts<T>()` returns the scaled parts. `CombatInstance.ApplyEffects` computes P from the caster's points in the power's test skill and attribute and K from `powerTests.effectScalingPoints` (100), through `PowerTestConfig.GetEffectScaling`. Later gains of the caster do not change an effect already applied.
 
@@ -255,7 +255,7 @@ A power that deals damage or applies effects makes a test (`CombatInstance.Power
 
 ### 9.4 Events and strategy
 
-`CombatEvent` carries `EffectApplied`, `EffectBlocked` (an innate effect refused the application), `EffectResisted`, `EffectFailed`, `EffectExpired`, `EffectDamage` and `EffectHealed` (`HealedAmount`), with `EffectName`. The log writes them in English ("Goblin applied Slow to Aria").
+`CombatEvent` carries `EffectApplied`, `EffectResisted`, `EffectFailed`, `EffectExpired`, `EffectDamage` and `EffectHealed` (`HealedAmount`), with `EffectName`. The log writes them in English ("Goblin applied Slow to Aria").
 
 The strategy conditions "Has effect" and "Lacks effect" use an effect id from the catalog and match that effect. The old `StatusEffect` enum was removed: when an old save is loaded, values that no longer exist are dropped together with the rules that used them.
 
