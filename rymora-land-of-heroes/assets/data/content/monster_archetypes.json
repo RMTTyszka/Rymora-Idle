@@ -1,7 +1,11 @@
 [
   {
     "id": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
-    "name": "Fighter"
+    "name": "Fighter",
+    "skillBonuses": {},
+    "propertyBonuses": {
+      "Hit": 10
+    }
   },
   {
     "id": "5a30fdb8-0104-45a0-86cb-d727d2800a6b",
