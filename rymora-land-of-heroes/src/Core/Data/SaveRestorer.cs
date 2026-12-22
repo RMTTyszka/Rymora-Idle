@@ -535,7 +535,7 @@ public static class SaveRestorer
                 .Where(effect => effect.Definition is not null)
                 .Select(effect => new ActiveEffect(effect.Definition!, effect.Save.Scaling, effect.Save.RemainingSeconds,
                     everybody.FirstOrDefault(source => source.Creature.Id == effect.Save.SourceCreatureId) ?? bearer,
-                    effect.Save.ElapsedSeconds)));
+                    effect.Save.ElapsedSeconds, effect.Save.BonusType)));
         }
     }
 

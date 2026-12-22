@@ -19,6 +19,8 @@ const CATEGORIES := {"Technique": "Techniques", "Spell": "Spells", PASSIVE_TAB: 
 const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage", "ApplyEffects": "Apply effects", "Meditate": "Meditate"}
 const PASSIVE_BEHAVIOR := "Passive"
 const PASSIVE_CATEGORIES := {"BattleStance": "Battle stance"}
+## Where the bonuses of the effects the power applies come from. Types add up with each other; within a type only the highest bonus and the worst penalty count, except Innate, which always adds up.
+const BONUS_TYPES := {"": "None", "Innate": "Innate", "Magic": "Magic", "Equipment": "Equipment", "Food": "Food", "Furniture": "Furniture"}
 const RESISTANCES := {"ResistSpells": "Resist spells", "Reflex": "Reflexes", "Military": "Military training", "Vigor": "Vigor", "Awareness": "Awareness"}
 const TARGETS := {"Free": "Free", "Caster": "Caster only"}
 const LIFE_DIRECTIONS := {"Lower": "Stronger with less life", "Higher": "Stronger with more life"}
@@ -51,6 +53,8 @@ var _behavior := OptionButton.new()
 var _passive_row := VBoxContainer.new()
 var _passive_category := OptionButton.new()
 var _cast_rows := VBoxContainer.new()
+var _bonus_type_row := VBoxContainer.new()
+var _bonus_type := OptionButton.new()
 var _casting := LineEdit.new()
 var _channeling := CheckBox.new()
 var _spirit_cost := LineEdit.new()
@@ -185,6 +189,10 @@ func _build_general_page(page: VBoxContainer) -> void:
 	_field("Material quantity", _material_amount, _material_amount_row)
 	_target_row.add_theme_constant_override("separation", 8)
 	page.add_child(_target_row)
+	_bonus_type_row.add_theme_constant_override("separation", 8)
+	page.add_child(_bonus_type_row)
+	_fill(_bonus_type, BONUS_TYPES, "")
+	_field("Bonus type", _bonus_type, _bonus_type_row)
 	_field("Target", _target, _target_row)
 	_fill(_target, TARGETS, "Free")
 
@@ -299,6 +307,7 @@ func _display(index: int, keep_form := false) -> void:
 	_name.text = str(_read_field(record, "name", ""))
 	_select(_behavior, str(_read_field(record, "behavior", PASSIVE_BEHAVIOR if _categories.selected == PASSIVE_TAB else "Heal")))
 	_select(_passive_category, str(_read_field(record, "passiveCategory", "")))
+	_select(_bonus_type, str(_read_field(record, "bonusType", "")))
 	_casting.text = str(_read_field(record, "castingTime", 6))
 	_channeling.set_pressed_no_signal(bool(_read_field(record, "channeling", false)))
 	_spirit_cost.text = _integer_text(_read_field(record, "spiritPointCost", _default_spirit_cost()))
@@ -472,6 +481,7 @@ func _update_visibility() -> void:
 	_test.visible = not passive and (behavior in ["GoblinPunch", "ApplyEffects"] or _effect_rows.any(func(row: Dictionary) -> bool: return not _effect_is_blank(row)))
 	_resistance_row.visible = _test.visible
 	_target_row.visible = behavior != "GoblinPunch" and not meditating and not passive
+	_bonus_type_row.visible = not passive and (behavior == "ApplyEffects" or _effect_rows.any(func(row: Dictionary) -> bool: return not _effect_is_blank(row)))
 	_damage_row.visible = behavior == "GoblinPunch"
 	_tabs.set_page_visible(_values_page, _values.visible)
 	_tabs.set_page_visible(_test_page, _test.visible)
@@ -580,6 +590,7 @@ func _build_record() -> Dictionary:
 	_write_optional(record, "damageType", _value(_damage_type), _damage_row.visible)
 	_write_optional(record, "target", _value(_target), _target_row.visible and _value(_target) == "Caster")
 	_write_optional(record, "effects", effects, not effects.is_empty())
+	_write_optional(record, "bonusType", _value(_bonus_type), _bonus_type_row.visible and not _value(_bonus_type).is_empty())
 	record.erase(_key(record, "divideByTargetLife"))
 	_write_field(record, "lifeScaling", life_scaling)
 	return {"error": "", "record": record, "id": id}

@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
@@ -235,7 +236,8 @@ public sealed record ActiveEffectSaveData(
     float Scaling,
     float RemainingSeconds,
     float ElapsedSeconds,
-    string? SourceCreatureId = null);
+    string? SourceCreatureId = null,
+    BonusType? BonusType = null);
 
 public sealed record CombatPowerCastSaveData(
     CombatPower Power,

@@ -93,6 +93,12 @@ public sealed record PowerDefinition(
 
     public bool Channeling { get; init; }
 
+    /// <summary>
+    /// The type of bonus the effects this power applies give (see <see cref="Effects.BonusType"/>); the power decides it, not the
+    /// effect. Null while not chosen. A passive power has none: its effect is always Innate.
+    /// </summary>
+    public BonusType? BonusType { get; init; }
+
     /// <summary>The category of a passive power (<see cref="CombatPower.Passive"/>); null for every other power.</summary>
     public PassiveCategory? PassiveCategory { get; init; }
 
@@ -226,7 +232,7 @@ public sealed class PowerCatalog
         var validDamageType = definition.DamageType is { } type ? Enum.IsDefined(type) : !definition.Behavior.DealsDamage();
         if (!Enum.IsDefined(definition.Category) || !validEffects || !validTest || !validResistance || !validTarget || !validDamageType
             || (definition.Behavior == CombatPower.ApplyEffects && definition.Effects.Count == 0)
-            || !HasValidPassiveCategory(definition))
+            || !HasValidPassiveCategory(definition) || !HasValidBonusType(definition))
         {
             throw new ArgumentException($"Power {definition.Id} has an invalid test or effects.", nameof(definition));
         }
@@ -236,6 +242,9 @@ public sealed class PowerCatalog
     private static bool HasValidPassiveCategory(PowerDefinition definition) => definition.IsPassive
         ? definition.PassiveCategory is { } category && Enum.IsDefined(category) && definition.Effects.Count == 1
         : definition.PassiveCategory is null;
+
+    private static bool HasValidBonusType(PowerDefinition definition) =>
+        definition.BonusType is not { } type || (!definition.IsPassive && Enum.IsDefined(type));
 
     /// <summary>Checks that every effect a power applies exists.</summary>
     public void ValidateEffects(EffectCatalog effects)

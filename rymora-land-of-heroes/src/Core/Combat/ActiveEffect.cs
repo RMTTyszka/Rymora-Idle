@@ -6,8 +6,12 @@ namespace RymoraLandOfHeroes.Core.Combat;
 /// An effect acting on a combatant for the rest of the combat. It never outlives the combat. Its scaling parts were
 /// multiplied by <paramref name="scaling"/> when it was applied, so what it does no longer follows the caster.
 /// </summary>
+/// <param name="bonusType">
+/// The type of bonus the source that applied the effect gives (its power), which decides how the effect adds up with the
+/// others. Null when the source has none chosen yet, or when it has none, as for the effect of a damage reaction.
+/// </param>
 public sealed class ActiveEffect(EffectDefinition definition, float scaling, float remainingSeconds, Combatant source,
-    float elapsedSeconds = 0)
+    float elapsedSeconds = 0, BonusType? bonusType = null)
 {
     private readonly EffectPart[] _parts = definition.Parts.Select(part => part.Scaled(scaling)).ToArray();
 
@@ -32,8 +36,8 @@ public sealed class ActiveEffect(EffectDefinition definition, float scaling, flo
     public static ActiveEffect Innate(EffectDefinition definition, Combatant bearer) =>
         new(definition, 1, float.PositiveInfinity, bearer);
 
-    /// <summary>An innate effect is always an Innate bonus; any other takes the type its definition has, which is null when none was chosen.</summary>
-    public BonusType? BonusType => IsInnate ? Effects.BonusType.Innate : Definition.BonusType;
+    /// <summary>An innate effect (race, monster or passive power) is always an Innate bonus; any other has the type its source gave it, null when none.</summary>
+    public BonusType? BonusType => IsInnate ? Effects.BonusType.Innate : bonusType;
 
     public string Name => Definition.Name;
     public EffectTone Tone => Definition.Tone;

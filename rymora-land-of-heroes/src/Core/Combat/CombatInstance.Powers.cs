@@ -209,16 +209,16 @@ public sealed partial class CombatInstance
             caster.Creature.Skills[power.TestSkill!.Value].Points + caster.GetAttributePoints(power.TestAttribute!.Value) + specialPower);
         foreach (var effect in effects)
         {
-            PutEffect(caster, target, effect, scaling, _config.PowerTests.GetDuration(effect.MinimumDuration, margin + specialPower));
+            PutEffect(caster, target, effect, scaling, _config.PowerTests.GetDuration(effect.MinimumDuration, margin + specialPower), power.BonusType);
         }
 
         CancelBlockedCast(target);
     }
 
     /// <summary>Puts an effect on the target, or says that it was blocked because the target has it as innate.</summary>
-    private void PutEffect(Combatant source, Combatant target, EffectDefinition effect, float scaling, float duration)
+    private void PutEffect(Combatant source, Combatant target, EffectDefinition effect, float scaling, float duration, BonusType? bonusType = null)
     {
-        var applied = target.ApplyEffect(new ActiveEffect(effect, scaling, duration, source));
+        var applied = target.ApplyEffect(new ActiveEffect(effect, scaling, duration, source, bonusType: bonusType));
         PublishEffect(applied ? CombatEventType.EffectApplied : CombatEventType.EffectBlocked, source, target, effect);
     }
 

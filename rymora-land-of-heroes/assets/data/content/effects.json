@@ -140,7 +140,6 @@
   {
     "id": "4b713233-28ba-4e13-8633-562b05a985fd",
     "name": "Bulwark Stance",
-    "bonusType": "Innate",
     "minimumDuration": 1,
     "parts": [
       {
@@ -158,7 +157,6 @@
   {
     "id": "e45069e1-fff8-4854-a1e9-19f3e471c571",
     "name": "Assault Stance",
-    "bonusType": "Innate",
     "minimumDuration": 1,
     "parts": [
       {
@@ -171,7 +169,6 @@
   {
     "id": "4ffd5e51-817a-4447-a3ba-a11c9adaf3bb",
     "name": "Empowered Stance",
-    "bonusType": "Innate",
     "minimumDuration": 1,
     "parts": [
       {
