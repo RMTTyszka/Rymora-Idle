@@ -1,13 +1,13 @@
 # Brings this PC and GitHub to the same state in one run: save sync, commit, pull, push and build.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\sync.ps1
-# Prints OK lines, or one ERRO line and exit code 1. Nothing local is ever stashed or discarded.
+# Prints one OK line (plus an AVISO line when the save was left alone), or one ERRO line and exit code 1.
+# Nothing local is ever stashed or discarded; a save that gets replaced is first copied to <saves>\sync-backups.
 
 $ErrorActionPreference = 'Continue'
 
 $Branch = 'main'
 $SaveFile = 'heroes-v1.json'
-$StampFile = 'heroes-v1.stamp'
-$ToleranceSeconds = 2
+$BackupsKept = 30
 
 function Stop-Sync([string]$message) {
     Write-Host "ERRO: $message"
@@ -29,17 +29,28 @@ function Invoke-GitChecked {
     return $output
 }
 
-function Read-Stamp([string]$path, [string]$repoPath) {
-    if (Test-Path $path) {
-        return [DateTime]::Parse((Get-Content $path -Raw).Trim(), [Globalization.CultureInfo]::InvariantCulture,
-            [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()
-    }
-    $committed = Invoke-Git log -1 --format=%cI -- $repoPath
-    if ($script:GitExitCode -eq 0 -and $committed) {
-        return [DateTime]::Parse(($committed | Select-Object -First 1), [Globalization.CultureInfo]::InvariantCulture,
-            [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()
-    }
-    return [DateTime]::MinValue
+# The date written inside a save, or $null when the file is missing or does not look like a save.
+function Read-SavedAt([string]$path) {
+    if (-not (Test-Path $path)) { return $null }
+    $text = (Get-Content $path -Raw -ErrorAction SilentlyContinue)
+    if (-not $text) { return $null }
+    $text = $text.Trim()
+    if (-not ($text.StartsWith('{') -and $text.EndsWith('}') -and $text.Contains('"Parties"'))) { return $null }
+    $match = [regex]::Match($text.Substring(0, [Math]::Min($text.Length, 4096)), '"SavedAtUtc"\s*:\s*"([^"]+)"')
+    $parsed = [DateTimeOffset]::MinValue
+    if (-not $match.Success -or -not [DateTimeOffset]::TryParse($match.Groups[1].Value,
+            [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$parsed)) { return $null }
+    return $parsed.ToUniversalTime()
+}
+
+# Keeps a copy of a save that is about to be replaced; only the newest backups stay.
+function Backup-Save([string]$path, [string]$origin) {
+    if (-not (Test-Path $path)) { return }
+    New-Item -ItemType Directory -Force -Path $script:BackupDir | Out-Null
+    $name = "heroes-v1.$origin.$(Get-Date -Format 'yyyyMMdd-HHmmss-fff').json"
+    Copy-Item $path (Join-Path $script:BackupDir $name) -Force
+    Get-ChildItem $script:BackupDir -Filter 'heroes-v1.*.json' | Sort-Object LastWriteTime -Descending |
+        Select-Object -Skip $BackupsKept | Remove-Item -Force
 }
 
 $script:RepoRoot = (& git -C $PSScriptRoot rev-parse --show-toplevel 2>$null)
@@ -53,28 +64,22 @@ if ($running) { Stop-Sync ("feche o Godot/jogo antes ($(($running | Select-Objec
 $current = (Invoke-GitChecked branch --show-current) | Select-Object -First 1
 if ($current -ne $Branch) { Stop-Sync "o repositorio esta em '$current', precisa estar em '$Branch'." }
 
-# 2. The local save goes to sync/saves when it is newer than the synced copy.
+# 2. A save left modified in the repository by an interrupted run is backed up, then reset, so the pull can run.
 $projectName = [regex]::Match((Get-Content (Join-Path $GameDir 'project.godot') -Raw), 'config/name="([^"]+)"').Groups[1].Value
-$localSave = Join-Path $env:APPDATA "Godot\app_userdata\$projectName\saves\$SaveFile"
+$localDir = Join-Path $env:APPDATA "Godot\app_userdata\$projectName\saves"
+$localSave = Join-Path $localDir $SaveFile
+$script:BackupDir = Join-Path $localDir 'sync-backups'
 $syncDir = Join-Path $script:RepoRoot 'sync\saves'
 $syncSave = Join-Path $syncDir $SaveFile
-$syncStamp = Join-Path $syncDir $StampFile
-$repoSavePath = "sync/saves/$SaveFile"
-
 New-Item -ItemType Directory -Force -Path $syncDir | Out-Null
-$saveNote = 'save sem mudanca'
-if (Test-Path $localSave) {
-    $localTime = (Get-Item $localSave).LastWriteTimeUtc
-    $syncedTime = if (Test-Path $syncSave) { Read-Stamp $syncStamp $repoSavePath } else { [DateTime]::MinValue }
-    if (($localTime - $syncedTime).TotalSeconds -gt $ToleranceSeconds) {
-        Copy-Item $localSave $syncSave -Force
-        Set-Content -Path $syncStamp -Value $localTime.ToString('o') -Encoding ascii -NoNewline
-        $saveNote = 'save local enviado'
-    }
+
+if (Invoke-GitChecked status --porcelain -- sync/saves) {
+    Backup-Save $syncSave 'repo-dirty'
+    Invoke-GitChecked checkout HEAD -- sync/saves | Out-Null
 }
 
-# 3. Commit everything local (other sessions' changes included), pull with rebase and push.
-Invoke-GitChecked add -A | Out-Null
+# 3. Commit everything local except the save (other sessions' changes included), pull with rebase.
+Invoke-GitChecked add -A -- . ':!sync/saves' | Out-Null
 Invoke-Git diff --cached --quiet | Out-Null
 if ($script:GitExitCode -ne 0) {
     Invoke-GitChecked commit -m "Sync $(Get-Date -Format 'yyyy-MM-dd HH:mm')" | Out-Null
@@ -86,19 +91,35 @@ if ($script:GitExitCode -ne 0) {
     Invoke-Git rebase --abort | Out-Null
     Stop-Sync ("pull --rebase falhou, nada foi perdido (rebase desfeito). Conflito em: $conflicts")
 }
-Invoke-GitChecked push origin $Branch | Out-Null
 
-# 4. The newest synced save goes back to user://saves.
-if (Test-Path $syncSave) {
-    $syncedTime = Read-Stamp $syncStamp $repoSavePath
-    $localTime = if (Test-Path $localSave) { (Get-Item $localSave).LastWriteTimeUtc } else { [DateTime]::MinValue }
-    if (($syncedTime - $localTime).TotalSeconds -gt $ToleranceSeconds) {
-        New-Item -ItemType Directory -Force -Path (Split-Path $localSave) | Out-Null
-        Copy-Item $syncSave $localSave -Force
-        (Get-Item $localSave).LastWriteTimeUtc = $syncedTime
-        $saveNote = 'save restaurado do GitHub'
-    }
+# 4. The save with the newest date written inside it wins, in both directions; the one it replaces is backed up first.
+$saveNote = 'save sem mudanca'
+$localSavedAt = Read-SavedAt $localSave
+$repoSavedAt = Read-SavedAt $syncSave
+$localExists = Test-Path $localSave
+$repoExists = Test-Path $syncSave
+if (($localExists -and -not $localSavedAt) -or ($repoExists -and -not $repoSavedAt)) {
+    $unreadable = @(@(if ($localExists -and -not $localSavedAt) { 'local' }) + @(if ($repoExists -and -not $repoSavedAt) { 'GitHub' })) -join ' e '
+    Write-Host "AVISO: save $unreadable sem data legivel (SavedAtUtc), nada foi sobrescrito."
+    $saveNote = 'save nao sincronizado'
+} elseif ($localSavedAt -and (-not $repoSavedAt -or $localSavedAt -gt $repoSavedAt)) {
+    Backup-Save $syncSave 'repo'
+    Copy-Item $localSave $syncSave -Force
+    $saveNote = 'save local enviado'
+} elseif ($repoSavedAt -and (-not $localSavedAt -or $repoSavedAt -gt $localSavedAt)) {
+    Backup-Save $localSave 'local'
+    New-Item -ItemType Directory -Force -Path $localDir | Out-Null
+    Copy-Item $syncSave $localSave -Force
+    $saveNote = 'save restaurado do GitHub'
 }
+
+Remove-Item (Join-Path $syncDir 'heroes-v1.stamp') -Force -ErrorAction SilentlyContinue
+Invoke-GitChecked add -A -- sync/saves | Out-Null
+Invoke-Git diff --cached --quiet | Out-Null
+if ($script:GitExitCode -ne 0) {
+    Invoke-GitChecked commit -m "Sync save $(Get-Date -Format 'yyyy-MM-dd HH:mm')" | Out-Null
+}
+Invoke-GitChecked push origin $Branch | Out-Null
 
 # 5. Build only when something outside sync/ changed since the last successful build.
 $head = (Invoke-GitChecked rev-parse HEAD) | Select-Object -First 1
