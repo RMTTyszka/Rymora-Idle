@@ -35,6 +35,7 @@ public partial class MacrosPresenter : Control
     private GameApplication? _application;
     private Party? _party;
     private DashboardMacroRecorder? _dashboardRecorder;
+    private EmptyBackpackStepPanel? _emptyBackpackStep;
     private Label? _title;
     private readonly List<string> _macroIds = new();
     private readonly List<string> _stepIds = new();
@@ -155,6 +156,16 @@ public partial class MacrosPresenter : Control
         _dashboardRecorder.Configure(locationName);
         rows.AddChild(_dashboardRecorder);
         rows.MoveChild(_dashboardRecorder, recordingButtons.GetIndex() + 1);
+        _emptyBackpackStep = new EmptyBackpackStepPanel { Visible = false };
+        _emptyBackpackStep.StepRequested += conditions =>
+        {
+            if (_application is not null && _party is not null)
+            {
+                _application.RecordEmptyBackpackAction(_party.Id, conditions);
+            }
+        };
+        rows.AddChild(_emptyBackpackStep);
+        rows.MoveChild(_emptyBackpackStep, _dashboardRecorder.GetIndex() + 1);
         if (_macroList is not null)
         {
             var heading = new Label { Text = "Saved macros", ThemeTypeVariation = "SectionTitle" };
@@ -191,6 +202,7 @@ public partial class MacrosPresenter : Control
             _recordButton.Disabled = !CanEditProgram();
         }
         if (_macroName is not null) _macroName.Visible = recording is not null;
+        if (_emptyBackpackStep is not null) _emptyBackpackStep.Visible = recording is not null;
         if (_cancelButton is not null) _cancelButton.Visible = recording is not null;
         if (_saveButton is not null)
         {

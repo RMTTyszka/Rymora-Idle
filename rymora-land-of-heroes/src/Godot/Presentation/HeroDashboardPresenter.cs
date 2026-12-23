@@ -53,7 +53,6 @@ public partial class HeroDashboardPresenter : Control
     private VBoxContainer _activityList = null!;
     private ProgressBar _cycleBar = null!;
     private HeroInventoryPresenter _inventory = null!;
-    private HeroEmptyBackpackPresenter _emptyBackpack = null!;
     private Label _travelBlocked = null!;
     private Button _stopButton = null!;
     private Button _reviveButton = null!;
@@ -170,14 +169,6 @@ public partial class HeroDashboardPresenter : Control
         _inventory = _stage.GetNode<HeroInventoryPresenter>("HeroInventory");
         _inventory.Bind(_application, LocationName);
         RegisterMenuScreen("%InventoryButton", _inventory, _inventory.Open);
-        _emptyBackpack = _stage.GetNode<HeroEmptyBackpackPresenter>("HeroEmptyBackpack");
-        _emptyBackpack.Bind(_application, LocationName);
-        _inventory.EmptyRequested += () =>
-        {
-            _inventory.Hide();
-            _emptyBackpack.Open();
-        };
-        _emptyBackpack.Closed += _inventory.Open;
     }
 
     private void ConfigureMasters()
@@ -516,7 +507,6 @@ public partial class HeroDashboardPresenter : Control
         _currentActivity.Visible = _activityDetails.Visible || _cycleBar.Visible || _stopButton.Visible || _reviveButton.Visible;
 
         _inventory.Sync();
-        _emptyBackpack.Sync();
         _status.Sync();
         _history.Sync();
         _bestiary.Sync();

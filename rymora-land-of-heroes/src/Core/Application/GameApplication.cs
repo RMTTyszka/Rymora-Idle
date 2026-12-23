@@ -649,22 +649,12 @@ public sealed partial class GameApplication
     }
 
     /// <summary>
-    /// Throws away, from every hero of the group, the stacks that satisfy all the conditions. Locked stacks stay. Records the
-    /// step when a macro is being recorded.
+    /// Adds an Empty backpack step to the macro being recorded. Nothing is thrown away now: the step discards, from every hero
+    /// of the group, the stacks that satisfy all the conditions (locked stacks stay) each time the macro runs. Emptying a
+    /// backpack exists only as a macro step.
     /// </summary>
-    public bool EmptyBackpack(string partyId, IReadOnlyList<BackpackCondition> conditions)
-    {
-        var valid = BackpackEmptying.Validate(conditions);
-        var party = Parties.Get(partyId);
-        if (!CanExchangeItems(party))
-        {
-            return false;
-        }
-
-        DiscardMatching(party, valid);
-        party.Automation.Recording?.RecordEmptyBackpack(valid);
-        return true;
-    }
+    public void RecordEmptyBackpackAction(string partyId, IReadOnlyList<BackpackCondition> conditions) =>
+        RequireRecording(partyId).RecordEmptyBackpack(BackpackEmptying.Validate(conditions));
 
     private void DiscardMatching(GameParty party, IReadOnlyList<BackpackCondition> conditions)
     {

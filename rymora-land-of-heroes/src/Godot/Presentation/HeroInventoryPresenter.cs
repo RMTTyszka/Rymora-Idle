@@ -14,14 +14,11 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 /// </summary>
 public partial class HeroInventoryPresenter : PanelContainer
 {
-    internal event Action? EmptyRequested;
-
     private readonly Dictionary<Creature, HeroBag> _bags = new();
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
     private Label _coins = null!;
     private HBoxContainer _heroes = null!;
-    private Button _empty = null!;
     private ConfirmationDialog _quantityDialog = null!;
     private SpinBox _quantity = null!;
     private (Creature Hero, Item Stack)? _quantitySource;
@@ -32,8 +29,6 @@ public partial class HeroInventoryPresenter : PanelContainer
         _locationName = locationName;
         _coins = GetNode<Label>("%InventoryCoins");
         _heroes = GetNode<HBoxContainer>("%InventoryColumns");
-        _empty = GetNode<Button>("%InventoryEmpty");
-        _empty.Pressed += () => EmptyRequested?.Invoke();
         _quantityDialog = GetNode<ConfirmationDialog>("%InventoryQuantityDialog");
         _quantity = GetNode<SpinBox>("%InventoryQuantity");
         _quantityDialog.RegisterTextEnter(_quantity.GetLineEdit());
@@ -81,7 +76,6 @@ public partial class HeroInventoryPresenter : PanelContainer
 
         var party = _application.Parties.Selected;
         _coins.Text = party is null ? "" : CoinLabels.Format(party.Coins, _application.Config.Currency);
-        _empty.Disabled = party is not { HasHero: true, IsInCombat: false, IsTraveling: false };
         var heroes = _application.Parties.All.SelectMany(group => group.Members.Select(hero => (Hero: hero, group.Position))).ToArray();
         var dragging = GetViewport().GuiIsDragging();
         if (!dragging && (_bags.Count != heroes.Length || heroes.Any(entry => !_bags.ContainsKey(entry.Hero))))

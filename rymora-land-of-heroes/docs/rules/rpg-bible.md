@@ -425,6 +425,7 @@ Confirmed:
 - Loot (combat drops) goes to the living heroes in order, each taking units until the next one would slow them down. What nobody can carry stays on the ground at that place for 600 seconds of play time and can be collected by a party standing there.
 - Gathered items and crafted items go to the inventory of the hero the player picked to gather or craft (Ramiro, 2026-12-20).
 - A hero can discard items from their inventory, except locked ones.
+- Emptying a backpack exists only as a macro step (Ramiro, 2026-12-23); the player has no action that does it. The step carries conditions (stack level above/below, stack weight above/below, minutes in the backpack more/less than, units above); a stack must meet all the marked ones, and each time the macro runs the step throws away, from every hero of the group, the matching stacks except locked ones. The player adds the step while recording a macro, from the Macros screen (`Review recording`): marking the conditions and pressing Add step records the step without throwing anything away. Macros already saved with the step keep working.
 
 Weight limit (confirmed):
 

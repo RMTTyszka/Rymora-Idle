@@ -9,7 +9,6 @@
 [ext_resource type="PackedScene" path="res://scenes/hero_masters.tscn" id="7_masters"]
 [ext_resource type="PackedScene" path="res://scenes/hero_workshop.tscn" id="8_workshop"]
 [ext_resource type="PackedScene" path="res://scenes/hero_inventory.tscn" id="10_inventory"]
-[ext_resource type="PackedScene" path="res://scenes/hero_empty_backpack.tscn" id="11_empty_backpack"]
 [ext_resource type="Theme" path="res://assets/ui/dashboard_theme.tres" id="12_theme"]
 [ext_resource type="PackedScene" path="res://scenes/hero_travel_map.tscn" id="13_travel_map"]
 [ext_resource type="PackedScene" path="res://scenes/hero_bestiary.tscn" id="14_bestiary"]
@@ -386,5 +385,3 @@ theme_override_constants/separation = 8
 [node name="HeroWorkshop" parent="Margin/Page/Columns/Stage" instance=ExtResource("8_workshop")]
 
 [node name="HeroInventory" parent="Margin/Page/Columns/Stage" instance=ExtResource("10_inventory")]
-
-[node name="HeroEmptyBackpack" parent="Margin/Page/Columns/Stage" instance=ExtResource("11_empty_backpack")]
