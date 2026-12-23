@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.World;
 using RymoraLandOfHeroes.GodotAdapter.Content;
 using RymoraLandOfHeroes.GodotAdapter.World;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
@@ -15,6 +17,7 @@ public partial class HeroTravelMapPresenter : PanelContainer
     private Func<TilePosition, bool> _startTravel = null!;
     private Control _canvas = null!;
     private TileMapLayer _terrain = null!;
+    private MapSpriteLayer _sprites = null!;
     private Button _confirm = null!;
     private Label _selection = null!;
     private Rect2 _mapBounds;
@@ -55,7 +58,9 @@ public partial class HeroTravelMapPresenter : PanelContainer
             var bounds = new Rect2(terrain.MapToLocal(cell) - tileSize / 2, tileSize);
             _mapBounds = _mapBounds.HasArea() ? _mapBounds.Merge(bounds) : bounds;
         }
-        _terrain.AddChild(TerrainSpriteLayer.Create(terrain, terrainTiles));
+        _sprites = MapSpriteLayer.Create(terrain, terrainTiles,
+            application.World.Tiles.Select(tile => tile.Place).OfType<PlaceDefinition>());
+        _terrain.AddChild(_sprites);
         _canvas.AddChild(_terrain);
         _canvas.Resized += FitMap;
         _canvas.Draw += DrawMarkers;
@@ -87,6 +92,7 @@ public partial class HeroTravelMapPresenter : PanelContainer
         _isDefeated = party.IsDefeated;
         _drafting = drafting;
         _confirm.Text = drafting ? "Add travel" : "Travel";
+        _sprites.ShowKnownPlaces(position => _application.KnowsPlace(party.Id, position));
         RefreshSelection();
         _canvas.QueueRedraw();
     }
@@ -166,7 +172,8 @@ public partial class HeroTravelMapPresenter : PanelContainer
                 offset.X = -offset.X;
                 _canvas.DrawLine(center - offset, center + offset, Colors.Black, 2, true);
             }
-            else if (tile.Place is not null && _party is { } party && _application.KnowsPlace(party.Id, tile.Position))
+            else if (tile.Place is not null && _party is { } party && _application.KnowsPlace(party.Id, tile.Position)
+                && !_sprites.ShowsPlaceSprite(tile.Position))
             {
                 _canvas.DrawCircle(ToCanvasPosition(tile.Position), radius, Colors.Gold, true, -1, true);
             }

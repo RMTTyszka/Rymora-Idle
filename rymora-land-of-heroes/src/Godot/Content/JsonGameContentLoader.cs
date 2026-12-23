@@ -783,7 +783,8 @@ internal static class JsonGameContentLoader
                 Levels: ReadPlaceLevels(entry, creatureNames, items),
                 IsSafe: entry.IsSafe, IsStart: entry.IsStart,
                 Masters: masters?.ToArray(),
-                Merchants: merchants, Churches: churches, Workshops: workshops, Taverns: taverns);
+                Merchants: merchants, Churches: churches, Workshops: workshops, Taverns: taverns,
+                Sprite: string.IsNullOrWhiteSpace(entry.Sprite) ? null : entry.Sprite);
             places.Add(place);
         }
 
@@ -912,6 +913,7 @@ internal static class JsonGameContentLoader
         public bool IsStart { get; set; }
         public string? Id { get; set; }
         public string? Name { get; set; }
+        public string? Sprite { get; set; }
         public required int X { get; set; }
         public required int Y { get; set; }
         public List<EncounterDto>? Encounters { get; set; }

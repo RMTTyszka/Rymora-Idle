@@ -15,6 +15,7 @@ const MerchantFields = preload("res://addons/rymora_content_editor/merchant_fiel
 const ChurchFields = preload("res://addons/rymora_content_editor/church_fields.gd")
 const TavernFields = preload("res://addons/rymora_content_editor/tavern_fields.gd")
 const PlaceServiceFields = preload("res://addons/rymora_content_editor/place_service_fields.gd")
+const PlaceSpriteField = preload("res://addons/rymora_content_editor/place_sprite_field.gd")
 
 const PLACES := "res://assets/data/world/places.json"
 const MASTERS := "masters"
@@ -30,6 +31,7 @@ const WORKSHOPS := {
 }
 const IS_SAFE := "isSafe"
 const IS_START := "isStart"
+const SPRITE := "sprite"
 const LEGACY_IS_CITY := "isCity"
 const LEGACY_WOODCUTTING := "woodcuttingMaterials"
 const LEGACY_LEVEL := "level"
@@ -54,6 +56,7 @@ var _id_input: LineEdit
 var _name_input: LineEdit
 var _is_safe := CheckBox.new()
 var _is_start := CheckBox.new()
+var _sprite_field := PlaceSpriteField.new()
 var _x_input: LineEdit
 var _y_input: LineEdit
 var _choose_position := CheckButton.new()
@@ -190,6 +193,8 @@ func _build_general_page(page: VBoxContainer) -> void:
 	_is_start.text = "Starting place"
 	_is_start.toggled.connect(func(_value: bool) -> void: _mark_dirty())
 	flags.add_child(_is_start)
+	_sprite_field.edited.connect(_mark_dirty)
+	page.add_child(_sprite_field)
 	_choose_position.text = "Pick position on map"
 	page.add_child(_choose_position)
 	var coordinates := HBoxContainer.new()
@@ -282,6 +287,7 @@ func _load_form(place: Dictionary) -> void:
 	_name_input.text = str(place.get("name", ""))
 	_is_safe.set_pressed_no_signal(place.get(_field_key(place, IS_SAFE), place.get(_field_key(place, LEGACY_IS_CITY), false)) == true)
 	_is_start.set_pressed_no_signal(place.get(_field_key(place, IS_START), false) == true)
+	_sprite_field.load_sprite(place.get(_field_key(place, SPRITE)))
 	_x_input.text = _coordinate_text(place.get("x"))
 	_y_input.text = _coordinate_text(place.get("y"))
 	_choose_position.button_pressed = false
@@ -445,10 +451,11 @@ func _save_place(automatic := false) -> void:
 	var merchants := _merchant_fields.serialize()
 	var churches := _church_fields.serialize()
 	var taverns := _tavern_fields.serialize()
+	var sprite := _sprite_field.serialize()
 	var workshops := {}
 	for key in _workshop_fields:
 		workshops[key] = _workshop_fields[key].serialize()
-	for result in [masters, merchants, churches, taverns] + workshops.values():
+	for result in [masters, merchants, churches, taverns, sprite] + workshops.values():
 		if not str(result.error).is_empty():
 			_status.text = result.error
 			return
@@ -464,6 +471,10 @@ func _save_place(automatic := false) -> void:
 	place.erase(_field_key(place, LEGACY_IS_CITY))
 	_set_flag(place, IS_SAFE, _is_safe.button_pressed)
 	_set_flag(place, IS_START, _is_start.button_pressed)
+	if sprite.path.is_empty():
+		place.erase(_field_key(place, SPRITE))
+	else:
+		place[_field_key(place, SPRITE)] = sprite.path
 	place.erase(_field_key(place, LEGACY_LEVEL))
 	place.erase(_field_key(place, LEGACY_WOODCUTTING))
 	var levels: Dictionary = _levels.validated()
