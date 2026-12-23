@@ -79,7 +79,12 @@
     "allowsWoodcutting": false,
     "allowsHunting": false,
     "isPlace": false,
-    "color": "#C9A24D"
+    "color": "#dfdc23",
+    "allowsFishing": false,
+    "allowsProspecting": false,
+    "sprites": [
+      "res://assets/art/terrain/mountains/mountain-18.png"
+    ]
   },
   {
     "atlasX": 8,
@@ -93,7 +98,12 @@
     "allowsWoodcutting": false,
     "allowsHunting": false,
     "isPlace": false,
-    "color": "#335543"
+    "color": "#335543",
+    "allowsFishing": false,
+    "allowsProspecting": false,
+    "sprites": [
+      "res://assets/art/terrain/trees/tree-05.png"
+    ]
   },
   {
     "atlasX": 9,
@@ -155,7 +165,7 @@
     "allowsFishing": false,
     "allowsProspecting": false,
     "sprites": [
-      "res://assets/art/terrain/mountains/mountain-09.png"
+      "res://assets/art/terrain/mountains/mountain-19.png"
     ]
   },
   {
@@ -225,7 +235,12 @@
     "allowsWoodcutting": false,
     "allowsHunting": false,
     "isPlace": false,
-    "color": "#617E59"
+    "color": "#617e59",
+    "allowsFishing": false,
+    "allowsProspecting": false,
+    "sprites": [
+      "res://assets/art/terrain/trees/tree-05.png"
+    ]
   },
   {
     "atlasX": 19,
@@ -274,7 +289,10 @@
     "isPlace": false,
     "color": "#e5cb8b",
     "allowsFishing": false,
-    "allowsProspecting": false
+    "allowsProspecting": false,
+    "sprites": [
+      "res://assets/art/terrain/trees/tree-02.png"
+    ]
   },
   {
     "atlasX": 22,
@@ -289,6 +307,11 @@
     "allowsWoodcutting": false,
     "allowsHunting": false,
     "isPlace": false,
-    "color": "#246F62"
+    "color": "#246f62",
+    "allowsFishing": false,
+    "allowsProspecting": false,
+    "sprites": [
+      "res://assets/art/terrain/trees/tree-05.png"
+    ]
   }
 ]
