@@ -468,7 +468,7 @@ public sealed partial class GameApplication
                 _ => ActivityEventKind.WoodcuttingStarted
             };
             RecordActivity(party, kind, subject: World.DecidesGatheredMaterial(request.ActionType) ? null : request.ItemName,
-                materialKind: GatheringAction.For(request.ActionType).MaterialKind);
+                actor: ActingHero(party, request), materialKind: GatheringAction.For(request.ActionType).MaterialKind);
         }
         else if (request.ActionType == PartyActionType.Explore)
         {

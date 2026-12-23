@@ -99,6 +99,19 @@ public sealed class HeroCarryingTests
     }
 
     [Fact]
+    public void The_history_names_the_hero_who_gathers_not_the_leader()
+    {
+        var (application, party) = CreateApplication();
+        var gatherer = TestObjectMother.CreateCreature("Bram");
+        party.AddMember(gatherer);
+
+        Assert.True(application.StartGatheringActivity(party.Id, gatherer.Id, PartyActionType.Mine, Iron));
+        application.Update(1);
+
+        Assert.Equal("Bram", application.ActivityHistory.Entries.First(entry => entry.Kind == ActivityEventKind.MiningStarted).ActorName);
+    }
+
+    [Fact]
     public void Gathering_cannot_start_when_the_hero_cannot_carry_one_more_item()
     {
         var (application, party) = CreateApplication(load: 58);

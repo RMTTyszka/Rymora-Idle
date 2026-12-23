@@ -849,7 +849,8 @@ public partial class HeroDashboardPresenter : Control
         }
 
         var heroes = party.Members.Where(hero => hero.IsAlive)
-            .Select(hero => new PickerChoice(hero.Id, hero.Name, $"Level {hero.Level}")).ToArray();
+            .Select(hero => new PickerChoice(hero.Id, hero.Name,
+                $"Level {hero.Level}  ·  Load {HeroLoadView.Weight(hero.CarriedWeight)} / {HeroLoadView.Weight(_application.GetCarryingCapacity(hero))}")).ToArray();
         _heroPicker.OpenUnlessSingle($"{title}: choose hero", heroes, id => chosen(id!));
     }
 
