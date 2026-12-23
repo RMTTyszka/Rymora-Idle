@@ -8,12 +8,15 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.World;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
 public partial class HeroCombatPresenter : PanelContainer
 {
+    private const int PortraitSize = 96;
+
     internal event Action? Closed;
 
     private readonly PickerModal _partyPicker = new();
@@ -40,6 +43,7 @@ public partial class HeroCombatPresenter : PanelContainer
     private Control _lineup = null!;
     private HBoxContainer _heroes = null!;
     private HBoxContainer _enemies = null!;
+    private Func<string, MonsterTemplate?> _findMonster = null!;
     private Button _retreat = null!;
     private RichTextLabel _log = null!;
     private Button _logLatest = null!;
@@ -48,11 +52,13 @@ public partial class HeroCombatPresenter : PanelContainer
     private long _logRevision = -1;
     private long _historyRevision = -1;
 
-    internal void Bind(GameApplication application, Func<TilePosition, string> locationName, MonsterSheetPresenter monsterSheet)
+    internal void Bind(GameApplication application, Func<TilePosition, string> locationName, MonsterSheetPresenter monsterSheet,
+        Func<string, MonsterTemplate?> findMonster)
     {
         _application = application;
         _monsterSheet = monsterSheet;
         _locationName = locationName;
+        _findMonster = findMonster;
         _partyFilter = GetNode<Button>("%CombatHeroFilter");
         _location = GetNode<Label>("%CombatLocation");
         _state = GetNode<Label>("%CombatState");
@@ -129,7 +135,7 @@ public partial class HeroCombatPresenter : PanelContainer
     {
         _inspected = monster;
         _inspectedRevision = _application.Bestiary.Revision;
-        _monsterSheet.Open(_application.GetMonsterSheet(monster));
+        _monsterSheet.Open(_application.GetMonsterSheet(monster), SpriteOf(monster));
     }
 
     /// <summary>Keeps the open monster sheet current: a kill during the combat can reveal more of it.</summary>
@@ -370,6 +376,11 @@ public partial class HeroCombatPresenter : PanelContainer
 
             var row = new VBoxContainer();
             row.AddThemeConstantOverride("separation", 6);
+            if (inspectable && SpriteOf(combatant) is { } sprite)
+            {
+                row.AddChild(CreatePortrait(sprite));
+            }
+
             var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
             var life = new ProgressBar { ThemeTypeVariation = "HealthBar", ShowPercentage = false, Step = 0 };
             row.AddChild(label);
@@ -389,6 +400,17 @@ public partial class HeroCombatPresenter : PanelContainer
             container.AddChild(panel);
             _combatantRows.Add(new CombatantRow(combatant, label, life, spiritPoints, spiritBar, mainHand, offhand, extraWeapons, casting, effects));
         }
+    }
+
+    /// <summary>The sprite of the monster's catalog record, or null when it has none.</summary>
+    private SpriteDefinition? SpriteOf(Combatant monster) =>
+        _findMonster(monster.MonsterTemplateId ?? monster.MonsterTemplateName ?? monster.Creature.Name)?.Sprite;
+
+    private static MonsterPortrait CreatePortrait(SpriteDefinition sprite)
+    {
+        var portrait = new MonsterPortrait(PortraitSize) { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        portrait.Display(sprite);
+        return portrait;
     }
 
     private static ProgressBar AddAttackBar(VBoxContainer row, WeaponCooldown cooldown)

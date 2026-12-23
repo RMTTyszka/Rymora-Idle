@@ -146,7 +146,7 @@ public partial class HeroDashboardPresenter : Control
         ConfigureStatus();
         ConfigureHistory();
         ConfigureBestiary(content);
-        ConfigureCombat();
+        ConfigureCombat(content);
         ConfigureParty();
         ConfigureMasters();
         ConfigureWorkshop();
@@ -278,13 +278,13 @@ public partial class HeroDashboardPresenter : Control
         _bestiary.Closed += scroll.Show;
     }
 
-    private void ConfigureCombat()
+    private void ConfigureCombat(GameContent content)
     {
         var scroll = GetNode<ScrollContainer>("Scroll");
         _combat = GetNode<HeroCombatPresenter>("HeroCombat");
         var monsterSheet = GetNode<MonsterSheetPresenter>("HeroMonsterSheet");
         monsterSheet.Bind();
-        _combat.Bind(_application, LocationName, monsterSheet);
+        _combat.Bind(_application, LocationName, monsterSheet, content.Creatures.Find);
         _combatButton = GetNode<Button>("%CombatButton");
         _combatButton.Pressed += () =>
         {

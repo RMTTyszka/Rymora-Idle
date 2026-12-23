@@ -18,7 +18,6 @@ internal static class HeroObjectMother
             InputProperties: StatBlock<PropertyType>.Create(0, 1),
             InputEquipment: new Equipment { MainHand = TestObjectMother.CreateWeapon("Training Sword", 1) },
             InputLifeConfig: new LifeConfig(100, 10),
-            InputSprite: new SpriteReference("vit"),
             ExpectedMaxLife: 110f);
     }
 
@@ -49,7 +48,6 @@ internal sealed record CreatureConstructorScenario(
     StatBlock<PropertyType> InputProperties,
     Equipment InputEquipment,
     LifeConfig InputLifeConfig,
-    SpriteReference InputSprite,
     float ExpectedMaxLife);
 
 internal sealed record TakeDamageScenario(Creature InputCreature, float InputDamage, float ExpectedLife);

@@ -18,7 +18,6 @@ internal sealed partial class MapSpriteLayer : Node2D
 {
     private const float FillRatio = 0.85f;
 
-    private readonly Dictionary<string, Texture2D?> _textures = new();
     private readonly Dictionary<TilePosition, Polygon2D> _terrainSprites = new();
     private readonly Dictionary<TilePosition, Polygon2D> _placeSprites = new();
 
@@ -99,7 +98,7 @@ internal sealed partial class MapSpriteLayer : Node2D
     /// </summary>
     private Polygon2D? AddSprite(TileMapLayer terrain, Vector2I cell, SpriteDefinition definition)
     {
-        if (LoadTexture(definition.Path) is not { } texture)
+        if (SpriteTextures.Load(definition.Path) is not { } texture)
         {
             return null;
         }
@@ -137,35 +136,5 @@ internal sealed partial class MapSpriteLayer : Node2D
             ? [new(0, -0.5f), new(0.5f, -0.25f), new(0.5f, 0.25f), new(0, 0.5f), new(-0.5f, 0.25f), new(-0.5f, -0.25f)]
             : [new(-0.5f, 0), new(-0.25f, -0.5f), new(0.25f, -0.5f), new(0.5f, 0), new(0.25f, 0.5f), new(-0.25f, 0.5f)];
         return unit.Select(point => point * tileSize).ToArray();
-    }
-
-    private Texture2D? LoadTexture(string path)
-    {
-        if (_textures.TryGetValue(path, out var cached))
-        {
-            return cached;
-        }
-
-        var texture = ResourceLoader.Exists(path) ? CreateMipmappedTexture(ResourceLoader.Load<Texture2D>(path)) : null;
-        if (texture is null)
-        {
-            GD.PushWarning($"Map sprite not found: {path}.");
-        }
-
-        _textures[path] = texture;
-        return texture;
-    }
-
-    // The sprites are drawn much smaller than their files, so they need mipmaps to stay sharp instead of jagged.
-    private static Texture2D? CreateMipmappedTexture(Texture2D? source)
-    {
-        var image = source?.GetImage();
-        if (image is null)
-        {
-            return null;
-        }
-
-        image.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(image);
     }
 }

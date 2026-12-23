@@ -345,7 +345,7 @@ public sealed class RecoveryTests
         var lifeConfig = new LifeConfig(1000, 100);
         var healthy = TestObjectMother.CreateCreature(name, lifeConfig);
         healthy.Properties[PropertyType.Evasion].AddPoints(1000);
-        return Creature.Restore(name, healthy.Attributes, healthy.Skills, healthy.Properties, healthy.Equipment, default,
+        return Creature.Restore(name, healthy.Attributes, healthy.Skills, healthy.Properties, healthy.Equipment,
             life: healthy.MaxLife - 20, lifeConfig, spiritPoints: 0, innateBonuses: bonuses);
     }
 

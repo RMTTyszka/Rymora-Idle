@@ -53,7 +53,6 @@ public sealed record PartySaveData(
 public sealed record CreatureSaveData(
     string Name,
     float Life,
-    string SpriteId,
     IReadOnlyDictionary<string, StatSaveData> Attributes,
     IReadOnlyDictionary<string, StatSaveData> Skills,
     IReadOnlyDictionary<string, StatSaveData> Properties,

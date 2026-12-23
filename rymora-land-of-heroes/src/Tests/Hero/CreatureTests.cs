@@ -14,7 +14,7 @@ public sealed class CreatureTests
         var intuition = (int)scenario.InputAttributes[AttributeType.Intuition].GetValue();
 
         var creature = new Creature(scenario.InputName, scenario.InputAttributes, scenario.InputSkills, scenario.InputProperties,
-            scenario.InputEquipment, scenario.InputLifeConfig, scenario.InputSprite, spiritPointsConfig: settings);
+            scenario.InputEquipment, scenario.InputLifeConfig, spiritPointsConfig: settings);
 
         Assert.Equal(20 + 3 * intuition, creature.SpiritPoints);
     }
@@ -30,8 +30,7 @@ public sealed class CreatureTests
             scenario.InputSkills,
             scenario.InputProperties,
             scenario.InputEquipment,
-            scenario.InputLifeConfig,
-            scenario.InputSprite);
+            scenario.InputLifeConfig);
 
         Assert.Equal(scenario.ExpectedMaxLife, creature.MaxLife);
     }

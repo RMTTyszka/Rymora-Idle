@@ -25,7 +25,6 @@ public sealed class Creature
     public Skills Skills { get; }
     public Properties Properties { get; }
     public Equipment Equipment { get; }
-    public SpriteReference Sprite { get; } // sprite identifier, not the texture
 }
 ```
 
@@ -263,7 +262,7 @@ The player builds each starting hero from a `HeroDraft` (`src/Core/CharacterCrea
 - `HeroFactory.CreateAttributes(race, allocation)` gives initial plus distributed points as the stat's base points and attaches the race bonus as a live source (`StatInstance.FollowBonus`, via `HeroFactory.FollowRace`), so `Points` is always base plus the current race bonus, with no floor (only monsters use `AttributeLimits.MinimumPoints`); the race points are not limited by the cap. `HeroFactory.CreateSkills(allocation)` gives initial plus distributed points.
 - `EquipmentPool.WithMainHand(weapon)` swaps the template's main hand for the chosen weapon, keeping the standard material, the other slots and dropping any natural main hand.
 - `EquipmentPool` takes `naturalGear`: a `NaturalGear` per slot (`NaturalWeapon` for the main hand or offhand, `NaturalArmor` for the chest, `NaturalShield` (with its optional `ShieldSize`) for the offhand, `NaturalPiece` for any slot except main hand and chest). `NaturalEquipment` (internal) holds which slots each kind fills and the instance it becomes: weapon, armor, a `Shield`-kind `SlottedEquipmentInstance` or a stat-less `SlottedEquipmentInstance`, with no material and no weight. `CreateEquipment(random, level)` instances every slot at exactly `level` (hero gear); `CreateMonsterEquipment(random, monsterLevel, MonsterMagicLevelConfig)` rolls the level of each slot, items and natural gear alike, with `MonsterMagicLevelConfig.Roll` (chances in hundredths of a percent, level 1 for what the table leaves over, never below 1, never above `MaxItemLevel`, 20). `MonsterFactory` uses the second one with `monsterMagicLevels` of `game_config.json`. The pool refuses a kind in a slot it cannot fill and a slot with both natural gear and items.
-- `CreatureCatalog.CreateHero(templateId, draft)` (Godot adapter) assembles the creature on top of the "Hero" template (life, sprite, other gear). Heroes start with no powers; `StartingKnowledge` is applied by the bootstrap.
+- `CreatureCatalog.CreateHero(templateId, draft)` (Godot adapter) assembles the creature on top of the "Hero" template (life, other gear). Heroes start with no powers; `StartingKnowledge` is applied by the bootstrap.
 
 ---
 

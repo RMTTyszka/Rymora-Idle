@@ -251,7 +251,6 @@ public static class SaveRestorer
             RestoreSkills(save.Skills, config.Progression),
             RestoreProperties(save.Properties),
             equipment,
-            new SpriteReference(save.SpriteId),
             save.Life,
             save.TemplateId is null ? config.Life : (findLife(save.TemplateId) ?? config.Life),
             save.Id,

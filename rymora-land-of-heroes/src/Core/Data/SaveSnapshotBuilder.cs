@@ -57,7 +57,6 @@ public static class SaveSnapshotBuilder
         return new CreatureSaveData(
             creature.Name,
             creature.Life,
-            creature.Sprite.Id,
             CreateStats(creature.Attributes),
             CreateStats(creature.Skills),
             CreateStats(creature.Properties),

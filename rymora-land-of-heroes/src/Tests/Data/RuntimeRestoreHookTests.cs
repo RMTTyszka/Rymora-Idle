@@ -45,7 +45,6 @@ public sealed class RuntimeRestoreHookTests
             skills: StatBlock<SkillType>.Create(5, 5),
             properties: StatBlock<PropertyType>.Create(0, 1),
             equipment: new Equipment(),
-            sprite: default,
             life: 12,
             lifeConfig: life);
 

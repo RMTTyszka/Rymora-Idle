@@ -5,6 +5,7 @@ using Godot;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Discovery;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.World;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
@@ -16,6 +17,9 @@ public partial class MonsterSheetPresenter : PanelContainer
 
     internal event Action? Closed;
 
+    private const int PortraitSize = 96;
+
+    private readonly MonsterPortrait _portrait = new(PortraitSize);
     private Label _title = null!;
     private Label _study = null!;
     private ProgressBar _bar = null!;
@@ -23,6 +27,9 @@ public partial class MonsterSheetPresenter : PanelContainer
 
     internal void Bind()
     {
+        var header = GetNode<HBoxContainer>("%MonsterSheetTitle/..");
+        header.AddChild(_portrait);
+        header.MoveChild(_portrait, 0);
         _title = GetNode<Label>("%MonsterSheetTitle");
         _study = GetNode<Label>("%MonsterSheetStudy");
         _bar = GetNode<ProgressBar>("%MonsterSheetBar");
@@ -34,8 +41,11 @@ public partial class MonsterSheetPresenter : PanelContainer
         };
     }
 
-    internal void Open(MonsterSheet sheet)
+    /// <summary>Opens the sheet; the portrait shows <paramref name="sprite"/> and stays hidden when the monster has none.</summary>
+    internal void Open(MonsterSheet sheet, SpriteDefinition? sprite)
     {
+        _portrait.Display(sprite);
+        _portrait.Visible = _portrait.HasImage;
         Show();
         Display(sheet);
     }

@@ -26,7 +26,6 @@ public sealed class Creature
         StatBlock<PropertyType> properties,
         Equipment equipment,
         LifeConfig lifeConfig,
-        SpriteReference sprite = default,
         int level = 1,
         string? archetypeId = null,
         SpiritPointsConfig? spiritPointsConfig = null,
@@ -36,7 +35,7 @@ public sealed class Creature
         Race? race = null,
         string? templateId = null,
         MonsterRankProfile? rank = null)
-        : this(name, attributes, skills, properties, equipment, lifeConfig, sprite, life: null, id: null, level: level,
+        : this(name, attributes, skills, properties, equipment, lifeConfig, life: null, id: null, level: level,
             archetypeId: archetypeId, spiritPoints: null, passiveSpiritRecoverySeconds: 0, passiveLifeRecoverySeconds: 0,
             spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default,
             itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race, templateId, rank ?? MonsterRankProfile.Normal)
@@ -50,7 +49,6 @@ public sealed class Creature
         StatBlock<PropertyType> properties,
         Equipment equipment,
         LifeConfig lifeConfig,
-        SpriteReference sprite,
         float? life,
         string? id,
         int level,
@@ -77,7 +75,6 @@ public sealed class Creature
         Skills = skills;
         Properties = properties;
         Equipment = equipment;
-        Sprite = sprite;
         _lifeConfig = lifeConfig;
         TemplateId = templateId;
         Rank = rank;
@@ -101,7 +98,6 @@ public sealed class Creature
         StatBlock<SkillType> skills,
         StatBlock<PropertyType> properties,
         Equipment equipment,
-        SpriteReference sprite,
         float life,
         LifeConfig lifeConfig,
         string? id = null,
@@ -139,7 +135,7 @@ public sealed class Creature
         }
 
         return new Creature(name, attributes, skills, properties, equipment, lifeConfig,
-            sprite, life, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds,
+            life, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds,
             passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race,
             templateId, rank ?? MonsterRankProfile.Normal);
     }
@@ -234,7 +230,6 @@ public sealed class Creature
     public Inventory Inventory { get; } = new();
 
     public float CarriedWeight => Inventory.TotalWeight + Equipment.TotalWeight;
-    public SpriteReference Sprite { get; }
     public bool IsAlive => Life > 0;
     public double LifePercent => (double)Life * 100 / MaxLife;
 

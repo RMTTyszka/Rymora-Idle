@@ -11,6 +11,8 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 /// <summary>Lists every monster the heroes have killed with how much has been learned about it.</summary>
 public partial class HeroBestiaryPresenter : PanelContainer
 {
+    private const int PortraitSize = 64;
+
     internal event Action? Closed;
 
     private GameApplication _application = null!;
@@ -68,20 +70,26 @@ public partial class HeroBestiaryPresenter : PanelContainer
         _summary.Text = entries.Length == 0
             ? "No monster killed yet."
             : $"{entries.Length} {(entries.Length == 1 ? "monster" : "monsters")} studied";
+        var withPortraits = entries.Any(entry => _findMonster(entry.MonsterId)?.Sprite is not null);
         foreach (var entry in entries)
         {
-            _list.AddChild(CreateRow(entry));
+            _list.AddChild(CreateRow(entry, withPortraits));
         }
     }
 
-    private Control CreateRow(BestiaryEntry entry)
+    private Control CreateRow(BestiaryEntry entry, bool withPortrait)
     {
         var config = _application.Config.Bestiary;
         var learned = Enum.GetValues<BestiaryTier>().Where(tier => entry.Progress >= config.GetThreshold(tier)).ToArray();
         var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 16);
-        var name = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        if (withPortrait)
+        {
+            row.AddChild(CreatePortrait(entry));
+        }
+
+        var name = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         name.AddChild(new Label { Text = entry.Name });
         name.AddChild(new Label
         {
@@ -101,11 +109,19 @@ public partial class HeroBestiaryPresenter : PanelContainer
         return panel;
     }
 
+    /// <summary>The monster's portrait; a monster without a sprite gets an empty frame so every name lines up.</summary>
+    private Control CreatePortrait(BestiaryEntry entry)
+    {
+        var portrait = new MonsterPortrait(PortraitSize) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        portrait.Display(_findMonster(entry.MonsterId)?.Sprite);
+        return portrait;
+    }
+
     private void OpenSheet(string monsterId, MonsterTemplate template)
     {
         _viewingSheet = true;
         Hide();
-        _monsterSheet.Open(_application.GetMonsterSheet(monsterId, template));
+        _monsterSheet.Open(_application.GetMonsterSheet(monsterId, template), template.Sprite);
     }
 
     internal static string TierLabel(BestiaryTier tier) => tier switch
