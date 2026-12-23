@@ -21,6 +21,16 @@ public partial class HeroDashboardPresenter : Control
     private readonly Dictionary<string, Button> _heroButtons = new();
     private readonly Dictionary<TilePosition, (string Name, Label Summary, Button Button, Control Row)> _destinations = new();
     private readonly HashSet<TilePosition> _reachableDestinations = new();
+    private static readonly (PartyActionType Action, string Title, string Verb)[] GatheringKinds =
+    [
+        (PartyActionType.Mine, "Mining", "Mine"),
+        (PartyActionType.CutWood, "Woodcutting", "Cut"),
+        (PartyActionType.Hunt, "Hunting", "Hunt"),
+        (PartyActionType.Fish, "Fishing", "Fish"),
+        (PartyActionType.GatherHerbs, "Herb gathering", "Gather"),
+        (PartyActionType.Prospect, "Prospecting", "Prospect")
+    ];
+
     private readonly List<(Button Button, PartyActionType Action, string Verb)> _gatherButtons = new();
     private Button? _exploreButton;
     private Button? _restButton;
@@ -186,6 +196,7 @@ public partial class HeroDashboardPresenter : Control
         _masters.Bind(_application, LocationName);
         _masters.Closed += () =>
         {
+            FinishMapPlan();
             scroll.Show();
             Sync();
         };
@@ -204,6 +215,7 @@ public partial class HeroDashboardPresenter : Control
         _workshop.Bind(_application, LocationName);
         _workshop.Closed += () =>
         {
+            FinishMapPlan();
             scroll.Show();
             Sync();
         };
@@ -236,9 +248,8 @@ public partial class HeroDashboardPresenter : Control
     {
         var scroll = GetNode<ScrollContainer>("Scroll");
         _travelMap = GetNode<HeroTravelMapPresenter>("HeroTravelMap");
-        _travelMap.Bind(_application, terrain, terrainTiles, LocationName, destination =>
-            _application.Parties.Selected is { } party
-            && StartTravel(party, destination));
+        _travelMap.Bind(_application, terrain, terrainTiles, LocationName);
+        ConfigureMapActions();
         GetNode<Button>("%TravelMapButton").Pressed += () =>
         {
             scroll.Hide();
@@ -460,8 +471,10 @@ public partial class HeroDashboardPresenter : Control
         var canChoose = drafting || (leaderIsAlive && canGiveOrder);
         var overloaded = !selected.IsDefeated && _application.IsOverloaded(selected.Id);
         var canTravel = drafting || (canGiveOrder && !overloaded && (leaderIsAlive || selected.IsDefeated));
+        _canChooseActivity = canChoose;
+        _canTravelNow = canTravel;
         SyncDestinations(selected, activityPosition, canTravel, drafting);
-        _travelMap.Sync(selected, activityPosition, canTravel, drafting);
+        _travelMap.Sync(selected, activityPosition, drafting);
         SyncTravelBlocked(selected, overloaded && !drafting);
         var knowsPlace = _application.KnowsPlace(selected.Id, activityPosition);
         var showServices = !drafting || knowsPlace || activityPosition == selected.Position;
@@ -710,12 +723,10 @@ public partial class HeroDashboardPresenter : Control
             AddSaleActivities(position, drafting);
         }
 
-        AddGathering(position, PartyActionType.Mine, "Mining", "Mine");
-        AddGathering(position, PartyActionType.CutWood, "Woodcutting", "Cut");
-        AddGathering(position, PartyActionType.Hunt, "Hunting", "Hunt");
-        AddGathering(position, PartyActionType.Fish, "Fishing", "Fish");
-        AddGathering(position, PartyActionType.GatherHerbs, "Herb gathering", "Gather");
-        AddGathering(position, PartyActionType.Prospect, "Prospecting", "Prospect");
+        foreach (var (action, title, verb) in GatheringKinds)
+        {
+            AddGathering(position, action, title, verb);
+        }
 
         if (showServices && _application.World.GetMasters(position) is { Count: > 0 } masters)
         {

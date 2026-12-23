@@ -114,7 +114,9 @@ Late TODO:
 
 ## 4. Input
 
-All input comes from the hero dashboard's buttons and lists; the map takes no clicks. Godot adapters convert it into intents for Application.
+Input comes from the hero dashboard's buttons and lists and from clicks on the travel map. Godot adapters convert it into intents for Application.
+
+Travel map click: `HeroTravelMapPresenter` raises `TileClicked` (tile and screen position) and answers `AccessTo(tile)` (`Here`, `Blocked`, `NoRoute`, `Reachable` with the trip time). `HeroDashboardPresenter.MapActions.cs` builds the rows from World queries for that tile and shows them in `MapActionMenu`, a popup opened beside the click. Picking a row calls `PlanMapSteps` (`BeginPlan`, a Travel step when the tile is not the planned position, the activity step) and `ExecutePlan`; a party standing on the tile starts the activity directly. Masters and workshops open their screen after the trip is planned, and `FinishMapPlan` runs the plan when the screen closes with a step picked, or drops it. Amounts and the gathering hero reuse the plan amount dialog and `PickerModal`.
 
 ---
 

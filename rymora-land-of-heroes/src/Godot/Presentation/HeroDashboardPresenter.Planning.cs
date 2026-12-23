@@ -23,6 +23,7 @@ public partial class HeroDashboardPresenter
     private SpinBox _planAmount = null!;
     private Label _planAmountLabel = null!;
     private PartyPlanStep? _stepToConfigure;
+    private Action<PartyPlanStep> _amountChosen = null!;
 
     private void ConfigurePlanning()
     {
@@ -49,12 +50,13 @@ public partial class HeroDashboardPresenter
         rows.AddChild(_planAmountLabel);
         rows.AddChild(_planAmount);
         _planAmountDialog.AddChild(rows);
+        _amountChosen = AddPlanStep;
         _planAmountDialog.Confirmed += () =>
         {
             if (_stepToConfigure is { } step)
             {
                 _planAmount.Apply();
-                AddPlanStep(step with { Amount = (int)_planAmount.Value });
+                _amountChosen(step with { Amount = (int)_planAmount.Value });
             }
         };
         AddChild(_planAmountDialog);
@@ -142,9 +144,11 @@ public partial class HeroDashboardPresenter
         party.Members.FirstOrDefault(hero => hero.Id == step.TargetId)?.Inventory.GetItem(step.SubjectId!, step.ItemLevel) is { } item
             ? ItemName(item) : step.SubjectId!;
 
-    private void ConfigurePlanAmount(PartyPlanStep step, string title, string units, int initial)
+    /// <summary>Asks for the step's amount; <paramref name="chosen"/> receives the finished step (by default it joins the draft plan).</summary>
+    private void ConfigurePlanAmount(PartyPlanStep step, string title, string units, int initial, Action<PartyPlanStep>? chosen = null)
     {
         _stepToConfigure = step;
+        _amountChosen = chosen ?? AddPlanStep;
         _planAmountDialog.Title = title;
         _planAmountLabel.Text = units;
         _planAmount.Value = initial;

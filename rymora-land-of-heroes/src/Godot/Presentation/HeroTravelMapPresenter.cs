@@ -10,38 +10,40 @@ using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
+/// <summary>Whether the party can go to a map tile, as the travel map and its action menu read it.</summary>
+internal enum TileAccessKind { Here, Blocked, NoRoute, Reachable }
+
+internal readonly record struct TileAccess(TileAccessKind Kind, float TravelSeconds = 0);
+
 public partial class HeroTravelMapPresenter : PanelContainer
 {
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
-    private Func<TilePosition, bool> _startTravel = null!;
     private Control _canvas = null!;
     private TileMapLayer _terrain = null!;
     private MapSpriteLayer _sprites = null!;
-    private Button _confirm = null!;
     private Label _selection = null!;
     private Rect2 _mapBounds;
     private GameParty? _party;
     private TilePosition? _origin;
     private TilePosition? _actualPosition;
     private TilePosition? _destination;
-    private bool _canTravel;
     private bool _isDefeated;
     private bool _drafting;
 
     internal event Action? Closed;
 
+    /// <summary>A map tile was clicked; the position is where the click happened on the screen.</summary>
+    internal event Action<TilePosition, Vector2I>? TileClicked;
+
     internal void Bind(GameApplication application, TileMapLayer terrain, TerrainTileCatalog terrainTiles,
-        Func<TilePosition, string> locationName, Func<TilePosition, bool> startTravel)
+        Func<TilePosition, string> locationName)
     {
         _application = application;
         _locationName = locationName;
-        _startTravel = startTravel;
         _canvas = GetNode<Control>("%TravelMapCanvas");
-        _confirm = GetNode<Button>("%TravelMapConfirm");
         _selection = GetNode<Label>("%TravelMapSelection");
         GetNode<Button>("%TravelMapBack").Pressed += Close;
-        _confirm.Pressed += ConfirmTravel;
 
         _terrain = new TileMapLayer
         {
@@ -77,10 +79,10 @@ public partial class HeroTravelMapPresenter : PanelContainer
         FitMap();
     }
 
-    internal void Sync(GameParty party, TilePosition origin, bool canTravel, bool drafting)
+    internal void Sync(GameParty party, TilePosition origin, bool drafting)
     {
         if (!Visible || (_party == party && _origin == origin && _actualPosition == party.Position
-            && _canTravel == canTravel && _isDefeated == party.IsDefeated && _drafting == drafting))
+            && _isDefeated == party.IsDefeated && _drafting == drafting))
         {
             return;
         }
@@ -88,10 +90,8 @@ public partial class HeroTravelMapPresenter : PanelContainer
         _party = party;
         _origin = origin;
         _actualPosition = party.Position;
-        _canTravel = canTravel;
         _isDefeated = party.IsDefeated;
         _drafting = drafting;
-        _confirm.Text = drafting ? "Add travel" : "Travel";
         _sprites.ShowKnownPlaces(position => _application.KnowsPlace(party.Id, position));
         RefreshSelection();
         _canvas.QueueRedraw();
@@ -128,35 +128,51 @@ public partial class HeroTravelMapPresenter : PanelContainer
         RefreshSelection();
         _canvas.QueueRedraw();
         _canvas.AcceptEvent();
+        TileClicked?.Invoke(_destination.Value, (Vector2I)(_canvas.GetScreenTransform() * click.Position));
+    }
+
+    /// <summary>Tells whether the party shown can go to <paramref name="destination"/>, and how long the trip takes.</summary>
+    internal TileAccess AccessTo(TilePosition destination)
+    {
+        if (_party is not { } party)
+        {
+            return new TileAccess(TileAccessKind.NoRoute);
+        }
+
+        if (destination == _origin && party.HasHero)
+        {
+            return new TileAccess(TileAccessKind.Here);
+        }
+
+        if (!_application.World.IsWalkable(destination))
+        {
+            return new TileAccess(TileAccessKind.Blocked);
+        }
+
+        var canReach = _drafting || (party.HasHero && (!party.IsDefeated || (_application.KnowsPlace(party.Id, destination)
+            && _application.World.HasChurch(destination))));
+        return canReach && _application.PreviewTravelActivity(party.Id, destination) is { } route
+            ? new TileAccess(TileAccessKind.Reachable, route.TravelDuration)
+            : new TileAccess(TileAccessKind.NoRoute);
     }
 
     private void RefreshSelection()
     {
-        _confirm.Disabled = true;
-        if (_destination is not { } destination || _party is not { } party)
+        if (_destination is not { } destination || _party is null)
         {
             _selection.Text = "";
             return;
         }
 
         var label = $"{_locationName(destination)} ({destination.X}, {destination.Y})";
-        if (destination == _origin && party.HasHero)
+        var access = AccessTo(destination);
+        _selection.Text = access.Kind switch
         {
-            _selection.Text = $"{label} · {(_drafting ? "Planned location" : "Current location")}";
-            return;
-        }
-
-        if (!_application.World.IsWalkable(destination))
-        {
-            _selection.Text = $"{label} · Blocked";
-            return;
-        }
-
-        var canReach = _drafting || (party.HasHero && (!party.IsDefeated || (_application.KnowsPlace(party.Id, destination)
-            && _application.World.HasChurch(destination))));
-        var route = canReach ? _application.PreviewTravelActivity(party.Id, destination) : null;
-        _selection.Text = route is null ? $"{label} · No route" : $"{label} · {route.TravelDuration:0.#} s";
-        _confirm.Disabled = !_canTravel || route is null;
+            TileAccessKind.Here => $"{label} · {(_drafting ? "Planned location" : "Current location")}",
+            TileAccessKind.Blocked => $"{label} · Blocked",
+            TileAccessKind.NoRoute => $"{label} · No route",
+            _ => $"{label} · {access.TravelSeconds:0.#} s"
+        };
     }
 
     private void DrawMarkers()
@@ -193,7 +209,7 @@ public partial class HeroTravelMapPresenter : PanelContainer
 
         if (_destination is { } destination)
         {
-            var color = _confirm.Disabled ? Colors.LightGray : Colors.LightSkyBlue;
+            var color = AccessTo(destination).Kind == TileAccessKind.Reachable ? Colors.LightSkyBlue : Colors.LightGray;
             _canvas.DrawCircle(ToCanvasPosition(destination), radius + 5, color, false, 2, true);
         }
     }
@@ -201,15 +217,7 @@ public partial class HeroTravelMapPresenter : PanelContainer
     private Vector2 ToCanvasPosition(TilePosition position) =>
         _terrain.Transform * _terrain.MapToLocal(new Vector2I(position.X, position.Y));
 
-    private void ConfirmTravel()
-    {
-        if (!_confirm.Disabled && _destination is { } destination && _startTravel(destination))
-        {
-            Close();
-        }
-    }
-
-    private void Close()
+    internal void Close()
     {
         Hide();
         Closed?.Invoke();
