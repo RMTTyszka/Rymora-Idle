@@ -35,6 +35,12 @@ public sealed partial class GameApplication
             return false;
         }
 
+        if (plan.Steps.Count > 0 && plan.Steps[^1].IsUnlimited)
+        {
+            party.Plan = plan with { Message = "Nothing can follow an action with no quantity: it only ends when you stop it." };
+            return false;
+        }
+
         var position = GetActivityPosition(partyId);
         if (!CanPlanStep(party, step, position))
         {
@@ -195,8 +201,9 @@ public sealed partial class GameApplication
                     return false;
                 }
 
-                party.ActionQueue.Enqueue(new PartyActionRequest(gathering, PartyActionEndType.ByCount,
-                    Config.Collection.GetGatheringActionTime(gathering), LimitCount: step.Amount,
+                party.ActionQueue.Enqueue(new PartyActionRequest(gathering,
+                    step.IsUnlimited ? PartyActionEndType.UntilStopped : PartyActionEndType.ByCount,
+                    Config.Collection.GetGatheringActionTime(gathering), LimitCount: step.IsUnlimited ? null : step.Amount,
                     IsDirectGathering: true, Cautious: step.Cautious, HeroId: gatherer.Id));
                 return true;
             case PartyPlanAction.Explore:
@@ -204,12 +211,14 @@ public sealed partial class GameApplication
                 {
                     return false;
                 }
-                party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Explore, PartyActionEndType.ByTime,
-                    Config.EncounterInterval, EndTime: step.Amount));
+                party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Explore,
+                    step.IsUnlimited ? PartyActionEndType.UntilStopped : PartyActionEndType.ByTime,
+                    Config.EncounterInterval, EndTime: step.IsUnlimited ? null : step.Amount));
                 return true;
             case PartyPlanAction.Rest:
-                party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Rest, PartyActionEndType.ByTime,
-                    Config.Recovery.RestSpirit.IntervalSeconds, EndTime: step.Amount));
+                party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Rest,
+                    step.IsUnlimited ? PartyActionEndType.UntilStopped : PartyActionEndType.ByTime,
+                    Config.Recovery.RestSpirit.IntervalSeconds, EndTime: step.IsUnlimited ? null : step.Amount));
                 return true;
             case PartyPlanAction.Train:
                 return StartTraining(party.Id, step.HeroId!, step.TargetId!, step.SubjectId!, fromPlan: true);

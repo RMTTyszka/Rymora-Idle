@@ -20,9 +20,18 @@ public partial class HeroDashboardPresenter
     private Label _activityTitle = null!;
     private PartyPlan? _displayedPlan;
     private ConfirmationDialog _planAmountDialog = null!;
-    private SpinBox _planAmount = null!;
+    private LineEdit _planAmount = null!;
     private Label _planAmountLabel = null!;
     private PartyPlanStep? _stepToConfigure;
+
+    /// <summary>The optional quantity asked for a gathering, rest or exploration step.</summary>
+    private readonly record struct AmountPrompt(string Title, string Units);
+
+    private static readonly AmountPrompt RestPrompt = new("Rest", "Duration (seconds)");
+    private static readonly AmountPrompt ExplorePrompt = new("Explore", "Duration (seconds)");
+
+    private static AmountPrompt GatherPrompt(string title) => new(title, "Cycles");
+
     private Action<PartyPlanStep> _amountChosen = null!;
 
     private void ConfigurePlanning()
@@ -43,10 +52,19 @@ public partial class HeroDashboardPresenter
         _planDiscard.Pressed += () => RunPartyCommand(_application.DiscardPlan);
         _planStop.Pressed += () => RunPartyCommand(_application.StopPlan);
 
-        _planAmountDialog = new ConfirmationDialog { Exclusive = true, OkButtonText = "Adicionar" };
+        _planAmountDialog = new ConfirmationDialog { Exclusive = true, OkButtonText = "Add" };
         var rows = new VBoxContainer();
         _planAmountLabel = new Label();
-        _planAmount = new SpinBox { MinValue = 1, MaxValue = int.MaxValue, Step = 1, CustomMinimumSize = new Vector2(240, 36) };
+        _planAmount = new LineEdit { PlaceholderText = "No limit", MaxLength = 9, CustomMinimumSize = new Vector2(240, 36) };
+        _planAmount.TextChanged += text =>
+        {
+            var digits = new string(text.Where(char.IsAsciiDigit).ToArray());
+            if (digits != text)
+            {
+                _planAmount.Text = digits;
+                _planAmount.CaretColumn = digits.Length;
+            }
+        };
         rows.AddChild(_planAmountLabel);
         rows.AddChild(_planAmount);
         _planAmountDialog.AddChild(rows);
@@ -55,8 +73,7 @@ public partial class HeroDashboardPresenter
         {
             if (_stepToConfigure is { } step)
             {
-                _planAmount.Apply();
-                _amountChosen(step with { Amount = (int)_planAmount.Value });
+                _amountChosen(step with { Amount = int.TryParse(_planAmount.Text, out var amount) ? Math.Max(0, amount) : 0 });
             }
         };
         AddChild(_planAmountDialog);
@@ -117,9 +134,9 @@ public partial class HeroDashboardPresenter
     private string DescribePlanStep(GameParty party, PartyPlanStep step, TilePosition position) => step.Action switch
     {
         PartyPlanAction.Travel => $"Travel to {LocationName(step.Destination!.Value)}{(step.Cautious ? " · cautious" : "")}",
-        PartyPlanAction.Gather => $"{EnumLabels.Words(step.Gathering!.Value)} · {step.Amount} cycles{(step.Cautious ? " · cautious" : "")}{PlannedHero(party, step)}",
-        PartyPlanAction.Explore => $"Explore {LocationName(position)} · {step.Amount} s",
-        PartyPlanAction.Rest => $"Rest at {LocationName(position)} · {step.Amount} s",
+        PartyPlanAction.Gather => $"{EnumLabels.Words(step.Gathering!.Value)} · {(step.IsUnlimited ? "until stopped" : $"{step.Amount} cycles")}{(step.Cautious ? " · cautious" : "")}{PlannedHero(party, step)}",
+        PartyPlanAction.Explore => $"Explore {LocationName(position)} · {(step.IsUnlimited ? "until stopped" : $"{step.Amount} s")}",
+        PartyPlanAction.Rest => $"Rest at {LocationName(position)} · {(step.IsUnlimited ? "until stopped" : $"{step.Amount} s")}",
         PartyPlanAction.Train => DescribePlannedTraining(step, position),
         PartyPlanAction.Craft => $"Craft {(step.Amount == int.MaxValue ? "as many as possible" : step.Amount.ToString())} · {CraftedName(step.Crafting!)}{PlannedHero(party, step)}",
         PartyPlanAction.Sell => $"Sell {step.Amount} × {PlannedSaleItemName(party, step)}",
@@ -145,16 +162,15 @@ public partial class HeroDashboardPresenter
             ? ItemName(item) : step.SubjectId!;
 
     /// <summary>Asks for the step's amount; <paramref name="chosen"/> receives the finished step (by default it joins the draft plan).</summary>
-    private void ConfigurePlanAmount(PartyPlanStep step, string title, string units, int initial, Action<PartyPlanStep>? chosen = null)
+    private void ConfigurePlanAmount(PartyPlanStep step, AmountPrompt prompt, Action<PartyPlanStep>? chosen = null)
     {
         _stepToConfigure = step;
         _amountChosen = chosen ?? AddPlanStep;
-        _planAmountDialog.Title = title;
-        _planAmountLabel.Text = units;
-        _planAmount.Value = initial;
+        _planAmountDialog.Title = prompt.Title;
+        _planAmountLabel.Text = $"{prompt.Units} · optional, empty means until stopped";
+        _planAmount.Text = "";
         _planAmountDialog.PopupCentered();
-        _planAmount.GetLineEdit().GrabFocus();
-        _planAmount.GetLineEdit().SelectAll();
+        _planAmount.GrabFocus();
     }
 
     private void AddPlanStep(PartyPlanStep step)
@@ -182,11 +198,11 @@ public partial class HeroDashboardPresenter
         }
     }
 
-    private void StartPlannableActivity(PartyPlanStep step, Func<string, bool> start, string title, string units, int initial)
+    private void StartPlannableActivity(PartyPlanStep step, Func<string, bool> start, AmountPrompt prompt)
     {
         if (_application.Parties.Selected?.Plan?.Status == PartyPlanStatus.Draft)
         {
-            ConfigurePlanAmount(step, title, units, initial);
+            ConfigurePlanAmount(step, prompt);
         }
         else
         {

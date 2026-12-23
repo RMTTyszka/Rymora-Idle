@@ -16,8 +16,6 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 /// </summary>
 public partial class HeroDashboardPresenter
 {
-    private readonly record struct AmountPrompt(string Title, string Units, int Initial);
-
     /// <summary>A plan the map built for a screen (Masters, workshop) that still has to pick the step; it runs once the screen closes.</summary>
     private sealed record PendingMapPlan(string PartyId, int StepsBeforeScreen);
 
@@ -127,9 +125,8 @@ public partial class HeroDashboardPresenter
             return;
         }
 
-        var prompt = new AmountPrompt("Rest", "Duration (seconds)", Math.Max(1, (int)Math.Ceiling(_application.Config.Recovery.RestSpirit.IntervalSeconds)));
         add("Rest", "Rest", null,
-            () => RunMapActivity(destination, new PartyPlanStep(PartyPlanAction.Rest), () => StartActivity(_application.StartRestingActivity), prompt),
+            () => RunMapActivity(destination, new PartyPlanStep(PartyPlanAction.Rest), () => StartActivity(_application.StartRestingActivity), RestPrompt),
             !IsRunningHere(party, access, PartyActionType.Rest));
     }
 
@@ -182,7 +179,7 @@ public partial class HeroDashboardPresenter
             add(title, title, null, () => ChooseGatherer(title, heroId => RunMapActivity(destination,
                     new PartyPlanStep(PartyPlanAction.Gather, Gathering: action, Cautious: _cautious.ButtonPressed, HeroId: heroId),
                     () => StartActivity(id => _application.StartGatheringActivity(id, heroId, action, null, _cautious.ButtonPressed)),
-                    new AmountPrompt(title, "Cycles", 1))),
+                    GatherPrompt(title))),
                 !IsRunningHere(party, access, action));
         }
     }
@@ -225,9 +222,8 @@ public partial class HeroDashboardPresenter
             return;
         }
 
-        var prompt = new AmountPrompt("Explore", "Duration (seconds)", Math.Max(1, (int)Math.Ceiling(_application.Config.EncounterInterval)));
         add("Surroundings", "Explore surroundings", null,
-            () => RunMapActivity(destination, new PartyPlanStep(PartyPlanAction.Explore), () => StartActivity(_application.StartExplorationActivity), prompt),
+            () => RunMapActivity(destination, new PartyPlanStep(PartyPlanAction.Explore), () => StartActivity(_application.StartExplorationActivity), ExplorePrompt),
             !IsRunningHere(party, access, PartyActionType.Explore) && !_application.IsOverloaded(party.Id));
     }
 
@@ -276,7 +272,7 @@ public partial class HeroDashboardPresenter
         }
         else if (prompt is { } ask)
         {
-            ConfigurePlanAmount(step, ask.Title, ask.Units, ask.Initial, configured => CommitMapStep(destination, configured));
+            ConfigurePlanAmount(step, ask, configured => CommitMapStep(destination, configured));
         }
         else
         {

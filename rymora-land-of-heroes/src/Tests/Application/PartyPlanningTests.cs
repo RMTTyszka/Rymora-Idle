@@ -149,6 +149,59 @@ public sealed class PartyPlanningTests
             TestObjectMother.CreateMonster, new SequenceRandomSource(100));
     }
 
+    [Fact]
+    public void Gathering_step_without_an_amount_goes_on_until_the_plan_is_stopped()
+    {
+        var (app, party) = CreateGame();
+        party.Position = City;
+        app.BeginPlan(party.Id);
+        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Gather, Gathering: PartyActionType.Mine)));
+        Assert.True(app.ExecutePlan(party.Id));
+
+        app.Update(1.5f);
+
+        var request = party.ActionQueue.Current!.Request;
+        Assert.Equal(PartyActionEndType.UntilStopped, request.EndType);
+        Assert.Equal(1, party.Leader!.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(PartyPlanStatus.Running, party.Plan!.Status);
+
+        app.StopPlan(party.Id);
+
+        Assert.True(party.ActionQueue.IsIdle);
+        Assert.Equal(PartyPlanStatus.Stopped, party.Plan!.Status);
+    }
+
+    [Theory]
+    [InlineData(PartyPlanAction.Rest)]
+    [InlineData(PartyPlanAction.Explore)]
+    public void Timed_step_without_an_amount_has_no_end_time(PartyPlanAction action)
+    {
+        var (app, party) = CreateGame(safeCity: action == PartyPlanAction.Rest);
+        party.Position = City;
+        app.BeginPlan(party.Id);
+        Assert.True(app.AddPlanStep(party.Id, new(action)));
+        Assert.True(app.ExecutePlan(party.Id));
+
+        app.Update(60);
+
+        Assert.Equal(PartyActionEndType.UntilStopped, party.ActionQueue.Current!.Request.EndType);
+        Assert.Equal(PartyPlanStatus.Running, party.Plan!.Status);
+    }
+
+    [Fact]
+    public void Nothing_can_follow_a_step_without_an_amount()
+    {
+        var (app, party) = CreateGame();
+        party.Position = City;
+        app.BeginPlan(party.Id);
+        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Gather, Gathering: PartyActionType.Mine)));
+
+        Assert.False(app.AddPlanStep(party.Id, new(PartyPlanAction.Gossip, TargetId: Tavern)));
+
+        Assert.Single(party.Plan!.Steps);
+        Assert.NotNull(party.Plan.Message);
+    }
+
     private static (GameApplication App, GameParty Party) CreateGame(long coins = 100, bool safeCity = true)
     {
         var random = new SequenceRandomSource(100, 0);

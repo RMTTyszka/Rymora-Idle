@@ -713,8 +713,7 @@ public partial class HeroDashboardPresenter : Control
         if (showServices && _application.World.IsSafe(position))
         {
             var (button, _, _) = AddRow(_activityList, "Rest", "", drafting ? "Add rest" : "Start");
-            button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Rest), _application.StartRestingActivity,
-                "Rest", "Duration (seconds)", Math.Max(1, (int)Math.Ceiling(_application.Config.Recovery.RestSpirit.IntervalSeconds)));
+            button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Rest), _application.StartRestingActivity, RestPrompt);
             _restButton = button;
         }
 
@@ -759,8 +758,7 @@ public partial class HeroDashboardPresenter : Control
         if (_application.CanExplorePlace(party.Id, position))
         {
             var (button, _, _) = AddRow(_activityList, "Surroundings", "", drafting ? "Add explore" : "Explore");
-            button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Explore), _application.StartExplorationActivity,
-                "Explore", "Duration (seconds)", Math.Max(1, (int)Math.Ceiling(_application.Config.EncounterInterval)));
+            button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Explore), _application.StartExplorationActivity, ExplorePrompt);
             _exploreButton = button;
         }
 
@@ -838,7 +836,7 @@ public partial class HeroDashboardPresenter : Control
         var (button, _, _) = AddRow(_activityList, title, "", verb);
         button.Pressed += () => ChooseGatherer(title, heroId => StartPlannableActivity(
             new PartyPlanStep(PartyPlanAction.Gather, Gathering: action, Cautious: _cautious.ButtonPressed, HeroId: heroId),
-            id => _application.StartGatheringActivity(id, heroId, action, null, _cautious.ButtonPressed), title, "Cycles", 1));
+            id => _application.StartGatheringActivity(id, heroId, action, null, _cautious.ButtonPressed), GatherPrompt(title)));
         _gatherButtons.Add((button, action, verb));
     }
 
