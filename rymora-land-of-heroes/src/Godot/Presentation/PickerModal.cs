@@ -5,7 +5,7 @@ using Godot;
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
 /// <summary>One row of a <see cref="PickerModal"/>. A null <see cref="Id"/> stands for "no choice" (for example "All heroes").</summary>
-internal readonly record struct PickerChoice(string? Id, string Title, string? Detail = null);
+internal readonly record struct PickerChoice(string? Id, string Title, string? Detail = null, bool Enabled = true);
 
 /// <summary>
 /// Reusable modal that lists choices and reports the one the player clicks. It replaces inline selector fields,
@@ -46,6 +46,7 @@ internal sealed partial class PickerModal : AcceptDialog
         {
             var choice = choices[i];
             _list.AddItem(choice.Detail is null ? choice.Title : $"{choice.Title}  ·  {choice.Detail}");
+            _list.SetItemDisabled(i, !choice.Enabled);
             if (choice.Id == selectedId)
             {
                 _list.Select(i);
@@ -55,14 +56,15 @@ internal sealed partial class PickerModal : AcceptDialog
         PopupCentered(PopupSize);
     }
 
-    /// <summary>Like <see cref="Open"/>, but a lone choice is picked at once: there is nothing to decide.</summary>
+    /// <summary>Like <see cref="Open"/>, but a lone choice that can be picked is picked at once: there is nothing to decide.
+    /// A choice that is not <see cref="PickerChoice.Enabled"/> shows greyed out and can't be clicked.</summary>
     internal void OpenUnlessSingle(string title, IReadOnlyList<PickerChoice> choices, Action<string?> picked)
     {
-        if (choices.Count == 1)
+        if (choices is [{ Enabled: true }])
         {
             picked(choices[0].Id);
         }
-        else if (choices.Count > 1)
+        else if (choices.Count > 0)
         {
             Open(title, choices, selectedId: null, picked);
         }

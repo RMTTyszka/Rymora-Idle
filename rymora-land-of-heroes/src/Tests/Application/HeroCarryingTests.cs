@@ -111,6 +111,17 @@ public sealed class HeroCarryingTests
         Assert.Equal("Bram", application.ActivityHistory.Entries.First(entry => entry.Kind == ActivityEventKind.MiningStarted).ActorName);
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(57, true)]
+    [InlineData(58, false)]
+    public void A_hero_can_gather_while_they_can_carry_one_of_the_materials_the_tile_gives(float load, bool expected)
+    {
+        var (application, party) = CreateApplication(load);
+
+        Assert.Equal(expected, application.CanCarryGathered(party.Leader!, Smithy, PartyActionType.Mine));
+    }
+
     [Fact]
     public void Gathering_cannot_start_when_the_hero_cannot_carry_one_more_item()
     {

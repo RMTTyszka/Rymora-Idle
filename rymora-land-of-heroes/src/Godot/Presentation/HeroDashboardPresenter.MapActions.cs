@@ -176,7 +176,7 @@ public partial class HeroDashboardPresenter
                 continue;
             }
 
-            add(title, title, null, () => ChooseGatherer(title, heroId => RunMapActivity(destination,
+            add(title, title, null, () => ChooseGatherer(title, destination, action, heroId => RunMapActivity(destination,
                     new PartyPlanStep(PartyPlanAction.Gather, Gathering: action, Cautious: _cautious.ButtonPressed, HeroId: heroId),
                     () => StartActivity(id => _application.StartGatheringActivity(id, heroId, action, null, _cautious.ButtonPressed)),
                     GatherPrompt(title))),

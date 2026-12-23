@@ -714,6 +714,14 @@ public sealed partial class GameApplication
 
     public bool CanCarry(Creature hero, float addedWeight) => Config.Carrying.CanCarry(hero, addedWeight);
 
+    /// <summary>
+    /// Whether <paramref name="hero"/> could take at least one of the materials this gathering can bring at the tile: the check
+    /// that ends a gathering when the backpack is full. A tile that names no materials never blocks.
+    /// </summary>
+    public bool CanCarryGathered(Creature hero, TilePosition position, PartyActionType action) =>
+        World.GetGatheringMaterials(position, action) is not { Count: > 0 } materials
+        || materials.Any(material => CanCarry(hero, material.Weight));
+
     /// <summary>A group cannot travel or explore while one of its heroes carries more than they can.</summary>
     public bool IsOverloaded(string partyId) => Config.Carrying.IsImmobile(Parties.Get(partyId).Members);
 

@@ -834,23 +834,29 @@ public partial class HeroDashboardPresenter : Control
         }
 
         var (button, _, _) = AddRow(_activityList, title, "", verb);
-        button.Pressed += () => ChooseGatherer(title, heroId => StartPlannableActivity(
+        button.Pressed += () => ChooseGatherer(title, position, action, heroId => StartPlannableActivity(
             new PartyPlanStep(PartyPlanAction.Gather, Gathering: action, Cautious: _cautious.ButtonPressed, HeroId: heroId),
             id => _application.StartGatheringActivity(id, heroId, action, null, _cautious.ButtonPressed), GatherPrompt(title)));
         _gatherButtons.Add((button, action, verb));
     }
 
-    /// <summary>Asks which living hero of the selected party gathers; a party with a single living hero needs no question.</summary>
-    private void ChooseGatherer(string title, Action<string> chosen)
+    /// <summary>
+    /// Asks which living hero of the selected party gathers; a party with a single living hero who can gather needs no question.
+    /// A hero who can't carry anything the gathering brings at <paramref name="position"/> is listed but can't be picked,
+    /// except while drafting a plan, since the load will have changed by the time the step runs.
+    /// </summary>
+    private void ChooseGatherer(string title, TilePosition position, PartyActionType action, Action<string> chosen)
     {
         if (_application.Parties.Selected is not { } party)
         {
             return;
         }
 
+        var drafting = party.Plan?.Status == PartyPlanStatus.Draft;
         var heroes = party.Members.Where(hero => hero.IsAlive)
             .Select(hero => new PickerChoice(hero.Id, hero.Name,
-                $"Level {hero.Level}  ·  Load {HeroLoadView.Weight(hero.CarriedWeight)} / {HeroLoadView.Weight(_application.GetCarryingCapacity(hero))}")).ToArray();
+                $"Level {hero.Level}  ·  Load {HeroLoadView.Weight(hero.CarriedWeight)} / {HeroLoadView.Weight(_application.GetCarryingCapacity(hero))}",
+                drafting || _application.CanCarryGathered(hero, position, action))).ToArray();
         _heroPicker.OpenUnlessSingle($"{title}: choose hero", heroes, id => chosen(id!));
     }
 
