@@ -1,7 +1,7 @@
 {
   "SaveVersion": "3",
-  "SavedAtUtc": "2026-12-23T12:24:37.7774023+00:00",
-  "PlayTimeSeconds": 42639.197648744375,
+  "SavedAtUtc": "2026-12-23T15:34:21.1509728+00:00",
+  "PlayTimeSeconds": 42942.13680156226,
   "SelectedPartyId": "party-1",
   "CurrentScreen": "Map",
   "Parties": [
@@ -277,8 +277,8 @@
             "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
             "937b5e66-6ed6-47ff-a8db-d85b19f3a4af"
           ],
-          "SpiritPoints": 21,
-          "PassiveSpiritRecoverySeconds": 4.852295906861399,
+          "SpiritPoints": 51,
+          "PassiveSpiritRecoverySeconds": 7.791448724743531,
           "PassiveLifeRecoverySeconds": 0,
           "InnateBonuses": null,
           "Traits": null,
@@ -288,7 +288,7 @@
         },
         {
           "Name": "Miro",
-          "Life": 24.905176,
+          "Life": 54.905174,
           "SpriteId": "",
           "Attributes": {
             "Strength": {
@@ -550,9 +550,9 @@
             "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
             "937b5e66-6ed6-47ff-a8db-d85b19f3a4af"
           ],
-          "SpiritPoints": 29,
-          "PassiveSpiritRecoverySeconds": 8.102300248687243,
-          "PassiveLifeRecoverySeconds": 1.4022983346330866,
+          "SpiritPoints": 60,
+          "PassiveSpiritRecoverySeconds": 0,
+          "PassiveLifeRecoverySeconds": 4.341451152515218,
           "InnateBonuses": null,
           "Traits": null,
           "RaceId": null,
