@@ -15,6 +15,7 @@ internal enum TileAccessKind { Here, Blocked, NoRoute, Reachable }
 
 internal readonly record struct TileAccess(TileAccessKind Kind, float TravelSeconds = 0);
 
+/// <summary>The travel map shown in the middle of the dashboard; a click on a tile is reported to the dashboard, which owns what happens next.</summary>
 public partial class HeroTravelMapPresenter : PanelContainer
 {
     private GameApplication _application = null!;
@@ -30,8 +31,8 @@ public partial class HeroTravelMapPresenter : PanelContainer
     private TilePosition? _destination;
     private bool _isDefeated;
     private bool _drafting;
-
-    internal event Action? Closed;
+    private int _knownPlaces;
+    private TilePosition[] _placePositions = [];
 
     /// <summary>A map tile was clicked; the position is where the click happened on the screen.</summary>
     internal event Action<TilePosition, Vector2I>? TileClicked;
@@ -43,7 +44,6 @@ public partial class HeroTravelMapPresenter : PanelContainer
         _locationName = locationName;
         _canvas = GetNode<Control>("%TravelMapCanvas");
         _selection = GetNode<Label>("%TravelMapSelection");
-        GetNode<Button>("%TravelMapBack").Pressed += Close;
 
         _terrain = new TileMapLayer
         {
@@ -60,6 +60,7 @@ public partial class HeroTravelMapPresenter : PanelContainer
             var bounds = new Rect2(terrain.MapToLocal(cell) - tileSize / 2, tileSize);
             _mapBounds = _mapBounds.HasArea() ? _mapBounds.Merge(bounds) : bounds;
         }
+        _placePositions = application.World.Tiles.Where(tile => tile.Place is not null).Select(tile => tile.Position).ToArray();
         _sprites = MapSpriteLayer.Create(terrain, terrainTiles,
             application.World.Tiles.Select(tile => tile.Place).OfType<PlaceDefinition>());
         _terrain.AddChild(_sprites);
@@ -69,24 +70,16 @@ public partial class HeroTravelMapPresenter : PanelContainer
         _canvas.GuiInput += SelectDestination;
     }
 
-    internal void Open()
-    {
-        _party = null;
-        _origin = null;
-        _destination = null;
-        RefreshSelection();
-        Show();
-        FitMap();
-    }
-
     internal void Sync(GameParty party, TilePosition origin, bool drafting)
     {
-        if (!Visible || (_party == party && _origin == origin && _actualPosition == party.Position
-            && _isDefeated == party.IsDefeated && _drafting == drafting))
+        var knownPlaces = KnownPlacesKey(party);
+        if (!IsVisibleInTree() || (_party == party && _origin == origin && _actualPosition == party.Position
+            && _isDefeated == party.IsDefeated && _drafting == drafting && _knownPlaces == knownPlaces))
         {
             return;
         }
 
+        _knownPlaces = knownPlaces;
         _party = party;
         _origin = origin;
         _actualPosition = party.Position;
@@ -95,6 +88,18 @@ public partial class HeroTravelMapPresenter : PanelContainer
         _sprites.ShowKnownPlaces(position => _application.KnowsPlace(party.Id, position));
         RefreshSelection();
         _canvas.QueueRedraw();
+    }
+
+    /// <summary>Identifies the set of places the party knows, so the map is redrawn when it learns a new one.</summary>
+    private int KnownPlacesKey(GameParty party)
+    {
+        var key = new HashCode();
+        foreach (var position in _placePositions.Where(position => _application.KnowsPlace(party.Id, position)))
+        {
+            key.Add(position);
+        }
+
+        return key.ToHashCode();
     }
 
     private void FitMap()
@@ -216,10 +221,4 @@ public partial class HeroTravelMapPresenter : PanelContainer
 
     private Vector2 ToCanvasPosition(TilePosition position) =>
         _terrain.Transform * _terrain.MapToLocal(new Vector2I(position.X, position.Y));
-
-    internal void Close()
-    {
-        Hide();
-        Closed?.Invoke();
-    }
 }

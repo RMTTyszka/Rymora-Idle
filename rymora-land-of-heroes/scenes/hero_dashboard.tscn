@@ -33,356 +33,358 @@ anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(0.063, 0.081, 0.083, 1)
 
-[node name="Scroll" type="ScrollContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-
-[node name="Margin" type="MarginContainer" parent="Scroll"]
-layout_mode = 2
-size_flags_horizontal = 3
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_constants/margin_left = 26
 theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 26
 theme_override_constants/margin_bottom = 26
 
-[node name="Page" type="VBoxContainer" parent="Scroll/Margin"]
+[node name="Page" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Scroll/Margin/Page"]
+[node name="Title" type="Label" parent="Margin/Page"]
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
 text = "Rymora"
 
-[node name="Divider" type="HSeparator" parent="Scroll/Margin/Page"]
+[node name="Divider" type="HSeparator" parent="Margin/Page"]
 layout_mode = 2
 
-[node name="Columns" type="HBoxContainer" parent="Scroll/Margin/Page"]
+[node name="Columns" type="HBoxContainer" parent="Margin/Page"]
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 16
 
-[node name="Roster" type="PanelContainer" parent="Scroll/Margin/Page/Columns"]
+[node name="Roster" type="PanelContainer" parent="Margin/Page/Columns"]
 custom_minimum_size = Vector2(248, 0)
 layout_mode = 2
-size_flags_vertical = 0
 
-[node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Roster"]
+[node name="RosterScroll" type="ScrollContainer" parent="Margin/Page/Columns/Roster"]
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Page/Columns/Roster/RosterScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+[node name="Title" type="Label" parent="Margin/Page/Columns/Roster/RosterScroll/Rows"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
 text = "Parties"
 
-[node name="HeroList" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+[node name="HeroList" type="VBoxContainer" parent="Margin/Page/Columns/Roster/RosterScroll/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="PartyButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+[node name="PartyButton" type="Button" parent="Margin/Page/Columns/Roster/RosterScroll/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Manage party"
 
-[node name="InventoryButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+[node name="InventoryButton" type="Button" parent="Margin/Page/Columns/Roster/RosterScroll/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Inventory"
 
-[node name="StatusButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+[node name="StatusButton" type="Button" parent="Margin/Page/Columns/Roster/RosterScroll/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Hero status"
 
-[node name="HistoryButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+[node name="HistoryButton" type="Button" parent="Margin/Page/Columns/Roster/RosterScroll/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "History"
 
-[node name="BestiaryButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+[node name="BestiaryButton" type="Button" parent="Margin/Page/Columns/Roster/RosterScroll/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Bestiary"
 
-[node name="CombatButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+[node name="CombatButton" type="Button" parent="Margin/Page/Columns/Roster/RosterScroll/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Combat"
 
-[node name="MacrosButton" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+[node name="MacrosButton" type="Button" parent="Margin/Page/Columns/Roster/RosterScroll/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Macros"
 
-[node name="ProgramStatus" type="Label" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+[node name="ProgramStatus" type="Label" parent="Margin/Page/Columns/Roster/RosterScroll/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
 autowrap_mode = 3
 
-[node name="ProgramControls" type="HBoxContainer" parent="Scroll/Margin/Page/Columns/Roster/Rows"]
+[node name="ProgramControls" type="HBoxContainer" parent="Margin/Page/Columns/Roster/RosterScroll/Rows"]
 layout_mode = 2
 
-[node name="ProgramPlay" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows/ProgramControls"]
+[node name="ProgramPlay" type="Button" parent="Margin/Page/Columns/Roster/RosterScroll/Rows/ProgramControls"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Start"
 
-[node name="ProgramPause" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows/ProgramControls"]
+[node name="ProgramPause" type="Button" parent="Margin/Page/Columns/Roster/RosterScroll/Rows/ProgramControls"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Pause"
 
-[node name="ProgramStop" type="Button" parent="Scroll/Margin/Page/Columns/Roster/Rows/ProgramControls"]
+[node name="ProgramStop" type="Button" parent="Margin/Page/Columns/Roster/RosterScroll/Rows/ProgramControls"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Stop"
 
-[node name="Hero" type="VBoxContainer" parent="Scroll/Margin/Page/Columns"]
+[node name="Stage" type="Control" parent="Margin/Page/Columns"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Home" type="HBoxContainer" parent="Margin/Page/Columns/Stage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 14
+
+[node name="HeroTravelMap" parent="Margin/Page/Columns/Stage/Home" instance=ExtResource("13_travel_map")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
+
+[node name="SideScroll" type="ScrollContainer" parent="Margin/Page/Columns/Stage/Home"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+horizontal_scroll_mode = 0
+
+[node name="Side" type="VBoxContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 14
 
-[node name="Profile" type="PanelContainer" parent="Scroll/Margin/Page/Columns/Hero"]
+[node name="Profile" type="PanelContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side"]
 layout_mode = 2
 
-[node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Profile"]
+[node name="Rows" type="VBoxContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Heading" type="HBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows"]
+[node name="Heading" type="HBoxContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="HeroName" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows/Heading"]
+[node name="HeroName" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows/Heading"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeroName"
 
-[node name="HeroStatus" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows/Heading"]
+[node name="HeroStatus" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows/Heading"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"StatusLabel"
 
-[node name="HeroLocation" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows"]
+[node name="HeroLocation" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
 
-[node name="PartyCompanions" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"SecondaryLabel"
-autowrap_mode = 3
-
-[node name="HeroLife" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"SecondaryLabel"
-
-[node name="LifeBar" type="ProgressBar" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"HealthBar"
-show_percentage = false
-
-[node name="HeroSpiritPoints" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"SecondaryLabel"
-
-[node name="SpiritBar" type="ProgressBar" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"SpiritBar"
-show_percentage = false
-
-[node name="PlanStart" type="Button" parent="Scroll/Margin/Page/Columns/Hero/Profile/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-size_flags_horizontal = 0
-text = "Planejar"
-
-[node name="PlanPanel" type="PanelContainer" parent="Scroll/Margin/Page/Columns/Hero"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-
-[node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="PlanSummary" type="Label" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"SectionTitle"
-autowrap_mode = 3
-
-[node name="PlanSteps" type="RichTextLabel" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-scroll_following = true
-
-[node name="PlanControls" type="HFlowContainer" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows"]
-layout_mode = 2
-
-[node name="PlanExecute" type="Button" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows/PlanControls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-text = "Executar plano"
-
-[node name="PlanUndo" type="Button" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows/PlanControls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-text = "Desfazer última ação"
-
-[node name="PlanDiscard" type="Button" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows/PlanControls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-text = "Descartar plano"
-
-[node name="PlanStop" type="Button" parent="Scroll/Margin/Page/Columns/Hero/PlanPanel/Rows/PlanControls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-text = "Parar plano"
-
-[node name="Details" type="HBoxContainer" parent="Scroll/Margin/Page/Columns/Hero"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Navigation" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details"]
-custom_minimum_size = Vector2(315, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 14
-
-[node name="Places" type="PanelContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation"]
-layout_mode = 2
-
-[node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Places"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Title" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Places/Rows"]
-layout_mode = 2
-theme_type_variation = &"SectionTitle"
-text = "Places"
-
-[node name="TravelMapButton" type="Button" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Places/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Map"
-
-[node name="TravelBlocked" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Places/Rows"]
+[node name="TravelBlocked" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"DangerLabel"
 autowrap_mode = 3
 
-[node name="DestinationList" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Navigation/Places/Rows"]
+[node name="PartyCompanions" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Tracking" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details"]
-custom_minimum_size = Vector2(315, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 14
-
-[node name="Activities" type="PanelContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking"]
-layout_mode = 2
-
-[node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Activities"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="ActivityTitle" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Activities/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"SectionTitle"
-text = "Local activities"
-
-[node name="ActivityAvailability" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Activities/Rows"]
-unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
 autowrap_mode = 3
 
-[node name="ActivityList" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Activities/Rows"]
+[node name="HeroLife" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows"]
 unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+
+[node name="LifeBar" type="ProgressBar" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HealthBar"
+show_percentage = false
+
+[node name="HeroSpiritPoints" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+
+[node name="SpiritBar" type="ProgressBar" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SpiritBar"
+show_percentage = false
+
+[node name="Actions" type="HFlowContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="PlanStart" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Planejar"
+
+[node name="CautiousMode" type="CheckBox" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Lowers speed and encounter chance while traveling and gathering."
+text = "Cautious mode (travel and gathering)"
+
+[node name="PlanPanel" type="PanelContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Current" type="PanelContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking"]
+[node name="PlanSummary" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+autowrap_mode = 3
+
+[node name="PlanSteps" type="RichTextLabel" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+scroll_following = true
+
+[node name="PlanControls" type="HFlowContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows"]
+layout_mode = 2
+
+[node name="PlanExecute" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows/PlanControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Executar plano"
+
+[node name="PlanUndo" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows/PlanControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Desfazer última ação"
+
+[node name="PlanDiscard" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows/PlanControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Descartar plano"
+
+[node name="PlanStop" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows/PlanControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Parar plano"
+
+[node name="Current" type="PanelContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Rows" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Current"]
+[node name="Rows" type="VBoxContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Current"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Current/Rows"]
+[node name="Title" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Current/Rows"]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
 text = "Current activity"
 
-[node name="ActivityDetails" type="Label" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Current/Rows"]
+[node name="ActivityDetails" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Current/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SecondaryLabel"
 autowrap_mode = 3
 
-[node name="CycleBar" type="ProgressBar" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Current/Rows"]
+[node name="CycleBar" type="ProgressBar" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Current/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 step = 0.0
 show_percentage = false
 
-[node name="StopActivity" type="Button" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Current/Rows"]
+[node name="StopActivity" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Current/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 0
 
-[node name="ReviveHero" type="Button" parent="Scroll/Margin/Page/Columns/Hero/Details/Tracking/Current/Rows"]
+[node name="ReviveHero" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Current/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "Revive at the church"
 
-[node name="HeroStatus" parent="." instance=ExtResource("2_status")]
+[node name="Activities" type="PanelContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side"]
+layout_mode = 2
+size_flags_vertical = 3
 
-[node name="HeroHistory" parent="." instance=ExtResource("3_history")]
+[node name="Rows" type="VBoxContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Activities"]
+layout_mode = 2
+theme_override_constants/separation = 12
 
-[node name="HeroCombat" parent="." instance=ExtResource("4_combat")]
+[node name="ActivityTitle" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Activities/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Local activities"
 
-[node name="HeroMonsterSheet" parent="." instance=ExtResource("15_monster_sheet")]
+[node name="ActivityAvailability" type="Label" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Activities/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+autowrap_mode = 3
 
-[node name="HeroBestiary" parent="." instance=ExtResource("14_bestiary")]
+[node name="ActivityList" type="VBoxContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Activities/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
 
-[node name="HeroCombatStrategy" parent="." instance=ExtResource("6_combat_strategy")]
+[node name="HeroStatus" parent="Margin/Page/Columns/Stage" instance=ExtResource("2_status")]
 
-[node name="HeroParty" parent="." instance=ExtResource("5_party")]
+[node name="HeroHistory" parent="Margin/Page/Columns/Stage" instance=ExtResource("3_history")]
 
-[node name="HeroMasters" parent="." instance=ExtResource("7_masters")]
+[node name="HeroCombat" parent="Margin/Page/Columns/Stage" instance=ExtResource("4_combat")]
 
-[node name="HeroWorkshop" parent="." instance=ExtResource("8_workshop")]
+[node name="HeroMonsterSheet" parent="Margin/Page/Columns/Stage" instance=ExtResource("15_monster_sheet")]
 
-[node name="HeroInventory" parent="." instance=ExtResource("10_inventory")]
+[node name="HeroBestiary" parent="Margin/Page/Columns/Stage" instance=ExtResource("14_bestiary")]
 
-[node name="HeroEmptyBackpack" parent="." instance=ExtResource("11_empty_backpack")]
+[node name="HeroCombatStrategy" parent="Margin/Page/Columns/Stage" instance=ExtResource("6_combat_strategy")]
 
-[node name="HeroTravelMap" parent="." instance=ExtResource("13_travel_map")]
+[node name="HeroParty" parent="Margin/Page/Columns/Stage" instance=ExtResource("5_party")]
+
+[node name="HeroMasters" parent="Margin/Page/Columns/Stage" instance=ExtResource("7_masters")]
+
+[node name="HeroWorkshop" parent="Margin/Page/Columns/Stage" instance=ExtResource("8_workshop")]
+
+[node name="HeroInventory" parent="Margin/Page/Columns/Stage" instance=ExtResource("10_inventory")]
+
+[node name="HeroEmptyBackpack" parent="Margin/Page/Columns/Stage" instance=ExtResource("11_empty_backpack")]

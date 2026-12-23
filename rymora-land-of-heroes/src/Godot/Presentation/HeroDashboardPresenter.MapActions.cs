@@ -69,7 +69,7 @@ public partial class HeroDashboardPresenter
         if (access.Kind == TileAccessKind.Reachable)
         {
             var drafting = party.Plan?.Status == PartyPlanStatus.Draft;
-            choices.Add(new MapActionChoice(drafting ? "Add travel" : "Travel here", null, () => TravelFromMap(party, destination), _canTravelNow));
+            choices.Add(new MapActionChoice(drafting ? "Add travel" : "Travel here", null, () => StartTravel(party, destination), _canTravelNow));
         }
 
         if (party.IsDefeated)
@@ -251,14 +251,6 @@ public partial class HeroDashboardPresenter
         party.Plan?.Status != PartyPlanStatus.Draft && access.Kind == TileAccessKind.Here
         && party.ActionQueue.CurrentOrNextRequest?.ActionType == action;
 
-    private void TravelFromMap(GameParty party, TilePosition destination)
-    {
-        if (StartTravel(party, destination))
-        {
-            _travelMap.Close();
-        }
-    }
-
     /// <summary>True when the party stands at <paramref name="destination"/> and is not planning: the activity starts directly, with no trip.</summary>
     private bool StartsDirectly(TilePosition destination) =>
         _application.Parties.Selected is { } party && party.Plan?.Status != PartyPlanStatus.Draft && destination == party.Position;
@@ -267,7 +259,6 @@ public partial class HeroDashboardPresenter
     {
         if (StartsDirectly(destination))
         {
-            _travelMap.Close();
             startHere();
         }
         else if (prompt is { } ask)
@@ -300,8 +291,6 @@ public partial class HeroDashboardPresenter
             ShowNotice("The party can't start this right now.");
             return;
         }
-
-        _travelMap.Close();
     }
 
     /// <summary>Opens a screen (Masters, workshop) where the player picks the step; the trip there is planned first.</summary>
@@ -323,7 +312,6 @@ public partial class HeroDashboardPresenter
             _pendingMapPlan = drafting ? null : new PendingMapPlan(party.Id, party.Plan!.Steps.Count);
         }
 
-        _travelMap.Hide();
         open();
     }
 

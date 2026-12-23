@@ -53,6 +53,9 @@ Shown before the map/combat screens, in `scenes/title_screen.tscn`.
 
 Current implementation:
 - The map lives in `scenes/bootstrap.tscn`, instanced by `scenes/hero_dashboard_game.tscn`; the hero dashboard is the only game screen.
+- The dashboard (`scenes/hero_dashboard.tscn`) is a fixed shell: the party menu (`Roster`) on the left and the `Stage` beside it. The stage holds the `Home` (travel map on the left; hero card with the Cautious mode checkbox, plan panel, current activity and local activities in a scrolling column on the right) and every screen the menu opens (Status, History, Combat, Party, Inventory, Bestiary, Macros and the screens they open, plus Masters and workshops). Screens are full-rect children of the stage, hidden until opened.
+- `HeroDashboardPresenter.Screens.cs` owns the navigation: `RegisterMenuScreen` ties a menu button to a screen (the button stays pressed while its screen is open), `OpenScreen` swaps the home for a screen, `LeaveOpenScreens` hides the open screen (and runs `FinishMapPlan`) before another takes its place, and `ShowHome` is what every screen's `Closed` event calls. A screen never decides where it appears.
+- `HeroTravelMapPresenter` is embedded in the home: it has no Back button and no open/close, redraws when the party's known places change, and only syncs while it is visible in the tree.
 - `MacrosModal` scrolls and holds recording, the Macro list, the active Program and the inner Macro and Program editors; the dashboard reparents it and opens it from its `Macros` button.
 - `Bootstrap` loads or creates the game, advances Core on every `_Process` and syncs the dashboard.
 

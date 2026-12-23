@@ -19,8 +19,8 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 public partial class HeroDashboardPresenter : Control
 {
     private readonly Dictionary<string, Button> _heroButtons = new();
-    private readonly Dictionary<TilePosition, (string Name, Label Summary, Button Button, Control Row)> _destinations = new();
-    private readonly HashSet<TilePosition> _reachableDestinations = new();
+    private readonly Dictionary<TilePosition, string> _placeNames = new();
+    private readonly HashSet<TilePosition> _reachablePlaces = new();
     private static readonly (PartyActionType Action, string Title, string Verb)[] GatheringKinds =
     [
         (PartyActionType.Mine, "Mining", "Mine"),
@@ -72,6 +72,8 @@ public partial class HeroDashboardPresenter : Control
     private HeroBestiaryPresenter _bestiary = null!;
     private HeroWorkshopPresenter _workshop = null!;
     private HeroTravelMapPresenter _travelMap = null!;
+    private Control _stage = null!;
+    private Control _home = null!;
     private TilePosition? _previewPosition;
     private bool _previewIsPlanning;
     private TilePosition? _activityPosition;
@@ -88,6 +90,8 @@ public partial class HeroDashboardPresenter : Control
     internal void Bind(GameApplication application, GameContent content, MacrosPresenter? macros, TileMapLayer terrain)
     {
         _application = application;
+        _stage = GetNode<Control>("%Stage");
+        _home = GetNode<Control>("%Home");
         _heroName = GetNode<Label>("%HeroName");
         _heroStatus = GetNode<Label>("%HeroStatus");
         _heroLocation = GetNode<Label>("%HeroLocation");
@@ -123,18 +127,15 @@ public partial class HeroDashboardPresenter : Control
             };
             button.Pressed += () =>
             {
+                LeaveOpenScreens();
                 application.SelectParty(party.Id);
-                Sync();
+                ShowHome();
             };
             heroList.AddChild(button);
             _heroButtons.Add(party.Id, button);
         }
 
-        var destinationList = GetNode<VBoxContainer>("%DestinationList");
-        _cautious = new CheckBox { Text = "Cautious mode (travel and gathering)", TooltipText = "Lowers speed and encounter chance while traveling and gathering." };
-        var destinationParent = destinationList.GetParent();
-        destinationParent.AddChild(_cautious);
-        destinationParent.MoveChild(_cautious, destinationList.GetIndex());
+        _cautious = GetNode<CheckBox>("%CautiousMode");
         _cautious.Toggled += enabled =>
         {
             if (_application.Parties.Selected is { } selectedParty)
@@ -145,9 +146,9 @@ public partial class HeroDashboardPresenter : Control
                     _application.SetCautiousMode(selectedParty.Id, enabled);
             }
         };
-        foreach (var place in DisplayOrder.ByName(content.Places, place => place.Name))
+        foreach (var place in content.Places)
         {
-            AddDestination(destinationList, place.Position, place.Name);
+            _placeNames.Add(place.Position, place.Name);
         }
 
         ConfigureTravelMap(terrain, content.TerrainTiles);
@@ -166,20 +167,11 @@ public partial class HeroDashboardPresenter : Control
 
     private void ConfigureInventory()
     {
-        var scroll = GetNode<ScrollContainer>("Scroll");
-        _inventory = GetNode<HeroInventoryPresenter>("HeroInventory");
+        _inventory = _stage.GetNode<HeroInventoryPresenter>("HeroInventory");
         _inventory.Bind(_application, LocationName);
-        GetNode<Button>("%InventoryButton").Pressed += () =>
-        {
-            scroll.Hide();
-            _inventory.Open();
-        };
-        _inventory.Closed += () =>
-        {
-            scroll.Show();
-            Sync();
-        };
-        _emptyBackpack = GetNode<HeroEmptyBackpackPresenter>("HeroEmptyBackpack");
+        _inventory.Closed += ShowHome;
+        RegisterMenuScreen("%InventoryButton", _inventory, _inventory.Open);
+        _emptyBackpack = _stage.GetNode<HeroEmptyBackpackPresenter>("HeroEmptyBackpack");
         _emptyBackpack.Bind(_application, LocationName);
         _inventory.EmptyRequested += () =>
         {
@@ -191,130 +183,76 @@ public partial class HeroDashboardPresenter : Control
 
     private void ConfigureMasters()
     {
-        var scroll = GetNode<ScrollContainer>("Scroll");
-        _masters = GetNode<HeroMastersPresenter>("HeroMasters");
+        _masters = _stage.GetNode<HeroMastersPresenter>("HeroMasters");
         _masters.Bind(_application, LocationName);
         _masters.Closed += () =>
         {
             FinishMapPlan();
-            scroll.Show();
-            Sync();
+            ShowHome();
         };
     }
 
-    private void OpenMasters()
-    {
-        GetNode<ScrollContainer>("Scroll").Hide();
-        _masters.Open();
-    }
+    private void OpenMasters() => OpenScreen(_masters.Open);
 
     private void ConfigureWorkshop()
     {
-        var scroll = GetNode<ScrollContainer>("Scroll");
-        _workshop = GetNode<HeroWorkshopPresenter>("HeroWorkshop");
+        _workshop = _stage.GetNode<HeroWorkshopPresenter>("HeroWorkshop");
         _workshop.Bind(_application, LocationName);
         _workshop.Closed += () =>
         {
             FinishMapPlan();
-            scroll.Show();
-            Sync();
+            ShowHome();
         };
     }
 
-    private void OpenWorkshop(Workshop workshop)
-    {
-        GetNode<ScrollContainer>("Scroll").Hide();
-        _workshop.Open(workshop);
-    }
+    private void OpenWorkshop(Workshop workshop) => OpenScreen(() => _workshop.Open(workshop));
 
     private void ConfigureParty()
     {
-        var scroll = GetNode<ScrollContainer>("Scroll");
-        _party = GetNode<HeroPartyPresenter>("HeroParty");
+        _party = _stage.GetNode<HeroPartyPresenter>("HeroParty");
         _party.Bind(_application, LocationName);
-        GetNode<Button>("%PartyButton").Pressed += () =>
-        {
-            scroll.Hide();
-            _party.Open();
-        };
-        _party.Closed += () =>
-        {
-            scroll.Show();
-            Sync();
-        };
+        _party.Closed += ShowHome;
+        RegisterMenuScreen("%PartyButton", _party, _party.Open);
     }
 
     private void ConfigureTravelMap(TileMapLayer terrain, TerrainTileCatalog terrainTiles)
     {
-        var scroll = GetNode<ScrollContainer>("Scroll");
-        _travelMap = GetNode<HeroTravelMapPresenter>("HeroTravelMap");
+        _travelMap = _home.GetNode<HeroTravelMapPresenter>("HeroTravelMap");
         _travelMap.Bind(_application, terrain, terrainTiles, LocationName);
         ConfigureMapActions();
-        GetNode<Button>("%TravelMapButton").Pressed += () =>
-        {
-            scroll.Hide();
-            _travelMap.Open();
-            Sync();
-        };
-        _travelMap.Closed += () =>
-        {
-            scroll.Show();
-            Sync();
-        };
     }
 
     private void ConfigureHistory()
     {
-        var scroll = GetNode<ScrollContainer>("Scroll");
-        _history = GetNode<HeroHistoryPresenter>("HeroHistory");
+        _history = _stage.GetNode<HeroHistoryPresenter>("HeroHistory");
         _history.Bind(_application, LocationName);
-        GetNode<Button>("%HistoryButton").Pressed += () =>
-        {
-            scroll.Hide();
-            _history.Open();
-        };
-        _history.Closed += scroll.Show;
+        _history.Closed += ShowHome;
+        RegisterMenuScreen("%HistoryButton", _history, _history.Open);
     }
 
     private void ConfigureBestiary(GameContent content)
     {
-        var scroll = GetNode<ScrollContainer>("Scroll");
-        _bestiary = GetNode<HeroBestiaryPresenter>("HeroBestiary");
-        _bestiary.Bind(_application, content.Creatures.Find, GetNode<MonsterSheetPresenter>("HeroMonsterSheet"));
-        GetNode<Button>("%BestiaryButton").Pressed += () =>
-        {
-            scroll.Hide();
-            _bestiary.Open();
-        };
-        _bestiary.Closed += scroll.Show;
+        _bestiary = _stage.GetNode<HeroBestiaryPresenter>("HeroBestiary");
+        _bestiary.Bind(_application, content.Creatures.Find, _stage.GetNode<MonsterSheetPresenter>("HeroMonsterSheet"));
+        _bestiary.Closed += ShowHome;
+        RegisterMenuScreen("%BestiaryButton", _bestiary, _bestiary.Open);
     }
 
     private void ConfigureCombat(GameContent content)
     {
-        var scroll = GetNode<ScrollContainer>("Scroll");
-        _combat = GetNode<HeroCombatPresenter>("HeroCombat");
-        var monsterSheet = GetNode<MonsterSheetPresenter>("HeroMonsterSheet");
+        _combat = _stage.GetNode<HeroCombatPresenter>("HeroCombat");
+        var monsterSheet = _stage.GetNode<MonsterSheetPresenter>("HeroMonsterSheet");
         monsterSheet.Bind();
         _combat.Bind(_application, LocationName, monsterSheet, content.Creatures.Find);
-        _combatButton = GetNode<Button>("%CombatButton");
-        _combatButton.Pressed += () =>
-        {
-            scroll.Hide();
-            _combat.Open();
-        };
-        _combat.Closed += () =>
-        {
-            scroll.Show();
-            Sync();
-        };
+        _combatButton = RegisterMenuScreen("%CombatButton", _combat, _combat.Open);
+        _combat.Closed += ShowHome;
     }
 
     private void ConfigureStatus()
     {
-        var scroll = GetNode<ScrollContainer>("Scroll");
-        _status = GetNode<HeroStatusPresenter>("HeroStatus");
+        _status = _stage.GetNode<HeroStatusPresenter>("HeroStatus");
         _status.Bind(_application, DescribeActivity, LocationName);
-        var strategy = GetNode<HeroCombatStrategyPresenter>("HeroCombatStrategy");
+        var strategy = _stage.GetNode<HeroCombatStrategyPresenter>("HeroCombatStrategy");
         strategy.Bind(_application);
         _status.StrategyRequested += hero =>
         {
@@ -322,16 +260,8 @@ public partial class HeroDashboardPresenter : Control
             strategy.Open(hero);
         };
         strategy.Closed += _status.Open;
-        GetNode<Button>("%StatusButton").Pressed += () =>
-        {
-            scroll.Hide();
-            _status.Open();
-        };
-        _status.Closed += () =>
-        {
-            scroll.Show();
-            Sync();
-        };
+        _status.Closed += ShowHome;
+        RegisterMenuScreen("%StatusButton", _status, _status.Open);
     }
 
     private void ConfigureMacros(MacrosPresenter? macros)
@@ -352,29 +282,19 @@ public partial class HeroDashboardPresenter : Control
         }
 
         _macros = macros;
-        var scroll = GetNode<ScrollContainer>("Scroll");
-        macros.Reparent(this, keepGlobalTransform: false);
+        macros.Reparent(_stage, keepGlobalTransform: false);
         macros.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        macros.OffsetLeft = 26;
-        macros.OffsetTop = 24;
-        macros.OffsetRight = -26;
-        macros.OffsetBottom = -24;
-        macros.ConfigureDashboard(() => _destinations.Where(entry => IsPlaceKnown(entry.Key))
-            .ToDictionary(entry => entry.Key, entry => entry.Value.Name), LocationName);
-        macros.Closed += () =>
-        {
-            scroll.Show();
-            Sync();
-        };
-        _macrosButton.Pressed += () =>
+        macros.ConfigureDashboard(() => _placeNames.Where(entry => IsPlaceKnown(entry.Key))
+            .ToDictionary(entry => entry.Key, entry => entry.Value), LocationName);
+        macros.Closed += ShowHome;
+        RegisterMenuScreen(_macrosButton, macros, () =>
         {
             if (_application.Parties.Selected is { } party)
             {
                 macros.Bind(_application, party);
-                scroll.Hide();
                 macros.Show();
             }
-        };
+        });
     }
 
     private void RunPartyCommand(Action<string> command)
@@ -473,7 +393,7 @@ public partial class HeroDashboardPresenter : Control
         var canTravel = drafting || (canGiveOrder && !overloaded && (leaderIsAlive || selected.IsDefeated));
         _canChooseActivity = canChoose;
         _canTravelNow = canTravel;
-        SyncDestinations(selected, activityPosition, canTravel, drafting);
+        SyncReachablePlaces(selected, activityPosition, drafting);
         _travelMap.Sync(selected, activityPosition, drafting);
         SyncTravelBlocked(selected, overloaded && !drafting);
         var knowsPlace = _application.KnowsPlace(selected.Id, activityPosition);
@@ -590,8 +510,8 @@ public partial class HeroDashboardPresenter : Control
         }
         else if (selected.IsDefeated && !canRevive)
         {
-            _activityDetails.Text = _reachableDestinations.Any(position => IsPlaceKnown(position) && _application.World.HasChurch(position))
-                ? "Choose Travel on a place with a church to send the spirit."
+            _activityDetails.Text = _reachablePlaces.Any(position => IsPlaceKnown(position) && _application.World.HasChurch(position))
+                ? "Pick a place with a church on the map to send the spirit."
                 : "No route to a church.";
         }
         else
@@ -636,21 +556,6 @@ public partial class HeroDashboardPresenter : Control
         return state is ProgramRunnerState.Running or ProgramRunnerState.PauseRequested or ProgramRunnerState.Paused or ProgramRunnerState.StopRequested;
     }
 
-    private void AddDestination(VBoxContainer list, TilePosition position, string name)
-    {
-        var (button, summary, row) = AddRow(list, name, "", "Travel");
-        row.Hide();
-        button.Pressed += () =>
-        {
-            if (_application.Parties.Selected is { } party && _application.KnowsPlace(party.Id, position))
-            {
-                StartTravel(party, position);
-                Sync();
-            }
-        };
-        _destinations.Add(position, (name, summary, button, row));
-    }
-
     private void SyncTravelBlocked(GameParty party, bool overloaded)
     {
         _travelBlocked.Visible = overloaded;
@@ -661,36 +566,23 @@ public partial class HeroDashboardPresenter : Control
         }
     }
 
-    private void SyncDestinations(GameParty party, TilePosition origin, bool canTravel, bool drafting)
+    /// <summary>Works out which places the party could travel to from <paramref name="origin"/>; the map menu offers the trip itself.</summary>
+    private void SyncReachablePlaces(GameParty party, TilePosition origin, bool drafting)
     {
-        if (_previewPosition != origin || _previewIsPlanning != drafting)
+        if (_previewPosition == origin && _previewIsPlanning == drafting)
         {
-            _previewPosition = origin;
-            _previewIsPlanning = drafting;
-            _reachableDestinations.Clear();
-            foreach (var (position, (_, summary, _, _)) in _destinations)
-            {
-                var route = _application.PreviewTravelActivity(party.Id, position);
-                if (route?.TravelStepTimes is { } steps)
-                {
-                    _reachableDestinations.Add(position);
-                    var distance = steps.Count == 1 ? "1 leg" : $"{steps.Count} legs";
-                    summary.Text = $"{distance}  ·  {FormatTime(steps.Sum())}";
-                }
-                else
-                {
-                    summary.Text = position == origin ? (drafting ? "Planned location" : "Current location") : "No route";
-                }
-            }
+            return;
         }
 
-        foreach (var (position, (_, _, button, row)) in _destinations)
+        _previewPosition = origin;
+        _previewIsPlanning = drafting;
+        _reachablePlaces.Clear();
+        foreach (var position in _placeNames.Keys)
         {
-            var isKnown = _application.KnowsPlace(party.Id, position);
-            row.Visible = isKnown;
-            button.Text = drafting ? "Add travel" : "Travel";
-            button.Disabled = !isKnown || !canTravel || !_reachableDestinations.Contains(position)
-                || (!drafting && party.IsDefeated && !_application.World.HasChurch(position));
+            if (_application.PreviewTravelActivity(party.Id, position)?.TravelStepTimes is not null)
+            {
+                _reachablePlaces.Add(position);
+            }
         }
     }
 
@@ -969,9 +861,9 @@ public partial class HeroDashboardPresenter : Control
 
     private string LocationName(TilePosition position)
     {
-        if (_destinations.TryGetValue(position, out var destination) && IsPlaceKnown(position))
+        if (_placeNames.TryGetValue(position, out var name) && IsPlaceKnown(position))
         {
-            return destination.Name;
+            return name;
         }
 
         if (!_application.World.IsWalkable(position))
