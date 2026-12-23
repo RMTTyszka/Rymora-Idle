@@ -291,7 +291,10 @@
     "allowsFishing": false,
     "allowsProspecting": false,
     "sprites": [
-      "res://assets/art/terrain/trees/tree-02.png"
+      {
+        "path": "res://assets/art/terrain/trees/tree-02.png",
+        "scale": 0.55
+      }
     ]
   },
   {
