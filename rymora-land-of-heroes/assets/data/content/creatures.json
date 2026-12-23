@@ -20,7 +20,9 @@
         "dfc354dd-0aba-4db1-81bb-1ccfec6d192e",
         "9864354c-8913-404d-83d4-c1aae1ef9e38"
       ]
-    }
+    },
+    "propertyBonuses": {},
+    "sprite": "res://assets/art/monsters/goblin.png"
   },
   {
     "id": "2ea1d98f-e174-4f92-a89e-687698e63aba",

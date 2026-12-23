@@ -153,5 +153,15 @@
     "x": 5,
     "y": 0,
     "region": null
+  },
+  {
+    "x": 2,
+    "y": -3,
+    "region": "9a420ac8-f42f-4706-bf0f-8fbf2bfb858a"
+  },
+  {
+    "x": 0,
+    "y": -3,
+    "region": "9a420ac8-f42f-4706-bf0f-8fbf2bfb858a"
   }
 ]

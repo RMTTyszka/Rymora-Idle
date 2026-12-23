@@ -65,6 +65,31 @@
         ],
         "name": "Regenerate"
       }
+    ],
+    "damageReactions": [
+      {
+        "kind": "ApplyEffect",
+        "damageType": "Fire",
+        "effect": {
+          "minimumDuration": 24,
+          "parts": [
+            {
+              "kind": "Restriction",
+              "cannotAttack": false,
+              "cannotCastSpells": false,
+              "cannotUseTechniques": false,
+              "cannotHealOverTime": true,
+              "cannotBeDirectHealed": false
+            }
+          ],
+          "name": "Cauterized"
+        }
+      },
+      {
+        "kind": "DamageTaken",
+        "damageType": "Fire",
+        "percent": 20
+      }
     ]
   },
   {
