@@ -13,7 +13,6 @@ public partial class HeroHistoryPresenter : PanelContainer
 {
     private const string AllHeroes = "All heroes";
 
-    internal event Action? Closed;
 
     private readonly PickerModal _heroPicker = new();
     private PickerChoice[] _heroChoices = [];
@@ -64,11 +63,6 @@ public partial class HeroHistoryPresenter : PanelContainer
             Sync();
         };
 
-        GetNode<Button>("%HistoryBack").Pressed += () =>
-        {
-            Hide();
-            Closed?.Invoke();
-        };
     }
 
     private void ShowHeroFilter() =>

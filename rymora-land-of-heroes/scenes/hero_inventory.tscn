@@ -39,11 +39,6 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Empty backpack"
 
-[node name="InventoryBack" type="Button" parent="Content/Header"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Back"
-
 [node name="Divider" type="HSeparator" parent="Content"]
 layout_mode = 2
 

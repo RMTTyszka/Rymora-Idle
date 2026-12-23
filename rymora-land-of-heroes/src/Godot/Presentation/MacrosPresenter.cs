@@ -131,7 +131,7 @@ public partial class MacrosPresenter : Control
         _title.ThemeTypeVariation = "SectionTitle";
         _title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         if (_activeProgramLabel is not null) _activeProgramLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        if (_closeButton is not null) _closeButton.Text = "Back";
+        _closeButton?.Hide();
         if (_recordButton is not null) _recordButton.Text = "Record macro";
         if (_saveButton is not null) _saveButton.Text = "Save macro";
         if (_cancelButton is not null) _cancelButton.Text = "Cancel recording";
@@ -190,7 +190,6 @@ public partial class MacrosPresenter : Control
             _recordButton.Visible = recording is null;
             _recordButton.Disabled = !CanEditProgram();
         }
-        if (_closeButton is not null) _closeButton.Text = recording is null ? "Back" : "Keep recording";
         if (_macroName is not null) _macroName.Visible = recording is not null;
         if (_cancelButton is not null) _cancelButton.Visible = recording is not null;
         if (_saveButton is not null)

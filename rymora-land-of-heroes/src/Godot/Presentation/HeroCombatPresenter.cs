@@ -17,7 +17,6 @@ public partial class HeroCombatPresenter : PanelContainer
 {
     private const int PortraitSize = 96;
 
-    internal event Action? Closed;
 
     private readonly PickerModal _partyPicker = new();
     private readonly Dictionary<string, ActivityHistoryEntry> _lastResults = new();
@@ -78,11 +77,6 @@ public partial class HeroCombatPresenter : PanelContainer
                 Sync();
             });
         _retreat.Pressed += Retreat;
-        GetNode<Button>("%CombatBack").Pressed += () =>
-        {
-            Hide();
-            Closed?.Invoke();
-        };
     }
 
     internal void Open()

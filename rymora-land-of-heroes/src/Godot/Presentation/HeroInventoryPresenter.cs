@@ -14,7 +14,6 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 /// </summary>
 public partial class HeroInventoryPresenter : PanelContainer
 {
-    internal event Action? Closed;
     internal event Action? EmptyRequested;
 
     private readonly Dictionary<Creature, HeroBag> _bags = new();
@@ -40,11 +39,6 @@ public partial class HeroInventoryPresenter : PanelContainer
         _quantityDialog.RegisterTextEnter(_quantity.GetLineEdit());
         _quantityDialog.Confirmed += PickUpQuantity;
         _quantityDialog.Canceled += () => _quantitySource = null;
-        GetNode<Button>("%InventoryBack").Pressed += () =>
-        {
-            Hide();
-            Closed?.Invoke();
-        };
     }
 
     internal void Open()

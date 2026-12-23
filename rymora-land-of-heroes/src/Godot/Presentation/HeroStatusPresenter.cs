@@ -13,7 +13,6 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
 public partial class HeroStatusPresenter : PanelContainer
 {
-    internal event Action? Closed;
     internal event Action<Creature>? StrategyRequested;
 
     private readonly List<(Creature Hero, Button Button)> _heroes = new();
@@ -70,11 +69,6 @@ public partial class HeroStatusPresenter : PanelContainer
         BuildEquipmentSlots(GetNode<VBoxContainer>("%StatusEquipmentSlots"));
         _tabs = GetNode<TabContainer>("%StatusTabs");
         _tabs.TabChanged += _ => Sync();
-        GetNode<Button>("%StatusBack").Pressed += () =>
-        {
-            Hide();
-            Closed?.Invoke();
-        };
 
         var roster = GetNode<VBoxContainer>("%StatusHeroList");
         var selection = new ButtonGroup();

@@ -169,7 +169,6 @@ public partial class HeroDashboardPresenter : Control
     {
         _inventory = _stage.GetNode<HeroInventoryPresenter>("HeroInventory");
         _inventory.Bind(_application, LocationName);
-        _inventory.Closed += ShowHome;
         RegisterMenuScreen("%InventoryButton", _inventory, _inventory.Open);
         _emptyBackpack = _stage.GetNode<HeroEmptyBackpackPresenter>("HeroEmptyBackpack");
         _emptyBackpack.Bind(_application, LocationName);
@@ -211,7 +210,6 @@ public partial class HeroDashboardPresenter : Control
     {
         _party = _stage.GetNode<HeroPartyPresenter>("HeroParty");
         _party.Bind(_application, LocationName);
-        _party.Closed += ShowHome;
         RegisterMenuScreen("%PartyButton", _party, _party.Open);
     }
 
@@ -226,7 +224,6 @@ public partial class HeroDashboardPresenter : Control
     {
         _history = _stage.GetNode<HeroHistoryPresenter>("HeroHistory");
         _history.Bind(_application, LocationName);
-        _history.Closed += ShowHome;
         RegisterMenuScreen("%HistoryButton", _history, _history.Open);
     }
 
@@ -234,7 +231,6 @@ public partial class HeroDashboardPresenter : Control
     {
         _bestiary = _stage.GetNode<HeroBestiaryPresenter>("HeroBestiary");
         _bestiary.Bind(_application, content.Creatures.Find, _stage.GetNode<MonsterSheetPresenter>("HeroMonsterSheet"));
-        _bestiary.Closed += ShowHome;
         RegisterMenuScreen("%BestiaryButton", _bestiary, _bestiary.Open);
     }
 
@@ -245,7 +241,6 @@ public partial class HeroDashboardPresenter : Control
         monsterSheet.Bind();
         _combat.Bind(_application, LocationName, monsterSheet, content.Creatures.Find);
         _combatButton = RegisterMenuScreen("%CombatButton", _combat, _combat.Open);
-        _combat.Closed += ShowHome;
     }
 
     private void ConfigureStatus()
@@ -260,7 +255,6 @@ public partial class HeroDashboardPresenter : Control
             strategy.Open(hero);
         };
         strategy.Closed += _status.Open;
-        _status.Closed += ShowHome;
         RegisterMenuScreen("%StatusButton", _status, _status.Open);
     }
 

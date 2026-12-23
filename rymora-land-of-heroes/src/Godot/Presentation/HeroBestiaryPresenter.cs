@@ -13,7 +13,6 @@ public partial class HeroBestiaryPresenter : PanelContainer
 {
     private const int PortraitSize = 64;
 
-    internal event Action? Closed;
 
     private GameApplication _application = null!;
     private Func<string, MonsterTemplate?> _findMonster = null!;
@@ -38,11 +37,6 @@ public partial class HeroBestiaryPresenter : PanelContainer
         };
         _summary = GetNode<Label>("%BestiarySummary");
         _list = GetNode<VBoxContainer>("%BestiaryList");
-        GetNode<Button>("%BestiaryBack").Pressed += () =>
-        {
-            Hide();
-            Closed?.Invoke();
-        };
     }
 
     internal void Open()

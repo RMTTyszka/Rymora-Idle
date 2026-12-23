@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
@@ -18,6 +19,8 @@ internal readonly record struct TileAccess(TileAccessKind Kind, float TravelSeco
 /// <summary>The travel map shown in the middle of the dashboard; a click on a tile is reported to the dashboard, which owns what happens next.</summary>
 public partial class HeroTravelMapPresenter : PanelContainer
 {
+    private const int PlaceNameFontSize = 15;
+
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
     private Control _canvas = null!;
@@ -183,6 +186,7 @@ public partial class HeroTravelMapPresenter : PanelContainer
     private void DrawMarkers()
     {
         var radius = Mathf.Clamp(12 * _terrain.Scale.X, 2, 9);
+        var knownPlaces = new List<(string Name, Vector2 Center)>();
         foreach (var tile in _application.World.Tiles)
         {
             if (tile.IsBlocked)
@@ -193,11 +197,21 @@ public partial class HeroTravelMapPresenter : PanelContainer
                 offset.X = -offset.X;
                 _canvas.DrawLine(center - offset, center + offset, Colors.Black, 2, true);
             }
-            else if (tile.Place is not null && _party is { } party && _application.KnowsPlace(party.Id, tile.Position)
-                && !_sprites.ShowsPlaceSprite(tile.Position))
+            else if (tile.Place is { } place && _party is { } party && _application.KnowsPlace(party.Id, tile.Position))
             {
-                _canvas.DrawCircle(ToCanvasPosition(tile.Position), radius, Colors.Gold, true, -1, true);
+                var center = ToCanvasPosition(tile.Position);
+                if (!_sprites.ShowsPlaceSprite(tile.Position))
+                {
+                    _canvas.DrawCircle(center, radius, Colors.Gold, true, -1, true);
+                }
+
+                knownPlaces.Add((place.Name, center));
             }
+        }
+
+        foreach (var (name, center) in knownPlaces)
+        {
+            DrawPlaceName(name, center);
         }
 
         if (_party is { HasHero: true } selected)
@@ -217,6 +231,16 @@ public partial class HeroTravelMapPresenter : PanelContainer
             var color = AccessTo(destination).Kind == TileAccessKind.Reachable ? Colors.LightSkyBlue : Colors.LightGray;
             _canvas.DrawCircle(ToCanvasPosition(destination), radius + 5, color, false, 2, true);
         }
+    }
+
+    /// <summary>Writes the name of a known place centered just under its tile, outlined so it reads over any terrain.</summary>
+    private void DrawPlaceName(string name, Vector2 tileCenter)
+    {
+        var font = _canvas.GetThemeDefaultFont();
+        var width = font.GetStringSize(name, HorizontalAlignment.Left, -1, PlaceNameFontSize).X;
+        var baseline = tileCenter + new Vector2(-width / 2, _terrain.TileSet.TileSize.Y * _terrain.Scale.Y / 2 + PlaceNameFontSize);
+        _canvas.DrawStringOutline(font, baseline, name, HorizontalAlignment.Left, -1, PlaceNameFontSize, 5, Colors.Black);
+        _canvas.DrawString(font, baseline, name, HorizontalAlignment.Left, -1, PlaceNameFontSize, Colors.White);
     }
 
     private Vector2 ToCanvasPosition(TilePosition position) =>

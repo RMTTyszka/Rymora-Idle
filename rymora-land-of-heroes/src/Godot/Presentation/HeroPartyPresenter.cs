@@ -16,7 +16,6 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 /// </summary>
 public partial class HeroPartyPresenter : PanelContainer
 {
-    internal event Action? Closed;
 
     private readonly Dictionary<string, HeroCard> _cards = new();
     private GameApplication _application = null!;
@@ -31,11 +30,6 @@ public partial class HeroPartyPresenter : PanelContainer
         _locationName = locationName;
         _columns = GetNode<HBoxContainer>("%PartyColumns");
         _notice = GetNode<Label>("%PartyNotice");
-        GetNode<Button>("%PartyBack").Pressed += () =>
-        {
-            Hide();
-            Closed?.Invoke();
-        };
     }
 
     internal void Open()
