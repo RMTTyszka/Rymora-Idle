@@ -102,6 +102,7 @@ var _race_monsters_editor: Control
 var _form := VBoxContainer.new()
 var _form_title := Label.new()
 var _status := Label.new()
+var _saving_automatically := false
 var _auto_save := preload("res://addons/rymora_content_editor/auto_save.gd").new(_save_record.bind(true))
 var _confirm := ConfirmationDialog.new()
 
@@ -585,6 +586,7 @@ func _on_discard_confirmed() -> void:
 func _save_record(automatic := false) -> void:
 	if not _available or (automatic and not _dirty):
 		return
+	_saving_automatically = automatic
 	_auto_save.stop()
 	var key := _key.text.strip_edges() if _selected < 0 or _catalog in NAME_KEYED else _selected_key()
 	if key.is_empty():
@@ -731,8 +733,9 @@ func _apply_monster(record: Dictionary) -> String:
 
 
 ## Returns [param message], the error of a field on the tab named [param page], and opens that tab when there is one.
+## Names the page of the failed field; an automatic save never changes the page the person is working on.
 func _fail_in(page: String, message: String) -> String:
-	if not message.is_empty():
+	if not message.is_empty() and not _saving_automatically:
 		_tabs.show_page(_pages[page])
 	return message
 

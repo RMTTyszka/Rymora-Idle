@@ -299,6 +299,8 @@ func reload_catalogs() -> void:
 				break
 			var id := str(_field(entry, "id", ""))
 			var behavior := str(_field(entry, "behavior", ""))
+			if behavior == CombatValues.PASSIVE_BEHAVIOR and not id.is_empty():
+				continue
 			if id.is_empty() or _powers.has(id) or not BEHAVIOR_TARGETS.has(behavior):
 				_power_error = "Invalid power catalog."
 				break
