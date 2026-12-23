@@ -465,7 +465,7 @@ internal static class JsonGameContentLoader
             creature.BaseLife,
             creature.VitalityLifeMultiplier,
             creature.MainHandWeapon,
-            new SpriteReference(creature.Sprite?.Id ?? string.Empty),
+            creature.Sprite,
             creature.AttributeBonuses?.ToDictionary(item => ParseEnum<AttributeType>(item.Key), item => item.Value),
             creature.SkillBonuses?.ToDictionary(item => ParseEnum<SkillType>(item.Key), item => item.Value),
             (creature.EquipmentPools ?? new Dictionary<string, List<string>>()).ToDictionary(
@@ -1135,7 +1135,7 @@ internal static class JsonGameContentLoader
         public float? BaseLife { get; set; }
         public float? VitalityLifeMultiplier { get; set; }
         public string? MainHandWeapon { get; set; }
-        public SpriteDto? Sprite { get; set; }
+        public SpriteDefinition? Sprite { get; set; }
         public Dictionary<string, float>? AttributeBonuses { get; set; }
         public Dictionary<string, float>? SkillBonuses { get; set; }
         public Dictionary<string, float>? PropertyBonuses { get; set; }
@@ -1278,11 +1278,6 @@ internal static class JsonGameContentLoader
         public string? CreatureId { get; set; }
         public string CreatureName { get; set; } = string.Empty;
         public List<CombatStrategyRule>? Strategy { get; set; }
-    }
-
-    private sealed class SpriteDto
-    {
-        public string Id { get; set; } = string.Empty;
     }
 
     private sealed class TerrainTileDto

@@ -21,6 +21,7 @@ const TraitsFields = preload("res://addons/rymora_content_editor/creature_traits
 const DropFields = preload("res://addons/rymora_content_editor/monster_drop_fields.gd")
 const PowerFields = preload("res://addons/rymora_content_editor/monster_power_fields.gd")
 const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.gd")
+const SpriteField = preload("res://addons/rymora_content_editor/sprite_field.gd")
 
 enum Catalog { MATERIALS, MONSTERS, ARCHETYPES, RACES, ITEMS }
 
@@ -85,7 +86,7 @@ var _race_powers: PowerFields
 var _monster_strategy: StrategyFields
 var _current_race_power_ids: Array[String] = []
 var _item_fields: ItemFields
-var _sprite: LineEdit
+var _sprite_field: SpriteField
 var _monster_archetype: OptionButton
 var _monster_race: OptionButton
 var _record_name: LineEdit
@@ -354,7 +355,6 @@ func _add_page(title: String) -> VBoxContainer:
 
 func _build_general_page(page: VBoxContainer) -> void:
 	page.add_child(_key_row)
-	_sprite = LineEdit.new()
 	_monster_race = SearchablePicker.option()
 	_monster_race.disabled = not _race_scope_id.is_empty()
 	_add_field(page, "Race", _monster_race)
@@ -367,7 +367,9 @@ func _build_general_page(page: VBoxContainer) -> void:
 		_mark_dirty()
 	)
 	page.add_child(_monster_rank)
-	_add_field(page, "Sprite ID (optional)", _sprite)
+	_sprite_field = SpriteField.new()
+	_sprite_field.edited.connect(_mark_dirty)
+	page.add_child(_sprite_field)
 
 
 func _build_equipment_page(page: VBoxContainer) -> void:
@@ -473,7 +475,7 @@ func _display_record(index: int, keep_form := false) -> void:
 			_level_row.visible = _has_level(_material_tabs.selected)
 			_material_fields.display(record)
 		Catalog.MONSTERS:
-			_sprite.text = _get_sprite_id(record)
+			_sprite_field.load_sprite(_get_field(record, "sprite"))
 			_fill_race_option(_get_string(record, "race") if _race_scope_id.is_empty() else _race_scope_id)
 			_fill_archetype_option(_get_string(record, "archetype"))
 			_monster_stats.display(record)
@@ -719,13 +721,12 @@ func _apply_fields(record: Dictionary) -> String:
 
 
 func _apply_monster(record: Dictionary) -> String:
-	for step: Callable in [_apply_monster_references, _apply_monster_template, _apply_monster_rank, _apply_monster_powers,
-			_apply_monster_anima, _apply_monster_strategy, _apply_monster_drops]:
+	for step: Callable in [_apply_monster_references, _apply_monster_template, _apply_monster_sprite, _apply_monster_rank,
+			_apply_monster_powers, _apply_monster_anima, _apply_monster_strategy, _apply_monster_drops]:
 		var message: String = step.call(record)
 		if not message.is_empty():
 			return message
 	record.erase(_field_key(record, "mainHandWeapon"))
-	_set_sprite(record, _sprite.text.strip_edges())
 	return ""
 
 
@@ -770,6 +771,17 @@ func _apply_monster_template(record: Dictionary) -> String:
 		record.erase(_field_key(record, MonsterFields.NATURAL_FIELD))
 	else:
 		_set_field(record, MonsterFields.NATURAL_FIELD, template.natural)
+	return ""
+
+
+func _apply_monster_sprite(record: Dictionary) -> String:
+	var sprite := _sprite_field.serialize()
+	if not sprite.error.is_empty():
+		return _fail_in(PAGE_GENERAL, sprite.error)
+	if sprite.sprite == null:
+		record.erase(_field_key(record, "sprite"))
+	else:
+		_set_field(record, "sprite", sprite.sprite)
 	return ""
 
 
@@ -919,19 +931,6 @@ static func _positive_int(text: String) -> int:
 static func _get_string(record: Dictionary, key: String) -> String:
 	var value: Variant = _get_field(record, key)
 	return value if value is String else ""
-
-
-static func _get_sprite_id(record: Dictionary) -> String:
-	var sprite: Variant = _get_field(record, "sprite")
-	return _get_string(sprite, "id") if sprite is Dictionary else ""
-
-
-static func _set_sprite(record: Dictionary, sprite_id: String) -> void:
-	var sprite: Variant = _get_field(record, "sprite")
-	if not sprite_id.is_empty() or (sprite is Dictionary and sprite.has(_field_key(sprite, "id"))):
-		var fields: Dictionary = sprite if sprite is Dictionary else {}
-		_set_field(fields, "id", sprite_id)
-		_set_field(record, "sprite", fields)
 
 
 static func _get_field(record: Dictionary, key: String, fallback: Variant = null) -> Variant:

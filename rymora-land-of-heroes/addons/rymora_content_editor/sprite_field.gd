@@ -1,7 +1,7 @@
 @tool
 extends VBoxContainer
 
-## The sprite of a place: one image the map draws for it. Shows the same row as a terrain sprite (preview, file name,
+## The sprite of a record (a place, a monster): one image. Shows the same row as a terrain sprite (preview, file name,
 ## scale, Choose and Remove) and stores it as the row does: the `res://` path, or {"path", "scale"} when scaled.
 
 signal edited

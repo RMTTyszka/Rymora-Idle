@@ -162,7 +162,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
     private Creature CreateHero(string templateId, MonsterTemplate template, string name, StatBlock<AttributeType> attributes, StatBlock<SkillType> skills,
         EquipmentPool equipment, Race? race) =>
         new(name, attributes, skills, StatBlock<PropertyType>.Create(0, 1), equipment.CreateEquipment(_random, 1), template.Life,
-            template.Sprite, spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, race: race, templateId: templateId);
+            spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, race: race, templateId: templateId);
 
     public Creature CreateCreature(CreatureTemplate reference, int level)
     {
@@ -225,7 +225,7 @@ internal sealed record CreatureDefinition(
     float? BaseLife,
     float? VitalityLifeMultiplier,
     string? MainHandWeapon,
-    SpriteReference Sprite,
+    SpriteDefinition? Sprite,
     IReadOnlyDictionary<AttributeType, float>? AttributeBonuses,
     IReadOnlyDictionary<SkillType, float>? SkillBonuses,
     IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<string>> EquipmentPools,

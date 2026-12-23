@@ -3,12 +3,13 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Loot;
+using RymoraLandOfHeroes.Core.World;
 
 namespace RymoraLandOfHeroes.Core.Content;
 
 public sealed class MonsterTemplate
 {
-    public MonsterTemplate(string name, MonsterArchetype archetype, LifeConfig life, SpriteReference sprite, EquipmentPool equipment,
+    public MonsterTemplate(string name, MonsterArchetype archetype, LifeConfig life, SpriteDefinition? sprite, EquipmentPool equipment,
         IReadOnlyDictionary<AttributeType, float>? attributeBonuses = null, IReadOnlyDictionary<SkillType, float>? skillBonuses = null,
         Race? race = null, IReadOnlyList<ItemDrop>? drops = null, IReadOnlyList<CombatStrategyRule>? strategy = null,
         IReadOnlyList<string>? powerIds = null, IReadOnlyDictionary<PropertyType, float>? propertyBonuses = null, CreatureTraits? traits = null,
@@ -56,7 +57,8 @@ public sealed class MonsterTemplate
 
     public MonsterArchetype Archetype { get; }
     public LifeConfig Life { get; }
-    public SpriteReference Sprite { get; }
+    /// <summary>The image of the monster, or null when it has none. Read from the catalog; creatures and saves never copy it.</summary>
+    public SpriteDefinition? Sprite { get; }
     public EquipmentPool Equipment { get; }
     /// <summary>The race attribute points plus the monster's own attribute points.</summary>
     public IReadOnlyDictionary<AttributeType, float> AttributeBonuses { get; }

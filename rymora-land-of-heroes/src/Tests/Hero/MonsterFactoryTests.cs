@@ -129,7 +129,7 @@ public sealed class MonsterFactoryTests
         var random = new SequenceRandomSource(
             [7, 13, 10, 8, 9, 11, .. Enumerable.Repeat(13, Enum.GetValues<SkillType>().Length), SameLevelRoll]);
         var factory = new MonsterFactory(TestObjectMother.CreateGameConfig().Progression, random);
-        var template = new MonsterTemplate("Monster", Combatant, new LifeConfig(100, 10), new SpriteReference("monster"),
+        var template = new MonsterTemplate("Monster", Combatant, new LifeConfig(100, 10), default,
             ArmedPool(), new Dictionary<AttributeType, float> { [AttributeType.Strength] = 4, [AttributeType.Vitality] = 5 },
             new Dictionary<SkillType, float> { [SkillType.Mining] = 2 });
 

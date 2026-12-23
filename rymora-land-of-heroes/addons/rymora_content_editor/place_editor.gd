@@ -15,7 +15,7 @@ const MerchantFields = preload("res://addons/rymora_content_editor/merchant_fiel
 const ChurchFields = preload("res://addons/rymora_content_editor/church_fields.gd")
 const TavernFields = preload("res://addons/rymora_content_editor/tavern_fields.gd")
 const PlaceServiceFields = preload("res://addons/rymora_content_editor/place_service_fields.gd")
-const PlaceSpriteField = preload("res://addons/rymora_content_editor/place_sprite_field.gd")
+const SpriteField = preload("res://addons/rymora_content_editor/sprite_field.gd")
 
 const PLACES := "res://assets/data/world/places.json"
 const MASTERS := "masters"
@@ -56,7 +56,7 @@ var _id_input: LineEdit
 var _name_input: LineEdit
 var _is_safe := CheckBox.new()
 var _is_start := CheckBox.new()
-var _sprite_field := PlaceSpriteField.new()
+var _sprite_field := SpriteField.new()
 var _x_input: LineEdit
 var _y_input: LineEdit
 var _choose_position := CheckButton.new()

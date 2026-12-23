@@ -14,7 +14,7 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
         var attributes = RollStats(points, progression.AttributeValueDivisor, template.AttributeBonuses, AttributeLimits.MinimumPoints);
         var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses, float.NegativeInfinity);
         var monster = new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
-            CreateEquipment(template, level), template.Life, template.Sprite, level: level, archetypeId: template.Archetype.Id,
+            CreateEquipment(template, level), template.Life, level: level, archetypeId: template.Archetype.Id,
             spiritPointsConfig: spiritPointsConfig, itemBonuses: itemBonuses, innateBonuses: template.InnatePropertyBonuses, traits: template.OwnTraits, race: template.Race, templateId: templateId,
             rank: template.Rank);
         foreach (var powerId in template.PowerIds)
