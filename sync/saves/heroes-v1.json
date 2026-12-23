@@ -1,7 +1,7 @@
 {
   "SaveVersion": "3",
-  "SavedAtUtc": "2026-12-23T16:29:21.4269014+00:00",
-  "PlayTimeSeconds": 43901.91410057424,
+  "SavedAtUtc": "2026-12-23T17:42:27.6732094+00:00",
+  "PlayTimeSeconds": 43925.28033011158,
   "SelectedPartyId": "party-1",
   "CurrentScreen": "Map",
   "Parties": [
@@ -1078,54 +1078,6 @@
   ],
   "ActiveCombats": [],
   "ActivityHistory": [
-    {
-      "PlayTimeSeconds": 2617.366717438239,
-      "PartyId": "party-1",
-      "Kind": "TravelArrived",
-      "Position": {
-        "X": 0,
-        "Y": 2
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": null,
-      "Sequence": 78,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba",
-        "1502cc19a2da4acebf6c0dd663be786b"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 2617.366717438239,
-      "PartyId": "party-1",
-      "Kind": "CombatStarted",
-      "Position": {
-        "X": 0,
-        "Y": 2
-      },
-      "Subject": "Goblin Headhunter",
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": null,
-      "Sequence": 79,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba",
-        "1502cc19a2da4acebf6c0dd663be786b"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
     {
       "PlayTimeSeconds": 2647.366719002861,
       "PartyId": "party-1",
@@ -6380,41 +6332,6 @@
       "Roll": null,
       "Sequence": 4624,
       "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 42505.82432635005,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 3534,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 200,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Tactics"
-      },
-      "Sequence": 4653,
-      "ActorName": "Miro",
       "HeroIds": [
         "1502cc19a2da4acebf6c0dd663be786b",
         "a80bb1a892db48018bb8b44ea379ac1f",
@@ -15777,6 +15694,89 @@
       "Coins": 0,
       "Roll": null,
       "Sequence": 4947,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 43904.6303290346,
+      "PartyId": "party-1",
+      "Kind": "MiningStarted",
+      "Position": {
+        "X": 0,
+        "Y": 1
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 4950,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": "Ore",
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 43904.6303290346,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": 1
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "MaterialSelection",
+        "Value": 10,
+        "Min": 1,
+        "Max": 100,
+        "Total": null,
+        "Threshold": null,
+        "Success": null,
+        "Actor": null,
+        "Target": null,
+        "Subject": "Primordial Iron"
+      },
+      "Sequence": 4951,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 43912.61366278429,
+      "PartyId": "party-1",
+      "Kind": "InventoryFull",
+      "Position": {
+        "X": 0,
+        "Y": 1
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 4952,
       "ActorName": "Hojhil",
       "HeroIds": [
         "1502cc19a2da4acebf6c0dd663be786b",
