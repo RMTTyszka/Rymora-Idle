@@ -1,7 +1,7 @@
 {
   "SaveVersion": "3",
-  "SavedAtUtc": "2026-12-20T00:07:00.5607876+00:00",
-  "PlayTimeSeconds": 42580.5980734552,
+  "SavedAtUtc": "2026-12-23T11:51:11.0883006+00:00",
+  "PlayTimeSeconds": 42593.26603709119,
   "SelectedPartyId": "party-1",
   "CurrentScreen": "Map",
   "Parties": [
@@ -224,7 +224,8 @@
               "Traits": "None",
               "Id": "2e07aeff-0755-4ea8-a8df-f234d5e938e9",
               "Weight": 4.5,
-              "Element": null
+              "Element": null,
+              "TwoHanded": false
             },
             "Offhand": null,
             "Chest": {
@@ -266,7 +267,8 @@
                 "Kind": "LifePercent",
                 "Key": "50"
               }
-            ]
+            ],
+            "ActivePassiveIds": []
           },
           "InventoryItems": [],
           "ArchetypeId": null,
@@ -275,8 +277,8 @@
             "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
             "937b5e66-6ed6-47ff-a8db-d85b19f3a4af"
           ],
-          "SpiritPoints": 15,
-          "PassiveSpiritRecoverySeconds": 6.252720617689191,
+          "SpiritPoints": 16,
+          "PassiveSpiritRecoverySeconds": 8.92068425368052,
           "PassiveLifeRecoverySeconds": 0,
           "InnateBonuses": null,
           "Traits": null,
@@ -286,7 +288,7 @@
         },
         {
           "Name": "Miro",
-          "Life": 18.905176,
+          "Life": 19.905176,
           "SpriteId": "",
           "Attributes": {
             "Strength": {
@@ -495,7 +497,8 @@
               "Traits": "None",
               "Id": "56aa84f3-f688-4dab-ac13-c10c0eb70215",
               "Weight": 1.5,
-              "Element": null
+              "Element": null,
+              "TwoHanded": false
             },
             "Offhand": null,
             "Chest": {
@@ -537,7 +540,8 @@
                 "Kind": "LifePercent",
                 "Key": "50"
               }
-            ]
+            ],
+            "ActivePassiveIds": []
           },
           "InventoryItems": [],
           "ArchetypeId": null,
@@ -546,9 +550,9 @@
             "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
             "937b5e66-6ed6-47ff-a8db-d85b19f3a4af"
           ],
-          "SpiritPoints": 23,
-          "PassiveSpiritRecoverySeconds": 9.502724959515035,
-          "PassiveLifeRecoverySeconds": 2.802723045460879,
+          "SpiritPoints": 25,
+          "PassiveSpiritRecoverySeconds": 2.1706885955063617,
+          "PassiveLifeRecoverySeconds": 5.470686681452206,
           "InnateBonuses": null,
           "Traits": null,
           "RaceId": null,
@@ -766,7 +770,8 @@
               "Traits": "None",
               "Id": "d0a42fed-5f8c-4b0c-a8d3-98e05e199b04",
               "Weight": 1.5,
-              "Element": null
+              "Element": null,
+              "TwoHanded": false
             },
             "Offhand": null,
             "Chest": {
@@ -808,7 +813,8 @@
                 "Kind": "LifePercent",
                 "Key": "50"
               }
-            ]
+            ],
+            "ActivePassiveIds": []
           },
           "InventoryItems": [],
           "ArchetypeId": null,
