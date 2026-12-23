@@ -2,7 +2,7 @@
 extends "res://addons/rymora_content_editor/list_section_fields.gd"
 
 ## The sprites linked to a terrain. The game draws one of them on each tile of the terrain. Choosing several files
-## at once fills one row per file.
+## at once fills one row per file; the first keeps the scale of the row it replaces.
 
 const Row = preload("res://addons/rymora_content_editor/terrain_sprite_row.gd")
 const SPRITE_FOLDER := "res://assets/art/terrain"
@@ -22,19 +22,19 @@ func _init() -> void:
 	add_child(_dialog)
 
 
-## Shows the sprite paths a terrain has now; anything but a list starts an empty one.
-func show_sprites(paths: Variant) -> void:
+## Shows the sprites a terrain has now (paths or {"path", "scale"}); anything but a list starts an empty one.
+func show_sprites(stored: Variant) -> void:
 	var entries: Array = []
-	if paths is Array:
-		for path in paths:
-			entries.append({"path": str(path)})
+	if stored is Array:
+		for sprite in stored:
+			entries.append(Row.entry_of(sprite))
 	display(entries)
 
 
-## Returns {"error": "", "paths": Array} with one path per filled row, or {"error": message}.
-func sprite_paths() -> Dictionary:
+## Returns {"error": "", "sprites": Array} with one stored sprite per filled row, or {"error": message}.
+func stored_sprites() -> Dictionary:
 	var result := serialize()
-	return result if not result.error.is_empty() else {"error": "", "paths": result.values}
+	return result if not result.error.is_empty() else {"error": "", "sprites": result.values}
 
 
 func _create_row(original: Dictionary) -> Control:
@@ -53,8 +53,12 @@ func _on_files_selected(paths: PackedStringArray) -> void:
 	var chosen: Array = []
 	for row in _list.get_children():
 		if row == _requester:
-			chosen.append_array(paths)
+			for index in paths.size():
+				var entry := Row.entry_of(paths[index])
+				if index == 0 and not row.is_blank():
+					entry.scale = row.entry().scale
+				chosen.append(entry)
 		elif not row.is_blank():
-			chosen.append(row.path)
+			chosen.append(row.entry())
 	show_sprites(chosen)
 	edited.emit()

@@ -23,7 +23,8 @@ internal static class JsonGameContentLoader
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
-        AllowOutOfOrderMetadataProperties = true
+        AllowOutOfOrderMetadataProperties = true,
+        Converters = { new SpriteJsonConverter() }
     };
 
     private const string WeaponsPath = "res://assets/data/content/weapons.json";
@@ -784,7 +785,7 @@ internal static class JsonGameContentLoader
                 IsSafe: entry.IsSafe, IsStart: entry.IsStart,
                 Masters: masters?.ToArray(),
                 Merchants: merchants, Churches: churches, Workshops: workshops, Taverns: taverns,
-                Sprite: string.IsNullOrWhiteSpace(entry.Sprite) ? null : entry.Sprite);
+                Sprite: entry.Sprite);
             places.Add(place);
         }
 
@@ -913,7 +914,7 @@ internal static class JsonGameContentLoader
         public bool IsStart { get; set; }
         public string? Id { get; set; }
         public string? Name { get; set; }
-        public string? Sprite { get; set; }
+        public SpriteDefinition? Sprite { get; set; }
         public required int X { get; set; }
         public required int Y { get; set; }
         public List<EncounterDto>? Encounters { get; set; }
@@ -1303,6 +1304,6 @@ internal static class JsonGameContentLoader
         public bool AllowsProspecting { get; set; }
         public bool IsPlace { get; set; }
         public string Color { get; set; } = "#FFFFFF";
-        public List<string>? Sprites { get; set; }
+        public List<SpriteDefinition>? Sprites { get; set; }
     }
 }

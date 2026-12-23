@@ -471,10 +471,10 @@ func _save_place(automatic := false) -> void:
 	place.erase(_field_key(place, LEGACY_IS_CITY))
 	_set_flag(place, IS_SAFE, _is_safe.button_pressed)
 	_set_flag(place, IS_START, _is_start.button_pressed)
-	if sprite.path.is_empty():
+	if sprite.sprite == null:
 		place.erase(_field_key(place, SPRITE))
 	else:
-		place[_field_key(place, SPRITE)] = sprite.path
+		place[_field_key(place, SPRITE)] = sprite.sprite
 	place.erase(_field_key(place, LEGACY_LEVEL))
 	place.erase(_field_key(place, LEGACY_WOODCUTTING))
 	var levels: Dictionary = _levels.validated()

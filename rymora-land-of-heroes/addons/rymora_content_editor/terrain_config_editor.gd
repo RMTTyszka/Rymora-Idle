@@ -243,7 +243,7 @@ func _save_terrain() -> void:
 	if not modifier.is_valid_int() or modifier.to_int() < -2147483648 or modifier.to_int() > 2147483647:
 		_status.text = "Enter a valid whole-number modifier."
 		return
-	var sprites := _sprite_fields.sprite_paths()
+	var sprites := _sprite_fields.stored_sprites()
 	if not sprites.error.is_empty():
 		_status.text = sprites.error
 		return
@@ -266,10 +266,10 @@ func _save_terrain() -> void:
 	entry.allowsFishing = _fishing.button_pressed
 	entry.allowsProspecting = _prospecting.button_pressed
 	entry.erase("woodcuttingMaterial")
-	if sprites.paths.is_empty():
+	if sprites.sprites.is_empty():
 		entry.erase("sprites")
 	else:
-		entry.sprites = sprites.paths
+		entry.sprites = sprites.sprites
 	var error := Files.save_array(TERRAIN, updated, _terrain_snapshot.source)
 	if not error.is_empty():
 		_status.text = error

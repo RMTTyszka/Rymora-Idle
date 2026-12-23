@@ -5,7 +5,7 @@ using RymoraLandOfHeroes.Core.Training;
 
 namespace RymoraLandOfHeroes.Core.World;
 
-/// <summary>A place on the map. <c>Sprite</c> is the <c>res://</c> path of the image the map draws for it, or null.</summary>
+/// <summary>A place on the map. <c>Sprite</c> is the image the map draws for it, or null.</summary>
 public sealed record PlaceDefinition(
     string Id,
     string Name,
@@ -18,7 +18,7 @@ public sealed record PlaceDefinition(
     IReadOnlyList<ChurchDefinition>? Churches = null,
     IReadOnlyList<WorkshopDefinition>? Workshops = null,
     IReadOnlyList<TavernDefinition>? Taverns = null,
-    string? Sprite = null)
+    SpriteDefinition? Sprite = null)
 {
     public IReadOnlyList<PlaceLevel> Levels { get; init; } = Levels ?? [];
 

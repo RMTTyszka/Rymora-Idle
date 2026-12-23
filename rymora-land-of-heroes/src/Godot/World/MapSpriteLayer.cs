@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.World;
@@ -8,8 +9,9 @@ using RymoraLandOfHeroes.GodotAdapter.Content;
 namespace RymoraLandOfHeroes.GodotAdapter.World;
 
 /// <summary>
-/// Draws sprites on top of the terrain tiles: one sprite per tile, picked from the terrain's list (the pick depends only
-/// on the tile position, so a tile shows the same sprite on every run), and the sprite of each place that has one.
+/// Draws sprites on top of the terrain tiles, each cut at the edge of its tile: one sprite per tile, picked from the
+/// terrain's list (the pick depends only on the tile position, so a tile shows the same sprite on every run), and the
+/// sprite of each place that has one.
 /// A place's sprite replaces the terrain sprite of its tile while <see cref="ShowKnownPlaces"/> says the place is known.
 /// </summary>
 internal sealed partial class MapSpriteLayer : Node2D
@@ -17,8 +19,8 @@ internal sealed partial class MapSpriteLayer : Node2D
     private const float FillRatio = 0.85f;
 
     private readonly Dictionary<string, Texture2D?> _textures = new();
-    private readonly Dictionary<TilePosition, Sprite2D> _terrainSprites = new();
-    private readonly Dictionary<TilePosition, Sprite2D> _placeSprites = new();
+    private readonly Dictionary<TilePosition, Polygon2D> _terrainSprites = new();
+    private readonly Dictionary<TilePosition, Polygon2D> _placeSprites = new();
 
     public static MapSpriteLayer Create(TileMapLayer terrain, TerrainTileCatalog terrainTiles, IEnumerable<PlaceDefinition> places)
     {
@@ -63,12 +65,16 @@ internal sealed partial class MapSpriteLayer : Node2D
         foreach (var cell in terrain.GetUsedCells())
         {
             var sprites = terrainTiles.GetByAtlasCoords(terrain.GetCellAtlasCoords(cell)).Sprites;
-            if (sprites.Count == 0 || LoadTexture(sprites[PickIndex(cell, sprites.Count)]) is not { } texture)
+            if (sprites.Count == 0)
             {
                 continue;
             }
 
-            _terrainSprites[new TilePosition(cell.X, cell.Y)] = AddSprite(terrain, cell, texture);
+            var sprite = AddSprite(terrain, cell, sprites[PickIndex(cell, sprites.Count)]);
+            if (sprite is not null)
+            {
+                _terrainSprites[new TilePosition(cell.X, cell.Y)] = sprite;
+            }
         }
     }
 
@@ -76,29 +82,61 @@ internal sealed partial class MapSpriteLayer : Node2D
     {
         foreach (var place in places)
         {
-            if (place.Sprite is not { } path || LoadTexture(path) is not { } texture)
+            if (place.Sprite is not { } definition
+                || AddSprite(terrain, new Vector2I(place.Position.X, place.Position.Y), definition) is not { } sprite)
             {
                 continue;
             }
 
-            var sprite = AddSprite(terrain, new Vector2I(place.Position.X, place.Position.Y), texture);
             sprite.Visible = false;
             _placeSprites[place.Position] = sprite;
         }
     }
 
-    private Sprite2D AddSprite(TileMapLayer terrain, Vector2I cell, Texture2D texture)
+    /// <summary>
+    /// Adds the sprite on a tile: the image fitted inside the tile, times the sprite's scale, and cut at the tile's edge.
+    /// Returns null when the image is missing.
+    /// </summary>
+    private Polygon2D? AddSprite(TileMapLayer terrain, Vector2I cell, SpriteDefinition definition)
     {
-        var box = (Vector2)terrain.TileSet.TileSize * FillRatio;
+        if (LoadTexture(definition.Path) is not { } texture)
+        {
+            return null;
+        }
+
+        var tileSize = (Vector2)terrain.TileSet.TileSize;
+        var box = tileSize * FillRatio;
         var size = texture.GetSize();
-        var sprite = new Sprite2D
+        var factor = Mathf.Min(box.X / size.X, box.Y / size.Y) * (float)definition.Scale;
+        var drawn = new Rect2(-size * factor / 2, size * factor);
+        var visible = Geometry2D.IntersectPolygons(HexOutline(tileSize, terrain.TileSet.TileOffsetAxis), RectOutline(drawn));
+        if (visible.Count == 0)
+        {
+            return null;
+        }
+
+        var outline = visible[0];
+        var sprite = new Polygon2D
         {
             Texture = texture,
-            Position = terrain.MapToLocal(cell),
-            Scale = Vector2.One * Mathf.Min(box.X / size.X, box.Y / size.Y)
+            Polygon = outline,
+            UV = outline.Select(point => (point - drawn.Position) / factor).ToArray(),
+            Position = terrain.MapToLocal(cell)
         };
         AddChild(sprite);
         return sprite;
+    }
+
+    private static Vector2[] RectOutline(Rect2 rect) =>
+        [rect.Position, new(rect.End.X, rect.Position.Y), rect.End, new(rect.Position.X, rect.End.Y)];
+
+    /// <summary>The hexagon of a tile, centered on its position: the TileSet's hex shape, a quarter of the side inset at each end.</summary>
+    private static Vector2[] HexOutline(Vector2 tileSize, TileSet.TileOffsetAxisEnum offsetAxis)
+    {
+        Vector2[] unit = offsetAxis == TileSet.TileOffsetAxisEnum.Horizontal
+            ? [new(0, -0.5f), new(0.5f, -0.25f), new(0.5f, 0.25f), new(0, 0.5f), new(-0.5f, 0.25f), new(-0.5f, -0.25f)]
+            : [new(-0.5f, 0), new(-0.25f, -0.5f), new(0.25f, -0.5f), new(0.5f, 0), new(0.25f, 0.5f), new(-0.25f, 0.5f)];
+        return unit.Select(point => point * tileSize).ToArray();
     }
 
     private Texture2D? LoadTexture(string path)
