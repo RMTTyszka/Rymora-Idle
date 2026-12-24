@@ -12,8 +12,8 @@ using RymoraLandOfHeroes.Core.Party;
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
 /// <summary>
-/// The stacks a hero carries, one row each: name, level, quantity, a Lock toggle and, for Anima Stones, the button that
-/// learns the power. With <paramref name="chooseQuantity"/> a row can be dragged to another hero; with
+/// The stacks a hero carries, one row each: name, level, quantity, a Lock toggle, a Use button for items that give an
+/// effect and, for Anima Stones, the button that learns the power. With <paramref name="chooseQuantity"/> a row can be dragged to another hero; with
 /// <paramref name="canEquip"/> equipment rows get an Equip button.
 /// </summary>
 internal sealed class HeroBackpackList(
@@ -22,6 +22,7 @@ internal sealed class HeroBackpackList(
     private IReadOnlyList<Item>? _shownItems;
     private readonly List<(Button Button, string ItemId)> _learningButtons = new();
     private readonly List<(Button Button, Item Item)> _equipButtons = new();
+    private readonly List<(Button Button, Item Item)> _useButtons = new();
 
     public void Sync()
     {
@@ -35,6 +36,7 @@ internal sealed class HeroBackpackList(
         _shownItems = items;
         _learningButtons.Clear();
         _equipButtons.Clear();
+        _useButtons.Clear();
         foreach (var child in rows.GetChildren())
         {
             rows.RemoveChild(child);
@@ -69,6 +71,11 @@ internal sealed class HeroBackpackList(
             button.Disabled = !canChange || block is not null;
             button.TooltipText = block ?? string.Empty;
         }
+
+        foreach (var (button, item) in _useButtons)
+        {
+            button.Disabled = !application.CanUseItem(hero, ItemKey(item), item.Level);
+        }
     }
 
     private Control CreateRow(Item item)
@@ -90,6 +97,11 @@ internal sealed class HeroBackpackList(
         if (canEquip && application.GetEquipSlots(item) is { Count: > 0 } slots)
         {
             row.AddChild(CreateEquipButton(item, slots));
+        }
+
+        if (application.GetItemEffect(item) is not null)
+        {
+            row.AddChild(CreateUseButton(item));
         }
 
         row.AddChild(CreateLockToggle(item));
@@ -133,6 +145,14 @@ internal sealed class HeroBackpackList(
         ItemStackDrag.EnableTarget(learn, application, () => hero);
         _learningButtons.Add((learn, item.Id));
         return learn;
+    }
+
+    private Button CreateUseButton(Item item)
+    {
+        var button = new Button { Text = "Use", CustomMinimumSize = new Vector2(76, 0) };
+        button.Pressed += () => application.UseItem(hero, ItemKey(item), item.Level);
+        _useButtons.Add((button, item));
+        return button;
     }
 
     /// <summary>One slot fits the piece: it is worn at once. Several fit: the player picks one from a menu.</summary>

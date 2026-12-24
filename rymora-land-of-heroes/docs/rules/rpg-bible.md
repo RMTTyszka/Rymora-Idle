@@ -1496,14 +1496,25 @@ Confirmed (blacksmithing):
 - Each attempt can raise the workshop's skill and its attribute.
 - Time per attempt and failures in a row to lose the material (2) are under `crafting` in game_config.json.
 
-Confirmed (alchemy, Ramiro, 2026-12-24; not implemented yet):
+Confirmed (alchemy, Ramiro, 2026-12-24):
 
-- Alchemy makes potions and elixirs from herbs. A potion has an instant effect; an elixir gives a buff.
+- Alchemy makes potions and elixirs from herbs. A potion has an instant effect and can also carry an effect, usually short; an elixir gives an effect that lasts long (1 hour of play time).
 - A potion takes 5 herbs and an elixir takes 20 herbs.
 - Each herb makes a different potion; the herb's level does not change what the potion does. Ramiro will say what each herb makes.
-- Potions and elixirs can be used in combat and outside combat.
+- A hero carries only one elixir at a time.
+- The strength of a potion's or elixir's effect is fixed: it does not scale with anyone's points.
 - The Alchemy test uses Wisdom.
-- Still to be defined: the workshop's name and places, the test difficulty, herbs of different levels in one recipe, whether every herb makes both a potion and an elixir, and how potions are used.
+- Potions and elixirs are sold to merchants with "Buys items"; there is no separate potion mark.
+- Not built yet, waiting on Ramiro: the workshop (name and places), the test difficulty, herbs of different levels in one recipe, whether every herb makes both a potion and an elixir, what each herb does, the duration of potions, what happens when a second elixir is used, and using items in combat (time to use, use on an ally).
+
+Using items (Ramiro, 2026-12-24; implemented):
+
+- A consumable item of the items catalog can carry an effect of the effects catalog and a duration in seconds (Items editor: Effect and Effect duration, shown when Consumable is checked).
+- Outside combat, a living hero uses one unit with the Use button of the backpack (Inventory and Hero status). Using it is immediate and does not stop the party's activity.
+- The hero carries the effect for its duration in play time, in and out of combat: every combat the hero starts applies it for the time it has left, and the time keeps running outside combat. The effect is saved with the hero. Using an item whose effect the hero already carries starts its time over, like an effect applied again in combat.
+- While a macro is being recorded, using an item adds a Use item step: the same hero uses one unit of the same item. A hero who no longer carries it uses nothing, as a Sell step sells nothing.
+- Removing an effect in the editor also removes it from the items that give it.
+- Open: whether a lasting effect's parts act outside combat (for example an attribute bonus in gathering tests). Today they act only in combat.
 
 Pending decision:
 

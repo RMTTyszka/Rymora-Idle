@@ -1287,6 +1287,7 @@ public sealed partial class GameApplication
 
         PlayTimeSeconds += deltaTime;
         Ground.RemoveExpired(PlayTimeSeconds);
+        AdvanceLastingEffects(deltaTime);
 
         foreach (var party in Parties.All)
         {
@@ -1695,6 +1696,13 @@ public sealed partial class GameApplication
         if (execution.Action is EmptyBackpackMacroAction empty)
         {
             DiscardMatching(party, empty.Conditions);
+            party.Automation.Runner.CompleteAction(execution.ExecutionId, deltaTime);
+            return;
+        }
+
+        if (execution.Action is UseItemMacroAction use)
+        {
+            RunUseItemStep(party, use);
             party.Automation.Runner.CompleteAction(execution.ExecutionId, deltaTime);
             return;
         }

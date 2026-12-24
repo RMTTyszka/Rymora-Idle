@@ -53,7 +53,8 @@ public enum ActivityEventKind
     AttributeIncreased,
     BossAppeared,
     PlaceLevelReached,
-    Gossip
+    Gossip,
+    ItemUsed
 }
 
 public sealed record ActivityHistoryEntry(

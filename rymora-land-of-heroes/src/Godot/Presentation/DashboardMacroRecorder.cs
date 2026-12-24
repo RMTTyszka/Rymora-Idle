@@ -43,7 +43,7 @@ public partial class DashboardMacroRecorder : Label
         _displayedStepCount = actions.Count;
         _displayedRepeat = repeat;
         Text = actions.Count == 0
-            ? "Travel, gather or sell to record the first steps."
+            ? "Travel, gather, sell or use items to record the first steps."
             : string.Join("\n", actions.Select((action, index) => $"{index + 1}. {FormatAction(action)}"));
     }
 
@@ -59,6 +59,7 @@ public partial class DashboardMacroRecorder : Label
         GatherMacroAction gather => $"Cut wood · {RepeatPolicyUi.Describe(gather.Repeat)}",
         SellMacroAction sell => $"Sell stack of {sell.ItemName}",
         EmptyBackpackMacroAction empty => $"Empty backpack · {BackpackLabels.Describe(empty.Conditions)}",
+        UseItemMacroAction use => $"Use {use.ItemName} · Level {use.ItemLevel}",
         null => "—",
         _ => action.Kind.ToString()
     };

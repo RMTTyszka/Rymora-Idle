@@ -49,7 +49,7 @@ internal static class JsonGameContentLoader
         var raceStones = LoadRaceStones(raceRecords, powers);
         var creatureNames = creatureDefinitions.Where(creature => !string.IsNullOrWhiteSpace(creature.Id))
             .ToDictionary(creature => creature.Id, creature => creature.Name, StringComparer.OrdinalIgnoreCase);
-        var items = new ItemCatalog(LoadItems("res://assets/data/content/items.json")
+        var items = new ItemCatalog(LoadItems("res://assets/data/content/items.json", effects)
             .Concat(creatureDefinitions.Where(creature => creature.AnimaStone is not null)
                 .Select(creature => creature.AnimaStone!.Item))
             .Concat(raceStones.Values.Select(drop => drop.Item)));
@@ -418,12 +418,25 @@ internal static class JsonGameContentLoader
             return new MaterialItem(material.Name, kind.HasCatalogLevel() ? material.Level : 0, material.Weight, material.Id, kind, material.Rare);
         });
 
-    private static IReadOnlyList<ItemTemplate> LoadItems(string path) =>
+    private static IReadOnlyList<ItemTemplate> LoadItems(string path, EffectCatalog effects) =>
         ReadJson<List<ItemDto>>(path).ConvertAll(item => new ItemTemplate(item.Id, item.Name, item.Level, item.Weight,
             (item.Ingredient ? ItemUses.Ingredient : ItemUses.None)
             | (item.Sellable ? ItemUses.Sellable : ItemUses.None)
             | (item.Consumable ? ItemUses.Consumable : ItemUses.None),
-            item.BasePrice, item.Icon));
+            item.BasePrice, item.Icon, effect: LoadConsumableEffect(item, effects)));
+
+    /// <summary>The effect a consumable item gives, or null when it names none. The effect must be in the effects catalog.</summary>
+    private static ConsumableEffect? LoadConsumableEffect(ItemDto item, EffectCatalog effects)
+    {
+        if (string.IsNullOrWhiteSpace(item.Effect))
+        {
+            return null;
+        }
+
+        return item.Consumable && effects.Contains(item.Effect) && item.EffectSeconds > 0
+            ? new ConsumableEffect(item.Effect, item.EffectSeconds)
+            : throw new InvalidOperationException($"Item {item.Name} needs to be consumable, with an existing effect and a positive duration.");
+    }
 
     private static IReadOnlyList<MonsterArchetype> LoadMonsterArchetypes(string path) =>
         ReadJson<List<MonsterArchetypeDto>>(path).ConvertAll(archetype => new MonsterArchetype(archetype.Id, archetype.Name,
@@ -1195,6 +1208,8 @@ internal static class JsonGameContentLoader
         public bool Ingredient { get; set; }
         public bool Sellable { get; set; }
         public bool Consumable { get; set; }
+        public string? Effect { get; set; }
+        public float EffectSeconds { get; set; }
     }
 
     private sealed class MonsterArchetypeDto

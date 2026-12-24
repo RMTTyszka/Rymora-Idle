@@ -1,0 +1,127 @@
+using RymoraLandOfHeroes.Core.Automation;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Data;
+using RymoraLandOfHeroes.Core.Effects;
+using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Party;
+using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
+
+namespace RymoraLandOfHeroes.Core.Tests.Application;
+
+public sealed class ItemUseTests
+{
+    private const float OneHour = 3600;
+    private static readonly EffectDefinition Strength = new("strength", "Strength", 10, [new AttributeModifierPart(AttributeType.Strength, 5)]);
+    private static readonly ItemTemplate Elixir = new("strength-elixir", "Strength Elixir", 1, 0.5f, ItemUses.Consumable | ItemUses.Sellable,
+        effect: new ConsumableEffect(Strength.Id, OneHour));
+
+    [Fact]
+    public void Using_an_item_spends_one_unit_and_gives_its_effect_for_its_play_time()
+    {
+        var (application, hero) = Scenario(quantity: 2);
+
+        Assert.True(application.UseItem(hero, Elixir.Id, 1));
+
+        Assert.Equal(1, hero.Inventory.GetQuantity(Elixir.Id, 1));
+        Assert.Equal([new LastingEffect(Strength.Id, OneHour)], hero.LastingEffects.All);
+    }
+
+    [Fact]
+    public void The_effect_counts_down_with_play_time_and_ends_when_it_runs_out()
+    {
+        var (application, hero) = Scenario(quantity: 1);
+        application.UseItem(hero, Elixir.Id, 1);
+
+        application.Update(OneHour - 1);
+        Assert.Equal(1, hero.LastingEffects.All.Single().RemainingSeconds, 3);
+
+        application.Update(1);
+        Assert.Empty(hero.LastingEffects.All);
+    }
+
+    [Fact]
+    public void Using_the_same_effect_again_starts_its_time_over()
+    {
+        var (application, hero) = Scenario(quantity: 2);
+        application.UseItem(hero, Elixir.Id, 1);
+        application.Update(600);
+
+        application.UseItem(hero, Elixir.Id, 1);
+
+        Assert.Equal([new LastingEffect(Strength.Id, OneHour)], hero.LastingEffects.All);
+    }
+
+    [Fact]
+    public void An_item_without_an_effect_cannot_be_used()
+    {
+        var plain = new ItemTemplate("fang", "Fang", 1, 0.1f, ItemUses.Consumable);
+        var (application, hero) = Scenario(quantity: 1, plain);
+
+        Assert.False(application.UseItem(hero, plain.Id, 1));
+        Assert.Equal(1, hero.Inventory.GetQuantity(plain.Id, 1));
+    }
+
+    [Fact]
+    public void An_item_cannot_be_used_in_combat_yet()
+    {
+        var (application, hero) = Scenario(quantity: 1);
+        application.StartCombat("party", new EncounterTemplate("goblin", "Goblin", [new CreatureTemplate("Goblin")]));
+
+        Assert.False(application.UseItem(hero, Elixir.Id, 1));
+    }
+
+    [Fact]
+    public void A_lasting_effect_acts_in_the_next_combat_for_the_time_it_has_left()
+    {
+        var (application, hero) = Scenario(quantity: 1);
+        application.UseItem(hero, Elixir.Id, 1);
+        application.Update(100);
+
+        var combat = application.StartCombat("party", new EncounterTemplate("goblin", "Goblin", [new CreatureTemplate("Goblin")]));
+
+        var fighter = combat.Heroes.Single();
+        Assert.Equal(hero.Attributes[AttributeType.Strength].Points + 5, fighter.GetAttributePoints(AttributeType.Strength));
+        Assert.Equal(OneHour - 100, fighter.ActiveEffects.Single(effect => effect.Definition.Id == Strength.Id).RemainingSeconds, 3);
+    }
+
+    [Fact]
+    public void Using_an_item_while_recording_adds_a_use_item_step_that_uses_it_again()
+    {
+        var (application, hero) = Scenario(quantity: 2);
+        application.StartRecordingMacro("party");
+
+        application.UseItem(hero, Elixir.Id, 1);
+
+        var step = Assert.IsType<UseItemMacroAction>(application.Parties.Get("party").Automation.Recording!.Actions[^1]);
+        Assert.Equal((hero.Id, Elixir.Id, 1), (step.HeroId, step.ItemId, step.ItemLevel));
+    }
+
+    [Fact]
+    public void Lasting_effects_survive_a_save_and_one_removed_from_the_catalog_is_forgotten()
+    {
+        var (application, hero) = Scenario(quantity: 1);
+        application.UseItem(hero, Elixir.Id, 1);
+        var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
+
+        var kept = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
+            effects: new EffectCatalog([Strength]));
+        var forgotten = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
+            effects: EffectCatalog.Empty);
+
+        Assert.Equal([new LastingEffect(Strength.Id, OneHour)], kept.Parties.Get("party").Members[0].LastingEffects.All);
+        Assert.Empty(forgotten.Parties.Get("party").Members[0].LastingEffects.All);
+    }
+
+    private static (Core.Application.GameApplication Application, Creature Hero) Scenario(int quantity, ItemTemplate? item = null)
+    {
+        item ??= Elixir;
+        var hero = TestObjectMother.CreateCreature("Hero");
+        hero.Inventory.AddItem(Item.FromTemplate(item, quantity));
+        var party = new Core.Party.Party("party", new Core.Common.TilePosition(0, 0));
+        party.AddMember(hero);
+        var application = new Core.Application.GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource()), [party],
+            TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster, items: new ItemCatalog([item]),
+            effects: new EffectCatalog([Strength]));
+        return (application, hero);
+    }
+}

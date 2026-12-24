@@ -229,6 +229,9 @@ public sealed class Creature
     /// <summary>The items this hero carries, apart from the equipment they wear.</summary>
     public Inventory Inventory { get; } = new();
 
+    /// <summary>The effects the creature carries beyond combat, such as an elixir's.</summary>
+    public LastingEffectSet LastingEffects { get; } = new();
+
     public float CarriedWeight => Inventory.TotalWeight + Equipment.TotalWeight;
     public bool IsAlive => Life > 0;
     public double LifePercent => (double)Life * 100 / MaxLife;

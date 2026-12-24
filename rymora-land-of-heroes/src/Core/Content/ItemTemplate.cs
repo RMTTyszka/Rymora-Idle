@@ -34,12 +34,13 @@ public sealed record AnimaStoneLearning
 
 /// <summary>
 /// An item from the items catalog: anything a hero can carry that is neither equipment nor a material, such as what
-/// monsters drop. <see cref="Icon"/> is the resource path of its picture, or empty when it has none.
+/// monsters drop. <see cref="Icon"/> is the resource path of its picture, or empty when it has none. A consumable item
+/// can carry the <see cref="Effect"/> using it gives.
 /// </summary>
 public sealed record ItemTemplate
 {
     public ItemTemplate(string id, string name, int level, float weight, ItemUses uses, long basePrice = 0,
-        string icon = "", AnimaStoneLearning? animaStone = null)
+        string icon = "", AnimaStoneLearning? animaStone = null, ConsumableEffect? effect = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -55,6 +56,11 @@ public sealed record ItemTemplate
         }
 
         ArgumentOutOfRangeException.ThrowIfNegative(basePrice);
+        if (effect is not null && (!effect.IsValid() || (uses & ItemUses.Consumable) == 0))
+        {
+            throw new ArgumentException("Only a consumable item can carry an effect, with an effect id and a positive duration.", nameof(effect));
+        }
+
         Id = id;
         Name = name;
         Level = level;
@@ -63,6 +69,7 @@ public sealed record ItemTemplate
         BasePrice = basePrice;
         Icon = icon ?? string.Empty;
         AnimaStone = animaStone;
+        Effect = effect;
     }
 
     public string Id { get; }
@@ -75,6 +82,12 @@ public sealed record ItemTemplate
     public long BasePrice { get; }
     public string Icon { get; }
     public AnimaStoneLearning? AnimaStone { get; }
+
+    /// <summary>The effect using the item gives, or null when using it gives none.</summary>
+    public ConsumableEffect? Effect { get; }
+
+    /// <summary>Whether a hero can use the item for its effect.</summary>
+    public bool IsUsable => Effect is not null;
 
     public bool Has(ItemUses use) => (Uses & use) == use;
 }

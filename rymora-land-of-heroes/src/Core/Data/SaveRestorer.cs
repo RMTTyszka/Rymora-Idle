@@ -67,6 +67,7 @@ public static class SaveRestorer
         Func<string, Race?> findRace = id => racesById.GetValueOrDefault(id);
         Func<string, LifeConfig?> findLife = id => monsterOf?.Invoke(id)?.Life;
         var parties = save.Parties.Select(party => RestoreParty(party, config, equipmentResolver, materialsById, equipmentNamesById, currentItems, powers, combatValues, save.PlayTimeSeconds, findRace, findLife)).ToArray();
+        RestoreLastingEffects(save.Parties, parties, effects);
         KeepEachPowerWithItsFirstHero(parties, powers);
         var application = new GameApplication(
             world,
@@ -127,6 +128,17 @@ public static class SaveRestorer
                 InnateBonuses = template.InnatePropertyBonuses.Count == 0 ? null : template.InnatePropertyBonuses
             }
             : creature;
+    }
+
+    /// <summary>Puts back the effects heroes carry beyond combat. An effect removed from the catalog is forgotten.</summary>
+    private static void RestoreLastingEffects(IEnumerable<PartySaveData> saved, IEnumerable<GameParty> parties, EffectCatalog effects)
+    {
+        foreach (var (save, party) in saved.Zip(parties))
+        foreach (var (member, hero) in save.Members.Zip(party.Members))
+        {
+            hero.LastingEffects.Restore(
+                (member.LastingEffects ?? []).Select(effect => new LastingEffect(effect.EffectId, effect.RemainingSeconds)), effects.Contains);
+        }
     }
 
     private static GameParty RestoreParty(
@@ -439,6 +451,7 @@ public static class SaveRestorer
             MacroActionKind.Sell => new SellMacroAction(save.Id, ResolveMaterialName(save.ItemId, save.ItemName, materials)!, save.ItemLevel!.Value, save.ItemId),
             MacroActionKind.EmptyBackpack => new EmptyBackpackMacroAction(save.Id, (save.Conditions ?? []).Select(condition =>
                 new BackpackCondition(ParseEnum<BackpackConditionKind>(condition.Kind), condition.Value))),
+            MacroActionKind.UseItem => new UseItemMacroAction(save.Id, save.HeroId, save.ItemName!, save.ItemLevel!.Value, save.ItemId),
             _ => throw new ArgumentOutOfRangeException(nameof(save), "Unknown Macro action kind.")
         };
     }

@@ -79,7 +79,10 @@ public static class SaveSnapshotBuilder
             creature.OwnInnateBonuses.Count == 0 ? null : creature.OwnInnateBonuses,
             creature.OwnTraits.IsEmpty ? null : creature.OwnTraits,
             creature.Race?.Id,
-            creature.TemplateId);
+            creature.TemplateId,
+            LastingEffects: creature.LastingEffects.All.Count == 0
+                ? null
+                : creature.LastingEffects.All.Select(effect => new LastingEffectSaveData(effect.EffectId, effect.RemainingSeconds)).ToArray());
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)
@@ -204,6 +207,9 @@ public static class SaveSnapshotBuilder
             EmptyBackpackMacroAction empty => new MacroActionSaveData(
                 action.Id, action.Kind.ToString(), Destination: null, ItemName: null, ItemLevel: null, ItemWeight: null, Repeat: null,
                 Conditions: empty.Conditions.Select(condition => new BackpackConditionSaveData(condition.Kind.ToString(), condition.Value)).ToArray()),
+            UseItemMacroAction use => new MacroActionSaveData(
+                action.Id, action.Kind.ToString(), Destination: null, use.ItemName, use.ItemLevel,
+                ItemWeight: null, Repeat: null, ItemId: use.ItemId, HeroId: use.HeroId),
             _ => throw new ArgumentOutOfRangeException(nameof(action), "Unknown Macro action type.")
         };
     }

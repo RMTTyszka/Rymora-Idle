@@ -13,7 +13,8 @@ public enum MacroActionKind
     Fish,
     GatherHerbs,
     Prospect,
-    EmptyBackpack
+    EmptyBackpack,
+    UseItem
 }
 
 public abstract class MacroAction
@@ -83,6 +84,25 @@ public sealed class EmptyBackpackMacroAction : MacroAction
     }
 
     public IReadOnlyList<BackpackCondition> Conditions { get; }
+}
+
+/// <summary>One hero uses one unit of an item, such as an elixir. A step that names no hero is used by the leader.</summary>
+public sealed class UseItemMacroAction : MacroAction
+{
+    public UseItemMacroAction(string id, string? heroId, string itemName, int itemLevel, string? itemId = null) : base(id, MacroActionKind.UseItem)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(itemLevel);
+        HeroId = heroId;
+        ItemName = itemName;
+        ItemLevel = itemLevel;
+        ItemId = itemId;
+    }
+
+    public string? HeroId { get; }
+    public string ItemName { get; }
+    public int ItemLevel { get; }
+    public string? ItemId { get; }
 }
 
 public sealed class GatherMacroAction : MacroAction

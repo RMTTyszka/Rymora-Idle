@@ -1,8 +1,8 @@
 @tool
 extends RefCounted
 
-## Removes an effect from the catalog together with everything that refers to it: the effect lists of powers,
-## and the strategy rules and master techniques that use it as a Has effect / Lacks effect value. A power that only
+## Removes an effect from the catalog together with everything that refers to it: the effect lists of powers, the
+## effect consumable items give, and the strategy rules and master techniques that use it as a Has effect / Lacks effect value. A power that only
 ## works through its effects (it applies effects, or it is passive) is removed with the last effect it had, together
 ## with everything that refers to it, because without an effect the game could not load it.
 
@@ -13,6 +13,7 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const CATALOGS := {
 	"effects": "res://assets/data/content/effects.json",
 	"powers": "res://assets/data/content/powers.json",
+	"items": "res://assets/data/content/items.json",
 	"creatures": "res://assets/data/content/creatures.json",
 	"places": "res://assets/data/world/places.json",
 	"regions": "res://assets/data/world/regions.json",
@@ -28,7 +29,7 @@ static func remove(effect_id: String, catalogs: Dictionary = CATALOGS) -> Dictio
 		return _failure(effects.error)
 	if not effects.data.any(func(entry: Variant) -> bool: return _is(entry, effect_id)):
 		return _failure("This effect is no longer in the catalog. Reload it.")
-	var counts := {"powers": 0, "rules": 0, "techniques": 0, "removed_powers": 0}
+	var counts := {"powers": 0, "items": 0, "rules": 0, "techniques": 0, "removed_powers": 0}
 	for power_id in _powers_left_without_effects(_read_powers(catalogs), effect_id):
 		var removal := PowerRemoval.remove(power_id, catalogs)
 		if not str(removal.error).is_empty():
@@ -37,6 +38,7 @@ static func remove(effect_id: String, catalogs: Dictionary = CATALOGS) -> Dictio
 	var plans: Array[Dictionary] = []
 	for plan in [
 		_plan(catalogs.powers, func(powers: Array) -> void: _clean_powers(powers, effect_id, counts)),
+		_plan(catalogs.items, func(items: Array) -> void: _clean_items(items, effect_id, counts)),
 		_plan(catalogs.creatures, func(creatures: Array) -> void: _clean_creatures(creatures, effect_id, counts)),
 		_plan(catalogs.places, func(places: Array) -> void: _clean_places(places, effect_id, counts)),
 		_plan(catalogs.regions, func(regions: Array) -> void: _clean_owned_encounters(regions, effect_id, counts)),
@@ -105,6 +107,15 @@ static func _clean_powers(powers: Array, effect_id: String, counts: Dictionary) 
 				power.erase(_field_key(power, "effects"))
 
 
+## A consumable item that gave the effect gives none, so it loses its duration too.
+static func _clean_items(items: Array, effect_id: String, counts: Dictionary) -> void:
+	for item in items:
+		if item is Dictionary and str(_field(item, "effect", "")).nocasecmp_to(effect_id) == 0:
+			item.erase(_field_key(item, "effect"))
+			item.erase(_field_key(item, "effectSeconds"))
+			counts.items += 1
+
+
 static func _clean_creatures(creatures: Array, effect_id: String, counts: Dictionary) -> void:
 	for creature in creatures:
 		if creature is Dictionary:
@@ -164,6 +175,8 @@ static func _summary(counts: Dictionary) -> String:
 	var parts: Array[String] = []
 	if counts.powers > 0:
 		parts.append("%d power %s" % [counts.powers, "link" if counts.powers == 1 else "links"])
+	if counts.items > 0:
+		parts.append("%d item %s" % [counts.items, "effect" if counts.items == 1 else "effects"])
 	if counts.rules > 0:
 		parts.append("%d strategy %s" % [counts.rules, "rule" if counts.rules == 1 else "rules"])
 	if counts.techniques > 0:

@@ -41,9 +41,26 @@ public sealed partial class CombatInstance
             effects,
             skillTests)
     {
+        ApplyLastingEffects();
         if (State == CombatState.Ongoing)
         {
             InitiativeRolls = RollInitiative(initiativeRandomSource ?? new SystemRandomSource());
+        }
+    }
+
+    /// <summary>
+    /// The effects a fighter carries beyond combat, such as an elixir's, act in the combat for the play time they have left.
+    /// Their strength is fixed.
+    /// </summary>
+    private void ApplyLastingEffects()
+    {
+        foreach (var combatant in Heroes.Concat(Monsters))
+        foreach (var lasting in combatant.Creature.LastingEffects.All)
+        {
+            if (_effects.Find(lasting.EffectId) is { } definition)
+            {
+                combatant.ApplyEffect(new ActiveEffect(definition, scaling: 1, lasting.RemainingSeconds, source: combatant));
+            }
         }
     }
 

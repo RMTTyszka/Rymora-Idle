@@ -51,6 +51,12 @@ public sealed class MacroRecordingSession
         _actions.Add(action);
     }
 
+    internal void RecordItemUse(string heroId, string itemName, int itemLevel, string? itemId)
+    {
+        _nextActionNumber++;
+        _actions.Add(new UseItemMacroAction($"{Id}-useitem-{_nextActionNumber}", heroId, itemName, itemLevel, itemId));
+    }
+
     internal void RecordEmptyBackpack(IReadOnlyList<BackpackCondition> conditions)
     {
         _nextActionNumber++;

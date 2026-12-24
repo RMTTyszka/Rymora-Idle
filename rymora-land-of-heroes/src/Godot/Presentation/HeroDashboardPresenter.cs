@@ -47,6 +47,7 @@ public partial class HeroDashboardPresenter : Control
     private Label _heroSpiritPoints = null!;
     private ProgressBar _lifeBar = null!;
     private ProgressBar _spiritBar = null!;
+    private readonly Label _lastingEffects = new() { ThemeTypeVariation = "SecondaryLabel", AutowrapMode = TextServer.AutowrapMode.WordSmart };
     private PanelContainer _currentActivity = null!;
     private Label _activityDetails = null!;
     private Label _activityAvailability = null!;
@@ -99,6 +100,7 @@ public partial class HeroDashboardPresenter : Control
         _heroSpiritPoints = GetNode<Label>("%HeroSpiritPoints");
         _lifeBar = GetNode<ProgressBar>("%LifeBar");
         _spiritBar = GetNode<ProgressBar>("%SpiritBar");
+        _spiritBar.AddSibling(_lastingEffects);
         _currentActivity = GetNode<PanelContainer>("%Current");
         _activityDetails = GetNode<Label>("%ActivityDetails");
         _activityAvailability = GetNode<Label>("%ActivityAvailability");
@@ -352,6 +354,7 @@ public partial class HeroDashboardPresenter : Control
             _spiritBar.MaxValue = hero.MaxSpiritPoints;
             _spiritBar.Value = hero.SpiritPoints;
         }
+        SyncLastingEffects(selected);
         _stopButton.Visible = !isInCombat && request is not null && !selected.IsReturning && !selected.IsTraining
             && request.AutomationActionId is null && !automationActive && !runningPlan;
         _stopButton.Text = request?.ActionType switch
@@ -880,6 +883,18 @@ public partial class HeroDashboardPresenter : Control
         MaterialKind.Timber => $"{name} Timber",
         _ => name
     };
+
+    /// <summary>The effects the party's heroes carry beyond combat, such as elixirs, with the play time each has left.</summary>
+    private void SyncLastingEffects(GameParty party)
+    {
+        var lines = party.Members
+            .SelectMany(hero => hero.LastingEffects.All.Select(effect => (hero, effect)))
+            .Select(entry => $"{entry.hero.Name} · {_application.Effects.Find(entry.effect.EffectId)?.Name ?? entry.effect.EffectId} · "
+                + $"{TrainingLabels.Duration(entry.effect.RemainingSeconds)} left")
+            .ToArray();
+        _lastingEffects.Visible = lines.Length > 0;
+        _lastingEffects.Text = string.Join("\n", lines);
+    }
 
     /// <summary>What an order makes: the processed material, or the equipment named after its material.</summary>
     internal static string CraftedName(CraftingOrder order) => order.Recipe.Produces is { } product
