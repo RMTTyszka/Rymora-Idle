@@ -114,18 +114,18 @@ public sealed class Combatant
 		}
 	}
 
-	/// <summary>Whether the active effects stop this combatant from regenerating life, passively or by heal over time.</summary>
-	public bool CannotRegenerate => _effects.BlocksRegeneration;
+	/// <summary>What the active effects take away from this combatant.</summary>
+	public IEffectRestrictions Restrictions => _effects;
 
 	/// <summary>Whether the active effects stop heal powers from healing this combatant.</summary>
 	public bool CannotBeDirectHealed => _effects.BlocksDirectHeals;
 
-	/// <summary>
-	/// Passive recovery during combat. The regen properties count their effects, and an effect that stops regeneration stops the
-	/// passive life recovery, not the Spirit Points one.
-	/// </summary>
+	/// <summary>Passive recovery during combat, with the regen properties and the restrictions of the active effects.</summary>
 	public void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery) =>
-		Creature.AdvancePassiveRecovery(deltaTime, recovery, GetProperty, canRecoverLife: !CannotRegenerate);
+		Creature.AdvancePassiveRecovery(deltaTime, recovery, GetProperty, _effects);
+
+	/// <summary>Healing over time during combat, stopped while an active effect takes it away. Returns the life recovered.</summary>
+	public float HealOverTime(float amount) => Creature.HealOverTime(amount, _effects);
 
 	/// <summary>Puts the effect on the combatant, replacing the one it already has from a source of the same bonus type.</summary>
 	public void ApplyEffect(ActiveEffect effect)

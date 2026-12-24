@@ -4,7 +4,7 @@ using RymoraLandOfHeroes.Core.Hero;
 namespace RymoraLandOfHeroes.Core.Combat;
 
 /// <summary>The effects acting on one combatant, and the rules that decide which of them count.</summary>
-internal sealed class ActiveEffectSet
+internal sealed class ActiveEffectSet : IEffectRestrictions
 {
     private readonly List<ActiveEffect> _effects = [];
 
@@ -63,8 +63,7 @@ internal sealed class ActiveEffectSet
     /// <summary>Whether any of the effects stops the bearer from using a power of this category.</summary>
     public bool BlocksPowers(PowerCategory category) => Restrictions.Any(part => part.BlocksPowers(category));
 
-    /// <summary>Whether any of the effects stops the bearer from regenerating: its passive life recovery and its heal over time.</summary>
-    public bool BlocksRegeneration => Restrictions.Any(part => part.CannotHealOverTime);
+    public bool BlocksHealOverTime => Restrictions.Any(part => part.CannotHealOverTime);
 
     /// <summary>Whether any of the effects stops heal powers from healing the bearer.</summary>
     public bool BlocksDirectHeals => Restrictions.Any(part => part.CannotBeDirectHealed);

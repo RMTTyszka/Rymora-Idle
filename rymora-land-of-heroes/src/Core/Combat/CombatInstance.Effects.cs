@@ -68,7 +68,7 @@ public sealed partial class CombatInstance
         {
             DamageFromEffect(effect, bearer, amount, damage.DamageType);
         }
-        else if (!bearer.CannotRegenerate)
+        else
         {
             HealFromEffect(effect, bearer, amount);
         }
@@ -103,12 +103,10 @@ public sealed partial class CombatInstance
         ApplyDamageReactionEffects(effect.Source, bearer, type);
     }
 
-    /// <summary>Healing over time never goes past the maximum life; a tick on a full life says nothing.</summary>
+    /// <summary>A tick that heals nothing, because the life is full or healing over time is taken away, says nothing.</summary>
     private void HealFromEffect(ActiveEffect effect, Combatant bearer, float amount)
     {
-        var lifeBefore = bearer.Creature.Life;
-        bearer.Creature.Heal(amount);
-        var healed = bearer.Creature.Life - lifeBefore;
+        var healed = bearer.HealOverTime(amount);
         if (healed > 0)
         {
             Publish(new(effect.Source, bearer, CombatEventType.EffectHealed, 0, false, false, HealedAmount: healed,

@@ -60,7 +60,7 @@ public sealed class ItemLevelCombatTests
         monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", attackSpeed: 100);
         var rules = TestObjectMother.CreateGameConfig().Combat with { HitRollRange = new RollRange(1, 100), DefenseBase = 50 };
         var combat = new CombatInstance([hero], [monster], rules, new SequenceRandomSource(hitRoll),
-            initiativeRandomSource: new SequenceRandomSource(100, 1));
+            initiativeRandomSource: new SequenceRandomSource(100, 1), progressionRandomSource: new FixedRandomSource(10_000));
 
         combat.RunTurn(1);
 

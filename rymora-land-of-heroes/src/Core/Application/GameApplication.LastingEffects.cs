@@ -31,8 +31,7 @@ public sealed partial class GameApplication
 
     /// <summary>
     /// One tick of damage or healing over time. Effect damage ignores protection and fortitude but not the weaknesses and
-    /// resistances of its type, and applies the effects the hero answers that type with; healing stops while an effect
-    /// takes healing over time away and never goes past the maximum life.
+    /// resistances of its type, and applies the effects the hero answers that type with; healing is healing over time.
     /// </summary>
     private void ResolveLastingTick(GameParty party, Creature hero, LastingEffectTick tick)
     {
@@ -46,9 +45,9 @@ public sealed partial class GameApplication
         {
             TakeEffectDamage(party, hero, tick.Effect, hero.Traits.DamageReactions.FinalDamage(amount, damage.DamageType), damage.DamageType);
         }
-        else if (!hero.LastingEffects.BlocksHealOverTime)
+        else
         {
-            hero.Heal(amount);
+            hero.HealOverTime(amount);
         }
     }
 

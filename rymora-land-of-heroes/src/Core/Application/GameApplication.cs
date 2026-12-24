@@ -1578,7 +1578,7 @@ public sealed partial class GameApplication
                     hero.RecoverSpiritPoints(spiritRecovery);
                     if (lifeRecovery > 0)
                     {
-                        hero.Heal((float)Math.Min(lifeRecovery, hero.MaxLife));
+                        hero.HealOverTime((float)Math.Min(lifeRecovery, hero.MaxLife));
                     }
                 }
             }

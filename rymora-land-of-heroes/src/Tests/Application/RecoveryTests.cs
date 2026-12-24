@@ -118,6 +118,22 @@ public sealed class RecoveryTests
     }
 
     [Fact]
+    public void Rest_is_healing_over_time_so_cant_heal_over_time_stops_its_life_but_not_its_spirit_points()
+    {
+        var application = CreateApplication(isSafe: true);
+        var hero = application.Parties.Get("party").Leader!;
+        hero.TakeDamage(30);
+        var injuredLife = hero.Life;
+        hero.LastingEffects.Add(new EffectDefinition("wound", "Aggravated Wound", 10, [new RestrictionPart(CannotHealOverTime: true)]), 60);
+        Assert.True(application.StartRestingActivity("party"));
+
+        application.Update(10);
+
+        Assert.Equal(injuredLife, hero.Life);
+        Assert.Equal(20, hero.SpiritPoints);
+    }
+
+    [Fact]
     public void Rest_caps_recovery_at_maximum_life_and_does_not_revive_fallen_heroes()
     {
         var application = CreateApplication(isSafe: true);

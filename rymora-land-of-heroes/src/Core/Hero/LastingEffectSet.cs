@@ -20,7 +20,7 @@ public readonly record struct LastingEffectTick(float DueAt, LastingEffect Effec
 /// their bonuses count everywhere the value is read ("bonus de str é bonus de str"), and outside combat their damage and
 /// healing over time tick in play time and their restrictions stop what they take away.
 /// </summary>
-public sealed class LastingEffectSet
+public sealed class LastingEffectSet : IEffectRestrictions
 {
     private readonly List<LastingEffect> _effects = [];
 
@@ -47,10 +47,6 @@ public sealed class LastingEffectSet
         _effects.Add(effect);
     }
 
-    /// <summary>
-    /// Whether an effect takes away healing over time: the passive life recovery and the heal over time effects stop while
-    /// it lasts.
-    /// </summary>
     public bool BlocksHealOverTime => _effects.Any(effect => effect.Definition.Parts.OfType<RestrictionPart>().Any(part => part.CannotHealOverTime));
 
     /// <summary>The ticks of damage and healing over time that fall within the next <paramref name="seconds"/>, in the order they happen.</summary>

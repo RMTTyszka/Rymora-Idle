@@ -116,7 +116,7 @@ public sealed class InnateEffectTests
         var combat = Fight(Fighter(), troll);
         combat.RunTurn(4);
         Assert.Equal(500, troll.Creature.Life);
-        Assert.True(troll.CannotRegenerate);
+        Assert.True(troll.Restrictions.BlocksHealOverTime);
 
         combat.RunTurn(2);
         Assert.Single(Of(combat, CombatEventType.Healed));
@@ -136,7 +136,7 @@ public sealed class InnateEffectTests
 
         Assert.Equal(0, Of(combat, CombatEventType.Healed).Single().HealedAmount);
         Assert.Equal(500, troll.Creature.Life);
-        Assert.False(troll.CannotRegenerate);
+        Assert.False(troll.Restrictions.BlocksHealOverTime);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class InnateEffectTests
 
         Fight(Fighter(), troll).RunTurn(6);
 
-        Assert.False(troll.CannotRegenerate);
+        Assert.False(troll.Restrictions.BlocksHealOverTime);
         Assert.Equal(540, troll.Creature.Life);
     }
 

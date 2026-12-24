@@ -3,6 +3,7 @@ using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Hero;
@@ -363,7 +364,27 @@ public sealed class Creature
     /// carries beyond combat.
     /// </summary>
     internal void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery) =>
-        AdvancePassiveRecovery(deltaTime, recovery, PropertyOutOfCombat, canRecoverLife: !LastingEffects.BlocksHealOverTime);
+        AdvancePassiveRecovery(deltaTime, recovery, PropertyOutOfCombat, LastingEffects);
+
+    /// <summary>Healing over time outside combat, such as Rest or a heal over time effect the creature carries. Returns the life recovered.</summary>
+    public float HealOverTime(float amount) => HealOverTime(amount, LastingEffects);
+
+    /// <summary>
+    /// The one way life is recovered over time: passive recovery, Rest and heal over time effects alike. Nothing is recovered
+    /// while an effect acting on the creature takes healing over time away, and never past the maximum life. Returns the life
+    /// recovered.
+    /// </summary>
+    internal float HealOverTime(float amount, IEffectRestrictions restrictions)
+    {
+        if (restrictions.BlocksHealOverTime)
+        {
+            return 0;
+        }
+
+        var lifeBefore = Life;
+        Heal(amount);
+        return Life - lifeBefore;
+    }
 
     /// <summary>The points of an attribute outside combat: the creature's own plus what the effects it carries beyond combat add.</summary>
     public float AttributePointsOutOfCombat(AttributeType attribute) => Attributes[attribute].Points + LastingEffects.Modifier(attribute);
@@ -376,13 +397,14 @@ public sealed class Creature
 
     /// <summary>
     /// Passive recovery of Spirit Points and life. LifeRegen and SpiritPointsRegen, read through <paramref name="propertyOf"/>, speed up
-    /// their own cycle; the elapsed time of a cycle is kept in unspeeded seconds, so a change of speed keeps the progress.
+    /// their own cycle; the elapsed time of a cycle is kept in unspeeded seconds, so a change of speed keeps the progress. The life
+    /// is healing over time, so the effects that take it away stop it; Spirit Points go on.
     /// </summary>
-    internal void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery, Func<PropertyType, float> propertyOf, bool canRecoverLife)
+    internal void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery, Func<PropertyType, float> propertyOf, IEffectRestrictions restrictions)
     {
         AdvancePassiveSpiritRecovery(
             deltaTime * (1 + recovery.SpiritPointsRegen.BonusOf(propertyOf(PropertyType.SpiritPointsRegen))), recovery.PassiveSpirit);
-        if (canRecoverLife)
+        if (!restrictions.BlocksHealOverTime)
         {
             AdvancePassiveLifeRecovery(deltaTime * (1 + recovery.LifeRegen.BonusOf(propertyOf(PropertyType.LifeRegen))), recovery.PassiveLife);
         }
