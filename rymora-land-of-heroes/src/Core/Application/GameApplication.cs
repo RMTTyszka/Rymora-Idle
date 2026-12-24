@@ -2131,7 +2131,7 @@ public sealed partial class GameApplication
     {
         if (state.Request.Lesson is not { } lesson
             || !Powers.SupportsValue(lesson.Technique.Value)
-            || party.Members.FirstOrDefault(member => member.Id == lesson.HeroId) is not { } hero)
+            || party.Members.FirstOrDefault(member => member.Id == lesson.HeroId) is not { IsAlive: true } hero)
         {
             party.ActionQueue.Clear();
             return;

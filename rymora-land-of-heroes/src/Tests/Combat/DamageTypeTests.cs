@@ -113,7 +113,7 @@ public sealed class DamageTypeTests
 
         combat.RunTurn(1);
 
-        Assert.All(Of(combat, CombatEventType.Hit), hit => Assert.Equal(CombatInstance.MinimumDamage, hit.Damage));
+        Assert.All(Of(combat, CombatEventType.Hit), hit => Assert.Equal(DamageReactionRules.MinimumDamage, hit.Damage));
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public sealed class DamageTypeTests
 
         var (combat, _, _) = Cast(Spell(DamageType.Fire, damage: 0), monster);
 
-        Assert.Equal(CombatInstance.MinimumDamage, PowerDamage(combat));
+        Assert.Equal(DamageReactionRules.MinimumDamage, PowerDamage(combat));
         Assert.Single(monster.ActiveEffects);
     }
 

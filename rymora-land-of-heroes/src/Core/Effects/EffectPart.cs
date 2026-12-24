@@ -88,6 +88,24 @@ public abstract record OverTimePart(OverTimeMode Mode, float Amount, float Inter
     /// <summary>The life one tick moves for a bearer with this maximum life.</summary>
     public float AmountFor(float maxLife) => Mode == OverTimeMode.PercentOfMaxLife ? maxLife * Amount / 100 : Amount;
 
+    /// <summary>
+    /// When the ticks fall within the next <paramref name="horizon"/> seconds, counted from now, for an effect that has
+    /// already lasted <paramref name="elapsed"/> seconds.
+    /// </summary>
+    public IEnumerable<float> TickTimes(float elapsed, float horizon)
+    {
+        for (var tick = MathF.Floor(elapsed / IntervalSeconds) + 1; ; tick++)
+        {
+            var dueAt = tick * IntervalSeconds - elapsed;
+            if (dueAt > horizon)
+            {
+                yield break;
+            }
+
+            yield return dueAt;
+        }
+    }
+
     public override EffectPart Scaled(float multiplier) => this with { Amount = Amount * multiplier };
 }
 

@@ -358,9 +358,12 @@ public sealed class Creature
     /// <summary>The property as the creature has it without active effects: its own points, its race and kind, and its equipment.</summary>
     public float PropertyWithoutEffects(PropertyType property) => Properties[property].GetValue() + InnateBonus(property) + EquipmentBonus(property);
 
-    /// <summary>Advances the passive recovery with the creature's own properties, for when no combat gives it active effects.</summary>
+    /// <summary>
+    /// Advances the passive recovery outside combat, with the properties and restrictions of the effects the creature
+    /// carries beyond combat.
+    /// </summary>
     internal void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery) =>
-        AdvancePassiveRecovery(deltaTime, recovery, PropertyOutOfCombat, canRecoverLife: true);
+        AdvancePassiveRecovery(deltaTime, recovery, PropertyOutOfCombat, canRecoverLife: !LastingEffects.BlocksHealOverTime);
 
     /// <summary>The points of an attribute outside combat: the creature's own plus what the effects it carries beyond combat add.</summary>
     public float AttributePointsOutOfCombat(AttributeType attribute) => Attributes[attribute].Points + LastingEffects.Modifier(attribute);

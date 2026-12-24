@@ -54,7 +54,8 @@ public enum ActivityEventKind
     BossAppeared,
     PlaceLevelReached,
     Gossip,
-    ItemUsed
+    ItemUsed,
+    HeroKilledByEffect
 }
 
 public sealed record ActivityHistoryEntry(

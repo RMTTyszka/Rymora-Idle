@@ -137,7 +137,7 @@ public static class SaveRestorer
         foreach (var (member, hero) in save.Members.Zip(party.Members))
         {
             hero.LastingEffects.Restore(
-                (member.LastingEffects ?? []).Select(effect => (effect.EffectId, effect.RemainingSeconds)), effects.Find);
+                (member.LastingEffects ?? []).Select(effect => (effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds)), effects.Find);
         }
     }
 

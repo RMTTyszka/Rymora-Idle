@@ -243,6 +243,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.LootLeftOnGround => $"Left {entry.Quantity:N0} × {entry.Subject} on the ground · {location}",
             ActivityEventKind.ItemDiscarded => $"Threw away {entry.Quantity:N0} × {entry.Subject} · {location}",
             ActivityEventKind.ItemUsed => $"Used {entry.Subject} · {location}",
+            ActivityEventKind.HeroKilledByEffect => $"Died from {entry.Subject} · {location}",
             ActivityEventKind.SkillIncreased when Enum.TryParse<SkillType>(entry.Subject, out var skill) =>
                 $"{HeroStatusLabels.Skill(skill)} increased to {entry.Value:0.##}",
             ActivityEventKind.AttributeIncreased when Enum.TryParse<AttributeType>(entry.Subject, out var attribute) =>

@@ -35,6 +35,16 @@ public sealed record ApplyEffectReaction(DamageType Type, [property: JsonRequire
 
 public static class DamageReactionRules
 {
+    /// <summary>Damage that lands is never less than this (Ramiro, 2026-12-15: there is no zero damage).</summary>
+    public const float MinimumDamage = 1;
+
+    /// <summary>
+    /// The damage after the weaknesses and resistances to its type, the last step of every damage, and never below
+    /// <see cref="MinimumDamage"/>.
+    /// </summary>
+    public static float FinalDamage(this IEnumerable<DamageReaction> reactions, float damage, DamageType? type) =>
+        Math.Max(MinimumDamage, type is { } damageType ? damage * reactions.DamageTakenMultiplier(damageType) : damage);
+
     /// <summary>What multiplies the damage of this type: every percent of the type summed, never below zero.</summary>
     public static float DamageTakenMultiplier(this IEnumerable<DamageReaction> reactions, DamageType type) =>
         Math.Max(0, 1 + reactions.OfType<DamageTakenReaction>().Where(reaction => reaction.Type == type).Sum(reaction => reaction.Percent) / 100);

@@ -58,29 +58,6 @@ public sealed partial class GameApplication
             ? (party, stack, effect)
             : null;
 
-    /// <summary>Counts play time down from the effects every hero carries beyond combat.</summary>
-    private void AdvanceLastingEffects(float deltaTime)
-    {
-        foreach (var party in Parties.All)
-        foreach (var hero in party.Members)
-        {
-            hero.LastingEffects.Advance(deltaTime);
-            FollowLastingVitality(hero, party);
-        }
-    }
-
-    /// <summary>
-    /// Outside combat the maximum life follows the Vitality of the effects the hero carries beyond combat. In combat the
-    /// fighter follows all its active effects, these included.
-    /// </summary>
-    private static void FollowLastingVitality(Creature hero, GameParty party)
-    {
-        if (!party.IsInCombat)
-        {
-            hero.SetMaxLifeBonus(hero.LastingEffects.Modifier(AttributeType.Vitality));
-        }
-    }
-
     /// <summary>
     /// A Use item step: the hero it names (the leader when it names none) uses one unit of the item. A hero who no longer
     /// carries it uses nothing, as a Sell step sells nothing when the group carries none.

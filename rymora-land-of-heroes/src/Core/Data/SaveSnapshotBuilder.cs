@@ -82,7 +82,7 @@ public static class SaveSnapshotBuilder
             creature.TemplateId,
             LastingEffects: creature.LastingEffects.All.Count == 0
                 ? null
-                : creature.LastingEffects.All.Select(effect => new LastingEffectSaveData(effect.EffectId, effect.RemainingSeconds)).ToArray());
+                : creature.LastingEffects.All.Select(effect => new LastingEffectSaveData(effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds)).ToArray());
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)

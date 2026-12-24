@@ -74,8 +74,8 @@ public sealed record CreatureSaveData(
     MonsterRankProfile? Rank = null,
     IReadOnlyList<LastingEffectSaveData>? LastingEffects = null);
 
-/// <summary>An effect a hero carries beyond combat: which effect of the catalog and how much play time it has left.</summary>
-public sealed record LastingEffectSaveData(string EffectId, float RemainingSeconds);
+/// <summary>An effect a hero carries beyond combat: which effect of the catalog, how much play time it has left and how long it has lasted.</summary>
+public sealed record LastingEffectSaveData(string EffectId, float RemainingSeconds, float ElapsedSeconds = 0);
 
 /// <summary>A saved stat is only its points: the divisor that turns them into a value is a rule, read from the config.</summary>
 public sealed record StatSaveData(float Points);

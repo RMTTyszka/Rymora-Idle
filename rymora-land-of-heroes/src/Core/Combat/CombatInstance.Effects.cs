@@ -22,7 +22,7 @@ public sealed partial class CombatInstance
         {
             var horizon = Math.Min(deltaTime, effect.RemainingSeconds);
             foreach (var tick in effect.Parts<OverTimePart>())
-            foreach (var dueAt in TickTimes(tick, effect.ElapsedSeconds, horizon))
+            foreach (var dueAt in tick.TickTimes(effect.ElapsedSeconds, horizon))
             {
                 (actions ??= []).Add(new(dueAt, bearer, [], Moment: new(effect, tick)));
             }
@@ -31,21 +31,6 @@ public sealed partial class CombatInstance
             {
                 (actions ??= []).Add(new(effect.RemainingSeconds, bearer, [], Moment: new(effect, null)));
             }
-        }
-    }
-
-    /// <summary>When the ticks of a damage or healing over time fall within the next <paramref name="horizon"/> seconds.</summary>
-    private static IEnumerable<float> TickTimes(OverTimePart part, float elapsed, float horizon)
-    {
-        for (var tick = MathF.Floor(elapsed / part.IntervalSeconds) + 1; ; tick++)
-        {
-            var dueAt = tick * part.IntervalSeconds - elapsed;
-            if (dueAt > horizon)
-            {
-                yield break;
-            }
-
-            yield return dueAt;
         }
     }
 
