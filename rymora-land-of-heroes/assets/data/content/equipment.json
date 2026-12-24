@@ -44,9 +44,7 @@
   {
     "name": "Bracelet",
     "slot": "Wrist",
-    "id": "f46f4570-9dd5-44e9-a3f8-e5660c9ac7fe",
-    "craftingMaterialKind": "Ingot",
-    "craftingMaterialQuantity": 1
+    "id": "f46f4570-9dd5-44e9-a3f8-e5660c9ac7fe"
   },
   {
     "name": "Bracer",
