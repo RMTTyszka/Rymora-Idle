@@ -48,9 +48,22 @@ public sealed class ItemPricing
         ? _config.GetMaterialPrice(kind, item.Level, IsRare(item.Id, item.Name))
         : 0;
 
-    private double PriceEquipment(Item item, string material) => _recipes.FirstOrDefault(recipe => recipe.Crafted(item)) is { } recipe
-        ? _config.GetEquipmentPrice(recipe.MaterialKind, item.Level, IsRare(null, material), recipe.MaterialQuantity)
-        : 0;
+    /// <summary>
+    /// The worth of the materials an item took, grown by the equipment multiplier. A setting, such as the ingot of a ring,
+    /// adds its worth at the item's level, the lowest level it can have.
+    /// </summary>
+    private double PriceEquipment(Item item, string material)
+    {
+        if (_recipes.FirstOrDefault(recipe => recipe.Crafted(item)) is not { } recipe)
+        {
+            return 0;
+        }
+
+        var price = _config.GetEquipmentPrice(recipe.MaterialKind, item.Level, IsRare(null, material), recipe.MaterialQuantity);
+        return recipe.Setting is { } setting
+            ? price + _config.GetEquipmentPrice(setting.Kind, item.Level, isRare: false, setting.Quantity)
+            : price;
+    }
 
     private bool IsRare(string? id, string name) => _rareMaterials.Any(material =>
         string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(material.Id)

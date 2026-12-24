@@ -111,7 +111,7 @@ Late TODO:
 
 - Selector fields don't live on screens. A screen shows a button with the current choice; pressing it opens `PickerModal` (`src/Godot/Presentation/PickerModal.cs`), an `AcceptDialog` listing `PickerChoice` rows (`Cancel` closes it, clicking a row picks it and closes it).
 - Used by the Masters trainee, the strategy hero, the history hero filter (with an `All heroes` row), the combat party selector, and the hero who gathers (dashboard gathering rows) or crafts (workshop `Craft` buttons). `OpenUnlessSingle` skips the question when there is only one choice.
-- The workshop screen no longer shows a crafter; it lists what any hero of the party carries, and the modal for `Craft` lists only the heroes who can craft the order, with their chances.
+- The workshop screen no longer shows a crafter; it lists what any hero of the party carries, and the modal for `Craft` lists only the heroes who can craft the order, with their chances. A material whose recipes take a setting (jewelry: an ingot of the gems' level or higher, `CraftingSetting`/`JewelryRule`) shows a `Set in` selector with the qualifying ingots the party carries (`GameApplication.GetCraftingSettings`), lowest level first; without one its rows say `No ingot`.
 
 ---
 

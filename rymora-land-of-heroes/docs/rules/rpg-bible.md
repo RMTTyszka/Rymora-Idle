@@ -214,7 +214,7 @@ Confirmed:
 - Heavyweaponship is used by smashing weapons.
 - Fishing is used to fish.
 - Prospecting is used to prospect for gems.
-- Tinkering is used to make rings and necklaces at the jeweler.
+- Tinkering is used to make rings, necklaces and bracelets at the jeweler.
 - Tactics contributes to evasion.
 - Parry contributes to fortitude.
 - Armslore contributes to weapon damage.
@@ -461,7 +461,7 @@ Sell price (confirmed):
 - Level 1 ore is worth 1 silver and Gold ore (level 5) is worth 1 gold: factor 100^(1/4), about 3.16 per level.
 - Level 1 wood is worth 1 silver.
 - Rare materials are worth 5x.
-- Equipment is worth the material value x recipe quantity x multiplier.
+- Equipment is worth the material value x recipe quantity x multiplier. Jewelry adds its ingot, valued at the piece's level, to the value of its gems (Ramiro, 2026-12-24).
 - A merchant can be marked to buy equipment.
 
 Implemented and kept (Ramiro, 2026-12-08: the code is right):
@@ -722,7 +722,7 @@ Confirmed (gathering):
 - Sell price follows gathering time: 25 copper per second of a cycle at level 1, then the selling curve. Fish and gems
   375, herbs 188.
 - Merchants can buy fish, herbs and gems.
-- Rings (Finger) and necklaces (Neck) are made from 3 gems at the Jeweler, testing Tinkering with Agility.
+- Rings (Finger), necklaces (Neck) and bracelets (Wrist) are made from 3 gems and 1 ingot at the Jeweler, testing Tinkering with Agility (see Crafting and Economy).
 
 Pending decision:
 
@@ -1482,7 +1482,8 @@ Confirmed (blacksmithing):
 - Each workshop crafts the equipment of its material: forge (ingot, Blacksmithing), tannery (leather, Leatherworking), sawmill (timber, Carpentry). Places list forges, tanneries and sawmills in the editor.
 - Leather pieces: Leather Armor and Studded Leather Armor (chest armor, 2/4/6 like metal ones); Leather Boots, Gloves, Belt, Hood, Bracer and Helmet (Ramiro, 2026-12-24) use 1 leather. Padded Armor is cloth (Tailoring, to be discussed).
 - Metal pieces (Ramiro, 2026-12-24): Chain Mail, Brigandine, Scale Mail, Plate Armor, Splint Mail and Full Plate are ingot chest armor (2/4/6 by category); Great Helm, Gauntlets and Greaves use 1 ingot. They are crafted at the forge.
-- Bracelet is made with Tinkering at the jeweler (Ramiro, 2026-12-24); its material is to be defined.
+- Jewelry (Ramiro, 2026-12-24): Ring, Necklace and Bracelet take 3 gems of one kind and 1 ingot, made with Tinkering at the jeweler. The ingot can be any metal of the gems' level or higher; the player picks it at the jeweler. The gems alone give the piece its level, its name (such as "Ruby Ring") and the test's difficulty. The second failure in a row loses the gems and the ingot.
+- Weight of crafted gear other than weapons, shields and chest armor (Claude chose it, Ramiro allowed, 2026-12-24; editable in the editor): Great Helm, Gauntlets and Greaves weigh 3.75 (half an iron ingot); Leather Boots, Gloves, Belt, Hood, Bracer and Helmet weigh 3.75 (half a leather); Ring, Necklace and Bracelet weigh 0.5.
 - Shoes, Sash and Girdle have no crafting material yet (to be defined).
 - Quantity and weight by size (Ramiro, 2026-12-07; `EquipmentMaterialRule`): an ingot or timber weapon uses 1/2/3 units (Light/Medium/Heavy); ingot or leather chest armor uses double, 2/4/6 (Light/Medium/Heavy). The equipment weighs half the weight of the material used. The quantity and weight of these pieces aren't editable in the editor; other equipment keeps editable quantity and weight.
 - Non-crafted equipment (the hero's starting weapon, monster equipment) is iron (`standardEquipmentOre` in game_config.json). The hero's starting weapon is level 1; a monster's item gets its level from the magic level roll (Ramiro, 2026-12-14, see Monster magic level). Monsters with other materials will come later.

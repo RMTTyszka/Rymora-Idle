@@ -49,6 +49,18 @@ public sealed class ItemPricingTests
         Assert.Equal(240000, _pricing.GetUnitPrice(rare));
     }
 
+    [Fact]
+    public void Jewelry_adds_its_ingot_at_the_pieces_level_to_the_worth_of_its_gems()
+    {
+        var ring = CraftingRecipe.Equipment("ring", "Ring", MaterialKind.Gem, 3, 0.75f);
+        var selling = Selling with { BasePrices = new Dictionary<MaterialKind, long> { [MaterialKind.Gem] = 100, [MaterialKind.Ingot] = 1000 } };
+        var pricing = new ItemPricing(selling, [], [ring]);
+        var gem = new MaterialItem("Ruby", 2, 0.5f, "ruby", MaterialKind.Gem);
+        var item = new CraftingOrder(ring, gem, new MaterialItem("Silver", 4, 7.5f, "ingot:silver", MaterialKind.Ingot)).CreateItem();
+
+        Assert.Equal((3 * 200 + 1 * 2000) * 1.5, pricing.GetUnitPrice(item));
+    }
+
     [Theory]
     [InlineData(1, ItemUses.Sellable, 30, 30)]
     [InlineData(3, ItemUses.Sellable | ItemUses.Ingredient, 30, 120)]

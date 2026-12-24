@@ -2,6 +2,7 @@
   {
     "name": "Leather Boots",
     "slot": "Feet",
+    "weight": 3.75,
     "id": "5622057c-5bcd-4ca7-9198-bc1de52fd3db",
     "craftingMaterialKind": "Leather",
     "craftingMaterialQuantity": 1
@@ -9,6 +10,7 @@
   {
     "name": "Great Helm",
     "slot": "Head",
+    "weight": 3.75,
     "id": "91433933-f86d-4657-9094-76a63dc0a667",
     "craftingMaterialKind": "Ingot",
     "craftingMaterialQuantity": 1
@@ -16,6 +18,7 @@
   {
     "name": "Helmet",
     "slot": "Head",
+    "weight": 3.75,
     "id": "827c0888-7075-4ba4-9203-770e4717d889",
     "craftingMaterialKind": "Leather",
     "craftingMaterialQuantity": 1
@@ -23,6 +26,7 @@
   {
     "name": "Hood",
     "slot": "Head",
+    "weight": 3.75,
     "id": "b2545c8a-0604-4d8c-b5cd-78dd0473202d",
     "craftingMaterialKind": "Leather",
     "craftingMaterialQuantity": 1
@@ -30,6 +34,7 @@
   {
     "name": "Necklace",
     "slot": "Neck",
+    "weight": 0.5,
     "id": "0e178daa-34aa-4bdf-9d34-04dfdf326c55",
     "craftingMaterialKind": "Gem",
     "craftingMaterialQuantity": 3
@@ -37,6 +42,7 @@
   {
     "name": "Ring",
     "slot": "Finger",
+    "weight": 0.5,
     "id": "8b0a77b8-9fa1-4e1d-880d-190fc2a7430a",
     "craftingMaterialKind": "Gem",
     "craftingMaterialQuantity": 3
@@ -44,11 +50,15 @@
   {
     "name": "Bracelet",
     "slot": "Wrist",
-    "id": "f46f4570-9dd5-44e9-a3f8-e5660c9ac7fe"
+    "weight": 0.5,
+    "id": "f46f4570-9dd5-44e9-a3f8-e5660c9ac7fe",
+    "craftingMaterialKind": "Gem",
+    "craftingMaterialQuantity": 3
   },
   {
     "name": "Bracer",
     "slot": "Wrist",
+    "weight": 3.75,
     "id": "69fd5c82-c3b1-465c-9cb1-a959a30503e7",
     "craftingMaterialKind": "Leather",
     "craftingMaterialQuantity": 1
@@ -56,6 +66,7 @@
   {
     "name": "Greaves",
     "slot": "Feet",
+    "weight": 3.75,
     "id": "dc2b07ca-4966-44f1-8ea2-6236a54d5e34",
     "craftingMaterialKind": "Ingot",
     "craftingMaterialQuantity": 1
@@ -68,6 +79,7 @@
   {
     "name": "Belt",
     "slot": "Waist",
+    "weight": 3.75,
     "id": "de969999-38f5-4d48-ad28-3c459c5161a6",
     "craftingMaterialKind": "Leather",
     "craftingMaterialQuantity": 1
@@ -85,6 +97,7 @@
   {
     "name": "Gloves",
     "slot": "Hand",
+    "weight": 3.75,
     "id": "86191245-6008-41a0-93fe-2dfbc06b3f42",
     "craftingMaterialKind": "Leather",
     "craftingMaterialQuantity": 1
@@ -92,6 +105,7 @@
   {
     "name": "Gauntlets",
     "slot": "Hand",
+    "weight": 3.75,
     "id": "98eb175a-c707-4ebb-a8cb-60bcc92addbd",
     "craftingMaterialKind": "Ingot",
     "craftingMaterialQuantity": 1

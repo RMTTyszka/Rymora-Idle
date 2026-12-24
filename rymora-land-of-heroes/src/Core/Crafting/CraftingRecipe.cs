@@ -10,7 +10,7 @@ namespace RymoraLandOfHeroes.Core.Crafting;
 /// weighs <see cref="Weight"/> plus <see cref="MaterialWeightMultiplier"/> times one unit of the material: weapons, shields and
 /// chest armors follow <see cref="EquipmentMaterialRule"/>, other equipment weighs what its record says. A recipe that
 /// <see cref="Produces"/> a material, such as an ingot, makes <see cref="ProductQuantity"/> units of that kind out of
-/// the one it takes.
+/// the one it takes. A recipe with a <see cref="Setting"/> also takes that second material, such as the ingot of a ring.
 /// </summary>
 public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, MaterialKind MaterialKind, int MaterialQuantity,
     float Weight = 0)
@@ -30,6 +30,7 @@ public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, Ma
     public float MaterialWeightMultiplier { get; init; }
     public Workshop Workshop { get; init; }
     public bool UseRecipeNameForProduct { get; init; }
+    public CraftingSetting? Setting { get; init; }
 
     /// <summary>Every material processing recipe available at workshops.</summary>
     public static IReadOnlyList<CraftingRecipe> Processing(GameConfig config) =>
@@ -61,9 +62,13 @@ public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, Ma
     public static CraftingRecipe Armor(string id, string name, MaterialKind materialKind, ArmorCategory category) =>
         FollowingMaterialRule(id, name, materialKind, EquipmentMaterialRule.MaterialQuantity(category));
 
-    /// <summary>Equipment whose material quantity and weight come from its record.</summary>
+    /// <summary>Equipment whose material quantity and weight come from its record. Gem pieces are set in metal (<see cref="JewelryRule"/>).</summary>
     public static CraftingRecipe Equipment(string id, string name, MaterialKind materialKind, int materialQuantity, float weight) =>
-        new(id, name, materialKind, materialQuantity, weight) { Workshop = WorkshopRules.ForEquipmentMaterial(materialKind) };
+        new(id, name, materialKind, materialQuantity, weight)
+        {
+            Workshop = WorkshopRules.ForEquipmentMaterial(materialKind),
+            Setting = materialKind == MaterialKind.Gem ? JewelryRule.Setting : null
+        };
 
     private static CraftingRecipe FollowingMaterialRule(string id, string name, MaterialKind materialKind, int quantity) =>
         new(id, name, materialKind, quantity)
@@ -85,7 +90,7 @@ public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, Ma
     public bool IsValid() => !string.IsNullOrWhiteSpace(EquipmentId) && !string.IsNullOrWhiteSpace(EquipmentName)
         && Enum.IsDefined(MaterialKind) && MaterialQuantity > 0 && float.IsFinite(Weight) && Weight >= 0
         && (Produces is null || Enum.IsDefined(Produces.Value)) && ProductQuantity > 0 && Enum.IsDefined(Workshop)
-        && float.IsFinite(MaterialWeightMultiplier) && MaterialWeightMultiplier >= 0;
+        && float.IsFinite(MaterialWeightMultiplier) && MaterialWeightMultiplier >= 0 && (Setting is null || Setting.IsValid());
 
     public bool Accepts(MaterialItem material) => material.Kind == MaterialKind;
 

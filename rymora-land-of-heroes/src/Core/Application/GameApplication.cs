@@ -917,6 +917,23 @@ public sealed partial class GameApplication
                 .Select(recipe => new CraftingOrder(recipe, material)))
             .ToArray();
 
+    /// <summary>
+    /// The materials the group's heroes carry that <paramref name="order"/> can be set in, such as the ingots of a ring's
+    /// level or higher, lowest level first. Empty when the recipe takes no setting.
+    /// </summary>
+    public IReadOnlyList<MaterialItem> GetCraftingSettings(string partyId, CraftingOrder order) =>
+        order.Recipe.Setting is not { } required
+            ? []
+            : Parties.Get(partyId).Members
+                .SelectMany(hero => hero.Inventory.Items)
+                .Where(item => item.Kind is not null)
+                .Select(ToMaterial)
+                .Where(material => required.Accepts(material, order.Material))
+                .Distinct()
+                .OrderBy(material => material.Level)
+                .ThenBy(material => material.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
     /// <summary>Hero <paramref name="heroId"/> crafts, in a place with the recipe's workshop, using the materials they carry.</summary>
     public CraftingAvailability GetCraftingAvailability(string partyId, string heroId, CraftingOrder order)
     {

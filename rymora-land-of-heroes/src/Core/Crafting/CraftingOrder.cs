@@ -5,27 +5,51 @@ namespace RymoraLandOfHeroes.Core.Crafting;
 
 /// <summary>
 /// A recipe made from one chosen material, such as a dagger made of silver. The crafted item takes the material's
-/// level and is stored apart from the same item made of other materials.
+/// level and is stored apart from the same item made of other materials. A recipe with a setting also names the
+/// <paramref name="Setting"/> material it takes, such as the ingot a ruby ring is set in.
 /// </summary>
-public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material)
+public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material, MaterialItem? Setting = null)
 {
     /// <summary>The key the material is stored under in an inventory.</summary>
-    public string MaterialKey => string.IsNullOrWhiteSpace(Material.Id) ? Material.Name : Material.Id;
+    public string MaterialKey => KeyOf(Material);
 
     /// <summary>The key the crafted item is stored under in an inventory.</summary>
     public string ItemId => Recipe.ItemIdPrefix + MaterialKey;
 
-    public bool IsValid() => Recipe is not null && Recipe.IsValid() && Material is { Level: > 0 }
-        && !string.IsNullOrWhiteSpace(Material.Name) && float.IsFinite(Material.Weight) && Material.Weight >= 0
-        && Recipe.Accepts(Material);
+    public bool IsValid() => Recipe is not null && Recipe.IsValid() && IsValidMaterial(Material) && Recipe.Accepts(Material)
+        && HasValidSetting();
 
     /// <summary>How many items the materials in <paramref name="inventory"/> are enough for.</summary>
-    public int CountCraftable(Inventory inventory) => inventory.GetQuantity(MaterialKey, Material.Level) / Recipe.MaterialQuantity;
+    public int CountCraftable(Inventory inventory)
+    {
+        var byMaterial = inventory.GetQuantity(MaterialKey, Material.Level) / Recipe.MaterialQuantity;
+        return (Recipe.Setting, Setting) switch
+        {
+            (null, _) => byMaterial,
+            ({ } required, { } setting) => Math.Min(byMaterial, inventory.GetQuantity(KeyOf(setting), setting.Level) / required.Quantity),
+            _ => 0
+        };
+    }
 
-    public bool TryConsumeMaterial(Inventory inventory) => inventory.RemoveItem(MaterialKey, Material.Level, Recipe.MaterialQuantity);
+    /// <summary>Takes from <paramref name="inventory"/> everything one item uses, or nothing when anything is missing.</summary>
+    public bool TryConsumeMaterial(Inventory inventory)
+    {
+        if (CountCraftable(inventory) == 0)
+        {
+            return false;
+        }
+
+        inventory.RemoveItem(MaterialKey, Material.Level, Recipe.MaterialQuantity);
+        if (Recipe.Setting is { } required && Setting is { } setting)
+        {
+            inventory.RemoveItem(KeyOf(setting), setting.Level, required.Quantity);
+        }
+
+        return true;
+    }
 
     /// <summary>How much heavier the crafter gets when one attempt succeeds.</summary>
-    public float WeightChange => ProductWeight * Recipe.ProductQuantity - Material.Weight * Recipe.MaterialQuantity;
+    public float WeightChange => ProductWeight * Recipe.ProductQuantity - Material.Weight * Recipe.MaterialQuantity - SettingWeight;
 
     /// <summary>What one unit of the product weighs.</summary>
     public float ProductWeight => Recipe.GetProductWeight(Material);
@@ -35,4 +59,16 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material)
     public Item CreateItem() => Recipe.Produces is { } kind
         ? new Item(ProductName, Material.Level, ProductWeight, Recipe.ProductQuantity, ItemId, kind)
         : new Item(Recipe.EquipmentName, Material.Level, ProductWeight, 1, ItemId, Material: Material.Name);
+
+    /// <summary>The key <paramref name="material"/> is stored under in an inventory.</summary>
+    public static string KeyOf(MaterialItem material) => string.IsNullOrWhiteSpace(material.Id) ? material.Name : material.Id;
+
+    private float SettingWeight => Recipe.Setting is { } required && Setting is { } setting ? setting.Weight * required.Quantity : 0;
+
+    private bool HasValidSetting() => Recipe.Setting is { } required
+        ? Setting is not null && IsValidMaterial(Setting) && required.Accepts(Setting, Material)
+        : Setting is null;
+
+    private static bool IsValidMaterial(MaterialItem? material) => material is { Level: > 0 }
+        && !string.IsNullOrWhiteSpace(material.Name) && float.IsFinite(material.Weight) && material.Weight >= 0;
 }

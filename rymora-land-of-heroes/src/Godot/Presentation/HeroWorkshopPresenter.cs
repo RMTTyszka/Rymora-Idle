@@ -22,6 +22,7 @@ public partial class HeroWorkshopPresenter : PanelContainer
 
     private readonly List<MaterialSection> _sections = new();
     private readonly List<RecipeRow> _recipeRows = new();
+    private readonly Dictionary<string, MaterialItem> _chosenSettings = new();
     private IReadOnlyList<CraftingOrder> _options = Array.Empty<CraftingOrder>();
     private GameApplication _application = null!;
     private Func<TilePosition, string> _locationName = null!;
@@ -70,7 +71,7 @@ public partial class HeroWorkshopPresenter : PanelContainer
             return;
         }
 
-        if (!_options.SequenceEqual(_application.GetCraftingOptions(party.Id, _workshop)))
+        if (!_options.SequenceEqual(_application.GetCraftingOptions(party.Id, _workshop)) || SettingsChanged(party))
         {
             BuildOptions();
         }
@@ -112,6 +113,15 @@ public partial class HeroWorkshopPresenter : PanelContainer
 
     private void SyncRecipe(GameParty party, RecipeRow row)
     {
+        if (row.Order.Recipe.Setting is not null && row.Order.Setting is null)
+        {
+            row.CraftOne.Disabled = true;
+            row.CraftAll.Disabled = true;
+            row.CraftOne.Text = $"No {SettingKindLabel(row.Order)}";
+            row.CraftAll.Text = "Craft all";
+            return;
+        }
+
         if (party.Plan?.Status == PartyPlanStatus.Draft)
         {
             row.CraftOne.Disabled = false;
@@ -160,8 +170,7 @@ public partial class HeroWorkshopPresenter : PanelContainer
         {
             var success = Percent(_application.GetCraftingSuccessChance(party.Id, hero.Id, _workshop, order.Material));
             var loss = Percent(_application.GetCraftingMaterialLossChance(party.Id, hero.Id, _workshop, order.Material));
-            var carried = hero.Inventory.GetQuantity(order.MaterialKey, order.Material.Level);
-            return new PickerChoice(hero.Id, hero.Name, $"{success}% success · {loss}% to lose the material · {carried:N0} carried");
+            return new PickerChoice(hero.Id, hero.Name, $"{success}% success · {loss}% to lose the material · {CarriedText(hero, order)}");
         })
         .ToArray();
 
@@ -190,12 +199,12 @@ public partial class HeroWorkshopPresenter : PanelContainer
             .ThenBy(group => MaterialLabel(group.First().Material), DisplayOrder.NameComparer);
         foreach (var orders in byMaterial)
         {
-            _list.AddChild(BuildMaterial(orders.ToArray()));
+            _list.AddChild(BuildMaterial(party, orders.ToArray()));
         }
         _empty.Visible = _sections.Count == 0;
     }
 
-    private PanelContainer BuildMaterial(IReadOnlyList<CraftingOrder> orders)
+    private PanelContainer BuildMaterial(GameParty party, IReadOnlyList<CraftingOrder> orders)
     {
         var material = orders[0].Material;
         var panel = new PanelContainer();
@@ -209,13 +218,63 @@ public partial class HeroWorkshopPresenter : PanelContainer
         });
         var detail = new Label { ThemeTypeVariation = "SecondaryLabel" };
         rows.AddChild(detail);
-        _sections.Add(new MaterialSection(orders[0], detail));
+        var settings = _application.GetCraftingSettings(party.Id, orders[0]);
+        _sections.Add(new MaterialSection(orders[0], detail, settings));
+        var setting = ChooseSetting(orders[0], settings);
+        if (orders[0].Recipe.Setting is not null)
+        {
+            rows.AddChild(BuildSettingRow(orders[0], settings, setting));
+        }
         foreach (var order in DisplayOrder.ByName(orders, order => HeroDashboardPresenter.CraftedName(order)))
         {
-            rows.AddChild(BuildOrder(order));
+            rows.AddChild(BuildOrder(order.Recipe.Setting is null ? order : order with { Setting = setting }));
         }
         return panel;
     }
+
+    /// <summary>The setting the player chose for this material, or the lowest one carried when none was chosen.</summary>
+    private MaterialItem? ChooseSetting(CraftingOrder order, IReadOnlyList<MaterialItem> settings) =>
+        _chosenSettings.TryGetValue(SectionKey(order), out var chosen) && settings.Contains(chosen) ? chosen : settings.FirstOrDefault();
+
+    /// <summary>Picks what the pieces of a material are set in, such as the ingot of a ruby ring, among the ones the party carries.</summary>
+    private Control BuildSettingRow(CraftingOrder order, IReadOnlyList<MaterialItem> settings, MaterialItem? chosen)
+    {
+        var minimumLevel = $"level {order.Material.Level} or higher";
+        if (chosen is null)
+        {
+            return new Label
+            {
+                Text = $"Needs {order.Recipe.Setting!.Quantity:N0} {SettingKindLabel(order)} of {minimumLevel}",
+                ThemeTypeVariation = "StatusLabel"
+            };
+        }
+
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 12);
+        row.AddChild(new Label { Text = "Set in", SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        var picker = new OptionButton { CustomMinimumSize = new Vector2(320, 36) };
+        foreach (var setting in settings)
+        {
+            picker.AddItem($"{MaterialLabel(setting)}  ·  Level {setting.Level}");
+        }
+        picker.Selected = settings.ToList().IndexOf(chosen);
+        picker.ItemSelected += index =>
+        {
+            _chosenSettings[SectionKey(order)] = settings[(int)index];
+            BuildOptions();
+            Sync();
+        };
+        row.AddChild(picker);
+        row.AddChild(new Label { Text = $"Any {SettingKindLabel(order)} of {minimumLevel}", ThemeTypeVariation = "SecondaryLabel", SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        return row;
+    }
+
+    private bool SettingsChanged(GameParty party) =>
+        _sections.Any(section => !section.Settings.SequenceEqual(_application.GetCraftingSettings(party.Id, section.Order)));
+
+    private static string SectionKey(CraftingOrder order) => $"{order.MaterialKey}@{order.Material.Level}";
+
+    private static string SettingKindLabel(CraftingOrder order) => order.Recipe.Setting!.Kind.ToString().ToLowerInvariant();
 
     private PanelContainer BuildOrder(CraftingOrder order)
     {
@@ -241,9 +300,25 @@ public partial class HeroWorkshopPresenter : PanelContainer
         return panel;
     }
 
-    private static string QuantityText(CraftingOrder order, string material) => order.Recipe.ProductQuantity == 1
-        ? $"{order.Recipe.MaterialQuantity:N0} {material} per item"
-        : $"{order.Recipe.MaterialQuantity:N0} {material} for {order.Recipe.ProductQuantity:N0}";
+    private static string QuantityText(CraftingOrder order, string material)
+    {
+        var materials = $"{order.Recipe.MaterialQuantity:N0} {material}";
+        if (order.Recipe.Setting is { } required)
+        {
+            materials += $" + {required.Quantity:N0} {(order.Setting is { } setting ? MaterialLabel(setting) : SettingKindLabel(order))}";
+        }
+
+        return order.Recipe.ProductQuantity == 1 ? $"{materials} per item" : $"{materials} for {order.Recipe.ProductQuantity:N0}";
+    }
+
+    /// <summary>How much of what the order takes the hero carries, such as "6 Ruby and 2 Iron Ingot carried".</summary>
+    private static string CarriedText(Creature hero, CraftingOrder order)
+    {
+        var carried = $"{hero.Inventory.GetQuantity(order.MaterialKey, order.Material.Level):N0} {MaterialLabel(order.Material)}";
+        return order.Setting is { } setting
+            ? $"{carried} and {hero.Inventory.GetQuantity(CraftingOrder.KeyOf(setting), setting.Level):N0} {MaterialLabel(setting)} carried"
+            : $"{carried} carried";
+    }
 
     private static Button CreateButton(Action pressed)
     {
@@ -296,7 +371,7 @@ public partial class HeroWorkshopPresenter : PanelContainer
 
     private static int Percent(float chance) => (int)Math.Round(chance * 100);
 
-    private sealed record MaterialSection(CraftingOrder Order, Label Detail);
+    private sealed record MaterialSection(CraftingOrder Order, Label Detail, IReadOnlyList<MaterialItem> Settings);
 
     private sealed record RecipeRow(CraftingOrder Order, Button CraftOne, Button CraftAll);
 }
