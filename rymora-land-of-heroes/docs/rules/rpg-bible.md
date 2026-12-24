@@ -1496,6 +1496,15 @@ Confirmed (blacksmithing):
 - Each attempt can raise the workshop's skill and its attribute.
 - Time per attempt and failures in a row to lose the material (2) are under `crafting` in game_config.json.
 
+Confirmed (alchemy, Ramiro, 2026-12-24; not implemented yet):
+
+- Alchemy makes potions and elixirs from herbs. A potion has an instant effect; an elixir gives a buff.
+- A potion takes 5 herbs and an elixir takes 20 herbs.
+- Each herb makes a different potion; the herb's level does not change what the potion does. Ramiro will say what each herb makes.
+- Potions and elixirs can be used in combat and outside combat.
+- The Alchemy test uses Wisdom.
+- Still to be defined: the workshop's name and places, the test difficulty, herbs of different levels in one recipe, whether every herb makes both a potion and an elixir, and how potions are used.
+
 Pending decision:
 
 - Define recipes.
