@@ -18,7 +18,7 @@ public static class SaveRestorer
 {
     private static readonly HashSet<string> RemovedSkills = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Armorcrafting", "Bowcrafting", SaveRemovedPowers.LegacyMeditationSkill
+        "Armorcrafting", "Bowcrafting", "Jewelcrafting", SaveRemovedPowers.LegacyMeditationSkill
     };
 
     public static GameApplication Restore(

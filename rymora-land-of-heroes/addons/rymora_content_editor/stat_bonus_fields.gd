@@ -16,7 +16,7 @@ const SKILLS := {
 	"Archery": "Archery", "Armslore": "Arms lore", "Awareness": "Awareness",
 	"Blacksmithing": "Blacksmithing", "Carpentery": "Carpentry", "Fencing": "Fencing",
 	"Fishing": "Fishing", "Gathering": "Gathering", "Healing": "Healing", "Heavyweaponship": "Heavy weapons",
-	"Jewelcrafting": "Jewelcrafting", "Leatherworking": "Leatherworking", "Lore": "Lore",
+	"Leatherworking": "Leatherworking", "Lore": "Lore",
 	"Lumberjacking": "Woodcutting", "Magery": "Magery", "Mercantilism": "Mercantilism",
 	"Military": "Military training", "Mining": "Mining", "Parry": "Parry",
 	"Prospecting": "Prospecting", "Reflex": "Reflexes", "ResistSpells": "Resist spells", "Skinning": "Skinning",

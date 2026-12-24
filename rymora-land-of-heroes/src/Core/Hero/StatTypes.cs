@@ -29,7 +29,6 @@ public enum SkillType
     Gathering,
     Healing,
     Heavyweaponship,
-    Jewelcrafting,
     Leatherworking,
     Lore,
     Lumberjacking,

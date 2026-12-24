@@ -117,7 +117,7 @@ public sealed class SkillInstance
 
 ### 4.2 Skill list (34)
 
-Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling, Fishing, Prospecting, Tinkering.
+Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling, Fishing, Prospecting, Tinkering.
 
 Vigor is a resistance skill: techniques can be resisted with it (see `combat.md`, power test). Saves from before it existed load with Vigor at the initial points.
 

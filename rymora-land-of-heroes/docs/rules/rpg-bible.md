@@ -176,7 +176,6 @@ Confirmed:
 - Gathering.
 - Healing.
 - Heavyweaponship.
-- Jewelcrafting.
 - Leatherworking.
 - Lore.
 - Lumberjacking.
@@ -227,11 +226,11 @@ Confirmed:
 
 Confirmed:
 
-- The skill identifiers are Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Jewelcrafting, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling, Fishing, Prospecting, Tinkering and Persuasion.
+- The skill identifiers are Alchemy, Anatomy, AnimalTaming, Archery, Armslore, Awareness, Blacksmithing, Carpentery, Fencing, Gathering, Healing, Heavyweaponship, Leatherworking, Lore, Lumberjacking, Magery, Mercantilism, Military, Mining, Parry, Reflex, ResistSpells, Skinning, Stealth, Swordmanship, SpiritSpeaking, Tactics, Tailoring, Vigor, Wrestling, Fishing, Prospecting, Tinkering and Persuasion.
 
 Confirmed:
 
-- All 35 listed skills are in the first version of the game.
+- All 34 listed skills are in the first version of the game. Jewelcrafting was removed (Ramiro, 2026-12-24): jewelry is made with Tinkering, and older saves drop its points on load.
 - Progression by use (confirmed earlier).
 
 Pending decision:
@@ -1459,9 +1458,9 @@ Confirmed:
 - There are crafting skills:
   - Blacksmithing, for weapons and armor.
     - Carpentery.
-  - Jewelcrafting.
   - Leatherworking.
   - Tailoring.
+  - Tinkering, for jewelry.
   - Alchemy.
 
 Confirmed:
@@ -1544,7 +1543,7 @@ This information exists in the old prototype, but must not become a final rule w
 6. [Confirmed] Inventory: per hero; a hero takes equipment and carried items when changing party. Coins belong to the party.
 7. [Confirmed] Materials: the list comes from Ramiro's materials spreadsheet (see Materials).
 8. [Confirmed] Cities replaced by Safe places, merchants and churches configured on each place. [Postponed] Dungeon/EnterDungeon: late TODO, don't implement now.
-9. [Confirmed] Crafting: forge, tannery, sawmill and tailor implemented. Tailoring produces Bandages. Alchemy and Jewelcrafting beyond rings and necklaces are planned.
+9. [Confirmed] Crafting: forge, tannery, sawmill and tailor implemented. Tailoring produces Bandages. Tinkering makes jewelry at the jeweler. Alchemy is planned.
 10. [Confirmed] Pure idle in v1. ValiantPoints as a player resource (details postponed).
 11. [Confirmed] No offline progress: the game only advances while it is open.
 12. [Confirmed] New game: title screen, single save, and the player creates the three heroes (name, race, weapon, 20 attribute points and 50 skill points to distribute). See New Game and Character Creation.

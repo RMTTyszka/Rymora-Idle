@@ -43,6 +43,7 @@ public sealed class SaveRestorerTests
     [Theory]
     [InlineData("Armorcrafting")]
     [InlineData("Bowcrafting")]
+    [InlineData("Jewelcrafting")]
     [InlineData("Meditation")]
     public void Skill_removed_from_the_game_is_dropped_from_an_older_save(string removedSkill)
     {
