@@ -360,7 +360,16 @@ public sealed class Creature
 
     /// <summary>Advances the passive recovery with the creature's own properties, for when no combat gives it active effects.</summary>
     internal void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery) =>
-        AdvancePassiveRecovery(deltaTime, recovery, PropertyWithoutEffects, canRecoverLife: true);
+        AdvancePassiveRecovery(deltaTime, recovery, PropertyOutOfCombat, canRecoverLife: true);
+
+    /// <summary>The points of an attribute outside combat: the creature's own plus what the effects it carries beyond combat add.</summary>
+    public float AttributePointsOutOfCombat(AttributeType attribute) => Attributes[attribute].Points + LastingEffects.Modifier(attribute);
+
+    /// <summary>The value of an attribute outside combat, from <see cref="AttributePointsOutOfCombat"/>.</summary>
+    public float AttributeOutOfCombat(AttributeType attribute) => AttributePointsOutOfCombat(attribute) / Attributes[attribute].ValueDivisor;
+
+    /// <summary>A property outside combat: the value without combat effects plus what the effects it carries beyond combat add.</summary>
+    public float PropertyOutOfCombat(PropertyType property) => PropertyWithoutEffects(property) + LastingEffects.Modifier(property);
 
     /// <summary>
     /// Passive recovery of Spirit Points and life. LifeRegen and SpiritPointsRegen, read through <paramref name="propertyOf"/>, speed up

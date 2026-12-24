@@ -49,16 +49,12 @@ internal sealed class ActiveEffectSet
         _effects.Add(effect);
     }
 
-    /// <summary>
-    /// What the effects add to a property. Bonuses of different types add up. Innate bonuses (innate effects and passive
-    /// powers) all add up; within any other type only the highest bonus and the worst penalty count. Effects with no
-    /// type yet are one group of their own that follows that same rule.
-    /// </summary>
-    public float Modifier(PropertyType property) => Total(_effects
+    /// <summary>What the effects add to a property, added up by <see cref="BonusStacking"/>.</summary>
+    public float Modifier(PropertyType property) => BonusStacking.Total(_effects
         .SelectMany(effect => effect.Parts<PropertyModifierPart>().Where(part => part.Property == property).Select(part => (effect.BonusType, part.Value))));
 
     /// <summary>What the effects add to an attribute, in points, with the same rule as <see cref="Modifier(PropertyType)"/>.</summary>
-    public float Modifier(AttributeType attribute) => Total(_effects
+    public float Modifier(AttributeType attribute) => BonusStacking.Total(_effects
         .SelectMany(effect => effect.Parts<AttributeModifierPart>().Where(part => part.Attribute == attribute).Select(part => (effect.BonusType, part.Value))));
 
     /// <summary>Whether any of the effects stops the bearer from making weapon attacks.</summary>
@@ -74,16 +70,6 @@ internal sealed class ActiveEffectSet
     public bool BlocksDirectHeals => Restrictions.Any(part => part.CannotBeDirectHealed);
 
     private IEnumerable<RestrictionPart> Restrictions => _effects.SelectMany(effect => effect.Parts<RestrictionPart>());
-
-    private static float Total(IEnumerable<(BonusType? Type, float Value)> bonuses) => bonuses
-        .GroupBy(bonus => bonus.Type)
-        .Sum(group => group.Key == BonusType.Innate ? group.Sum(bonus => bonus.Value) : BestOf(group.Select(bonus => bonus.Value)));
-
-    private static float BestOf(IEnumerable<float> values)
-    {
-        var all = values.ToArray();
-        return all.Where(value => value > 0).DefaultIfEmpty(0).Max() + all.Where(value => value < 0).DefaultIfEmpty(0).Min();
-    }
 
     private static bool SameEffectAndType(ActiveEffect first, ActiveEffect second) =>
         string.Equals(first.Definition.Id, second.Definition.Id, StringComparison.OrdinalIgnoreCase) && first.BonusType == second.BonusType;

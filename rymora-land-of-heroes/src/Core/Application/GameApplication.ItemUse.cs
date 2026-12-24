@@ -46,7 +46,8 @@ public sealed partial class GameApplication
         }
 
         (party, stack) = (usable.Party, usable.Stack);
-        hero.LastingEffects.Add(usable.Effect.EffectId, usable.Effect.DurationSeconds);
+        hero.LastingEffects.Add(Effects.Get(usable.Effect.EffectId), usable.Effect.DurationSeconds);
+        FollowLastingVitality(hero, party);
         RecordActivity(party, ActivityEventKind.ItemUsed, subject: stack.Name, quantity: 1, actor: hero);
         return true;
     }
@@ -60,9 +61,23 @@ public sealed partial class GameApplication
     /// <summary>Counts play time down from the effects every hero carries beyond combat.</summary>
     private void AdvanceLastingEffects(float deltaTime)
     {
-        foreach (var hero in Parties.All.SelectMany(party => party.Members))
+        foreach (var party in Parties.All)
+        foreach (var hero in party.Members)
         {
             hero.LastingEffects.Advance(deltaTime);
+            FollowLastingVitality(hero, party);
+        }
+    }
+
+    /// <summary>
+    /// Outside combat the maximum life follows the Vitality of the effects the hero carries beyond combat. In combat the
+    /// fighter follows all its active effects, these included.
+    /// </summary>
+    private static void FollowLastingVitality(Creature hero, GameParty party)
+    {
+        if (!party.IsInCombat)
+        {
+            hero.SetMaxLifeBonus(hero.LastingEffects.Modifier(AttributeType.Vitality));
         }
     }
 

@@ -405,7 +405,7 @@ public sealed record CarryingConfig(float BaseCapacity, float CapacityPerStrengt
         && float.IsFinite(SlowLoadRatio) && SlowLoadRatio is > 0 and <= 1
         && float.IsFinite(SlowSpeedMultiplier) && SlowSpeedMultiplier is > 0 and <= 1;
 
-    public float GetCapacity(Creature hero) => GetCapacity(hero.Attributes[AttributeType.Strength].GetValue());
+    public float GetCapacity(Creature hero) => GetCapacity(hero.AttributeOutOfCombat(AttributeType.Strength));
 
     /// <summary>The capacity of someone with this value of Strength.</summary>
     public float GetCapacity(float strength) => BaseCapacity + strength * CapacityPerStrength;

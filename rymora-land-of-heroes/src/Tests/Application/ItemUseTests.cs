@@ -23,7 +23,7 @@ public sealed class ItemUseTests
         Assert.True(application.UseItem(hero, Elixir.Id, 1));
 
         Assert.Equal(1, hero.Inventory.GetQuantity(Elixir.Id, 1));
-        Assert.Equal([new LastingEffect(Strength.Id, OneHour)], hero.LastingEffects.All);
+        Assert.Equal([new LastingEffect(Strength, OneHour)], hero.LastingEffects.All);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class ItemUseTests
 
         application.UseItem(hero, Elixir.Id, 1);
 
-        Assert.Equal([new LastingEffect(Strength.Id, OneHour)], hero.LastingEffects.All);
+        Assert.Equal([new LastingEffect(Strength, OneHour)], hero.LastingEffects.All);
     }
 
     [Fact]
@@ -108,11 +108,39 @@ public sealed class ItemUseTests
         var forgotten = SaveRestorer.Restore(save, application.World, application.Config, TestObjectMother.CreateMonster,
             effects: EffectCatalog.Empty);
 
-        Assert.Equal([new LastingEffect(Strength.Id, OneHour)], kept.Parties.Get("party").Members[0].LastingEffects.All);
+        Assert.Equal([new LastingEffect(Strength, OneHour)], kept.Parties.Get("party").Members[0].LastingEffects.All);
         Assert.Empty(forgotten.Parties.Get("party").Members[0].LastingEffects.All);
     }
 
-    private static (Core.Application.GameApplication Application, Creature Hero) Scenario(int quantity, ItemTemplate? item = null)
+    [Fact]
+    public void Outside_combat_an_attribute_bonus_counts_in_skill_tests_and_carrying()
+    {
+        var (application, hero) = Scenario(quantity: 1);
+        var capacity = application.GetCarryingCapacity(hero);
+
+        application.UseItem(hero, Elixir.Id, 1);
+
+        Assert.Equal(hero.Attributes[AttributeType.Strength].Points + 5, hero.AttributePointsOutOfCombat(AttributeType.Strength));
+        Assert.True(application.GetCarryingCapacity(hero) > capacity);
+    }
+
+    [Fact]
+    public void Outside_combat_a_vitality_bonus_raises_the_maximum_life_until_it_ends()
+    {
+        var vitality = new EffectDefinition("vitality", "Vitality", 10, [new AttributeModifierPart(AttributeType.Vitality, 10)]);
+        var tonic = new ItemTemplate("tonic", "Tonic", 1, 0.5f, ItemUses.Consumable, effect: new ConsumableEffect(vitality.Id, 60));
+        var (application, hero) = Scenario(quantity: 1, tonic, vitality);
+        var maxLife = hero.MaxLife;
+
+        application.UseItem(hero, tonic.Id, 1);
+        Assert.True(hero.MaxLife > maxLife);
+
+        application.Update(60);
+        Assert.Equal(maxLife, hero.MaxLife, 3);
+    }
+
+    private static (Core.Application.GameApplication Application, Creature Hero) Scenario(int quantity, ItemTemplate? item = null,
+        EffectDefinition? effect = null)
     {
         item ??= Elixir;
         var hero = TestObjectMother.CreateCreature("Hero");
@@ -121,7 +149,7 @@ public sealed class ItemUseTests
         party.AddMember(hero);
         var application = new Core.Application.GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource()), [party],
             TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster, items: new ItemCatalog([item]),
-            effects: new EffectCatalog([Strength]));
+            effects: new EffectCatalog(effect is null ? [Strength] : [Strength, effect]));
         return (application, hero);
     }
 }

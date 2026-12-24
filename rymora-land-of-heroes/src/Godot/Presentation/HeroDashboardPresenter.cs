@@ -889,7 +889,7 @@ public partial class HeroDashboardPresenter : Control
     {
         var lines = party.Members
             .SelectMany(hero => hero.LastingEffects.All.Select(effect => (hero, effect)))
-            .Select(entry => $"{entry.hero.Name} · {_application.Effects.Find(entry.effect.EffectId)?.Name ?? entry.effect.EffectId} · "
+            .Select(entry => $"{entry.hero.Name} · {entry.effect.Definition.Name} · "
                 + $"{TrainingLabels.Duration(entry.effect.RemainingSeconds)} left")
             .ToArray();
         _lastingEffects.Visible = lines.Length > 0;

@@ -1514,7 +1514,7 @@ Using items (Ramiro, 2026-12-24; implemented):
 - The hero carries the effect for its duration in play time, in and out of combat: every combat the hero starts applies it for the time it has left, and the time keeps running outside combat. The effect is saved with the hero. Using an item whose effect the hero already carries starts its time over, like an effect applied again in combat.
 - While a macro is being recorded, using an item adds a Use item step: the same hero uses one unit of the same item. A hero who no longer carries it uses nothing, as a Sell step sells nothing.
 - Removing an effect in the editor also removes it from the items that give it.
-- Open: whether a lasting effect's parts act outside combat (for example an attribute bonus in gathering tests). Today they act only in combat.
+- A bonus is a bonus (Ramiro, 2026-12-24): outside combat, the attribute and property bonuses and penalties of the effects a hero carries count wherever the value is read: gathering, crafting, training, Gossip and Stealth tests, carrying capacity (Strength), maximum life (Vitality) and passive recovery. They have no bonus type, so only the best bonus and the worst penalty count. Damage or healing over time and restrictions act only in combat.
 
 Pending decision:
 

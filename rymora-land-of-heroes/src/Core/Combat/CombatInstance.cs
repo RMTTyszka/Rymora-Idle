@@ -57,10 +57,7 @@ public sealed partial class CombatInstance
         foreach (var combatant in Heroes.Concat(Monsters))
         foreach (var lasting in combatant.Creature.LastingEffects.All)
         {
-            if (_effects.Find(lasting.EffectId) is { } definition)
-            {
-                combatant.ApplyEffect(new ActiveEffect(definition, scaling: 1, lasting.RemainingSeconds, source: combatant));
-            }
+            combatant.ApplyEffect(new ActiveEffect(lasting.Definition, scaling: 1, lasting.RemainingSeconds, source: combatant));
         }
     }
 

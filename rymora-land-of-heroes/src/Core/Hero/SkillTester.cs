@@ -18,7 +18,7 @@ public readonly record struct SkillTestResult(int Roll, float Total, float Diffi
 /// <summary>
 /// Rolls the test every skill shares: 1 to 100 plus the points of the skill and of its attribute, as its profile scores
 /// them, against the profile's difficulty for the target's level. A hero's skill and attribute may improve every time the
-/// test passes.
+/// test passes. These tests happen outside combat, so the attribute counts the effects the hero carries beyond combat.
 /// </summary>
 public sealed class SkillTester
 {
@@ -86,7 +86,7 @@ public sealed class SkillTester
     private RollDetail DescribeTest(Creature hero, SkillType skill, AttributeType? attribute, float targetLevel) =>
         RollDetails.Of(hero, targetLevel, skill, attribute, RollDetail.TermsOf(
             ("skillPoints", hero.Skills[skill].Points),
-            ("attributePoints", attribute is { } paired ? hero.Attributes[paired].Points : 0),
+            ("attributePoints", attribute is { } paired ? hero.AttributePointsOutOfCombat(paired) : 0),
             ("pointsMultiplier", _profile.PointsMultiplier),
             ("baseDifficulty", _profile.BaseDifficulty),
             ("difficultyPerLevel", _profile.DifficultyPerLevel)));
@@ -97,7 +97,7 @@ public sealed class SkillTester
         allowUnpairedSkill && !_config.Attributes.ContainsKey(skill) ? null : _config.GetAttribute(skill);
 
     private static float GetPoints(Creature hero, SkillType skill, AttributeType? attribute) =>
-        hero.Skills[skill].Points + (attribute is { } paired ? hero.Attributes[paired].Points : 0);
+        hero.Skills[skill].Points + (attribute is { } paired ? hero.AttributePointsOutOfCombat(paired) : 0);
 
     private void Train(Creature hero, SkillType skill, AttributeType? attribute, float targetLevel, float chanceMultiplier, Action<RollResult>? record)
     {
