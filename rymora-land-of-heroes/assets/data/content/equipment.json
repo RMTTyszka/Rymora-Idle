@@ -9,12 +9,16 @@
   {
     "name": "Great Helm",
     "slot": "Head",
-    "id": "91433933-f86d-4657-9094-76a63dc0a667"
+    "id": "91433933-f86d-4657-9094-76a63dc0a667",
+    "craftingMaterialKind": "Ingot",
+    "craftingMaterialQuantity": 1
   },
   {
     "name": "Helmet",
     "slot": "Head",
-    "id": "827c0888-7075-4ba4-9203-770e4717d889"
+    "id": "827c0888-7075-4ba4-9203-770e4717d889",
+    "craftingMaterialKind": "Leather",
+    "craftingMaterialQuantity": 1
   },
   {
     "name": "Hood",
@@ -40,7 +44,9 @@
   {
     "name": "Bracelet",
     "slot": "Wrist",
-    "id": "f46f4570-9dd5-44e9-a3f8-e5660c9ac7fe"
+    "id": "f46f4570-9dd5-44e9-a3f8-e5660c9ac7fe",
+    "craftingMaterialKind": "Ingot",
+    "craftingMaterialQuantity": 1
   },
   {
     "name": "Bracer",
@@ -52,7 +58,9 @@
   {
     "name": "Greaves",
     "slot": "Feet",
-    "id": "dc2b07ca-4966-44f1-8ea2-6236a54d5e34"
+    "id": "dc2b07ca-4966-44f1-8ea2-6236a54d5e34",
+    "craftingMaterialKind": "Ingot",
+    "craftingMaterialQuantity": 1
   },
   {
     "name": "Shoes",
@@ -86,7 +94,9 @@
   {
     "name": "Gauntlets",
     "slot": "Hand",
-    "id": "98eb175a-c707-4ebb-a8cb-60bcc92addbd"
+    "id": "98eb175a-c707-4ebb-a8cb-60bcc92addbd",
+    "craftingMaterialKind": "Ingot",
+    "craftingMaterialQuantity": 1
   },
   {
     "name": "Padded Armor",
@@ -112,37 +122,43 @@
     "name": "Chain Mail",
     "slot": "Chest",
     "category": "Medium",
-    "id": "3f4f210b-1628-4444-828a-7c55e200a205"
+    "id": "3f4f210b-1628-4444-828a-7c55e200a205",
+    "craftingMaterialKind": "Ingot"
   },
   {
     "name": "Brigandine",
     "slot": "Chest",
     "category": "Medium",
-    "id": "5ec17d08-ab68-4750-b67c-2023f96d36fd"
+    "id": "5ec17d08-ab68-4750-b67c-2023f96d36fd",
+    "craftingMaterialKind": "Ingot"
   },
   {
     "name": "Scale Mail",
     "slot": "Chest",
     "category": "Medium",
-    "id": "a06588df-41f1-4aad-8b6e-4f9b731db28b"
+    "id": "a06588df-41f1-4aad-8b6e-4f9b731db28b",
+    "craftingMaterialKind": "Ingot"
   },
   {
     "name": "Plate Armor",
     "slot": "Chest",
     "category": "Heavy",
-    "id": "c9bc568d-ec58-4e2d-9c35-a5a408ebfe64"
+    "id": "c9bc568d-ec58-4e2d-9c35-a5a408ebfe64",
+    "craftingMaterialKind": "Ingot"
   },
   {
     "name": "Splint Mail",
     "slot": "Chest",
     "category": "Heavy",
-    "id": "8a61e222-1b04-4ff0-b6ba-e09c8044f719"
+    "id": "8a61e222-1b04-4ff0-b6ba-e09c8044f719",
+    "craftingMaterialKind": "Ingot"
   },
   {
     "name": "Full Plate",
     "slot": "Chest",
     "category": "Heavy",
-    "id": "4e098247-c489-43e3-aab9-abec44a6f9b9"
+    "id": "4e098247-c489-43e3-aab9-abec44a6f9b9",
+    "craftingMaterialKind": "Ingot"
   },
   {
     "name": "Buckler",
