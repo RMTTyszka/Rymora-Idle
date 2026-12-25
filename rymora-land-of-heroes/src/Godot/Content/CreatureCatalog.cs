@@ -135,23 +135,43 @@ internal sealed class CreatureCatalog : IMonsterDrops
     public void ValidateTamableCreatures(IEnumerable<TerrainData> terrains, int maxLevel)
     {
         foreach (var terrain in terrains)
-        foreach (var id in terrain.TamableCreatures)
         {
-            var template = GetCreature(id);
-            if (!template.Tamable)
+            ValidateTamableChances(terrain);
+            foreach (var id in terrain.TamableCreatures)
             {
-                throw new InvalidOperationException($"Terrain {terrain.Type} lists {template.Name} as tamable, but the creature is not flagged Tamable.");
+                ValidateTamable(terrain, id, maxLevel);
             }
+        }
+    }
 
-            if (!template.Equipment.HasMainHand)
-            {
-                throw new InvalidOperationException($"Monster {template.Name} requires at least one main-hand weapon.");
-            }
+    private static void ValidateTamableChances(TerrainData terrain)
+    {
+        try
+        {
+            EncounterWeights.Resolve(terrain.TamableCreatures, terrain.TamableChances);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new InvalidOperationException($"Terrain {terrain.Type} tamable creatures: {exception.Message}", exception);
+        }
+    }
 
-            for (var level = 1; level <= maxLevel; level++)
-            {
-                _monsterFactory.Validate(template, _monsterPoints(level));
-            }
+    private void ValidateTamable(TerrainData terrain, string id, int maxLevel)
+    {
+        var template = GetCreature(id);
+        if (!template.Tamable)
+        {
+            throw new InvalidOperationException($"Terrain {terrain.Type} lists {template.Name} as tamable, but the creature is not flagged Tamable.");
+        }
+
+        if (!template.Equipment.HasMainHand)
+        {
+            throw new InvalidOperationException($"Monster {template.Name} requires at least one main-hand weapon.");
+        }
+
+        for (var level = 1; level <= maxLevel; level++)
+        {
+            _monsterFactory.Validate(template, _monsterPoints(level));
         }
     }
 

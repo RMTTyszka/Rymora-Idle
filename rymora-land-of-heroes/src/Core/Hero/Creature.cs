@@ -338,6 +338,20 @@ public sealed class Creature
         }
     }
 
+    /// <summary>
+    /// Hands what this creature is going through to <paramref name="next"/>, the same creature at another level: its share of life,
+    /// its Spirit Points, how far recovery has gone and the lasting effects it carries.
+    /// </summary>
+    internal void PassStateTo(Creature next)
+    {
+        next.TakeDamage(next.MaxLife * (1 - Life / MaxLife));
+        next._spiritPoints = SpiritPoints;
+        next.SpiritRecoverySeconds = SpiritRecoverySeconds;
+        next.LifeRecoverySeconds = LifeRecoverySeconds;
+        next.LastingEffects.Restore(LastingEffects.All.Select(effect => (effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds)),
+            id => LastingEffects.All.FirstOrDefault(effect => effect.EffectId == id)?.Definition);
+    }
+
     internal bool TrySpendSpiritPoints(int cost)
     {
         var current = SpiritPoints;

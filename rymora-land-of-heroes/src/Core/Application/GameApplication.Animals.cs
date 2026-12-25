@@ -22,12 +22,12 @@ public sealed partial class GameApplication
             && CanTameAt(party.Position);
     }
 
-    /// <summary>Whether hero <paramref name="heroId"/> can train their animal.</summary>
+    /// <summary>Whether hero <paramref name="heroId"/> can train their animal where the party stands.</summary>
     public bool CanTrainAnimal(string partyId, string heroId)
     {
         var party = Parties.Get(partyId);
         return CanStartLocalActivity(party) && FindLivingMember(party, heroId) is { Companion: { } animal }
-            && animal.Level < Config.Animals.MaxLevel;
+            && animal.Level < Config.Animals.MaxLevel && CanTrainAt(party.Position);
     }
 
     /// <summary>The hero tries to tame an animal of the terrain until one is tamed or the action is stopped.</summary>
@@ -44,7 +44,7 @@ public sealed partial class GameApplication
         return true;
     }
 
-    /// <summary>The hero trains their animal until it reaches the highest level or the action is stopped.</summary>
+    /// <summary>The hero trains their animal until it reaches the highest level or the action is stopped. Only a safe place allows it.</summary>
     public bool StartAnimalTrainingActivity(string partyId, string heroId)
     {
         if (!CanTrainAnimal(partyId, heroId))
@@ -81,12 +81,12 @@ public sealed partial class GameApplication
         var possible = FindLivingMember(party, heroId) is { } hero
             && (type == PartyActionType.Tame
                 ? !party.IsAnimalOwned && CanTameAt(party.Position)
-                : hero.Companion is { } animal && animal.Level < Config.Animals.MaxLevel);
+                : hero.Companion is { } animal && animal.Level < Config.Animals.MaxLevel && CanTrainAt(party.Position));
         if (!possible)
         {
             party.Automation.Runner.Fail(type == PartyActionType.Tame
                 ? "The party can't tame an animal here: it has one already, or the terrain has none to tame."
-                : "The hero has no animal to train, or it is at the highest level.");
+                : "The hero can't train an animal here: there is none, it is at the highest level, or the place is not safe.");
             return null;
         }
 
@@ -150,6 +150,9 @@ public sealed partial class GameApplication
     /// <summary>Whether the terrain where <paramref name="position"/> lies has animals to tame and the place has a level to tame them at.</summary>
     public bool IsTamingAvailableAt(TilePosition position) => CanTameAt(position);
 
+    /// <summary>Whether <paramref name="position"/> is a safe place, the only kind where an animal is trained.</summary>
+    public bool CanTrainAt(TilePosition position) => World.IsSafe(position);
+
     private bool CanTameAt(TilePosition position) => World.GetTerrain(position).AllowsTaming && World.GetZone(position) is not null;
 
     /// <summary>
@@ -161,7 +164,7 @@ public sealed partial class GameApplication
         var request = state.Request;
         var isTaming = request.ActionType == PartyActionType.Tame;
         if (ActingHero(party, request) is not { IsAlive: true } hero
-            || (isTaming ? party.IsAnimalOwned || !CanTameAt(party.Position) : hero.Companion is null))
+            || (isTaming ? party.IsAnimalOwned || !CanTameAt(party.Position) : hero.Companion is null || !CanTrainAt(party.Position)))
         {
             FailAutomationIfCurrentActionIsAutomated(party, state, "The animal action can no longer be done.");
             party.ActionQueue.Clear();
@@ -241,7 +244,7 @@ public sealed partial class GameApplication
         var trained = animal.Creature.TemplateId is { } id
             ? _monsterFactory(new CreatureTemplate(animal.Creature.Name, null, id), animal.Level + 1)
             : throw new InvalidOperationException("A tamed animal keeps the id of the creature it was made from.");
-        trained.TakeDamage(trained.MaxLife * (1 - animal.Creature.Life / animal.Creature.MaxLife));
+        animal.Creature.PassStateTo(trained);
         hero.SetCompanion(animal with { Creature = trained });
         RecordActivity(party, ActivityEventKind.AnimalTrained, subject: trained.Name, level: trained.Level, actor: hero);
         return true;
@@ -257,12 +260,12 @@ public sealed partial class GameApplication
         return Try() || Try();
     }
 
+    /// <summary>One animal of the terrain, by the chances the terrain gives them (evenly when it gives none), like an encounter of a list.</summary>
     private string DrawTamableCreature(GameParty party, TerrainData terrain)
     {
         var ids = terrain.TamableCreatures;
-        var index = _randomSource.NextInclusive(0, ids.Count - 1);
-        CreateRollRecorder(party)(new RollResult(RollKind.AnimalSelection, index, 0, ids.Count - 1));
-        return ids[index];
+        return ids[EncounterWeights.SelectIndex(ids, terrain.TamableChances, _randomSource, RollKind.AnimalSelection,
+            CreateRollRecorder(party), index => ids[index])];
     }
 
     /// <summary>Whether an animal of the party keeps random encounters away: it was tamed on this terrain and is at least the place's level.</summary>

@@ -42,14 +42,18 @@ public partial class HeroDashboardPresenter
             return;
         }
 
-        var atHighestLevel = animal.Level >= _application.Config.Animals.MaxLevel;
         var summary = $"{animal.Creature.Name} · Level {animal.Level}";
-        var (train, _, _) = AddRow(_activityList, "Animal training", atHighestLevel ? $"{summary} · Highest level" : summary,
-            drafting ? "Add training" : "Train");
-        train.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.TrainAnimal, HeroId: owner.Id),
-            id => _application.StartAnimalTrainingActivity(id, owner.Id), TrainAnimalPrompt);
-        train.SetMeta("blocked", atHighestLevel);
-        _animalButtons.Add(train);
+        if (_application.CanTrainAt(position))
+        {
+            var atHighestLevel = animal.Level >= _application.Config.Animals.MaxLevel;
+            var (train, _, _) = AddRow(_activityList, "Animal training", atHighestLevel ? $"{summary} · Highest level" : summary,
+                drafting ? "Add training" : "Train");
+            train.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.TrainAnimal, HeroId: owner.Id),
+                id => _application.StartAnimalTrainingActivity(id, owner.Id), TrainAnimalPrompt);
+            train.SetMeta("blocked", atHighestLevel);
+            _animalButtons.Add(train);
+        }
+
         if (drafting)
         {
             return;

@@ -670,7 +670,7 @@ public sealed partial class CombatInstance
 
     private void TrainSkill(Combatant combatant, SkillType skill, float challengeLevel, Action<RollResult>? recordRoll)
     {
-        if (challengeLevel > 0 && Heroes.Contains(combatant) && !combatant.IsCompanion
+        if (challengeLevel > 0 && Heroes.Contains(combatant)
             && StatProgression.TrainSkill(combatant.Creature.Skills[skill], challengeLevel, _progressionRandomSource, _skillTests.StatGain) is { } result)
         {
             recordRoll?.Invoke(result.MadeBy(combatant.Creature, skill.ToString()));
@@ -684,7 +684,7 @@ public sealed partial class CombatInstance
 
     private void TrainAttribute(Combatant combatant, AttributeType attribute, float challengeLevel, Action<RollResult>? recordRoll)
     {
-        if (challengeLevel > 0 && Heroes.Contains(combatant) && !combatant.IsCompanion
+        if (challengeLevel > 0 && Heroes.Contains(combatant)
             && StatProgression.TrainAttribute(combatant.Creature, attribute, challengeLevel, _progressionRandomSource, _skillTests.StatGain) is { } result)
         {
             recordRoll?.Invoke(result.MadeBy(combatant.Creature, attribute.ToString()));
@@ -737,7 +737,7 @@ public sealed partial class CombatInstance
 
     private CombatState UpdateState()
     {
-        var heroesAlive = Heroes.Any(combatant => !combatant.IsCompanion && combatant.Creature.IsAlive);
+        var heroesAlive = Heroes.Any(combatant => combatant.Creature.IsAlive);
         var monstersAlive = Monsters.Any(combatant => combatant.Creature.IsAlive);
 
         State = (heroesAlive, monstersAlive) switch

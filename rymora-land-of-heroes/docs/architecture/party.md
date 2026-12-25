@@ -266,7 +266,8 @@ Rules: `docs/rules/rpg-bible.md`, section Animal Taming. Code: `GameApplication.
 - `PartyActionType.Tame` and `TrainAnimal` are local actions started from the activity list, the map click menu, plans (`PartyPlanAction.Tame/TrainAnimal`) and macros (`MacroActionKind.Tame/TrainAnimal`, via `AnimalAction`). A request finishes through `FinishCurrentAction`, which completes the plan step and notifies the program, as gathering does. They are not `GatheringAction`s: they produce an animal or a level, not a material. They share the test (`_gatheringAndCraftingTests`) and the ambush roll (`RollGatheringAmbush`) with gathering.
 - The animal is `Creature.Companion` (`TamedAnimal`: the creature and the terrain it was tamed on) of the hero who tamed it; the party limit is `Party.IsAnimalOwned`. It is saved inside its owner (`CreatureSaveData.Companion`) and fights as a `Combatant` with `IsCompanion` (`HeroCombatantSaveData.IsCompanion`).
 - `RollEncounter` returns no encounter for the travel context when `IsProtectedByAnimal`; `RemoveFallenAnimals` runs when a combat ends.
-- Content: `tamable` on a creature record, `tamableCreatures` (creature ids) on a terrain record, `animals` in `game_config.json`.
+- Content: `tamable` on a creature record, `tamableCreatures` (creature ids) and `tamableChances` (percent by creature id, same rule and `EncounterWeights.SelectIndex` as encounter lists) on a terrain record, `animals` in `game_config.json`.
+- Training is allowed only where `World.IsSafe` (`CanTrainAt`), the same gate as Rest. `Creature.PassStateTo` moves life share, Spirit Points, recovery and lasting effects to the recreated animal on a level. A combat is lost only when every combatant on the heroes' side, animals included, has fallen.
 
 ---
 

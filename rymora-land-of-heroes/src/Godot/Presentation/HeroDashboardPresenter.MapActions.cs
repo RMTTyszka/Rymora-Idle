@@ -196,7 +196,7 @@ public partial class HeroDashboardPresenter
                 !party.IsAnimalOwned && !IsRunningHere(party, access, PartyActionType.Tame));
         }
 
-        if (party.Animal is { } animal && party.AnimalOwner is { } owner)
+        if (party.Animal is { } animal && party.AnimalOwner is { } owner && _application.CanTrainAt(destination))
         {
             add("Animal training", "Animal training", $"{animal.Creature.Name} · Level {animal.Level}",
                 () => RunMapActivity(destination, new PartyPlanStep(PartyPlanAction.TrainAnimal, HeroId: owner.Id),

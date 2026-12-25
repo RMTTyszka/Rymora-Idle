@@ -12,7 +12,8 @@ public sealed record TerrainData(
     bool AllowsHunting = false,
     bool AllowsFishing = false,
     bool AllowsProspecting = false,
-    IReadOnlyList<string>? TamableCreatureIds = null)
+    IReadOnlyList<string>? TamableCreatureIds = null,
+    IReadOnlyDictionary<string, double>? TamableChances = null)
 {
     /// <summary>The ids of the creatures a hero can tame here; one is drawn at every attempt.</summary>
     public IReadOnlyList<string> TamableCreatures => TamableCreatureIds ?? [];

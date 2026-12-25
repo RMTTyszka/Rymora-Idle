@@ -897,7 +897,8 @@ internal static class JsonGameContentLoader
                 tile.AllowsHunting,
                 tile.AllowsFishing,
                 tile.AllowsProspecting,
-                tile.TamableCreatures),
+                tile.TamableCreatures,
+                tile.TamableChances),
             GodotColorParser.ParseHex(tile.Color),
             tile.SourceId,
             terrainEncounters, tile.EncounterChances, tile.Sprites ?? []);
@@ -1319,6 +1320,7 @@ internal static class JsonGameContentLoader
         public bool AllowsFishing { get; set; }
         public bool AllowsProspecting { get; set; }
         public List<string>? TamableCreatures { get; set; }
+        public Dictionary<string, double>? TamableChances { get; set; }
         public bool IsPlace { get; set; }
         public string Color { get; set; } = "#FFFFFF";
         public List<SpriteDefinition>? Sprites { get; set; }

@@ -183,7 +183,7 @@ func _show_terrain() -> void:
 	_hunting.button_pressed = bool(entry.get("allowsHunting", false))
 	_fishing.button_pressed = bool(entry.get("allowsFishing", false))
 	_prospecting.button_pressed = bool(entry.get("allowsProspecting", false))
-	_tamable_fields.show_creatures(entry.get(TamableCreatureFields.FIELD))
+	_tamable_fields.show_creatures(entry.get(TamableCreatureFields.FIELD), entry.get(TamableCreatureFields.CHANCES_FIELD))
 	_sprite_fields.show_sprites(entry.get("sprites"))
 	_loading = false
 
@@ -277,7 +277,7 @@ func _save_terrain() -> void:
 	entry.allowsHunting = _hunting.button_pressed
 	entry.allowsFishing = _fishing.button_pressed
 	entry.allowsProspecting = _prospecting.button_pressed
-	TamableCreatureFields.store(entry, tamable.ids)
+	TamableCreatureFields.store(entry, tamable)
 	entry.erase("woodcuttingMaterial")
 	if sprites.sprites.is_empty():
 		entry.erase("sprites")

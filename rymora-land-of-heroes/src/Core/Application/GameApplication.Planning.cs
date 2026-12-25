@@ -64,7 +64,7 @@ public sealed partial class GameApplication
             PartyPlanAction.Travel => PlanTravelFrom(position, step.Destination!.Value) is not null,
             PartyPlanAction.Gather => IsPlannedHeroInParty(party, step.HeroId) && CanGatherAt(position, step.Gathering!.Value, null, null),
             PartyPlanAction.Tame => IsPlannedHeroInParty(party, step.HeroId) && CanTameAt(position),
-            PartyPlanAction.TrainAnimal => IsPlannedHeroInParty(party, step.HeroId),
+            PartyPlanAction.TrainAnimal => IsPlannedHeroInParty(party, step.HeroId) && CanTrainAt(position),
             PartyPlanAction.Explore => CanExplorePlace(party, position),
             PartyPlanAction.Rest => World.IsSafe(position),
             PartyPlanAction.Train => FindTechnique(position, step.TargetId!, step.SubjectId!) is not null

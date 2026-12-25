@@ -2,6 +2,7 @@
 extends VBoxContainer
 
 ## The animals a hero can tame on a terrain: one searchable field per creature flagged Tamable, always followed by an empty one.
+## Each animal has the chance it is drawn with, filled in as an encounter's is: empty shares what is left equally.
 
 signal edited
 
@@ -10,13 +11,18 @@ const EntryPicker = preload("res://addons/rymora_content_editor/entry_picker.gd"
 const MonsterTamableField = preload("res://addons/rymora_content_editor/monster_tamable_field.gd")
 
 const CREATURES := "res://assets/data/content/creatures.json"
+const EncounterChances = preload("res://addons/rymora_content_editor/encounter_chances.gd")
+
 const FIELD := "tamableCreatures"
+const CHANCES_FIELD := "tamableChances"
 const PLACEHOLDER := "Select a creature"
 
 var _list := VBoxContainer.new()
 var _creatures: Dictionary = {}
 # One id per tamable creature of the terrain.
 var _chosen: Array[String] = []
+# The chance text typed for each chosen creature, by lowercase id.
+var _chance_texts := {}
 
 
 func _init() -> void:
@@ -41,8 +47,12 @@ func reload_catalog() -> String:
 	return ""
 
 
-func show_creatures(ids: Variant) -> void:
+func show_creatures(ids: Variant, chances: Variant) -> void:
 	_chosen.clear()
+	_chance_texts.clear()
+	if chances is Dictionary:
+		for id in chances:
+			_chance_texts[str(id).to_lower()] = str(chances[id])
 	if ids is Array:
 		for id in ids:
 			if id is String and not _chosen.any(func(chosen: String) -> bool: return chosen.nocasecmp_to(id) == 0):
@@ -56,15 +66,24 @@ func validated() -> Dictionary:
 		if not _creatures.has(id.to_lower()):
 			return {"ok": false, "error": "Creature %s is no longer flagged Tamable." % id}
 	var ids: Array = []
+	var chance_values := {}
 	for id in _chosen:
-		ids.append(_creatures[id.to_lower()].id)
-	return {"ok": true, "error": "", "ids": ids}
+		var stored: String = _creatures[id.to_lower()].id
+		ids.append(stored)
+		chance_values[stored] = _chance_texts.get(id.to_lower(), "")
+	var chances := EncounterChances.validate(ids, chance_values)
+	if not chances.ok:
+		return {"ok": false, "error": chances.error}
+	return {"ok": true, "error": "", "ids": ids, "chances": chances.chances}
 
 
-static func store(terrain: Dictionary, ids: Array) -> void:
-	terrain.erase(Files.field_key(terrain, FIELD))
-	if not ids.is_empty():
-		terrain[FIELD] = ids
+static func store(terrain: Dictionary, validation: Dictionary) -> void:
+	for field in [FIELD, CHANCES_FIELD]:
+		terrain.erase(Files.field_key(terrain, field))
+	if not validation.ids.is_empty():
+		terrain[FIELD] = validation.ids
+	if not validation.chances.is_empty():
+		terrain[CHANCES_FIELD] = validation.chances
 
 
 func _render() -> void:
@@ -85,11 +104,24 @@ func _build_row(index: int, taken: Dictionary) -> HBoxContainer:
 	picker.item_selected.connect(func(_selected: int) -> void: _replace(index, EntryPicker.value(picker)))
 	row.add_child(picker)
 	if index < _chosen.size():
+		row.add_child(_build_chance_field(_chosen[index]))
 		var remove := Button.new()
 		remove.text = "Remove"
 		remove.pressed.connect(_remove_at.bind(index))
 		row.add_child(remove)
 	return row
+
+
+func _build_chance_field(id: String) -> LineEdit:
+	var chance := LineEdit.new()
+	chance.custom_minimum_size.x = 105
+	chance.placeholder_text = "Automatic"
+	chance.text = str(_chance_texts.get(id.to_lower(), ""))
+	chance.text_changed.connect(func(text: String) -> void:
+		_chance_texts[id.to_lower()] = text
+		edited.emit()
+	)
+	return chance
 
 
 func _replace(index: int, id: String) -> void:
@@ -107,6 +139,7 @@ func _replace(index: int, id: String) -> void:
 
 
 func _remove_at(index: int) -> void:
+	_chance_texts.erase(_chosen[index].to_lower())
 	_chosen.remove_at(index)
 	_render()
 	edited.emit()

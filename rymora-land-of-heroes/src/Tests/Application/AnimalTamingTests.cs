@@ -1,6 +1,7 @@
 using System.Text.Json;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Automation;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
@@ -16,6 +17,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 public sealed class AnimalTamingTests
 {
     private const string Wolf = "wolf";
+    private const string Bear = "bear";
     private static readonly TilePosition Grove = new(0, 0);
 
     [Theory]
@@ -142,7 +144,7 @@ public sealed class AnimalTamingTests
     [Fact]
     public void A_plan_step_to_tame_ends_with_the_animal_and_lets_the_next_step_run()
     {
-        var (app, party) = CreateApplication();
+        var (app, party) = CreateApplication(safePlace: true);
         var hero = party.Leader!;
 
         Assert.True(app.BeginPlan(party.Id));
@@ -182,7 +184,7 @@ public sealed class AnimalTamingTests
     [Fact]
     public void Training_raises_the_animal_one_level_for_each_passed_test_up_to_the_highest_level()
     {
-        var (app, party) = CreateApplication(maxLevel: 3);
+        var (app, party) = CreateApplication(maxLevel: 3, safePlace: true);
         party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
 
         Assert.True(app.StartAnimalTrainingActivity(party.Id, party.Leader!.Id));
@@ -196,6 +198,46 @@ public sealed class AnimalTamingTests
     }
 
     [Fact]
+    public void An_animal_keeps_its_wounds_when_training_gives_it_a_level()
+    {
+        var (app, party) = CreateApplication(safePlace: true);
+        party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
+        party.Leader!.Companion!.Creature.TakeDamage(party.Leader!.Companion.Creature.MaxLife / 2);
+
+        Assert.True(app.StartAnimalTrainingActivity(party.Id, party.Leader!.Id));
+        app.Update(10);
+
+        var animal = party.Leader!.Companion!;
+        Assert.Equal(2, animal.Level);
+        Assert.True(animal.Creature.Life < animal.Creature.MaxLife);
+    }
+
+    [Fact]
+    public void An_animal_is_trained_only_in_a_safe_place()
+    {
+        var (app, party) = CreateApplication();
+        party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
+
+        Assert.False(app.CanTrainAnimal(party.Id, party.Leader!.Id));
+        Assert.False(app.StartAnimalTrainingActivity(party.Id, party.Leader!.Id));
+
+        (app, party) = CreateApplication(safePlace: true);
+        party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
+        Assert.True(app.CanTrainAnimal(party.Id, party.Leader!.Id));
+    }
+
+    [Fact]
+    public void The_animal_drawn_follows_the_chances_the_terrain_gives_them()
+    {
+        var (app, party) = CreateApplication(tamable: [Wolf, Bear], tamableChances: new Dictionary<string, double> { [Wolf] = 0, [Bear] = 100 });
+
+        Assert.True(app.StartTamingActivity(party.Id, party.Leader!.Id));
+        app.Update(30);
+
+        Assert.Equal(Bear, party.Leader!.Companion!.Creature.TemplateId);
+    }
+
+    [Fact]
     public void The_animal_fights_beside_the_heroes_without_taking_a_hero_seat()
     {
         var (app, party) = CreateApplication();
@@ -205,6 +247,22 @@ public sealed class AnimalTamingTests
 
         Assert.Equal(new[] { false, true }, combat.Heroes.Select(combatant => combatant.IsCompanion));
         Assert.Single(party.Members);
+    }
+
+    [Fact]
+    public void The_combat_goes_on_while_the_animal_stands_even_with_every_hero_fallen()
+    {
+        var (app, party) = CreateApplication();
+        party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
+        var combat = app.StartCombat(party.Id, new EncounterTemplate("e", "E", [new CreatureTemplate("Goblin")]));
+
+        party.Leader!.TakeDamage(party.Leader!.MaxLife);
+        combat.RunTurn(0.1f);
+        Assert.Equal(CombatState.Ongoing, combat.State);
+
+        party.Leader!.Companion!.Creature.TakeDamage(party.Leader!.Companion.Creature.MaxLife);
+        combat.RunTurn(0.1f);
+        Assert.Equal(CombatState.MonstersVictory, combat.State);
     }
 
     [Theory]
@@ -274,14 +332,14 @@ public sealed class AnimalTamingTests
         party.Leader!.SetCompanionForTest(Wolf, TerrainType.Forest, 4);
 
         var save = JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(app.CreateSaveData(DateTimeOffset.UnixEpoch)))!;
-        var restored = SaveRestorer.Restore(save, CreateWorld(6, [Wolf]), TestObjectMother.CreateGameConfig(), TestObjectMother.CreateLeveledMonster);
+        var restored = SaveRestorer.Restore(save, CreateWorld(6, [Wolf], null, false), TestObjectMother.CreateGameConfig(), TestObjectMother.CreateLeveledMonster);
 
         var animal = restored.Parties.Get(party.Id).Leader!.Companion;
         Assert.NotNull(animal);
         Assert.Equal((4, TerrainType.Forest), (animal.Level, animal.Terrain));
     }
 
-    private static WorldState CreateWorld(int placeLevel, IReadOnlyList<string> tamable)
+    private static WorldState CreateWorld(int placeLevel, IReadOnlyList<string> tamable, IReadOnlyDictionary<string, double>? chances, bool safePlace)
     {
         var source = TestObjectMother.CreateWorld(new SequenceRandomSource(), huntingPositions: [Grove],
             hazardMaterials: new Dictionary<PartyActionType, HazardMaterials>
@@ -290,7 +348,11 @@ public sealed class AnimalTamingTests
                     GatheringChances.Default)
             });
         return new WorldState(source.Tiles.Select(tile => tile.Position == Grove
-            ? tile with { Terrain = tile.Terrain with { TamableCreatureIds = tamable }, Zone = tile.Zone! with { Level = placeLevel } }
+            ? tile with
+            {
+                Terrain = tile.Terrain with { TamableCreatureIds = tamable, TamableChances = chances }, Zone = tile.Zone! with { Level = placeLevel },
+                Place = safePlace ? new PlaceDefinition("grove", "Grove", Grove, IsSafe: true) : null
+            }
             : tile), new FixedRandomSource(100), hazardMaterials: new Dictionary<PartyActionType, HazardMaterials>
             {
                 [PartyActionType.Hunt] = HazardMaterials.Everywhere([new MaterialItem("Leather I", 1, 1, "leather", MaterialKind.RawLeather)],
@@ -299,7 +361,8 @@ public sealed class AnimalTamingTests
     }
 
     private static (GameApplication App, GameParty Party) CreateApplication(
-        int placeLevel = 1, IReadOnlyList<string>? tamable = null, int maxLevel = 20, float encounterProbability = 0, GameParty? otherParty = null, GameParty? thirdParty = null, bool hardTests = false)
+        int placeLevel = 1, IReadOnlyList<string>? tamable = null, int maxLevel = 20, float encounterProbability = 0, GameParty? otherParty = null, GameParty? thirdParty = null, bool hardTests = false,
+        bool safePlace = false, IReadOnlyDictionary<string, double>? tamableChances = null)
     {
         var party = new GameParty("tamer", Grove);
         party.AddMember(TestObjectMother.CreateCreature("Tamer"));
@@ -309,7 +372,7 @@ public sealed class AnimalTamingTests
             config = config with { SkillTests = SkillTestConfig.Default };
         }
 
-        var app = new GameApplication(CreateWorld(placeLevel, tamable ?? [Wolf]), new[] { party, otherParty, thirdParty }.OfType<GameParty>(), config, TestObjectMother.CreateLeveledMonster,
+        var app = new GameApplication(CreateWorld(placeLevel, tamable ?? [Wolf], tamableChances, safePlace), new[] { party, otherParty, thirdParty }.OfType<GameParty>(), config, TestObjectMother.CreateLeveledMonster,
             new FixedRandomSource(hardTests ? 1 : 100));
         return (app, party);
     }
