@@ -626,6 +626,8 @@ func _save_record(automatic := false) -> void:
 			_status.text = message
 			return
 	message = Files.save_array(path, entries, _source)
+	if message.is_empty() and _catalog == Catalog.MATERIALS:
+		message = _material_fields.save_brews()
 	if not message.is_empty():
 		_status.text = message
 		return
@@ -683,7 +685,9 @@ func _apply_fields(record: Dictionary) -> String:
 			if not weight_error.is_empty():
 				return weight_error
 			_set_field(record, "kind", _material_tabs.selected)
-			_material_fields.apply(record, _material_tabs.selected)
+			var material_error := _material_fields.apply(record, _material_tabs.selected)
+			if not material_error.is_empty():
+				return material_error
 		Catalog.MONSTERS:
 			return _apply_monster(record)
 		Catalog.ITEMS:

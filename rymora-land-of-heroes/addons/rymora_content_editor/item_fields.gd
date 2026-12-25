@@ -8,8 +8,7 @@ extends VBoxContainer
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
-const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
-const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
+const ConsumableFields = preload("res://addons/rymora_content_editor/consumable_fields.gd")
 const USES := {"ingredient": "Ingredient", "sellable": "Sellable", "consumable": "Consumable"}
 
 const ICON_SIZE := 64
@@ -22,13 +21,7 @@ var _icon_dialog := FileDialog.new()
 var _icon_path := ""
 var _price := LineEdit.new()
 var _uses: Dictionary = {}
-var _effect_rows := VBoxContainer.new()
-var _restores_life := LineEdit.new()
-var _restores_spirit := LineEdit.new()
-var _effect := SearchablePicker.option()
-var _effect_seconds := LineEdit.new()
-var _effect_id := ""
-var _elixir := CheckBox.new()
+var _consumable := ConsumableFields.new()
 
 
 func _init() -> void:
@@ -42,29 +35,14 @@ func _init() -> void:
 		var check := CheckBox.new()
 		check.text = USES[key]
 		check.toggled.connect(func(_pressed: bool) -> void:
-			_show_effect_rows()
+			_show_consumable_fields()
 			edited.emit()
 		)
 		flags.add_child(check)
 		_uses[key] = check
 	_add_row("Uses", flags)
-	_effect_rows.add_theme_constant_override("separation", 8)
-	add_child(_effect_rows)
-	for field: LineEdit in [_restores_life, _restores_spirit]:
-		field.text_changed.connect(func(_text: String) -> void: edited.emit())
-	_add_row("Restores life", _restores_life, _effect_rows)
-	_add_row("Restores Spirit Points", _restores_spirit, _effect_rows)
-	_effect.fit_to_longest_item = false
-	_effect.item_selected.connect(func(index: int) -> void:
-		_effect_id = str(_effect.get_item_metadata(index))
-		edited.emit()
-	)
-	_effect_seconds.text_changed.connect(func(_text: String) -> void: edited.emit())
-	_add_row("Effect", _effect, _effect_rows)
-	_add_row("Effect duration (seconds)", _effect_seconds, _effect_rows)
-	_elixir.text = "Elixir"
-	_elixir.toggled.connect(func(_pressed: bool) -> void: edited.emit())
-	_effect_rows.add_child(_elixir)
+	_consumable.edited.connect(func() -> void: edited.emit())
+	add_child(_consumable)
 
 
 func display(record: Dictionary) -> void:
@@ -74,14 +52,8 @@ func display(record: Dictionary) -> void:
 	_price.text = str(int(price)) if price is int or price is float else ""
 	for key in _uses:
 		_uses[key].set_pressed_no_signal(record.get(key, false) == true)
-	_restores_life.text = _amount_text(record.get("restoresLife"))
-	_restores_spirit.text = _amount_text(record.get("restoresSpiritPoints"))
-	_effect_id = str(record.get("effect", ""))
-	_fill_effects()
-	var seconds: Variant = record.get("effectSeconds")
-	_effect_seconds.text = str(seconds) if seconds is int or seconds is float else ""
-	_elixir.set_pressed_no_signal(record.get("elixir", false) == true)
-	_show_effect_rows()
+	_consumable.display(record)
+	_show_consumable_fields()
 
 
 ## Writes the fields into [param record] and returns an error text, or an empty text when they are valid.
@@ -96,68 +68,14 @@ func apply(record: Dictionary) -> String:
 		record["icon"] = _icon_path
 	for key in _uses:
 		record[key] = _uses[key].button_pressed
-	var restore_error := _apply_amount(record, "restoresLife", _restores_life, "life")
-	if restore_error.is_empty():
-		restore_error = _apply_amount(record, "restoresSpiritPoints", _restores_spirit, "Spirit Points")
-	return restore_error if not restore_error.is_empty() else _apply_effect(record)
-
-
-## Writes what a consumable restores at once; empty or zero restores nothing and is not stored.
-func _apply_amount(record: Dictionary, key: String, field: LineEdit, what: String) -> String:
-	var text := field.text.strip_edges()
-	if not _uses.consumable.button_pressed or text.is_empty() or text == "0":
-		record.erase(key)
+	if not _uses.consumable.button_pressed:
+		ConsumableFields.clear(record)
 		return ""
-	if not text.is_valid_int() or text.to_int() < 0:
-		return "Enter the %s restored as a whole number of zero or more." % what
-	record[key] = text.to_int()
-	return ""
+	return _consumable.apply(record)
 
 
-static func _amount_text(value: Variant) -> String:
-	return str(int(value)) if (value is int or value is float) and value > 0 else ""
-
-
-func _apply_effect(record: Dictionary) -> String:
-	if not _uses.consumable.button_pressed or _effect_id.is_empty():
-		record.erase("effect")
-		record.erase("effectSeconds")
-		record.erase("elixir")
-		return "Choose the effect the elixir gives." if _uses.consumable.button_pressed and _elixir.button_pressed else ""
-	var seconds := _effect_seconds.text.strip_edges().replace(",", ".")
-	if not seconds.is_valid_float() or seconds.to_float() <= 0.0:
-		return "Enter an effect duration above zero."
-	record["effect"] = _effect_id
-	record["effectSeconds"] = seconds.to_float()
-	if _elixir.button_pressed:
-		record["elixir"] = true
-	else:
-		record.erase("elixir")
-	return ""
-
-
-func _fill_effects() -> void:
-	_effect.clear()
-	_effect.add_item("None")
-	_effect.set_item_metadata(0, "")
-	var catalog := EffectCatalog.load_summaries()
-	var effects: Array = catalog.effects
-	effects.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Files.name_before(a.name, b.name))
-	var selected := 0
-	for effect: Dictionary in effects:
-		_effect.add_item(effect.name)
-		_effect.set_item_metadata(_effect.item_count - 1, effect.id)
-		if str(effect.id).nocasecmp_to(_effect_id) == 0:
-			selected = _effect.item_count - 1
-	if selected == 0 and not _effect_id.is_empty():
-		_effect.add_item(_effect_id + " (missing)")
-		_effect.set_item_metadata(_effect.item_count - 1, _effect_id)
-		selected = _effect.item_count - 1
-	_effect.select(selected)
-
-
-func _show_effect_rows() -> void:
-	_effect_rows.visible = _uses.consumable.button_pressed
+func _show_consumable_fields() -> void:
+	_consumable.visible = _uses.consumable.button_pressed
 
 
 func _build_icon_row() -> HBoxContainer:
