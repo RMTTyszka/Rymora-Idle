@@ -61,7 +61,6 @@ internal sealed class WeaponDpsSimulation(BalanceSettings settings, int attacksP
             StatBlock<SkillType>.Create(points, settings.Progression.SkillValueDivisor),
             StatBlock<PropertyType>.Create(0, 1),
             equipment,
-            new LifeConfig(TargetLife, VitalityLifeMultiplier: 0),
-            level: level);
+            new LifeConfig(TargetLife, VitalityLifeMultiplier: 0));
     }
 }

@@ -19,6 +19,11 @@
 	"maxLevel": 20,
 	"progressPerLevel": 500
   },
+  "creatureLevel": {
+	"skillCount": 10,
+	"attributeCount": 3,
+	"divisor": 10
+  },
   "placeLevels": {
 	"victoriesBeforeBoss": {
 	  "4": 18,

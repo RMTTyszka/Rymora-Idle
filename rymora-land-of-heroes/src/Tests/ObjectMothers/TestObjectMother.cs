@@ -10,6 +10,16 @@ namespace RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 
 internal static class TestObjectMother
 {
+    /// <summary>
+    /// Skills no combat or gathering check of the tests reads. A test creature of level N has 10 x N - 5 points in each of
+    /// them and 5 in everything else, which the default creature level rule reads as level N, so its level changes no roll.
+    /// </summary>
+    private static readonly SkillType[] LevelSkills =
+    [
+        SkillType.Alchemy, SkillType.Blacksmithing, SkillType.Carpentery, SkillType.Leatherworking, SkillType.Tailoring,
+        SkillType.Tinkering, SkillType.Lore, SkillType.Mercantilism, SkillType.SpiritSpeaking, SkillType.Stealth
+    ];
+
     public static Creature CreateCreature(string name, LifeConfig? lifeConfig = null, int level = 1, string? archetypeId = null,
         IReadOnlyDictionary<PropertyType, float>? innateBonuses = null, CreatureTraits? traits = null, Race? race = null,
         MonsterRankProfile? rank = null, string? templateId = null)
@@ -17,13 +27,17 @@ internal static class TestObjectMother
         var progression = new ProgressionConfig(5, 5, 5, 5);
         var attributes = StatBlock<AttributeType>.Create(progression.InitialAttributePoints, progression.AttributeValueDivisor);
         var skills = StatBlock<SkillType>.Create(progression.InitialSkillPoints, progression.SkillValueDivisor);
+        foreach (var skill in LevelSkills)
+        {
+            skills[skill].AddPoints(10 * (level - 1));
+        }
         var properties = StatBlock<PropertyType>.Create(0, 1);
         var equipment = new Equipment
         {
             MainHand = CreateWeapon("Training Sword", attackSpeed: 1)
         };
 
-        return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10), level: level, archetypeId: archetypeId,
+        return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10), archetypeId: archetypeId,
             innateBonuses: innateBonuses, traits: traits, race: race, rank: rank, templateId: templateId);
     }
 

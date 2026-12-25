@@ -68,7 +68,6 @@ public static class SaveSnapshotBuilder
                 creature.Equipment.ExtraMainHands.Count == 0 ? null : creature.Equipment.ExtraMainHands.ToArray()),
             creature.Id,
             creature.CombatStrategy.ToArray(),
-            creature.Level,
             creature.Knowledge.ToData(),
             creature.Inventory.Items.Select(item => CreateItem(item, creature.Inventory)).ToArray(),
             creature.ArchetypeId,

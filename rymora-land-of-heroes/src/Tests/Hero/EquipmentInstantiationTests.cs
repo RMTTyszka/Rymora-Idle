@@ -178,8 +178,7 @@ public sealed class EquipmentInstantiationTests
             StatBlock<SkillType>.Create(19, 5),
             StatBlock<PropertyType>.Create(0, 1),
             equipped,
-            config.Life,
-            level: 3);
+            config.Life);
         var application = new GameApplication(world, [party], config, (_, _) => monster);
         application.StartCombat(party.Id, new EncounterTemplate("guards", "Guards",
             [new CreatureTemplate("Guard")]));

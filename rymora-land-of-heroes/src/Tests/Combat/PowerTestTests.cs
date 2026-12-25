@@ -163,8 +163,9 @@ public sealed class PowerTestTests
         var hex = Hex("hex", SlowId) with { TestSkill = SkillType.Healing, TestAttribute = AttributeType.Wisdom, Resistance = null };
         var resisting = HeroCasting(hex, CombatRuleTarget.Enemies, new SequenceRandomSource(40), combat: PowerRules);
         var passing = HeroCasting(hex, CombatRuleTarget.Enemies, new SequenceRandomSource(41), combat: PowerRules);
-        resisting.InputMonster.Creature.Skills[SkillType.Military].AddPoints(1000);
-        passing.InputMonster.Creature.Skills[SkillType.Military].AddPoints(1000);
+        // Military the power does not read; little enough to keep the monster at level 1, whose difficulty the test uses.
+        resisting.InputMonster.Creature.Skills[SkillType.Military].AddPoints(20);
+        passing.InputMonster.Creature.Skills[SkillType.Military].AddPoints(20);
 
         resisting.InputCombat.RunTurn(resisting.InputCastingTime);
         passing.InputCombat.RunTurn(passing.InputCastingTime);

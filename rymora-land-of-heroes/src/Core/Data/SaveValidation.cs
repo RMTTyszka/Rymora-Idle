@@ -141,10 +141,6 @@ public static class SaveValidation
 
     private static void ValidateCreature(CreatureSaveData creature, PowerCatalog? powers)
     {
-        if (creature.Level <= 0)
-        {
-            throw new InvalidOperationException($"Creature {creature.Name} has an invalid level.");
-        }
 
         if (creature.SpiritPoints is < 0 || !Creature.IsValidRecoveryProgress(creature.PassiveSpiritRecoverySeconds)
             || !Creature.IsValidRecoveryProgress(creature.PassiveLifeRecoverySeconds))

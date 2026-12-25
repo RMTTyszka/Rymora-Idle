@@ -301,6 +301,7 @@ internal static class JsonGameContentLoader
             EncounterTuning = config.EncounterTuning,
             PlaceLevels = config.PlaceLevels,
             Animals = config.Animals,
+            CreatureLevel = config.CreatureLevel,
             GroundLootLifetimeSeconds = config.GroundLootLifetimeSeconds
         };
 
@@ -987,6 +988,7 @@ internal static class JsonGameContentLoader
         public EncounterTuningConfig EncounterTuning { get; set; } = EncounterTuningConfig.Default;
         public PlaceLevelConfig PlaceLevels { get; set; } = PlaceLevelConfig.Default;
         public AnimalConfig Animals { get; set; } = AnimalConfig.Default;
+        public CreatureLevelConfig CreatureLevel { get; set; } = CreatureLevelConfig.Default;
         public double GroundLootLifetimeSeconds { get; set; } = LootGround.LifetimeSeconds;
         public string StandardEquipmentOre { get; set; } = string.Empty;
     }

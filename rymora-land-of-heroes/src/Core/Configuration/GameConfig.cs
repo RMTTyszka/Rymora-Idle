@@ -46,6 +46,7 @@ public sealed record GameConfig(
     public EncounterTuningConfig EncounterTuning { get; init; } = EncounterTuningConfig.Default;
     public PlaceLevelConfig PlaceLevels { get; init; } = PlaceLevelConfig.Default;
     public AnimalConfig Animals { get; init; } = AnimalConfig.Default;
+    public CreatureLevelConfig CreatureLevel { get; init; } = CreatureLevelConfig.Default;
     public double GroundLootLifetimeSeconds { get; init; } = Loot.LootGround.LifetimeSeconds;
 
     public void Validate()
@@ -142,6 +143,9 @@ public sealed record GameConfig(
 
         if (Animals is null || !Animals.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Animals), "Animal settings need positive times and a positive maximum level.");
+
+        if (CreatureLevel is null || !CreatureLevel.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(CreatureLevel), "The creature level needs positive skill and attribute counts and a positive divisor.");
 
         if (PlaceLevels is null || !PlaceLevels.IsValid())
             throw new ArgumentOutOfRangeException(nameof(PlaceLevels), "Victories before a boss need positive counts with positive weights.");

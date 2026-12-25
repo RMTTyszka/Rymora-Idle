@@ -295,7 +295,6 @@ public static class SaveRestorer
             save.Life,
             save.TemplateId is null ? config.Life : (findLife(save.TemplateId) ?? config.Life),
             save.Id,
-            save.Level,
             save.ArchetypeId,
             save.SpiritPoints,
             save.PassiveSpiritRecoverySeconds,
@@ -306,7 +305,8 @@ public static class SaveRestorer
             save.Traits,
             race,
             save.TemplateId,
-            save.Rank);
+            save.Rank,
+            config.CreatureLevel);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
     }

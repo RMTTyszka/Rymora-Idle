@@ -33,10 +33,10 @@ public sealed class Creature
 ### 2.1 Level
 
 ```
-Level = totalAttributePoints + totalSkillPoints / someDivisor
+Level = max(1, floor((average of the SkillCount highest skill points + average of the AttributeCount highest attribute points) / Divisor))
 ```
 
-Exact formula: postponed (pending decision).
+`Creature.Level` is this formula (`CreatureLevelConfig.LevelOf`, `creatureLevel` in `game_config.json`: 10, 3 and 10), worked out from `StatInstance.Points` (race included, equipment and effects not) at every read and never saved. Every creature takes the config at construction (`levelConfig`, default `CreatureLevelConfig.Default`): `MonsterFactory`, `CreatureCatalog.CreateHero` and `SaveRestorer` pass `GameConfig.CreatureLevel`. The level a monster is made at only picks its points and item levels. Saves no longer write `CreatureSaveData.Level`; the field of older saves is ignored on load.
 
 ### 2.2 MaxLife
 

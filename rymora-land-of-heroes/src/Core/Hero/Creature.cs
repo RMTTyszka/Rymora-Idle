@@ -16,6 +16,7 @@ public sealed class Creature
     private readonly SpiritPointsConfig _spiritPointsConfig;
     private readonly ItemLevelBonusRules _itemBonuses;
     private readonly LifeConfig _lifeConfig;
+    private readonly CreatureLevelConfig _levelConfig;
     private float _vitalityEffectPoints;
     private float _life;
     private int _spiritPoints;
@@ -27,7 +28,6 @@ public sealed class Creature
         StatBlock<PropertyType> properties,
         Equipment equipment,
         LifeConfig lifeConfig,
-        int level = 1,
         string? archetypeId = null,
         SpiritPointsConfig? spiritPointsConfig = null,
         ItemLevelBonusRules? itemBonuses = null,
@@ -35,11 +35,13 @@ public sealed class Creature
         CreatureTraits? traits = null,
         Race? race = null,
         string? templateId = null,
-        MonsterRankProfile? rank = null)
-        : this(name, attributes, skills, properties, equipment, lifeConfig, life: null, id: null, level: level,
+        MonsterRankProfile? rank = null,
+        CreatureLevelConfig? levelConfig = null)
+        : this(name, attributes, skills, properties, equipment, lifeConfig, life: null, id: null,
             archetypeId: archetypeId, spiritPoints: null, spiritRecoverySeconds: 0, lifeRecoverySeconds: 0,
             spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default,
-            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race, templateId, rank ?? MonsterRankProfile.Normal)
+            itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race, templateId, rank ?? MonsterRankProfile.Normal,
+            levelConfig ?? CreatureLevelConfig.Default)
     {
     }
 
@@ -52,7 +54,6 @@ public sealed class Creature
         LifeConfig lifeConfig,
         float? life,
         string? id,
-        int level,
         string? archetypeId,
         int? spiritPoints,
         double spiritRecoverySeconds,
@@ -63,14 +64,14 @@ public sealed class Creature
         CreatureTraits? traits,
         Race? race,
         string? templateId,
-        MonsterRankProfile rank)
+        MonsterRankProfile rank,
+        CreatureLevelConfig levelConfig)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
 
         Id = id ?? Guid.NewGuid().ToString("N");
         Name = name;
-        Level = level;
+        _levelConfig = levelConfig;
         ArchetypeId = archetypeId;
         Attributes = attributes;
         Skills = skills;
@@ -102,7 +103,6 @@ public sealed class Creature
         float life,
         LifeConfig lifeConfig,
         string? id = null,
-        int level = 1,
         string? archetypeId = null,
         int? spiritPoints = null,
         double spiritRecoverySeconds = 0,
@@ -113,7 +113,8 @@ public sealed class Creature
         CreatureTraits? traits = null,
         Race? race = null,
         string? templateId = null,
-        MonsterRankProfile? rank = null)
+        MonsterRankProfile? rank = null,
+        CreatureLevelConfig? levelConfig = null)
     {
         if (!float.IsFinite(life) || life < 0)
         {
@@ -136,14 +137,19 @@ public sealed class Creature
         }
 
         return new Creature(name, attributes, skills, properties, equipment, lifeConfig,
-            life, id, level, archetypeId, spiritPoints, spiritRecoverySeconds,
+            life, id, archetypeId, spiritPoints, spiritRecoverySeconds,
             lifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race,
-            templateId, rank ?? MonsterRankProfile.Normal);
+            templateId, rank ?? MonsterRankProfile.Normal, levelConfig ?? CreatureLevelConfig.Default);
     }
 
     public string Id { get; }
     public string Name { get; }
-    public int Level { get; }
+
+    /// <summary>
+    /// The level, worked out from the creature's own skill and attribute points at every query and never stored (see
+    /// <see cref="CreatureLevelConfig"/>). The points include the race; equipment and effects do not count.
+    /// </summary>
+    public int Level => _levelConfig.LevelOf(Attributes, Skills);
 
     /// <summary>The archetype of the monster template this creature was made from. Heroes have none.</summary>
     public string? ArchetypeId { get; }

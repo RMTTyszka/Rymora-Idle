@@ -112,7 +112,7 @@ public sealed class HeroProgressionTests
     }
 
     [Fact]
-    public void Old_combat_saves_use_the_restored_monster_level_for_progression()
+    public void A_saved_combat_works_out_the_monster_level_from_its_points_whatever_level_an_old_save_wrote()
     {
         var application = CreateApplication(PartyActionType.Mine, new SequenceRandomSource(), locationLevel: 2);
         var hero = application.Parties.Get("party-1").Leader!;
@@ -130,8 +130,8 @@ public sealed class HeroProgressionTests
 
         restored.Update(1);
 
-        Assert.Equal(1, restored.ActiveCombats["party-1"].Monsters[0].Creature.Level);
-        Assert.Equal(10, restored.Parties.Get("party-1").Leader!.Skills[SkillType.Swordmanship].Points);
+        Assert.Equal(2, restored.ActiveCombats["party-1"].Monsters[0].Creature.Level);
+        Assert.Equal(12, restored.Parties.Get("party-1").Leader!.Skills[SkillType.Swordmanship].Points);
     }
 
     [Theory]

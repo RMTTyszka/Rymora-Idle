@@ -60,7 +60,6 @@ public sealed record CreatureSaveData(
     EquipmentSaveData Equipment,
     string? Id = null,
     IReadOnlyList<CombatStrategyRule>? CombatStrategy = null,
-    int Level = 1,
     CombatKnowledgeData? Knowledge = null,
     IReadOnlyList<ItemSaveData>? InventoryItems = null,
     string? ArchetypeId = null,

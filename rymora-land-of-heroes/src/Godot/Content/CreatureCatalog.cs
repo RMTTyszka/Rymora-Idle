@@ -17,6 +17,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
     private readonly ProgressionConfig _progression;
     private readonly SpiritPointsConfig _spiritPoints;
     private readonly ItemLevelBonusRules _itemBonuses;
+    private readonly CreatureLevelConfig _levelConfig;
     private readonly IRandomSource _random = new SystemRandomSource();
     private readonly MonsterFactory _monsterFactory;
     private readonly HeroFactory _heroFactory;
@@ -32,8 +33,9 @@ internal sealed class CreatureCatalog : IMonsterDrops
     {
         _progression = config.Progression;
         _spiritPoints = config.SpiritPoints;
+        _levelConfig = config.CreatureLevel;
         _itemBonuses = new ItemLevelBonusRules(config.ItemLevelBonuses, config.AttackSpeed);
-        _monsterFactory = new MonsterFactory(_progression, _random, _spiritPoints, config.MonsterMagicLevels, _itemBonuses);
+        _monsterFactory = new MonsterFactory(_progression, _random, _spiritPoints, config.MonsterMagicLevels, _itemBonuses, config.CreatureLevel);
         _heroFactory = new HeroFactory(_progression);
         _monsterPoints = monsterPoints;
         var gear = new Dictionary<string, IEquipmentTemplate>(StringComparer.OrdinalIgnoreCase);
@@ -208,7 +210,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
     private Creature CreateHero(string templateId, MonsterTemplate template, string name, StatBlock<AttributeType> attributes, StatBlock<SkillType> skills,
         EquipmentPool equipment, Race? race) =>
         new(name, attributes, skills, StatBlock<PropertyType>.Create(0, 1), equipment.CreateEquipment(_random, 1), template.Life,
-            spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, race: race, templateId: templateId);
+            spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, race: race, templateId: templateId, levelConfig: _levelConfig);
 
     public Creature CreateCreature(CreatureTemplate reference, int level)
     {

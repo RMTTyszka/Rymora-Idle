@@ -5,8 +5,12 @@ using RymoraLandOfHeroes.Core.Content;
 namespace RymoraLandOfHeroes.Core.Hero;
 
 public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource random, SpiritPointsConfig? spiritPointsConfig = null,
-    MonsterMagicLevelConfig? magicLevels = null, ItemLevelBonusRules? itemBonuses = null)
+    MonsterMagicLevelConfig? magicLevels = null, ItemLevelBonusRules? itemBonuses = null, CreatureLevelConfig? levelConfig = null)
 {
+    /// <summary>
+    /// Makes a monster of <paramref name="level"/>: the level gives its points and the level of its items. Once made, its level is
+    /// worked out from its points like any creature's (<see cref="Creature.Level"/>), so its race and kind count.
+    /// </summary>
     public Creature Create(MonsterTemplate template, int level, RollRange points, string? templateId = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
@@ -14,9 +18,9 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
         var attributes = RollStats(points, progression.AttributeValueDivisor, template.AttributeBonuses, AttributeLimits.MinimumPoints);
         var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses, float.NegativeInfinity);
         var monster = new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
-            CreateEquipment(template, level), template.Life, level: level, archetypeId: template.Archetype.Id,
+            CreateEquipment(template, level), template.Life, archetypeId: template.Archetype.Id,
             spiritPointsConfig: spiritPointsConfig, itemBonuses: itemBonuses, innateBonuses: template.InnatePropertyBonuses, traits: template.OwnTraits, race: template.Race, templateId: templateId,
-            rank: template.Rank);
+            rank: template.Rank, levelConfig: levelConfig);
         foreach (var powerId in template.PowerIds)
         {
             monster.Knowledge.LearnPower(powerId);

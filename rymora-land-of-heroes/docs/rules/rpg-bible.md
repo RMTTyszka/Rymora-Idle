@@ -14,6 +14,8 @@ A natural, harmonious system (Ramiro, 2026-12-24, for the whole development): ru
 
 Heroes, monsters and tamed animals are all creatures, and every creature rule applies to each of them through the same code (Ramiro, 2026-12-24, harmony rule): life and death, passive recovery and Rest, effects in and out of combat, properties and their bonuses, equipment and weight, powers and strategy. A tamed animal is a member of the party for every such rule: it rests with the party, carries effects beyond combat (an effect that kills it outside combat kills it for good, as in combat) and slows the party with its weight. A saved animal reads its kind (rank, race, traits, bonuses, life rule) from the current monster record, like a monster of a saved combat.
 
+Level (Ramiro, 2026-12-25): every creature's level is the average of the points of its 10 highest skills plus the average of the points of its 3 highest attributes, divided by 10, rounded down, never below 1 (`creatureLevel` in game_config.json, Balance screen: both counts and the divisor). It is worked out at every read and never saved, so it rises as the creature trains. The points are the creature's own, race included; equipment and effects do not count (not discussed with Ramiro; it is what the base does today). The level asked for when a monster or animal is made (an encounter's place level, half the place level for taming) still gives its points (5 per level) and the level of its items; from then on its level is the calculated one, so a monster whose race or kind adds points can read a level above the one it was made at.
+
 The only differences between them are decisions of Ramiro:
 
 - A hero turns passive powers on and off; a monster cannot choose, so every passive power it knows is active. The animal is a monster and follows the monster rule.
@@ -101,15 +103,11 @@ Confirmed:
 - Heroes don't have a vocation, profession or archetype.
 - Heroes don't have an origin, personality or alignment as a character rule.
 - A hero's level doesn't go up directly.
-- A hero's level is calculated from the total points in attributes and skills.
+- A hero's level is calculated from the points in attributes and skills, with the creature level formula (see Creatures).
 - When a hero dies, they become a ghost.
 - A ghost hero must go to a church to be resurrected at the cross.
 - When a hero dies, nothing happens automatically: the player chooses where the spirit goes.
 - When a hero dies, the body will stay at the place of death for a limited time so the items can be recovered (Ramiro: a rule still to be implemented). Today there is no body: the dead hero keeps the items they carry and they travel with the spirit.
-
-Prototype inconsistency:
-
-- The old prototype has a hero level, but doesn't confirm that the level is calculated from the total points in attributes and skills.
 
 Confirmed:
 
