@@ -10,6 +10,18 @@ This document does not describe the project's internal organization, tools, scre
 
 A natural, harmonious system (Ramiro, 2026-12-24, for the whole development): rules are general, not one rule per case. Something that works like an existing kind of thing follows that kind's rules automatically: Rest is healing over time, so whatever stops healing over time stops Rest; an effect does what it does in and out of combat; damage that takes life to zero kills, wherever it comes from. When an existing rule already answers a case, that rule applies and no new question or special case is made. A question to Ramiro is only for missing content or values, or for a case no existing rule covers.
 
+## Creatures
+
+Heroes, monsters and tamed animals are all creatures, and every creature rule applies to each of them through the same code (Ramiro, 2026-12-24, harmony rule): life and death, passive recovery and Rest, effects in and out of combat, properties and their bonuses, equipment and weight, powers and strategy. A tamed animal is a member of the party for every such rule: it rests with the party, carries effects beyond combat (an effect that kills it outside combat kills it for good, as in combat) and slows the party with its weight. A saved animal reads its kind (rank, race, traits, bonuses, life rule) from the current monster record, like a monster of a saved combat.
+
+The only differences between them are decisions of Ramiro:
+
+- A hero turns passive powers on and off; a monster cannot choose, so every passive power it knows is active. The animal is a monster and follows the monster rule.
+- A monster's attribute points never go below 1; a hero's can be 0.
+- A monster's attributes include its race when it is made; a hero reads the race at every query.
+- Only heroes revive at a church; a fallen animal is gone for good. Only heroes hold items and coins.
+- Training by use, combat defeat with the animal standing and the animal of a fallen hero: see Animal Taming.
+
 ## Status of the Information
 
 Each rule should be read with one of these statuses:
@@ -395,8 +407,8 @@ Confirmed:
 - In the prototype, each effective point of Vitality adds maximum life.
 - A character is alive when their current life is greater than zero.
 - When taking damage that would bring life below zero, life stays at zero.
-- By default, a living hero regains 10 life every 10 seconds while resting at a Safe place, and 1 life every 10 seconds outside Rest, including during combat. Both rates are configurable under `recovery`.
-- Life recovery stops at maximum life. Rest and passive recovery cannot revive a fallen hero.
+- By default, a living creature of the party (a hero or a tamed animal) regains 10 life every 10 seconds while the party rests at a Safe place, and 1 life every 10 seconds outside Rest, including during combat. Both rates are configurable under `recovery`.
+- Life recovery stops at maximum life. Rest and passive recovery cannot revive a fallen creature.
 - Passive recovery does not stop in combat (Ramiro, 2026-12-15), so monsters recover life and Spirit Points passively during the fight too, with the same `recovery.passiveLife` and `recovery.passiveSpirit` cycle as heroes. The LifeRegen property speeds up the life cycle (see Properties). An effect that blocks regeneration stops the passive life recovery of the monsters as well.
 
 Pending decision:
@@ -432,9 +444,10 @@ Weight limit (confirmed):
 
 - Carrying capacity comes from Strength, with a simple formula: capacity = base + Strength x value per point (values in `game_config.json`, under `carrying`).
 - Worn equipment counts toward the carried weight.
-- At 80% or more of capacity the hero is slowed.
-- Above 100% of capacity the hero can't move.
+- At 80% or more of capacity the creature is slowed.
+- Above 100% of capacity the creature can't move.
 - Being slowed affects everything: travel, exploration, gathering, crafting, training and combat.
+- The weight rule is a creature rule (2026-12-25, harmony rule): in combat it slows every fighter, monsters included, and a party moves at the pace of its most burdened fighter, its animal included.
 - Gathering and crafting stop when the next item would take the hero above 100%.
 - The weight of each weapon and piece of equipment comes from its catalog entry; a crafted item weighs what the equipment's entry says.
 

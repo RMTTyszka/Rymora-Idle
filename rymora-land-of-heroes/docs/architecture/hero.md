@@ -14,6 +14,8 @@ The **Hero** domain covers creatures (heroes and monsters), attributes, skills, 
 
 ## 2. Creature
 
+Heroes, monsters and tamed animals are all `Creature`: every rule lives here or in `Combatant` and reads no kind. The application iterates `Party.Fighters` (heroes and animals) for creature rules (passive recovery, Rest, lasting effects, weight) and `Party.Members` only for what belongs to heroes (items, coins, actions, revival). The few kind differences are listed in the bible, section Creatures.
+
 ```csharp
 public sealed class Creature
 {
@@ -179,7 +181,7 @@ Functions of ValiantPoints, Reaction, Life: postponed.
 | LifeRegen | Speeds up the life recovery cycle, passive and Rest |
 | SpiritPointsRegen | Speeds up the Spirit Points recovery cycle, passive and Rest |
 
-Recovery over time (`Creature.AdvanceRecovery`, one method for both paces, `RecoveryConfig.Passive` and `RecoveryConfig.Rest`, as `RecoveryPace`; entry points `AdvancePassiveRecovery` and `AdvanceRestRecovery`): the elapsed time added to each cycle is `deltaTime x (1 + RegenSpeedConfig.BonusOf(points))`, so the progress stays in unspeeded seconds and a change of speed keeps it. `RegenSpeedConfig` (`recovery.lifeRegen` and `recovery.spiritPointsRegen` in `game_config.json`, `percentPerPoint` 2 each) turns points into a fraction with a floor of -99%. The points come from `Creature.PropertyWithoutEffects` out of combat and from `Combatant.GetProperty` (effects included) in combat. `GameApplication.AdvancePassiveRecovery` runs for the party members and, while the party fights, for the monsters (`Combatant.AdvancePassiveRecovery`); while the party rests at a Safe place, the Rest branch of `RunPartyActions` calls `AdvanceRestRecovery` for each member in place of the passive one (the Rest action only keeps its own time for its end). Each creature keeps one progress per pool (`LifeRecoverySeconds`, `SpiritRecoverySeconds`, saved as `PassiveLifeRecoverySeconds`/`PassiveSpiritRecoverySeconds`), shared by both paces. Saves written before these properties existed restore them with 0 points (`SaveRestorer.RestoreProperties`). No equipment slot gives them.
+Recovery over time (`Creature.AdvanceRecovery`, one method for both paces, `RecoveryConfig.Passive` and `RecoveryConfig.Rest`, as `RecoveryPace`; entry points `AdvancePassiveRecovery` and `AdvanceRestRecovery`): the elapsed time added to each cycle is `deltaTime x (1 + RegenSpeedConfig.BonusOf(points))`, so the progress stays in unspeeded seconds and a change of speed keeps it. `RegenSpeedConfig` (`recovery.lifeRegen` and `recovery.spiritPointsRegen` in `game_config.json`, `percentPerPoint` 2 each) turns points into a fraction with a floor of -99%. The points come from `Creature.PropertyWithoutEffects` out of combat and from `Combatant.GetProperty` (effects included) in combat. `GameApplication.AdvancePassiveRecovery` runs for the party's fighters (`Party.Fighters`: heroes and their animals) and, while the party fights, for the monsters (`Combatant.AdvancePassiveRecovery`); while the party rests at a Safe place, the Rest branch of `RunPartyActions` calls `AdvanceRestRecovery` for each fighter in place of the passive one (the Rest action only keeps its own time for its end). Each creature keeps one progress per pool (`LifeRecoverySeconds`, `SpiritRecoverySeconds`, saved as `PassiveLifeRecoverySeconds`/`PassiveSpiritRecoverySeconds`), shared by both paces. Saves written before these properties existed restore them with 0 points (`SaveRestorer.RestoreProperties`). No equipment slot gives them.
 
 ---
 
