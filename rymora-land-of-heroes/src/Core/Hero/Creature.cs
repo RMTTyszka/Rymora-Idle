@@ -411,18 +411,26 @@ public sealed class Creature
     /// <summary>Healing over time outside combat, such as a heal over time effect the creature carries. Returns the life recovered.</summary>
     public float HealOverTime(float amount) => HealOverTime(amount, LastingEffects);
 
+    /// <summary>A direct heal outside combat, such as what a potion restores at once. Returns the life recovered.</summary>
+    public float HealDirectly(float amount) => HealDirectly(amount, LastingEffects);
+
+    /// <summary>
+    /// The one way life is healed at once: heal powers and what items restore. Nothing is healed while an effect acting on the
+    /// creature stops direct heals, and never past the maximum life. Returns the life recovered.
+    /// </summary>
+    internal float HealDirectly(float amount, IEffectRestrictions restrictions) =>
+        restrictions.BlocksDirectHeals ? 0 : HealFor(amount);
+
     /// <summary>
     /// The one way life is recovered over time: passive recovery, Rest and heal over time effects alike. Nothing is recovered
     /// while an effect acting on the creature takes healing over time away, and never past the maximum life. Returns the life
     /// recovered.
     /// </summary>
-    internal float HealOverTime(float amount, IEffectRestrictions restrictions)
-    {
-        if (restrictions.BlocksHealOverTime)
-        {
-            return 0;
-        }
+    internal float HealOverTime(float amount, IEffectRestrictions restrictions) =>
+        restrictions.BlocksHealOverTime ? 0 : HealFor(amount);
 
+    private float HealFor(float amount)
+    {
         var lifeBefore = Life;
         Heal(amount);
         return Life - lifeBefore;

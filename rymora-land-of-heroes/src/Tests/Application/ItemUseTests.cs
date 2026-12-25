@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Automation;
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Effects;
@@ -179,11 +180,55 @@ public sealed class ItemUseTests
         Assert.Equal([new LastingEffect(wisdom, OneHour, Elixir: true)], restored.Parties.Get("party").Members[0].LastingEffects.All);
     }
 
+    [Fact]
+    public void A_potion_restores_life_at_once_up_to_the_maximum()
+    {
+        var potion = new ItemTemplate("potion", "Potion", 1, 0.5f, ItemUses.Consumable, restoration: new ItemRestoration(30, 0));
+        var (application, hero) = Scenario(quantity: 2, potion);
+        hero.TakeDamage(40);
+        var life = hero.Life;
+
+        Assert.True(application.UseItem(hero, potion.Id, 1));
+        Assert.Equal(life + 30, hero.Life, 3);
+
+        application.UseItem(hero, potion.Id, 1);
+        Assert.Equal(hero.MaxLife, hero.Life, 3);
+    }
+
+    [Fact]
+    public void A_potion_restores_spirit_points_at_once()
+    {
+        var potion = new ItemTemplate("potion", "Potion", 1, 0.5f, ItemUses.Consumable, restoration: new ItemRestoration(0, 20));
+        var tired = TestObjectMother.CreateCreature("Hero");
+        var hero = Creature.Restore("Hero", tired.Attributes, tired.Skills, tired.Properties, tired.Equipment, tired.Life,
+            new LifeConfig(100, 10), spiritPoints: 5);
+        var (application, _) = Scenario(quantity: 1, potion, hero: hero);
+
+        Assert.True(application.UseItem(hero, potion.Id, 1));
+
+        Assert.Equal(25, hero.SpiritPoints);
+    }
+
+    [Fact]
+    public void Cant_be_directly_healed_stops_the_life_a_potion_restores()
+    {
+        var unhealable = new EffectDefinition("unhealable", "Unhealable", 10, [new RestrictionPart(CannotBeDirectHealed: true)]);
+        var potion = new ItemTemplate("potion", "Potion", 1, 0.5f, ItemUses.Consumable, restoration: new ItemRestoration(30, 0));
+        var (application, hero) = Scenario(quantity: 1, potion);
+        hero.TakeDamage(40);
+        var life = hero.Life;
+        hero.LastingEffects.Add(unhealable, 60);
+
+        Assert.True(application.UseItem(hero, potion.Id, 1));
+
+        Assert.Equal(life, hero.Life, 3);
+    }
+
     private static (Core.Application.GameApplication Application, Creature Hero) Scenario(int quantity, ItemTemplate? item = null,
-        EffectDefinition? effect = null)
+        EffectDefinition? effect = null, Creature? hero = null)
     {
         item ??= Elixir;
-        var hero = TestObjectMother.CreateCreature("Hero");
+        hero ??= TestObjectMother.CreateCreature("Hero");
         hero.Inventory.AddItem(Item.FromTemplate(item, quantity));
         var party = new Core.Party.Party("party", new Core.Common.TilePosition(0, 0));
         party.AddMember(hero);

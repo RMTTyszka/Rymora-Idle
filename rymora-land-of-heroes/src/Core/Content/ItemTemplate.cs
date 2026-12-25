@@ -40,7 +40,7 @@ public sealed record AnimaStoneLearning
 public sealed record ItemTemplate
 {
     public ItemTemplate(string id, string name, int level, float weight, ItemUses uses, long basePrice = 0,
-        string icon = "", AnimaStoneLearning? animaStone = null, ConsumableEffect? effect = null)
+        string icon = "", AnimaStoneLearning? animaStone = null, ConsumableEffect? effect = null, ItemRestoration? restoration = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -61,6 +61,11 @@ public sealed record ItemTemplate
             throw new ArgumentException("Only a consumable item can carry an effect, with an effect id and a positive duration.", nameof(effect));
         }
 
+        if (restoration is not null && (!restoration.IsValid() || (uses & ItemUses.Consumable) == 0))
+        {
+            throw new ArgumentException("Only a consumable item can restore life or Spirit Points, with no negative amount.", nameof(restoration));
+        }
+
         Id = id;
         Name = name;
         Level = level;
@@ -70,6 +75,7 @@ public sealed record ItemTemplate
         Icon = icon ?? string.Empty;
         AnimaStone = animaStone;
         Effect = effect;
+        Restoration = restoration;
     }
 
     public string Id { get; }
@@ -86,8 +92,11 @@ public sealed record ItemTemplate
     /// <summary>The effect using the item gives, or null when using it gives none.</summary>
     public ConsumableEffect? Effect { get; }
 
-    /// <summary>Whether a hero can use the item for its effect.</summary>
-    public bool IsUsable => Effect is not null;
+    /// <summary>What using the item restores at once, or null when it restores nothing.</summary>
+    public ItemRestoration? Restoration { get; }
+
+    /// <summary>Whether a hero can use the item, for what it restores or for its effect.</summary>
+    public bool IsUsable => Effect is not null || Restoration is not null;
 
     public bool Has(ItemUses use) => (Uses & use) == use;
 }

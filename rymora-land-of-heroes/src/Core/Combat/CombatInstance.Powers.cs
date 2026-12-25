@@ -54,13 +54,9 @@ public sealed partial class CombatInstance
     private void Heal(Combatant caster, CombatPowerCast cast, PowerDefinition definition)
     {
         var target = cast.Target;
-        var lifeBefore = target.Creature.Life;
-        if (!target.CannotBeDirectHealed)
-        {
-            target.Creature.Heal(RollPowerAmount(caster, cast, definition, AverageEnemyLevel(caster)));
-        }
-
-        var healed = target.Creature.Life - lifeBefore;
+        var healed = target.Restrictions.BlocksDirectHeals
+            ? 0
+            : target.HealDirectly(RollPowerAmount(caster, cast, definition, AverageEnemyLevel(caster)));
         Publish(new(caster, target, CombatEventType.Healed, 0, false, false, cast.Power, HealedAmount: healed, PowerId: cast.PowerId));
     }
 

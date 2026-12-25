@@ -969,7 +969,9 @@
       "Hills",
       "Mountain",
       "Peak"
-    ]
+    ],
+    "potion": "6ac936f6-d62e-4755-b24d-8a0cfee5611b",
+    "elixir": "94d9bd39-427f-419c-a149-1b6457ecc80b"
   },
   {
     "name": "Strong Clove",
@@ -1040,7 +1042,9 @@
     "terrains": [
       "DenseForest",
       "Forest"
-    ]
+    ],
+    "potion": "c9316da2-b835-40e2-afbc-5790dc5d5796",
+    "elixir": "cca9f7c0-bb8a-4f34-a736-7cf93797ff46"
   },
   {
     "name": "Wild Fern",
@@ -1106,7 +1110,9 @@
     "terrains": [
       "Marsh",
       "Swamp"
-    ]
+    ],
+    "potion": "709c3096-3c64-4fa9-8d61-3898f434e3dc",
+    "elixir": "c3d3d6aa-39e6-47c8-9cde-dc66ccb3a9a0"
   },
   {
     "name": "Fetid Mushroom",
@@ -1172,7 +1178,9 @@
     "terrains": [
       "Ice",
       "Snow"
-    ]
+    ],
+    "potion": "4b58387b-e95b-48aa-b258-ecbce444d84d",
+    "elixir": "056127a6-7463-4b33-8d40-4d8da02b7bc9"
   },
   {
     "name": "Frozen Pinecone",
@@ -1238,7 +1246,9 @@
     "terrains": [
       "Caatinga",
       "Desert"
-    ]
+    ],
+    "potion": "6b62779e-840c-4b3c-bbaf-f0350ab8da03",
+    "elixir": "fa06b47e-9060-42d9-a7e2-74b101debc08"
   },
   {
     "name": "Sand Cactus",
@@ -1303,7 +1313,9 @@
     "color": "White",
     "terrains": [
       "Plain"
-    ]
+    ],
+    "potion": "ab6407ab-ffc3-476d-af20-aa15b109904f",
+    "elixir": "1aef8832-158c-4de5-a212-77410e820aa6"
   },
   {
     "name": "Black Garlic",
@@ -1363,7 +1375,9 @@
     "color": "Green",
     "terrains": [
       "Water"
-    ]
+    ],
+    "potion": "ce89c983-3f6a-4b1f-87a1-68cb6f9eea93",
+    "elixir": "027ad86a-ae8f-47fc-965c-cf2bf4fbf96f"
   },
   {
     "name": "Fire Algae",

@@ -2,7 +2,8 @@
 extends VBoxContainer
 
 ## Item fields besides name, level and weight: the icon, the base price, what the item can be used for and, for a
-## consumable, the effect using it gives, how long that effect lasts and whether the item is an elixir.
+## consumable, the life and Spirit Points using it restores at once, the effect it gives, how long that effect lasts and
+## whether the item is an elixir.
 
 signal edited
 
@@ -22,6 +23,8 @@ var _icon_path := ""
 var _price := LineEdit.new()
 var _uses: Dictionary = {}
 var _effect_rows := VBoxContainer.new()
+var _restores_life := LineEdit.new()
+var _restores_spirit := LineEdit.new()
 var _effect := SearchablePicker.option()
 var _effect_seconds := LineEdit.new()
 var _effect_id := ""
@@ -47,6 +50,10 @@ func _init() -> void:
 	_add_row("Uses", flags)
 	_effect_rows.add_theme_constant_override("separation", 8)
 	add_child(_effect_rows)
+	for field: LineEdit in [_restores_life, _restores_spirit]:
+		field.text_changed.connect(func(_text: String) -> void: edited.emit())
+	_add_row("Restores life", _restores_life, _effect_rows)
+	_add_row("Restores Spirit Points", _restores_spirit, _effect_rows)
 	_effect.fit_to_longest_item = false
 	_effect.item_selected.connect(func(index: int) -> void:
 		_effect_id = str(_effect.get_item_metadata(index))
@@ -67,6 +74,8 @@ func display(record: Dictionary) -> void:
 	_price.text = str(int(price)) if price is int or price is float else ""
 	for key in _uses:
 		_uses[key].set_pressed_no_signal(record.get(key, false) == true)
+	_restores_life.text = _amount_text(record.get("restoresLife"))
+	_restores_spirit.text = _amount_text(record.get("restoresSpiritPoints"))
 	_effect_id = str(record.get("effect", ""))
 	_fill_effects()
 	var seconds: Variant = record.get("effectSeconds")
@@ -87,7 +96,26 @@ func apply(record: Dictionary) -> String:
 		record["icon"] = _icon_path
 	for key in _uses:
 		record[key] = _uses[key].button_pressed
-	return _apply_effect(record)
+	var restore_error := _apply_amount(record, "restoresLife", _restores_life, "life")
+	if restore_error.is_empty():
+		restore_error = _apply_amount(record, "restoresSpiritPoints", _restores_spirit, "Spirit Points")
+	return restore_error if not restore_error.is_empty() else _apply_effect(record)
+
+
+## Writes what a consumable restores at once; empty or zero restores nothing and is not stored.
+func _apply_amount(record: Dictionary, key: String, field: LineEdit, what: String) -> String:
+	var text := field.text.strip_edges()
+	if not _uses.consumable.button_pressed or text.is_empty() or text == "0":
+		record.erase(key)
+		return ""
+	if not text.is_valid_int() or text.to_int() < 0:
+		return "Enter the %s restored as a whole number of zero or more." % what
+	record[key] = text.to_int()
+	return ""
+
+
+static func _amount_text(value: Variant) -> String:
+	return str(int(value)) if (value is int or value is float) and value > 0 else ""
 
 
 func _apply_effect(record: Dictionary) -> String:

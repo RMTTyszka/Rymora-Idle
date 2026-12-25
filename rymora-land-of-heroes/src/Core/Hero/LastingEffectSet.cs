@@ -50,7 +50,11 @@ public sealed class LastingEffectSet : IEffectRestrictions
         _effects.Add(effect);
     }
 
-    public bool BlocksHealOverTime => _effects.Any(effect => effect.Definition.Parts.OfType<RestrictionPart>().Any(part => part.CannotHealOverTime));
+    public bool BlocksHealOverTime => Restrictions.Any(part => part.CannotHealOverTime);
+
+    public bool BlocksDirectHeals => Restrictions.Any(part => part.CannotBeDirectHealed);
+
+    private IEnumerable<RestrictionPart> Restrictions => _effects.SelectMany(effect => effect.Definition.Parts.OfType<RestrictionPart>());
 
     /// <summary>The ticks of damage and healing over time that fall within the next <paramref name="seconds"/>, in the order they happen.</summary>
     public IReadOnlyList<LastingEffectTick> TicksWithin(float seconds) => _effects

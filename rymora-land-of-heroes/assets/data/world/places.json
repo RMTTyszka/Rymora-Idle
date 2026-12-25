@@ -196,6 +196,11 @@
         "id": "ce6bec8c-f75f-4c54-a9d7-bb0d095e9521"
       }
     ],
+    "apothecaries": [
+      {
+        "id": "029275ce-4d28-488e-9889-85584cf97c61"
+      }
+    ],
     "id": "099518b3-f376-4def-8cf6-b4b2582ede7e",
     "name": "Pilpothar",
     "x": -7,

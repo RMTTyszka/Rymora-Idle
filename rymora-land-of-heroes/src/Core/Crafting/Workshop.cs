@@ -11,7 +11,7 @@ public enum Workshop
     Sawmill,
     Jeweler,
     Tailor,
-    Alchemist
+    Apothecary
 }
 
 public static class WorkshopRules
@@ -24,7 +24,7 @@ public static class WorkshopRules
         Workshop.Sawmill => SkillType.Carpentery,
         Workshop.Jeweler => SkillType.Tinkering,
         Workshop.Tailor => SkillType.Tailoring,
-        Workshop.Alchemist => SkillType.Alchemy,
+        Workshop.Apothecary => SkillType.Alchemy,
         _ => throw new ArgumentOutOfRangeException(nameof(workshop), workshop, "Unknown workshop.")
     };
 

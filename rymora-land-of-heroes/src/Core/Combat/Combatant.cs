@@ -120,8 +120,6 @@ public sealed class Combatant
 	/// <summary>What the active effects take away from this combatant.</summary>
 	public IEffectRestrictions Restrictions => _effects;
 
-	/// <summary>Whether the active effects stop heal powers from healing this combatant.</summary>
-	public bool CannotBeDirectHealed => _effects.BlocksDirectHeals;
 
 	/// <summary>Passive recovery during combat, with the regen properties and the restrictions of the active effects.</summary>
 	public void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery) =>
@@ -129,6 +127,9 @@ public sealed class Combatant
 
 	/// <summary>Healing over time during combat, stopped while an active effect takes it away. Returns the life recovered.</summary>
 	public float HealOverTime(float amount) => Creature.HealOverTime(amount, _effects);
+
+	/// <summary>A direct heal during combat, stopped while an active effect stops direct heals. Returns the life recovered.</summary>
+	public float HealDirectly(float amount) => Creature.HealDirectly(amount, _effects);
 
 	/// <summary>Puts the effect on the combatant, replacing the one it already has from a source of the same bonus type.</summary>
 	public void ApplyEffect(ActiveEffect effect)

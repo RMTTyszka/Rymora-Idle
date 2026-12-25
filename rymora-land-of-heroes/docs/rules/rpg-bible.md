@@ -1536,15 +1536,28 @@ Confirmed (alchemy, Ramiro, 2026-12-24):
 
 - Alchemy makes potions and elixirs from herbs. A potion has an instant effect and can also carry an effect, usually short; an elixir gives an effect that lasts long (1 hour of play time).
 - A potion takes 5 herbs and an elixir takes 20 herbs.
-- Each herb makes a different potion; the herb's level does not change what the potion does. Ramiro will say what each herb makes.
+- Each herb makes a different potion; the herb's level does not change what the potion does.
 - A creature carries only one elixir at a time (Ramiro, 2026-12-24; for every creature by the creature rule). Using another elixir replaces the effect of the one it carries; using the same elixir again starts its time over, like any effect applied again. An elixir does not replace effects from other sources. An item is an elixir when its "Elixir" box is checked in the Items editor (shown with the effect of a consumable); an elixir needs an effect.
 - The strength of a potion's or elixir's effect is fixed: it does not scale with anyone's points.
 - The Alchemy test uses Wisdom.
 - Potions and elixirs are sold to merchants with "Buys items"; there is no separate potion mark.
-- Built (2026-12-25), on the base every workshop uses (screen, plans, macros, test, failures): a herb can name, in the Materials editor, the potion and the elixir it brews, both items of the items catalog (the potion list shows consumable items, the elixir list shows elixirs). A potion takes 5 of that herb and an elixir 20 (`alchemy` in game_config.json, Balance screen). Brewing happens at an Alchemist, a workshop places list in the editor like the others (no place has one yet).
+- Built (2026-12-25), on the base every workshop uses (screen, plans, macros, test, failures): a herb can name, in the Materials editor, the potion and the elixir it brews, both items of the items catalog (the potion list shows consumable items, the elixir list shows elixirs). A potion takes 5 of that herb and an elixir 20 (`alchemy` in game_config.json, Balance screen). Brewing happens at an Apothecary (Ramiro, 2026-12-25), a workshop places list in the editor like the others; Pilpothar has one.
 - The test is the crafting test (1 to 100 + 4 x points against 120 + 40 x (level - 1)) with Alchemy and Wisdom against the herb's level; the second failure in a row loses the herbs. Each level of a herb is its own stack and its own order, as in every workshop. The brewed item takes the herb's level, as every crafted item takes its material's level, and is priced from its base price on the usual level curve.
-- "Alchemist" is a provisional workshop name until Ramiro names it.
-- Waiting on Ramiro: what each herb brews and its values, the duration of potions, and using items in combat (time to use, use on an ally). No potion or elixir exists in the content yet.
+- A consumable item can restore life and Spirit Points at once (Items editor: Restores life, Restores Spirit Points), besides its effect. The life it restores is a direct heal: "Can't be directly healed" stops it, as it stops heal powers. Using an item applies its effect first and then restores, so a maximum life the effect raises counts.
+- The Primordial herbs (Ramiro approved the table, 2026-12-25, "por hora"; values chosen by Claude, Ramiro delegated them and will adjust). Potion effects last 60 seconds, elixirs 1 hour. Every effect is its own effect in the catalog.
+
+  | Herb | Potion (5 herbs) | Elixir (20 herbs) |
+  |---|---|---|
+  | Primordial Herb | restores 30 life | LifeRegen +25 |
+  | Primordial Algae | restores 20 Spirit Points | Agility +5 |
+  | Primordial Bark | Protection +4 | Vitality +5 |
+  | Primordial Shrub | AttackSpeed +10 | Strength +5 |
+  | Primordial Moss | CastingSpeed +10 | Wisdom +5 |
+  | Primordial Mushroom | SpecialPower +10 | Intuition +5 |
+  | Primordial Flower | Evasion +10 | Charisma +5 |
+
+- Weight and price (Claude's estimate, Ramiro allowed): the brewed item weighs half the herbs it takes, as crafted gear weighs half its material (potion 1.25, elixir 5), and its base price is the herbs' worth times the equipment multiplier (1.5): potion 1,410 copper, elixir 5,640 copper at level 1.
+- Using items in combat is waiting on Ramiro: using an item is instant and has a cooldown (Ramiro, 2026-12-25); still open whether the cooldown is one for every item or one per item, and whether an item can be used on an ally.
 
 Using items (Ramiro, 2026-12-24; implemented):
 
@@ -1604,7 +1617,7 @@ This information exists in the old prototype, but must not become a final rule w
 6. [Confirmed] Inventory: per hero; a hero takes equipment and carried items when changing party. Coins belong to the party.
 7. [Confirmed] Materials: the list comes from Ramiro's materials spreadsheet (see Materials).
 8. [Confirmed] Cities replaced by Safe places, merchants and churches configured on each place. [Postponed] Dungeon/EnterDungeon: late TODO, don't implement now.
-9. [Confirmed] Crafting: forge, tannery, sawmill, tailor, jeweler and alchemist implemented. Tailoring produces Bandages. Tinkering makes jewelry at the jeweler. Alchemy brews potions and elixirs from herbs at the alchemist (no potion content yet).
+9. [Confirmed] Crafting: forge, tannery, sawmill, tailor, jeweler and apothecary implemented. Tailoring produces Bandages. Tinkering makes jewelry at the jeweler. Alchemy brews potions and elixirs from herbs at the apothecary.
 10. [Confirmed] Pure idle in v1. ValiantPoints as a player resource (details postponed).
 11. [Confirmed] No offline progress: the game only advances while it is open.
 12. [Confirmed] New game: title screen, single save, and the player creates the three heroes (name, race, weapon, 20 attribute points and 50 skill points to distribute). See New Game and Character Creation.

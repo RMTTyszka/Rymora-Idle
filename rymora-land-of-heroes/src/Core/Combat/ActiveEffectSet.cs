@@ -65,7 +65,6 @@ internal sealed class ActiveEffectSet : IEffectRestrictions
 
     public bool BlocksHealOverTime => Restrictions.Any(part => part.CannotHealOverTime);
 
-    /// <summary>Whether any of the effects stops heal powers from healing the bearer.</summary>
     public bool BlocksDirectHeals => Restrictions.Any(part => part.CannotBeDirectHealed);
 
     private IEnumerable<RestrictionPart> Restrictions => _effects.SelectMany(effect => effect.Parts<RestrictionPart>());

@@ -99,7 +99,7 @@ internal sealed class HeroBackpackList(
             row.AddChild(CreateEquipButton(item, slots));
         }
 
-        if (application.GetItemEffect(item) is not null)
+        if (application.GetUsableItem(item) is not null)
         {
             row.AddChild(CreateUseButton(item));
         }

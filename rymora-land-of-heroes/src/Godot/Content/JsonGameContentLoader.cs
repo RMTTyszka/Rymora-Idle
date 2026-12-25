@@ -443,7 +443,14 @@ internal static class JsonGameContentLoader
             (item.Ingredient ? ItemUses.Ingredient : ItemUses.None)
             | (item.Sellable ? ItemUses.Sellable : ItemUses.None)
             | (item.Consumable ? ItemUses.Consumable : ItemUses.None),
-            item.BasePrice, item.Icon, effect: LoadConsumableEffect(item, effects)));
+            item.BasePrice, item.Icon, effect: LoadConsumableEffect(item, effects), restoration: LoadRestoration(item)));
+
+    /// <summary>What a consumable item restores at once, or null when it restores nothing.</summary>
+    private static ItemRestoration? LoadRestoration(ItemDto item) => item.RestoresLife == 0 && item.RestoresSpiritPoints == 0
+        ? null
+        : item.Consumable && item.RestoresLife >= 0 && item.RestoresSpiritPoints >= 0
+            ? new ItemRestoration(item.RestoresLife, item.RestoresSpiritPoints)
+            : throw new InvalidOperationException($"Item {item.Name} needs to be consumable to restore life or Spirit Points, with no negative amount.");
 
     /// <summary>The effect a consumable item gives, or null when it names none. The effect must be in the effects catalog.</summary>
     private static ConsumableEffect? LoadConsumableEffect(ItemDto item, EffectCatalog effects)
@@ -811,7 +818,7 @@ internal static class JsonGameContentLoader
                 .Concat(ReadWorkshops(entry.Sawmills, Workshop.Sawmill, entry.Id, workshopIds))
                 .Concat(ReadWorkshops(entry.Jewelers, Workshop.Jeweler, entry.Id, workshopIds))
                 .Concat(ReadWorkshops(entry.Tailors, Workshop.Tailor, entry.Id, workshopIds))
-                .Concat(ReadWorkshops(entry.Alchemists, Workshop.Alchemist, entry.Id, workshopIds))
+                .Concat(ReadWorkshops(entry.Apothecaries, Workshop.Apothecary, entry.Id, workshopIds))
                 .ToArray();
 
             var place = new PlaceDefinition(
@@ -965,7 +972,7 @@ internal static class JsonGameContentLoader
         public List<PlaceServiceDto?>? Sawmills { get; set; }
         public List<PlaceServiceDto?>? Jewelers { get; set; }
         public List<PlaceServiceDto?>? Tailors { get; set; }
-        public List<PlaceServiceDto?>? Alchemists { get; set; }
+        public List<PlaceServiceDto?>? Apothecaries { get; set; }
     }
 
     private sealed class GameConfigDto
@@ -1242,6 +1249,8 @@ internal static class JsonGameContentLoader
         public string? Effect { get; set; }
         public float EffectSeconds { get; set; }
         public bool Elixir { get; set; }
+        public int RestoresLife { get; set; }
+        public int RestoresSpiritPoints { get; set; }
     }
 
     private sealed class MonsterArchetypeDto

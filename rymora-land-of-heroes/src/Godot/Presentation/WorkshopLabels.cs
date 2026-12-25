@@ -11,7 +11,7 @@ internal static class WorkshopLabels
         Workshop.Sawmill => "Sawmill",
         Workshop.Jeweler => "Jeweler",
         Workshop.Tailor => "Tailor",
-        Workshop.Alchemist => "Alchemist",
+        Workshop.Apothecary => "Apothecary",
         _ => workshop.ToString()
     };
 }

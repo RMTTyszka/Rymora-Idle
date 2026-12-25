@@ -82,7 +82,7 @@ public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, Ma
     public static CraftingRecipe Brew(ItemTemplate product, MaterialItem herb, int herbQuantity) =>
         new(product.Id, product.Name, MaterialKind.Herb, herbQuantity, product.Weight)
         {
-            Workshop = Workshop.Alchemist,
+            Workshop = Workshop.Apothecary,
             MaterialId = herb.Id,
             ProductItemId = product.Id
         };

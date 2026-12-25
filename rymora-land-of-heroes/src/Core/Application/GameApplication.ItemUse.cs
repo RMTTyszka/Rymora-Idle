@@ -11,19 +11,22 @@ namespace RymoraLandOfHeroes.Core.Application;
 /// </summary>
 public sealed partial class GameApplication
 {
-    /// <summary>The effect one unit of <paramref name="stack"/> gives when used, or null when it gives none.</summary>
-    public ConsumableEffect? GetItemEffect(Item stack) =>
-        !string.IsNullOrWhiteSpace(stack.Id) && _items.TryGet(stack.Id, out var template) && template.Effect is { } effect
-        && Effects.Contains(effect.EffectId)
-            ? effect
+    /// <summary>
+    /// The catalog item one unit of <paramref name="stack"/> is when it can be used, for what it restores or for its effect,
+    /// or null when it cannot.
+    /// </summary>
+    public ItemTemplate? GetUsableItem(Item stack) =>
+        !string.IsNullOrWhiteSpace(stack.Id) && _items.TryGet(stack.Id, out var template) && template.IsUsable
+        && (template.Effect is null || Effects.Contains(template.Effect.EffectId))
+            ? template
             : null;
 
-    /// <summary>Whether <paramref name="hero"/> can use one unit of the stack now: a living hero outside combat, with an item that gives an effect.</summary>
+    /// <summary>Whether <paramref name="hero"/> can use one unit of the stack now: a living hero outside combat, with a usable item.</summary>
     public bool CanUseItem(Creature hero, string stackKey, int stackLevel) => FindUsableItem(hero, stackKey, stackLevel) is not null;
 
     /// <summary>
-    /// The hero uses one unit of the stack and carries its effect for the effect's play time, in and out of combat. While
-    /// the party records a macro, the use becomes one of its steps.
+    /// The hero uses one unit of the stack: it gains the item's effect for the effect's play time, in and out of combat, and
+    /// then what the item restores at once. While the party records a macro, the use becomes one of its steps.
     /// </summary>
     public bool UseItem(Creature hero, string stackKey, int stackLevel)
     {
@@ -46,16 +49,31 @@ public sealed partial class GameApplication
         }
 
         (party, stack) = (usable.Party, usable.Stack);
-        hero.LastingEffects.Add(Effects.Get(usable.Effect.EffectId), usable.Effect.DurationSeconds, usable.Effect.Elixir);
-        FollowLastingVitality(hero, party);
+        ApplyItem(hero, usable.Item, party);
         RecordActivity(party, ActivityEventKind.ItemUsed, subject: stack.Name, quantity: 1, actor: hero);
         return true;
     }
 
-    private (GameParty Party, Item Stack, ConsumableEffect Effect)? FindUsableItem(Creature hero, string stackKey, int stackLevel) =>
+    /// <summary>The effect comes first, so a maximum life it raises is already there when the item heals.</summary>
+    private void ApplyItem(Creature hero, ItemTemplate item, GameParty party)
+    {
+        if (item.Effect is { } effect)
+        {
+            hero.LastingEffects.Add(Effects.Get(effect.EffectId), effect.DurationSeconds, effect.Elixir);
+            FollowLastingVitality(hero, party);
+        }
+
+        if (item.Restoration is { } restoration)
+        {
+            hero.HealDirectly(restoration.Life);
+            hero.RecoverSpiritPoints(restoration.SpiritPoints);
+        }
+    }
+
+    private (GameParty Party, Item Stack, ItemTemplate Item)? FindUsableItem(Creature hero, string stackKey, int stackLevel) =>
         hero.IsAlive && FindParty(hero) is { IsInCombat: false } party && hero.Inventory.GetItem(stackKey, stackLevel) is { } stack
-        && GetItemEffect(stack) is { } effect
-            ? (party, stack, effect)
+        && GetUsableItem(stack) is { } item
+            ? (party, stack, item)
             : null;
 
     /// <summary>

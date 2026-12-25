@@ -25,7 +25,7 @@ public sealed class AlchemyTests
     public void A_potion_takes_five_of_its_herb_and_is_the_catalog_item_at_the_herb_level()
     {
         var (application, hero) = Scenario(Herbs(Mint, level: 3, quantity: 6));
-        var order = application.GetCraftingOptions("party", Workshop.Alchemist).Single(option => option.Recipe == PotionRecipe);
+        var order = application.GetCraftingOptions("party", Workshop.Apothecary).Single(option => option.Recipe == PotionRecipe);
 
         Assert.True(application.StartCrafting("party", order, 1));
         application.Update(application.Config.Crafting.AttemptSeconds);
@@ -40,7 +40,7 @@ public sealed class AlchemyTests
     public void An_elixir_takes_twenty_of_its_herb()
     {
         var (application, hero) = Scenario(Herbs(Mint, level: 1, quantity: 19));
-        var order = application.GetCraftingOptions("party", Workshop.Alchemist).Single(option => option.Recipe == ElixirRecipe);
+        var order = application.GetCraftingOptions("party", Workshop.Apothecary).Single(option => option.Recipe == ElixirRecipe);
 
         Assert.Equal(CraftingAvailability.NotEnoughMaterial, application.GetCraftingAvailability("party", order));
 
@@ -53,22 +53,22 @@ public sealed class AlchemyTests
     {
         var (application, _) = Scenario(Herbs(Sage, level: 1, quantity: 20));
 
-        Assert.Empty(application.GetCraftingOptions("party", Workshop.Alchemist));
+        Assert.Empty(application.GetCraftingOptions("party", Workshop.Apothecary));
     }
 
     [Fact]
     public void Each_level_of_a_herb_is_its_own_order_and_the_test_uses_alchemy_and_wisdom_against_the_herb_level()
     {
         var (application, hero) = Scenario(SkillTestConfig.Default, Herbs(Mint, level: 1, quantity: 5), Herbs(Mint, level: 2, quantity: 5));
-        var levels = application.GetCraftingOptions("party", Workshop.Alchemist).Where(option => option.Recipe == PotionRecipe)
+        var levels = application.GetCraftingOptions("party", Workshop.Apothecary).Where(option => option.Recipe == PotionRecipe)
             .Select(option => option.Material.Level).Order();
-        var chance = application.GetCraftingSuccessChance("party", Workshop.Alchemist, Herb(Mint, 1));
+        var chance = application.GetCraftingSuccessChance("party", Workshop.Apothecary, Herb(Mint, 1));
 
         Assert.Equal([1, 2], levels);
-        Assert.True(application.GetCraftingSuccessChance("party", Workshop.Alchemist, Herb(Mint, 2)) < chance);
+        Assert.True(application.GetCraftingSuccessChance("party", Workshop.Apothecary, Herb(Mint, 2)) < chance);
         hero.Attributes[AttributeType.Wisdom].AddPoints(5);
-        Assert.True(application.GetCraftingSuccessChance("party", Workshop.Alchemist, Herb(Mint, 1)) > chance);
-        Assert.Equal(SkillType.Alchemy, Workshop.Alchemist.Skill());
+        Assert.True(application.GetCraftingSuccessChance("party", Workshop.Apothecary, Herb(Mint, 1)) > chance);
+        Assert.Equal(SkillType.Alchemy, Workshop.Apothecary.Skill());
     }
 
     private static MaterialItem Herb(MaterialItem herb, int level) => herb with { Level = level };
@@ -84,7 +84,7 @@ public sealed class AlchemyTests
         var position = new TilePosition(0, 0);
         var baseWorld = TestObjectMother.CreateWorld(new SequenceRandomSource(), encounters: []);
         var world = new WorldState(baseWorld.Tiles.Select(tile => tile.Position == position
-            ? tile with { Place = new PlaceDefinition("lab", "Lab", position, Workshops: [new WorkshopDefinition("alchemist", "Alchemist", Workshop.Alchemist)]) }
+            ? tile with { Place = new PlaceDefinition("lab", "Lab", position, Workshops: [new WorkshopDefinition("apothecary", "Apothecary", Workshop.Apothecary)]) }
             : tile));
         var hero = TestObjectMother.CreateCreature("Hero");
         foreach (var item in carried)
