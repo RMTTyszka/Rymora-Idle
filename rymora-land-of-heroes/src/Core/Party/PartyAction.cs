@@ -63,6 +63,9 @@ public sealed record PartyActionRequest(
     CraftingOrder? Crafting = null,
     string? HeroId = null)
 {
+    /// <summary>The skill or attribute a Train animal action works on, kept in <see cref="ItemId"/>.</summary>
+    public string? AnimalFocusId => ItemId;
+
     public float TravelDuration => TravelStepTimes?.Sum() ?? (Path?.Count ?? 0) * TimeToExecute;
 }
 

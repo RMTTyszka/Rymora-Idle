@@ -55,7 +55,8 @@ public partial class DashboardMacroRecorder : Label
         GatherMacroAction { Kind: MacroActionKind.Fish } gather => $"Fish · {RepeatPolicyUi.Describe(gather.Repeat)}",
         GatherMacroAction { Kind: MacroActionKind.GatherHerbs } gather => $"Gather herbs · {RepeatPolicyUi.Describe(gather.Repeat)}",
         GatherMacroAction { Kind: MacroActionKind.Tame } gather => $"Tame an animal · {RepeatPolicyUi.Describe(gather.Repeat)}",
-        GatherMacroAction { Kind: MacroActionKind.TrainAnimal } gather => $"Train the animal · {RepeatPolicyUi.Describe(gather.Repeat)}",
+        GatherMacroAction { Kind: MacroActionKind.TrainAnimal } gather =>
+            $"Train the animal's {EnumLabels.Words(gather.ItemId ?? "focus").ToLowerInvariant()} · {RepeatPolicyUi.Describe(gather.Repeat)}",
         GatherMacroAction { Kind: MacroActionKind.Prospect } gather => $"Prospect · {RepeatPolicyUi.Describe(gather.Repeat)}",
         GatherMacroAction { ItemName: { } wood } gather => $"Cut {HeroDashboardPresenter.MaterialName(wood, MaterialKind.Wood)} · {RepeatPolicyUi.Describe(gather.Repeat)}",
         GatherMacroAction gather => $"Cut wood · {RepeatPolicyUi.Describe(gather.Repeat)}",

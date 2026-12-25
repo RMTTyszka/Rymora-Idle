@@ -213,7 +213,9 @@ public static class SaveRestorer
     {
         var creature = RestoreCreature(save.Creature, resolver, config, findRace, findLife, attributesFollowRace: false);
         creature.Knowledge.LearnAll(save.Creature.Knowledge ?? CombatKnowledgeData.Empty);
-        return new TamedAnimal(creature, save.Terrain);
+        return AnimalFocus.TryParse(save.TrainingFocus, out var focus)
+            ? new TamedAnimal(creature, save.Terrain, focus, Math.Max(0, save.TrainingProgress))
+            : new TamedAnimal(creature, save.Terrain);
     }
 
     /// <summary>Current names of equipment and weapons by id, so crafted items follow renames in the content.</summary>

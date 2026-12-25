@@ -18,9 +18,9 @@ public partial class HeroDashboardPresenter
 
     /// <summary>What the animal rows show, so the list is built again when it changes.</summary>
     private static string DescribeAnimal(GameParty party) =>
-        party.Animal is { } animal ? $"{party.AnimalOwner?.Id}:{animal.Creature.Name}:{animal.Level}" : string.Empty;
+        party.Animal is { } animal ? $"{party.AnimalOwner?.Id}:{animal.Creature.Name}:{animal.Level}:{animal.Focus?.Id}:{animal.TrainingProgress}" : string.Empty;
 
-    private static readonly AmountPrompt TrainAnimalPrompt = new("Animal training", "Levels");
+    private static readonly AmountPrompt TrainAnimalPrompt = new("Animal training", "Points");
 
     private void AddAnimalActivities(GameParty party, TilePosition position, bool drafting)
     {
@@ -45,12 +45,10 @@ public partial class HeroDashboardPresenter
         var summary = $"{animal.Creature.Name} · Level {animal.Level}";
         if (_application.CanTrainAt(position))
         {
-            var atHighestLevel = animal.Level >= _application.Config.Animals.MaxLevel;
-            var (train, _, _) = AddRow(_activityList, "Animal training", atHighestLevel ? $"{summary} · Highest level" : summary,
-                drafting ? "Add training" : "Train");
-            train.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.TrainAnimal, HeroId: owner.Id),
-                id => _application.StartAnimalTrainingActivity(id, owner.Id), TrainAnimalPrompt);
-            train.SetMeta("blocked", atHighestLevel);
+            var (train, _, _) = AddRow(_activityList, "Animal training", DescribeTraining(animal, summary), drafting ? "Add training" : "Train");
+            train.Pressed += () => ChooseFocus(animal, focus => StartPlannableActivity(
+                new PartyPlanStep(PartyPlanAction.TrainAnimal, TargetId: focus.Id, HeroId: owner.Id),
+                id => _application.StartAnimalTrainingActivity(id, owner.Id, focus), TrainAnimalPrompt));
             _animalButtons.Add(train);
         }
 
@@ -70,6 +68,25 @@ public partial class HeroDashboardPresenter
         {
             button.Disabled = !canChoose || button.GetMeta("blocked", false).AsBool();
         }
+    }
+
+    /// <summary>The animal, and the bar of what its training works on.</summary>
+    private string DescribeTraining(TamedAnimal animal, string summary) => animal.Focus is { } focus
+        ? $"{summary} · {EnumLabels.Words(focus.Id)} {animal.TrainingProgress}/{_application.GetAnimalTrainingGoal(animal.Creature, focus)}"
+        : summary;
+
+    /// <summary>Asks which skill or attribute of the animal its training works on.</summary>
+    private void ChooseFocus(TamedAnimal animal, Action<AnimalFocus> chosen)
+    {
+        var choices = AnimalFocus.All.Select(focus => new PickerChoice(focus.Id, EnumLabels.Words(focus.Id),
+            $"Level {_application.GetAnimalTrainingLevel(animal.Creature, focus)} · {focus.StatOf(animal.Creature).Points:0.#} points")).ToArray();
+        _heroPicker.Open("Animal training: choose what to train", choices, animal.Focus?.Id, id =>
+        {
+            if (AnimalFocus.TryParse(id, out var focus))
+            {
+                chosen(focus);
+            }
+        });
     }
 
     /// <summary>Asks which living hero tries to tame; a party with a single living hero needs no question.</summary>

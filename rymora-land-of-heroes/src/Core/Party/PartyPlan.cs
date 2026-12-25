@@ -1,5 +1,6 @@
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Hero;
 
 namespace RymoraLandOfHeroes.Core.Party;
 
@@ -25,7 +26,7 @@ public sealed record PartyPlanStep(
         PartyPlanAction.Gather => Gathering is { } type && GatheringAction.IsGathering(type) && Amount >= 0,
         PartyPlanAction.Explore or PartyPlanAction.Rest => Amount >= 0,
         PartyPlanAction.Tame => !string.IsNullOrWhiteSpace(HeroId),
-        PartyPlanAction.TrainAnimal => !string.IsNullOrWhiteSpace(HeroId) && Amount >= 0,
+        PartyPlanAction.TrainAnimal => !string.IsNullOrWhiteSpace(HeroId) && AnimalFocus.TryParse(TargetId, out _) && Amount >= 0,
         PartyPlanAction.Train => HasTarget && !string.IsNullOrWhiteSpace(SubjectId) && !string.IsNullOrWhiteSpace(HeroId),
         PartyPlanAction.Craft => Crafting?.IsValid() == true && Amount > 0,
         PartyPlanAction.Sell => HasTarget && !string.IsNullOrWhiteSpace(SubjectId) && ItemLevel > 0 && Amount > 0,
@@ -38,7 +39,7 @@ public sealed record PartyPlanStep(
     /// Gathering, exploring and resting take an optional <see cref="Amount"/> (cycles or seconds). Without one (0) the
     /// step goes on until the player stops it, like the same action started outside a plan, so nothing can follow it.
     /// </summary>
-    public bool IsUnlimited => Action is PartyPlanAction.Gather or PartyPlanAction.Explore or PartyPlanAction.Rest && Amount == 0;
+    public bool IsUnlimited => Action is PartyPlanAction.Gather or PartyPlanAction.Explore or PartyPlanAction.Rest or PartyPlanAction.TrainAnimal && Amount == 0;
 
     private bool HasTarget => !string.IsNullOrWhiteSpace(TargetId);
 }

@@ -198,10 +198,11 @@ public partial class HeroDashboardPresenter
 
         if (party.Animal is { } animal && party.AnimalOwner is { } owner && _application.CanTrainAt(destination))
         {
-            add("Animal training", "Animal training", $"{animal.Creature.Name} · Level {animal.Level}",
-                () => RunMapActivity(destination, new PartyPlanStep(PartyPlanAction.TrainAnimal, HeroId: owner.Id),
-                    () => StartActivity(id => _application.StartAnimalTrainingActivity(id, owner.Id)), TrainAnimalPrompt),
-                animal.Level < _application.Config.Animals.MaxLevel && !IsRunningHere(party, access, PartyActionType.TrainAnimal));
+            add("Animal training", "Animal training", DescribeTraining(animal, $"{animal.Creature.Name} · Level {animal.Level}"),
+                () => ChooseFocus(animal, focus => RunMapActivity(destination,
+                    new PartyPlanStep(PartyPlanAction.TrainAnimal, TargetId: focus.Id, HeroId: owner.Id),
+                    () => StartActivity(id => _application.StartAnimalTrainingActivity(id, owner.Id, focus)), TrainAnimalPrompt)),
+                !IsRunningHere(party, access, PartyActionType.TrainAnimal));
         }
     }
 

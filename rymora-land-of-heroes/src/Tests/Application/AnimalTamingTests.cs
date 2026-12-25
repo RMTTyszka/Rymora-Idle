@@ -144,18 +144,19 @@ public sealed class AnimalTamingTests
     [Fact]
     public void A_plan_step_to_tame_ends_with_the_animal_and_lets_the_next_step_run()
     {
-        var (app, party) = CreateApplication(safePlace: true);
+        var (app, party) = CreateApplication(safePlace: true, progressPerLevel: 1);
         var hero = party.Leader!;
 
         Assert.True(app.BeginPlan(party.Id));
         Assert.True(app.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.Tame, HeroId: hero.Id)));
-        Assert.True(app.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.TrainAnimal, Amount: 2, HeroId: hero.Id)));
+        Assert.True(app.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.TrainAnimal, Amount: 2, TargetId: nameof(SkillType.Parry), HeroId: hero.Id)));
         Assert.True(app.ExecutePlan(party.Id));
         for (var second = 0; second < 80; second++)
             app.Update(1);
 
         Assert.Equal(PartyPlanStatus.Completed, party.Plan!.Status);
-        Assert.Equal(3, hero.Companion!.Level);
+        Assert.Equal(1, hero.Companion!.Level);
+        Assert.True(hero.Companion.Creature.Skills[SkillType.Parry].Points >= 2);
     }
 
     [Fact]
@@ -182,34 +183,51 @@ public sealed class AnimalTamingTests
     private static (HeroMoveRefusal, string?) Describe(HeroMoveCheck check) => (check.Refusal, check.BlockingPartyId);
 
     [Fact]
-    public void Training_raises_the_animal_one_level_for_each_passed_test_up_to_the_highest_level()
+    public void A_full_training_bar_gives_the_animal_a_point_in_the_skill_or_attribute_trained_and_not_a_level()
     {
-        var (app, party) = CreateApplication(maxLevel: 3, safePlace: true);
-        party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
+        var (app, party) = CreateApplication(safePlace: true, progressPerLevel: 1);
+        var animal = party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 3);
+        var strength = animal.Creature.Attributes[AttributeType.Strength].Points;
 
-        Assert.True(app.StartAnimalTrainingActivity(party.Id, party.Leader!.Id));
-        app.Update(10);
-        Assert.Equal(2, party.Leader!.Companion!.Level);
+        Assert.True(app.StartAnimalTrainingActivity(party.Id, party.Leader!.Id, AnimalFocus.Of(AttributeType.Strength)));
         app.Update(10);
 
-        Assert.Equal(3, party.Leader!.Companion!.Level);
-        Assert.True(party.ActionQueue.IsIdle);
-        Assert.False(app.CanTrainAnimal(party.Id, party.Leader!.Id));
+        var trained = party.Leader!.Companion!;
+        Assert.Equal(strength + 1, trained.Creature.Attributes[AttributeType.Strength].Points);
+        Assert.Equal((3, 0), (trained.Level, trained.TrainingProgress));
     }
 
     [Fact]
-    public void An_animal_keeps_its_wounds_when_training_gives_it_a_level()
+    public void Passed_tests_fill_the_bar_before_the_point_comes_and_the_bar_belongs_to_what_is_trained()
     {
-        var (app, party) = CreateApplication(safePlace: true);
-        party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
-        party.Leader!.Companion!.Creature.TakeDamage(party.Leader!.Companion.Creature.MaxLife / 2);
+        var (app, party) = CreateApplication(safePlace: true, progressPerLevel: 100_000);
+        var animal = party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
+        var agility = animal.Creature.Attributes[AttributeType.Agility].Points;
 
-        Assert.True(app.StartAnimalTrainingActivity(party.Id, party.Leader!.Id));
+        Assert.True(app.StartAnimalTrainingActivity(party.Id, party.Leader!.Id, AnimalFocus.Of(AttributeType.Agility)));
         app.Update(10);
+        Assert.Equal(AnimalFocus.Of(AttributeType.Agility), party.Leader!.Companion!.Focus);
+        Assert.True(party.Leader!.Companion!.TrainingProgress > 0);
+        Assert.Equal(agility, party.Leader!.Companion!.Creature.Attributes[AttributeType.Agility].Points);
 
-        var animal = party.Leader!.Companion!;
-        Assert.Equal(2, animal.Level);
-        Assert.True(animal.Creature.Life < animal.Creature.MaxLife);
+        var bar = party.Leader!.Companion!;
+        Assert.Equal(bar.TrainingProgress, bar.ProgressOn(AnimalFocus.Of(AttributeType.Agility)));
+        Assert.Equal(0, bar.ProgressOn(AnimalFocus.Of(SkillType.Parry)));
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(4, 1)]
+    [InlineData(5, 1)]
+    [InlineData(10, 2)]
+    [InlineData(24, 4)]
+    public void The_bar_needs_the_configured_progress_for_each_level_of_what_is_trained_and_at_least_one(int points, int level)
+    {
+        var (app, party) = CreateApplication(progressPerLevel: 500);
+        var animal = party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
+        animal.Creature.Attributes[AttributeType.Strength].AddPoints(points - animal.Creature.Attributes[AttributeType.Strength].Points);
+
+        Assert.Equal(500 * level, app.GetAnimalTrainingGoal(animal.Creature, AnimalFocus.Of(AttributeType.Strength)));
     }
 
     [Fact]
@@ -219,7 +237,7 @@ public sealed class AnimalTamingTests
         party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
 
         Assert.False(app.CanTrainAnimal(party.Id, party.Leader!.Id));
-        Assert.False(app.StartAnimalTrainingActivity(party.Id, party.Leader!.Id));
+        Assert.False(app.StartAnimalTrainingActivity(party.Id, party.Leader!.Id, AnimalFocus.Of(SkillType.Parry)));
 
         (app, party) = CreateApplication(safePlace: true);
         party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
@@ -329,14 +347,15 @@ public sealed class AnimalTamingTests
     public void The_animal_survives_a_save_with_its_level_and_terrain()
     {
         var (app, party) = CreateApplication();
-        party.Leader!.SetCompanionForTest(Wolf, TerrainType.Forest, 4);
+        var tamed = party.Leader!.SetCompanionForTest(Wolf, TerrainType.Forest, 4);
+        party.Leader!.SetCompanion(tamed with { Focus = AnimalFocus.Of(SkillType.Parry), TrainingProgress = 40 });
 
         var save = JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(app.CreateSaveData(DateTimeOffset.UnixEpoch)))!;
         var restored = SaveRestorer.Restore(save, CreateWorld(6, [Wolf], null, false), TestObjectMother.CreateGameConfig(), TestObjectMother.CreateLeveledMonster);
 
         var animal = restored.Parties.Get(party.Id).Leader!.Companion;
         Assert.NotNull(animal);
-        Assert.Equal((4, TerrainType.Forest), (animal.Level, animal.Terrain));
+        Assert.Equal((4, TerrainType.Forest, AnimalFocus.Of(SkillType.Parry), 40), (animal.Level, animal.Terrain, animal.Focus, animal.TrainingProgress));
     }
 
     private static WorldState CreateWorld(int placeLevel, IReadOnlyList<string> tamable, IReadOnlyDictionary<string, double>? chances, bool safePlace)
@@ -362,11 +381,11 @@ public sealed class AnimalTamingTests
 
     private static (GameApplication App, GameParty Party) CreateApplication(
         int placeLevel = 1, IReadOnlyList<string>? tamable = null, int maxLevel = 20, float encounterProbability = 0, GameParty? otherParty = null, GameParty? thirdParty = null, bool hardTests = false,
-        bool safePlace = false, IReadOnlyDictionary<string, double>? tamableChances = null)
+        bool safePlace = false, int progressPerLevel = 500, IReadOnlyDictionary<string, double>? tamableChances = null)
     {
         var party = new GameParty("tamer", Grove);
         party.AddMember(TestObjectMother.CreateCreature("Tamer"));
-        var config = TestObjectMother.CreateGameConfig(encounterProbability) with { Animals = new AnimalConfig(30, 10, maxLevel) };
+        var config = TestObjectMother.CreateGameConfig(encounterProbability) with { Animals = new AnimalConfig(30, 10, maxLevel, progressPerLevel) };
         if (hardTests)
         {
             config = config with { SkillTests = SkillTestConfig.Default };
@@ -380,7 +399,10 @@ public sealed class AnimalTamingTests
 
 internal static class AnimalTestExtensions
 {
-    public static void SetCompanionForTest(this Creature hero, string creatureId, TerrainType terrain, int level) =>
-        hero.SetCompanion(new TamedAnimal(
-            TestObjectMother.CreateLeveledMonster(new CreatureTemplate(creatureId, null, creatureId), level), terrain));
+    public static TamedAnimal SetCompanionForTest(this Creature hero, string creatureId, TerrainType terrain, int level)
+    {
+        var animal = new TamedAnimal(TestObjectMother.CreateLeveledMonster(new CreatureTemplate(creatureId, null, creatureId), level), terrain);
+        hero.SetCompanion(animal);
+        return animal;
+    }
 }

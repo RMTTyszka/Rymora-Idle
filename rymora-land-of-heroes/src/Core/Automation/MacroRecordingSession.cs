@@ -35,11 +35,14 @@ public sealed class MacroRecordingSession
         _actions.Add(new MoveToMacroAction(NextActionId("move"), target, useTerrainTiming, cautious));
     }
 
-    public void RecordLocalGather(MacroActionKind kind, MaterialItem? material, RepeatPolicy repeat, bool cautious = false, string? heroId = null)
+    public void RecordLocalGather(MacroActionKind kind, MaterialItem? material, RepeatPolicy repeat, bool cautious = false, string? heroId = null) =>
+        AddGather(kind, material?.Name, material?.Level, material?.Weight, material?.Id, repeat, cautious, heroId);
+
+    private void AddGather(MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, string? itemId, RepeatPolicy repeat,
+        bool cautious, string? heroId)
     {
-        var prefix = ActionIdPrefix(kind);
-        var action = new GatherMacroAction(
-            $"{Id}-{prefix}-{_nextActionNumber + 1}", kind, material?.Name, material?.Level, material?.Weight, repeat, cautious, material?.Id, heroId);
+        var action = new GatherMacroAction($"{Id}-{ActionIdPrefix(kind)}-{_nextActionNumber + 1}", kind, itemName, itemLevel, itemWeight, repeat,
+            cautious, itemId, heroId);
         _nextActionNumber++;
         _actions.Add(action);
     }
@@ -75,6 +78,23 @@ public sealed class MacroRecordingSession
         }
 
         RecordLocalGather(kind, material, cycles == 1 ? RepeatPolicy.Once : RepeatPolicy.Count(cycles), cautious, heroId);
+    }
+
+    /// <summary>
+    /// Records <paramref name="cycles"/> of taming, or of training the skill or attribute <paramref name="focusId"/> (null when taming),
+    /// joining them to the same action just recorded.
+    /// </summary>
+    internal void RecordAnimalCycles(TilePosition position, MacroActionKind kind, string? focusId, int cycles, bool cautious, string heroId)
+    {
+        EnsureLocation(position);
+        if (_actions[^1] is GatherMacroAction last && last.Kind == kind && last.ItemId == focusId && last.Cautious == cautious
+            && last.HeroId == heroId && last.Repeat.RepeatCount is { } previousCycles)
+        {
+            last.SetRepeat(RepeatPolicy.Count(previousCycles + cycles));
+            return;
+        }
+
+        AddGather(kind, null, null, null, focusId, cycles == 1 ? RepeatPolicy.Once : RepeatPolicy.Count(cycles), cautious, heroId);
     }
 
     internal void RecordCompletedSale(TilePosition position, string itemName, int itemLevel, string? itemId = null)

@@ -251,7 +251,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.ActivityStopped => $"Stopped the activity · {location}",
             ActivityEventKind.AnimalTamed => $"Tamed {entry.Subject} (level {entry.Level}) · {location}",
             ActivityEventKind.AnimalTamingFailed => $"Failed to tame an animal · {location}",
-            ActivityEventKind.AnimalTrained => $"{entry.Subject} reached level {entry.Level}",
+            ActivityEventKind.AnimalTrained => $"Trained {entry.Subject} (+1 point)",
             ActivityEventKind.AnimalReleased => $"Released {entry.Subject} · {location}",
             ActivityEventKind.AnimalDied => $"{entry.Subject} died · {location}",
             ActivityEventKind.ExplorationStarted => $"Started exploring · {location}",

@@ -222,7 +222,7 @@ public sealed partial class GameApplication
                     return false;
                 }
 
-                party.ActionQueue.Enqueue(CreateAnimalRequest(party, PartyActionType.TrainAnimal, step.HeroId!, levels: step.Amount));
+                party.ActionQueue.Enqueue(CreateAnimalRequest(party, PartyActionType.TrainAnimal, step.HeroId!, points: step.Amount, focusId: step.TargetId));
                 return true;
             case PartyPlanAction.Explore:
                 if (IsOverloaded(party.Id))

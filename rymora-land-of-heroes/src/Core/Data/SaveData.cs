@@ -77,7 +77,7 @@ public sealed record CreatureSaveData(
     TamedAnimalSaveData? Companion = null);
 
 /// <summary>The animal a hero tamed: the creature as it stands and the terrain it was tamed on.</summary>
-public sealed record TamedAnimalSaveData(CreatureSaveData Creature, TerrainType Terrain);
+public sealed record TamedAnimalSaveData(CreatureSaveData Creature, TerrainType Terrain, string? TrainingFocus = null, int TrainingProgress = 0);
 
 /// <summary>An effect a hero carries beyond combat: which effect of the catalog, how much play time it has left and how long it has lasted.</summary>
 public sealed record LastingEffectSaveData(string EffectId, float RemainingSeconds, float ElapsedSeconds = 0);
