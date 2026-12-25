@@ -231,6 +231,17 @@ public sealed class AnimalTamingTests
     }
 
     [Fact]
+    public void Training_stops_when_the_animal_reaches_the_highest_level_and_is_unavailable_from_then()
+    {
+        var (app, party) = CreateApplication(safePlace: true, maxLevel: 3);
+        var animal = party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 3);
+
+        Assert.True(app.IsAtHighestLevel(animal));
+        Assert.False(app.CanTrainAnimal(party.Id, party.Leader!.Id));
+        Assert.False(app.StartAnimalTrainingActivity(party.Id, party.Leader!.Id, AnimalFocus.Of(SkillType.Parry)));
+    }
+
+    [Fact]
     public void An_animal_is_trained_only_in_a_safe_place()
     {
         var (app, party) = CreateApplication();

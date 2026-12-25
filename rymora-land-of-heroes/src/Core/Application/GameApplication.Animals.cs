@@ -27,8 +27,12 @@ public sealed partial class GameApplication
     public bool CanTrainAnimal(string partyId, string heroId)
     {
         var party = Parties.Get(partyId);
-        return CanStartLocalActivity(party) && FindLivingMember(party, heroId) is { Companion: not null } && CanTrainAt(party.Position);
+        return CanStartLocalActivity(party) && FindLivingMember(party, heroId) is { Companion: { } animal } && !IsAtHighestLevel(animal)
+            && CanTrainAt(party.Position);
     }
+
+    /// <summary>Whether the level of the animal has reached the highest an animal can have, where training stops.</summary>
+    public bool IsAtHighestLevel(TamedAnimal animal) => animal.Level >= Config.Animals.MaxLevel;
 
     /// <summary>The level of the skill or attribute <paramref name="focus"/> of <paramref name="animal"/>, at least the first level.</summary>
     public int GetAnimalTrainingLevel(Creature animal, AnimalFocus focus) =>
@@ -88,12 +92,12 @@ public sealed partial class GameApplication
         var possible = FindLivingMember(party, heroId) is { } hero
             && (type == PartyActionType.Tame
                 ? !party.IsAnimalOwned && CanTameAt(party.Position)
-                : hero.Companion is not null && AnimalFocus.TryParse(action.ItemId, out _) && CanTrainAt(party.Position));
+                : hero.Companion is { } animal && !IsAtHighestLevel(animal) && AnimalFocus.TryParse(action.ItemId, out _) && CanTrainAt(party.Position));
         if (!possible)
         {
             party.Automation.Runner.Fail(type == PartyActionType.Tame
                 ? "The party can't tame an animal here: it has one already, or the terrain has none to tame."
-                : "The hero can't train an animal here: there is none, the skill or attribute to train is unknown, or the place is not safe.");
+                : "The hero can't train an animal here: there is none, it is at the highest level, the skill or attribute to train is unknown, or the place is not safe.");
             return null;
         }
 
@@ -196,7 +200,7 @@ public sealed partial class GameApplication
                 GetRecordingForAction(party, request)?.RecordAnimalCycles(party.Position, AnimalAction.MacroKindOf(request.ActionType),
                     request.AnimalFocusId, 1, request.Cautious, hero.Id);
                 state.MarkExecuted();
-                if (isTaming || state.IsComplete())
+                if (isTaming || state.IsComplete() || IsAtHighestLevel(hero.Companion!))
                 {
                     FinishCurrentAction(party);
                     return;

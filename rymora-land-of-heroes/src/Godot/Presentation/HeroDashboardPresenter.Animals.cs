@@ -45,7 +45,10 @@ public partial class HeroDashboardPresenter
         var summary = $"{animal.Creature.Name} · Level {animal.Level}";
         if (_application.CanTrainAt(position))
         {
-            var (train, _, _) = AddRow(_activityList, "Animal training", DescribeTraining(animal, summary), drafting ? "Add training" : "Train");
+            var atHighestLevel = _application.IsAtHighestLevel(animal);
+            var (train, _, _) = AddRow(_activityList, "Animal training", atHighestLevel ? $"{summary} · Highest level" : DescribeTraining(animal, summary),
+                drafting ? "Add training" : "Train");
+            train.SetMeta("blocked", atHighestLevel);
             train.Pressed += () => ChooseFocus(animal, focus => StartPlannableActivity(
                 new PartyPlanStep(PartyPlanAction.TrainAnimal, TargetId: focus.Id, HeroId: owner.Id),
                 id => _application.StartAnimalTrainingActivity(id, owner.Id, focus), TrainAnimalPrompt));
