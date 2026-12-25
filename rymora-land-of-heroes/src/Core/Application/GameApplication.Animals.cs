@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Hero;
@@ -38,8 +39,8 @@ public sealed partial class GameApplication
         }
 
         ClearActionQueueForManualAction(partyId);
-        Parties.Get(partyId).ActionQueue.Enqueue(new PartyActionRequest(
-            PartyActionType.Tame, PartyActionEndType.UntilStopped, Config.Animals.TamingActionTime, Cautious: cautious, HeroId: heroId));
+        var party = Parties.Get(partyId);
+        party.ActionQueue.Enqueue(CreateAnimalRequest(party, PartyActionType.Tame, heroId, cautious));
         return true;
     }
 
@@ -52,9 +53,44 @@ public sealed partial class GameApplication
         }
 
         ClearActionQueueForManualAction(partyId);
-        Parties.Get(partyId).ActionQueue.Enqueue(new PartyActionRequest(
-            PartyActionType.TrainAnimal, PartyActionEndType.UntilStopped, Config.Animals.TrainingActionTime, HeroId: heroId));
+        var party = Parties.Get(partyId);
+        party.ActionQueue.Enqueue(CreateAnimalRequest(party, PartyActionType.TrainAnimal, heroId));
         return true;
+    }
+
+    /// <summary>
+    /// A request to tame (one animal) or to train (<paramref name="levels"/> levels, or until the highest level when 0). A macro names
+    /// its action by <paramref name="automationActionId"/>; one started by hand while recording is recorded.
+    /// </summary>
+    private PartyActionRequest CreateAnimalRequest(GameParty party, PartyActionType action, string heroId, bool cautious = false, int levels = 0,
+        string? automationActionId = null)
+    {
+        var count = action == PartyActionType.Tame ? 1 : levels;
+        return new PartyActionRequest(action,
+            count > 0 ? PartyActionEndType.ByCount : PartyActionEndType.UntilStopped,
+            action == PartyActionType.Tame ? Config.Animals.TamingActionTime : Config.Animals.TrainingActionTime,
+            LimitCount: count > 0 ? count : null, AutomationActionId: automationActionId,
+            RecordingId: automationActionId is null ? party.Automation.Recording?.Id : null, Cautious: cautious, HeroId: heroId);
+    }
+
+    /// <summary>The request a macro action to tame or train makes, or null when the program had to stop because it can't be done.</summary>
+    private PartyActionRequest? CreateAnimalRequestForAutomationAction(GameParty party, GatherMacroAction action, string executionId)
+    {
+        var heroId = HeroIdOrLeader(party, action.HeroId);
+        var type = AnimalAction.ActionOf(action.Kind);
+        var possible = FindLivingMember(party, heroId) is { } hero
+            && (type == PartyActionType.Tame
+                ? !party.IsAnimalOwned && CanTameAt(party.Position)
+                : hero.Companion is { } animal && animal.Level < Config.Animals.MaxLevel);
+        if (!possible)
+        {
+            party.Automation.Runner.Fail(type == PartyActionType.Tame
+                ? "The party can't tame an animal here: it has one already, or the terrain has none to tame."
+                : "The hero has no animal to train, or it is at the highest level.");
+            return null;
+        }
+
+        return CreateAnimalRequest(party, type, heroId!, action.Cautious, levels: 1, automationActionId: executionId);
     }
 
     /// <summary>Lets the animal of hero <paramref name="heroId"/> go for good. The party must not be busy.</summary>
@@ -116,7 +152,10 @@ public sealed partial class GameApplication
 
     private bool CanTameAt(TilePosition position) => World.GetTerrain(position).AllowsTaming && World.GetZone(position) is not null;
 
-    /// <summary>Runs the cycles of a Tame or Train animal action: every cycle ends in a test of the hero's Animal Taming.</summary>
+    /// <summary>
+    /// Runs the cycles of a Tame or Train animal action: every cycle ends in a test of the hero's Animal Taming. A cycle that fails starts
+    /// over; a cycle that passes counts, and the action ends when it has what it came for.
+    /// </summary>
     private void AdvanceAnimalAction(GameParty party, PartyActionState state, float deltaTime)
     {
         var request = state.Request;
@@ -124,6 +163,7 @@ public sealed partial class GameApplication
         if (ActingHero(party, request) is not { IsAlive: true } hero
             || (isTaming ? party.IsAnimalOwned || !CanTameAt(party.Position) : hero.Companion is null))
         {
+            FailAutomationIfCurrentActionIsAutomated(party, state, "The animal action can no longer be done.");
             party.ActionQueue.Clear();
             return;
         }
@@ -139,12 +179,20 @@ public sealed partial class GameApplication
                 return;
             }
 
-            var finished = isTaming ? AttemptTaming(party, hero, state) : AttemptTraining(party, hero);
-            state.MarkExecuted();
-            if (finished)
+            if (isTaming ? AttemptTaming(party, hero) : AttemptTraining(party, hero))
             {
-                party.ActionQueue.Clear();
-                return;
+                GetRecordingForAction(party, request)?.RecordCollectionCycles(party.Position, AnimalAction.MacroKindOf(request.ActionType), null, 1,
+                    request.Cautious, hero.Id);
+                state.MarkExecuted();
+                if (isTaming || state.IsComplete() || hero.Companion!.Level >= Config.Animals.MaxLevel)
+                {
+                    FinishCurrentAction(party);
+                    return;
+                }
+            }
+            else
+            {
+                state.RestartCycle();
             }
 
             if (isTaming && RollGatheringAmbush(party, state.CurrentDuration, request.Cautious) is { } ambush)
@@ -155,8 +203,16 @@ public sealed partial class GameApplication
         }
     }
 
+    /// <summary>Ends the current action and tells the plan and the program that run it.</summary>
+    private void FinishCurrentAction(GameParty party)
+    {
+        var completed = party.ActionQueue.CompleteCurrent();
+        CompletePlanStep(party);
+        NotifyAutomationActionCompleted(party, completed);
+    }
+
     /// <summary>One cycle of taming. Returns whether an animal was tamed.</summary>
-    private bool AttemptTaming(GameParty party, Creature hero, PartyActionState state)
+    private bool AttemptTaming(GameParty party, Creature hero)
     {
         var level = GetTamedAnimalLevel(party.Position);
         if (!PassesAnimalTest(party, hero, level, Config.Animals.TamingActionTime))
@@ -173,7 +229,7 @@ public sealed partial class GameApplication
         return true;
     }
 
-    /// <summary>One cycle of training. Returns whether the animal can't go further.</summary>
+    /// <summary>One cycle of training. Returns whether the animal gained a level.</summary>
     private bool AttemptTraining(GameParty party, Creature hero)
     {
         var animal = hero.Companion!;
@@ -188,7 +244,7 @@ public sealed partial class GameApplication
         trained.TakeDamage(trained.MaxLife * (1 - animal.Creature.Life / animal.Creature.MaxLife));
         hero.SetCompanion(animal with { Creature = trained });
         RecordActivity(party, ActivityEventKind.AnimalTrained, subject: trained.Name, level: trained.Level, actor: hero);
-        return trained.Level >= Config.Animals.MaxLevel;
+        return true;
     }
 
     /// <summary>The test of a taming or training cycle: gathering rules, a failed first try gets one more.</summary>

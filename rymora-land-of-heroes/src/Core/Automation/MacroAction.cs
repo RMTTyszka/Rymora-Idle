@@ -14,7 +14,9 @@ public enum MacroActionKind
     GatherHerbs,
     Prospect,
     EmptyBackpack,
-    UseItem
+    UseItem,
+    Tame,
+    TrainAnimal
 }
 
 public abstract class MacroAction
@@ -151,8 +153,8 @@ public sealed class GatherMacroAction : MacroAction
 
     private static MacroActionKind ValidateKind(MacroActionKind kind)
     {
-        return GatheringAction.IsGathering(kind)
+        return GatheringAction.IsGathering(kind) || AnimalAction.Is(kind)
             ? kind
-            : throw new ArgumentException("Gather action kind must gather materials.", nameof(kind));
+            : throw new ArgumentException("Gather action kind must gather materials or tame animals.", nameof(kind));
     }
 }

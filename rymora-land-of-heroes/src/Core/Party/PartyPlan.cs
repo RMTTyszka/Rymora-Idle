@@ -5,7 +5,7 @@ namespace RymoraLandOfHeroes.Core.Party;
 
 public enum PartyPlanStatus { Draft, Running, Completed, Stopped }
 
-public enum PartyPlanAction { Travel, Gather, Explore, Rest, Train, Craft, Sell, Gossip, Loot, Revive }
+public enum PartyPlanAction { Travel, Gather, Explore, Rest, Train, Craft, Sell, Gossip, Loot, Revive, Tame, TrainAnimal }
 
 public sealed record PartyPlanStep(
     PartyPlanAction Action,
@@ -24,6 +24,8 @@ public sealed record PartyPlanStep(
         PartyPlanAction.Travel => Destination is not null,
         PartyPlanAction.Gather => Gathering is { } type && GatheringAction.IsGathering(type) && Amount >= 0,
         PartyPlanAction.Explore or PartyPlanAction.Rest => Amount >= 0,
+        PartyPlanAction.Tame => !string.IsNullOrWhiteSpace(HeroId),
+        PartyPlanAction.TrainAnimal => !string.IsNullOrWhiteSpace(HeroId) && Amount >= 0,
         PartyPlanAction.Train => HasTarget && !string.IsNullOrWhiteSpace(SubjectId) && !string.IsNullOrWhiteSpace(HeroId),
         PartyPlanAction.Craft => Crafting?.IsValid() == true && Amount > 0,
         PartyPlanAction.Sell => HasTarget && !string.IsNullOrWhiteSpace(SubjectId) && ItemLevel > 0 && Amount > 0,

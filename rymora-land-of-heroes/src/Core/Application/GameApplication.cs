@@ -1769,6 +1769,11 @@ public sealed partial class GameApplication
 
     private PartyActionRequest? CreateGatherRequestForAutomationAction(GameParty party, GatherMacroAction gather, string executionId)
     {
+        if (AnimalAction.Is(gather.Kind))
+        {
+            return CreateAnimalRequestForAutomationAction(party, gather, executionId);
+        }
+
         var gathering = GatheringAction.For(gather.Kind);
         var action = gathering.ActionType;
         if (!CanGatherAt(party.Position, action, string.IsNullOrEmpty(gather.ItemId) ? gather.ItemName : gather.ItemId, gather.ItemLevel))

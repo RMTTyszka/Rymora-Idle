@@ -63,6 +63,8 @@ public sealed partial class GameApplication
         {
             PartyPlanAction.Travel => PlanTravelFrom(position, step.Destination!.Value) is not null,
             PartyPlanAction.Gather => IsPlannedHeroInParty(party, step.HeroId) && CanGatherAt(position, step.Gathering!.Value, null, null),
+            PartyPlanAction.Tame => IsPlannedHeroInParty(party, step.HeroId) && CanTameAt(position),
+            PartyPlanAction.TrainAnimal => IsPlannedHeroInParty(party, step.HeroId),
             PartyPlanAction.Explore => CanExplorePlace(party, position),
             PartyPlanAction.Rest => World.IsSafe(position),
             PartyPlanAction.Train => FindTechnique(position, step.TargetId!, step.SubjectId!) is not null
@@ -205,6 +207,22 @@ public sealed partial class GameApplication
                     step.IsUnlimited ? PartyActionEndType.UntilStopped : PartyActionEndType.ByCount,
                     Config.Collection.GetGatheringActionTime(gathering), LimitCount: step.IsUnlimited ? null : step.Amount,
                     IsDirectGathering: true, Cautious: step.Cautious, HeroId: gatherer.Id));
+                return true;
+            case PartyPlanAction.Tame:
+                if (!CanTame(party.Id, step.HeroId!))
+                {
+                    return false;
+                }
+
+                party.ActionQueue.Enqueue(CreateAnimalRequest(party, PartyActionType.Tame, step.HeroId!, step.Cautious));
+                return true;
+            case PartyPlanAction.TrainAnimal:
+                if (!CanTrainAnimal(party.Id, step.HeroId!))
+                {
+                    return false;
+                }
+
+                party.ActionQueue.Enqueue(CreateAnimalRequest(party, PartyActionType.TrainAnimal, step.HeroId!, levels: step.Amount));
                 return true;
             case PartyPlanAction.Explore:
                 if (IsOverloaded(party.Id))

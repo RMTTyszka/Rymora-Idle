@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -19,20 +20,19 @@ public partial class HeroDashboardPresenter
     private static string DescribeAnimal(GameParty party) =>
         party.Animal is { } animal ? $"{party.AnimalOwner?.Id}:{animal.Creature.Name}:{animal.Level}" : string.Empty;
 
+    private static readonly AmountPrompt TrainAnimalPrompt = new("Animal training", "Levels");
+
     private void AddAnimalActivities(GameParty party, TilePosition position, bool drafting)
     {
         _animalButtons.Clear();
-        if (drafting)
-        {
-            return;
-        }
-
         var animal = party.Animal;
         if (_application.IsTamingAvailableAt(position))
         {
             var detail = animal is null ? $"Animal level {_application.GetTamedAnimalLevel(position)}" : "Release your animal to tame another";
-            var (button, _, _) = AddRow(_activityList, "Animal taming", detail, "Tame");
-            button.Pressed += () => ChooseTamer(party);
+            var (button, _, _) = AddRow(_activityList, "Animal taming", detail, drafting ? "Add tame" : "Tame");
+            button.Pressed += () => ChooseTamer(party, heroId => StartPlannableActivity(
+                new PartyPlanStep(PartyPlanAction.Tame, Cautious: _cautious.ButtonPressed, HeroId: heroId),
+                id => _application.StartTamingActivity(id, heroId, _cautious.ButtonPressed)));
             button.SetMeta("blocked", animal is not null);
             _animalButtons.Add(button);
         }
@@ -44,10 +44,17 @@ public partial class HeroDashboardPresenter
 
         var atHighestLevel = animal.Level >= _application.Config.Animals.MaxLevel;
         var summary = $"{animal.Creature.Name} · Level {animal.Level}";
-        var (train, _, _) = AddRow(_activityList, "Animal training", atHighestLevel ? $"{summary} · Highest level" : summary, "Train");
-        train.Pressed += () => StartActivity(id => _application.StartAnimalTrainingActivity(id, owner.Id));
+        var (train, _, _) = AddRow(_activityList, "Animal training", atHighestLevel ? $"{summary} · Highest level" : summary,
+            drafting ? "Add training" : "Train");
+        train.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.TrainAnimal, HeroId: owner.Id),
+            id => _application.StartAnimalTrainingActivity(id, owner.Id), TrainAnimalPrompt);
         train.SetMeta("blocked", atHighestLevel);
         _animalButtons.Add(train);
+        if (drafting)
+        {
+            return;
+        }
+
         var (release, _, _) = AddRow(_activityList, "Animal", summary, "Release");
         release.Pressed += () => ConfirmRelease(owner);
         _animalButtons.Add(release);
@@ -61,12 +68,12 @@ public partial class HeroDashboardPresenter
         }
     }
 
-    private void ChooseTamer(GameParty party)
+    /// <summary>Asks which living hero tries to tame; a party with a single living hero needs no question.</summary>
+    private void ChooseTamer(GameParty party, Action<string> chosen)
     {
         var heroes = party.Members.Where(hero => hero.IsAlive)
             .Select(hero => new PickerChoice(hero.Id, hero.Name, $"Level {hero.Level}")).ToArray();
-        _heroPicker.OpenUnlessSingle("Animal taming: choose hero", heroes,
-            heroId => StartActivity(id => _application.StartTamingActivity(id, heroId!, _cautious.ButtonPressed)));
+        _heroPicker.OpenUnlessSingle("Animal taming: choose hero", heroes, heroId => chosen(heroId!));
     }
 
     private void ConfirmRelease(Creature owner)

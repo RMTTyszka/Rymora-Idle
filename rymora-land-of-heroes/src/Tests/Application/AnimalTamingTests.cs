@@ -1,5 +1,6 @@
 using System.Text.Json;
 using RymoraLandOfHeroes.Core.Application;
+using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
@@ -126,6 +127,56 @@ public sealed class AnimalTamingTests
         Assert.False(app.GiveAnimal(party.Id, party.Leader!, far.Id, stranger));
     }
 
+    [Fact]
+    public void A_failed_taming_cycle_starts_over_and_the_action_goes_on()
+    {
+        var (app, party) = CreateApplication(hardTests: true);
+
+        Assert.True(app.StartTamingActivity(party.Id, party.Leader!.Id));
+        app.Update(65);
+
+        Assert.Null(party.Leader!.Companion);
+        Assert.False(party.ActionQueue.IsIdle);
+    }
+
+    [Fact]
+    public void A_plan_step_to_tame_ends_with_the_animal_and_lets_the_next_step_run()
+    {
+        var (app, party) = CreateApplication();
+        var hero = party.Leader!;
+
+        Assert.True(app.BeginPlan(party.Id));
+        Assert.True(app.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.Tame, HeroId: hero.Id)));
+        Assert.True(app.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.TrainAnimal, Amount: 2, HeroId: hero.Id)));
+        Assert.True(app.ExecutePlan(party.Id));
+        for (var second = 0; second < 80; second++)
+            app.Update(1);
+
+        Assert.Equal(PartyPlanStatus.Completed, party.Plan!.Status);
+        Assert.Equal(3, hero.Companion!.Level);
+    }
+
+    [Fact]
+    public void A_recorded_tame_replays_as_a_macro_action()
+    {
+        var (app, party) = CreateApplication();
+        app.StartRecordingMacro(party.Id);
+        app.StartTamingActivity(party.Id, party.Leader!.Id);
+        app.Update(30);
+
+        var macro = app.SaveRecordingMacro(party.Id, "Tame");
+        var tame = Assert.IsType<GatherMacroAction>(macro.Actions.Last());
+        Assert.Equal((MacroActionKind.Tame, party.Leader!.Id), (tame.Kind, tame.HeroId));
+
+        app.ReleaseAnimal(party.Id, party.Leader!.Id);
+        app.AddMacroToProgram(party.Id, macro.Id, RepeatPolicy.Once);
+        app.PlayProgram(party.Id);
+        for (var second = 0; second < 40; second++)
+            app.Update(1);
+
+        Assert.NotNull(party.Leader!.Companion);
+    }
+
     private static (HeroMoveRefusal, string?) Describe(HeroMoveCheck check) => (check.Refusal, check.BlockingPartyId);
 
     [Fact]
@@ -248,13 +299,18 @@ public sealed class AnimalTamingTests
     }
 
     private static (GameApplication App, GameParty Party) CreateApplication(
-        int placeLevel = 1, IReadOnlyList<string>? tamable = null, int maxLevel = 20, float encounterProbability = 0, GameParty? otherParty = null, GameParty? thirdParty = null)
+        int placeLevel = 1, IReadOnlyList<string>? tamable = null, int maxLevel = 20, float encounterProbability = 0, GameParty? otherParty = null, GameParty? thirdParty = null, bool hardTests = false)
     {
         var party = new GameParty("tamer", Grove);
         party.AddMember(TestObjectMother.CreateCreature("Tamer"));
         var config = TestObjectMother.CreateGameConfig(encounterProbability) with { Animals = new AnimalConfig(30, 10, maxLevel) };
+        if (hardTests)
+        {
+            config = config with { SkillTests = SkillTestConfig.Default };
+        }
+
         var app = new GameApplication(CreateWorld(placeLevel, tamable ?? [Wolf]), new[] { party, otherParty, thirdParty }.OfType<GameParty>(), config, TestObjectMother.CreateLeveledMonster,
-            new FixedRandomSource(100));
+            new FixedRandomSource(hardTests ? 1 : 100));
         return (app, party);
     }
 }

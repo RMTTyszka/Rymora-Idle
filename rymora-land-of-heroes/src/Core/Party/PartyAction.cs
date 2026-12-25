@@ -236,6 +236,14 @@ public sealed class PartyActionQueue
         return Current;
     }
 
+    /// <summary>Ends the current action whatever its end rule says, as when taming or training has nothing left to do.</summary>
+    internal PartyActionState? CompleteCurrent()
+    {
+        var completed = Current;
+        Current = null;
+        return completed;
+    }
+
     public PartyActionState? CompleteCurrentIfFinished(int currentItemQuantity = 0)
     {
         if (Current?.IsComplete(currentItemQuantity) != true)

@@ -89,6 +89,7 @@ public partial class HeroDashboardPresenter
         AddMapRest(Add, party, showServices, destination, access);
         AddMapSales(Add, party, showServices, destination);
         AddMapGathering(Add, party, destination, access);
+        AddMapAnimals(Add, party, destination, access);
         AddMapServices(Add, showServices, destination);
         AddMapExplore(Add, party, destination, access);
 
@@ -181,6 +182,26 @@ public partial class HeroDashboardPresenter
                     () => StartActivity(id => _application.StartGatheringActivity(id, heroId, action, null, _cautious.ButtonPressed)),
                     GatherPrompt(title))),
                 !IsRunningHere(party, access, action));
+        }
+    }
+
+    private void AddMapAnimals(AddMapActivity add, GameParty party, TilePosition destination, TileAccess access)
+    {
+        if (_application.IsTamingAvailableAt(destination))
+        {
+            add("Animal taming", "Animal taming", party.IsAnimalOwned ? "Release your animal first" : null,
+                () => ChooseTamer(party, heroId => RunMapActivity(destination,
+                    new PartyPlanStep(PartyPlanAction.Tame, Cautious: _cautious.ButtonPressed, HeroId: heroId),
+                    () => StartActivity(id => _application.StartTamingActivity(id, heroId, _cautious.ButtonPressed)))),
+                !party.IsAnimalOwned && !IsRunningHere(party, access, PartyActionType.Tame));
+        }
+
+        if (party.Animal is { } animal && party.AnimalOwner is { } owner)
+        {
+            add("Animal training", "Animal training", $"{animal.Creature.Name} · Level {animal.Level}",
+                () => RunMapActivity(destination, new PartyPlanStep(PartyPlanAction.TrainAnimal, HeroId: owner.Id),
+                    () => StartActivity(id => _application.StartAnimalTrainingActivity(id, owner.Id)), TrainAnimalPrompt),
+                animal.Level < _application.Config.Animals.MaxLevel && !IsRunningHere(party, access, PartyActionType.TrainAnimal));
         }
     }
 

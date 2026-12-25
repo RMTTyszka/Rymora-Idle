@@ -135,6 +135,8 @@ public partial class HeroDashboardPresenter
     {
         PartyPlanAction.Travel => $"Travel to {LocationName(step.Destination!.Value)}{(step.Cautious ? " · cautious" : "")}",
         PartyPlanAction.Gather => $"{EnumLabels.Words(step.Gathering!.Value)} · {(step.IsUnlimited ? "until stopped" : $"{step.Amount} cycles")}{(step.Cautious ? " · cautious" : "")}{PlannedHero(party, step)}",
+        PartyPlanAction.Tame => $"Tame an animal at {LocationName(position)}{(step.Cautious ? " · cautious" : "")}{PlannedHero(party, step)}",
+        PartyPlanAction.TrainAnimal => $"Train the animal · {(step.Amount == 0 ? "to the highest level" : $"{step.Amount} levels")}{PlannedHero(party, step)}",
         PartyPlanAction.Explore => $"Explore {LocationName(position)} · {(step.IsUnlimited ? "until stopped" : $"{step.Amount} s")}",
         PartyPlanAction.Rest => $"Rest at {LocationName(position)} · {(step.IsUnlimited ? "until stopped" : $"{step.Amount} s")}",
         PartyPlanAction.Train => DescribePlannedTraining(step, position),

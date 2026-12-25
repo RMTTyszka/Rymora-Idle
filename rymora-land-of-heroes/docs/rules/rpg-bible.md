@@ -935,7 +935,10 @@ Confirmed (Ramiro, 2026-12-25):
 - An animal can be handed to another hero of the same party, or to a hero of another party, on the Parties screen: drag the animal onto the hero. It follows the rules of moving a hero (same location, no party in combat, traveling or training), and a party that already has an animal refuses another one, with the reason on screen.
 - The animal is a normal monster of the catalog. It fights on the heroes' side beside them and takes no hero seat, made at its level like any monster of that level. It does not train skills or attributes by use. The combat ends in defeat when every hero has fallen, even if the animal still stands. An animal that falls dies for good and is removed when the combat ends.
 - Protection: while the party stands on the terrain the animal was tamed on, and the animal is alive and its level is at least the place level, the party meets no random encounter while traveling or while gathering, taming or training there. Exploring a place and combat started by hand are not affected.
-- Not built yet: planning Tame and Train animal in a plan or macro and the map click menu. They are only started from the activity list of the tile.
+- Tame and Train animal follow the same base as Hunt: they are in the activity list, the map click menu, plans and macros.
+- Plan steps: Tame has a hero and no amount and ends when the animal is tamed. Train animal has an amount of levels; an empty amount trains until the highest level (or until the animal dies or the test cannot run).
+- Macros: recorded Tame and Train animal actions repeat as Hunt does. A failed taming cycle is not counted and starts again.
+- A plan step or macro action that cannot run (the party already has an animal, no animal to train, the tile has no tamable animals) stops the plan or program with a message, like any other action.
 
 ## Encounters
 
