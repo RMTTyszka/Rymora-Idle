@@ -1566,22 +1566,13 @@ public sealed partial class GameApplication
                 return;
             }
 
-            var lifeCycle = Config.Recovery.RestLife;
-            var previousLifeCycles = current.CompletedFixedCycles(lifeCycle.IntervalSeconds);
-            var spiritCycles = current.AdvanceFixedCycles(LimitToActionTime(current, deltaTime));
-            var lifeRecovery = (current.CompletedFixedCycles(lifeCycle.IntervalSeconds) - previousLifeCycles) * lifeCycle.Points;
-            if (spiritCycles > 0 || lifeRecovery > 0)
+            var restTime = LimitToActionTime(current, deltaTime);
+            current.AdvanceFixedCycles(restTime);
+            foreach (var hero in party.Members)
             {
-                var spiritRecovery = int.CreateSaturating((long)spiritCycles * Config.Recovery.RestSpirit.Points);
-                foreach (var hero in party.Members.Where(hero => hero.IsAlive))
-                {
-                    hero.RecoverSpiritPoints(spiritRecovery);
-                    if (lifeRecovery > 0)
-                    {
-                        hero.HealOverTime((float)Math.Min(lifeRecovery, hero.MaxLife));
-                    }
-                }
+                hero.AdvanceRestRecovery(restTime, Config.Recovery);
             }
+
             CompleteCurrentActionIfFinished(party);
             return;
         }

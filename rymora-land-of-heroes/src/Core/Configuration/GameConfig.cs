@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Economy;
@@ -211,6 +212,9 @@ public sealed record RecoveryCycle(int Points, float IntervalSeconds)
     public bool IsValid() => Points >= 0 && float.IsFinite(IntervalSeconds) && IntervalSeconds > 0;
 }
 
+/// <summary>How fast a creature recovers life and Spirit Points over time: passively, or faster while resting.</summary>
+public sealed record RecoveryPace(RecoveryCycle Life, RecoveryCycle Spirit);
+
 /// <summary>
 /// How a regen property speeds up passive recovery (Ramiro, 2026-12-15). The property is measured in points and each point speeds up
 /// the recovery cycle by <see cref="PercentPerPoint"/> percent (2 is 2%). The bonus cannot go below -99%.
@@ -230,6 +234,14 @@ public sealed record RegenSpeedConfig(float PercentPerPoint)
 public sealed record RecoveryConfig(RecoveryCycle PassiveLife, RecoveryCycle PassiveSpirit, RecoveryCycle RestLife, RecoveryCycle RestSpirit)
 {
     public static RecoveryConfig Default { get; } = new(new(1, 10), new(1, 10), new(10, 10), new(10, 5));
+
+    /// <summary>The pace of the recovery that always runs.</summary>
+    [JsonIgnore]
+    public RecoveryPace Passive => new(PassiveLife, PassiveSpirit);
+
+    /// <summary>The pace of the recovery while the party rests in a safe place, in place of the passive one.</summary>
+    [JsonIgnore]
+    public RecoveryPace Rest => new(RestLife, RestSpirit);
 
     /// <summary>What each point of LifeRegen is worth to the passive life recovery.</summary>
     public RegenSpeedConfig LifeRegen { get; init; } = RegenSpeedConfig.Default;

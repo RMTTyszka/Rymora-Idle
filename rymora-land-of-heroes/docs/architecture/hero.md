@@ -176,10 +176,10 @@ Functions of ValiantPoints, Reaction, Life: postponed.
 | ArmorPenetration | Reduces the target's effective protection |
 | Counter | Counterattack chance |
 | Threat | Aggro (being targeted) |
-| LifeRegen | Speeds up the passive life recovery cycle |
-| SpiritPointsRegen | Speeds up the passive Spirit Points recovery cycle |
+| LifeRegen | Speeds up the life recovery cycle, passive and Rest |
+| SpiritPointsRegen | Speeds up the Spirit Points recovery cycle, passive and Rest |
 
-Passive recovery (`Creature.AdvancePassiveRecovery`): the elapsed time added to each cycle is `deltaTime x (1 + RegenSpeedConfig.BonusOf(points))`, so the progress stays in unspeeded seconds and a change of speed keeps it. `RegenSpeedConfig` (`recovery.lifeRegen` and `recovery.spiritPointsRegen` in `game_config.json`, `percentPerPoint` 2 each) turns points into a fraction with a floor of -99%. The points come from `Creature.PropertyWithoutEffects` out of combat and from `Combatant.GetProperty` (effects included) in combat. `GameApplication.AdvancePassiveRecovery` runs for the party members and, while the party fights, for the monsters (`Combatant.AdvancePassiveRecovery`); rest at a Safe place stays untouched. Saves written before these properties existed restore them with 0 points (`SaveRestorer.RestoreProperties`). No equipment slot gives them.
+Recovery over time (`Creature.AdvanceRecovery`, one method for both paces, `RecoveryConfig.Passive` and `RecoveryConfig.Rest`, as `RecoveryPace`; entry points `AdvancePassiveRecovery` and `AdvanceRestRecovery`): the elapsed time added to each cycle is `deltaTime x (1 + RegenSpeedConfig.BonusOf(points))`, so the progress stays in unspeeded seconds and a change of speed keeps it. `RegenSpeedConfig` (`recovery.lifeRegen` and `recovery.spiritPointsRegen` in `game_config.json`, `percentPerPoint` 2 each) turns points into a fraction with a floor of -99%. The points come from `Creature.PropertyWithoutEffects` out of combat and from `Combatant.GetProperty` (effects included) in combat. `GameApplication.AdvancePassiveRecovery` runs for the party members and, while the party fights, for the monsters (`Combatant.AdvancePassiveRecovery`); while the party rests at a Safe place, the Rest branch of `RunPartyActions` calls `AdvanceRestRecovery` for each member in place of the passive one (the Rest action only keeps its own time for its end). Each creature keeps one progress per pool (`LifeRecoverySeconds`, `SpiritRecoverySeconds`, saved as `PassiveLifeRecoverySeconds`/`PassiveSpiritRecoverySeconds`), shared by both paces. Saves written before these properties existed restore them with 0 points (`SaveRestorer.RestoreProperties`). No equipment slot gives them.
 
 ---
 

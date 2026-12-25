@@ -37,7 +37,7 @@ public sealed class Creature
         string? templateId = null,
         MonsterRankProfile? rank = null)
         : this(name, attributes, skills, properties, equipment, lifeConfig, life: null, id: null, level: level,
-            archetypeId: archetypeId, spiritPoints: null, passiveSpiritRecoverySeconds: 0, passiveLifeRecoverySeconds: 0,
+            archetypeId: archetypeId, spiritPoints: null, spiritRecoverySeconds: 0, lifeRecoverySeconds: 0,
             spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default,
             itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race, templateId, rank ?? MonsterRankProfile.Normal)
     {
@@ -55,8 +55,8 @@ public sealed class Creature
         int level,
         string? archetypeId,
         int? spiritPoints,
-        double passiveSpiritRecoverySeconds,
-        double passiveLifeRecoverySeconds,
+        double spiritRecoverySeconds,
+        double lifeRecoverySeconds,
         SpiritPointsConfig spiritPointsConfig,
         ItemLevelBonusRules itemBonuses,
         IReadOnlyDictionary<PropertyType, float>? innateBonuses,
@@ -89,8 +89,8 @@ public sealed class Creature
         InnateBonuses = race is null ? OwnInnateBonuses : StatBonuses.Sum(race.PropertyBonuses, OwnInnateBonuses);
         Traits = CreatureTraits.Combine(race?.Traits, OwnTraits);
         _spiritPoints = Math.Min(spiritPoints ?? MaxSpiritPoints, MaxSpiritPoints);
-        PassiveSpiritRecoverySeconds = passiveSpiritRecoverySeconds;
-        PassiveLifeRecoverySeconds = passiveLifeRecoverySeconds;
+        SpiritRecoverySeconds = spiritRecoverySeconds;
+        LifeRecoverySeconds = lifeRecoverySeconds;
     }
 
     public static Creature Restore(
@@ -105,8 +105,8 @@ public sealed class Creature
         int level = 1,
         string? archetypeId = null,
         int? spiritPoints = null,
-        double passiveSpiritRecoverySeconds = 0,
-        double passiveLifeRecoverySeconds = 0,
+        double spiritRecoverySeconds = 0,
+        double lifeRecoverySeconds = 0,
         SpiritPointsConfig? spiritPointsConfig = null,
         ItemLevelBonusRules? itemBonuses = null,
         IReadOnlyDictionary<PropertyType, float>? innateBonuses = null,
@@ -125,19 +125,19 @@ public sealed class Creature
             throw new ArgumentOutOfRangeException(nameof(spiritPoints), "Saved Spirit Points cannot be negative.");
         }
 
-        if (!IsValidPassiveRecoveryProgress(passiveSpiritRecoverySeconds))
+        if (!IsValidRecoveryProgress(spiritRecoverySeconds))
         {
-            throw new ArgumentOutOfRangeException(nameof(passiveSpiritRecoverySeconds));
+            throw new ArgumentOutOfRangeException(nameof(spiritRecoverySeconds));
         }
 
-        if (!IsValidPassiveRecoveryProgress(passiveLifeRecoverySeconds))
+        if (!IsValidRecoveryProgress(lifeRecoverySeconds))
         {
-            throw new ArgumentOutOfRangeException(nameof(passiveLifeRecoverySeconds));
+            throw new ArgumentOutOfRangeException(nameof(lifeRecoverySeconds));
         }
 
         return new Creature(name, attributes, skills, properties, equipment, lifeConfig,
-            life, id, level, archetypeId, spiritPoints, passiveSpiritRecoverySeconds,
-            passiveLifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race,
+            life, id, level, archetypeId, spiritPoints, spiritRecoverySeconds,
+            lifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race,
             templateId, rank ?? MonsterRankProfile.Normal);
     }
 
@@ -178,8 +178,8 @@ public sealed class Creature
     public int MaxSpiritPoints => Math.Max(0, int.CreateSaturating(
         _spiritPointsConfig.BasePoints + _spiritPointsConfig.PointsPerIntuitionModifier * Math.Truncate(Attributes[AttributeType.Intuition].GetValue())
         + EquipmentBonus(PropertyType.SpiritPoints)));
-    internal double PassiveSpiritRecoverySeconds { get; private set; }
-    internal double PassiveLifeRecoverySeconds { get; private set; }
+    internal double SpiritRecoverySeconds { get; private set; }
+    internal double LifeRecoverySeconds { get; private set; }
     public StatBlock<AttributeType> Attributes { get; }
     public StatBlock<SkillType> Skills { get; }
     public StatBlock<PropertyType> Properties { get; }
@@ -328,7 +328,7 @@ public sealed class Creature
         Life = Math.Min(MaxLife, Life + amount);
         if (Life >= MaxLife)
         {
-            PassiveLifeRecoverySeconds = 0;
+            LifeRecoverySeconds = 0;
         }
     }
 
@@ -351,7 +351,7 @@ public sealed class Creature
         _spiritPoints = current + recovered;
         if (_spiritPoints == MaxSpiritPoints)
         {
-            PassiveSpiritRecoverySeconds = 0;
+            SpiritRecoverySeconds = 0;
         }
         return recovered;
     }
@@ -364,9 +364,13 @@ public sealed class Creature
     /// carries beyond combat.
     /// </summary>
     internal void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery) =>
-        AdvancePassiveRecovery(deltaTime, recovery, PropertyOutOfCombat, LastingEffects);
+        AdvanceRecovery(deltaTime, recovery.Passive, recovery, PropertyOutOfCombat, LastingEffects);
 
-    /// <summary>Healing over time outside combat, such as Rest or a heal over time effect the creature carries. Returns the life recovered.</summary>
+    /// <summary>Advances the recovery at the pace of Rest, in place of the passive one, with the same speed and restrictions.</summary>
+    internal void AdvanceRestRecovery(float deltaTime, RecoveryConfig recovery) =>
+        AdvanceRecovery(deltaTime, recovery.Rest, recovery, PropertyOutOfCombat, LastingEffects);
+
+    /// <summary>Healing over time outside combat, such as a heal over time effect the creature carries. Returns the life recovered.</summary>
     public float HealOverTime(float amount) => HealOverTime(amount, LastingEffects);
 
     /// <summary>
@@ -395,52 +399,57 @@ public sealed class Creature
     /// <summary>A property outside combat: the value without combat effects plus what the effects it carries beyond combat add.</summary>
     public float PropertyOutOfCombat(PropertyType property) => PropertyWithoutEffects(property) + LastingEffects.Modifier(property);
 
+    /// <summary>Passive recovery, read through <paramref name="propertyOf"/> and <paramref name="restrictions"/>, such as a fighter's in combat.</summary>
+    internal void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery, Func<PropertyType, float> propertyOf, IEffectRestrictions restrictions) =>
+        AdvanceRecovery(deltaTime, recovery.Passive, recovery, propertyOf, restrictions);
+
     /// <summary>
-    /// Passive recovery of Spirit Points and life. LifeRegen and SpiritPointsRegen, read through <paramref name="propertyOf"/>, speed up
-    /// their own cycle; the elapsed time of a cycle is kept in unspeeded seconds, so a change of speed keeps the progress. The life
-    /// is healing over time, so the effects that take it away stop it; Spirit Points go on.
+    /// The one recovery of Spirit Points and life over time, at the pace of passive recovery or of Rest. LifeRegen and
+    /// SpiritPointsRegen, read through <paramref name="propertyOf"/>, speed up their own cycle at either pace; the elapsed time of a
+    /// cycle is kept in unspeeded seconds, so a change of speed or of pace keeps the progress. The life is healing over time, so the
+    /// effects that take it away stop it; Spirit Points go on.
     /// </summary>
-    internal void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery, Func<PropertyType, float> propertyOf, IEffectRestrictions restrictions)
+    private void AdvanceRecovery(float deltaTime, RecoveryPace pace, RecoveryConfig recovery, Func<PropertyType, float> propertyOf,
+        IEffectRestrictions restrictions)
     {
-        AdvancePassiveSpiritRecovery(
-            deltaTime * (1 + recovery.SpiritPointsRegen.BonusOf(propertyOf(PropertyType.SpiritPointsRegen))), recovery.PassiveSpirit);
+        AdvanceSpiritRecovery(deltaTime * (1 + recovery.SpiritPointsRegen.BonusOf(propertyOf(PropertyType.SpiritPointsRegen))), pace.Spirit);
         if (!restrictions.BlocksHealOverTime)
         {
-            AdvancePassiveLifeRecovery(deltaTime * (1 + recovery.LifeRegen.BonusOf(propertyOf(PropertyType.LifeRegen))), recovery.PassiveLife);
+            AdvanceLifeRecovery(deltaTime * (1 + recovery.LifeRegen.BonusOf(propertyOf(PropertyType.LifeRegen))), pace.Life);
         }
     }
 
-    private void AdvancePassiveSpiritRecovery(float deltaTime, RecoveryCycle recovery)
+    private void AdvanceSpiritRecovery(float deltaTime, RecoveryCycle recovery)
     {
         if (!IsAlive || SpiritPoints >= MaxSpiritPoints)
         {
             return;
         }
 
-        var (cycles, progress) = AdvancePassiveRecovery(PassiveSpiritRecoverySeconds, deltaTime, recovery.IntervalSeconds);
-        PassiveSpiritRecoverySeconds = progress;
+        var (cycles, progress) = CountCycles(SpiritRecoverySeconds, deltaTime, recovery.IntervalSeconds);
+        SpiritRecoverySeconds = progress;
         RecoverSpiritPoints(int.CreateSaturating((long)cycles * recovery.Points));
     }
 
-    private void AdvancePassiveLifeRecovery(float deltaTime, RecoveryCycle recovery)
+    private void AdvanceLifeRecovery(float deltaTime, RecoveryCycle recovery)
     {
         if (!IsAlive || Life >= MaxLife)
         {
-            PassiveLifeRecoverySeconds = 0;
+            LifeRecoverySeconds = 0;
             return;
         }
 
-        var (cycles, progress) = AdvancePassiveRecovery(PassiveLifeRecoverySeconds, deltaTime, recovery.IntervalSeconds);
-        PassiveLifeRecoverySeconds = progress;
+        var (cycles, progress) = CountCycles(LifeRecoverySeconds, deltaTime, recovery.IntervalSeconds);
+        LifeRecoverySeconds = progress;
         if (cycles > 0)
         {
             Heal((float)Math.Min((double)cycles * recovery.Points, MaxLife));
         }
     }
 
-    internal static bool IsValidPassiveRecoveryProgress(double seconds) => double.IsFinite(seconds) && seconds >= 0;
+    internal static bool IsValidRecoveryProgress(double seconds) => double.IsFinite(seconds) && seconds >= 0;
 
-    private static (int Cycles, double Progress) AdvancePassiveRecovery(double progress, float deltaTime, float interval)
+    private static (int Cycles, double Progress) CountCycles(double progress, float deltaTime, float interval)
     {
         var tolerance = Math.Min(1, interval) * 0.000001;
         var elapsed = progress + deltaTime + tolerance;

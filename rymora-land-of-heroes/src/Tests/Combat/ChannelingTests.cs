@@ -180,6 +180,7 @@ public sealed class ChannelingTests
         var power = record.Deserialize<PowerDefinition>()!;
         caster.Creature.SetCombatStrategy([new(CombatPower.Heal, CombatRuleTarget.Self, CombatRuleCondition.Always)]);
         return CombatInstance.Restore([monsterCaster ? opponent : caster], [monsterCaster ? caster : opponent],
-            TestObjectMother.CreateGameConfig().Combat, new FixedRandomSource(1), powers: new PowerCatalog([power]));
+            TestObjectMother.CreateGameConfig().Combat, new FixedRandomSource(1), progressionRandomSource: new FixedRandomSource(10_000),
+            powers: new PowerCatalog([power]));
     }
 }

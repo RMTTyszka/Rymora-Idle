@@ -149,17 +149,14 @@ public sealed class PartyActionState
         PassedTime += deltaTime;
     }
 
-    internal int AdvanceFixedCycles(float deltaTime)
+    /// <summary>Advances an action that repeats a fixed cycle for as long as it runs: the current time is the time into the cycle.</summary>
+    internal void AdvanceFixedCycles(float deltaTime)
     {
         var duration = Request.TimeToExecute;
-        var completed = CompletedFixedCycles(duration);
         PassedTime += deltaTime;
         var tolerance = FixedCycleTolerance(duration);
         CurrentTime = (float)Math.Max(0, (PassedTime + tolerance) % duration - tolerance);
-        return int.CreateSaturating(CompletedFixedCycles(duration) - completed);
     }
-
-    internal double CompletedFixedCycles(float duration) => Math.Floor((PassedTime + FixedCycleTolerance(duration)) / duration);
 
     private static double FixedCycleTolerance(float duration) => Math.Min(1, duration) * (double)TimerTolerance;
 

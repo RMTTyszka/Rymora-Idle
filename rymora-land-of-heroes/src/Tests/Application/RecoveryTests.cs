@@ -237,7 +237,7 @@ public sealed class RecoveryTests
     }
 
     [Fact]
-    public void Regen_points_do_not_change_the_rest_recovery()
+    public void Regen_points_speed_up_the_rest_recovery_as_they_speed_up_the_passive_one()
     {
         var application = CreateApplication(isSafe: true,
             leader: TestObjectMother.CreateCreature("Hero", innateBonuses: new Dictionary<PropertyType, float>
@@ -249,12 +249,13 @@ public sealed class RecoveryTests
         var injuredLife = hero.Life;
         Assert.True(application.StartRestingActivity("party"));
 
-        application.Update(4.5f);
-        Assert.Equal(0, hero.SpiritPoints);
+        application.Update(2.5f);
+        Assert.Equal(10, hero.SpiritPoints);
         Assert.Equal(injuredLife, hero.Life);
 
-        application.Update(0.5f);
-        Assert.Equal(10, hero.SpiritPoints);
+        application.Update(2.5f);
+        Assert.Equal(20, hero.SpiritPoints);
+        Assert.Equal(injuredLife + 10, hero.Life);
     }
 
     [Fact]
