@@ -422,15 +422,15 @@ public sealed record CarryingConfig(float BaseCapacity, float CapacityPerStrengt
         && float.IsFinite(SlowLoadRatio) && SlowLoadRatio is > 0 and <= 1
         && float.IsFinite(SlowSpeedMultiplier) && SlowSpeedMultiplier is > 0 and <= 1;
 
-    public float GetCapacity(Creature hero) => GetCapacity(hero.AttributeOutOfCombat(AttributeType.Strength));
+    public float GetCapacity(Creature creature) => GetCapacity(creature.AttributeOutOfCombat(AttributeType.Strength));
 
     /// <summary>The capacity of someone with this value of Strength.</summary>
     public float GetCapacity(float strength) => BaseCapacity + strength * CapacityPerStrength;
 
-    /// <summary>How many units of <paramref name="unitWeight"/> a hero can take on and still not be slowed.</summary>
-    public int GetUnitsWithoutSlowing(Creature hero, float unitWeight)
+    /// <summary>How many units of <paramref name="unitWeight"/> a creature can take on and still not be slowed.</summary>
+    public int GetUnitsWithoutSlowing(Creature creature, float unitWeight)
     {
-        var room = GetCapacity(hero) * SlowLoadRatio - WeightTolerance - hero.CarriedWeight;
+        var room = GetCapacity(creature) * SlowLoadRatio - WeightTolerance - creature.CarriedWeight;
         if (room <= 0)
         {
             return 0;
@@ -445,11 +445,11 @@ public sealed record CarryingConfig(float BaseCapacity, float CapacityPerStrengt
         return units > 0 && units * unitWeight >= room ? units - 1 : units;
     }
 
-    public Encumbrance GetEncumbrance(Creature hero) => GetEncumbrance(hero, GetCapacity(hero));
+    public Encumbrance GetEncumbrance(Creature creature) => GetEncumbrance(creature, GetCapacity(creature));
 
-    private Encumbrance GetEncumbrance(Creature hero, float capacity)
+    private Encumbrance GetEncumbrance(Creature creature, float capacity)
     {
-        var weight = hero.CarriedWeight;
+        var weight = creature.CarriedWeight;
         if (weight > capacity + WeightTolerance)
         {
             return Encumbrance.Immobile;
@@ -458,19 +458,19 @@ public sealed record CarryingConfig(float BaseCapacity, float CapacityPerStrengt
         return weight > 0 && weight >= capacity * SlowLoadRatio - WeightTolerance ? Encumbrance.Slowed : Encumbrance.Normal;
     }
 
-    public bool CanCarry(Creature hero, float addedWeight) => hero.CarriedWeight + addedWeight <= GetCapacity(hero) + WeightTolerance;
+    public bool CanCarry(Creature creature, float addedWeight) => creature.CarriedWeight + addedWeight <= GetCapacity(creature) + WeightTolerance;
 
-    public float GetSpeedMultiplier(Creature hero) => SpeedMultiplier(GetEncumbrance(hero));
+    public float GetSpeedMultiplier(Creature creature) => SpeedMultiplier(GetEncumbrance(creature));
 
-    /// <summary>The speed of a hero whose Strength is <paramref name="strength"/>, such as with the Strength of its active effects.</summary>
-    public float GetSpeedMultiplierAt(Creature hero, float strength) => SpeedMultiplier(GetEncumbrance(hero, GetCapacity(strength)));
+    /// <summary>The speed of a creature whose Strength is <paramref name="strength"/>, such as with the Strength of its active effects.</summary>
+    public float GetSpeedMultiplierAt(Creature creature, float strength) => SpeedMultiplier(GetEncumbrance(creature, GetCapacity(strength)));
 
     private float SpeedMultiplier(Encumbrance encumbrance) => encumbrance == Encumbrance.Normal ? 1 : SlowSpeedMultiplier;
 
-    /// <summary>A group moves and works at the pace of its most burdened hero.</summary>
-    public float GetSpeedMultiplier(IEnumerable<Creature> heroes) => heroes.Select(GetSpeedMultiplier).DefaultIfEmpty(1).Min();
+    /// <summary>A group moves and works at the pace of its most burdened fighter.</summary>
+    public float GetSpeedMultiplier(IEnumerable<Creature> creatures) => creatures.Select(GetSpeedMultiplier).DefaultIfEmpty(1).Min();
 
-    public bool IsImmobile(IEnumerable<Creature> heroes) => heroes.Any(hero => GetEncumbrance(hero) == Encumbrance.Immobile);
+    public bool IsImmobile(IEnumerable<Creature> creatures) => creatures.Any(creature => GetEncumbrance(creature) == Encumbrance.Immobile);
 }
 
 /// <summary>

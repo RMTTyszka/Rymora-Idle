@@ -541,7 +541,7 @@ public sealed partial class GameApplication
     public bool StartExplorationActivity(string partyId)
     {
         var party = Parties.Get(partyId);
-        if (!CanStartLocalActivity(party) || !CanExploreCurrentPlace(party) || Config.Carrying.IsImmobile(party.Members)
+        if (!CanStartLocalActivity(party) || !CanExploreCurrentPlace(party) || Config.Carrying.IsImmobile(party.Fighters)
             || party.ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Explore)
         {
             return false;
@@ -714,7 +714,7 @@ public sealed partial class GameApplication
         || materials.Any(material => CanCarry(hero, material.Weight));
 
     /// <summary>A group cannot travel or explore while one of its heroes carries more than they can.</summary>
-    public bool IsOverloaded(string partyId) => Config.Carrying.IsImmobile(Parties.Get(partyId).Members);
+    public bool IsOverloaded(string partyId) => Config.Carrying.IsImmobile(Parties.Get(partyId).Fighters);
 
     public PartyActionRequest? PlanTravelActivity(string partyId, TilePosition destination) =>
         PlanTravelFrom(Parties.Get(partyId).Position, destination);
@@ -747,7 +747,7 @@ public sealed partial class GameApplication
             return true;
         }
 
-        if (!CanStartLocalActivity(party) || Config.Carrying.IsImmobile(party.Members)
+        if (!CanStartLocalActivity(party) || Config.Carrying.IsImmobile(party.Fighters)
             || PlanTravelActivity(partyId, destination) is not { } travel)
         {
             return false;
@@ -1570,16 +1570,16 @@ public sealed partial class GameApplication
 
             var restTime = LimitToActionTime(current, deltaTime);
             current.AdvanceFixedCycles(restTime);
-            foreach (var hero in party.Members)
+            foreach (var fighter in party.Fighters)
             {
-                hero.AdvanceRestRecovery(restTime, Config.Recovery);
+                fighter.AdvanceRestRecovery(restTime, Config.Recovery);
             }
 
             CompleteCurrentActionIfFinished(party);
             return;
         }
 
-        if (MovesTheHeroes(current.Request) && Config.Carrying.IsImmobile(party.Members))
+        if (MovesTheHeroes(current.Request) && Config.Carrying.IsImmobile(party.Fighters))
         {
             FailAutomationIfCurrentActionIsAutomated(party, current, "A hero in the party is carrying too much weight to move.");
             party.ActionQueue.Clear();
@@ -1657,7 +1657,7 @@ public sealed partial class GameApplication
 
     /// <summary>Everything a group does runs slower while one of its heroes is weighed down.</summary>
     private float GetActionSpeed(GameParty party, PartyActionRequest request) =>
-        request.TravelPurpose == TravelPurpose.ManualSpiritToChurch ? 1 : Config.Carrying.GetSpeedMultiplier(party.Members);
+        request.TravelPurpose == TravelPurpose.ManualSpiritToChurch ? 1 : Config.Carrying.GetSpeedMultiplier(party.Fighters);
 
     private string NextMacroId(GameParty party)
     {
@@ -2324,7 +2324,7 @@ public sealed partial class GameApplication
     }
 
     /// <summary>
-    /// Heroes and, while the party fights, the monsters recover life and Spirit Points passively. A creature in combat is read through its
+    /// The fighters of the party (heroes and animals) and, while the party fights, the monsters recover life and Spirit Points passively. A creature in combat is read through its
     /// combatant, so its active effects count.
     /// </summary>
     private void AdvancePassiveRecovery(GameParty party, float deltaTime)

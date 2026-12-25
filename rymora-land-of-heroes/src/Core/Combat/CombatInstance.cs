@@ -86,9 +86,9 @@ public sealed partial class CombatInstance
         Monsters = monsters;
         if (carrying is not null)
         {
-            foreach (var hero in heroes)
+            foreach (var combatant in heroes.Concat(monsters))
             {
-                hero.UseCarrying(carrying);
+                combatant.UseCarrying(carrying);
             }
         }
 

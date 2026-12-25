@@ -49,6 +49,12 @@ public static class SaveRestorer
 
         save = save with
         {
+            Parties = save.Parties.Select(party => party with
+            {
+                Members = party.Members.Select(member => member.Companion is { } animal
+                    ? member with { Companion = animal with { Creature = RefreshFromTemplate(animal.Creature, null, monsterOf) } }
+                    : member).ToArray()
+            }).ToArray(),
             ActiveCombats = save.ActiveCombats.Select(combat => combat with
             {
                 Monsters = combat.Monsters.Select(monster => monster with
@@ -112,8 +118,9 @@ public static class SaveRestorer
     }
 
     /// <summary>
-    /// A monster of a saved combat reads what its kind gives (race, own traits and bonuses) from the current template, so a
-    /// change to the template reaches the combat in progress. A template that left the content keeps what the save says.
+    /// A saved creature made from a monster template (a monster of a combat in progress or a tamed animal) reads what its kind
+    /// gives (rank, race, own traits and bonuses) from the current template, so a change to the template reaches it. A template
+    /// that left the content keeps what the save says.
     /// </summary>
     private static CreatureSaveData RefreshFromTemplate(CreatureSaveData creature, string? templateId, Func<string, MonsterTemplate?>? monsterOf)
     {
@@ -130,16 +137,23 @@ public static class SaveRestorer
             : creature;
     }
 
-    /// <summary>Puts back the effects heroes carry beyond combat. An effect removed from the catalog is forgotten.</summary>
+    /// <summary>Puts back the effects heroes and their animals carry beyond combat. An effect removed from the catalog is forgotten.</summary>
     private static void RestoreLastingEffects(IEnumerable<PartySaveData> saved, IEnumerable<GameParty> parties, EffectCatalog effects)
     {
         foreach (var (save, party) in saved.Zip(parties))
         foreach (var (member, hero) in save.Members.Zip(party.Members))
         {
-            hero.LastingEffects.Restore(
-                (member.LastingEffects ?? []).Select(effect => (effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds)), effects.Find);
+            RestoreLastingEffects(hero, member, effects);
+            if (member.Companion is { } animal && hero.Companion is { } companion)
+            {
+                RestoreLastingEffects(companion.Creature, animal.Creature, effects);
+            }
         }
     }
+
+    private static void RestoreLastingEffects(Creature creature, CreatureSaveData save, EffectCatalog effects) =>
+        creature.LastingEffects.Restore(
+            (save.LastingEffects ?? []).Select(effect => (effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds)), effects.Find);
 
     private static GameParty RestoreParty(
         PartySaveData save,

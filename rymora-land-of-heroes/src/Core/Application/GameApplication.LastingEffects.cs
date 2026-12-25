@@ -6,26 +6,37 @@ using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 namespace RymoraLandOfHeroes.Core.Application;
 
 /// <summary>
-/// The effects heroes carry beyond combat act in play time outside combat exactly as they act in a fight (Ramiro,
+/// The effects a creature carries beyond combat act in play time outside combat exactly as they act in a fight (Ramiro,
 /// 2026-12-24): bonuses count, damage and healing over time tick with the same interval and amount, and restrictions stop
-/// what they take away. In combat the fighters carry them as active effects, so only the combat makes them act there.
+/// what they take away. They act on every fighter of a party, heroes and animals alike. In combat the fighters carry them as
+/// active effects, so only the combat makes them act there.
 /// </summary>
 public sealed partial class GameApplication
 {
-    /// <summary>Makes the effects every hero carries act outside combat, then counts play time down from them everywhere.</summary>
+    /// <summary>
+    /// Makes the effects every fighter carries act outside combat, then counts play time down from them everywhere. An animal
+    /// they kill is gone for good, as one that falls in combat.
+    /// </summary>
     private void AdvanceLastingEffects(float deltaTime)
     {
         foreach (var party in Parties.All)
-        foreach (var hero in party.Members)
         {
-            var ticks = party.IsInCombat || !hero.IsAlive ? [] : hero.LastingEffects.TicksWithin(deltaTime);
-            hero.LastingEffects.Advance(deltaTime);
-            foreach (var tick in ticks)
+            foreach (var fighter in party.Fighters.ToArray())
             {
-                ResolveLastingTick(party, hero, tick);
+                var ticks = party.IsInCombat || !fighter.IsAlive ? [] : fighter.LastingEffects.TicksWithin(deltaTime);
+                fighter.LastingEffects.Advance(deltaTime);
+                foreach (var tick in ticks)
+                {
+                    ResolveLastingTick(party, fighter, tick);
+                }
+
+                FollowLastingVitality(fighter, party);
             }
 
-            FollowLastingVitality(hero, party);
+            if (!party.IsInCombat)
+            {
+                RemoveFallenAnimals(party);
+            }
         }
     }
 
@@ -33,48 +44,52 @@ public sealed partial class GameApplication
     /// One tick of damage or healing over time. Effect damage ignores protection and fortitude but not the weaknesses and
     /// resistances of its type, and applies the effects the hero answers that type with; healing is healing over time.
     /// </summary>
-    private void ResolveLastingTick(GameParty party, Creature hero, LastingEffectTick tick)
+    private void ResolveLastingTick(GameParty party, Creature fighter, LastingEffectTick tick)
     {
-        if (!hero.IsAlive)
+        if (!fighter.IsAlive)
         {
             return;
         }
 
-        var amount = tick.Part.AmountFor(hero.MaxLife);
+        var amount = tick.Part.AmountFor(fighter.MaxLife);
         if (tick.Part is DamageOverTimePart damage)
         {
-            TakeEffectDamage(party, hero, tick.Effect, hero.Traits.DamageReactions.FinalDamage(amount, damage.DamageType), damage.DamageType);
+            TakeEffectDamage(party, fighter, tick.Effect, fighter.Traits.DamageReactions.FinalDamage(amount, damage.DamageType), damage.DamageType);
         }
         else
         {
-            hero.HealOverTime(amount);
+            fighter.HealOverTime(amount);
         }
     }
 
-    private void TakeEffectDamage(GameParty party, Creature hero, LastingEffect effect, float damage, DamageType type)
+    private void TakeEffectDamage(GameParty party, Creature fighter, LastingEffect effect, float damage, DamageType type)
     {
-        hero.TakeDamage(damage);
-        if (!hero.IsAlive)
+        fighter.TakeDamage(damage);
+        if (!fighter.IsAlive)
         {
-            RecordActivity(party, ActivityEventKind.HeroKilledByEffect, subject: effect.Definition.Name, actor: hero);
+            if (party.Members.Contains(fighter))
+            {
+                RecordActivity(party, ActivityEventKind.HeroKilledByEffect, subject: effect.Definition.Name, actor: fighter);
+            }
+
             return;
         }
 
-        foreach (var reaction in hero.Traits.DamageReactions.EffectsAppliedBy(type))
+        foreach (var reaction in fighter.Traits.DamageReactions.EffectsAppliedBy(type))
         {
-            hero.LastingEffects.Add(reaction, reaction.MinimumDuration);
+            fighter.LastingEffects.Add(reaction, reaction.MinimumDuration);
         }
     }
 
     /// <summary>
-    /// Outside combat the maximum life follows the Vitality of the effects the hero carries beyond combat. In combat the
-    /// fighter follows all its active effects, these included.
+    /// Outside combat the maximum life follows the Vitality of the effects the fighter carries beyond combat. In combat it
+    /// follows all its active effects, these included.
     /// </summary>
-    private static void FollowLastingVitality(Creature hero, GameParty party)
+    private static void FollowLastingVitality(Creature fighter, GameParty party)
     {
         if (!party.IsInCombat)
         {
-            hero.SetMaxLifeBonus(hero.LastingEffects.Modifier(AttributeType.Vitality));
+            fighter.SetMaxLifeBonus(fighter.LastingEffects.Modifier(AttributeType.Vitality));
         }
     }
 }
