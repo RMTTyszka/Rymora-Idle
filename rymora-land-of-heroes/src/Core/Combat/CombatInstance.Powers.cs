@@ -12,12 +12,22 @@ public sealed partial class CombatInstance
     /// <summary>How a test turned out and by how much the winner won, which sets how long an effect lasts.</summary>
     private readonly record struct PowerTestResult(bool Landed, float Margin);
 
-    private static bool TryPayPowerCost(Creature caster, PowerDefinition power)
+    /// <summary>
+    /// The caster pays when the cast begins: Spirit Points, the material cost and, for Use item, one unit of the item the rule
+    /// names, which it must carry.
+    /// </summary>
+    private bool TryPayPowerCost(Creature caster, PowerDefinition power, string? itemId)
     {
-        if (power.SpiritPointCost > caster.SpiritPoints
+        var item = power.Behavior == CombatPower.UseItem ? UsableStack(caster, itemId) : null;
+        if (power.SpiritPointCost > caster.SpiritPoints || (power.Behavior == CombatPower.UseItem && item is null)
             || (power.MaterialCost is { } cost && !caster.Inventory.TryConsumeMaterial(cost.Kind, cost.Quantity)))
         {
             return false;
+        }
+
+        if (item is not null)
+        {
+            caster.Inventory.RemoveItem(item.Id, item.Level, 1);
         }
 
         return caster.TrySpendSpiritPoints(power.SpiritPointCost);
@@ -31,6 +41,10 @@ public sealed partial class CombatInstance
         if (cast.Power == CombatPower.Heal)
         {
             Heal(caster, cast, definition);
+        }
+        else if (cast.Power == CombatPower.UseItem)
+        {
+            UseItem(caster, cast);
         }
         else if (cast.Power == CombatPower.Meditate)
         {

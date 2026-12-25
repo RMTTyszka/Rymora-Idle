@@ -234,5 +234,20 @@
         "effectId": "4ffd5e51-817a-4447-a3ba-a11c9adaf3bb"
       }
     ]
+  },
+  {
+    "id": "d5318c34-075f-45e2-b462-e0e5a9a8fd62",
+    "name": "Use Item",
+    "category": "Technique",
+    "behavior": "UseItem",
+    "spiritPointCost": 0,
+    "castingTime": 0,
+    "cooldown": 30,
+    "repeatable": true,
+    "target": "Caster",
+    "minimum": 0,
+    "maximum": 0,
+    "terms": [],
+    "isDefault": true
   }
 ]

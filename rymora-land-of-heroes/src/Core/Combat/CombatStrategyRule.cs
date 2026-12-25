@@ -13,7 +13,10 @@ public enum CombatPower
     Meditate,
 
     /// <summary>A passive power is never cast: while it is active its effect is on its bearer for the whole combat.</summary>
-    Passive
+    Passive,
+
+    /// <summary>The creature uses one unit of a consumable item it carries, on itself (Ramiro, 2026-12-25).</summary>
+    UseItem
 }
 
 public static class CombatPowerExtensions
@@ -27,6 +30,7 @@ public static class CombatPowerExtensions
         CombatPower.GoblinPunch => [CombatRuleTarget.Enemies],
         CombatPower.ApplyEffects => [CombatRuleTarget.Self, CombatRuleTarget.Allies, CombatRuleTarget.Enemies],
         CombatPower.Meditate => [CombatRuleTarget.Self],
+        CombatPower.UseItem => [CombatRuleTarget.Self],
         _ => []
     };
 }
@@ -84,13 +88,15 @@ public static class CombatRuleConditionExtensions
     };
 }
 
+/// <param name="ItemId">The catalog item a Use item rule uses; only a Use item rule names one, and it must.</param>
 [JsonConverter(typeof(CombatStrategyRuleJsonConverter))]
 public sealed record CombatStrategyRule(CombatPower Power, CombatRuleTarget Target, CombatRuleCondition Condition,
-    CombatRuleValue? Value = null, string? PowerId = null)
+    CombatRuleValue? Value = null, string? PowerId = null, string? ItemId = null)
 {
     public bool IsValid() => (PowerId is null || !string.IsNullOrWhiteSpace(PowerId))
         && Enum.IsDefined(Condition) && Condition.AllowsTarget(Target) && HasValueForCondition
-        && Power.AllowedTargets().Contains(Target);
+        && Power.AllowedTargets().Contains(Target)
+        && (Power == CombatPower.UseItem ? !string.IsNullOrWhiteSpace(ItemId) : ItemId is null);
 
     private bool HasValueForCondition => Condition.ValueKind() is { } kind
         ? Value is { } value && value.Kind == kind && value.IsValid()
@@ -131,13 +137,14 @@ internal sealed class CombatStrategyRuleJsonConverter : JsonConverter<CombatStra
         var value = stored.Value ?? (stored.LifePercent is { } percent && stored.Condition.ValueKind() == CombatValueKind.LifePercent
             ? CombatRuleValue.Life(percent)
             : null);
-        return new CombatStrategyRule(stored.Power, stored.Target, stored.Condition, value, stored.PowerId);
+        return new CombatStrategyRule(stored.Power, stored.Target, stored.Condition, value, stored.PowerId, stored.ItemId);
     }
 
     public override void Write(Utf8JsonWriter writer, CombatStrategyRule rule, JsonSerializerOptions options) =>
-        JsonSerializer.Serialize(writer, new StoredRule(rule.Power, rule.Target, rule.Condition, rule.Value, rule.PowerId), options);
+        JsonSerializer.Serialize(writer, new StoredRule(rule.Power, rule.Target, rule.Condition, rule.Value, rule.PowerId, ItemId: rule.ItemId), options);
 
     private sealed record StoredRule(CombatPower Power, CombatRuleTarget Target, CombatRuleCondition Condition,
         CombatRuleValue? Value = null, string? PowerId = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? LifePercent = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? LifePercent = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ItemId = null);
 }

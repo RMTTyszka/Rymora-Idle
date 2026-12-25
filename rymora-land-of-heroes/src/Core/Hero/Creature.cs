@@ -265,6 +265,20 @@ public sealed class Creature
     /// <summary>The effects the creature carries beyond combat, such as an elixir's.</summary>
     public LastingEffectSet LastingEffects { get; } = new();
 
+    /// <summary>The powers the creature used that are still waiting before it can use them again.</summary>
+    public PowerCooldowns PowerCooldowns { get; } = new();
+
+    /// <summary>
+    /// The creature carries the effect of an item it used for the effect's play time, in and out of combat. Returns the
+    /// effects it took the place of: the same effect carried before, or the creature's former elixir.
+    /// </summary>
+    public IReadOnlyList<LastingEffect> CarryItemEffect(EffectDefinition effect, ConsumableEffect use) =>
+        LastingEffects.Add(effect, use.DurationSeconds, use.Elixir);
+
+    /// <summary>What an item the creature used restores at once: its life is a direct heal, which restrictions can stop.</summary>
+    internal (float Life, int SpiritPoints) TakeRestoration(ItemRestoration restoration, IEffectRestrictions restrictions) =>
+        (HealDirectly(restoration.Life, restrictions), RecoverSpiritPoints(restoration.SpiritPoints));
+
     public float CarriedWeight => Inventory.TotalWeight + Equipment.TotalWeight;
     public bool IsAlive => Life > 0;
     public double LifePercent => (double)Life * 100 / MaxLife;

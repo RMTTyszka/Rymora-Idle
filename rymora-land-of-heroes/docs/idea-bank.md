@@ -114,3 +114,10 @@ The skill and the test formula are still to be defined.
 - **Idea:** Alchemy uses herbs. Tailoring also uses herbs: it takes cloth and dyes it with herbs.
 - **Pending decisions:** recipes, which herbs give which dyes/effects, and what dyeing changes.
 - **Source:** conversation about the herbs from the materials spreadsheet.
+
+### Throwing potions
+
+- **Status:** possibility for the future (Ramiro, 2026-12-25: not to be implemented yet).
+- **Idea:** "Potions" that are thrown at others. They always carry harmful effects; the potions a creature drinks are used only on itself.
+- **Pending decisions:** how they are made, aimed and resisted, and their effects.
+- **Source:** conversation about using items in combat (2026-12-25).

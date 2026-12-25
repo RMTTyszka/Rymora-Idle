@@ -7,6 +7,8 @@ const EFFECTS_PATH := "res://assets/data/content/effects.json"
 const POWERS_PATH := "res://assets/data/content/powers.json"
 ## A passive power is never cast, so it is not a value of "Is casting".
 const PASSIVE_BEHAVIOR := "Passive"
+## Use item uses an item the creature carries; only heroes carry items, so monsters and races never get it.
+const USE_ITEM_BEHAVIOR := "UseItem"
 const ANY_POWER_KEY := "*"
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const CONDITIONS := {

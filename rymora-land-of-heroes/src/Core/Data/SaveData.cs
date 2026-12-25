@@ -76,7 +76,8 @@ public sealed record CreatureSaveData(
     TamedAnimalSaveData? Companion = null,
     bool PointsExcludeBonuses = false,
     IReadOnlyDictionary<AttributeType, float>? OwnAttributeBonuses = null,
-    IReadOnlyDictionary<SkillType, float>? OwnSkillBonuses = null);
+    IReadOnlyDictionary<SkillType, float>? OwnSkillBonuses = null,
+    IReadOnlyDictionary<string, float>? PowerCooldowns = null);
 
 /// <summary>The animal a hero tamed: the creature as it stands and the terrain it was tamed on.</summary>
 public sealed record TamedAnimalSaveData(CreatureSaveData Creature, TerrainType Terrain, string? TrainingFocus = null, int TrainingProgress = 0);
@@ -254,7 +255,8 @@ public sealed record CombatPowerCastSaveData(
     CombatPower Power,
     string TargetCreatureId,
     float RemainingSeconds,
-    string? PowerId = null);
+    string? PowerId = null,
+    string? ItemId = null);
 
 public sealed record MonsterCombatantSaveData(
     CreatureSaveData Creature,

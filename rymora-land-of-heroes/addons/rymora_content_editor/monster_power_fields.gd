@@ -3,6 +3,7 @@ extends VBoxContainer
 
 const PowerEditor = preload("res://addons/rymora_content_editor/power_editor.gd")
 const EntryPicker = preload("res://addons/rymora_content_editor/entry_picker.gd")
+const CombatValues = preload("res://addons/rymora_content_editor/combat_values.gd")
 
 ## Edits the powers a monster has learned: one searchable field per learned power, with Remove.
 
@@ -112,7 +113,8 @@ func reload_powers() -> String:
 	var powers := Files.read_array(POWERS_PATH)
 	_power_names.clear()
 	for entry in powers.data:
-		if entry is Dictionary and entry.get("id") is String and entry.get("name") is String:
+		if entry is Dictionary and entry.get("id") is String and entry.get("name") is String \
+			and entry.get("behavior") != CombatValues.USE_ITEM_BEHAVIOR:
 			_power_names[entry.id.to_lower()] = {"id": entry.id, "name": entry.name}
 	_render()
 	return powers.error if not powers.ok else ""

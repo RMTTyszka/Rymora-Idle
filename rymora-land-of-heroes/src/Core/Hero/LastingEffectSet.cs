@@ -30,9 +30,9 @@ public sealed class LastingEffectSet : IEffectRestrictions
     /// <summary>
     /// Gaining an effect the creature already carries replaces it with the new one, as an effect applied again by a source
     /// of the same bonus type does in combat. A creature carries one elixir at a time (Ramiro, 2026-12-24): an
-    /// <paramref name="elixir"/>'s effect replaces the one of the elixir it carried before.
+    /// <paramref name="elixir"/>'s effect replaces the one of the elixir it carried before. Returns the effects it replaced.
     /// </summary>
-    public void Add(EffectDefinition definition, float seconds, bool elixir = false)
+    public IReadOnlyList<LastingEffect> Add(EffectDefinition definition, float seconds, bool elixir = false)
     {
         ArgumentNullException.ThrowIfNull(definition);
         if (!float.IsFinite(seconds) || seconds <= 0)
@@ -40,14 +40,16 @@ public sealed class LastingEffectSet : IEffectRestrictions
             throw new ArgumentOutOfRangeException(nameof(seconds), "A lasting effect needs a positive duration.");
         }
 
-        Put(new LastingEffect(definition, seconds, Elixir: elixir));
+        return Put(new LastingEffect(definition, seconds, Elixir: elixir));
     }
 
-    private void Put(LastingEffect effect)
+    private List<LastingEffect> Put(LastingEffect effect)
     {
-        _effects.RemoveAll(carried => string.Equals(carried.EffectId, effect.EffectId, StringComparison.OrdinalIgnoreCase)
+        var replaced = _effects.FindAll(carried => string.Equals(carried.EffectId, effect.EffectId, StringComparison.OrdinalIgnoreCase)
             || (effect.Elixir && carried.Elixir));
+        _effects.RemoveAll(replaced.Contains);
         _effects.Add(effect);
+        return replaced;
     }
 
     public bool BlocksHealOverTime => Restrictions.Any(part => part.CannotHealOverTime);

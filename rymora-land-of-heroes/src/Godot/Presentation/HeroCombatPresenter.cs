@@ -257,6 +257,7 @@ public partial class HeroCombatPresenter : PanelContainer
             CombatEventType.PowerHit => $"{source} used {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} on {target} for {combatEvent.Damage:0.##} damage.",
             CombatEventType.Healed => $"{source} used {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)} on {target} and restored {combatEvent.HealedAmount:0.##} life.",
             CombatEventType.SpiritPointsRecovered => $"{source} recovered {combatEvent.RecoveredSpiritPoints} SP.",
+            CombatEventType.ItemUsed => DescribeItemUse(combatEvent),
             CombatEventType.PowerResisted => $"{target} resisted {PowerDisplayName(combatEvent.Power, combatEvent.PowerId)}.",
             CombatEventType.EffectApplied => $"{source} applied {combatEvent.EffectName} to {target}.",
             CombatEventType.EffectResisted => $"{target} resisted {combatEvent.EffectName}.",
@@ -270,6 +271,23 @@ public partial class HeroCombatPresenter : PanelContainer
                 $"{source}: {HeroStatusLabels.Attribute(attribute)} increased to {combatEvent.StatValue:0.##}.",
             _ => throw new ArgumentOutOfRangeException(nameof(combatEvent), combatEvent.Type, "Unknown combat log event.")
         };
+    }
+
+    /// <summary>"Aria used Primordial Herb Potion and restored 30 life."</summary>
+    private static string DescribeItemUse(CombatEvent combatEvent)
+    {
+        var restored = new List<string>();
+        if (combatEvent.HealedAmount > 0)
+        {
+            restored.Add($"{combatEvent.HealedAmount:0.##} life");
+        }
+        if (combatEvent.RecoveredSpiritPoints > 0)
+        {
+            restored.Add($"{combatEvent.RecoveredSpiritPoints} SP");
+        }
+
+        var outcome = restored.Count == 0 ? string.Empty : $" and restored {string.Join(" and ", restored)}";
+        return $"{combatEvent.Source.Creature.Name} used {combatEvent.ItemName}{outcome}.";
     }
 
     private string PowerDisplayName(CombatPower? power, string? id) =>

@@ -94,6 +94,22 @@ public sealed record PowerDefinition(
     public bool Channeling { get; init; }
 
     /// <summary>
+    /// The seconds of play time a creature waits, after using the power, before it can use it again; 0 for none. The wait
+    /// starts when the cast begins, together with the cost.
+    /// </summary>
+    public float Cooldown { get; init; }
+
+    /// <summary>
+    /// Whether several heroes can know the power at once. Every other power is known by one hero at a time, counting every
+    /// hero of the save.
+    /// </summary>
+    public bool Repeatable { get; init; }
+
+    /// <summary>A power with no casting time lands the moment it is used.</summary>
+    [JsonIgnore]
+    public bool IsInstant => CastingTime == 0;
+
+    /// <summary>
     /// The type of bonus the effects this power applies give (see <see cref="Effects.BonusType"/>); the power decides it, not the
     /// effect. Null while not chosen. A passive power has none: its effect is always Innate.
     /// </summary>
@@ -154,6 +170,9 @@ public sealed class PowerCatalog
 
     public bool IsSharedPower(string id) => Find(id) is { Owner: null };
 
+    /// <summary>Whether only one hero at a time can know the power: every power but a repeatable one.</summary>
+    public bool IsKnownByOneHero(string id) => Find(id) is not { Repeatable: true };
+
     public bool CanMonsterUse(string powerId, string monsterId, string? raceId) =>
         Find(powerId) switch
         {
@@ -187,7 +206,8 @@ public sealed class PowerCatalog
         if (string.IsNullOrWhiteSpace(definition.Id) || definition.Id == CombatRuleValue.AnyPower.Key
             || string.IsNullOrWhiteSpace(definition.Name)
             || !Enum.IsDefined(definition.Behavior) || !float.IsFinite(definition.CastingTime)
-            || (!definition.IsPassive && definition.CastingTime <= 0)
+            || (!definition.IsPassive && definition.CastingTime < 0)
+            || !float.IsFinite(definition.Cooldown) || definition.Cooldown < 0
             || definition.SpiritPointCost < 0 || (definition.Behavior == CombatPower.Meditate && definition.SpiritPointCost != 0)
             || (definition.MaterialCost is { } cost && (!Enum.IsDefined(cost.Kind) || cost.Quantity <= 0))
             || definition.Minimum < 0 || definition.Maximum < definition.Minimum

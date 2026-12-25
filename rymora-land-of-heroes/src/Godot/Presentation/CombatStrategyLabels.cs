@@ -58,10 +58,12 @@ internal static class CombatStrategyLabels
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
-    public static string Rule(CombatStrategyRule rule, PowerCatalog powers, CombatValueCatalog values, int index)
+    /// <param name="itemName">The name of the item a Use item rule uses.</param>
+    public static string Rule(CombatStrategyRule rule, PowerCatalog powers, CombatValueCatalog values, int index, string? itemName = null)
     {
         var condition = Condition(rule.Condition);
         var value = rule.Value is { } ruleValue ? $" {Value(ruleValue, values)}" : string.Empty;
-        return $"{index + 1}. {powers.Get(rule.Power, rule.PowerId).Name} · {Target(rule.Target)} · {condition}{value}";
+        var item = rule.ItemId is null ? string.Empty : $" · {itemName ?? "Missing item"}";
+        return $"{index + 1}. {powers.Get(rule.Power, rule.PowerId).Name}{item} · {Target(rule.Target)} · {condition}{value}";
     }
 }

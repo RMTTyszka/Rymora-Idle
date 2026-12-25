@@ -109,7 +109,7 @@ public static class SaveRestorer
         {
             var party = application.Parties.Get(combat.PartyId);
             application.RestoreActiveCombat(combat.PartyId,
-                RestoreCombat(combat, party, config, randomSource, progressionRandomSource, equipmentResolver, powers, effects, findRace, findLife));
+                RestoreCombat(combat, party, config, randomSource, progressionRandomSource, equipmentResolver, powers, effects, currentItems, findRace, findLife));
         }
 
         application.UI.CurrentScreen = ParseEnum<Screen>(save.CurrentScreen);
@@ -313,6 +313,7 @@ public static class SaveRestorer
             config.CreatureLevel,
             ownStatBonuses);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
+        creature.PowerCooldowns.Restore(save.PowerCooldowns);
         return creature;
     }
 
@@ -333,8 +334,8 @@ public static class SaveRestorer
     }
 
     /// <summary>
-    /// A trained power belongs to one hero. Older saves can have it on several heroes: the first one in the
-    /// save keeps it, the others forget it together with the strategy rules that used it.
+    /// A trained power that is not repeatable belongs to one hero. Older saves can have it on several heroes: the first one in
+    /// the save keeps it, the others forget it together with the strategy rules that used it.
     /// </summary>
     private static void KeepEachPowerWithItsFirstHero(IEnumerable<GameParty> parties, PowerCatalog powers)
     {
@@ -343,7 +344,7 @@ public static class SaveRestorer
         {
             foreach (var powerId in hero.Knowledge.PowerIds.ToArray())
             {
-                if (!taken.Add(powerId))
+                if (powers.IsKnownByOneHero(powerId) && !taken.Add(powerId))
                 {
                     hero.UnlearnPower(powerId, powers);
                 }
@@ -536,7 +537,7 @@ public static class SaveRestorer
         var target = combatants.Single(combatant => combatant.Creature.Id == cast.TargetCreatureId);
         var definition = powers.Get(cast.Power, cast.PowerId);
         var total = Math.Max(definition.CastingTime, cast.RemainingSeconds);
-        return new CombatPowerCast(cast.Power, target, total, cast.RemainingSeconds, cast.PowerId);
+        return new CombatPowerCast(cast.Power, target, total, cast.RemainingSeconds, cast.PowerId, cast.ItemId);
     }
 
     private static CombatInstance RestoreCombat(
@@ -548,6 +549,7 @@ public static class SaveRestorer
         EquipmentResolver resolver,
         PowerCatalog powers,
         EffectCatalog effects,
+        ItemCatalog items,
         Func<string, Race?> findRace,
         Func<string, LifeConfig?> findLife)
     {
@@ -572,7 +574,7 @@ public static class SaveRestorer
         RestoreEffects(heroes, save.Heroes.Select(hero => hero.ActiveEffects), heroes.Concat(monsters).ToArray(), effects);
         RestoreEffects(monsters, save.Monsters.Select(monster => monster.ActiveEffects), heroes.Concat(monsters).ToArray(), effects);
         var combat = CombatInstance.Restore(heroes, monsters, config.Combat, randomSource, progressionRandomSource, powers, config.Carrying,
-            effects, config.SkillTests);
+            effects, config.SkillTests, items);
         combat.EncounterId = save.EncounterId;
         return combat;
     }

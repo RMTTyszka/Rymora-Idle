@@ -12,8 +12,8 @@ using RymoraLandOfHeroes.Core.Party;
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
 /// <summary>
-/// The stacks a hero carries, one row each: name, level, quantity, a Lock toggle, a Use button for items that give an
-/// effect and, for Anima Stones, the button that learns the power. With <paramref name="chooseQuantity"/> a row can be dragged to another hero; with
+/// The stacks a hero carries, one row each: name, level, quantity, a Lock toggle, a Use button for items that can be used
+/// (showing the seconds left of the Use item cooldown) and, for Anima Stones, the button that learns the power. With <paramref name="chooseQuantity"/> a row can be dragged to another hero; with
 /// <paramref name="canEquip"/> equipment rows get an Equip button.
 /// </summary>
 internal sealed class HeroBackpackList(
@@ -72,9 +72,12 @@ internal sealed class HeroBackpackList(
             button.TooltipText = block ?? string.Empty;
         }
 
+        var cooldown = application.GetItemUseCooldown(hero);
+        var useText = cooldown > 0 ? $"Use ({Math.Ceiling(cooldown):0}s)" : "Use";
         foreach (var (button, item) in _useButtons)
         {
             button.Disabled = !application.CanUseItem(hero, ItemKey(item), item.Level);
+            button.Text = useText;
         }
     }
 

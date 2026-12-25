@@ -16,6 +16,7 @@ public sealed partial class CombatInstance
     private readonly IRandomSource _progressionRandomSource;
     private readonly PowerCatalog _powers;
     private readonly EffectCatalog _effects;
+    private readonly ItemCatalog _items;
     private readonly SkillTestConfig _skillTests;
     private readonly Queue<CombatEvent> _recentEvents = new();
 
@@ -30,7 +31,8 @@ public sealed partial class CombatInstance
         CarryingConfig? carrying = null,
         EffectCatalog? effects = null,
         SkillTestConfig? skillTests = null,
-        IEnumerable<Creature>? companions = null)
+        IEnumerable<Creature>? companions = null,
+        ItemCatalog? items = null)
         : this(
             heroes.Select(hero => new Combatant(hero, PassivePowers.EffectsOf(hero, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty)))
                 .Concat((companions ?? []).Select(animal => new Combatant(animal, PassivePowers.EffectsOf(animal, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))
@@ -42,7 +44,8 @@ public sealed partial class CombatInstance
             powers,
             carrying,
             effects,
-            skillTests)
+            skillTests,
+            items)
     {
         ApplyLastingEffects();
         if (State == CombatState.Ongoing)
@@ -73,7 +76,8 @@ public sealed partial class CombatInstance
         PowerCatalog? powers,
         CarryingConfig? carrying,
         EffectCatalog? effects,
-        SkillTestConfig? skillTests)
+        SkillTestConfig? skillTests,
+        ItemCatalog? items)
     {
         _config = config;
         _config.HitRollRange.Validate();
@@ -81,6 +85,7 @@ public sealed partial class CombatInstance
         _progressionRandomSource = progressionRandomSource ?? new SystemRandomSource();
         _powers = powers ?? PowerCatalog.Default;
         _effects = effects ?? EffectCatalog.Empty;
+        _items = items ?? ItemCatalog.Empty;
         _skillTests = skillTests ?? SkillTestConfig.Default;
         Heroes = heroes;
         Monsters = monsters;
@@ -104,10 +109,11 @@ public sealed partial class CombatInstance
         PowerCatalog? powers = null,
         CarryingConfig? carrying = null,
         EffectCatalog? effects = null,
-        SkillTestConfig? skillTests = null)
+        SkillTestConfig? skillTests = null,
+        ItemCatalog? items = null)
     {
         return new CombatInstance(heroes.ToArray(), monsters.ToArray(), config, randomSource, progressionRandomSource, powers, carrying,
-            effects, skillTests);
+            effects, skillTests, items);
     }
 
     public IReadOnlyList<Combatant> Heroes { get; }
@@ -164,6 +170,11 @@ public sealed partial class CombatInstance
         if (State != CombatState.Ongoing || UpdateState() != CombatState.Ongoing)
         {
             return;
+        }
+
+        foreach (var combatant in Heroes.Concat(Monsters))
+        {
+            combatant.Creature.PowerCooldowns.Advance(deltaTime);
         }
 
         var bearings = SnapshotEffects();
@@ -373,13 +384,18 @@ public sealed partial class CombatInstance
                 }
 
                 var definition = _powers.Get(rule.Power, rule.PowerId);
-                if (caster.CannotUse(definition.Category) || !TryPayPowerCost(caster.Creature, definition))
+                if (caster.CannotUse(definition.Category) || !caster.Creature.PowerCooldowns.IsReady(definition.Id)
+                    || !TryPayPowerCost(caster.Creature, definition, rule.ItemId))
                 {
                     continue;
                 }
 
-                caster.ActiveCast = new(rule.Power, target, definition.CastingTime, definition.CastingTime, definition.Id);
-                Publish(new(caster, target, CombatEventType.PowerCastStarted, 0, false, false, rule.Power, PowerId: definition.Id));
+                caster.Creature.PowerCooldowns.Start(definition);
+                caster.ActiveCast = new(rule.Power, target, definition.CastingTime, definition.CastingTime, definition.Id, rule.ItemId);
+                if (!definition.IsInstant)
+                {
+                    Publish(new(caster, target, CombatEventType.PowerCastStarted, 0, false, false, rule.Power, PowerId: definition.Id));
+                }
                 break;
             }
         }
@@ -398,7 +414,7 @@ public sealed partial class CombatInstance
             (channels ??= []).Add(new(caster, cast, enemies, speedMultiplier));
         }
 
-        var dueAt = cast.RemainingSeconds / speedMultiplier;
+        var dueAt = cast.RemainingSeconds <= 0 ? 0 : cast.RemainingSeconds / speedMultiplier;
         var remaining = cast.RemainingSeconds - deltaTime * speedMultiplier;
         if (remaining <= (isMeditating || channeling ? CastTimerTolerance : 0))
         {

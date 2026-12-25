@@ -85,6 +85,7 @@ public static class SaveSnapshotBuilder
             PointsExcludeBonuses: true,
             OwnAttributeBonuses: creature.OwnStatBonuses.Attributes.Count == 0 ? null : creature.OwnStatBonuses.Attributes,
             OwnSkillBonuses: creature.OwnStatBonuses.Skills.Count == 0 ? null : creature.OwnStatBonuses.Skills,
+            PowerCooldowns: creature.PowerCooldowns.All.Count == 0 ? null : creature.PowerCooldowns.All.ToDictionary(),
             Companion: creature.Companion is { } animal ? new TamedAnimalSaveData(CreateCreature(animal.Creature), animal.Terrain, animal.Focus?.Id, animal.TrainingProgress) : null);
     }
 
@@ -272,7 +273,7 @@ public static class SaveSnapshotBuilder
         return new HeroCombatantSaveData(
             memberIndex,
             CreateCooldowns(combatant).ToArray(),
-            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId),
+            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId, cast.ItemId),
             CreateEffects(combatant),
             party.Members.All(member => !ReferenceEquals(member, combatant.Creature)));
     }
@@ -281,7 +282,7 @@ public static class SaveSnapshotBuilder
     {
         var cast = combatant.ActiveCast;
         return new MonsterCombatantSaveData(CreateCreature(combatant.Creature), CreateCooldowns(combatant).ToArray(),
-            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId),
+            cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId, cast.ItemId),
             combatant.MonsterTemplateName, combatant.MonsterTemplateId, CreateEffects(combatant));
     }
 

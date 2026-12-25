@@ -161,9 +161,13 @@ public sealed partial class GameApplication
         hero.SetCombatStrategy(strategy);
     }
 
-    /// <summary>The hero who knows the power, if any. A power can have only one holder.</summary>
-    public Creature? FindPowerHolder(string powerId) =>
-        Parties.All.SelectMany(party => party.Members).FirstOrDefault(hero => hero.Knowledge.KnowsPower(powerId));
+    /// <summary>
+    /// The hero who knows the power, when only one hero at a time can know it; null when nobody does or the power is
+    /// repeatable.
+    /// </summary>
+    public Creature? FindPowerHolder(string powerId) => Powers.IsKnownByOneHero(powerId)
+        ? Parties.All.SelectMany(party => party.Members).FirstOrDefault(hero => hero.Knowledge.KnowsPower(powerId))
+        : null;
 
     public AnimaStoneLearning? GetAnimaStoneLearning(string? itemId) =>
         !string.IsNullOrWhiteSpace(itemId) && _items.TryGet(itemId, out var item) ? item.AnimaStone : null;
@@ -1289,6 +1293,7 @@ public sealed partial class GameApplication
         PlayTimeSeconds += deltaTime;
         Ground.RemoveExpired(PlayTimeSeconds);
         AdvanceLastingEffects(deltaTime);
+        AdvancePowerCooldowns(deltaTime);
 
         foreach (var party in Parties.All)
         {
@@ -1357,7 +1362,8 @@ public sealed partial class GameApplication
             Config.Carrying,
             Effects,
             Config.SkillTests,
-            party.Animals.Where(animal => animal.IsAlive)) { EncounterId = encounter.Id };
+            party.Animals.Where(animal => animal.IsAlive),
+            _items) { EncounterId = encounter.Id };
         for (var index = 0; index < combat.Monsters.Count; index++)
         {
             combat.Monsters[index].MonsterTemplateName = encounter.Monsters[index].CreatureName;
@@ -2355,6 +2361,15 @@ public sealed partial class GameApplication
         foreach (var monster in combat?.Monsters ?? [])
         {
             monster.AdvancePassiveRecovery(deltaTime, Config.Recovery);
+        }
+    }
+
+    /// <summary>Power cooldowns run in play time; in combat the combat runs them, for monsters too.</summary>
+    private void AdvancePowerCooldowns(float deltaTime)
+    {
+        foreach (var fighter in Parties.All.Where(party => !party.IsInCombat).SelectMany(party => party.Fighters))
+        {
+            fighter.PowerCooldowns.Advance(deltaTime);
         }
     }
 

@@ -16,7 +16,9 @@ const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.g
 const PATH := "res://assets/data/content/powers.json"
 const PASSIVE_TAB := "Passive"
 const CATEGORIES := {"Technique": "Techniques", "Spell": "Spells", PASSIVE_TAB: "Passive powers"}
-const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage", "ApplyEffects": "Apply effects", "Meditate": "Meditate"}
+const BEHAVIORS := {"Heal": "Heal", "GoblinPunch": "Damage", "ApplyEffects": "Apply effects", "Meditate": "Meditate", "UseItem": "Use item"}
+## Use item applies what the used item gives, so it has no values, effects or target of its own.
+const USE_ITEM_BEHAVIOR := "UseItem"
 const PASSIVE_BEHAVIOR := "Passive"
 const PASSIVE_CATEGORIES := {"BattleStance": "Battle stance"}
 ## Where the bonuses of the effects the power applies come from. Types add up with each other; within a type only the highest bonus and the worst penalty count, except Innate, which always adds up.
@@ -46,6 +48,7 @@ var _form := VBoxContainer.new()
 var _tabs := FormTabs.new()
 var _values_page: VBoxContainer
 var _test_page: VBoxContainer
+var _effects_page: VBoxContainer
 var _title := Label.new()
 var _id := LineEdit.new()
 var _name := LineEdit.new()
@@ -57,6 +60,8 @@ var _bonus_type_row := VBoxContainer.new()
 var _bonus_type := OptionButton.new()
 var _casting := LineEdit.new()
 var _channeling := CheckBox.new()
+var _cooldown := LineEdit.new()
+var _repeatable := CheckBox.new()
 var _spirit_cost := LineEdit.new()
 var _material_kind := SearchablePicker.option()
 var _material_amount_row := VBoxContainer.new()
@@ -135,7 +140,8 @@ func _ready() -> void:
 	_build_values_page(_values_page)
 	_test_page = _tabs.add_page("Test")
 	_build_test_page(_test_page)
-	_build_effects_page(_tabs.add_page("Effects"))
+	_effects_page = _tabs.add_page("Effects")
+	_build_effects_page(_effects_page)
 	var buttons := HBoxContainer.new()
 	detail.add_child(buttons)
 	_remove.text = "Remove power"
@@ -181,6 +187,7 @@ func _build_general_page(page: VBoxContainer) -> void:
 	_channeling.text = "Channeling"
 	_channeling.toggled.connect(func(_enabled: bool) -> void: _mark_dirty())
 	_cast_rows.add_child(_channeling)
+	_field("Cooldown (seconds)", _cooldown, _cast_rows)
 	_field("Spirit Points cost", _spirit_cost, _cast_rows)
 	_fill(_material_kind, MATERIALS, "")
 	_field("Material cost", _material_kind, _cast_rows)
@@ -195,6 +202,10 @@ func _build_general_page(page: VBoxContainer) -> void:
 	_field("Bonus type", _bonus_type, _bonus_type_row)
 	_field("Target", _target, _target_row)
 	_fill(_target, TARGETS, "Free")
+	_repeatable.text = "Repeatable between heroes"
+	_repeatable.visible = not _scoped
+	_repeatable.toggled.connect(func(_enabled: bool) -> void: _mark_dirty())
+	page.add_child(_repeatable)
 
 
 func _build_values_page(page: VBoxContainer) -> void:
@@ -310,6 +321,8 @@ func _display(index: int, keep_form := false) -> void:
 	_select(_bonus_type, str(_read_field(record, "bonusType", "")))
 	_casting.text = str(_read_field(record, "castingTime", 6))
 	_channeling.set_pressed_no_signal(bool(_read_field(record, "channeling", false)))
+	_cooldown.text = str(_read_field(record, "cooldown", 0))
+	_repeatable.set_pressed_no_signal(bool(_read_field(record, "repeatable", false)))
 	_spirit_cost.text = _integer_text(_read_field(record, "spiritPointCost", _default_spirit_cost()))
 	var raw_material: Variant = _read_field(record, "materialCost", null)
 	var material: Dictionary = raw_material if raw_material is Dictionary else {}
@@ -475,16 +488,18 @@ func _update_visibility() -> void:
 	if meditating:
 		_spirit_cost.text = "0"
 	var passive := behavior == PASSIVE_BEHAVIOR
+	var using_item := behavior == USE_ITEM_BEHAVIOR
 	_passive_row.visible = passive
 	_cast_rows.visible = not passive
-	_values.visible = behavior not in ["ApplyEffects", PASSIVE_BEHAVIOR]
-	_test.visible = not passive and (behavior in ["GoblinPunch", "ApplyEffects"] or _effect_rows.any(func(row: Dictionary) -> bool: return not _effect_is_blank(row)))
+	_values.visible = behavior not in ["ApplyEffects", PASSIVE_BEHAVIOR, USE_ITEM_BEHAVIOR]
+	_test.visible = not passive and not using_item and (behavior in ["GoblinPunch", "ApplyEffects"] or _effect_rows.any(func(row: Dictionary) -> bool: return not _effect_is_blank(row)))
 	_resistance_row.visible = _test.visible
-	_target_row.visible = behavior != "GoblinPunch" and not meditating and not passive
-	_bonus_type_row.visible = not passive and (behavior == "ApplyEffects" or _effect_rows.any(func(row: Dictionary) -> bool: return not _effect_is_blank(row)))
+	_target_row.visible = behavior != "GoblinPunch" and not meditating and not passive and not using_item
+	_bonus_type_row.visible = not passive and not using_item and (behavior == "ApplyEffects" or _effect_rows.any(func(row: Dictionary) -> bool: return not _effect_is_blank(row)))
 	_damage_row.visible = behavior == "GoblinPunch"
 	_tabs.set_page_visible(_values_page, _values.visible)
 	_tabs.set_page_visible(_test_page, _test.visible)
+	_tabs.set_page_visible(_effects_page, not using_item)
 
 func _update_material_cost() -> void:
 	_material_amount_row.visible = not _value(_material_kind).is_empty()
@@ -500,13 +515,16 @@ func _build_record() -> Dictionary:
 			return {"error": "A power with this identifier already exists."}
 	var passive := _value(_behavior) == PASSIVE_BEHAVIOR
 	var casting := _number(_casting.text)
+	var cooldown := _number(_cooldown.text)
 	var spirit_cost := _spirit_cost.text.strip_edges()
 	var material_kind := _value(_material_kind)
 	var material_amount := _material_amount.text.strip_edges()
 	var minimum := _minimum.text.strip_edges()
 	var maximum := _maximum.text.strip_edges()
-	if not passive and (not is_finite(casting) or casting <= 0 or casting > MAX_FLOAT):
-		return {"error": "Enter a casting time greater than zero."}
+	if not passive and (not is_finite(casting) or casting < 0 or casting > MAX_FLOAT):
+		return {"error": "Enter a casting time of zero or more."}
+	if not passive and (not is_finite(cooldown) or cooldown < 0 or cooldown > MAX_FLOAT):
+		return {"error": "Enter a cooldown of zero or more."}
 	if not passive and (not spirit_cost.is_valid_int() or spirit_cost.to_int() < 0 or spirit_cost.to_int() > 2147483647):
 		return {"error": "Enter a non-negative whole Spirit Points cost."}
 	if not passive and _material_kind.selected < 0:
@@ -524,7 +542,7 @@ func _build_record() -> Dictionary:
 	if _value(_behavior).is_empty():
 		return {"error": "Select the effect."}
 	var effects: Array = []
-	for row in _effect_rows:
+	for row in _effect_rows if _value(_behavior) != USE_ITEM_BEHAVIOR else []:
 		if _effect_is_blank(row):
 			continue
 		if _value(row.effect).is_empty():
@@ -575,6 +593,8 @@ func _build_record() -> Dictionary:
 	_write_optional(record, "passiveCategory", _value(_passive_category), passive)
 	_write_optional(record, "castingTime", casting, not passive)
 	_write_optional(record, "channeling", true, not passive and _channeling.button_pressed)
+	_write_optional(record, "cooldown", cooldown, not passive and cooldown > 0)
+	_write_optional(record, "repeatable", true, not _scoped and _repeatable.button_pressed)
 	if passive:
 		record.erase(_key(record, "spiritPointCost"))
 	elif _read_field(record, "spiritPointCost", null) != null or _value(_behavior) == "Meditate" \
@@ -588,7 +608,8 @@ func _build_record() -> Dictionary:
 	_write_optional(record, "testAttribute", _value(_test_attribute), _test.visible)
 	_write_optional(record, "resistance", _value(_resistance), _resistance_row.visible and not _value(_resistance).is_empty())
 	_write_optional(record, "damageType", _value(_damage_type), _damage_row.visible)
-	_write_optional(record, "target", _value(_target), _target_row.visible and _value(_target) == "Caster")
+	_write_optional(record, "target", "Caster" if _value(_behavior) == USE_ITEM_BEHAVIOR else _value(_target),
+		_value(_behavior) == USE_ITEM_BEHAVIOR or (_target_row.visible and _value(_target) == "Caster"))
 	_write_optional(record, "effects", effects, not effects.is_empty())
 	_write_optional(record, "bonusType", _value(_bonus_type), _bonus_type_row.visible and not _value(_bonus_type).is_empty())
 	record.erase(_key(record, "divideByTargetLife"))

@@ -1,3 +1,5 @@
+using RymoraLandOfHeroes.Core.Effects;
+
 namespace RymoraLandOfHeroes.Core.Content;
 
 /// <summary>What an item can be used for. An item can have any combination of uses.</summary>
@@ -97,6 +99,9 @@ public sealed record ItemTemplate
 
     /// <summary>Whether a hero can use the item, for what it restores or for its effect.</summary>
     public bool IsUsable => Effect is not null || Restoration is not null;
+
+    /// <summary>Whether a creature can use the item now: it is usable and its effect is still in the catalog.</summary>
+    public bool IsUsableWith(EffectCatalog effects) => IsUsable && (Effect is null || effects.Contains(Effect.EffectId));
 
     public bool Has(ItemUses use) => (Uses & use) == use;
 }

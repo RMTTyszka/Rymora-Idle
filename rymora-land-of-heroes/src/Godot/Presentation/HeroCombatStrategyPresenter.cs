@@ -21,6 +21,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
     private PowerDefinition[] _knownPowers = [];
     private CombatRuleCondition[] _knownConditions = [];
     private CombatRuleValue[] _knownValues = [];
+    private (string Id, string Name)[] _items = [];
     private Creature? _selectedHero;
     private int _editingIndex = -1;
     private Button _heroButton = null!;
@@ -36,6 +37,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
     private Label _locked = null!;
     private Label _title = null!;
     private OptionButton _power = null!;
+    private VBoxContainer _itemField = null!;
+    private OptionButton _item = null!;
     private OptionButton _target = null!;
     private OptionButton _condition = null!;
     private VBoxContainer _valueField = null!;
@@ -59,6 +62,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _locked = GetNode<Label>("%StrategyLocked");
         _title = GetNode<Label>("%StrategyEditorTitle");
         _power = GetNode<OptionButton>("%StrategyPower");
+        _itemField = GetNode<VBoxContainer>("%StrategyItemField");
+        _item = GetNode<OptionButton>("%StrategyItem");
         _target = GetNode<OptionButton>("%StrategyTarget");
         _condition = GetNode<OptionButton>("%StrategyCondition");
         _valueField = GetNode<VBoxContainer>("%StrategyValueField");
@@ -70,6 +75,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _rules.ItemSelected += index => ShowRule((int)index);
         _power.ItemSelected += _ =>
         {
+            PopulateItems();
             PopulateTargets();
             PopulateConditions();
         };
@@ -138,6 +144,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         {
             _power.AddItem(power.Name);
         }
+
+        _items = DisplayOrder.ByName(_application.UsableItems, item => item.Name).Select(item => (item.Id, item.Name)).ToArray();
     }
 
     private void RefreshRules(int selectedIndex)
@@ -146,7 +154,8 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         _rules.Clear();
         for (var index = 0; index < rules.Count; index++)
         {
-            var description = CombatStrategyLabels.Rule(rules[index], _application.Powers, _application.CombatValues, index);
+            var itemName = rules[index].ItemId is { } itemId ? _application.FindItemName(itemId) : null;
+            var description = CombatStrategyLabels.Rule(rules[index], _application.Powers, _application.CombatValues, index, itemName);
             var row = _rules.AddItem(description);
             _rules.SetItemTooltip(row, description);
         }
@@ -196,6 +205,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         var rule = editing ? rules[_editingIndex] : null;
         var powerId = rule is null ? null : _application.Powers.Get(rule.Power, rule.PowerId).Id;
         _power.Select(Math.Max(0, Array.FindIndex(_knownPowers, power => string.Equals(power.Id, powerId, StringComparison.OrdinalIgnoreCase))));
+        PopulateItems(rule?.ItemId);
         PopulateTargets(rule?.Target);
         _condition.Select(-1);
         _value.Select(-1);
@@ -206,6 +216,22 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
     {
         var index = id is { } value ? picker.GetItemIndex(value) : -1;
         picker.Select(index >= 0 ? index : Math.Min(0, picker.ItemCount - 1));
+    }
+
+    private bool UsesItem => _power.Selected >= 0 && _knownPowers[_power.Selected].Behavior == CombatPower.UseItem;
+
+    /// <summary>A Use item rule names the item it uses: any item a creature can use.</summary>
+    private void PopulateItems(string? selectedItemId = null)
+    {
+        selectedItemId ??= _item.Selected >= 0 ? _items[_item.GetSelectedId()].Id : null;
+        _item.Clear();
+        for (var index = 0; index < _items.Length; index++)
+        {
+            _item.AddItem(_items[index].Name, index);
+        }
+
+        SelectById(_item, Array.FindIndex(_items, item => string.Equals(item.Id, selectedItemId, StringComparison.OrdinalIgnoreCase)));
+        _itemField.Visible = UsesItem;
     }
 
     private void PopulateTargets(CombatRuleTarget? selectedTarget = null)
@@ -249,7 +275,7 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
         }
         SelectById(_value, selectedValue is null ? null : Array.IndexOf(_knownValues, selectedValue));
         _valueField.Visible = kind is not null;
-        _apply.Disabled = _condition.Selected < 0;
+        _apply.Disabled = _condition.Selected < 0 || (UsesItem && _item.Selected < 0);
     }
 
     private void ApplyRule()
@@ -266,13 +292,19 @@ public partial class HeroCombatStrategyPresenter : PanelContainer
             return;
         }
 
+        if (UsesItem && _item.Selected < 0)
+        {
+            return;
+        }
+
         var value = condition.ValueKind() is null ? null : _knownValues[_value.GetSelectedId()];
         var rule = new CombatStrategyRule(
             power.Behavior,
             (CombatRuleTarget)_target.GetSelectedId(),
             condition,
             value,
-            power.Id == power.Behavior.ToString() ? null : power.Id);
+            power.Id == power.Behavior.ToString() ? null : power.Id,
+            UsesItem ? _items[_item.GetSelectedId()].Id : null);
         var rules = hero.CombatStrategy.ToList();
         var index = _editingIndex;
         if (index < 0)
