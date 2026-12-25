@@ -905,10 +905,13 @@ public partial class HeroDashboardPresenter : Control
         _lastingEffects.Text = string.Join("\n", lines);
     }
 
-    /// <summary>What an order makes: the processed material, or the equipment named after its material.</summary>
-    internal static string CraftedName(CraftingOrder order) => order.Recipe.Produces is { } product
-        ? MaterialName(order.ProductName, product)
-        : CraftedName(order.Recipe.EquipmentName, order.Material.Name);
+    /// <summary>What an order makes: the processed material, the catalog item, such as a potion, or the equipment named after its material.</summary>
+    internal static string CraftedName(CraftingOrder order) => order.Recipe switch
+    {
+        { Produces: { } product } => MaterialName(order.ProductName, product),
+        { ProductItemId: not null } => order.ProductName,
+        _ => CraftedName(order.Recipe.EquipmentName, order.Material.Name)
+    };
 
     /// <summary>Equipment preceded by its material, such as "Silver Dagger".</summary>
     internal static string CraftedName(string equipment, string material) => $"{material} {equipment}";

@@ -2254,9 +2254,18 @@ public sealed partial class GameApplication
         }
     }
 
-    /// <summary>History names processed materials, such as ingots, by their own kind, and equipment by its material.</summary>
+    /// <summary>
+    /// History names processed materials, such as ingots, by their own kind, catalog items, such as potions, by their own
+    /// name, and equipment by its material.
+    /// </summary>
     private void RecordCrafting(GameParty party, ActivityEventKind kind, CraftingOrder order, int quantity, Creature crafter)
     {
+        if (order.Recipe.ProductItemId is not null)
+        {
+            RecordActivity(party, kind, subject: order.ProductName, quantity: quantity, actor: crafter);
+            return;
+        }
+
         if (order.Recipe.Produces is { } product)
         {
             RecordActivity(party, kind, subject: order.ProductName, quantity: quantity, actor: crafter, materialKind: product);
@@ -2277,7 +2286,7 @@ public sealed partial class GameApplication
         }
         if (outcome == CraftingOutcome.Crafted)
         {
-            crafter.Inventory.AddItem(order.CreateItem(), PlayTimeSeconds);
+            crafter.Inventory.AddItem(order.CreateItem(_items), PlayTimeSeconds);
         }
 
         return outcome;

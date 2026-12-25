@@ -125,7 +125,8 @@
 	  "Fishing": "Intuition",
 	  "Gathering": "Wisdom",
 	  "Prospecting": "Wisdom",
-	  "Tinkering": "Agility"
+	  "Tinkering": "Agility",
+	  "Alchemy": "Wisdom"
 	}
   },
   "collection": {
@@ -228,6 +229,10 @@
 	"materialQuantity": 1,
 	"productQuantity": 1,
 	"weightMultiplier": 1
+  },
+  "alchemy": {
+	"potionHerbs": 5,
+	"elixirHerbs": 20
   },
   "characterCreation": {
 	"heroCount": 3,

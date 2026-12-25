@@ -56,6 +56,15 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material,
 
     public string ProductName => Recipe.Produces is null || Recipe.UseRecipeNameForProduct ? Recipe.EquipmentName : Material.Name;
 
+    /// <summary>
+    /// The item one success makes. A catalog item, such as a potion, is read from <paramref name="items"/> and takes the
+    /// material's level, as every crafted item does.
+    /// </summary>
+    public Item CreateItem(ItemCatalog items) => Recipe.ProductItemId is { } productId
+        ? Item.FromTemplate(items.Get(productId), Recipe.ProductQuantity) with { Level = Material.Level }
+        : CreateItem();
+
+    /// <summary>The material or equipment one success makes.</summary>
     public Item CreateItem() => Recipe.Produces is { } kind
         ? new Item(ProductName, Material.Level, ProductWeight, Recipe.ProductQuantity, ItemId, kind)
         : new Item(Recipe.EquipmentName, Material.Level, ProductWeight, 1, ItemId, Material: Material.Name);

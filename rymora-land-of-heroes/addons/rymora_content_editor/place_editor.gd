@@ -28,6 +28,7 @@ const WORKSHOPS := {
 	"sawmills": ["Sawmills", "Sawmill"],
 	"jewelers": ["Jewelers", "Jeweler"],
 	"tailors": ["Tailors", "Tailor"],
+	"alchemists": ["Alchemists", "Alchemist"],
 }
 const IS_SAFE := "isSafe"
 const IS_START := "isStart"

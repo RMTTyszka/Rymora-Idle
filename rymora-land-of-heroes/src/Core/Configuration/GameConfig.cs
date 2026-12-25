@@ -34,6 +34,7 @@ public sealed record GameConfig(
     public MaterialProcessingConfig Tanning { get; init; } = MaterialProcessingConfig.DefaultTanning;
     public MaterialProcessingConfig Sawing { get; init; } = MaterialProcessingConfig.DefaultSawing;
     public MaterialProcessingConfig BandageCrafting { get; init; } = MaterialProcessingConfig.DefaultBandageCrafting;
+    public AlchemyConfig Alchemy { get; init; } = AlchemyConfig.Default;
     public CarryingConfig Carrying { get; init; } = CarryingConfig.Default;
     public SellingConfig Selling { get; init; } = SellingConfig.Default;
     public CurrencyConfig Currency { get; init; } = CurrencyConfig.Default;
@@ -127,6 +128,8 @@ public sealed record GameConfig(
 
         if (BandageCrafting is null || !BandageCrafting.IsValid())
             throw new ArgumentOutOfRangeException(nameof(BandageCrafting), "Bandage crafting settings are invalid.");
+        if (Alchemy is null || !Alchemy.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Alchemy), "Alchemy needs a positive number of herbs for a potion and for an elixir.");
 
         if (Collection.HuntingBonus is { IsValid: false } || Collection.HerbGatheringBonus is { IsValid: false })
             throw new ArgumentOutOfRangeException(nameof(Collection), "A gathering bonus needs a material id and a chance from 0 to 100.");
@@ -323,7 +326,8 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
         [SkillType.Fishing] = AttributeType.Intuition,
         [SkillType.Gathering] = AttributeType.Wisdom,
         [SkillType.Prospecting] = AttributeType.Wisdom,
-        [SkillType.Tinkering] = AttributeType.Agility
+        [SkillType.Tinkering] = AttributeType.Agility,
+        [SkillType.Alchemy] = AttributeType.Wisdom
     }, new SkillTestProfile(PointsMultiplier: 4, BaseDifficulty: 120, DifficultyPerLevel: 40));
 
     public SkillTestProfile General => new(PointsMultiplier: 1, BaseDifficulty, DifficultyPerLevel);
@@ -400,6 +404,14 @@ public sealed record CraftingConfig(float AttemptSeconds, int FailuresToLoseMate
 /// of a material equipment is made from, each weighing <see cref="WeightMultiplier"/> times one unit used, such as five
 /// ores into an ingot at the forge. It is crafted like equipment.
 /// </summary>
+/// <summary>How many herbs a potion and an elixir take (Ramiro, 2026-12-24: 5 and 20).</summary>
+public sealed record AlchemyConfig(int PotionHerbs, int ElixirHerbs)
+{
+    public static AlchemyConfig Default { get; } = new(PotionHerbs: 5, ElixirHerbs: 20);
+
+    public bool IsValid() => PotionHerbs > 0 && ElixirHerbs > 0;
+}
+
 public sealed record MaterialProcessingConfig(int MaterialQuantity, int ProductQuantity, float WeightMultiplier)
 {
     public static MaterialProcessingConfig DefaultSmelting { get; } = new(MaterialQuantity: 5, ProductQuantity: 1, WeightMultiplier: 2.5f);

@@ -723,8 +723,9 @@ Confirmed (gathering):
   can be collected there, all with the same chance, and the level of the collected herb comes from the tile's hazard
   level: the hazard level and the two below it (fewer near level 1), 30% / 60% / 10% from the lowest to the highest
   (90% / 10% with two levels, 100% with one). The same herb can be carried at several levels, each level its own stack.
-  The collection test uses the herb's level, and the price follows the level on the usual curve. The level will affect
-  the potency of Alchemy potions and Tailoring clothes (neither exists yet). Herbs in old saves keep the level they had.
+  The collection test uses the herb's level, and the price follows the level on the usual curve. In Alchemy the herb's
+  level sets the test's difficulty and the brewed item's level, not what the item does (Ramiro, 2026-12-24). Herbs in
+  old saves keep the level they had.
 - Rare herbs (Ramiro, 2026-12-08): there will be one rare herb per biome, marked "Rare" with its terrains in the editor.
   It is collected at the hazard level of the tile (any hazard from 1 to 20) with the usual rare chance (1%, taken from
   the highest level), and rare herbs of the same terrain share that chance evenly.
@@ -1540,7 +1541,10 @@ Confirmed (alchemy, Ramiro, 2026-12-24):
 - The strength of a potion's or elixir's effect is fixed: it does not scale with anyone's points.
 - The Alchemy test uses Wisdom.
 - Potions and elixirs are sold to merchants with "Buys items"; there is no separate potion mark.
-- Not built yet, waiting on Ramiro: the workshop (name and places), the test difficulty, herbs of different levels in one recipe, whether every herb makes both a potion and an elixir, what each herb does, the duration of potions, and using items in combat (time to use, use on an ally).
+- Built (2026-12-25), on the base every workshop uses (screen, plans, macros, test, failures): a herb can name, in the Materials editor, the potion and the elixir it brews, both items of the items catalog (the potion list shows consumable items, the elixir list shows elixirs). A potion takes 5 of that herb and an elixir 20 (`alchemy` in game_config.json, Balance screen). Brewing happens at an Alchemist, a workshop places list in the editor like the others (no place has one yet).
+- The test is the crafting test (1 to 100 + 4 x points against 120 + 40 x (level - 1)) with Alchemy and Wisdom against the herb's level; the second failure in a row loses the herbs. Each level of a herb is its own stack and its own order, as in every workshop. The brewed item takes the herb's level, as every crafted item takes its material's level, and is priced from its base price on the usual level curve.
+- "Alchemist" is a provisional workshop name until Ramiro names it.
+- Waiting on Ramiro: what each herb brews and its values, the duration of potions, and using items in combat (time to use, use on an ally). No potion or elixir exists in the content yet.
 
 Using items (Ramiro, 2026-12-24; implemented):
 
@@ -1600,7 +1604,7 @@ This information exists in the old prototype, but must not become a final rule w
 6. [Confirmed] Inventory: per hero; a hero takes equipment and carried items when changing party. Coins belong to the party.
 7. [Confirmed] Materials: the list comes from Ramiro's materials spreadsheet (see Materials).
 8. [Confirmed] Cities replaced by Safe places, merchants and churches configured on each place. [Postponed] Dungeon/EnterDungeon: late TODO, don't implement now.
-9. [Confirmed] Crafting: forge, tannery, sawmill and tailor implemented. Tailoring produces Bandages. Tinkering makes jewelry at the jeweler. Alchemy is planned.
+9. [Confirmed] Crafting: forge, tannery, sawmill, tailor, jeweler and alchemist implemented. Tailoring produces Bandages. Tinkering makes jewelry at the jeweler. Alchemy brews potions and elixirs from herbs at the alchemist (no potion content yet).
 10. [Confirmed] Pure idle in v1. ValiantPoints as a player resource (details postponed).
 11. [Confirmed] No offline progress: the game only advances while it is open.
 12. [Confirmed] New game: title screen, single save, and the player creates the three heroes (name, race, weapon, 20 attribute points and 50 skill points to distribute). See New Game and Character Creation.

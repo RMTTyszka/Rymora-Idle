@@ -64,7 +64,7 @@ internal static class JsonGameContentLoader
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
         var hazardMaterials = LoadHazardMaterials(materialItems, GroupHerbsByTerrain(materialRecords, materialItems), config.Collection);
-        var recipes = LoadRecipes();
+        var recipes = LoadRecipes().Concat(LoadBrewRecipes(materialRecords, materialItems, items, config.Alchemy)).ToArray();
         var regions = new RuntimeRegionCatalog(regionDefinitions);
         var zones = new RuntimeZoneCatalog(zoneDefinitions);
         var standardMaterial = new StandardEquipmentMaterial(materials.GetMaterial(standardEquipmentOre), config.Smelting, recipes);
@@ -128,6 +128,21 @@ internal static class JsonGameContentLoader
             ? recipe
             : throw new InvalidOperationException($"Equipment {recipe.EquipmentName} has an invalid crafting material.")).ToArray();
     }
+
+    /// <summary>
+    /// Alchemy recipes: a herb can name the potion and the elixir it brews, items of the items catalog that must be
+    /// consumable. A potion takes <see cref="AlchemyConfig.PotionHerbs"/> herbs and an elixir <see cref="AlchemyConfig.ElixirHerbs"/>.
+    /// </summary>
+    private static IEnumerable<CraftingRecipe> LoadBrewRecipes(IReadOnlyList<MaterialDto> records, IReadOnlyList<MaterialItem> materials,
+        ItemCatalog items, AlchemyConfig alchemy) =>
+        records.Zip(materials).SelectMany(pair => new[] { (Product: pair.First.Potion, Herbs: alchemy.PotionHerbs), (Product: pair.First.Elixir, Herbs: alchemy.ElixirHerbs) }
+            .Where(brew => !string.IsNullOrWhiteSpace(brew.Product))
+            .Select(brew => CraftingRecipe.Brew(RequireBrewProduct(pair.Second, brew.Product!, items), pair.Second, brew.Herbs)));
+
+    private static ItemTemplate RequireBrewProduct(MaterialItem herb, string productId, ItemCatalog items) =>
+        herb.Kind == MaterialKind.Herb && items.TryGet(productId, out var product) && product.Has(ItemUses.Consumable)
+            ? product
+            : throw new InvalidOperationException($"Herb {herb.Name} brews {productId}, which must be a consumable item, and only herbs brew.");
 
     private static CraftingRecipe CreateEquipmentRecipe(CraftingDto item)
     {
@@ -290,6 +305,7 @@ internal static class JsonGameContentLoader
             Tanning = config.Tanning,
             Sawing = config.Sawing,
             BandageCrafting = config.BandageCrafting,
+            Alchemy = config.Alchemy,
             Carrying = config.Carrying,
             Selling = config.Selling.ToConfig(),
             Currency = config.Currency,
@@ -795,6 +811,7 @@ internal static class JsonGameContentLoader
                 .Concat(ReadWorkshops(entry.Sawmills, Workshop.Sawmill, entry.Id, workshopIds))
                 .Concat(ReadWorkshops(entry.Jewelers, Workshop.Jeweler, entry.Id, workshopIds))
                 .Concat(ReadWorkshops(entry.Tailors, Workshop.Tailor, entry.Id, workshopIds))
+                .Concat(ReadWorkshops(entry.Alchemists, Workshop.Alchemist, entry.Id, workshopIds))
                 .ToArray();
 
             var place = new PlaceDefinition(
@@ -948,6 +965,7 @@ internal static class JsonGameContentLoader
         public List<PlaceServiceDto?>? Sawmills { get; set; }
         public List<PlaceServiceDto?>? Jewelers { get; set; }
         public List<PlaceServiceDto?>? Tailors { get; set; }
+        public List<PlaceServiceDto?>? Alchemists { get; set; }
     }
 
     private sealed class GameConfigDto
@@ -976,6 +994,7 @@ internal static class JsonGameContentLoader
         public MaterialProcessingConfig Tanning { get; set; } = MaterialProcessingConfig.DefaultTanning;
         public MaterialProcessingConfig Sawing { get; set; } = MaterialProcessingConfig.DefaultSawing;
         public MaterialProcessingConfig BandageCrafting { get; set; } = MaterialProcessingConfig.DefaultBandageCrafting;
+        public AlchemyConfig Alchemy { get; set; } = AlchemyConfig.Default;
         public CarryingConfig Carrying { get; set; } = CarryingConfig.Default;
         public SellingConfigDto Selling { get; set; } = new();
         public CurrencyConfig Currency { get; set; } = CurrencyConfig.Default;
@@ -1146,6 +1165,8 @@ internal static class JsonGameContentLoader
         public MaterialKind? Kind { get; set; }
         public bool Rare { get; set; }
         public List<string>? Terrains { get; set; }
+        public string? Potion { get; set; }
+        public string? Elixir { get; set; }
     }
 
     private sealed class CreatureDto

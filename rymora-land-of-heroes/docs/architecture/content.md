@@ -236,6 +236,7 @@ Current validations:
 - a creature referenced by an encounter of a region, place or terrain exists in `creatures.json`.
 - the chances of a record only name encounters of that record, and encounter ids are unique.
 - a material referenced by a terrain tile exists in `materials.json`.
+- a herb's `potion` and `elixir` name consumable items of `items.json`, and only herbs carry them (`LoadBrewRecipes`, which turns each into a `CraftingRecipe.Brew` for the Alchemist workshop: `alchemy.potionHerbs` herbs for a potion, `alchemy.elixirHerbs` for an elixir). An item marked `elixir` needs an `effect`.
 - terrain, region and zone atlas coords don't repeat.
 - an effect a power applies exists in `effects.json`.
 - a power that deals damage has a resistance.

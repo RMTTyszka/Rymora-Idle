@@ -10,7 +10,7 @@ const SECTIONS := {
 	"Life and recovery": ["life", "spiritPoints", "recovery"],
 	"Combat": ["combat", "combatStrategy", "corpseDecayTime", "groundLootLifetimeSeconds"],
 	"Gathering": ["collection", "animals"],
-	"Crafting": ["crafting", "smelting", "tanning", "sawing", "bandageCrafting", "standardEquipmentOre"],
+	"Crafting": ["crafting", "smelting", "tanning", "sawing", "bandageCrafting", "alchemy", "standardEquipmentOre"],
 	"Equipment": ["itemLevelBonuses", "attackSpeed", "castingSpeed", "monsterMagicLevels"],
 	"Economy": ["currency", "selling", "carrying"],
 	"Progression": ["progression", "creatureLevel", "monsterProgression", "skillTests", "training", "bestiary", "characterCreation", "startingKnowledge"],
