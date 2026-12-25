@@ -18,7 +18,7 @@ Level (Ramiro, 2026-12-25): every creature's level is the average of the points 
 
 Passive powers (Ramiro, 2026-12-25): a passive power comes active when a creature is born with it or learns it, unless the creature already keeps an active power of that category; the player can turn the passive powers of a hero and of a tamed animal on and off (the animal's are on its owner's Powers tab). One active per category and switching only outside combat still apply. No monster of the content has two passive powers of a category: the content loader refuses it.
 
-Attributes (Ramiro, 2026-12-25): no creature's attribute reads below 1 point, whatever its race or bonuses take away. Every creature reads its race's attribute points at every query and keeps only its own points (Ramiro, 2026-12-15 rule, now for monsters and animals too), so editing a race changes saved animals and monsters in combat at once. Saves written before kept the race inside the points of monsters and animals; it is taken out once on load.
+Attributes (Ramiro, 2026-12-25): no creature's attribute reads below 1 point, whatever its race or bonuses take away. Every creature reads its race's attribute points and its kind's attribute and skill points (a monster's archetype and record) at every query and keeps only its own points, the ones it rolled, trained or was given (Ramiro, 2026-12-15 rule, now for monsters and animals too). Editing a race, an archetype or a monster record reaches saved animals and monsters in combat, and the points an animal gained in training or combat stay its own. Saves written before kept the race and kind inside the points of monsters and animals; they are taken out once on load.
 
 The only differences between them are decisions of Ramiro:
 

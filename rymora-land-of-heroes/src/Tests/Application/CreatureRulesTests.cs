@@ -169,20 +169,49 @@ public sealed class CreatureRulesTests
     }
 
     [Fact]
-    public void An_animal_saved_with_its_race_inside_its_points_does_not_count_the_race_twice()
+    public void An_animal_saved_with_its_race_and_kind_inside_its_points_does_not_count_them_twice()
     {
         var race = new Race("wolf-race", "Wolf", new Dictionary<AttributeType, float> { [AttributeType.Strength] = 3 });
         var (application, party) = CreateApplication(race);
         var save = JsonSerializer.SerializeToNode(application.CreateSaveData(DateTimeOffset.UnixEpoch))!;
         var animal = save["Parties"]![0]!["Members"]![0]!["Companion"]!["Creature"]!.AsObject();
-        animal.Remove("AttributesExcludeRace");
-        animal["Attributes"]!["Strength"]!["Points"] = 8;
+        animal.Remove("PointsExcludeBonuses");
+        animal["Attributes"]!["Strength"]!["Points"] = 5 + 3 + 2;
+        animal["Skills"]!["Wrestling"]!["Points"] = 5 + 4;
 
         var restored = SaveRestorer.Restore(save.Deserialize<SaveData>()!, application.World, application.Config,
-            TestObjectMother.CreateLeveledMonster, effects: new EffectCatalog([Burn]), races: [race]);
+            TestObjectMother.CreateLeveledMonster, effects: new EffectCatalog([Burn]), races: [race], monsterOf: id => id == Wolf ? WolfRecord(race) : null);
 
-        Assert.Equal(8, restored.Parties.Get(party.Id).Leader!.Companion!.Creature.Attributes[AttributeType.Strength].Points);
+        var restoredAnimal = restored.Parties.Get(party.Id).Leader!.Companion!.Creature;
+        Assert.Equal(10, restoredAnimal.Attributes[AttributeType.Strength].Points);
+        Assert.Equal(5, restoredAnimal.Attributes[AttributeType.Strength].BasePoints);
+        Assert.Equal(9, restoredAnimal.Skills[SkillType.Wrestling].Points);
     }
+
+    [Fact]
+    public void Points_an_animal_gains_stay_through_a_save_and_its_kind_is_read_from_the_current_record()
+    {
+        var (application, party) = CreateApplication();
+        var animal = party.Leader!.Companion!.Creature;
+        animal.Skills[SkillType.Wrestling].AddPoints(7);
+        animal.Attributes[AttributeType.Strength].AddPoints(2);
+
+        var restored = Restore(application, monsterOf: id => id == Wolf ? WolfRecord(race: null) : null);
+
+        var restoredAnimal = restored.Parties.Get(party.Id).Leader!.Companion!.Creature;
+        Assert.Equal((5 + 7, 5 + 7 + 4), (restoredAnimal.Skills[SkillType.Wrestling].BasePoints, restoredAnimal.Skills[SkillType.Wrestling].Points));
+        Assert.Equal((5 + 2, 5 + 2 + 2), (restoredAnimal.Attributes[AttributeType.Strength].BasePoints, restoredAnimal.Attributes[AttributeType.Strength].Points));
+    }
+
+    /// <summary>The wolf's record: 2 Strength and 4 Wrestling of its own kind.</summary>
+    private static MonsterTemplate WolfRecord(Race? race) =>
+        new(Wolf, new MonsterArchetype("beast-id", "Beast"), new LifeConfig(100, 0), default,
+            new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>
+            {
+                [EquipmentSlot.MainHand] = [TestObjectMother.CreateWeapon("Bite", 1)]
+            }), race: race,
+            attributeBonuses: new Dictionary<AttributeType, float> { [AttributeType.Strength] = 2 },
+            skillBonuses: new Dictionary<SkillType, float> { [SkillType.Wrestling] = 4 });
 
     private static (GameApplication Application, GameParty Party) CreateApplication(Race? animalRace) =>
         CreateApplication(isSafe: false, animalRace);

@@ -74,7 +74,9 @@ public sealed record CreatureSaveData(
     MonsterRankProfile? Rank = null,
     IReadOnlyList<LastingEffectSaveData>? LastingEffects = null,
     TamedAnimalSaveData? Companion = null,
-    bool AttributesExcludeRace = false);
+    bool PointsExcludeBonuses = false,
+    IReadOnlyDictionary<AttributeType, float>? OwnAttributeBonuses = null,
+    IReadOnlyDictionary<SkillType, float>? OwnSkillBonuses = null);
 
 /// <summary>The animal a hero tamed: the creature as it stands and the terrain it was tamed on.</summary>
 public sealed record TamedAnimalSaveData(CreatureSaveData Creature, TerrainType Terrain, string? TrainingFocus = null, int TrainingProgress = 0);

@@ -36,12 +36,13 @@ public sealed class Creature
         Race? race = null,
         string? templateId = null,
         MonsterRankProfile? rank = null,
-        CreatureLevelConfig? levelConfig = null)
+        CreatureLevelConfig? levelConfig = null,
+        OwnStatBonuses? ownStatBonuses = null)
         : this(name, attributes, skills, properties, equipment, lifeConfig, life: null, id: null,
             archetypeId: archetypeId, spiritPoints: null, spiritRecoverySeconds: 0, lifeRecoverySeconds: 0,
             spiritPointsConfig: spiritPointsConfig ?? SpiritPointsConfig.Default,
             itemBonuses: itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race, templateId, rank ?? MonsterRankProfile.Normal,
-            levelConfig ?? CreatureLevelConfig.Default)
+            levelConfig ?? CreatureLevelConfig.Default, ownStatBonuses ?? OwnStatBonuses.None)
     {
     }
 
@@ -65,7 +66,8 @@ public sealed class Creature
         Race? race,
         string? templateId,
         MonsterRankProfile rank,
-        CreatureLevelConfig levelConfig)
+        CreatureLevelConfig levelConfig,
+        OwnStatBonuses ownStatBonuses)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
@@ -74,13 +76,9 @@ public sealed class Creature
         _levelConfig = levelConfig;
         ArchetypeId = archetypeId;
         Attributes = attributes;
-        RaceAttributes.Follow(attributes, race);
-        foreach (var attribute in attributes.All.Values)
-        {
-            attribute.Minimum = AttributeLimits.MinimumPoints;
-        }
-
         Skills = skills;
+        OwnStatBonuses = ownStatBonuses;
+        FollowRaceAndKind(race);
         Properties = properties;
         Equipment = equipment;
         _lifeConfig = lifeConfig;
@@ -120,7 +118,8 @@ public sealed class Creature
         Race? race = null,
         string? templateId = null,
         MonsterRankProfile? rank = null,
-        CreatureLevelConfig? levelConfig = null)
+        CreatureLevelConfig? levelConfig = null,
+        OwnStatBonuses? ownStatBonuses = null)
     {
         if (!float.IsFinite(life) || life < 0)
         {
@@ -145,7 +144,25 @@ public sealed class Creature
         return new Creature(name, attributes, skills, properties, equipment, lifeConfig,
             life, id, archetypeId, spiritPoints, spiritRecoverySeconds,
             lifeRecoverySeconds, spiritPointsConfig ?? SpiritPointsConfig.Default, itemBonuses ?? ItemLevelBonusRules.Default, innateBonuses, traits, race,
-            templateId, rank ?? MonsterRankProfile.Normal, levelConfig ?? CreatureLevelConfig.Default);
+            templateId, rank ?? MonsterRankProfile.Normal, levelConfig ?? CreatureLevelConfig.Default, ownStatBonuses ?? OwnStatBonuses.None);
+    }
+
+    /// <summary>
+    /// Every creature reads, at every query, the attribute points of its race and the attribute and skill points of its own kind
+    /// on top of the points it keeps, and no attribute reads below <see cref="AttributeLimits.MinimumPoints"/> (Ramiro, 2026-12-25).
+    /// </summary>
+    private void FollowRaceAndKind(Race? race)
+    {
+        foreach (var (attribute, stat) in Attributes.All)
+        {
+            stat.FollowBonus(() => (race?.AttributeBonuses.GetValueOrDefault(attribute) ?? 0) + OwnStatBonuses.Attributes.GetValueOrDefault(attribute));
+            stat.Minimum = AttributeLimits.MinimumPoints;
+        }
+
+        foreach (var (skill, stat) in Skills.All)
+        {
+            stat.FollowBonus(() => OwnStatBonuses.Skills.GetValueOrDefault(skill));
+        }
     }
 
     public string Id { get; }
@@ -208,6 +225,9 @@ public sealed class Creature
 
     /// <summary>The innate effects and damage reactions the creature has of its own kind, apart from its race.</summary>
     public CreatureTraits OwnTraits { get; }
+
+    /// <summary>The attribute and skill points the creature has of its own kind, apart from its race, read on top of its own points.</summary>
+    public OwnStatBonuses OwnStatBonuses { get; }
 
     /// <summary>The property points of its race plus its own. Derived from <see cref="Race"/>, never saved. They never scale with level.</summary>
     public IReadOnlyDictionary<PropertyType, float> InnateBonuses { get; }

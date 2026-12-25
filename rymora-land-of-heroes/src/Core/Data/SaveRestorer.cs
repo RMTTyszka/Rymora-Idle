@@ -132,7 +132,9 @@ public static class SaveRestorer
                 Rank = template.Rank,
                 RaceId = template.Race?.Id,
                 Traits = template.OwnTraits.IsEmpty ? null : template.OwnTraits,
-                InnateBonuses = template.InnatePropertyBonuses.Count == 0 ? null : template.InnatePropertyBonuses
+                InnateBonuses = template.InnatePropertyBonuses.Count == 0 ? null : template.InnatePropertyBonuses,
+                OwnAttributeBonuses = template.OwnAttributeBonuses.Count == 0 ? null : template.OwnAttributeBonuses,
+                OwnSkillBonuses = template.SkillBonuses.Count == 0 ? null : template.SkillBonuses
             }
             : creature;
     }
@@ -178,7 +180,7 @@ public static class SaveRestorer
 
         foreach (var member in save.Members)
         {
-            var hero = RestoreCreature(member, resolver, config, findRace, findLife, raceCopiedIntoAttributes: false);
+            var hero = RestoreCreature(member, resolver, config, findRace, findLife, bonusesCopiedIntoPoints: false);
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers, combatValues);
             hero.LearnPlaces(member.KnownPlaceIds ?? []);
             RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById, items, playTimeSeconds);
@@ -211,7 +213,7 @@ public static class SaveRestorer
     private static TamedAnimal RestoreAnimal(TamedAnimalSaveData save, EquipmentResolver resolver, GameConfig config, Func<string, Race?> findRace,
         Func<string, LifeConfig?> findLife, PowerCatalog powers)
     {
-        var creature = RestoreCreature(save.Creature, resolver, config, findRace, findLife, !save.Creature.AttributesExcludeRace);
+        var creature = RestoreCreature(save.Creature, resolver, config, findRace, findLife, !save.Creature.PointsExcludeBonuses);
         RestoreKnowledge(creature, save.Creature.Knowledge ?? CombatKnowledgeData.Empty, powers);
         return AnimalFocus.TryParse(save.TrainingFocus, out var focus)
             ? new TamedAnimal(creature, save.Terrain, focus, Math.Max(0, save.TrainingProgress))
@@ -261,7 +263,7 @@ public static class SaveRestorer
         GameConfig config,
         Func<string, Race?> findRace,
         Func<string, LifeConfig?> findLife,
-        bool raceCopiedIntoAttributes)
+        bool bonusesCopiedIntoPoints)
     {
         var equipment = new Equipment
         {
@@ -281,15 +283,17 @@ public static class SaveRestorer
 
         var race = save.RaceId is null ? null : findRace(save.RaceId);
         var attributes = RestoreStats<AttributeType>(save.Attributes, config.Progression.AttributeValueDivisor);
-        if (raceCopiedIntoAttributes)
+        var skills = RestoreSkills(save.Skills, config.Progression);
+        var ownStatBonuses = OwnStatBonuses.Of(save.OwnAttributeBonuses, save.OwnSkillBonuses);
+        if (bonusesCopiedIntoPoints)
         {
-            TakeOutCopiedRace(attributes, race);
+            TakeOutCopiedBonuses(attributes, skills, race, ownStatBonuses);
         }
 
         var creature = Creature.Restore(
             save.Name,
             attributes,
-            RestoreSkills(save.Skills, config.Progression),
+            skills,
             RestoreProperties(save.Properties),
             equipment,
             save.Life,
@@ -306,7 +310,8 @@ public static class SaveRestorer
             race,
             save.TemplateId,
             save.Rank,
-            config.CreatureLevel);
+            config.CreatureLevel,
+            ownStatBonuses);
         creature.SetCombatStrategy(save.CombatStrategy ?? []);
         return creature;
     }
@@ -350,19 +355,19 @@ public static class SaveRestorer
     private const float PropertyValueDivisor = 1;
 
     /// <summary>
-    /// Saves written before every creature read its race kept the race inside the attribute points of monsters and animals
-    /// (heroes never had it there). The creature now reads the race itself, so it is taken out once, or it would count twice.
+    /// Saves written before every creature read its race and kind kept them inside the points of monsters and animals (heroes
+    /// never had them there). The creature now reads them itself, so they are taken out once, or they would count twice.
     /// </summary>
-    private static void TakeOutCopiedRace(StatBlock<AttributeType> attributes, Race? race)
+    private static void TakeOutCopiedBonuses(StatBlock<AttributeType> attributes, StatBlock<SkillType> skills, Race? race, OwnStatBonuses own)
     {
-        if (race is null)
-        {
-            return;
-        }
-
         foreach (var (attribute, stat) in attributes.All)
         {
-            stat.AddPoints(-race.AttributeBonuses.GetValueOrDefault(attribute));
+            stat.AddPoints(-(race?.AttributeBonuses.GetValueOrDefault(attribute) ?? 0) - own.Attributes.GetValueOrDefault(attribute));
+        }
+
+        foreach (var (skill, stat) in skills.All)
+        {
+            stat.AddPoints(-own.Skills.GetValueOrDefault(skill));
         }
     }
 
@@ -629,7 +634,7 @@ public static class SaveRestorer
     {
         var cooldowns = RestoreCooldowns(save.Cooldowns, resolver);
         var creature = RestoreCreature(save.Creature with { TemplateId = save.Creature.TemplateId ?? save.TemplateId }, resolver, config, findRace, findLife,
-            !save.Creature.AttributesExcludeRace);
+            !save.Creature.PointsExcludeBonuses);
         RestoreKnowledge(creature, save.Creature.Knowledge ?? CombatKnowledgeData.Empty, powers);
         var monster = Combatant.Restore(creature, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(creature, powers, effects));
         monster.MonsterTemplateName = save.TemplateName ?? save.Creature.Name;

@@ -3,8 +3,8 @@ using RymoraLandOfHeroes.Core.Content;
 namespace RymoraLandOfHeroes.Core.Hero;
 
 /// <summary>
-/// A creature's attributes read the attribute points of its race every time they are asked for, so the race is never copied
-/// into the points the creature keeps and saves (Ramiro, 2026-12-15). Heroes, monsters and animals alike.
+/// Makes attributes read the attribute points of a race every time they are asked for, before a creature holds them, such as
+/// the hero the player is building. A creature reads its race the same way (<see cref="Creature"/>).
 /// </summary>
 public static class RaceAttributes
 {

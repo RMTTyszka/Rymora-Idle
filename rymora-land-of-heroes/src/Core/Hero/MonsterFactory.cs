@@ -17,12 +17,12 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
         Validate(template, points);
-        var attributes = RollStats(points, progression.AttributeValueDivisor, template.OwnAttributeBonuses);
-        var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses);
+        var attributes = RollStats<AttributeType>(points, progression.AttributeValueDivisor);
+        var skills = RollStats<SkillType>(points, progression.SkillValueDivisor);
         var monster = new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
             CreateEquipment(template, level), template.Life, archetypeId: template.Archetype.Id,
             spiritPointsConfig: spiritPointsConfig, itemBonuses: itemBonuses, innateBonuses: template.InnatePropertyBonuses, traits: template.OwnTraits, race: template.Race, templateId: templateId,
-            rank: template.Rank, levelConfig: levelConfig);
+            rank: template.Rank, levelConfig: levelConfig, ownStatBonuses: OwnStatBonuses.Of(template.OwnAttributeBonuses, template.SkillBonuses));
         foreach (var powerId in template.PowerIds)
         {
             monster.Knowledge.LearnPower(powerId, powers ?? PowerCatalog.Default);
@@ -91,15 +91,15 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
 
     private static float AttributePoints(float roll, float bonus) => Math.Max(AttributeLimits.MinimumPoints, roll + bonus);
 
-    /// <summary>The monster's own points: the roll plus its kind's bonuses. Its race is read by the creature, which also applies the attribute minimum.</summary>
-    private StatBlock<TStat> RollStats<TStat>(RollRange points, float divisor, IReadOnlyDictionary<TStat, float> bonuses)
+    /// <summary>The monster's own points, the roll alone: the creature reads its race and kind on top and applies the attribute minimum.</summary>
+    private StatBlock<TStat> RollStats<TStat>(RollRange points, float divisor)
         where TStat : struct, Enum
     {
         var stats = StatBlock<TStat>.Create(0, divisor);
         foreach (var key in Enum.GetValues<TStat>())
         {
             var roll = points.Min == points.Max ? points.Min : random.NextInclusive(points.Min, points.Max);
-            stats[key].AddPoints(roll + bonuses.GetValueOrDefault(key));
+            stats[key].AddPoints(roll);
         }
 
         return stats;
