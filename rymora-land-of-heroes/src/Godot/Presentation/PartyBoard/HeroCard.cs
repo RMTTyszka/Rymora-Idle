@@ -34,6 +34,10 @@ internal sealed partial class HeroCard : PanelContainer
         rows.AddChild(new Label { Text = $"Level {hero.Level}", ThemeTypeVariation = "SecondaryLabel" });
         rows.AddChild(_lifeBar);
         rows.AddChild(_life);
+        if (hero.Companion is { } animal)
+        {
+            rows.AddChild(new AnimalTag(hero, animal));
+        }
         AddChild(rows);
         SyncLife();
     }
@@ -54,9 +58,21 @@ internal sealed partial class HeroCard : PanelContainer
         return PartyColumn.DragPayload(_hero);
     }
 
-    public override bool _CanDropData(Vector2 atPosition, Variant data) => _column.CanDrop(atPosition, data);
+    /// <summary>A hero dropped here moves to this party; an animal dropped here goes to this hero when they have none.</summary>
+    public override bool _CanDropData(Vector2 atPosition, Variant data) =>
+        PartyColumn.IsAnimalPayload(data) ? _hero.Companion is null : _column.CanDrop(atPosition, data);
 
-    public override void _DropData(Vector2 atPosition, Variant data) => _column.Drop(atPosition, data);
+    public override void _DropData(Vector2 atPosition, Variant data)
+    {
+        if (PartyColumn.IsAnimalPayload(data))
+        {
+            _column.DropAnimal(data, _hero.Id);
+        }
+        else
+        {
+            _column.Drop(atPosition, data);
+        }
+    }
 
     private HBoxContainer BuildHeading(bool isLeader, Button? makeLeader)
     {

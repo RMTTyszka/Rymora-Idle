@@ -80,6 +80,7 @@ public partial class HeroDashboardPresenter : Control
     private bool _activityPlaceKnown;
     private bool _activityShowsServices;
     private bool _activityIsPlanning;
+    private string _activityAnimal = string.Empty;
     private IReadOnlyList<SaleItem> _displayedSaleItems = Array.Empty<SaleItem>();
     private IReadOnlyList<GroundLoot> _displayedGroundLoot = Array.Empty<GroundLoot>();
     private Button? _lootButton;
@@ -395,6 +396,7 @@ public partial class HeroDashboardPresenter : Control
         if ((drafting || !isTraveling) && (_activityPosition != activityPosition || _activityPlaceKnown != knowsPlace
             || _activityShowsServices != showServices
             || _activityIsPlanning != drafting
+            || _activityAnimal != DescribeAnimal(selected)
             || (hasMerchant && !_displayedSaleItems.SequenceEqual(saleItems))
             || !_displayedGroundLoot.SequenceEqual(groundLoot)))
         {
@@ -402,6 +404,7 @@ public partial class HeroDashboardPresenter : Control
             _activityPlaceKnown = knowsPlace;
             _activityShowsServices = showServices;
             _activityIsPlanning = drafting;
+            _activityAnimal = DescribeAnimal(selected);
             _displayedSaleItems = saleItems;
             _displayedGroundLoot = groundLoot;
             PopulateLocalActivities(selected, activityPosition, drafting, showServices);
@@ -426,6 +429,8 @@ public partial class HeroDashboardPresenter : Control
             button.Text = drafting ? $"Add: {verb}" : verb;
             button.Disabled = !canChoose || (!drafting && request?.ActionType == actionType);
         }
+
+        SyncAnimalButtons(canChoose);
 
         if (_exploreButton is not null)
         {
@@ -634,6 +639,8 @@ public partial class HeroDashboardPresenter : Control
             }
         }
 
+        AddAnimalActivities(party, position, drafting);
+
         if (_application.CanExplorePlace(party.Id, position))
         {
             var (button, _, _) = AddRow(_activityList, "Surroundings", "", drafting ? "Add explore" : "Explore");
@@ -819,6 +826,8 @@ public partial class HeroDashboardPresenter : Control
             PartyActionType.Explore => _application.GetExplorationLevel(party.Id) is { } level ? $"Exploring · Level {level}" : "Exploring",
             PartyActionType.Rest => "Resting",
             PartyActionType.Train => "Training",
+            PartyActionType.Tame => "Taming an animal",
+            PartyActionType.TrainAnimal => "Training the animal",
             PartyActionType.Craft => $"Crafting {CraftedName(request.Crafting!)}",
             PartyActionType.Travel when request is { TravelPurpose: TravelPurpose.ReturnToOrigin, Destination: { } origin } =>
                 $"Returning · {LocationName(origin)}",

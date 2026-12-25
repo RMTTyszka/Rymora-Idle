@@ -249,6 +249,11 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.AttributeIncreased when Enum.TryParse<AttributeType>(entry.Subject, out var attribute) =>
                 $"{HeroStatusLabels.Attribute(attribute)} increased to {entry.Value:0.##}",
             ActivityEventKind.ActivityStopped => $"Stopped the activity · {location}",
+            ActivityEventKind.AnimalTamed => $"Tamed {entry.Subject} (level {entry.Level}) · {location}",
+            ActivityEventKind.AnimalTamingFailed => $"Failed to tame an animal · {location}",
+            ActivityEventKind.AnimalTrained => $"{entry.Subject} reached level {entry.Level}",
+            ActivityEventKind.AnimalReleased => $"Released {entry.Subject} · {location}",
+            ActivityEventKind.AnimalDied => $"{entry.Subject} died · {location}",
             ActivityEventKind.ExplorationStarted => $"Started exploring · {location}",
             ActivityEventKind.BossAppeared => $"The boss {entry.Subject} appeared · {location}",
             ActivityEventKind.PlaceLevelReached => $"Reached level {entry.Level} · {location}",

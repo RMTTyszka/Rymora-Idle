@@ -379,7 +379,7 @@ Confirmed (2026-12-07):
 - Every other test (combat, powers, Stealth, the Lore test of a lesson with a master) keeps the formula above: 1 to 100 + points against 50 + 10 x (level - 1).
 - Tests use the points directly. Damage, powers, life, carrying and initiative still use the level (points / 5).
 - Only a successful test tries to raise the skill and attribute used. A failure doesn't roll progression.
-- Attribute of each skill (in `skillTests.attributes` in game_config.json): Mining, Lumberjacking, Blacksmithing and Carpentery use Strength; Stealth, Skinning, Leatherworking and Tinkering use Agility; Lore, Gathering and Prospecting use Wisdom; Fishing uses Intuition.
+- Attribute of each skill (in `skillTests.attributes` in game_config.json): Mining, Lumberjacking, Blacksmithing and Carpentery use Strength; Stealth, Skinning, Leatherworking and Tinkering use Agility; Lore, Gathering and Prospecting use Wisdom; Fishing uses Intuition; Animal Taming uses Charisma.
 - Gathering with a longer cycle has a higher chance to improve: the progression chance of the gathering test is multiplied by cycle duration / `collection.progressionReferenceTime` (3 s). This way every kind of gathering improves equally per second.
 - Hit and evasion in combat also add the points (not the level) of skill and attribute. The attacker rolls 1 to 100; the defender does not roll: its total is always 50 + its points (`combat.defenseBase` in game_config.json). Only the winning side (whoever hits or whoever evades) tries to raise what it used.
 - The same rule holds for every resisted test: the one who acts rolls the die, the one who resists has a fixed total of 50 + points.
@@ -849,6 +849,7 @@ Confirmed:
   - Gossip (at a tavern).
   - Train (with a master).
   - Craft (at a workshop).
+  - Tame and Train animal (see Animal Taming).
 - Programs (macros) can also use the steps Move to, the gathering actions, Sell and Empty backpack.
 
 Confirmed:
@@ -920,6 +921,21 @@ Pending decision:
 
 - Define whether a failed gathering can give experience even without an item.
 - Define whether gathering wears out tools.
+
+## Animal Taming
+
+Confirmed (Ramiro, 2026-12-25):
+
+- A hero tames an animal with the Animal Taming skill, tested with Charisma. Tame is a map action that follows the rules of Hunt: the gathering formula (1 to 100 + 4 x points against 120 + 40 x (level - 1)), a failed first test gets a second one in the same cycle, encounters can ambush the party, cautious mode works, and the progression chance grows with the cycle length like every gathering.
+- The terrain record lists the creatures that can be tamed there (Tamable creatures in the terrain editor). Taming is available wherever that list is not empty and the tile has a level. A creature can be listed only if its record has the Tamable flag; Ramiro creates the animals himself. Every successful test draws one creature of the list at random, all with the same chance.
+- The tamed animal's level is half of the place level (the level of the tile's zone, the Hazard), rounded down, never below 1. The test is made against that level.
+- The cycle of taming is longer than Hunt's and the cycle of training is shorter than taming's. Both are in `animals` in game_config.json (30 s and 10 s are only starting values, Ramiro adjusts them), shown in the Balance screen, next to the highest animal level, 20.
+- Training (Train animal action): every cycle tests Animal Taming against the animal's current level, with the same rules as taming; each passed test raises the animal one level, up to the highest level. This is my reading of "training raises the level"; Ramiro can change it. Training makes no ambush: it is a local action.
+- The animal belongs to the hero who tamed it and goes with them when they change party. A party holds one animal in total until houses exist (Ramiro): taming is blocked while the party has an animal, until the player releases it with Release (with a confirmation). Releasing is final.
+- An animal can be handed to another hero of the same party, or to a hero of another party, on the Parties screen: drag the animal onto the hero. It follows the rules of moving a hero (same location, no party in combat, traveling or training), and a party that already has an animal refuses another one, with the reason on screen.
+- The animal is a normal monster of the catalog. It fights on the heroes' side beside them and takes no hero seat, made at its level like any monster of that level. It does not train skills or attributes by use. The combat ends in defeat when every hero has fallen, even if the animal still stands. An animal that falls dies for good and is removed when the combat ends.
+- Protection: while the party stands on the terrain the animal was tamed on, and the animal is alive and its level is at least the place level, the party meets no random encounter while traveling or while gathering, taming or training there. Exploring a place and combat started by hand are not affected.
+- Not built yet: planning Tame and Train animal in a plan or macro and the map click menu. They are only started from the activity list of the tile.
 
 ## Encounters
 
@@ -993,7 +1009,7 @@ Confirmed:
 - Rank (Ramiro, 2026-12-16): a monster has a Type, Normal, Superior or Elite, set in its record. The Type has a multiplier, 1 for Normal, 2 for Superior and 3 for Elite. The maximum life is multiplied by it (worked out on every read, never stored). A kill counts as one monster for the drop (the drop list rolls once) and for the Bestiary progress. There is no experience for monsters.
 - A Superior or Elite takes no more room in an encounter than any other monster: every creature counts as one (Ramiro, 2026-12-16, replacing the slot rule of the same day), so an encounter can be made harder with more of them. There is no limit on the creatures of an encounter in the content loader or the editor.
 - Rank abilities (Ramiro, 2026-12-16): a Superior or Elite record is marked with any of three abilities, which make up for the damage of being one monster instead of several, and each scales with the multiplier of the rank. Area: each weapon attack hits as many targets as the multiplier (Elite 3, Superior 2), taking the targets in aggro order, highest first; each target gets its own hit test and damage, and the damage on attack of the attacker applies once. Fast: the time of every weapon attack is divided by the multiplier, after the attack speed bonuses are added up. More weapons: one extra main-hand weapon for each point of the multiplier beyond the first (Elite 2, Superior 1), each configured in the record (an equipment pool or a natural weapon) and working as a main-hand weapon with its own cooldown. This is not the off hand: the off hand rules are unchanged. The abilities do not apply to powers.
-- An animal companion is planned for the future (Ramiro, 2026-12-16: still wanted). Nothing about how it works is decided and it is not implemented.
+- Animal companions are tamed with the Animal Taming skill (see Animal Taming).
 - Innate effects (Ramiro, 2026-12-15): a race or a monster record can list effects the creature has through the whole combat. Each is picked from the effect catalog or written in the record (a name and its parts, with no duration). They never end, do not scale and are not saved with the combat; the creature brings them back. The innate effects of the race and of the monster add up, and a hero has the ones of their race. If a power applies an effect the target has as innate, the effect is applied normally and both stay active and add up (Ramiro, 2026-12-22; it replaced the 2026-12-15 rule that blocked the application).
 - Weaknesses and resistances (Ramiro, 2026-12-15): see Damage Types.
 - A monster can have its own Anima Stone. The monster editor sets the chance to drop one stone, the number of stones needed to learn, and which of that monster's powers the stone teaches. A hero can use the required stones from their inventory to learn that power. The one-hero-per-power rule applies to Anima Stones as well.

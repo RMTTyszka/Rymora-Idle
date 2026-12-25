@@ -7,6 +7,7 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const MonsterStatFields = preload("res://addons/rymora_content_editor/monster_stat_fields.gd")
 const RankFields = preload("res://addons/rymora_content_editor/monster_rank_fields.gd")
+const TamableField = preload("res://addons/rymora_content_editor/monster_tamable_field.gd")
 const ExtraWeaponFields = preload("res://addons/rymora_content_editor/extra_weapon_fields.gd")
 const AnimaStoneFields = preload("res://addons/rymora_content_editor/anima_stone_fields.gd")
 const FormTabs = preload("res://addons/rymora_content_editor/form_tabs.gd")
@@ -73,6 +74,7 @@ var _material_fields: MaterialFields
 var _monster_fields: MonsterFields
 var _monster_stats: MonsterStatFields
 var _monster_rank: RankFields
+var _monster_tamable: TamableField
 var _monster_extra_weapons: ExtraWeaponFields
 var _monster_traits: TraitsFields
 var _race_traits: TraitsFields
@@ -368,6 +370,9 @@ func _build_general_page(page: VBoxContainer) -> void:
 		_mark_dirty()
 	)
 	page.add_child(_monster_rank)
+	_monster_tamable = TamableField.new()
+	_monster_tamable.edited.connect(_mark_dirty)
+	page.add_child(_monster_tamable)
 	_sprite_field = SpriteField.new()
 	_sprite_field.edited.connect(_mark_dirty)
 	page.add_child(_sprite_field)
@@ -483,6 +488,7 @@ func _display_record(index: int, keep_form := false) -> void:
 			_monster_traits.display(record)
 			_monster_fields.display(record)
 			_monster_rank.display(record)
+			_monster_tamable.display(record)
 			_monster_extra_weapons.display(record, _monster_rank.extra_weapon_count())
 			_monster_powers.display(record)
 			_monster_anima.display(record)
@@ -723,7 +729,7 @@ func _apply_fields(record: Dictionary) -> String:
 
 
 func _apply_monster(record: Dictionary) -> String:
-	for step: Callable in [_apply_monster_references, _apply_monster_template, _apply_monster_sprite, _apply_monster_rank,
+	for step: Callable in [_apply_monster_references, _apply_monster_template, _apply_monster_sprite, _apply_monster_rank, _apply_monster_tamable,
 			_apply_monster_powers, _apply_monster_anima, _apply_monster_strategy, _apply_monster_drops]:
 		var message: String = step.call(record)
 		if not message.is_empty():
@@ -785,6 +791,11 @@ func _apply_monster_sprite(record: Dictionary) -> String:
 		record.erase(_field_key(record, "sprite"))
 	else:
 		_set_field(record, "sprite", sprite.sprite)
+	return ""
+
+
+func _apply_monster_tamable(record: Dictionary) -> String:
+	_monster_tamable.apply_to(record)
 	return ""
 
 

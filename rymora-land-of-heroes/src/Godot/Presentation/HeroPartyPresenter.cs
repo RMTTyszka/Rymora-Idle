@@ -74,7 +74,7 @@ public partial class HeroPartyPresenter : PanelContainer
         $"{party.Id}|{party.Name}|{_locationName(party.Position)}|{PartyBoardLabels.Activity(party)}|{DescribeMembers(party)}"));
 
     private string DescribeMembers(GameParty party) => string.Join(',', party.Members.Select(hero =>
-        $"{hero.Id}:{hero.Level}:{_application.CanSetPartyLeader(party.Id, hero)}"));
+        $"{hero.Id}:{hero.Level}:{_application.CanSetPartyLeader(party.Id, hero)}:{hero.Companion?.Creature.Name}:{hero.Companion?.Level}"));
 
     private void Rebuild(IEnumerable<GameParty> parties)
     {
@@ -95,6 +95,7 @@ public partial class HeroPartyPresenter : PanelContainer
     {
         var column = new PartyColumn(party, _locationName(party.Position));
         column.HeroDropped += heroId => MoveHero(heroId, party);
+        column.AnimalDropped += GiveAnimal;
         foreach (var hero in party.Members)
         {
             var isLeader = hero == party.Leader;
@@ -137,6 +138,29 @@ public partial class HeroPartyPresenter : PanelContainer
         }
 
         _application.MoveHero(source.Id, hero, target.Id);
+        HideNotice();
+        Sync();
+    }
+
+    private void GiveAnimal(string ownerId, string receiverId)
+    {
+        var source = _application.Parties.All.FirstOrDefault(party => party.Members.Any(member => member.Id == ownerId));
+        var target = _application.Parties.All.FirstOrDefault(party => party.Members.Any(member => member.Id == receiverId));
+        var owner = source?.Members.First(member => member.Id == ownerId);
+        var receiver = target?.Members.First(member => member.Id == receiverId);
+        if (source is null || target is null || owner is null || receiver is null)
+        {
+            return;
+        }
+
+        var check = _application.CheckAnimalMove(source.Id, owner, target.Id, receiver);
+        if (check.Refusal != HeroMoveRefusal.None)
+        {
+            ShowNotice(PartyBoardLabels.Refusal(check, owner.Companion?.Creature.Name ?? "The animal", target, FindParty(check.BlockingPartyId)));
+            return;
+        }
+
+        _application.GiveAnimal(source.Id, owner, target.Id, receiver);
         HideNotice();
         Sync();
     }

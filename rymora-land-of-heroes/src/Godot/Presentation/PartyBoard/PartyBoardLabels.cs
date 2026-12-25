@@ -21,6 +21,7 @@ internal static class PartyBoardLabels
         HeroMoveRefusal.InCombat when blocking is not null => $"{Title(blocking)} is in combat.",
         HeroMoveRefusal.Traveling when blocking is not null => $"{Title(blocking)} is traveling.",
         HeroMoveRefusal.Training when blocking is not null => $"{Title(blocking)} is training.",
+        HeroMoveRefusal.AnimalLimit when blocking is not null => $"{Title(blocking)} already has an animal.",
         _ => $"{hero} can't change party right now."
     };
 }

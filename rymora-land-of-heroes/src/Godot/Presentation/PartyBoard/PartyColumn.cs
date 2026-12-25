@@ -39,7 +39,22 @@ internal sealed partial class PartyColumn : PanelContainer
 
     internal event Action<string>? HeroDropped;
 
+    /// <summary>An animal was dropped on a hero: the id of the hero who owns it, then the id of the one who gets it.</summary>
+    internal event Action<string, string>? AnimalDropped;
+
+    private const string AnimalPrefix = "animal:";
+
     public static Variant DragPayload(Creature hero) => hero.Id;
+
+    public static Variant AnimalDragPayload(Creature owner) => AnimalPrefix + owner.Id;
+
+    public static bool IsAnimalPayload(Variant data) => data.VariantType == Variant.Type.String && data.AsString().StartsWith(AnimalPrefix);
+
+    public void DropAnimal(Variant data, string receiverId)
+    {
+        SetHighlighted(false);
+        AnimalDropped?.Invoke(data.AsString()[AnimalPrefix.Length..], receiverId);
+    }
 
     public HeroCard AddHero(Creature hero, bool isLeader, Button? makeLeader)
     {
@@ -55,7 +70,7 @@ internal sealed partial class PartyColumn : PanelContainer
 
     public bool CanDrop(Vector2 atPosition, Variant data)
     {
-        var accepts = data.VariantType == Variant.Type.String;
+        var accepts = data.VariantType == Variant.Type.String && !IsAnimalPayload(data);
         SetHighlighted(accepts);
         return accepts;
     }

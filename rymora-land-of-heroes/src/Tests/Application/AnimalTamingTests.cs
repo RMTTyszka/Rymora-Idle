@@ -86,10 +86,47 @@ public sealed class AnimalTamingTests
         party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
 
         Assert.False(app.CanTame(party.Id, second.Id));
-        Assert.True(app.GiveAnimal(party.Id, party.Leader!, second));
+        Assert.True(app.GiveAnimal(party.Id, party.Leader!, party.Id, second));
         Assert.Null(party.Leader!.Companion);
         Assert.NotNull(second.Companion);
     }
+
+    [Fact]
+    public void An_animal_can_be_given_to_a_hero_of_another_party_at_the_same_place_that_has_none()
+    {
+        var other = new GameParty("other", Grove);
+        var (app, party) = CreateApplication(otherParty: other);
+        var receiver = TestObjectMother.CreateCreature("Receiver");
+        other.AddMember(receiver);
+        party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
+
+        Assert.True(app.GiveAnimal(party.Id, party.Leader!, other.Id, receiver));
+
+        Assert.Null(party.Leader!.Companion);
+        Assert.Equal(Wolf, receiver.Companion!.Creature.TemplateId);
+    }
+
+    [Fact]
+    public void An_animal_is_refused_by_a_party_that_has_one_and_by_a_party_at_another_place()
+    {
+        var other = new GameParty("other", Grove);
+        var far = new GameParty("far", new TilePosition(1, 0));
+        var (app, party) = CreateApplication(otherParty: other, thirdParty: far);
+        var keeper = TestObjectMother.CreateCreature("Keeper");
+        var stranger = TestObjectMother.CreateCreature("Stranger");
+        other.AddMember(keeper);
+        far.AddMember(stranger);
+        keeper.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
+        party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
+        var second = TestObjectMother.CreateCreature("Second");
+        other.AddMember(second);
+
+        Assert.Equal((HeroMoveRefusal.AnimalLimit, other.Id), Describe(app.CheckAnimalMove(party.Id, party.Leader!, other.Id, second)));
+        Assert.Equal(HeroMoveRefusal.DifferentLocation, app.CheckAnimalMove(party.Id, party.Leader!, far.Id, stranger).Refusal);
+        Assert.False(app.GiveAnimal(party.Id, party.Leader!, far.Id, stranger));
+    }
+
+    private static (HeroMoveRefusal, string?) Describe(HeroMoveCheck check) => (check.Refusal, check.BlockingPartyId);
 
     [Fact]
     public void Training_raises_the_animal_one_level_for_each_passed_test_up_to_the_highest_level()
@@ -211,12 +248,12 @@ public sealed class AnimalTamingTests
     }
 
     private static (GameApplication App, GameParty Party) CreateApplication(
-        int placeLevel = 1, IReadOnlyList<string>? tamable = null, int maxLevel = 20, float encounterProbability = 0, GameParty? otherParty = null)
+        int placeLevel = 1, IReadOnlyList<string>? tamable = null, int maxLevel = 20, float encounterProbability = 0, GameParty? otherParty = null, GameParty? thirdParty = null)
     {
         var party = new GameParty("tamer", Grove);
         party.AddMember(TestObjectMother.CreateCreature("Tamer"));
         var config = TestObjectMother.CreateGameConfig(encounterProbability) with { Animals = new AnimalConfig(30, 10, maxLevel) };
-        var app = new GameApplication(CreateWorld(placeLevel, tamable ?? [Wolf]), otherParty is null ? [party] : [party, otherParty], config, TestObjectMother.CreateLeveledMonster,
+        var app = new GameApplication(CreateWorld(placeLevel, tamable ?? [Wolf]), new[] { party, otherParty, thirdParty }.OfType<GameParty>(), config, TestObjectMother.CreateLeveledMonster,
             new FixedRandomSource(100));
         return (app, party);
     }

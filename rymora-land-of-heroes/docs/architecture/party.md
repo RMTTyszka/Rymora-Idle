@@ -259,6 +259,15 @@ Same flow as mining, replacing:
 
 `GatheringAction` (Core/Party) gathers, for each kind of gathering, the action, the macro action, the skill and the material kind.
 
+### 6.4 Animal Taming
+
+Rules: `docs/rules/rpg-bible.md`, section Animal Taming. Code: `GameApplication.Animals.cs`.
+
+- `PartyActionType.Tame` and `TrainAnimal` are local actions started from the activity list (not plannable yet). They are not `GatheringAction`s: they produce an animal or a level, not a material. They share the test (`_gatheringAndCraftingTests`) and the ambush roll (`RollGatheringAmbush`) with gathering.
+- The animal is `Creature.Companion` (`TamedAnimal`: the creature and the terrain it was tamed on) of the hero who tamed it; the party limit is `Party.IsAnimalOwned`. It is saved inside its owner (`CreatureSaveData.Companion`) and fights as a `Combatant` with `IsCompanion` (`HeroCombatantSaveData.IsCompanion`).
+- `RollEncounter` returns no encounter for the travel context when `IsProtectedByAnimal`; `RemoveFallenAnimals` runs when a combat ends.
+- Content: `tamable` on a creature record, `tamableCreatures` (creature ids) on a terrain record, `animals` in `game_config.json`.
+
 ---
 
 ## 7. Travel

@@ -9,6 +9,7 @@ const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const TerrainAtlas = preload("res://addons/rymora_content_editor/terrain_atlas.gd")
 const EncounterListFields = preload("res://addons/rymora_content_editor/encounter_list_fields.gd")
 const TerrainSpriteFields = preload("res://addons/rymora_content_editor/terrain_sprite_fields.gd")
+const TamableCreatureFields = preload("res://addons/rymora_content_editor/tamable_creature_fields.gd")
 const TERRAIN := "res://assets/data/world/terrain_tiles.json"
 
 var _map: MapPicker
@@ -31,6 +32,7 @@ var _hunting := CheckBox.new()
 var _fishing := CheckBox.new()
 var _prospecting := CheckBox.new()
 var _sprite_fields := TerrainSpriteFields.new()
+var _tamable_fields := TamableCreatureFields.new()
 var _encounter_fields := EncounterListFields.new()
 var _status := Label.new()
 
@@ -80,6 +82,9 @@ func _ready() -> void:
 	_prospecting.text = "Allows prospecting"
 	form.add_child(_prospecting)
 	_prospecting.toggled.connect(func(_value: bool) -> void: _mark_terrain_dirty())
+	_add_label(form, "Tamable creatures")
+	_tamable_fields.edited.connect(_mark_terrain_dirty)
+	form.add_child(_tamable_fields)
 	_sprite_fields.edited.connect(_mark_terrain_dirty)
 	form.add_child(_sprite_fields)
 	_add_button(form, "Discard terrain changes", _discard_terrain)
@@ -104,6 +109,8 @@ func reload_data() -> void:
 		_status.text = result.error
 		return
 	var catalog_error := _encounter_fields.reload_catalog()
+	if catalog_error.is_empty():
+		catalog_error = _tamable_fields.reload_catalog()
 	if not catalog_error.is_empty():
 		_status.text = catalog_error
 		return
@@ -176,6 +183,7 @@ func _show_terrain() -> void:
 	_hunting.button_pressed = bool(entry.get("allowsHunting", false))
 	_fishing.button_pressed = bool(entry.get("allowsFishing", false))
 	_prospecting.button_pressed = bool(entry.get("allowsProspecting", false))
+	_tamable_fields.show_creatures(entry.get(TamableCreatureFields.FIELD))
 	_sprite_fields.show_sprites(entry.get("sprites"))
 	_loading = false
 
@@ -247,6 +255,10 @@ func _save_terrain() -> void:
 	if not sprites.error.is_empty():
 		_status.text = sprites.error
 		return
+	var tamable: Dictionary = _tamable_fields.validated()
+	if not tamable.ok:
+		_status.text = tamable.error
+		return
 	var terrain: Dictionary = _terrain_snapshot.data[_terrain_index]
 	for cell in _map.used_cells():
 		var info: Dictionary = _map.cell_info(cell)
@@ -265,6 +277,7 @@ func _save_terrain() -> void:
 	entry.allowsHunting = _hunting.button_pressed
 	entry.allowsFishing = _fishing.button_pressed
 	entry.allowsProspecting = _prospecting.button_pressed
+	TamableCreatureFields.store(entry, tamable.ids)
 	entry.erase("woodcuttingMaterial")
 	if sprites.sprites.is_empty():
 		entry.erase("sprites")

@@ -73,20 +73,46 @@ public sealed partial class GameApplication
         return true;
     }
 
-    /// <summary>Hands the animal of <paramref name="from"/> to <paramref name="to"/>, who must be in the same party and have no animal.</summary>
-    public bool GiveAnimal(string partyId, Creature from, Creature to)
+    /// <summary>
+    /// Why the animal of <paramref name="from"/> can't go to <paramref name="to"/>, who may be in another party: same rules as moving a hero
+    /// (the parties must be at the same location and neither can be in combat, traveling or training), and the party that receives
+    /// the animal can't already have one.
+    /// </summary>
+    public HeroMoveCheck CheckAnimalMove(string sourcePartyId, Creature from, string targetPartyId, Creature to)
     {
-        var party = Parties.Get(partyId);
-        if (from == to || from.Companion is not { } animal || to.Companion is not null || !party.Members.Contains(from)
-            || !party.Members.Contains(to) || !CanChangePartyMembers(party))
+        if (from == to || from.Companion is null || to.Companion is not null || !Parties.TryGet(sourcePartyId, out var source)
+            || !Parties.TryGet(targetPartyId, out var target) || !source.Members.Contains(from) || !target.Members.Contains(to))
+        {
+            return new HeroMoveCheck(HeroMoveRefusal.Invalid, null);
+        }
+
+        if (source != target && source.Position != target.Position)
+        {
+            return new HeroMoveCheck(HeroMoveRefusal.DifferentLocation, null);
+        }
+
+        return BusyRefusal(source) is { } sourceBusy ? new HeroMoveCheck(sourceBusy, source.Id)
+            : BusyRefusal(target) is { } targetBusy ? new HeroMoveCheck(targetBusy, target.Id)
+            : source != target && target.IsAnimalOwned ? new HeroMoveCheck(HeroMoveRefusal.AnimalLimit, target.Id)
+            : new HeroMoveCheck(HeroMoveRefusal.None, null);
+    }
+
+    /// <summary>Hands the animal of <paramref name="from"/> to <paramref name="to"/>, in the same party or another, when <see cref="CheckAnimalMove"/> allows it.</summary>
+    public bool GiveAnimal(string sourcePartyId, Creature from, string targetPartyId, Creature to)
+    {
+        if (CheckAnimalMove(sourcePartyId, from, targetPartyId, to).Refusal != HeroMoveRefusal.None)
         {
             return false;
         }
 
+        var animal = from.Companion!;
         from.SetCompanion(null);
         to.SetCompanion(animal);
         return true;
     }
+
+    /// <summary>Whether the terrain where <paramref name="position"/> lies has animals to tame and the place has a level to tame them at.</summary>
+    public bool IsTamingAvailableAt(TilePosition position) => CanTameAt(position);
 
     private bool CanTameAt(TilePosition position) => World.GetTerrain(position).AllowsTaming && World.GetZone(position) is not null;
 
