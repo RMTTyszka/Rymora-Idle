@@ -82,7 +82,8 @@ public static class SaveSnapshotBuilder
             creature.TemplateId,
             LastingEffects: creature.LastingEffects.All.Count == 0
                 ? null
-                : creature.LastingEffects.All.Select(effect => new LastingEffectSaveData(effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds)).ToArray());
+                : creature.LastingEffects.All.Select(effect => new LastingEffectSaveData(effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds)).ToArray(),
+            Companion: creature.Companion is { } animal ? new TamedAnimalSaveData(CreateCreature(animal.Creature), animal.Terrain) : null);
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)
@@ -270,7 +271,8 @@ public static class SaveSnapshotBuilder
             memberIndex,
             CreateCooldowns(combatant).ToArray(),
             cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId),
-            CreateEffects(combatant));
+            CreateEffects(combatant),
+            party.Members.All(member => !ReferenceEquals(member, combatant.Creature)));
     }
 
     private static MonsterCombatantSaveData CreateMonsterCombatant(Combatant combatant)
@@ -310,7 +312,7 @@ public static class SaveSnapshotBuilder
     {
         for (var index = 0; index < party.Members.Count; index++)
         {
-            if (ReferenceEquals(party.Members[index], creature))
+            if (ReferenceEquals(party.Members[index], creature) || ReferenceEquals(party.Members[index].Companion?.Creature, creature))
             {
                 return index;
             }

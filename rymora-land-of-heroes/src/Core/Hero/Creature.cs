@@ -237,6 +237,12 @@ public sealed class Creature
     public bool IsAlive => Life > 0;
     public double LifePercent => (double)Life * 100 / MaxLife;
 
+    /// <summary>The animal this hero tamed and takes along, or null. Only a hero has one.</summary>
+    public TamedAnimal? Companion { get; private set; }
+
+    /// <summary>Takes <paramref name="animal"/> as the companion, in place of the one the hero had.</summary>
+    public void SetCompanion(TamedAnimal? animal) => Companion = animal;
+
     public CombatKnowledge Knowledge { get; } = new();
     public IReadOnlyList<CombatStrategyRule> CombatStrategy { get; private set; } = [];
     internal IReadOnlyCollection<string> KnownPlaceIds => _knownPlaceIds;

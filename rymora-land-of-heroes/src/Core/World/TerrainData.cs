@@ -11,4 +11,12 @@ public sealed record TerrainData(
     bool IsPlace,
     bool AllowsHunting = false,
     bool AllowsFishing = false,
-    bool AllowsProspecting = false);
+    bool AllowsProspecting = false,
+    IReadOnlyList<string>? TamableCreatureIds = null)
+{
+    /// <summary>The ids of the creatures a hero can tame here; one is drawn at every attempt.</summary>
+    public IReadOnlyList<string> TamableCreatures => TamableCreatureIds ?? [];
+
+    /// <summary>Taming is allowed wherever the terrain lists at least one tamable creature.</summary>
+    public bool AllowsTaming => TamableCreatures.Count > 0;
+}

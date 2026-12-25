@@ -280,6 +280,7 @@ public sealed partial class GameApplication
 
         return BusyRefusal(source) is { } sourceBusy ? new HeroMoveCheck(sourceBusy, source.Id)
             : BusyRefusal(target) is { } targetBusy ? new HeroMoveCheck(targetBusy, target.Id)
+            : hero.Companion is not null && target.IsAnimalOwned ? new HeroMoveCheck(HeroMoveRefusal.AnimalLimit, target.Id)
             : new HeroMoveCheck(HeroMoveRefusal.None, null);
     }
 
@@ -1355,7 +1356,8 @@ public sealed partial class GameApplication
             Powers,
             Config.Carrying,
             Effects,
-            Config.SkillTests) { EncounterId = encounter.Id };
+            Config.SkillTests,
+            party.Animals.Where(animal => animal.IsAlive)) { EncounterId = encounter.Id };
         for (var index = 0; index < combat.Monsters.Count; index++)
         {
             combat.Monsters[index].MonsterTemplateName = encounter.Monsters[index].CreatureName;
@@ -1594,6 +1596,12 @@ public sealed partial class GameApplication
         if (current.Request.ActionType == PartyActionType.Explore)
         {
             AdvanceExploration(party, current, elapsed);
+            return;
+        }
+
+        if (current.Request.ActionType is PartyActionType.Tame or PartyActionType.TrainAnimal)
+        {
+            AdvanceAnimalAction(party, current, elapsed);
             return;
         }
 
@@ -1931,10 +1939,29 @@ public sealed partial class GameApplication
 
     private EncounterTemplate? RollEncounter(GameParty party, float baseChance, EncounterContext context, float chanceMultiplier = 1)
     {
+        if (context == EncounterContext.Travel && IsProtectedByAnimal(party))
+        {
+            return null;
+        }
+
         var recordRoll = CreateRollRecorder(party);
         return World.ShouldTriggerEncounter(party.Position, baseChance, Config.EncounterPolicy, recordRoll, context, chanceMultiplier)
             ? World.SelectRandomEncounter(party.Position, recordRoll, context, Config.EncounterTuning.SecondaryPoolChance)
             : null;
+    }
+
+    /// <summary>Rolls the ambush a finished gathering cycle of <paramref name="cycleSeconds"/> may bring.</summary>
+    private EncounterTemplate? RollGatheringAmbush(GameParty party, float cycleSeconds, bool cautious)
+    {
+        if (World.GetEncounters(party.Position, EncounterContext.Travel).Count == 0)
+        {
+            return null;
+        }
+
+        party.EncounterState.AddGatheringTime(cycleSeconds);
+        var baseChance = GetEncounterBaseChance(party.EncounterState.GatheringSecondsSinceReset);
+        return RollEncounter(party, baseChance, EncounterContext.Travel, Config.EncounterTuning.GatheringChanceMultiplier
+            * (cautious ? Config.EncounterTuning.CautiousChanceMultiplier : 1));
     }
 
     private float GetExplorationBaseChance(PartyActionState? exploration)
@@ -2034,10 +2061,7 @@ public sealed partial class GameApplication
             state.MarkExecuted();
             if (hasEncounters)
             {
-                party.EncounterState.AddGatheringTime(state.CurrentDuration);
-                var baseChance = GetEncounterBaseChance(party.EncounterState.GatheringSecondsSinceReset);
-                ambush = RollEncounter(party, baseChance, EncounterContext.Travel, Config.EncounterTuning.GatheringChanceMultiplier
-                    * (request.Cautious ? Config.EncounterTuning.CautiousChanceMultiplier : 1));
+                ambush = RollGatheringAmbush(party, state.CurrentDuration, request.Cautious);
             }
 
             deltaTime -= elapsed;
@@ -2301,7 +2325,7 @@ public sealed partial class GameApplication
     private void AdvancePassiveRecovery(GameParty party, float deltaTime)
     {
         var combat = party.IsInCombat && _combats.TryGetValue(party.Id, out var active) ? active : null;
-        foreach (var hero in party.Members)
+        foreach (var hero in party.Fighters)
         {
             var combatant = combat?.Heroes.FirstOrDefault(candidate => candidate.Creature == hero);
             if (combatant is null)
@@ -2337,6 +2361,7 @@ public sealed partial class GameApplication
         _combats.Remove(party.Id);
         DetachCombat(party.Id, combat);
         party.IsInCombat = false;
+        RemoveFallenAnimals(party);
 
         if (combat.State == CombatState.MonstersVictory)
         {

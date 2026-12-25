@@ -45,6 +45,7 @@ public sealed record GameConfig(
     public MonsterMagicLevelConfig MonsterMagicLevels { get; init; } = MonsterMagicLevelConfig.Default;
     public EncounterTuningConfig EncounterTuning { get; init; } = EncounterTuningConfig.Default;
     public PlaceLevelConfig PlaceLevels { get; init; } = PlaceLevelConfig.Default;
+    public AnimalConfig Animals { get; init; } = AnimalConfig.Default;
     public double GroundLootLifetimeSeconds { get; init; } = Loot.LootGround.LifetimeSeconds;
 
     public void Validate()
@@ -138,6 +139,9 @@ public sealed record GameConfig(
 
         if (Training is null || !Training.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Training), "Training settings are invalid.");
+
+        if (Animals is null || !Animals.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Animals), "Animal settings need positive times and a positive maximum level.");
 
         if (PlaceLevels is null || !PlaceLevels.IsValid())
             throw new ArgumentOutOfRangeException(nameof(PlaceLevels), "Victories before a boss need positive counts with positive weights.");
@@ -311,6 +315,7 @@ public sealed record SkillTestConfig(float BaseDifficulty, float DifficultyPerLe
         [SkillType.Stealth] = AttributeType.Agility,
         [SkillType.Lore] = AttributeType.Wisdom,
         [SkillType.Persuasion] = AttributeType.Charisma,
+        [SkillType.AnimalTaming] = AttributeType.Charisma,
         [SkillType.Fishing] = AttributeType.Intuition,
         [SkillType.Gathering] = AttributeType.Wisdom,
         [SkillType.Prospecting] = AttributeType.Wisdom,

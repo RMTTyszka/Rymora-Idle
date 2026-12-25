@@ -44,6 +44,20 @@ public sealed class Party
     public bool IsReturning => ActionQueue.CurrentOrNextRequest is { TravelPurpose: not TravelPurpose.Outbound };
     public bool IsTraining => ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Train;
 
+    /// <summary>The animal one of the heroes tamed. A party has at most one.</summary>
+    public TamedAnimal? Animal => _members.Select(member => member.Companion).FirstOrDefault(animal => animal is not null);
+
+    public bool IsAnimalOwned => Animal is not null;
+
+    /// <summary>The tamed animals of the party, one for each hero who has one.</summary>
+    public IEnumerable<Creature> Animals => _members.Select(member => member.Companion?.Creature).OfType<Creature>();
+
+    /// <summary>The hero who owns the party's animal.</summary>
+    public Creature? AnimalOwner => _members.FirstOrDefault(member => member.Companion is not null);
+
+    /// <summary>Everyone who fights for the party: the heroes, then their animals.</summary>
+    public IEnumerable<Creature> Fighters => _members.Concat(Animals);
+
     /// <summary>The hero the group was formed around and is named after, while they are still in it.</summary>
     public Creature? Owner => _members.FirstOrDefault(member => member.Id == OriginalHeroId);
     public bool CanRunMapActions => Leader?.IsAlive == true && !IsInCombat;

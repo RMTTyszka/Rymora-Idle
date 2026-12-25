@@ -29,7 +29,8 @@ public enum RollKind
     LootDrop,
     BonusMaterial,
     Discovery,
-    BossCountdown
+    BossCountdown,
+    AnimalSelection
 }
 
 public readonly record struct RollResult(

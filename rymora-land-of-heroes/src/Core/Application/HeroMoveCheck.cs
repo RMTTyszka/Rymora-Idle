@@ -9,7 +9,10 @@ public enum HeroMoveRefusal
     DifferentLocation,
     InCombat,
     Traveling,
-    Training
+    Training,
+
+    /// <summary>The target party already has an animal and the hero brings another.</summary>
+    AnimalLimit
 }
 
 /// <summary>The answer to "can this hero change party": a refusal, and the party that caused it when it is a busy one.</summary>

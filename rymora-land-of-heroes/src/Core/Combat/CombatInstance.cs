@@ -29,9 +29,12 @@ public sealed partial class CombatInstance
         PowerCatalog? powers = null,
         CarryingConfig? carrying = null,
         EffectCatalog? effects = null,
-        SkillTestConfig? skillTests = null)
+        SkillTestConfig? skillTests = null,
+        IEnumerable<Creature>? companions = null)
         : this(
-            heroes.Select(hero => new Combatant(hero, PassivePowers.EffectsOf(hero, false, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))).ToArray(),
+            heroes.Select(hero => new Combatant(hero, PassivePowers.EffectsOf(hero, false, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty)))
+                .Concat((companions ?? []).Select(animal => new Combatant(animal, PassivePowers.EffectsOf(animal, true, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))
+                    { IsCompanion = true })).ToArray(),
             monsters.Select(monster => new Combatant(monster, PassivePowers.EffectsOf(monster, true, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))).ToArray(),
             config,
             randomSource,
@@ -667,7 +670,7 @@ public sealed partial class CombatInstance
 
     private void TrainSkill(Combatant combatant, SkillType skill, float challengeLevel, Action<RollResult>? recordRoll)
     {
-        if (challengeLevel > 0 && Heroes.Contains(combatant)
+        if (challengeLevel > 0 && Heroes.Contains(combatant) && !combatant.IsCompanion
             && StatProgression.TrainSkill(combatant.Creature.Skills[skill], challengeLevel, _progressionRandomSource, _skillTests.StatGain) is { } result)
         {
             recordRoll?.Invoke(result.MadeBy(combatant.Creature, skill.ToString()));
@@ -681,7 +684,7 @@ public sealed partial class CombatInstance
 
     private void TrainAttribute(Combatant combatant, AttributeType attribute, float challengeLevel, Action<RollResult>? recordRoll)
     {
-        if (challengeLevel > 0 && Heroes.Contains(combatant)
+        if (challengeLevel > 0 && Heroes.Contains(combatant) && !combatant.IsCompanion
             && StatProgression.TrainAttribute(combatant.Creature, attribute, challengeLevel, _progressionRandomSource, _skillTests.StatGain) is { } result)
         {
             recordRoll?.Invoke(result.MadeBy(combatant.Creature, attribute.ToString()));
@@ -734,7 +737,7 @@ public sealed partial class CombatInstance
 
     private CombatState UpdateState()
     {
-        var heroesAlive = Heroes.Any(combatant => combatant.Creature.IsAlive);
+        var heroesAlive = Heroes.Any(combatant => !combatant.IsCompanion && combatant.Creature.IsAlive);
         var monstersAlive = Monsters.Any(combatant => combatant.Creature.IsAlive);
 
         State = (heroesAlive, monstersAlive) switch

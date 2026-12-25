@@ -97,6 +97,7 @@ internal static class JsonGameContentLoader
             terrainTileDefinitions));
         ValidateMonsterPowers(creatureDefinitions, encounterTemplates, powers);
         creatures.ValidateEncounters(encounterTemplates);
+        creatures.ValidateTamableCreatures(terrainTileDefinitions.Select(tile => tile.Terrain), config.Animals.MaxLevel);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
             .Concat(items.All.Select(item => (item.Id, item.Name)))
@@ -299,6 +300,7 @@ internal static class JsonGameContentLoader
             MonsterMagicLevels = config.MonsterMagicLevels,
             EncounterTuning = config.EncounterTuning,
             PlaceLevels = config.PlaceLevels,
+            Animals = config.Animals,
             GroundLootLifetimeSeconds = config.GroundLootLifetimeSeconds
         };
 
@@ -497,7 +499,8 @@ internal static class JsonGameContentLoader
             CreatureTraitsLoader.Load(creature.Id, creature.Name, creature.InnateEffects, creature.DamageReactions, effects),
             ParseRank(creature),
             (creature.ExtraWeapons ?? []).ConvertAll(weapon => new ExtraWeaponDefinition(weapon.Weapons ?? [],
-                weapon.Natural is null ? null : ParseNaturalGear(weapon.Natural)))));
+                weapon.Natural is null ? null : ParseNaturalGear(weapon.Natural))),
+            creature.Tamable));
 
     private static MonsterRankProfile ParseRank(CreatureDto creature) => new(
         string.IsNullOrWhiteSpace(creature.Rank) ? MonsterRank.Normal : ParseEnum<MonsterRank>(creature.Rank),
@@ -893,7 +896,8 @@ internal static class JsonGameContentLoader
                 tile.IsPlace,
                 tile.AllowsHunting,
                 tile.AllowsFishing,
-                tile.AllowsProspecting),
+                tile.AllowsProspecting,
+                tile.TamableCreatures),
             GodotColorParser.ParseHex(tile.Color),
             tile.SourceId,
             terrainEncounters, tile.EncounterChances, tile.Sprites ?? []);
@@ -981,6 +985,7 @@ internal static class JsonGameContentLoader
         public MonsterMagicLevelConfig MonsterMagicLevels { get; set; } = MonsterMagicLevelConfig.Default;
         public EncounterTuningConfig EncounterTuning { get; set; } = EncounterTuningConfig.Default;
         public PlaceLevelConfig PlaceLevels { get; set; } = PlaceLevelConfig.Default;
+        public AnimalConfig Animals { get; set; } = AnimalConfig.Default;
         public double GroundLootLifetimeSeconds { get; set; } = LootGround.LifetimeSeconds;
         public string StandardEquipmentOre { get; set; } = string.Empty;
     }
@@ -1159,6 +1164,7 @@ internal static class JsonGameContentLoader
         public Dictionary<string, NaturalGearDto>? NaturalGear { get; set; }
         public string? Rank { get; set; }
         public List<string>? RankAbilities { get; set; }
+        public bool Tamable { get; set; }
         public List<ExtraWeaponDto>? ExtraWeapons { get; set; }
         public List<CombatStrategyRule>? Strategy { get; set; }
         public List<string>? PowerIds { get; set; }
@@ -1312,6 +1318,7 @@ internal static class JsonGameContentLoader
         public bool AllowsHunting { get; set; }
         public bool AllowsFishing { get; set; }
         public bool AllowsProspecting { get; set; }
+        public List<string>? TamableCreatures { get; set; }
         public bool IsPlace { get; set; }
         public string Color { get; set; } = "#FFFFFF";
         public List<SpriteDefinition>? Sprites { get; set; }

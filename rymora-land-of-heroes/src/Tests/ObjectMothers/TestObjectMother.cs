@@ -12,7 +12,7 @@ internal static class TestObjectMother
 {
     public static Creature CreateCreature(string name, LifeConfig? lifeConfig = null, int level = 1, string? archetypeId = null,
         IReadOnlyDictionary<PropertyType, float>? innateBonuses = null, CreatureTraits? traits = null, Race? race = null,
-        MonsterRankProfile? rank = null)
+        MonsterRankProfile? rank = null, string? templateId = null)
     {
         var progression = new ProgressionConfig(5, 5, 5, 5);
         var attributes = StatBlock<AttributeType>.Create(progression.InitialAttributePoints, progression.AttributeValueDivisor);
@@ -24,7 +24,7 @@ internal static class TestObjectMother
         };
 
         return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10), level: level, archetypeId: archetypeId,
-            innateBonuses: innateBonuses, traits: traits, race: race, rank: rank);
+            innateBonuses: innateBonuses, traits: traits, race: race, rank: rank, templateId: templateId);
     }
 
     /// <summary>Takes the trained Agility away, which speeds every weapon up, so cooldown checks count only what they set.</summary>
@@ -73,6 +73,10 @@ internal static class TestObjectMother
     }
 
     public static Creature CreateMonster(CreatureTemplate template, int level) => CreateMonster(template);
+
+    /// <summary>A creature of <paramref name="level"/> that keeps the id of its template, as the content catalog makes them.</summary>
+    public static Creature CreateLeveledMonster(CreatureTemplate template, int level) =>
+        CreateCreature(template.CreatureName, new LifeConfig(10, 0), level, templateId: template.CreatureId);
 
     /// <summary>Skill tests without difficulty: every collection and every other test passes.</summary>
     public static SkillTestConfig EffortlessSkillTests { get; } = SkillTestConfig.Default with

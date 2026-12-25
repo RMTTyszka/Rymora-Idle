@@ -40,6 +40,9 @@ public sealed class Combatant
 
 	public Creature Creature { get; }
 
+	/// <summary>Whether this is a hero's tamed animal: it fights beside the heroes but is not one of them.</summary>
+	public bool IsCompanion { get; init; }
+
 	/// <summary>The effects acting on this combatant. They end with the combat.</summary>
 	public IReadOnlyList<ActiveEffect> ActiveEffects => _effects.All;
 	public string? MonsterTemplateName { get; internal set; }
@@ -207,9 +210,9 @@ public sealed class Combatant
 	}
 
 	public static Combatant Restore(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown,
-		IReadOnlyList<WeaponCooldown>? extraCooldowns = null, IEnumerable<EffectDefinition>? passiveEffects = null)
+		IReadOnlyList<WeaponCooldown>? extraCooldowns = null, IEnumerable<EffectDefinition>? passiveEffects = null, bool isCompanion = false)
 	{
-		return new Combatant(creature, mainHandCooldown, offhandCooldown, extraCooldowns ?? [], passiveEffects);
+		return new Combatant(creature, mainHandCooldown, offhandCooldown, extraCooldowns ?? [], passiveEffects) { IsCompanion = isCompanion };
 	}
 
 	private WeaponCooldown CreateCooldown(WeaponInstance? weapon, string slotName)

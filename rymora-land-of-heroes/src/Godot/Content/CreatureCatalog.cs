@@ -55,7 +55,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
             creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses,
             ResolveRace(creature, racesById), ResolveDrops(creature, items, raceStones), creature.Strategy, creature.PowerIds, creature.PropertyBonuses, creature.Traits,
-            creature.Rank, ResolveExtraWeapons(creature, gear, materialOf)),
+            creature.Rank, ResolveExtraWeapons(creature, gear, materialOf), creature.Tamable),
             StringComparer.OrdinalIgnoreCase);
     }
 
@@ -125,6 +125,32 @@ internal sealed class CreatureCatalog : IMonsterDrops
             if (!template.Equipment.HasMainHand)
             {
                 throw new InvalidOperationException($"Monster {template.Name} requires at least one main-hand weapon.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Every creature a terrain lists as tamable must exist, be flagged Tamable and fight at any level an animal can reach.
+    /// </summary>
+    public void ValidateTamableCreatures(IEnumerable<TerrainData> terrains, int maxLevel)
+    {
+        foreach (var terrain in terrains)
+        foreach (var id in terrain.TamableCreatures)
+        {
+            var template = GetCreature(id);
+            if (!template.Tamable)
+            {
+                throw new InvalidOperationException($"Terrain {terrain.Type} lists {template.Name} as tamable, but the creature is not flagged Tamable.");
+            }
+
+            if (!template.Equipment.HasMainHand)
+            {
+                throw new InvalidOperationException($"Monster {template.Name} requires at least one main-hand weapon.");
+            }
+
+            for (var level = 1; level <= maxLevel; level++)
+            {
+                _monsterFactory.Validate(template, _monsterPoints(level));
             }
         }
     }
@@ -238,7 +264,8 @@ internal sealed record CreatureDefinition(
     IReadOnlyDictionary<PropertyType, float>? PropertyBonuses = null,
     CreatureTraits? Traits = null,
     MonsterRankProfile Rank = default,
-    IReadOnlyList<ExtraWeaponDefinition>? ExtraWeapons = null);
+    IReadOnlyList<ExtraWeaponDefinition>? ExtraWeapons = null,
+    bool Tamable = false);
 
 /// <summary>An extra weapon as the content stores it: the main-hand weapon ids it is drawn from, or a natural weapon, never both.</summary>
 internal sealed record ExtraWeaponDefinition(IReadOnlyList<string> Weapons, NaturalGear? Natural);

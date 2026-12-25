@@ -7,6 +7,7 @@ using RymoraLandOfHeroes.Core.Discovery;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
+using RymoraLandOfHeroes.Core.World;
 
 namespace RymoraLandOfHeroes.Core.Data;
 
@@ -72,7 +73,11 @@ public sealed record CreatureSaveData(
     string? RaceId = null,
     string? TemplateId = null,
     MonsterRankProfile? Rank = null,
-    IReadOnlyList<LastingEffectSaveData>? LastingEffects = null);
+    IReadOnlyList<LastingEffectSaveData>? LastingEffects = null,
+    TamedAnimalSaveData? Companion = null);
+
+/// <summary>The animal a hero tamed: the creature as it stands and the terrain it was tamed on.</summary>
+public sealed record TamedAnimalSaveData(CreatureSaveData Creature, TerrainType Terrain);
 
 /// <summary>An effect a hero carries beyond combat: which effect of the catalog, how much play time it has left and how long it has lasted.</summary>
 public sealed record LastingEffectSaveData(string EffectId, float RemainingSeconds, float ElapsedSeconds = 0);
@@ -232,7 +237,8 @@ public sealed record HeroCombatantSaveData(
     int MemberIndex,
     IReadOnlyList<WeaponCooldownSaveData> Cooldowns,
     CombatPowerCastSaveData? ActiveCast = null,
-    IReadOnlyList<ActiveEffectSaveData>? ActiveEffects = null);
+    IReadOnlyList<ActiveEffectSaveData>? ActiveEffects = null,
+    bool IsCompanion = false);
 
 public sealed record ActiveEffectSaveData(
     string EffectId,

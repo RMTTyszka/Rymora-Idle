@@ -235,7 +235,7 @@ public static class SaveValidation
         }
 
         var casts = combat.Heroes.Where(hero => hero.ActiveCast is not null)
-            .Select(hero => (Cast: hero.ActiveCast!, HeroCaster: true, CasterId: party.Members[hero.MemberIndex].Id))
+            .Select(hero => (Cast: hero.ActiveCast!, HeroCaster: true, CasterId: HeroCombatantId(party, hero)))
             .Concat(combat.Monsters.Where(monster => monster.ActiveCast is not null)
                 .Select(monster => (Cast: monster.ActiveCast!, HeroCaster: false, CasterId: monster.Creature.Id)));
         foreach (var (cast, heroCaster, casterId) in casts)
@@ -249,7 +249,7 @@ public static class SaveValidation
 
             powers?.Get(cast.Power, cast.PowerId);
 
-            var heroMatches = combat.Heroes.Count(candidate => party.Members[candidate.MemberIndex].Id == cast.TargetCreatureId);
+            var heroMatches = combat.Heroes.Count(candidate => HeroCombatantId(party, candidate) == cast.TargetCreatureId);
             var monsterMatches = combat.Monsters.Count(candidate => candidate.Creature.Id == cast.TargetCreatureId);
             var targetIsValid = cast.Power switch
             {
@@ -263,6 +263,10 @@ public static class SaveValidation
             }
         }
     }
+
+    /// <summary>The creature id of a hero side combatant: the hero at its member index, or that hero's animal.</summary>
+    private static string? HeroCombatantId(PartySaveData party, HeroCombatantSaveData hero) =>
+        hero.IsCompanion ? party.Members[hero.MemberIndex].Companion?.Creature.Id : party.Members[hero.MemberIndex].Id;
 
     private static void ValidateCombatEffects(PartySaveData party, CombatSaveData combat)
     {

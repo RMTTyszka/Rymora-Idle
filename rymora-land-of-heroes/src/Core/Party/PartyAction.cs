@@ -17,7 +17,9 @@ public enum PartyActionType
     Fish,
     GatherHerbs,
     Prospect,
-    Rest
+    Rest,
+    Tame,
+    TrainAnimal
 }
 
 public enum PartyActionEndType

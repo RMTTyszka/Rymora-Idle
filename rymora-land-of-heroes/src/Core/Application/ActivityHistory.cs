@@ -55,7 +55,12 @@ public enum ActivityEventKind
     PlaceLevelReached,
     Gossip,
     ItemUsed,
-    HeroKilledByEffect
+    HeroKilledByEffect,
+    AnimalTamed,
+    AnimalTamingFailed,
+    AnimalTrained,
+    AnimalReleased,
+    AnimalDied
 }
 
 public sealed record ActivityHistoryEntry(

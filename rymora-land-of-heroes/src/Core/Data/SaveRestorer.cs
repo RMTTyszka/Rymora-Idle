@@ -168,6 +168,11 @@ public static class SaveRestorer
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers, combatValues);
             hero.LearnPlaces(member.KnownPlaceIds ?? []);
             RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById, items, playTimeSeconds);
+            if (member.Companion is { } companion)
+            {
+                hero.SetCompanion(RestoreAnimal(companion, resolver, config, findRace, findLife));
+            }
+
             party.AddMember(hero);
         }
 
@@ -187,6 +192,14 @@ public static class SaveRestorer
         party.EncounterState.Restore(save.TravelSecondsSinceEncounterReset, save.GatheringSecondsSinceEncounterReset);
 
         return party;
+    }
+
+    private static TamedAnimal RestoreAnimal(TamedAnimalSaveData save, EquipmentResolver resolver, GameConfig config, Func<string, Race?> findRace,
+        Func<string, LifeConfig?> findLife)
+    {
+        var creature = RestoreCreature(save.Creature, resolver, config, findRace, findLife, attributesFollowRace: false);
+        creature.Knowledge.LearnAll(save.Creature.Knowledge ?? CombatKnowledgeData.Empty);
+        return new TamedAnimal(creature, save.Terrain);
     }
 
     /// <summary>Current names of equipment and weapons by id, so crafted items follow renames in the content.</summary>
@@ -397,6 +410,8 @@ public static class SaveRestorer
         {
             PartyActionType.Rest => config.Recovery.RestSpirit.IntervalSeconds,
             PartyActionType.Explore => config.EncounterInterval,
+            PartyActionType.Tame => config.Animals.TamingActionTime,
+            PartyActionType.TrainAnimal => config.Animals.TrainingActionTime,
             _ => save.IsDirectGathering ? config.Collection.GetGatheringActionTime(action) : save.TimeToExecute
         };
         return new PartyActionRequest(
@@ -559,8 +574,10 @@ public static class SaveRestorer
         EffectCatalog effects)
     {
         var cooldowns = RestoreCooldowns(save.Cooldowns, resolver);
-        var hero = party.Members[save.MemberIndex];
-        return Combatant.Restore(hero, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(hero, false, powers, effects));
+        var owner = party.Members[save.MemberIndex];
+        var hero = save.IsCompanion ? owner.Companion!.Creature : owner;
+        return Combatant.Restore(hero, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(hero, save.IsCompanion, powers, effects),
+            save.IsCompanion);
     }
 
     private static Combatant RestoreMonsterCombatant(
