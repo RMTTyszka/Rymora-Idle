@@ -81,7 +81,7 @@ public static class SaveSnapshotBuilder
             creature.TemplateId,
             LastingEffects: creature.LastingEffects.All.Count == 0
                 ? null
-                : creature.LastingEffects.All.Select(effect => new LastingEffectSaveData(effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds)).ToArray(),
+                : creature.LastingEffects.All.Select(effect => new LastingEffectSaveData(effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds, effect.Elixir)).ToArray(),
             PointsExcludeBonuses: true,
             OwnAttributeBonuses: creature.OwnStatBonuses.Attributes.Count == 0 ? null : creature.OwnStatBonuses.Attributes,
             OwnSkillBonuses: creature.OwnStatBonuses.Skills.Count == 0 ? null : creature.OwnStatBonuses.Skills,

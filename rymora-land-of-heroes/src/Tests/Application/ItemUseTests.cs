@@ -139,6 +139,46 @@ public sealed class ItemUseTests
         Assert.Equal(maxLife, hero.MaxLife, 3);
     }
 
+    [Fact]
+    public void A_creature_carries_one_elixir_at_a_time_and_another_elixir_replaces_it()
+    {
+        var wisdom = new EffectDefinition("wisdom", "Wisdom", 10, [new AttributeModifierPart(AttributeType.Wisdom, 5)]);
+        var creature = TestObjectMother.CreateCreature("Hero");
+        creature.LastingEffects.Add(Strength, OneHour, elixir: true);
+
+        creature.LastingEffects.Add(wisdom, OneHour, elixir: true);
+
+        Assert.Equal([new LastingEffect(wisdom, OneHour, Elixir: true)], creature.LastingEffects.All);
+    }
+
+    [Fact]
+    public void An_elixir_does_not_replace_effects_from_other_sources()
+    {
+        var wisdom = new EffectDefinition("wisdom", "Wisdom", 10, [new AttributeModifierPart(AttributeType.Wisdom, 5)]);
+        var creature = TestObjectMother.CreateCreature("Hero");
+        creature.LastingEffects.Add(Strength, OneHour);
+
+        creature.LastingEffects.Add(wisdom, OneHour, elixir: true);
+
+        Assert.Equal(2, creature.LastingEffects.All.Count);
+    }
+
+    [Fact]
+    public void Using_an_elixir_item_replaces_the_elixir_the_hero_carries_and_a_save_keeps_which_is_an_elixir()
+    {
+        var wisdom = new EffectDefinition("wisdom", "Wisdom", 10, [new AttributeModifierPart(AttributeType.Wisdom, 5)]);
+        var elixir = new ItemTemplate("wisdom-elixir", "Wisdom Elixir", 1, 0.5f, ItemUses.Consumable,
+            effect: new ConsumableEffect(wisdom.Id, OneHour, Elixir: true));
+        var (application, hero) = Scenario(quantity: 1, elixir, wisdom);
+        hero.LastingEffects.Add(Strength, OneHour, elixir: true);
+
+        application.UseItem(hero, elixir.Id, 1);
+        var restored = SaveRestorer.Restore(application.CreateSaveData(DateTimeOffset.UnixEpoch), application.World, application.Config,
+            TestObjectMother.CreateMonster, effects: new EffectCatalog([Strength, wisdom]));
+
+        Assert.Equal([new LastingEffect(wisdom, OneHour, Elixir: true)], restored.Parties.Get("party").Members[0].LastingEffects.All);
+    }
+
     private static (Core.Application.GameApplication Application, Creature Hero) Scenario(int quantity, ItemTemplate? item = null,
         EffectDefinition? effect = null)
     {

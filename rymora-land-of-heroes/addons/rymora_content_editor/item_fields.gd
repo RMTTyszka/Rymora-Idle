@@ -2,7 +2,7 @@
 extends VBoxContainer
 
 ## Item fields besides name, level and weight: the icon, the base price, what the item can be used for and, for a
-## consumable, the effect using it gives and how long that effect lasts.
+## consumable, the effect using it gives, how long that effect lasts and whether the item is an elixir.
 
 signal edited
 
@@ -25,6 +25,7 @@ var _effect_rows := VBoxContainer.new()
 var _effect := SearchablePicker.option()
 var _effect_seconds := LineEdit.new()
 var _effect_id := ""
+var _elixir := CheckBox.new()
 
 
 func _init() -> void:
@@ -54,6 +55,9 @@ func _init() -> void:
 	_effect_seconds.text_changed.connect(func(_text: String) -> void: edited.emit())
 	_add_row("Effect", _effect, _effect_rows)
 	_add_row("Effect duration (seconds)", _effect_seconds, _effect_rows)
+	_elixir.text = "Elixir"
+	_elixir.toggled.connect(func(_pressed: bool) -> void: edited.emit())
+	_effect_rows.add_child(_elixir)
 
 
 func display(record: Dictionary) -> void:
@@ -67,6 +71,7 @@ func display(record: Dictionary) -> void:
 	_fill_effects()
 	var seconds: Variant = record.get("effectSeconds")
 	_effect_seconds.text = str(seconds) if seconds is int or seconds is float else ""
+	_elixir.set_pressed_no_signal(record.get("elixir", false) == true)
 	_show_effect_rows()
 
 
@@ -89,12 +94,17 @@ func _apply_effect(record: Dictionary) -> String:
 	if not _uses.consumable.button_pressed or _effect_id.is_empty():
 		record.erase("effect")
 		record.erase("effectSeconds")
-		return ""
+		record.erase("elixir")
+		return "Choose the effect the elixir gives." if _uses.consumable.button_pressed and _elixir.button_pressed else ""
 	var seconds := _effect_seconds.text.strip_edges().replace(",", ".")
 	if not seconds.is_valid_float() or seconds.to_float() <= 0.0:
 		return "Enter an effect duration above zero."
 	record["effect"] = _effect_id
 	record["effectSeconds"] = seconds.to_float()
+	if _elixir.button_pressed:
+		record["elixir"] = true
+	else:
+		record.erase("elixir")
 	return ""
 
 

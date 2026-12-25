@@ -434,11 +434,11 @@ internal static class JsonGameContentLoader
     {
         if (string.IsNullOrWhiteSpace(item.Effect))
         {
-            return null;
+            return item.Elixir ? throw new InvalidOperationException($"Elixir {item.Name} needs an effect.") : null;
         }
 
         return item.Consumable && effects.Contains(item.Effect) && item.EffectSeconds > 0
-            ? new ConsumableEffect(item.Effect, item.EffectSeconds)
+            ? new ConsumableEffect(item.Effect, item.EffectSeconds, item.Elixir)
             : throw new InvalidOperationException($"Item {item.Name} needs to be consumable, with an existing effect and a positive duration.");
     }
 
@@ -1220,6 +1220,7 @@ internal static class JsonGameContentLoader
         public bool Consumable { get; set; }
         public string? Effect { get; set; }
         public float EffectSeconds { get; set; }
+        public bool Elixir { get; set; }
     }
 
     private sealed class MonsterArchetypeDto

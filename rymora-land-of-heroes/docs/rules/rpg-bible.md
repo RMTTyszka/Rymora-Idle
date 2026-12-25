@@ -1536,11 +1536,11 @@ Confirmed (alchemy, Ramiro, 2026-12-24):
 - Alchemy makes potions and elixirs from herbs. A potion has an instant effect and can also carry an effect, usually short; an elixir gives an effect that lasts long (1 hour of play time).
 - A potion takes 5 herbs and an elixir takes 20 herbs.
 - Each herb makes a different potion; the herb's level does not change what the potion does. Ramiro will say what each herb makes.
-- A hero carries only one elixir at a time.
+- A creature carries only one elixir at a time (Ramiro, 2026-12-24; for every creature by the creature rule). Using another elixir replaces the effect of the one it carries; using the same elixir again starts its time over, like any effect applied again. An elixir does not replace effects from other sources. An item is an elixir when its "Elixir" box is checked in the Items editor (shown with the effect of a consumable); an elixir needs an effect.
 - The strength of a potion's or elixir's effect is fixed: it does not scale with anyone's points.
 - The Alchemy test uses Wisdom.
 - Potions and elixirs are sold to merchants with "Buys items"; there is no separate potion mark.
-- Not built yet, waiting on Ramiro: the workshop (name and places), the test difficulty, herbs of different levels in one recipe, whether every herb makes both a potion and an elixir, what each herb does, the duration of potions, what happens when a second elixir is used, and using items in combat (time to use, use on an ally).
+- Not built yet, waiting on Ramiro: the workshop (name and places), the test difficulty, herbs of different levels in one recipe, whether every herb makes both a potion and an elixir, what each herb does, the duration of potions, and using items in combat (time to use, use on an ally).
 
 Using items (Ramiro, 2026-12-24; implemented):
 
@@ -1548,7 +1548,7 @@ Using items (Ramiro, 2026-12-24; implemented):
 - Outside combat, a living hero uses one unit with the Use button of the backpack (Inventory and Hero status). Using it is immediate and does not stop the party's activity.
 - The hero carries the effect for its duration in play time, in and out of combat: every combat the hero starts applies it for the time it has left, and the time keeps running outside combat. The effect is saved with the hero. Using an item whose effect the hero already carries starts its time over, like an effect applied again in combat.
 - While a macro is being recorded, using an item adds a Use item step: the same hero uses one unit of the same item. A hero who no longer carries it uses nothing, as a Sell step sells nothing.
-- Removing an effect in the editor also removes it from the items that give it.
+- Removing an effect in the editor also removes it from the items that give it (an elixir that loses its effect stops being an elixir).
 - A bonus is a bonus (Ramiro, 2026-12-24): outside combat, the attribute and property bonuses and penalties of the effects a hero carries count wherever the value is read: gathering, crafting, training, Gossip and Stealth tests, carrying capacity (Strength), maximum life (Vitality) and passive recovery. They have no bonus type, so only the best bonus and the worst penalty count.
 - The whole effect acts outside combat (Ramiro, 2026-12-24: "faz usar", no limit). Damage and healing over time tick in play time with the same interval and amount as in combat (percent of maximum life or fixed value). Effect damage outside combat follows the combat rules: it ignores protection and fortitude, counts the weaknesses and resistances of its type, is never less than 1, and applies the effects the hero answers that type with, for their minimum duration. Healing over time never passes the maximum life. Restrictions stop what they take away: Can't heal over time stops every healing over time: heal over time effects, passive life recovery and Rest. In combat the effect acts only through the combat, so nothing ticks twice.
 - A hero whose life an effect takes to zero outside combat dies, like a death in combat (Ramiro, 2026-12-24: "ele morre"), and the existing death rules apply: the hero becomes a ghost and revives at a church; if the whole party is dead, the party-death rules apply (plan and macro stop, the player moves the spirit to a church). The hero's gathering, crafting or training stops, as gathering and crafting already did when their hero died. The history records "Died from {effect}".

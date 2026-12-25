@@ -46,7 +46,7 @@ public sealed partial class GameApplication
         }
 
         (party, stack) = (usable.Party, usable.Stack);
-        hero.LastingEffects.Add(Effects.Get(usable.Effect.EffectId), usable.Effect.DurationSeconds);
+        hero.LastingEffects.Add(Effects.Get(usable.Effect.EffectId), usable.Effect.DurationSeconds, usable.Effect.Elixir);
         FollowLastingVitality(hero, party);
         RecordActivity(party, ActivityEventKind.ItemUsed, subject: stack.Name, quantity: 1, actor: hero);
         return true;

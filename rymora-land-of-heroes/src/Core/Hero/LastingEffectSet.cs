@@ -5,8 +5,9 @@ namespace RymoraLandOfHeroes.Core.Hero;
 /// <summary>
 /// An effect a hero carries beyond combat, such as an elixir's, for <paramref name="RemainingSeconds"/> more of play time.
 /// <paramref name="ElapsedSeconds"/> is how long it has lasted, which places the ticks of its damage and healing over time.
+/// <paramref name="Elixir"/> tells an elixir's effect, of which a creature carries only one.
 /// </summary>
-public sealed record LastingEffect(EffectDefinition Definition, float RemainingSeconds, float ElapsedSeconds = 0)
+public sealed record LastingEffect(EffectDefinition Definition, float RemainingSeconds, float ElapsedSeconds = 0, bool Elixir = false)
 {
     public string EffectId => Definition.Id;
 }
@@ -27,10 +28,11 @@ public sealed class LastingEffectSet : IEffectRestrictions
     public IReadOnlyList<LastingEffect> All => _effects;
 
     /// <summary>
-    /// Gaining an effect the hero already carries replaces it with the new one, as an effect applied again by a source of
-    /// the same bonus type does in combat.
+    /// Gaining an effect the creature already carries replaces it with the new one, as an effect applied again by a source
+    /// of the same bonus type does in combat. A creature carries one elixir at a time (Ramiro, 2026-12-24): an
+    /// <paramref name="elixir"/>'s effect replaces the one of the elixir it carried before.
     /// </summary>
-    public void Add(EffectDefinition definition, float seconds)
+    public void Add(EffectDefinition definition, float seconds, bool elixir = false)
     {
         ArgumentNullException.ThrowIfNull(definition);
         if (!float.IsFinite(seconds) || seconds <= 0)
@@ -38,12 +40,13 @@ public sealed class LastingEffectSet : IEffectRestrictions
             throw new ArgumentOutOfRangeException(nameof(seconds), "A lasting effect needs a positive duration.");
         }
 
-        Put(new LastingEffect(definition, seconds));
+        Put(new LastingEffect(definition, seconds, Elixir: elixir));
     }
 
     private void Put(LastingEffect effect)
     {
-        _effects.RemoveAll(carried => string.Equals(carried.EffectId, effect.EffectId, StringComparison.OrdinalIgnoreCase));
+        _effects.RemoveAll(carried => string.Equals(carried.EffectId, effect.EffectId, StringComparison.OrdinalIgnoreCase)
+            || (effect.Elixir && carried.Elixir));
         _effects.Add(effect);
     }
 
@@ -76,14 +79,15 @@ public sealed class LastingEffectSet : IEffectRestrictions
     }
 
     /// <summary>Puts back the effects of a save, skipping the ones <paramref name="find"/> no longer finds in the catalog.</summary>
-    public void Restore(IEnumerable<(string EffectId, float RemainingSeconds, float ElapsedSeconds)> effects, Func<string, EffectDefinition?> find)
+    public void Restore(IEnumerable<(string EffectId, float RemainingSeconds, float ElapsedSeconds, bool Elixir)> effects,
+        Func<string, EffectDefinition?> find)
     {
         _effects.Clear();
-        foreach (var (effectId, remaining, elapsed) in effects)
+        foreach (var (effectId, remaining, elapsed, elixir) in effects)
         {
             if (float.IsFinite(remaining) && remaining > 0 && find(effectId) is { } definition)
             {
-                Put(new LastingEffect(definition, remaining, float.IsFinite(elapsed) ? Math.Max(0, elapsed) : 0));
+                Put(new LastingEffect(definition, remaining, float.IsFinite(elapsed) ? Math.Max(0, elapsed) : 0, elixir));
             }
         }
     }

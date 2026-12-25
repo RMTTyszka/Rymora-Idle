@@ -155,7 +155,7 @@ public static class SaveRestorer
 
     private static void RestoreLastingEffects(Creature creature, CreatureSaveData save, EffectCatalog effects) =>
         creature.LastingEffects.Restore(
-            (save.LastingEffects ?? []).Select(effect => (effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds)), effects.Find);
+            (save.LastingEffects ?? []).Select(effect => (effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds, effect.Elixir)), effects.Find);
 
     private static GameParty RestoreParty(
         PartySaveData save,

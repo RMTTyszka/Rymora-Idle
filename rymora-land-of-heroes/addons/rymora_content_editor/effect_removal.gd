@@ -107,12 +107,13 @@ static func _clean_powers(powers: Array, effect_id: String, counts: Dictionary) 
 				power.erase(_field_key(power, "effects"))
 
 
-## A consumable item that gave the effect gives none, so it loses its duration too.
+## A consumable item that gave the effect gives none, so it loses its duration and stops being an elixir too.
 static func _clean_items(items: Array, effect_id: String, counts: Dictionary) -> void:
 	for item in items:
 		if item is Dictionary and str(_field(item, "effect", "")).nocasecmp_to(effect_id) == 0:
 			item.erase(_field_key(item, "effect"))
 			item.erase(_field_key(item, "effectSeconds"))
+			item.erase(_field_key(item, "elixir"))
 			counts.items += 1
 
 

@@ -81,8 +81,8 @@ public sealed record CreatureSaveData(
 /// <summary>The animal a hero tamed: the creature as it stands and the terrain it was tamed on.</summary>
 public sealed record TamedAnimalSaveData(CreatureSaveData Creature, TerrainType Terrain, string? TrainingFocus = null, int TrainingProgress = 0);
 
-/// <summary>An effect a hero carries beyond combat: which effect of the catalog, how much play time it has left and how long it has lasted.</summary>
-public sealed record LastingEffectSaveData(string EffectId, float RemainingSeconds, float ElapsedSeconds = 0);
+/// <summary>An effect a hero carries beyond combat: which effect of the catalog, how much play time it has left, how long it has lasted and whether an elixir gave it.</summary>
+public sealed record LastingEffectSaveData(string EffectId, float RemainingSeconds, float ElapsedSeconds = 0, bool Elixir = false);
 
 /// <summary>A saved stat is only its points: the divisor that turns them into a value is a rule, read from the config.</summary>
 public sealed record StatSaveData(float Points);
