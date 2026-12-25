@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
@@ -24,6 +25,13 @@ public sealed class CreatureRulesTests
     private static readonly TilePosition Camp = new(0, 0);
     private static readonly EffectDefinition Burn = new("burn", "Burn", 10,
         [new DamageOverTimePart(OverTimeMode.Fixed, 5, 2, DamageType.Fire)]);
+    private static readonly EffectDefinition BulwarkEffect = new("bulwark-effect", "Bulwark", EffectDefinition.UnusedMinimumDuration,
+        [new PropertyModifierPart(PropertyType.Protection, 10)]);
+    private static readonly PowerDefinition Bulwark = new("bulwark", "Bulwark Stance", CombatPower.Passive, 0, 0, 0, [])
+    {
+        PassiveCategory = PassiveCategory.BattleStance, Effects = [new(BulwarkEffect.Id)]
+    };
+    private static readonly PowerCatalog Powers = new([Bulwark]);
 
     [Fact]
     public void Rest_heals_the_animal_at_the_pace_it_heals_the_heroes()
@@ -123,7 +131,63 @@ public sealed class CreatureRulesTests
         Assert.True(application.IsOverloaded(party.Id));
     }
 
-    private static (GameApplication Application, GameParty Party) CreateApplication(bool isSafe = false)
+    [Fact]
+    public void The_player_turns_a_passive_power_of_the_animal_off_and_it_stays_off_after_a_save()
+    {
+        var (application, party) = CreateApplication();
+        var animal = party.Leader!.Companion!.Creature;
+        animal.Knowledge.LearnPower(Bulwark.Id, Powers);
+        Assert.True(animal.Knowledge.IsPassiveActive(Bulwark.Id));
+
+        Assert.True(application.DeactivatePassivePower(animal, Bulwark.Id));
+        var restored = Restore(application, monsterOf: null);
+
+        var restoredAnimal = restored.Parties.Get(party.Id).Leader!.Companion!.Creature;
+        Assert.True(restoredAnimal.Knowledge.KnowsPower(Bulwark.Id));
+        Assert.False(restoredAnimal.Knowledge.IsPassiveActive(Bulwark.Id));
+        Assert.True(restored.ActivatePassivePower(restoredAnimal, Bulwark.Id));
+    }
+
+    [Fact]
+    public void No_creature_attribute_reads_below_one_whatever_its_race_takes_away()
+    {
+        var frail = new Race("frail-id", "Frail", new Dictionary<AttributeType, float> { [AttributeType.Strength] = -Race.MaxAttributePenalty });
+        var creature = TestObjectMother.CreateCreature("Weakling", race: frail);
+        creature.Attributes[AttributeType.Strength].AddPoints(-2);
+
+        Assert.Equal(AttributeLimits.MinimumPoints, creature.Attributes[AttributeType.Strength].Points);
+    }
+
+    [Fact]
+    public void A_monster_reads_its_race_at_every_query_like_a_hero()
+    {
+        var race = new Race("ogre-id", "Ogre", new Dictionary<AttributeType, float> { [AttributeType.Strength] = 3 });
+        var monster = TestObjectMother.CreateCreature("Ogre", race: race);
+
+        Assert.Equal(5, monster.Attributes[AttributeType.Strength].BasePoints);
+        Assert.Equal(8, monster.Attributes[AttributeType.Strength].Points);
+    }
+
+    [Fact]
+    public void An_animal_saved_with_its_race_inside_its_points_does_not_count_the_race_twice()
+    {
+        var race = new Race("wolf-race", "Wolf", new Dictionary<AttributeType, float> { [AttributeType.Strength] = 3 });
+        var (application, party) = CreateApplication(race);
+        var save = JsonSerializer.SerializeToNode(application.CreateSaveData(DateTimeOffset.UnixEpoch))!;
+        var animal = save["Parties"]![0]!["Members"]![0]!["Companion"]!["Creature"]!.AsObject();
+        animal.Remove("AttributesExcludeRace");
+        animal["Attributes"]!["Strength"]!["Points"] = 8;
+
+        var restored = SaveRestorer.Restore(save.Deserialize<SaveData>()!, application.World, application.Config,
+            TestObjectMother.CreateLeveledMonster, effects: new EffectCatalog([Burn]), races: [race]);
+
+        Assert.Equal(8, restored.Parties.Get(party.Id).Leader!.Companion!.Creature.Attributes[AttributeType.Strength].Points);
+    }
+
+    private static (GameApplication Application, GameParty Party) CreateApplication(Race? animalRace) =>
+        CreateApplication(isSafe: false, animalRace);
+
+    private static (GameApplication Application, GameParty Party) CreateApplication(bool isSafe = false, Race? animalRace = null)
     {
         var tile = new WorldTile(Camp, new TerrainData(TerrainType.Plain, true, 100, 1, 0, false, false, false), null,
             new ZoneData("zone", "Zone", 1, 0))
@@ -132,16 +196,17 @@ public sealed class CreatureRulesTests
         };
         var party = new GameParty("party", Camp);
         var hero = TestObjectMother.CreateCreature("Hero");
-        hero.SetCompanion(new TamedAnimal(TestObjectMother.CreateCreature(Wolf, new LifeConfig(100, 0), templateId: Wolf), TerrainType.Plain));
+        hero.SetCompanion(new TamedAnimal(TestObjectMother.CreateCreature(Wolf, new LifeConfig(100, 0), race: animalRace, templateId: Wolf),
+            TerrainType.Plain));
         party.AddMember(hero);
         var application = new GameApplication(new WorldState([tile], new SequenceRandomSource(1)), [party], TestObjectMother.CreateGameConfig(),
-            TestObjectMother.CreateLeveledMonster, effects: new EffectCatalog([Burn]));
+            TestObjectMother.CreateLeveledMonster, effects: new EffectCatalog([Burn, BulwarkEffect]), powers: Powers);
         return (application, party);
     }
 
     private static GameApplication Restore(GameApplication application, Func<string, MonsterTemplate?>? monsterOf) =>
         SaveRestorer.Restore(
             JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(application.CreateSaveData(DateTimeOffset.UnixEpoch)))!,
-            application.World, application.Config, TestObjectMother.CreateLeveledMonster, effects: new EffectCatalog([Burn]),
-            monsterOf: monsterOf);
+            application.World, application.Config, TestObjectMother.CreateLeveledMonster, effects: new EffectCatalog([Burn, BulwarkEffect]),
+            monsterOf: monsterOf, powers: Powers);
 }

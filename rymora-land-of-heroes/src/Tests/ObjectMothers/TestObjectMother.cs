@@ -22,7 +22,7 @@ internal static class TestObjectMother
 
     public static Creature CreateCreature(string name, LifeConfig? lifeConfig = null, int level = 1, string? archetypeId = null,
         IReadOnlyDictionary<PropertyType, float>? innateBonuses = null, CreatureTraits? traits = null, Race? race = null,
-        MonsterRankProfile? rank = null, string? templateId = null)
+        MonsterRankProfile? rank = null, string? templateId = null, bool agilitySpeedsWeapons = true)
     {
         var progression = new ProgressionConfig(5, 5, 5, 5);
         var attributes = StatBlock<AttributeType>.Create(progression.InitialAttributePoints, progression.AttributeValueDivisor);
@@ -38,13 +38,21 @@ internal static class TestObjectMother
         };
 
         return new Creature(name, attributes, skills, properties, equipment, lifeConfig ?? new LifeConfig(100, 10), archetypeId: archetypeId,
+            itemBonuses: agilitySpeedsWeapons ? null : WithoutAgilitySpeed,
             innateBonuses: innateBonuses, traits: traits, race: race, rank: rank, templateId: templateId);
     }
 
-    /// <summary>Takes the trained Agility away, which speeds every weapon up, so cooldown checks count only what they set.</summary>
+    /// <summary>
+    /// The item rules of a creature whose Agility speeds no weapon up, so cooldown checks count only what they set. Agility
+    /// itself can no longer be taken to 0: no creature's attribute reads below 1.
+    /// </summary>
+    private static readonly ItemLevelBonusRules WithoutAgilitySpeed =
+        new(ItemLevelBonusConfig.Default, AttackSpeedConfig.Default with { PointsPerAgilityLevel = 0 });
+
+    /// <summary>Takes the trained Agility away, down to the minimum every creature keeps.</summary>
     public static Creature WithoutAgility(this Creature creature)
     {
-        creature.Attributes[AttributeType.Agility].AddPoints(-creature.Attributes[AttributeType.Agility].Points);
+        creature.Attributes[AttributeType.Agility].AddPoints(-creature.Attributes[AttributeType.Agility].BasePoints);
         return creature;
     }
 

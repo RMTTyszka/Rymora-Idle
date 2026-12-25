@@ -155,7 +155,6 @@ public sealed class SaveDerivedValuesTests
         var progression = new ProgressionConfig(5, 5, 5, 5);
         var dwarf = new Race("dwarf-id", "Dwarf", new Dictionary<AttributeType, float> { [AttributeType.Strength] = 3 }, isHeroRace: true);
         var hero = TestObjectMother.CreateCreature("Ayla", race: dwarf);
-        HeroFactory.FollowRace(hero.Attributes, dwarf);
         var party = new GameParty("party-1", new TilePosition(0, 0));
         party.AddMember(hero);
         var application = new GameApplication(TestObjectMother.CreateWorld(random: new SequenceRandomSource(1)), new[] { party },

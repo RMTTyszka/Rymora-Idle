@@ -17,7 +17,7 @@ public sealed class DamageTypeTests
 
     private static Combatant FighterWith(string name, CreatureTraits traits, WeaponInstance? weapon = null)
     {
-        var creature = TestObjectMother.CreateCreature(name, new LifeConfig(1000, 0), traits: traits).WithoutAgility();
+        var creature = TestObjectMother.CreateCreature(name, new LifeConfig(1000, 0), traits: traits, agilitySpeedsWeapons: false).WithoutAgility();
         creature.Equipment.MainHand = weapon ?? TestObjectMother.CreateWeapon("Slow weapon", 100);
         return new Combatant(creature);
     }

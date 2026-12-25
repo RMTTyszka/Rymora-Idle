@@ -1,3 +1,4 @@
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
@@ -5,7 +6,8 @@ using RymoraLandOfHeroes.Core.Content;
 namespace RymoraLandOfHeroes.Core.Hero;
 
 public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource random, SpiritPointsConfig? spiritPointsConfig = null,
-    MonsterMagicLevelConfig? magicLevels = null, ItemLevelBonusRules? itemBonuses = null, CreatureLevelConfig? levelConfig = null)
+    MonsterMagicLevelConfig? magicLevels = null, ItemLevelBonusRules? itemBonuses = null, CreatureLevelConfig? levelConfig = null,
+    PowerCatalog? powers = null)
 {
     /// <summary>
     /// Makes a monster of <paramref name="level"/>: the level gives its points and the level of its items. Once made, its level is
@@ -15,15 +17,15 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(level);
         Validate(template, points);
-        var attributes = RollStats(points, progression.AttributeValueDivisor, template.AttributeBonuses, AttributeLimits.MinimumPoints);
-        var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses, float.NegativeInfinity);
+        var attributes = RollStats(points, progression.AttributeValueDivisor, template.OwnAttributeBonuses);
+        var skills = RollStats(points, progression.SkillValueDivisor, template.SkillBonuses);
         var monster = new Creature(template.Name, attributes, skills, StatBlock<PropertyType>.Create(0, 1),
             CreateEquipment(template, level), template.Life, archetypeId: template.Archetype.Id,
             spiritPointsConfig: spiritPointsConfig, itemBonuses: itemBonuses, innateBonuses: template.InnatePropertyBonuses, traits: template.OwnTraits, race: template.Race, templateId: templateId,
             rank: template.Rank, levelConfig: levelConfig);
         foreach (var powerId in template.PowerIds)
         {
-            monster.Knowledge.LearnPower(powerId);
+            monster.Knowledge.LearnPower(powerId, powers ?? PowerCatalog.Default);
         }
 
         monster.SetCombatStrategy(template.Strategy);
@@ -89,14 +91,15 @@ public sealed class MonsterFactory(ProgressionConfig progression, IRandomSource 
 
     private static float AttributePoints(float roll, float bonus) => Math.Max(AttributeLimits.MinimumPoints, roll + bonus);
 
-    private StatBlock<TStat> RollStats<TStat>(RollRange points, float divisor, IReadOnlyDictionary<TStat, float> bonuses, float minimum)
+    /// <summary>The monster's own points: the roll plus its kind's bonuses. Its race is read by the creature, which also applies the attribute minimum.</summary>
+    private StatBlock<TStat> RollStats<TStat>(RollRange points, float divisor, IReadOnlyDictionary<TStat, float> bonuses)
         where TStat : struct, Enum
     {
         var stats = StatBlock<TStat>.Create(0, divisor);
         foreach (var key in Enum.GetValues<TStat>())
         {
             var roll = points.Min == points.Max ? points.Min : random.NextInclusive(points.Min, points.Max);
-            stats[key].AddPoints(Math.Max(minimum, roll + bonuses.GetValueOrDefault(key)));
+            stats[key].AddPoints(roll + bonuses.GetValueOrDefault(key));
         }
 
         return stats;

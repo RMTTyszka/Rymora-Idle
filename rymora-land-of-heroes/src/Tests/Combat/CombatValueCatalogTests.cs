@@ -114,7 +114,7 @@ public sealed class CombatValueCatalogTests
 
             Assert.True(technique.IsValid());
             Assert.False(technique.IsKnownBy(knowledge));
-            technique.TeachTo(knowledge);
+            technique.TeachTo(knowledge, PowerCatalog.Default);
             Assert.True(technique.IsKnownBy(knowledge));
         }
 

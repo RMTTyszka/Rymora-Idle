@@ -82,6 +82,7 @@ public static class SaveSnapshotBuilder
             LastingEffects: creature.LastingEffects.All.Count == 0
                 ? null
                 : creature.LastingEffects.All.Select(effect => new LastingEffectSaveData(effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds)).ToArray(),
+            AttributesExcludeRace: true,
             Companion: creature.Companion is { } animal ? new TamedAnimalSaveData(CreateCreature(animal.Creature), animal.Terrain, animal.Focus?.Id, animal.TrainingProgress) : null);
     }
 

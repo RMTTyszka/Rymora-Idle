@@ -61,10 +61,26 @@ public sealed class CombatKnowledge
     /// <summary>The known passive powers the creature keeps active. Which ones may be active together is decided by <see cref="Creature.ActivatePassive"/>.</summary>
     public IReadOnlyCollection<string> ActivePassiveIds => _activePassiveIds;
 
+    /// <summary>Adds a power to what the creature knows, as it was before, such as from a save: nothing is turned on.</summary>
     public void LearnPower(string powerId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(powerId);
         _powerIds.Add(powerId);
+    }
+
+    /// <summary>
+    /// A creature learns a power, by being born with it or by training (Ramiro, 2026-12-25). A passive power comes active, unless
+    /// the creature already keeps another active power of its category.
+    /// </summary>
+    public void LearnPower(string powerId, PowerCatalog powers)
+    {
+        ArgumentNullException.ThrowIfNull(powers);
+        LearnPower(powerId);
+        if (powers.Find(powerId) is { IsPassive: true } power
+            && !_activePassiveIds.Any(activeId => powers.Find(activeId)?.PassiveCategory == power.PassiveCategory))
+        {
+            ActivatePassive(power.Id);
+        }
     }
 
     /// <summary>Forgets a power. Returns whether the creature knew it.</summary>

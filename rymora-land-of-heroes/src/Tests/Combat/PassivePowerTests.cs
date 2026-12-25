@@ -27,7 +27,7 @@ public sealed class PassivePowerTests
 
     private static Creature Hero(params string[] learned)
     {
-        var hero = TestObjectMother.CreateCreature("Hero", new LifeConfig(1000, 0)).WithoutAgility();
+        var hero = TestObjectMother.CreateCreature("Hero", new LifeConfig(1000, 0), agilitySpeedsWeapons: false).WithoutAgility();
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", 100);
         foreach (var id in learned)
         {
@@ -114,13 +114,40 @@ public sealed class PassivePowerTests
     }
 
     [Fact]
-    public void A_monster_has_every_passive_power_it_knows_active()
+    public void A_passive_power_a_creature_is_born_with_or_learns_comes_active_for_heroes_and_monsters_alike()
     {
-        var monster = Hero("bulwark");
+        var hero = Hero();
+        var monster = Hero();
+        hero.Knowledge.LearnPower("bulwark", Powers);
+        monster.Knowledge.LearnPower("bulwark", Powers);
 
+        var combat = new CombatInstance([hero], [monster], TestObjectMother.CreateGameConfig().Combat, powers: Powers, effects: Effects);
+
+        Assert.Equal(["Bulwark"], combat.Heroes[0].ActiveEffects.Select(effect => effect.Name));
+        Assert.Equal(["Bulwark"], combat.Monsters[0].ActiveEffects.Select(effect => effect.Name));
+    }
+
+    [Fact]
+    public void A_learned_passive_power_does_not_take_the_place_of_the_active_one_of_its_category()
+    {
+        var hero = Hero();
+        hero.Knowledge.LearnPower("bulwark", Powers);
+
+        hero.Knowledge.LearnPower("assault", Powers);
+
+        Assert.Equal(["bulwark"], hero.Knowledge.ActivePassiveIds);
+    }
+
+    [Fact]
+    public void A_creature_keeps_a_passive_power_off_once_it_is_turned_off()
+    {
+        var monster = Hero();
+        monster.Knowledge.LearnPower("bulwark", Powers);
+
+        monster.DeactivatePassive("bulwark");
         var combat = new CombatInstance([Hero()], [monster], TestObjectMother.CreateGameConfig().Combat, powers: Powers, effects: Effects);
 
-        Assert.Equal(["Bulwark"], combat.Monsters[0].ActiveEffects.Select(effect => effect.Name));
+        Assert.Empty(combat.Monsters[0].ActiveEffects);
     }
 
     [Fact]

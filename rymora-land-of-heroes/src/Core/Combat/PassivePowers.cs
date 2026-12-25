@@ -10,16 +10,15 @@ namespace RymoraLandOfHeroes.Core.Combat;
 public static class PassivePowers
 {
     /// <summary>
-    /// A hero has the passive powers it turned on. A monster cannot choose, so every passive power it knows is active
-    /// (the loader refuses a monster with two in the same category).
+    /// Every creature (hero, animal or monster) has the passive powers it keeps active: they come active when learned
+    /// (<see cref="CombatKnowledge.LearnPower(string, PowerCatalog)"/>) and the player can turn a hero's or an animal's off.
     /// </summary>
-    public static IEnumerable<EffectDefinition> EffectsOf(Creature creature, bool isMonster, PowerCatalog powers, EffectCatalog effects)
+    public static IEnumerable<EffectDefinition> EffectsOf(Creature creature, PowerCatalog powers, EffectCatalog effects)
     {
         ArgumentNullException.ThrowIfNull(creature);
         ArgumentNullException.ThrowIfNull(powers);
         ArgumentNullException.ThrowIfNull(effects);
-        var powerIds = isMonster ? creature.Knowledge.PowerIds : creature.Knowledge.ActivePassiveIds;
-        return powerIds
+        return creature.Knowledge.ActivePassiveIds
             .Select(powers.Find)
             .Where(power => power is { IsPassive: true })
             .Select(power => effects.Get(power!.Effects[0].EffectId))

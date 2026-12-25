@@ -18,8 +18,14 @@ public sealed class StatInstance
     /// <summary>The points the creature earned or was given: the only part of a stat that is saved.</summary>
     public float BasePoints { get; private set; }
 
-    /// <summary>The base points plus what the stat's bonus source gives right now, such as the attribute points of a race.</summary>
-    public float Points => BasePoints + (_bonus?.Invoke() ?? 0);
+    /// <summary>
+    /// The base points plus what the stat's bonus source gives right now, such as the attribute points of a race, never below
+    /// <see cref="Minimum"/>.
+    /// </summary>
+    public float Points => Math.Max(Minimum, BasePoints + (_bonus?.Invoke() ?? 0));
+
+    /// <summary>The fewest points the stat reads as, whatever its base and bonus. None unless set, as for skills.</summary>
+    public float Minimum { get; internal set; } = float.NegativeInfinity;
 
     public float ValueDivisor { get; }
 

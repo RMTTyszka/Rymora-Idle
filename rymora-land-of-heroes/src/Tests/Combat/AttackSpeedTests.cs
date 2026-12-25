@@ -11,9 +11,9 @@ public sealed class AttackSpeedTests
 {
     private const float BaseCooldown = 10;
 
-    private static Creature Creature(int mainHandLevel = 1, int? offhandLevel = null)
+    private static Creature Creature(int mainHandLevel = 1, int? offhandLevel = null, bool agilitySpeedsWeapons = false)
     {
-        var creature = TestObjectMother.CreateCreature("Fighter").WithoutAgility();
+        var creature = TestObjectMother.CreateCreature("Fighter", agilitySpeedsWeapons: agilitySpeedsWeapons).WithoutAgility();
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", BaseCooldown) with { Level = mainHandLevel };
         if (offhandLevel is { } level)
         {
@@ -52,7 +52,7 @@ public sealed class AttackSpeedTests
     [Fact]
     public void Each_level_of_agility_gives_one_point_to_every_weapon()
     {
-        var creature = Creature(offhandLevel: 1);
+        var creature = Creature(offhandLevel: 1, agilitySpeedsWeapons: true);
         creature.Attributes[AttributeType.Agility].AddPoints(5 * 5);
 
         var fighter = new Combatant(creature);
@@ -64,7 +64,7 @@ public sealed class AttackSpeedTests
     [Fact]
     public void The_property_points_agility_and_weapon_level_add_up_before_the_percent_per_point()
     {
-        var creature = Creature(mainHandLevel: 6, offhandLevel: 1);
+        var creature = Creature(mainHandLevel: 6, offhandLevel: 1, agilitySpeedsWeapons: true);
         creature.Attributes[AttributeType.Agility].AddPoints(5 * 5);
         creature.Properties[PropertyType.AttackSpeed].AddPoints(25);
 
@@ -88,17 +88,25 @@ public sealed class AttackSpeedTests
     [Fact]
     public void An_agility_effect_changes_every_cooldown_and_keeps_its_progress()
     {
-        var fighter = new Combatant(Creature(offhandLevel: 1));
+        // Agility never reads below 1 point (a fifth of a level), so it already gives a fifth of a point before the effect.
+        var before = 1 + 0.02f * (1 / 5f);
+        var after = 1 + 0.02f * (26 / 5f);
+        var fighter = new Combatant(Creature(offhandLevel: 1, agilitySpeedsWeapons: true));
         fighter.MainHandCooldown.Tick(5);
         fighter.OffhandCooldown!.Tick(2);
+        var mainHandLeft = fighter.MainHandCooldown.CurrentCooldown;
+        var offhandLeft = fighter.OffhandCooldown.CurrentCooldown;
         var agile = Active(AttributeEffect("agile", AttributeType.Agility, 5 * 5), 10, fighter);
 
         fighter.ApplyEffect(agile);
 
-        Assert.Equal((BaseCooldown / 1.10f, 5 / 1.10f), (fighter.MainHandCooldown.TotalCooldown, fighter.MainHandCooldown.CurrentCooldown));
-        Assert.Equal((BaseCooldown / 1.10f, 8 / 1.10f), (fighter.OffhandCooldown.TotalCooldown, fighter.OffhandCooldown.CurrentCooldown));
+        Assert.Equal(BaseCooldown / after, fighter.MainHandCooldown.TotalCooldown, 3);
+        Assert.Equal(mainHandLeft * before / after, fighter.MainHandCooldown.CurrentCooldown, 3);
+        Assert.Equal(BaseCooldown / after, fighter.OffhandCooldown.TotalCooldown, 3);
+        Assert.Equal(offhandLeft * before / after, fighter.OffhandCooldown.CurrentCooldown, 3);
         fighter.RemoveEffect(agile);
-        Assert.Equal((BaseCooldown, 5f), (fighter.MainHandCooldown.TotalCooldown, fighter.MainHandCooldown.CurrentCooldown));
+        Assert.Equal(BaseCooldown / before, fighter.MainHandCooldown.TotalCooldown, 3);
+        Assert.Equal(mainHandLeft, fighter.MainHandCooldown.CurrentCooldown, 3);
     }
 
     [Fact]

@@ -34,9 +34,9 @@ public sealed class InnateBonusTests
     [Fact]
     public void The_attack_speed_points_of_the_race_speed_the_weapons_up()
     {
-        var plain = new Combatant(TestObjectMother.CreateCreature("Plain").WithoutAgility());
+        var plain = new Combatant(TestObjectMother.CreateCreature("Plain", agilitySpeedsWeapons: false).WithoutAgility());
         var quick = new Combatant(TestObjectMother.CreateCreature("Quick",
-            innateBonuses: new Dictionary<PropertyType, float> { [PropertyType.AttackSpeed] = 5 }).WithoutAgility());
+            innateBonuses: new Dictionary<PropertyType, float> { [PropertyType.AttackSpeed] = 5 }, agilitySpeedsWeapons: false).WithoutAgility());
 
         var weapon = plain.Creature.Equipment.MainHand!;
 

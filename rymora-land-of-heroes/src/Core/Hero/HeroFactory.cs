@@ -7,8 +7,8 @@ public sealed class HeroFactory(ProgressionConfig progression)
 {
     /// <summary>
     /// The starting attributes of a hero: the initial points plus the points the player distributed. The attribute points of
-    /// the race are not in them: the hero reads them from its race every time (<see cref="Creature.Race"/>). Unlike monsters,
-    /// heroes have no minimum (<see cref="AttributeLimits.MinimumPoints"/>), so an attribute can be 0.
+    /// the race are not in them: the hero reads them from its race every time (<see cref="RaceAttributes"/>). The block has no
+    /// minimum yet, so character creation can see an attribute at 0; the creature applies <see cref="AttributeLimits.MinimumPoints"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">The race is not a hero race.</exception>
     public StatBlock<AttributeType> CreateAttributes(Race? race, PointAllocation<AttributeType>? distributed = null)
@@ -25,25 +25,8 @@ public sealed class HeroFactory(ProgressionConfig progression)
             stat.AddPoints(distributed?[attribute] ?? 0);
         }
 
-        FollowRace(attributes, race);
+        RaceAttributes.Follow(attributes, race);
         return attributes;
-    }
-
-    /// <summary>
-    /// Makes the attributes of a hero read the attribute points of its race every time they are asked for, so the race is
-    /// never copied into the points the hero keeps and saves (Ramiro, 2026-12-15).
-    /// </summary>
-    public static void FollowRace(StatBlock<AttributeType> attributes, Race? race)
-    {
-        if (race is null)
-        {
-            return;
-        }
-
-        foreach (var (attribute, stat) in attributes.All)
-        {
-            stat.FollowBonus(() => race.AttributeBonuses.GetValueOrDefault(attribute));
-        }
     }
 
     /// <summary>The starting skills of a hero: the initial points plus the points the player distributed.</summary>

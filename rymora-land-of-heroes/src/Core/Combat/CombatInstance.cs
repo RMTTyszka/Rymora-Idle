@@ -32,10 +32,10 @@ public sealed partial class CombatInstance
         SkillTestConfig? skillTests = null,
         IEnumerable<Creature>? companions = null)
         : this(
-            heroes.Select(hero => new Combatant(hero, PassivePowers.EffectsOf(hero, false, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty)))
-                .Concat((companions ?? []).Select(animal => new Combatant(animal, PassivePowers.EffectsOf(animal, true, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))
+            heroes.Select(hero => new Combatant(hero, PassivePowers.EffectsOf(hero, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty)))
+                .Concat((companions ?? []).Select(animal => new Combatant(animal, PassivePowers.EffectsOf(animal, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))
                     { IsCompanion = true })).ToArray(),
-            monsters.Select(monster => new Combatant(monster, PassivePowers.EffectsOf(monster, true, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))).ToArray(),
+            monsters.Select(monster => new Combatant(monster, PassivePowers.EffectsOf(monster, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))).ToArray(),
             config,
             randomSource,
             progressionRandomSource,

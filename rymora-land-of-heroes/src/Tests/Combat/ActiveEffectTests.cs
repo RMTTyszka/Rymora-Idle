@@ -120,7 +120,7 @@ public sealed class ActiveEffectTests
     [Fact]
     public void Attack_speed_follows_the_effects_and_keeps_the_progress_of_the_cooldown()
     {
-        var creature = TestObjectMother.CreateCreature("Bearer").WithoutAgility();
+        var creature = TestObjectMother.CreateCreature("Bearer", agilitySpeedsWeapons: false).WithoutAgility();
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", attackSpeed: 4);
         var bearer = new Combatant(creature);
         bearer.MainHandCooldown.Tick(2);
@@ -136,7 +136,7 @@ public sealed class ActiveEffectTests
     [Fact]
     public void Attack_speed_cannot_slow_a_combatant_to_a_standstill()
     {
-        var creature = TestObjectMother.CreateCreature("Bearer").WithoutAgility();
+        var creature = TestObjectMother.CreateCreature("Bearer", agilitySpeedsWeapons: false).WithoutAgility();
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", attackSpeed: 4);
         var bearer = new Combatant(creature);
 
@@ -148,7 +148,7 @@ public sealed class ActiveEffectTests
     [Fact]
     public void Attack_speed_applies_to_the_offhand_weapon_too()
     {
-        var creature = TestObjectMother.CreateCreature("Bearer").WithoutAgility();
+        var creature = TestObjectMother.CreateCreature("Bearer", agilitySpeedsWeapons: false).WithoutAgility();
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", attackSpeed: 2);
         creature.Equipment.Offhand = TestObjectMother.CreateWeapon("Dagger", attackSpeed: 1);
         var bearer = new Combatant(creature);

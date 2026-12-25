@@ -29,13 +29,13 @@ internal sealed class CreatureCatalog : IMonsterDrops
     public CreatureCatalog(GameConfig config, IEnumerable<IEquipmentTemplate> equipment, IEnumerable<MonsterArchetype> archetypes,
         IEnumerable<Race> races, ItemCatalog items, IEnumerable<CreatureDefinition> creatures,
         IReadOnlyDictionary<string, ItemDrop> raceStones, Func<int, RollRange> monsterPoints,
-        Func<IEquipmentTemplate, MaterialItem?> materialOf)
+        Func<IEquipmentTemplate, MaterialItem?> materialOf, PowerCatalog powers)
     {
         _progression = config.Progression;
         _spiritPoints = config.SpiritPoints;
         _levelConfig = config.CreatureLevel;
         _itemBonuses = new ItemLevelBonusRules(config.ItemLevelBonuses, config.AttackSpeed);
-        _monsterFactory = new MonsterFactory(_progression, _random, _spiritPoints, config.MonsterMagicLevels, _itemBonuses, config.CreatureLevel);
+        _monsterFactory = new MonsterFactory(_progression, _random, _spiritPoints, config.MonsterMagicLevels, _itemBonuses, config.CreatureLevel, powers);
         _heroFactory = new HeroFactory(_progression);
         _monsterPoints = monsterPoints;
         var gear = new Dictionary<string, IEquipmentTemplate>(StringComparer.OrdinalIgnoreCase);

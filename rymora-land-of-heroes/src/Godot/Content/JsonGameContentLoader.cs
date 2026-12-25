@@ -77,7 +77,8 @@ internal static class JsonGameContentLoader
             creatureDefinitions,
             raceStones,
             monsterPoints.GetRange,
-            standardMaterial.For);
+            standardMaterial.For,
+            powers);
         var terrainTiles = new TerrainTileCatalog(terrainTileDefinitions);
         var combatValues = new CombatValueCatalog(config.CombatStrategy.LifePercents, archetypes, effects.All, powers.All);
         config.ValidateStartingKnowledge(combatValues);

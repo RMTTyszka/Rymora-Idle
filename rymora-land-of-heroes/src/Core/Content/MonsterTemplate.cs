@@ -30,8 +30,8 @@ public sealed class MonsterTemplate
         Drops = CaptureDrops(drops);
         Strategy = CaptureStrategy(strategy);
         PowerIds = CapturePowerIds(powerIds);
-        AttributeBonuses = StatBonuses.Sum(race?.AttributeBonuses ?? StatBonuses.None<AttributeType>(),
-            StatBonuses.Capture(attributeBonuses, nameof(attributeBonuses)));
+        OwnAttributeBonuses = StatBonuses.Capture(attributeBonuses, nameof(attributeBonuses));
+        AttributeBonuses = StatBonuses.Sum(race?.AttributeBonuses ?? StatBonuses.None<AttributeType>(), OwnAttributeBonuses);
         InnatePropertyBonuses = StatBonuses.Sum(archetype.PropertyBonuses,
             StatBonuses.CapturePropertyBonuses(propertyBonuses, nameof(propertyBonuses)));
         PropertyBonuses = StatBonuses.Sum(race?.PropertyBonuses ?? StatBonuses.None<PropertyType>(), InnatePropertyBonuses);
@@ -66,6 +66,9 @@ public sealed class MonsterTemplate
     public EquipmentPool Equipment { get; }
     /// <summary>The race attribute points plus the monster's own attribute points.</summary>
     public IReadOnlyDictionary<AttributeType, float> AttributeBonuses { get; }
+
+    /// <summary>The monster's own attribute points, apart from its race's, which the creature reads from the race every time.</summary>
+    public IReadOnlyDictionary<AttributeType, float> OwnAttributeBonuses { get; }
 
     /// <summary>The archetype property points plus the monster's own property points, apart from its race's.</summary>
     public IReadOnlyDictionary<PropertyType, float> InnatePropertyBonuses { get; }

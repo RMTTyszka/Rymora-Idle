@@ -16,11 +16,12 @@ Heroes, monsters and tamed animals are all creatures, and every creature rule ap
 
 Level (Ramiro, 2026-12-25): every creature's level is the average of the points of its 10 highest skills plus the average of the points of its 3 highest attributes, divided by 10, rounded down, never below 1 (`creatureLevel` in game_config.json, Balance screen: both counts and the divisor). It is worked out at every read and never saved, so it rises as the creature trains. The points are the creature's own, race included; equipment and effects do not count (Ramiro, 2026-12-25: a temporary bonus never changes the level). The level asked for when a monster or animal is made (an encounter's place level, half the place level for taming) still gives its points (5 per level) and the level of its items; from then on its level is the calculated one, so a monster whose race or kind adds points can read a level above the one it was made at.
 
+Passive powers (Ramiro, 2026-12-25): a passive power comes active when a creature is born with it or learns it, unless the creature already keeps an active power of that category; the player can turn the passive powers of a hero and of a tamed animal on and off (the animal's are on its owner's Powers tab). One active per category and switching only outside combat still apply. No monster of the content has two passive powers of a category: the content loader refuses it.
+
+Attributes (Ramiro, 2026-12-25): no creature's attribute reads below 1 point, whatever its race or bonuses take away. Every creature reads its race's attribute points at every query and keeps only its own points (Ramiro, 2026-12-15 rule, now for monsters and animals too), so editing a race changes saved animals and monsters in combat at once. Saves written before kept the race inside the points of monsters and animals; it is taken out once on load.
+
 The only differences between them are decisions of Ramiro:
 
-- A hero turns passive powers on and off; a monster cannot choose, so every passive power it knows is active. The animal is a monster and follows the monster rule.
-- A monster's attribute points never go below 1; a hero's can be 0.
-- A monster's attributes include its race when it is made; a hero reads the race at every query.
 - Only heroes revive at a church; a fallen animal is gone for good. Only heroes hold items and coins.
 - Training by use, combat defeat with the animal standing and the animal of a fallen hero: see Animal Taming.
 
@@ -130,7 +131,7 @@ Confirmed (Ramiro, 2026-12-10):
 - For each hero the player chooses a name, a race (hero races only) and a starting main-hand weapon (any weapon of the catalog, made of iron like today's starting weapon).
 - Every attribute starts at 5 and the player distributes 20 points among the attributes. An attribute's value is at most 15 before the race, counting the initial 5, so at most 10 distributed points can go into one attribute (Ramiro, 2026-12-10).
 - The race bonus or penalty is applied on top and is not limited by the cap (a +2 Strength race with Strength at 15 gives 17). A race penalty is never more than 5 on one attribute.
-- Heroes have no attribute floor: a hero's attribute is 5 + race bonus or penalty + distributed points. A hero cannot start while any attribute is 0, so the player must put points there (Ramiro, 2026-12-10).
+- A hero's attribute is 5 + race bonus or penalty + distributed points. A hero cannot start while any attribute is 0, so the player must put points there (Ramiro, 2026-12-10). Once made, no attribute reads below 1, like every creature's (Ramiro, 2026-12-25).
 - Every skill starts at 5 and the player distributes 50 points among the skills. A skill's value is at most 30, counting the initial 5, so at most 25 distributed points can go into one skill. All skills can receive points.
 - All attribute points and all skill points must be spent for every hero before the game can start.
 - A name is required, at most 50 characters and different from the other two heroes' names.
@@ -1011,7 +1012,7 @@ Confirmed:
 - A race carries attribute points and property points (Ramiro, 2026-12-07; property points added 2026-12-15, see Race and creature property bonuses). A penalty is a negative amount and is never more than 5 on one attribute (Ramiro, 2026-12-10); the content loader and the editor reject more.
 - An archetype has skill points; a monster has its own attribute and skill points on top of its race and archetype. Negative amounts are allowed.
 - An archetype also has innate property points, edited in the Properties tab of the Archetypes editor (Ramiro, 2026-12-21: they apply just like the archetype's skill points). They are fixed at any level, may be negative, and add to the race's and the monster's own; the properties races cannot give are excluded (Life, Spirit points, Valiant points, Reaction).
-- Everything is summed when the monster is created. A monster's final attribute points never drop below 1; skill points can go below 0.
+- Everything but the race is summed when the monster is created; the race is read at every query, as for every creature. No attribute reads below 1, as for every creature; skill points can go below 0.
 - Natural weapon and natural armor (Ramiro, 2026-12-09): many monsters (animals, for example) cannot wield a weapon or wear armor, but they must be configured as if they did. In the monster editor the main hand and the chest each have a source, either equipment or natural.
 - A natural weapon has a size (Light, Medium or Heavy) and a damage type (Smashing, Piercing or Cutting, the same types the weapon editor offers). Its combat numbers come from the size table and its skill and attributes from the damage type, exactly as for a real weapon. A natural armor has a category (Light, Medium or Heavy) and its protection and evasion come from the armor table.
 - Each slot uses one source or the other, never both. A creature can wear real armor and carry a shield and still attack with natural claws. A monster still needs a main hand, which can be a natural weapon.
@@ -1033,7 +1034,7 @@ Confirmed:
 - Heroes also have a race (Ramiro, 2026-12-07). The player picks it for each hero when creating the character (Ramiro, 2026-12-10).
 - A race has a "hero race" flag (Ramiro, 2026-12-08). Any race can be given to monsters, including hero races. Only hero races can be picked for a hero.
 - A hero can only have a race marked as a hero race; creating a hero with any other race is an error.
-- A hero's starting attribute points are the initial points plus the race attribute points, with no minimum: heroes can have an attribute at 0 (Ramiro, 2026-12-10). The points the player distributes are added on top, and character creation does not start while any final attribute is 0 or below. The 1-point minimum above is for monsters only.
+- A hero's starting attribute points are the initial points plus the race attribute points, with no minimum while the player builds the hero (Ramiro, 2026-12-10). The points the player distributes are added on top, and character creation does not start while any final attribute is 0 or below. Once made, the hero has the 1-point minimum of every creature (Ramiro, 2026-12-25).
 
 Pending decision:
 
@@ -1338,8 +1339,8 @@ Confirmed (Ramiro, 2026-12-21):
 - Every passive power has a category, and a creature keeps at most one active passive power of each category. Turning one on turns off the active one of the same category. A hero can also have no active power in a category. Battle Stance is the first category; more categories and more stances will come, and BattleStance is not the only kind of passive power.
 - A passive power has no casting time, no Spirit Points cost, no material cost, no test and no target. A strategy rule can never use it, and it is not a value of "Is casting".
 - A hero learns a passive power like any other power: from a master, with its own price and training time (the same training rules, one hero per power, Unlearn, Remove power). Unlearning it also turns it off.
-- A hero turns passive powers on and off in the Powers tab of the hero sheet, listed by category, with an Activate / Deactivate button. This is possible only outside combat (Ramiro, 2026-12-21: for now it cannot be done in combat). The active ones are saved with the hero and stay active across combats, saves and loads.
-- Monsters can have passive powers too, in their power list (or as exclusive powers of a monster or race). A monster cannot choose, so every passive power it knows is active; the content loader refuses a monster with two passive powers of the same category.
+- A hero turns passive powers on and off in the Powers tab of the hero sheet (and the passive powers of their animal there too, Ramiro 2026-12-25), listed by category, with an Activate / Deactivate button. This is possible only outside combat (Ramiro, 2026-12-21: for now it cannot be done in combat). The active ones are saved with the hero and stay active across combats, saves and loads.
+- Monsters can have passive powers too, in their power list (or as exclusive powers of a monster or race). Like any creature, a monster has a passive power active from birth (Ramiro, 2026-12-25: a passive power comes active when born with or learned, unless its category already has one); the content loader refuses a monster with two passive powers of the same category.
 - Stacking (Ramiro, 2026-12-22): a passive power's effect is an Innate bonus, the same as the innate effects of a race, so it always adds up with the other bonuses (see "Bonuses of effects"). Bulwark Stance's Threat +20 with a Magic effect of Threat +10 gives +30.
 
 Battle Stances (Ramiro, 2026-12-21; each one points to an effect of the same name that has no duration):

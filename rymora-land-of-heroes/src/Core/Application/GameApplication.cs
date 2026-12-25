@@ -179,7 +179,7 @@ public sealed partial class GameApplication
             return false;
         }
 
-        hero.Knowledge.LearnPower(usable.Learning.PowerId);
+        hero.Knowledge.LearnPower(usable.Learning.PowerId, Powers);
         return true;
     }
 
@@ -217,22 +217,22 @@ public sealed partial class GameApplication
     }
 
     /// <summary>
-    /// Outside combat, a hero turns a known passive power on. The active power of the same category, if any, is turned off.
-    /// Returns whether the power is now active.
+    /// Outside combat, the player turns a known passive power of a hero or an animal on. The active power of the same category, if
+    /// any, is turned off. Returns whether the power is now active.
     /// </summary>
-    public bool ActivatePassivePower(Creature hero, string powerId)
-    {
-        ArgumentNullException.ThrowIfNull(hero);
-        var party = FindParty(hero) ?? throw new ArgumentException($"Creature {hero.Name} is not a hero of any party.", nameof(hero));
-        return !party.IsInCombat && hero.ActivatePassive(powerId, Powers);
-    }
+    public bool ActivatePassivePower(Creature fighter, string powerId) =>
+        CanChangePassives(fighter) && fighter.ActivatePassive(powerId, Powers);
 
-    /// <summary>Outside combat, a hero turns a passive power off. Returns whether it was active.</summary>
-    public bool DeactivatePassivePower(Creature hero, string powerId)
+    /// <summary>Outside combat, the player turns a passive power of a hero or an animal off. Returns whether it was active.</summary>
+    public bool DeactivatePassivePower(Creature fighter, string powerId) =>
+        CanChangePassives(fighter) && fighter.DeactivatePassive(powerId);
+
+    private bool CanChangePassives(Creature fighter)
     {
-        ArgumentNullException.ThrowIfNull(hero);
-        var party = FindParty(hero) ?? throw new ArgumentException($"Creature {hero.Name} is not a hero of any party.", nameof(hero));
-        return !party.IsInCombat && hero.DeactivatePassive(powerId);
+        ArgumentNullException.ThrowIfNull(fighter);
+        var party = Parties.All.FirstOrDefault(candidate => candidate.Fighters.Contains(fighter))
+            ?? throw new ArgumentException($"Creature {fighter.Name} is not a fighter of any party.", nameof(fighter));
+        return !party.IsInCombat;
     }
 
     public SaveData CreateSaveData(DateTimeOffset savedAtUtc)
@@ -2171,7 +2171,7 @@ public sealed partial class GameApplication
             state.MarkExecuted(TakeTrainingTest(party, hero, lesson));
             if (CompleteCurrentActionIfFinished(party) is not null)
             {
-                lesson.Technique.TeachTo(hero.Knowledge);
+                lesson.Technique.TeachTo(hero.Knowledge, Powers);
                 RecordActivity(party, ActivityEventKind.TrainingCompleted, subject: lesson.MasterName, actor: hero);
                 return;
             }

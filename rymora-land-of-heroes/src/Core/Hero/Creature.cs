@@ -74,6 +74,12 @@ public sealed class Creature
         _levelConfig = levelConfig;
         ArchetypeId = archetypeId;
         Attributes = attributes;
+        RaceAttributes.Follow(attributes, race);
+        foreach (var attribute in attributes.All.Values)
+        {
+            attribute.Minimum = AttributeLimits.MinimumPoints;
+        }
+
         Skills = skills;
         Properties = properties;
         Equipment = equipment;

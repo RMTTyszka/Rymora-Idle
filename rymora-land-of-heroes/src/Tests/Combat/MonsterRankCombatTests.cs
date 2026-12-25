@@ -13,14 +13,14 @@ public sealed class MonsterRankCombatTests
 
     private static Creature Monster(MonsterRankProfile rank)
     {
-        var monster = TestObjectMother.CreateCreature("Ogre", new(100_000, 0), rank: rank).WithoutAgility();
+        var monster = TestObjectMother.CreateCreature("Ogre", new(100_000, 0), rank: rank, agilitySpeedsWeapons: false).WithoutAgility();
         monster.Equipment.MainHand = TestObjectMother.CreateWeapon("Club", BaseCooldown);
         return monster;
     }
 
     private static Creature SlowHero(string name)
     {
-        var hero = TestObjectMother.CreateCreature(name, new(100_000, 0)).WithoutAgility();
+        var hero = TestObjectMother.CreateCreature(name, new(100_000, 0), agilitySpeedsWeapons: false).WithoutAgility();
         hero.Equipment.MainHand = TestObjectMother.CreateWeapon("Stick", attackSpeed: 1_000_000);
         return hero;
     }

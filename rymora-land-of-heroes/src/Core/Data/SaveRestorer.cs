@@ -178,13 +178,13 @@ public static class SaveRestorer
 
         foreach (var member in save.Members)
         {
-            var hero = RestoreCreature(member, resolver, config, findRace, findLife, attributesFollowRace: true);
+            var hero = RestoreCreature(member, resolver, config, findRace, findLife, raceCopiedIntoAttributes: false);
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers, combatValues);
             hero.LearnPlaces(member.KnownPlaceIds ?? []);
             RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById, items, playTimeSeconds);
             if (member.Companion is { } companion)
             {
-                hero.SetCompanion(RestoreAnimal(companion, resolver, config, findRace, findLife));
+                hero.SetCompanion(RestoreAnimal(companion, resolver, config, findRace, findLife, powers));
             }
 
             party.AddMember(hero);
@@ -209,10 +209,10 @@ public static class SaveRestorer
     }
 
     private static TamedAnimal RestoreAnimal(TamedAnimalSaveData save, EquipmentResolver resolver, GameConfig config, Func<string, Race?> findRace,
-        Func<string, LifeConfig?> findLife)
+        Func<string, LifeConfig?> findLife, PowerCatalog powers)
     {
-        var creature = RestoreCreature(save.Creature, resolver, config, findRace, findLife, attributesFollowRace: false);
-        creature.Knowledge.LearnAll(save.Creature.Knowledge ?? CombatKnowledgeData.Empty);
+        var creature = RestoreCreature(save.Creature, resolver, config, findRace, findLife, !save.Creature.AttributesExcludeRace);
+        RestoreKnowledge(creature, save.Creature.Knowledge ?? CombatKnowledgeData.Empty, powers);
         return AnimalFocus.TryParse(save.TrainingFocus, out var focus)
             ? new TamedAnimal(creature, save.Terrain, focus, Math.Max(0, save.TrainingProgress))
             : new TamedAnimal(creature, save.Terrain);
@@ -261,7 +261,7 @@ public static class SaveRestorer
         GameConfig config,
         Func<string, Race?> findRace,
         Func<string, LifeConfig?> findLife,
-        bool attributesFollowRace)
+        bool raceCopiedIntoAttributes)
     {
         var equipment = new Equipment
         {
@@ -281,9 +281,9 @@ public static class SaveRestorer
 
         var race = save.RaceId is null ? null : findRace(save.RaceId);
         var attributes = RestoreStats<AttributeType>(save.Attributes, config.Progression.AttributeValueDivisor);
-        if (attributesFollowRace)
+        if (raceCopiedIntoAttributes)
         {
-            HeroFactory.FollowRace(attributes, race);
+            TakeOutCopiedRace(attributes, race);
         }
 
         var creature = Creature.Restore(
@@ -321,14 +321,9 @@ public static class SaveRestorer
         CombatValueCatalog? combatValues)
     {
         var knowledge = savedKnowledge ?? startingKnowledge;
-        hero.Knowledge.LearnAll(combatValues is null
+        RestoreKnowledge(hero, combatValues is null
             ? knowledge
-            : knowledge with { Values = knowledge.Values?.Where(combatValues.Contains).ToArray() });
-        foreach (var powerId in knowledge.ActivePassiveIds ?? [])
-        {
-            hero.ActivatePassive(powerId, powers);
-        }
-
+            : knowledge with { Values = knowledge.Values?.Where(combatValues.Contains).ToArray() }, powers);
         hero.SetCombatStrategy(hero.CombatStrategy.Where(rule => hero.Knowledge.Allows(rule, powers)));
     }
 
@@ -353,6 +348,23 @@ public static class SaveRestorer
 
     /// <summary>Properties count one point as one unit.</summary>
     private const float PropertyValueDivisor = 1;
+
+    /// <summary>
+    /// Saves written before every creature read its race kept the race inside the attribute points of monsters and animals
+    /// (heroes never had it there). The creature now reads the race itself, so it is taken out once, or it would count twice.
+    /// </summary>
+    private static void TakeOutCopiedRace(StatBlock<AttributeType> attributes, Race? race)
+    {
+        if (race is null)
+        {
+            return;
+        }
+
+        foreach (var (attribute, stat) in attributes.All)
+        {
+            stat.AddPoints(-race.AttributeBonuses.GetValueOrDefault(attribute));
+        }
+    }
 
     private static StatBlock<TStat> RestoreStats<TStat>(IReadOnlyDictionary<string, StatSaveData> save, float valueDivisor)
         where TStat : struct, Enum
@@ -582,6 +594,16 @@ public static class SaveRestorer
         }
     }
 
+    /// <summary>Puts back what a saved creature knew, with the passive powers it kept active: what was turned off stays off.</summary>
+    private static void RestoreKnowledge(Creature creature, CombatKnowledgeData knowledge, PowerCatalog powers)
+    {
+        creature.Knowledge.LearnAll(knowledge);
+        foreach (var powerId in knowledge.ActivePassiveIds ?? [])
+        {
+            creature.ActivatePassive(powerId, powers);
+        }
+    }
+
     private static Combatant RestoreHeroCombatant(
         HeroCombatantSaveData save,
         GameParty party,
@@ -592,7 +614,7 @@ public static class SaveRestorer
         var cooldowns = RestoreCooldowns(save.Cooldowns, resolver);
         var owner = party.Members[save.MemberIndex];
         var hero = save.IsCompanion ? owner.Companion!.Creature : owner;
-        return Combatant.Restore(hero, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(hero, save.IsCompanion, powers, effects),
+        return Combatant.Restore(hero, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(hero, powers, effects),
             save.IsCompanion);
     }
 
@@ -606,9 +628,10 @@ public static class SaveRestorer
         EffectCatalog effects)
     {
         var cooldowns = RestoreCooldowns(save.Cooldowns, resolver);
-        var creature = RestoreCreature(save.Creature with { TemplateId = save.Creature.TemplateId ?? save.TemplateId }, resolver, config, findRace, findLife, attributesFollowRace: false);
-        creature.Knowledge.LearnAll(save.Creature.Knowledge ?? CombatKnowledgeData.Empty);
-        var monster = Combatant.Restore(creature, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(creature, true, powers, effects));
+        var creature = RestoreCreature(save.Creature with { TemplateId = save.Creature.TemplateId ?? save.TemplateId }, resolver, config, findRace, findLife,
+            !save.Creature.AttributesExcludeRace);
+        RestoreKnowledge(creature, save.Creature.Knowledge ?? CombatKnowledgeData.Empty, powers);
+        var monster = Combatant.Restore(creature, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(creature, powers, effects));
         monster.MonsterTemplateName = save.TemplateName ?? save.Creature.Name;
         monster.MonsterTemplateId = save.TemplateId ?? monster.MonsterTemplateName;
         return monster;

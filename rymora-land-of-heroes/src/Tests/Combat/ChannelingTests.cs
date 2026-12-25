@@ -164,7 +164,7 @@ public sealed class ChannelingTests
 
     private static Combatant CreateFighter(string name, float attackTime, bool dualWield = false)
     {
-        var creature = TestObjectMother.CreateCreature(name, new(100, 0)).WithoutAgility();
+        var creature = TestObjectMother.CreateCreature(name, new(100, 0), agilitySpeedsWeapons: false).WithoutAgility();
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Sword", attackTime);
         if (dualWield)
         {

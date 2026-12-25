@@ -18,7 +18,7 @@ public sealed class InnateEffectTests
 
     private static Combatant Troll(params EffectDefinition[] innate)
     {
-        var creature = TestObjectMother.CreateCreature("Troll", new LifeConfig(1000, 0), traits: new CreatureTraits { InnateEffects = innate }).WithoutAgility();
+        var creature = TestObjectMother.CreateCreature("Troll", new LifeConfig(1000, 0), traits: new CreatureTraits { InnateEffects = innate }, agilitySpeedsWeapons: false).WithoutAgility();
         creature.Equipment.MainHand = TestObjectMother.CreateWeapon("Slow weapon", 100);
         return new Combatant(creature);
     }

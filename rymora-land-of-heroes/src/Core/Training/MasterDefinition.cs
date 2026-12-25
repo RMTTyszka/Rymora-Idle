@@ -42,12 +42,12 @@ public sealed record TechniqueDefinition(
         _ => throw new InvalidOperationException($"Technique {Id} has an unknown kind.")
     };
 
-    public void TeachTo(CombatKnowledge knowledge)
+    public void TeachTo(CombatKnowledge knowledge, PowerCatalog powers)
     {
         switch (Kind)
         {
             case TechniqueKind.Power:
-                knowledge.LearnPower(PowerId!);
+                knowledge.LearnPower(PowerId!, powers);
                 break;
             case TechniqueKind.Condition:
                 knowledge.LearnCondition(Condition!.Value);
