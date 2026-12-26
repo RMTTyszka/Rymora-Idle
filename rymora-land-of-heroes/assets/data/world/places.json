@@ -31,6 +31,13 @@
         "id": "1fc59802-776e-48bd-8c02-77fa7ca8019d",
         "techniques": [
           {
+            "id": "862f44b3-b12a-4d76-bb37-a7b62ce3ced2",
+            "kind": "Power",
+            "price": 30,
+            "trainingSeconds": 60,
+            "powerId": "d5318c34-075f-45e2-b462-e0e5a9a8fd62"
+          },
+          {
             "powerId": "975d37a4-30ee-4f95-ba03-ab9541cd0159",
             "id": "c790ea5d-c0ff-45d9-8b54-ebd748f62562",
             "kind": "Power",
