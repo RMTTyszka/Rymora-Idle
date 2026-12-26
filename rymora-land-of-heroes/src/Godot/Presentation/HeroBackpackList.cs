@@ -74,10 +74,14 @@ internal sealed class HeroBackpackList(
 
         var cooldown = application.GetItemUseCooldown(hero);
         var useText = cooldown > 0 ? $"Use ({Math.Ceiling(cooldown):0}s)" : "Use";
+        var missingPower = application.GetItemUsePower(hero) is null
+            ? $"{hero.Name} must learn {application.ItemUsePower?.Name ?? "Use Item"} to use items."
+            : string.Empty;
         foreach (var (button, item) in _useButtons)
         {
             button.Disabled = !application.CanUseItem(hero, ItemKey(item), item.Level);
             button.Text = useText;
+            button.TooltipText = missingPower;
         }
     }
 

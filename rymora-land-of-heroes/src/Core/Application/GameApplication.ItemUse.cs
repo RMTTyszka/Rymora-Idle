@@ -8,12 +8,19 @@ namespace RymoraLandOfHeroes.Core.Application;
 
 /// <summary>
 /// Using consumable items, such as potions and elixirs (Ramiro, 2026-12-24). Using an item is the Use item power (Ramiro,
-/// 2026-12-25): instant, with its cooldown, the same in and out of combat. Outside combat a hero uses one from the backpack.
+/// 2026-12-25): instant, with its cooldown, the same in and out of combat. A hero uses items only once it has learned the
+/// power (Ramiro, 2026-12-26); outside combat it uses one from the backpack.
 /// </summary>
 public sealed partial class GameApplication
 {
-    /// <summary>The Use item power; without it in the catalog, using an item outside combat waits for no cooldown.</summary>
-    private PowerDefinition? ItemUsePower => Powers.TryGet(CombatPower.UseItem, null, out var power) ? power : null;
+    /// <summary>The Use item power <paramref name="hero"/> knows, or null when it has not learned one.</summary>
+    public PowerDefinition? GetItemUsePower(Creature hero) => Powers.All
+        .Where(power => power.Behavior == CombatPower.UseItem && hero.Knowledge.KnowsPower(power.Id))
+        .OrderByDescending(power => power.IsDefault)
+        .FirstOrDefault();
+
+    /// <summary>The Use item power heroes learn, for naming it.</summary>
+    public PowerDefinition? ItemUsePower => Powers.TryGet(CombatPower.UseItem, null, out var power) ? power : null;
 
     /// <summary>The catalog items a creature can use: the ones a Use item rule can name.</summary>
     public IEnumerable<ItemTemplate> UsableItems => _items.All.Where(item => item.IsUsableWith(Effects));
@@ -22,7 +29,7 @@ public sealed partial class GameApplication
     public string? FindItemName(string itemId) => _items.TryGet(itemId, out var item) ? item.Name : null;
 
     /// <summary>The seconds <paramref name="hero"/> still waits before using another item; 0 when it can use one now.</summary>
-    public float GetItemUseCooldown(Creature hero) => ItemUsePower is { } power ? hero.PowerCooldowns.RemainingOf(power.Id) : 0;
+    public float GetItemUseCooldown(Creature hero) => GetItemUsePower(hero) is { } power ? hero.PowerCooldowns.RemainingOf(power.Id) : 0;
 
     /// <summary>
     /// The catalog item one unit of <paramref name="stack"/> is when it can be used, for what it restores or for its effect,
@@ -34,8 +41,8 @@ public sealed partial class GameApplication
             : null;
 
     /// <summary>
-    /// Whether <paramref name="hero"/> can use one unit of the stack now: a living hero outside combat, with a usable item,
-    /// once the Use item cooldown is over.
+    /// Whether <paramref name="hero"/> can use one unit of the stack now: a living hero outside combat that knows the Use item
+    /// power, with a usable item, once the power's cooldown is over.
     /// </summary>
     public bool CanUseItem(Creature hero, string stackKey, int stackLevel) => FindUsableItem(hero, stackKey, stackLevel) is not null;
 
@@ -65,11 +72,7 @@ public sealed partial class GameApplication
         }
 
         (party, stack) = (usable.Party, usable.Stack);
-        if (ItemUsePower is { } power)
-        {
-            hero.PowerCooldowns.Start(power);
-        }
-
+        hero.PowerCooldowns.Start(usable.Power);
         ApplyItem(hero, usable.Item, party);
         RecordActivity(party, ActivityEventKind.ItemUsed, subject: stack.Name, quantity: 1, actor: hero);
         return true;
@@ -90,15 +93,16 @@ public sealed partial class GameApplication
         }
     }
 
-    private (GameParty Party, Item Stack, ItemTemplate Item)? FindUsableItem(Creature hero, string stackKey, int stackLevel) =>
-        hero.IsAlive && GetItemUseCooldown(hero) <= 0 && FindParty(hero) is { IsInCombat: false } party
+    private (GameParty Party, Item Stack, ItemTemplate Item, PowerDefinition Power)? FindUsableItem(Creature hero, string stackKey, int stackLevel) =>
+        hero.IsAlive && GetItemUsePower(hero) is { } power && hero.PowerCooldowns.IsReady(power.Id)
+        && FindParty(hero) is { IsInCombat: false } party
         && hero.Inventory.GetItem(stackKey, stackLevel) is { } stack && GetUsableItem(stack) is { } item
-            ? (party, stack, item)
+            ? (party, stack, item, power)
             : null;
 
     /// <summary>
     /// A Use item step: the hero it names (the leader when it names none) uses one unit of the item. A hero who no longer
-    /// carries it, or still waits for the Use item cooldown, uses nothing, as a Sell step sells nothing when the group carries
+    /// carries it, has not learned Use item or still waits for its cooldown, uses nothing, as a Sell step sells nothing when the group carries
     /// none.
     /// </summary>
     private void RunUseItemStep(GameParty party, Automation.UseItemMacroAction use)

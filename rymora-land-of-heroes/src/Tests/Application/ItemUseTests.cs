@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Automation;
+using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
@@ -12,6 +13,8 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 public sealed class ItemUseTests
 {
     private const float OneHour = 3600;
+    private static readonly PowerDefinition UseItem = new("use-item", "Use Item", CombatPower.UseItem, 0, 0, 0, [], IsDefault: true,
+        Target: PowerTarget.Caster) { SpiritPointCost = 0, Repeatable = true };
     private static readonly EffectDefinition Strength = new("strength", "Strength", 10, [new AttributeModifierPart(AttributeType.Strength, 5)]);
     private static readonly ItemTemplate Elixir = new("strength-elixir", "Strength Elixir", 1, 0.5f, ItemUses.Consumable | ItemUses.Sellable,
         effect: new ConsumableEffect(Strength.Id, OneHour));
@@ -229,11 +232,12 @@ public sealed class ItemUseTests
     {
         item ??= Elixir;
         hero ??= TestObjectMother.CreateCreature("Hero");
+        hero.Knowledge.LearnPower(UseItem.Id);
         hero.Inventory.AddItem(Item.FromTemplate(item, quantity));
         var party = new Core.Party.Party("party", new Core.Common.TilePosition(0, 0));
         party.AddMember(hero);
         var application = new Core.Application.GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource()), [party],
-            TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster, items: new ItemCatalog([item]),
+            TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster, powers: new PowerCatalog([UseItem]), items: new ItemCatalog([item]),
             effects: new EffectCatalog(effect is null ? [Strength] : [Strength, effect]));
         return (application, hero);
     }

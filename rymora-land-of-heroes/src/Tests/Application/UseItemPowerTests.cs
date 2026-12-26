@@ -159,6 +159,18 @@ public sealed class UseItemPowerTests
     }
 
     [Fact]
+    public void A_hero_who_has_not_learned_use_item_cannot_use_items()
+    {
+        var (application, hero) = Scenario();
+        hero.Knowledge.UnlearnPower(UseItem.Id);
+
+        Assert.False(application.CanUseItem(hero, Potion.Id, 1));
+        Assert.False(application.UseItem(hero, Potion.Id, 1));
+        Assert.Null(application.GetItemUsePower(hero));
+        Assert.Equal(3, hero.Inventory.GetQuantity(Potion.Id, 1));
+    }
+
+    [Fact]
     public void A_use_item_step_during_the_cooldown_uses_nothing_and_one_after_it_uses_the_item()
     {
         var (application, hero) = Scenario();
@@ -196,7 +208,6 @@ public sealed class UseItemPowerTests
         var (application, hero) = Scenario();
         var friend = TestObjectMother.CreateCreature("Friend");
         application.Parties.Get("party").AddMember(friend);
-        hero.Knowledge.LearnPower(UseItem.Id);
         friend.Knowledge.LearnPower(UseItem.Id);
 
         var restored = SaveRestorer.Restore(application.CreateSaveData(DateTimeOffset.UnixEpoch), application.World, application.Config,
@@ -209,6 +220,7 @@ public sealed class UseItemPowerTests
     private static (Core.Application.GameApplication Application, Creature Hero) Scenario()
     {
         var hero = TestObjectMother.CreateCreature("Hero");
+        hero.Knowledge.LearnPower(UseItem.Id);
         Carry(hero, Potion, quantity: 3);
         var party = new Core.Party.Party("party", new Core.Common.TilePosition(0, 0));
         party.AddMember(hero);
