@@ -241,7 +241,8 @@ public sealed record HeroCombatantSaveData(
     IReadOnlyList<WeaponCooldownSaveData> Cooldowns,
     CombatPowerCastSaveData? ActiveCast = null,
     IReadOnlyList<ActiveEffectSaveData>? ActiveEffects = null,
-    bool IsCompanion = false);
+    bool IsCompanion = false,
+    float PowerDelayRemaining = 0);
 
 public sealed record ActiveEffectSaveData(
     string EffectId,
@@ -264,7 +265,8 @@ public sealed record MonsterCombatantSaveData(
     CombatPowerCastSaveData? ActiveCast = null,
     string? TemplateName = null,
     string? TemplateId = null,
-    IReadOnlyList<ActiveEffectSaveData>? ActiveEffects = null);
+    IReadOnlyList<ActiveEffectSaveData>? ActiveEffects = null,
+    float PowerDelayRemaining = 0);
 
 public sealed record WeaponCooldownSaveData(
     string Slot,

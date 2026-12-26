@@ -27,6 +27,7 @@ public sealed partial class GameApplication
     private readonly IRandomSource _randomSource;
     private readonly IRandomSource _progressionRandomSource;
     private readonly IRandomSource _initiativeRandomSource;
+    private readonly IRandomSource _powerDelayRandomSource;
     private readonly SkillTester _skillTests;
     private readonly SkillTester _gatheringAndCraftingTests;
     private readonly ItemCatalog _items;
@@ -51,7 +52,8 @@ public sealed partial class GameApplication
         EffectCatalog? effects = null,
         ItemCatalog? items = null,
         IMonsterDrops? monsterDrops = null,
-        EquipmentCatalog? equipment = null)
+        EquipmentCatalog? equipment = null,
+        IRandomSource? powerDelayRandomSource = null)
     {
         if (!double.IsFinite(playTimeSeconds) || playTimeSeconds < 0)
         {
@@ -91,6 +93,7 @@ public sealed partial class GameApplication
         _randomSource = randomSource ?? new SystemRandomSource();
         _progressionRandomSource = progressionRandomSource ?? new SystemRandomSource();
         _initiativeRandomSource = initiativeRandomSource ?? new SystemRandomSource();
+        _powerDelayRandomSource = powerDelayRandomSource ?? new SystemRandomSource();
         _skillTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource);
         _gatheringAndCraftingTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource, config.SkillTests.GatheringAndCrafting);
         _items = items ?? ItemCatalog.Empty;
@@ -1363,7 +1366,8 @@ public sealed partial class GameApplication
             Effects,
             Config.SkillTests,
             party.Animals.Where(animal => animal.IsAlive),
-            _items) { EncounterId = encounter.Id };
+            _items,
+            _powerDelayRandomSource) { EncounterId = encounter.Id };
         for (var index = 0; index < combat.Monsters.Count; index++)
         {
             combat.Monsters[index].MonsterTemplateName = encounter.Monsters[index].CreatureName;
@@ -1379,7 +1383,7 @@ public sealed partial class GameApplication
                 : string.Join(", ", monsters.Select(monster => monster.Name).Distinct()));
         if (combat.RollObserver is { } recordRoll)
         {
-            foreach (var roll in combat.InitiativeRolls)
+            foreach (var roll in combat.InitiativeRolls.Concat(combat.PowerDelayRolls))
             {
                 recordRoll(roll);
             }

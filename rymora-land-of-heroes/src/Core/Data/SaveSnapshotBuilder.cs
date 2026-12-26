@@ -275,7 +275,8 @@ public static class SaveSnapshotBuilder
             CreateCooldowns(combatant).ToArray(),
             cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId, cast.ItemId),
             CreateEffects(combatant),
-            party.Members.All(member => !ReferenceEquals(member, combatant.Creature)));
+            party.Members.All(member => !ReferenceEquals(member, combatant.Creature)),
+            combatant.PowerDelayRemaining);
     }
 
     private static MonsterCombatantSaveData CreateMonsterCombatant(Combatant combatant)
@@ -283,7 +284,7 @@ public static class SaveSnapshotBuilder
         var cast = combatant.ActiveCast;
         return new MonsterCombatantSaveData(CreateCreature(combatant.Creature), CreateCooldowns(combatant).ToArray(),
             cast is null ? null : new CombatPowerCastSaveData(cast.Power, cast.Target.Creature.Id, cast.RemainingSeconds, cast.PowerId, cast.ItemId),
-            combatant.MonsterTemplateName, combatant.MonsterTemplateId, CreateEffects(combatant));
+            combatant.MonsterTemplateName, combatant.MonsterTemplateId, CreateEffects(combatant), combatant.PowerDelayRemaining);
     }
 
     private static ActiveEffectSaveData[] CreateEffects(Combatant combatant)

@@ -32,7 +32,8 @@ public sealed partial class CombatInstance
         EffectCatalog? effects = null,
         SkillTestConfig? skillTests = null,
         IEnumerable<Creature>? companions = null,
-        ItemCatalog? items = null)
+        ItemCatalog? items = null,
+        IRandomSource? powerDelayRandomSource = null)
         : this(
             heroes.Select(hero => new Combatant(hero, PassivePowers.EffectsOf(hero, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty)))
                 .Concat((companions ?? []).Select(animal => new Combatant(animal, PassivePowers.EffectsOf(animal, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))
@@ -51,6 +52,7 @@ public sealed partial class CombatInstance
         if (State == CombatState.Ongoing)
         {
             InitiativeRolls = RollInitiative(initiativeRandomSource ?? new SystemRandomSource());
+            PowerDelayRolls = RollPowerDelays(powerDelayRandomSource ?? new SystemRandomSource());
         }
     }
 
@@ -125,11 +127,15 @@ public sealed partial class CombatInstance
     public event Action<CombatEvent>? OnEvent;
     internal Action<RollResult>? RollObserver { get; set; }
     internal IReadOnlyList<RollResult> InitiativeRolls { get; } = [];
+    public IReadOnlyList<RollResult> PowerDelayRolls { get; } = [];
+
+    private const int StartRollMinimum = 1;
+    private const int StartRollMaximum = 100;
 
     private IReadOnlyList<RollResult> RollInitiative(IRandomSource random)
     {
-        const int minRoll = 1;
-        const int maxRoll = 100;
+        const int minRoll = StartRollMinimum;
+        const int maxRoll = StartRollMaximum;
         var ranked = Heroes.Concat(Monsters).Where(combatant => combatant.Creature.IsAlive)
             .Select(combatant =>
             {
@@ -160,6 +166,32 @@ public sealed partial class CombatInstance
         return rolls;
     }
 
+    /// <summary>
+    /// Every living combatant tests Tactics and Agility, in points, on a die once the combat starts; the total sets how many
+    /// seconds it waits before it can use any power (<see cref="PowerDelayConfig.SecondsOf"/>). The test has no difficulty to pass,
+    /// so it trains nothing.
+    /// </summary>
+    private IReadOnlyList<RollResult> RollPowerDelays(IRandomSource random)
+    {
+        var rolls = new List<RollResult>();
+        foreach (var combatant in Heroes.Concat(Monsters).Where(combatant => combatant.Creature.IsAlive))
+        {
+            var roll = random.NextInclusive(StartRollMinimum, StartRollMaximum);
+            var terms = new (string Name, float Value)[]
+            {
+                ("skillPoints", combatant.Creature.Skills[SkillType.Tactics].Points),
+                ("attributePoints", combatant.GetAttributePoints(AttributeType.Agility))
+            };
+            var total = roll + terms.Sum(term => term.Value);
+            combatant.PowerDelayRemaining = _config.PowerDelay.SecondsOf(total);
+            rolls.Add(new(RollKind.PowerDelay, roll, StartRollMinimum, StartRollMaximum, total, Actor: combatant.Creature.Name,
+                Subject: $"{combatant.PowerDelayRemaining:0.0} s",
+                Detail: RollDetails.Of(combatant.Creature, null, SkillType.Tactics, AttributeType.Agility, RollDetail.TermsOf(terms))));
+        }
+
+        return rolls;
+    }
+
     public void RunTurn(float deltaTime)
     {
         if (deltaTime < 0)
@@ -175,6 +207,7 @@ public sealed partial class CombatInstance
         foreach (var combatant in Heroes.Concat(Monsters))
         {
             combatant.Creature.PowerCooldowns.Advance(deltaTime);
+            combatant.AdvancePowerDelay(deltaTime);
         }
 
         var bearings = SnapshotEffects();
@@ -373,7 +406,7 @@ public sealed partial class CombatInstance
             Publish(new(caster, cancelled.Target, CombatEventType.PowerCastCancelled, 0, false, false, cancelled.Power, PowerId: cancelled.PowerId));
         }
 
-        if (caster.ActiveCast is null)
+        if (caster.ActiveCast is null && !caster.IsPowerDelayed)
         {
             foreach (var rule in caster.Creature.CombatStrategy)
             {

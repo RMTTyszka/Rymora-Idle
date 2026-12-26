@@ -290,7 +290,8 @@ internal static class JsonGameContentLoader
             {
                 PowerTests = config.Combat.PowerTests,
                 ChannelingProgressLossPercent = config.Combat.ChannelingProgressLossPercent,
-                CastingSpeed = config.CastingSpeed
+                CastingSpeed = config.CastingSpeed,
+                PowerDelay = config.PowerDelay
             },
             new SaveConfig(config.Save.AutoSaveIntervalSeconds))
         {
@@ -1011,6 +1012,7 @@ internal static class JsonGameContentLoader
         public ItemLevelBonusConfig ItemLevelBonuses { get; set; } = ItemLevelBonusConfig.Default;
         public AttackSpeedConfig AttackSpeed { get; set; } = AttackSpeedConfig.Default;
         public CastingSpeedConfig CastingSpeed { get; set; } = CastingSpeedConfig.Default;
+        public PowerDelayConfig PowerDelay { get; set; } = PowerDelayConfig.Default;
         public MonsterMagicLevelConfig MonsterMagicLevels { get; set; } = MonsterMagicLevelConfig.Default;
         public EncounterTuningConfig EncounterTuning { get; set; } = EncounterTuningConfig.Default;
         public PlaceLevelConfig PlaceLevels { get; set; } = PlaceLevelConfig.Default;

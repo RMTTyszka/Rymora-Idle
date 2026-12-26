@@ -622,7 +622,7 @@ public static class SaveRestorer
         var owner = party.Members[save.MemberIndex];
         var hero = save.IsCompanion ? owner.Companion!.Creature : owner;
         return Combatant.Restore(hero, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(hero, powers, effects),
-            save.IsCompanion);
+            save.IsCompanion, save.PowerDelayRemaining);
     }
 
     private static Combatant RestoreMonsterCombatant(
@@ -638,7 +638,8 @@ public static class SaveRestorer
         var creature = RestoreCreature(save.Creature with { TemplateId = save.Creature.TemplateId ?? save.TemplateId }, resolver, config, findRace, findLife,
             !save.Creature.PointsExcludeBonuses);
         RestoreKnowledge(creature, save.Creature.Knowledge ?? CombatKnowledgeData.Empty, powers);
-        var monster = Combatant.Restore(creature, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(creature, powers, effects));
+        var monster = Combatant.Restore(creature, cooldowns.MainHand, cooldowns.Offhand, cooldowns.Extras, PassivePowers.EffectsOf(creature, powers, effects),
+            powerDelayRemaining: save.PowerDelayRemaining);
         monster.MonsterTemplateName = save.TemplateName ?? save.Creature.Name;
         monster.MonsterTemplateId = save.TemplateId ?? monster.MonsterTemplateName;
         return monster;

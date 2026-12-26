@@ -219,6 +219,12 @@ public static class SaveValidation
 
         ValidateCombatEffects(party, combat);
 
+        if (combat.Heroes.Any(hero => !float.IsFinite(hero.PowerDelayRemaining) || hero.PowerDelayRemaining < 0)
+            || combat.Monsters.Any(monster => !float.IsFinite(monster.PowerDelayRemaining) || monster.PowerDelayRemaining < 0))
+        {
+            throw new InvalidOperationException($"Party {party.PartyId} has an invalid power delay in combat.");
+        }
+
         if (!combat.Heroes.Any(hero => hero.ActiveCast is not null)
             && !combat.Monsters.Any(monster => monster.ActiveCast is not null))
         {

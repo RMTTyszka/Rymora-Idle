@@ -135,12 +135,18 @@ internal static class TestObjectMother
                 HitRollRange: new RollRange(1, 1),
                 DefenseBase: 0,
                 BaseCriticalMultiplier: 1.5f,
-                Targeting: new TargetingConfig(LowLifeWeight: 100, ThreatWeight: 1)),
+                Targeting: new TargetingConfig(LowLifeWeight: 100, ThreatWeight: 1))
+            {
+                PowerDelay = NoPowerDelay
+            },
             Save: new SaveConfig(AutoSaveIntervalSeconds: 30))
         {
             SkillTests = EffortlessSkillTests
         };
     }
+
+    /// <summary>The power delay of the shared test config: none, so a test that casts a power does not wait for it. Tests of the delay use <see cref="PowerDelayConfig.Default"/>.</summary>
+    public static PowerDelayConfig NoPowerDelay { get; } = new(BaseSeconds: 0, MinimumSeconds: 0, NoReductionTotal: 50, FullReductionTotal: 250);
 
     public static WorldState CreateWorld(
         IRandomSource random,

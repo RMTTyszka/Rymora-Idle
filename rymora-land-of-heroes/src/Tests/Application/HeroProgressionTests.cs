@@ -250,7 +250,7 @@ public sealed class HeroProgressionTests
         var rolls = restored.ActivityHistory.EntriesWithRolls.Where(entry => entry.Roll.HasValue).Select(entry => entry.Roll!.Value).ToArray();
         Assert.Equal(2, rolls.Count(roll => roll.Kind == RollKind.Initiative));
         Assert.Equal(new[] { RollKind.Hit, RollKind.SkillProgression, RollKind.AttributeProgression, RollKind.Evade },
-            rolls.Where(roll => roll.Kind != RollKind.Initiative).Take(4).Select(roll => roll.Kind));
+            rolls.Where(roll => roll.Kind is not (RollKind.Initiative or RollKind.PowerDelay)).Take(4).Select(roll => roll.Kind));
         var hit = Assert.Single(rolls, roll => roll.Kind == RollKind.Hit && roll.Actor == "Hero");
         Assert.Equal((6, 6, 6), (hit.Value, hit.Min, hit.Max));
         Assert.Equal((16f, 10f), (hit.Total, hit.Threshold));

@@ -49,6 +49,14 @@ public sealed class Combatant
 	public string? MonsterTemplateId { get; internal set; }
 	public CombatPowerCast? ActiveCast { get; internal set; }
 
+	/// <summary>Seconds of combat this combatant must still wait before it can use any power; set by the test at the start of the combat.</summary>
+	public float PowerDelayRemaining { get; internal set; }
+
+	/// <summary>Whether the start of the combat still keeps this combatant from using powers.</summary>
+	public bool IsPowerDelayed => PowerDelayRemaining > 0;
+
+	internal void AdvancePowerDelay(float deltaTime) => PowerDelayRemaining = Math.Max(0, PowerDelayRemaining - deltaTime);
+
 	/// <summary>How fast this combatant's weapons and powers recover; a creature weighed down by what it carries is slower.</summary>
 	public float ActionSpeed { get; private set; } = 1;
 	public WeaponCooldown MainHandCooldown { get; }
@@ -211,9 +219,14 @@ public sealed class Combatant
 	}
 
 	public static Combatant Restore(Creature creature, WeaponCooldown mainHandCooldown, WeaponCooldown? offhandCooldown,
-		IReadOnlyList<WeaponCooldown>? extraCooldowns = null, IEnumerable<EffectDefinition>? passiveEffects = null, bool isCompanion = false)
+		IReadOnlyList<WeaponCooldown>? extraCooldowns = null, IEnumerable<EffectDefinition>? passiveEffects = null, bool isCompanion = false,
+		float powerDelayRemaining = 0)
 	{
-		return new Combatant(creature, mainHandCooldown, offhandCooldown, extraCooldowns ?? [], passiveEffects) { IsCompanion = isCompanion };
+		return new Combatant(creature, mainHandCooldown, offhandCooldown, extraCooldowns ?? [], passiveEffects)
+		{
+			IsCompanion = isCompanion,
+			PowerDelayRemaining = powerDelayRemaining
+		};
 	}
 
 	private WeaponCooldown CreateCooldown(WeaponInstance? weapon, string slotName)

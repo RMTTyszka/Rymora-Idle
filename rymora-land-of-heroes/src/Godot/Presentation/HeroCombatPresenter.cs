@@ -29,7 +29,7 @@ public partial class HeroCombatPresenter : PanelContainer
 
     private sealed record CombatantRow(
         Combatant Combatant, Label Label, ProgressBar Life, Label SpiritPoints, ProgressBar SpiritBar, ProgressBar MainHand, ProgressBar? Offhand,
-        IReadOnlyList<ProgressBar> ExtraWeapons, CastingBar Casting, RichTextLabel Effects);
+        IReadOnlyList<ProgressBar> ExtraWeapons, Label PowerDelay, CastingBar Casting, RichTextLabel Effects);
 
     private GameApplication _application = null!;
     private MonsterSheetPresenter _monsterSheet = null!;
@@ -316,7 +316,7 @@ public partial class HeroCombatPresenter : PanelContainer
             }
         }
 
-        foreach (var (combatant, label, lifeBar, spiritPoints, spiritBar, mainHandBar, offhandBar, extraBars, castingBar, effects) in _combatantRows)
+        foreach (var (combatant, label, lifeBar, spiritPoints, spiritBar, mainHandBar, offhandBar, extraBars, powerDelay, castingBar, effects) in _combatantRows)
         {
             var creature = combatant.Creature;
             label.Text = $"{DisplayName(creature)}   {creature.Life:0.#} / {creature.MaxLife:0.#}";
@@ -336,6 +336,8 @@ public partial class HeroCombatPresenter : PanelContainer
                 extraBars[index].Value = creature.IsAlive ? combatant.ExtraCooldowns[index].Progress : 0;
             }
 
+            powerDelay.Visible = creature.IsAlive && combatant.IsPowerDelayed;
+            powerDelay.Text = $"Powers ready in {combatant.PowerDelayRemaining:0.0} s";
             var cast = combatant.ActiveCast;
             castingBar.Follow(cast, cast is null ? null : PowerDisplayName(cast.Power, cast.PowerId));
             effects.Text = DescribeEffects(combatant);
@@ -404,13 +406,15 @@ public partial class HeroCombatPresenter : PanelContainer
             var mainHand = AddAttackBar(row, combatant.MainHandCooldown);
             var offhand = combatant.OffhandCooldown is { } cooldown ? AddAttackBar(row, cooldown) : null;
             var extraWeapons = combatant.ExtraCooldowns.Select(extra => AddAttackBar(row, extra)).ToArray();
+            var powerDelay = new Label { ThemeTypeVariation = "SecondaryLabel", Visible = false };
+            row.AddChild(powerDelay);
             var casting = new CastingBar();
             row.AddChild(casting);
             var effects = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, Visible = false };
             row.AddChild(effects);
             panel.AddChild(row);
             container.AddChild(panel);
-            _combatantRows.Add(new CombatantRow(combatant, label, life, spiritPoints, spiritBar, mainHand, offhand, extraWeapons, casting, effects));
+            _combatantRows.Add(new CombatantRow(combatant, label, life, spiritPoints, spiritBar, mainHand, offhand, extraWeapons, powerDelay, casting, effects));
         }
     }
 

@@ -303,6 +303,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             RollKind.EncounterCreatures => ("Encounter creatures", ""),
             RollKind.PowerAmount => ("Power", ""),
             RollKind.Initiative => ("Initiative", ""),
+            RollKind.PowerDelay => ("Power delay", ""),
             RollKind.Cautious => ("Cautious stealth", ">"),
             RollKind.Training => ("Training test", ">"),
             RollKind.Discovery => ("Bestiary test", ">"),

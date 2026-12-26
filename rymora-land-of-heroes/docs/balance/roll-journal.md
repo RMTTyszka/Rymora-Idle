@@ -48,7 +48,7 @@ Chances (success when `die <= threshold`): `critical`, `counter`, `skillProgress
 `encounterSource`, `lootDrop`, `bonusMaterial`. Progression terms: `pointsBefore`, `difficulty`, `chanceMultiplier`.
 
 Amounts and draws: `powerAmount` (the damage or heal roll; `total` is what was dealt, terms are `term.<stat>` contributions, `lifeScalingMultiplier`
-and `specialPowerProperty`), `initiative` (`total = die + agility`), `materialSelection`, `encounterSelection`, `encounterCreatures`.
+and `specialPowerProperty`), `initiative` (`total = die + agility`), `powerDelay` (`total = die + skillPoints (Tactics) + attributePoints (Agility)`, `subject` = the delay in seconds it gave), `materialSelection`, `encounterSelection`, `encounterCreatures`.
 
 Both lines of an opposed test (`hit` then `evade`, `powerTest` then `powerResistance`) are written, each from its own side, so they are
 consecutive by `sequence`.

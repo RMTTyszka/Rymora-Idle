@@ -97,7 +97,9 @@ public sealed class GameApplicationTests
             roll => Assert.Equal(RollKind.EncounterSelection, roll.Kind),
             roll => Assert.Equal(RollKind.EncounterCreatures, roll.Kind),
             roll => Assert.Equal(new RollResult(RollKind.Initiative, 100, 1, 100, Total: 101, Actor: "Hero"), roll),
-            roll => Assert.Equal(new RollResult(RollKind.Initiative, 1, 1, 100, Total: 2, Actor: "Goblin"), roll));
+            roll => Assert.Equal(new RollResult(RollKind.Initiative, 1, 1, 100, Total: 2, Actor: "Goblin"), roll),
+            roll => Assert.Equal((RollKind.PowerDelay, "Hero"), (roll.Kind, roll.Actor)),
+            roll => Assert.Equal((RollKind.PowerDelay, "Goblin"), (roll.Kind, roll.Actor)));
     }
 
     [Fact]

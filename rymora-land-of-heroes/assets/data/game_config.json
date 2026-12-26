@@ -72,6 +72,12 @@
   "castingSpeed": {
 	"percentPerPoint": 2
   },
+  "powerDelay": {
+	"baseSeconds": 10,
+	"minimumSeconds": 2,
+	"noReductionTotal": 50,
+	"fullReductionTotal": 250
+  },
   "monsterMagicLevels": {
 	"maxItemLevel": 20,
 	"chances": [
