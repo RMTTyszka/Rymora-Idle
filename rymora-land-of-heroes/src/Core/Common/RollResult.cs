@@ -17,7 +17,6 @@ public enum RollKind
     EncounterCreatures,
     PowerAmount,
     Initiative,
-    PowerDelay,
     Cautious,
     EncounterSource,
     Training,

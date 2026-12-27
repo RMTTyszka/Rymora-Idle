@@ -32,8 +32,7 @@ public sealed partial class CombatInstance
         EffectCatalog? effects = null,
         SkillTestConfig? skillTests = null,
         IEnumerable<Creature>? companions = null,
-        ItemCatalog? items = null,
-        IRandomSource? powerDelayRandomSource = null)
+        ItemCatalog? items = null)
         : this(
             heroes.Select(hero => new Combatant(hero, PassivePowers.EffectsOf(hero, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty)))
                 .Concat((companions ?? []).Select(animal => new Combatant(animal, PassivePowers.EffectsOf(animal, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))
@@ -52,7 +51,6 @@ public sealed partial class CombatInstance
         if (State == CombatState.Ongoing)
         {
             InitiativeRolls = RollInitiative(initiativeRandomSource ?? new SystemRandomSource());
-            PowerDelayRolls = RollPowerDelays(powerDelayRandomSource ?? new SystemRandomSource());
         }
     }
 
@@ -126,22 +124,28 @@ public sealed partial class CombatInstance
     public long EventRevision { get; private set; }
     public event Action<CombatEvent>? OnEvent;
     internal Action<RollResult>? RollObserver { get; set; }
-    internal IReadOnlyList<RollResult> InitiativeRolls { get; } = [];
-    public IReadOnlyList<RollResult> PowerDelayRolls { get; } = [];
+    public IReadOnlyList<RollResult> InitiativeRolls { get; } = [];
 
-    private const int StartRollMinimum = 1;
-    private const int StartRollMaximum = 100;
-
+    /// <summary>
+    /// The one test of the start of the combat (Ramiro, 2026-12-26): every living combatant rolls a die and adds its Agility and
+    /// Tactics points, with no difficulty to pass, so it trains nothing. The totals rank everyone, from nothing to half a bar of
+    /// weapon progress, and each total also sets how long its combatant waits before it can use any power
+    /// (<see cref="PowerDelayConfig.SecondsOf"/>).
+    /// </summary>
     private IReadOnlyList<RollResult> RollInitiative(IRandomSource random)
     {
-        const int minRoll = StartRollMinimum;
-        const int maxRoll = StartRollMaximum;
+        const int minRoll = 1;
+        const int maxRoll = 100;
         var ranked = Heroes.Concat(Monsters).Where(combatant => combatant.Creature.IsAlive)
             .Select(combatant =>
             {
-                var agility = combatant.GetAttribute(AttributeType.Agility);
+                var terms = new (string Name, float Value)[]
+                {
+                    ("skillPoints", combatant.Creature.Skills[SkillType.Tactics].Points),
+                    ("attributePoints", combatant.GetAttributePoints(AttributeType.Agility))
+                };
                 var roll = random.NextInclusive(minRoll, maxRoll);
-                return (Combatant: combatant, Agility: agility, Roll: roll, Total: roll + agility);
+                return (Combatant: combatant, Terms: terms, Agility: terms[1].Value, Roll: roll, Total: roll + terms.Sum(term => term.Value));
             })
             .OrderByDescending(entry => entry.Total)
             .ThenByDescending(entry => entry.Agility)
@@ -158,35 +162,10 @@ public sealed partial class CombatInstance
                 cooldown.StartWithProgress(progress);
             }
 
+            entry.Combatant.PowerDelayRemaining = _config.PowerDelay.SecondsOf(entry.Total);
             rolls[rank] = new(RollKind.Initiative, entry.Roll, minRoll, maxRoll, entry.Total, Actor: entry.Combatant.Creature.Name,
-                Detail: RollDetails.Of(entry.Combatant.Creature, null, attribute: AttributeType.Agility,
-                    terms: RollDetail.TermsOf(("agility", entry.Agility))));
-        }
-
-        return rolls;
-    }
-
-    /// <summary>
-    /// Every living combatant tests Tactics and Agility, in points, on a die once the combat starts; the total sets how many
-    /// seconds it waits before it can use any power (<see cref="PowerDelayConfig.SecondsOf"/>). The test has no difficulty to pass,
-    /// so it trains nothing.
-    /// </summary>
-    private IReadOnlyList<RollResult> RollPowerDelays(IRandomSource random)
-    {
-        var rolls = new List<RollResult>();
-        foreach (var combatant in Heroes.Concat(Monsters).Where(combatant => combatant.Creature.IsAlive))
-        {
-            var roll = random.NextInclusive(StartRollMinimum, StartRollMaximum);
-            var terms = new (string Name, float Value)[]
-            {
-                ("skillPoints", combatant.Creature.Skills[SkillType.Tactics].Points),
-                ("attributePoints", combatant.GetAttributePoints(AttributeType.Agility))
-            };
-            var total = roll + terms.Sum(term => term.Value);
-            combatant.PowerDelayRemaining = _config.PowerDelay.SecondsOf(total);
-            rolls.Add(new(RollKind.PowerDelay, roll, StartRollMinimum, StartRollMaximum, total, Actor: combatant.Creature.Name,
-                Subject: $"{combatant.PowerDelayRemaining:0.0} s",
-                Detail: RollDetails.Of(combatant.Creature, null, SkillType.Tactics, AttributeType.Agility, RollDetail.TermsOf(terms))));
+                Subject: $"{entry.Combatant.PowerDelayRemaining:0.0} s",
+                Detail: RollDetails.Of(entry.Combatant.Creature, null, SkillType.Tactics, AttributeType.Agility, RollDetail.TermsOf(entry.Terms)));
         }
 
         return rolls;

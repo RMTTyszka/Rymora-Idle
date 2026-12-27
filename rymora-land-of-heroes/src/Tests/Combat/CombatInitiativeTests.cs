@@ -87,4 +87,18 @@ public sealed class CombatInitiativeTests
         Assert.Equal(0.5f, combat.Heroes[0].MainHandCooldown.Progress, 5);
         Assert.Equal(0, combat.Monsters[0].MainHandCooldown.Progress);
     }
+
+    [Fact]
+    public void Tactics_points_count_in_the_initiative_total_like_Agility_points()
+    {
+        var hero = TestObjectMother.CreateCreature("Hero", agilitySpeedsWeapons: false).WithoutAgility();
+        var tactician = TestObjectMother.CreateCreature("Tactician", agilitySpeedsWeapons: false).WithoutAgility();
+        tactician.Skills[SkillType.Tactics].AddPoints(50);
+        var monster = TestObjectMother.CreateCreature("Monster", agilitySpeedsWeapons: false).WithoutAgility();
+        var combat = new CombatInstance([hero, tactician], [monster], TestObjectMother.CreateGameConfig().Combat,
+            initiativeRandomSource: new SequenceRandomSource(60, 20, 1));
+
+        Assert.Equal(0.25f, combat.Heroes[0].MainHandCooldown.Progress);
+        Assert.Equal(0.5f, combat.Heroes[1].MainHandCooldown.Progress);
+    }
 }

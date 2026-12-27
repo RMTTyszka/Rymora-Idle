@@ -7,7 +7,7 @@ using static RymoraLandOfHeroes.Core.Tests.ObjectMothers.EffectObjectMother;
 
 namespace RymoraLandOfHeroes.Core.Tests.Combat;
 
-/// <summary>The wait before powers can be used at the start of a combat (Ramiro, 2026-12-26).</summary>
+/// <summary>The wait before powers can be used at the start of a combat, set by the initiative test (Ramiro, 2026-12-26).</summary>
 public sealed class PowerDelayTests
 {
     private static readonly CombatConfig DelayedCombat = TestObjectMother.CreateGameConfig().Combat with { PowerDelay = PowerDelayConfig.Default };
@@ -29,7 +29,7 @@ public sealed class PowerDelayTests
         hero.Creature.SetCombatStrategy([new(power.Behavior, CombatRuleTarget.Self, CombatRuleCondition.Always, PowerId: power.Id)]);
         monster.Creature.SetCombatStrategy([new(power.Behavior, CombatRuleTarget.Self, CombatRuleCondition.Always, PowerId: power.Id)]);
         return new CombatInstance([hero.Creature], [monster.Creature], DelayedCombat, new FixedRandomSource(50), powers: new PowerCatalog([power]),
-            powerDelayRandomSource: new SequenceRandomSource(heroDie, monsterDie));
+            initiativeRandomSource: new SequenceRandomSource(heroDie, monsterDie));
     }
 
     private static int Heals(CombatInstance combat, string name) =>
@@ -95,9 +95,9 @@ public sealed class PowerDelayTests
         var combat = Start(Trained("Hero", 100), Trained("Monster", 0), heroDie: 50);
         var hero = combat.Heroes[0].Creature;
 
-        var roll = Assert.Single(combat.PowerDelayRolls, entry => entry.Actor == "Hero");
+        var roll = Assert.Single(combat.InitiativeRolls, entry => entry.Actor == "Hero");
 
-        Assert.Equal(RollKind.PowerDelay, roll.Kind);
+        Assert.Equal(RollKind.Initiative, roll.Kind);
         Assert.Equal(50, roll.Value);
         Assert.Equal(50 + hero.Skills[SkillType.Tactics].Points + hero.Attributes[AttributeType.Agility].Points, roll.Total);
     }
