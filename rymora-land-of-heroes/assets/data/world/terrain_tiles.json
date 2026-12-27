@@ -102,7 +102,10 @@
     "allowsFishing": false,
     "allowsProspecting": false,
     "sprites": [
-      "res://assets/art/terrain/trees/tree-05.png"
+      {
+        "path": "res://assets/art/terrain/trees/tree-05.png",
+        "scale": 0.65
+      }
     ]
   },
   {
@@ -239,7 +242,10 @@
     "allowsFishing": false,
     "allowsProspecting": false,
     "sprites": [
-      "res://assets/art/terrain/trees/tree-05.png"
+      {
+        "path": "res://assets/art/terrain/trees/tree-05.png",
+        "scale": 0.65
+      }
     ]
   },
   {
@@ -314,7 +320,10 @@
     "allowsFishing": false,
     "allowsProspecting": false,
     "sprites": [
-      "res://assets/art/terrain/trees/tree-05.png"
+      {
+        "path": "res://assets/art/terrain/trees/tree-05.png",
+        "scale": 0.65
+      }
     ]
   }
 ]
