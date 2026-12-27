@@ -1,9 +1,9 @@
 {
   "SaveVersion": "3",
-  "SavedAtUtc": "2026-12-26T23:08:48.7199073+00:00",
-  "PlayTimeSeconds": 61483.27714096304,
+  "SavedAtUtc": "2026-12-27T18:49:27.704499+00:00",
+  "PlayTimeSeconds": 61618.050239147124,
   "SelectedPartyId": "party-1",
-  "CurrentScreen": "Map",
+  "CurrentScreen": "Combat",
   "Parties": [
     {
       "PartyId": "party-1",
@@ -11,11 +11,11 @@
         "X": 0,
         "Y": -3
       },
-      "IsInCombat": false,
+      "IsInCombat": true,
       "Members": [
         {
           "Name": "Miro",
-          "Life": 0,
+          "Life": 120,
           "Attributes": {
             "Strength": {
               "Points": 10
@@ -338,8 +338,8 @@
             "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
             "937b5e66-6ed6-47ff-a8db-d85b19f3a4af"
           ],
-          "SpiritPoints": 5,
-          "PassiveSpiritRecoverySeconds": 3.2520378130138843,
+          "SpiritPoints": 3,
+          "PassiveSpiritRecoverySeconds": 6.04058907367289,
           "PassiveLifeRecoverySeconds": 0,
           "InnateBonuses": null,
           "Traits": null,
@@ -355,7 +355,7 @@
         },
         {
           "Name": "Nyween",
-          "Life": 0,
+          "Life": 114,
           "Attributes": {
             "Strength": {
               "Points": 7
@@ -612,8 +612,8 @@
             "6b6e5656-5d25-4a17-ad3a-f5a478238ee4",
             "937b5e66-6ed6-47ff-a8db-d85b19f3a4af"
           ],
-          "SpiritPoints": 21,
-          "PassiveSpiritRecoverySeconds": 3.9827745947986832,
+          "SpiritPoints": 80,
+          "PassiveSpiritRecoverySeconds": 0,
           "PassiveLifeRecoverySeconds": 0,
           "InnateBonuses": null,
           "Traits": null,
@@ -629,7 +629,7 @@
         },
         {
           "Name": "Hojhil",
-          "Life": 0,
+          "Life": 73.04186,
           "Attributes": {
             "Strength": {
               "Points": 15
@@ -1003,7 +1003,7 @@
           ],
           "SpiritPoints": 60,
           "PassiveSpiritRecoverySeconds": 0,
-          "PassiveLifeRecoverySeconds": 0,
+          "PassiveLifeRecoverySeconds": 1.2572560124099246,
           "InnateBonuses": null,
           "Traits": null,
           "RaceId": null,
@@ -1018,7 +1018,44 @@
         }
       ],
       "ActionQueue": {
-        "Current": null,
+        "Current": {
+          "Request": {
+            "ActionType": "Explore",
+            "EndType": "UntilStopped",
+            "TimeToExecute": 1,
+            "LimitCount": null,
+            "EndTime": null,
+            "ItemName": null,
+            "ItemLevel": null,
+            "ItemWeight": null,
+            "Destination": null,
+            "Path": [],
+            "AutomationActionId": null,
+            "IsDirectGathering": false,
+            "TravelStepTimes": null,
+            "RecordingId": null,
+            "TravelOrigin": null,
+            "TravelPurpose": null,
+            "OutboundProgress": null,
+            "Cautious": false,
+            "ItemId": null,
+            "Lesson": null,
+            "Crafting": null,
+            "HeroId": null
+          },
+          "CurrentTime": 0,
+          "PassedTime": 2.999995641410351,
+          "ExecutedCount": 0,
+          "Started": true,
+          "CautiousSpeed": null,
+          "ConsecutiveFailures": 0,
+          "ExplorationSecondsSinceReset": 0,
+          "Exploration": {
+            "LevelIndex": 0,
+            "Victories": 0,
+            "VictoriesBeforeBoss": null
+          }
+        },
         "Pending": []
       },
       "Automation": {
@@ -1189,250 +1226,913 @@
       "Plan": null
     }
   ],
-  "ActiveCombats": [],
+  "ActiveCombats": [
+    {
+      "PartyId": "party-1",
+      "State": "Ongoing",
+      "Heroes": [
+        {
+          "MemberIndex": 0,
+          "Cooldowns": [
+            {
+              "Slot": "MainHand",
+              "Weapon": {
+                "Level": 1,
+                "Material": "Primordial Iron",
+                "Penetration": 0,
+                "Name": "Dagger",
+                "Size": 0,
+                "DamageCategory": 1,
+                "Slot": "MainHand",
+                "Traits": "None",
+                "Id": "56aa84f3-f688-4dab-ac13-c10c0eb70215",
+                "Weight": 1.5,
+                "Element": null,
+                "TwoHanded": false
+              },
+              "CurrentCooldown": 1.8691263,
+              "TotalCooldown": 4.7169814
+            }
+          ],
+          "ActiveCast": null,
+          "ActiveEffects": [],
+          "IsCompanion": false,
+          "PowerDelayRemaining": 3.8502126
+        },
+        {
+          "MemberIndex": 1,
+          "Cooldowns": [
+            {
+              "Slot": "MainHand",
+              "Weapon": {
+                "Level": 1,
+                "Material": "Primordial Iron",
+                "Penetration": 8,
+                "Name": "Maul",
+                "Size": 2,
+                "DamageCategory": 0,
+                "Slot": "MainHand",
+                "Traits": "None",
+                "Id": "2e07aeff-0755-4ea8-a8df-f234d5e938e9",
+                "Weight": 4.5,
+                "Element": null,
+                "TwoHanded": false
+              },
+              "CurrentCooldown": 0.1979155,
+              "TotalCooldown": 12.695312
+            }
+          ],
+          "ActiveCast": null,
+          "ActiveEffects": [],
+          "IsCompanion": false,
+          "PowerDelayRemaining": 1.4502658
+        },
+        {
+          "MemberIndex": 2,
+          "Cooldowns": [
+            {
+              "Slot": "MainHand",
+              "Weapon": {
+                "Level": 1,
+                "Material": "Primordial Iron",
+                "Penetration": 0,
+                "Name": "Hatchet",
+                "Size": 0,
+                "DamageCategory": 2,
+                "Slot": "MainHand",
+                "Traits": "None",
+                "Id": "d0a42fed-5f8c-4b0c-a8d3-98e05e199b04",
+                "Weight": 1.5,
+                "Element": null,
+                "TwoHanded": false
+              },
+              "CurrentCooldown": 0.83138365,
+              "TotalCooldown": 4.8828125
+            }
+          ],
+          "ActiveCast": null,
+          "ActiveEffects": [],
+          "IsCompanion": false,
+          "PowerDelayRemaining": 3.8502126
+        }
+      ],
+      "Monsters": [
+        {
+          "Creature": {
+            "Name": "Skeleton Warrior",
+            "Life": 106,
+            "Attributes": {
+              "Strength": {
+                "Points": 5
+              },
+              "Agility": {
+                "Points": 5
+              },
+              "Vitality": {
+                "Points": 5
+              },
+              "Wisdom": {
+                "Points": 5
+              },
+              "Intuition": {
+                "Points": 5
+              },
+              "Charisma": {
+                "Points": 5
+              }
+            },
+            "Skills": {
+              "Alchemy": {
+                "Points": 5
+              },
+              "Anatomy": {
+                "Points": 5
+              },
+              "AnimalTaming": {
+                "Points": 5
+              },
+              "Archery": {
+                "Points": 5
+              },
+              "Armslore": {
+                "Points": 5
+              },
+              "Awareness": {
+                "Points": 5
+              },
+              "Blacksmithing": {
+                "Points": 5
+              },
+              "Carpentery": {
+                "Points": 5
+              },
+              "Fencing": {
+                "Points": 5
+              },
+              "Fishing": {
+                "Points": 5
+              },
+              "Gathering": {
+                "Points": 5
+              },
+              "Healing": {
+                "Points": 5
+              },
+              "Heavyweaponship": {
+                "Points": 5
+              },
+              "Leatherworking": {
+                "Points": 5
+              },
+              "Lore": {
+                "Points": 5
+              },
+              "Lumberjacking": {
+                "Points": 5
+              },
+              "Magery": {
+                "Points": 5
+              },
+              "Mercantilism": {
+                "Points": 5
+              },
+              "Military": {
+                "Points": 5
+              },
+              "Mining": {
+                "Points": 5
+              },
+              "Parry": {
+                "Points": 5
+              },
+              "Prospecting": {
+                "Points": 5
+              },
+              "Reflex": {
+                "Points": 5
+              },
+              "ResistSpells": {
+                "Points": 5
+              },
+              "Skinning": {
+                "Points": 5
+              },
+              "Stealth": {
+                "Points": 5
+              },
+              "Swordmanship": {
+                "Points": 5
+              },
+              "SpiritSpeaking": {
+                "Points": 5
+              },
+              "Tactics": {
+                "Points": 5
+              },
+              "Tailoring": {
+                "Points": 5
+              },
+              "Tinkering": {
+                "Points": 5
+              },
+              "Vigor": {
+                "Points": 5
+              },
+              "Wrestling": {
+                "Points": 5
+              },
+              "Persuasion": {
+                "Points": 5
+              }
+            },
+            "Properties": {
+              "Critical": {
+                "Points": 0
+              },
+              "Resiliense": {
+                "Points": 0
+              },
+              "Hit": {
+                "Points": 0
+              },
+              "SpecialHit": {
+                "Points": 0
+              },
+              "Evasion": {
+                "Points": 0
+              },
+              "PowerDefense": {
+                "Points": 0
+              },
+              "SpiritPoints": {
+                "Points": 0
+              },
+              "Life": {
+                "Points": 0
+              },
+              "ValiantPoints": {
+                "Points": 0
+              },
+              "Protection": {
+                "Points": 0
+              },
+              "Fortitude": {
+                "Points": 0
+              },
+              "AttackDamage": {
+                "Points": 0
+              },
+              "SpecialPower": {
+                "Points": 0
+              },
+              "AttackSpeed": {
+                "Points": 0
+              },
+              "CastingSpeed": {
+                "Points": 0
+              },
+              "CriticalDamage": {
+                "Points": 0
+              },
+              "ArmorPenetration": {
+                "Points": 0
+              },
+              "Reaction": {
+                "Points": 0
+              },
+              "Counter": {
+                "Points": 0
+              },
+              "Threat": {
+                "Points": 0
+              },
+              "LifeRegen": {
+                "Points": 0
+              },
+              "SpiritPointsRegen": {
+                "Points": 0
+              }
+            },
+            "Equipment": {
+              "MainHand": {
+                "Level": 1,
+                "Material": "Primordial Iron",
+                "Penetration": 1,
+                "Name": "Longsword",
+                "Size": 1,
+                "DamageCategory": 2,
+                "Slot": "MainHand",
+                "Traits": "None",
+                "Id": "faf43464-155f-4f7e-86d1-69c06af6f647",
+                "Weight": 7.5,
+                "Element": null,
+                "TwoHanded": false
+              },
+              "Offhand": null,
+              "Chest": null,
+              "AdditionalItems": [],
+              "ExtraMainHands": null
+            },
+            "Id": "31416c0c7fac493494d42f67701fe0f6",
+            "CombatStrategy": [],
+            "Knowledge": {
+              "PowerIds": [],
+              "Conditions": [],
+              "Values": [],
+              "ActivePassiveIds": []
+            },
+            "InventoryItems": [],
+            "ArchetypeId": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
+            "KnownPlaceIds": null,
+            "SpiritPoints": 60,
+            "PassiveSpiritRecoverySeconds": 0,
+            "PassiveLifeRecoverySeconds": 0,
+            "InnateBonuses": {
+              "Hit": 10
+            },
+            "Traits": null,
+            "RaceId": "9d18dda3-6923-4479-afae-e178d6ce1d42",
+            "TemplateId": "83394a94-4cac-4942-bc02-0eea14db39cc",
+            "Rank": null,
+            "LastingEffects": null,
+            "Companion": null,
+            "PointsExcludeBonuses": true,
+            "OwnAttributeBonuses": null,
+            "OwnSkillBonuses": null,
+            "PowerCooldowns": null
+          },
+          "Cooldowns": [
+            {
+              "Slot": "MainHand",
+              "Weapon": {
+                "Level": 1,
+                "Material": "Primordial Iron",
+                "Penetration": 1,
+                "Name": "Longsword",
+                "Size": 1,
+                "DamageCategory": 2,
+                "Slot": "MainHand",
+                "Traits": "None",
+                "Id": "faf43464-155f-4f7e-86d1-69c06af6f647",
+                "Weight": 7.5,
+                "Element": null,
+                "TwoHanded": false
+              },
+              "CurrentCooldown": 3.5778475,
+              "TotalCooldown": 9.727627
+            }
+          ],
+          "ActiveCast": null,
+          "TemplateName": "Skeleton Warrior",
+          "TemplateId": "83394a94-4cac-4942-bc02-0eea14db39cc",
+          "ActiveEffects": [],
+          "PowerDelayRemaining": 3.8502126
+        },
+        {
+          "Creature": {
+            "Name": "Skeleton Rogue",
+            "Life": 83.6,
+            "Attributes": {
+              "Strength": {
+                "Points": 5
+              },
+              "Agility": {
+                "Points": 5
+              },
+              "Vitality": {
+                "Points": 5
+              },
+              "Wisdom": {
+                "Points": 5
+              },
+              "Intuition": {
+                "Points": 5
+              },
+              "Charisma": {
+                "Points": 5
+              }
+            },
+            "Skills": {
+              "Alchemy": {
+                "Points": 5
+              },
+              "Anatomy": {
+                "Points": 5
+              },
+              "AnimalTaming": {
+                "Points": 5
+              },
+              "Archery": {
+                "Points": 5
+              },
+              "Armslore": {
+                "Points": 5
+              },
+              "Awareness": {
+                "Points": 5
+              },
+              "Blacksmithing": {
+                "Points": 5
+              },
+              "Carpentery": {
+                "Points": 5
+              },
+              "Fencing": {
+                "Points": 5
+              },
+              "Fishing": {
+                "Points": 5
+              },
+              "Gathering": {
+                "Points": 5
+              },
+              "Healing": {
+                "Points": 5
+              },
+              "Heavyweaponship": {
+                "Points": 5
+              },
+              "Leatherworking": {
+                "Points": 5
+              },
+              "Lore": {
+                "Points": 5
+              },
+              "Lumberjacking": {
+                "Points": 5
+              },
+              "Magery": {
+                "Points": 5
+              },
+              "Mercantilism": {
+                "Points": 5
+              },
+              "Military": {
+                "Points": 5
+              },
+              "Mining": {
+                "Points": 5
+              },
+              "Parry": {
+                "Points": 5
+              },
+              "Prospecting": {
+                "Points": 5
+              },
+              "Reflex": {
+                "Points": 5
+              },
+              "ResistSpells": {
+                "Points": 5
+              },
+              "Skinning": {
+                "Points": 5
+              },
+              "Stealth": {
+                "Points": 5
+              },
+              "Swordmanship": {
+                "Points": 5
+              },
+              "SpiritSpeaking": {
+                "Points": 5
+              },
+              "Tactics": {
+                "Points": 5
+              },
+              "Tailoring": {
+                "Points": 5
+              },
+              "Tinkering": {
+                "Points": 5
+              },
+              "Vigor": {
+                "Points": 5
+              },
+              "Wrestling": {
+                "Points": 5
+              },
+              "Persuasion": {
+                "Points": 5
+              }
+            },
+            "Properties": {
+              "Critical": {
+                "Points": 0
+              },
+              "Resiliense": {
+                "Points": 0
+              },
+              "Hit": {
+                "Points": 0
+              },
+              "SpecialHit": {
+                "Points": 0
+              },
+              "Evasion": {
+                "Points": 0
+              },
+              "PowerDefense": {
+                "Points": 0
+              },
+              "SpiritPoints": {
+                "Points": 0
+              },
+              "Life": {
+                "Points": 0
+              },
+              "ValiantPoints": {
+                "Points": 0
+              },
+              "Protection": {
+                "Points": 0
+              },
+              "Fortitude": {
+                "Points": 0
+              },
+              "AttackDamage": {
+                "Points": 0
+              },
+              "SpecialPower": {
+                "Points": 0
+              },
+              "AttackSpeed": {
+                "Points": 0
+              },
+              "CastingSpeed": {
+                "Points": 0
+              },
+              "CriticalDamage": {
+                "Points": 0
+              },
+              "ArmorPenetration": {
+                "Points": 0
+              },
+              "Reaction": {
+                "Points": 0
+              },
+              "Counter": {
+                "Points": 0
+              },
+              "Threat": {
+                "Points": 0
+              },
+              "LifeRegen": {
+                "Points": 0
+              },
+              "SpiritPointsRegen": {
+                "Points": 0
+              }
+            },
+            "Equipment": {
+              "MainHand": {
+                "Level": 1,
+                "Material": "Primordial Iron",
+                "Penetration": 0,
+                "Name": "Dagger",
+                "Size": 0,
+                "DamageCategory": 1,
+                "Slot": "MainHand",
+                "Traits": "None",
+                "Id": "56aa84f3-f688-4dab-ac13-c10c0eb70215",
+                "Weight": 3.75,
+                "Element": null,
+                "TwoHanded": false
+              },
+              "Offhand": null,
+              "Chest": null,
+              "AdditionalItems": [],
+              "ExtraMainHands": null
+            },
+            "Id": "ed55176c24bc49baa3cd3e9c19e54a5f",
+            "CombatStrategy": [],
+            "Knowledge": {
+              "PowerIds": [],
+              "Conditions": [],
+              "Values": [],
+              "ActivePassiveIds": []
+            },
+            "InventoryItems": [],
+            "ArchetypeId": "1674857d-7ab3-4db2-affc-c496bb4ec629",
+            "KnownPlaceIds": null,
+            "SpiritPoints": 60,
+            "PassiveSpiritRecoverySeconds": 0,
+            "PassiveLifeRecoverySeconds": 2.8332201205193996,
+            "InnateBonuses": null,
+            "Traits": null,
+            "RaceId": "9d18dda3-6923-4479-afae-e178d6ce1d42",
+            "TemplateId": "15eb373c-569d-4bcb-8aa5-32ae924c6653",
+            "Rank": null,
+            "LastingEffects": null,
+            "Companion": null,
+            "PointsExcludeBonuses": true,
+            "OwnAttributeBonuses": null,
+            "OwnSkillBonuses": null,
+            "PowerCooldowns": null
+          },
+          "Cooldowns": [
+            {
+              "Slot": "MainHand",
+              "Weapon": {
+                "Level": 1,
+                "Material": "Primordial Iron",
+                "Penetration": 0,
+                "Name": "Dagger",
+                "Size": 0,
+                "DamageCategory": 1,
+                "Slot": "MainHand",
+                "Traits": "None",
+                "Id": "56aa84f3-f688-4dab-ac13-c10c0eb70215",
+                "Weight": 3.75,
+                "Element": null,
+                "TwoHanded": false
+              },
+              "CurrentCooldown": 3.091504,
+              "TotalCooldown": 4.8638134
+            }
+          ],
+          "ActiveCast": null,
+          "TemplateName": "Skeleton Rogue",
+          "TemplateId": "15eb373c-569d-4bcb-8aa5-32ae924c6653",
+          "ActiveEffects": [],
+          "PowerDelayRemaining": 3.8502126
+        },
+        {
+          "Creature": {
+            "Name": "Zombie Shambler",
+            "Life": 118,
+            "Attributes": {
+              "Strength": {
+                "Points": 5
+              },
+              "Agility": {
+                "Points": 5
+              },
+              "Vitality": {
+                "Points": 5
+              },
+              "Wisdom": {
+                "Points": 5
+              },
+              "Intuition": {
+                "Points": 5
+              },
+              "Charisma": {
+                "Points": 5
+              }
+            },
+            "Skills": {
+              "Alchemy": {
+                "Points": 5
+              },
+              "Anatomy": {
+                "Points": 5
+              },
+              "AnimalTaming": {
+                "Points": 5
+              },
+              "Archery": {
+                "Points": 5
+              },
+              "Armslore": {
+                "Points": 5
+              },
+              "Awareness": {
+                "Points": 5
+              },
+              "Blacksmithing": {
+                "Points": 5
+              },
+              "Carpentery": {
+                "Points": 5
+              },
+              "Fencing": {
+                "Points": 5
+              },
+              "Fishing": {
+                "Points": 5
+              },
+              "Gathering": {
+                "Points": 5
+              },
+              "Healing": {
+                "Points": 5
+              },
+              "Heavyweaponship": {
+                "Points": 5
+              },
+              "Leatherworking": {
+                "Points": 5
+              },
+              "Lore": {
+                "Points": 5
+              },
+              "Lumberjacking": {
+                "Points": 5
+              },
+              "Magery": {
+                "Points": 5
+              },
+              "Mercantilism": {
+                "Points": 5
+              },
+              "Military": {
+                "Points": 5
+              },
+              "Mining": {
+                "Points": 5
+              },
+              "Parry": {
+                "Points": 5
+              },
+              "Prospecting": {
+                "Points": 5
+              },
+              "Reflex": {
+                "Points": 5
+              },
+              "ResistSpells": {
+                "Points": 5
+              },
+              "Skinning": {
+                "Points": 5
+              },
+              "Stealth": {
+                "Points": 5
+              },
+              "Swordmanship": {
+                "Points": 5
+              },
+              "SpiritSpeaking": {
+                "Points": 5
+              },
+              "Tactics": {
+                "Points": 5
+              },
+              "Tailoring": {
+                "Points": 5
+              },
+              "Tinkering": {
+                "Points": 5
+              },
+              "Vigor": {
+                "Points": 5
+              },
+              "Wrestling": {
+                "Points": 5
+              },
+              "Persuasion": {
+                "Points": 5
+              }
+            },
+            "Properties": {
+              "Critical": {
+                "Points": 0
+              },
+              "Resiliense": {
+                "Points": 0
+              },
+              "Hit": {
+                "Points": 0
+              },
+              "SpecialHit": {
+                "Points": 0
+              },
+              "Evasion": {
+                "Points": 0
+              },
+              "PowerDefense": {
+                "Points": 0
+              },
+              "SpiritPoints": {
+                "Points": 0
+              },
+              "Life": {
+                "Points": 0
+              },
+              "ValiantPoints": {
+                "Points": 0
+              },
+              "Protection": {
+                "Points": 0
+              },
+              "Fortitude": {
+                "Points": 0
+              },
+              "AttackDamage": {
+                "Points": 0
+              },
+              "SpecialPower": {
+                "Points": 0
+              },
+              "AttackSpeed": {
+                "Points": 0
+              },
+              "CastingSpeed": {
+                "Points": 0
+              },
+              "CriticalDamage": {
+                "Points": 0
+              },
+              "ArmorPenetration": {
+                "Points": 0
+              },
+              "Reaction": {
+                "Points": 0
+              },
+              "Counter": {
+                "Points": 0
+              },
+              "Threat": {
+                "Points": 0
+              },
+              "LifeRegen": {
+                "Points": 0
+              },
+              "SpiritPointsRegen": {
+                "Points": 0
+              }
+            },
+            "Equipment": {
+              "MainHand": {
+                "Level": 1,
+                "Material": null,
+                "Penetration": 1,
+                "Name": "Natural Weapon",
+                "Size": 1,
+                "DamageCategory": 0,
+                "Slot": "MainHand",
+                "Traits": "None",
+                "Id": "",
+                "Weight": 0,
+                "Element": null,
+                "TwoHanded": false
+              },
+              "Offhand": null,
+              "Chest": null,
+              "AdditionalItems": [],
+              "ExtraMainHands": null
+            },
+            "Id": "4205f33a6cb344ff91f122e80f27be4d",
+            "CombatStrategy": [],
+            "Knowledge": {
+              "PowerIds": [],
+              "Conditions": [],
+              "Values": [],
+              "ActivePassiveIds": []
+            },
+            "InventoryItems": [],
+            "ArchetypeId": "450bb7be-ffc4-4b2a-897a-51c9fb405491",
+            "KnownPlaceIds": null,
+            "SpiritPoints": 60,
+            "PassiveSpiritRecoverySeconds": 0,
+            "PassiveLifeRecoverySeconds": 0,
+            "InnateBonuses": {
+              "Hit": 10
+            },
+            "Traits": null,
+            "RaceId": "0dfa703e-24aa-4936-9b90-287debf794c6",
+            "TemplateId": "95731e44-8dc9-451b-be23-e124f49a484b",
+            "Rank": null,
+            "LastingEffects": null,
+            "Companion": null,
+            "PointsExcludeBonuses": true,
+            "OwnAttributeBonuses": null,
+            "OwnSkillBonuses": null,
+            "PowerCooldowns": null
+          },
+          "Cooldowns": [
+            {
+              "Slot": "MainHand",
+              "Weapon": {
+                "Level": 1,
+                "Material": null,
+                "Penetration": 1,
+                "Name": "Natural Weapon",
+                "Size": 1,
+                "DamageCategory": 0,
+                "Slot": "MainHand",
+                "Traits": "None",
+                "Id": "",
+                "Weight": 0,
+                "Element": null,
+                "TwoHanded": false
+              },
+              "CurrentCooldown": 9.72327,
+              "TotalCooldown": 9.920635
+            }
+          ],
+          "ActiveCast": null,
+          "TemplateName": "Zombie Shambler",
+          "TemplateId": "95731e44-8dc9-451b-be23-e124f49a484b",
+          "ActiveEffects": [],
+          "PowerDelayRemaining": 1.9702661
+        }
+      ],
+      "EncounterId": "67b80306-a399-4820-a3bc-f371c64b7d48"
+    }
+  ],
   "ActivityHistory": [
-    {
-      "PlayTimeSeconds": 22428.359801451406,
-      "PartyId": "party-3",
-      "Kind": "CombatStarted",
-      "Position": {
-        "X": 0,
-        "Y": 1
-      },
-      "Subject": "Goblin Headhunter",
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": null,
-      "Sequence": 122,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 22533.76656771983,
-      "PartyId": "party-3",
-      "Kind": "CombatWon",
-      "Position": {
-        "X": 0,
-        "Y": 1
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": null,
-      "Sequence": 123,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 22545.76656834568,
-      "PartyId": "party-3",
-      "Kind": "ItemGathered",
-      "Position": {
-        "X": 0,
-        "Y": 1
-      },
-      "Subject": "Primordial Iron",
-      "Quantity": 3,
-      "Coins": 0,
-      "Roll": null,
-      "Sequence": 126,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": "Ore",
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 22545.76656834568,
-      "PartyId": "party-3",
-      "Kind": "CombatStarted",
-      "Position": {
-        "X": 0,
-        "Y": 1
-      },
-      "Subject": "Goblin Headhunter",
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": null,
-      "Sequence": 127,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 22550.681515934608,
-      "PartyId": "party-3",
-      "Kind": "HeroDefeated",
-      "Position": {
-        "X": 0,
-        "Y": 1
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": null,
-      "Sequence": 128,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 23230.815384996473,
-      "PartyId": "party-3",
-      "Kind": "SpiritTravelStarted",
-      "Position": {
-        "X": 5,
-        "Y": 0
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": null,
-      "Sequence": 130,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 23238.26538538502,
-      "PartyId": "party-3",
-      "Kind": "SpiritArrived",
-      "Position": {
-        "X": 5,
-        "Y": 0
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": null,
-      "Sequence": 131,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 23239.398718777462,
-      "PartyId": "party-3",
-      "Kind": "HeroRevived",
-      "Position": {
-        "X": 5,
-        "Y": 0
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": null,
-      "Sequence": 132,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 23242.115385585814,
-      "PartyId": "party-3",
-      "Kind": "ItemSold",
-      "Position": {
-        "X": 5,
-        "Y": 0
-      },
-      "Subject": "Primordial Iron",
-      "Quantity": 7,
-      "Coins": 700,
-      "Roll": null,
-      "Sequence": 133,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": "Ore",
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 23246.698677814915,
-      "PartyId": "party-3",
-      "Kind": "TrainingStarted",
-      "Position": {
-        "X": 5,
-        "Y": 0
-      },
-      "Subject": "Master",
-      "Quantity": 0,
-      "Coins": 30,
-      "Roll": null,
-      "Sequence": 134,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 23426.701601350527,
-      "PartyId": "party-3",
-      "Kind": "TrainingCompleted",
-      "Position": {
-        "X": 5,
-        "Y": 0
-      },
-      "Subject": "Master",
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": null,
-      "Sequence": 172,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
     {
       "PlayTimeSeconds": 23667.69245971724,
       "PartyId": "party-3",
@@ -7057,2806 +7757,6 @@
       "Coins": 0,
       "Roll": null,
       "Sequence": 5409,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45742.06726622144,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "AttributeProgression",
-        "Value": 4887,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 100,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Wisdom"
-      },
-      "Sequence": 5483,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45742.06726622144,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Discovery",
-        "Value": 95,
-        "Min": 1,
-        "Max": 100,
-        "Total": 105,
-        "Threshold": 50,
-        "Success": true,
-        "Actor": "Hojhil",
-        "Target": null,
-        "Subject": "Skeleton Rogue"
-      },
-      "Sequence": 5484,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45742.06726622144,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 7027,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 200,
-        "Success": false,
-        "Actor": "Hojhil",
-        "Target": null,
-        "Subject": "Lore"
-      },
-      "Sequence": 5485,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45742.06726622144,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "AttributeProgression",
-        "Value": 5754,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 100,
-        "Success": false,
-        "Actor": "Hojhil",
-        "Target": null,
-        "Subject": "Wisdom"
-      },
-      "Sequence": 5486,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45744.25051231431,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 45,
-        "Min": 1,
-        "Max": 100,
-        "Total": 65,
-        "Threshold": 80,
-        "Success": false,
-        "Actor": "Skeleton Warrior",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5487,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45744.25051231431,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 80,
-        "Threshold": 65,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5488,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45744.25051231431,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 1039,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 200,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Tactics"
-      },
-      "Sequence": 5489,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45744.25051231431,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Counter",
-        "Value": 92,
-        "Min": 1,
-        "Max": 100,
-        "Total": null,
-        "Threshold": 15,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5490,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45745.333802360394,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 3,
-        "Min": 1,
-        "Max": 100,
-        "Total": 28,
-        "Threshold": 62,
-        "Success": false,
-        "Actor": "Hojhil",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5491,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45745.333802360394,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 62,
-        "Threshold": 28,
-        "Success": true,
-        "Actor": "Skeleton Warrior",
-        "Target": "Hojhil",
-        "Subject": null
-      },
-      "Sequence": 5492,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45745.333802360394,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Counter",
-        "Value": 12,
-        "Min": 1,
-        "Max": 100,
-        "Total": null,
-        "Threshold": 10,
-        "Success": false,
-        "Actor": "Skeleton Warrior",
-        "Target": "Hojhil",
-        "Subject": null
-      },
-      "Sequence": 5493,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45746.78374442207,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 55,
-        "Min": 1,
-        "Max": 100,
-        "Total": 100,
-        "Threshold": 62,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5494,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45746.78374442207,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 62,
-        "Threshold": 100,
-        "Success": false,
-        "Actor": "Skeleton Warrior",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5495,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45748.71700050431,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 53,
-        "Min": 1,
-        "Max": 100,
-        "Total": 77,
-        "Threshold": 80,
-        "Success": false,
-        "Actor": "Zombie Shambler",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5496,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45748.71700050431,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 80,
-        "Threshold": 77,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5497,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45748.71700050431,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 3554,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 200,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Tactics"
-      },
-      "Sequence": 5498,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45748.71700050431,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Counter",
-        "Value": 78,
-        "Min": 1,
-        "Max": 100,
-        "Total": null,
-        "Threshold": 15,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5499,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45751.5002226227,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 98,
-        "Min": 1,
-        "Max": 100,
-        "Total": 143,
-        "Threshold": 62,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5500,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45751.5002226227,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 62,
-        "Threshold": 143,
-        "Success": false,
-        "Actor": "Skeleton Warrior",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5501,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45753.98345672833,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 22,
-        "Min": 1,
-        "Max": 100,
-        "Total": 42,
-        "Threshold": 80,
-        "Success": false,
-        "Actor": "Skeleton Warrior",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5502,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45753.98345672833,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 80,
-        "Threshold": 42,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5503,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45753.98345672833,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 3539,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 200,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Tactics"
-      },
-      "Sequence": 5504,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45753.98345672833,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Counter",
-        "Value": 58,
-        "Min": 1,
-        "Max": 100,
-        "Total": null,
-        "Threshold": 15,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5505,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45755.10007877583,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 77,
-        "Min": 1,
-        "Max": 100,
-        "Total": 102,
-        "Threshold": 62,
-        "Success": true,
-        "Actor": "Hojhil",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5506,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45755.10007877583,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 62,
-        "Threshold": 102,
-        "Success": false,
-        "Actor": "Skeleton Warrior",
-        "Target": "Hojhil",
-        "Subject": null
-      },
-      "Sequence": 5507,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45755.10007877583,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 9837,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 125,
-        "Success": false,
-        "Actor": "Hojhil",
-        "Target": null,
-        "Subject": "Armslore"
-      },
-      "Sequence": 5508,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45756.21670082333,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 95,
-        "Min": 1,
-        "Max": 100,
-        "Total": 140,
-        "Threshold": 62,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5509,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45756.21670082333,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 62,
-        "Threshold": 140,
-        "Success": false,
-        "Actor": "Skeleton Warrior",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5510,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45758.649936926835,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 26,
-        "Min": 1,
-        "Max": 100,
-        "Total": 50,
-        "Threshold": 80,
-        "Success": false,
-        "Actor": "Zombie Shambler",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5511,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45758.649936926835,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 80,
-        "Threshold": 50,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5512,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45758.649936926835,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 478,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 200,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Tactics"
-      },
-      "Sequence": 5513,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45758.649936926835,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Counter",
-        "Value": 79,
-        "Min": 1,
-        "Max": 100,
-        "Total": null,
-        "Threshold": 15,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5514,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45760.93317902396,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 52,
-        "Min": 1,
-        "Max": 100,
-        "Total": 97,
-        "Threshold": 62,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5515,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45760.93317902396,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 62,
-        "Threshold": 97,
-        "Success": false,
-        "Actor": "Skeleton Warrior",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5516,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45763.4330791303,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "EffectTest",
-        "Value": 60,
-        "Min": 1,
-        "Max": 100,
-        "Total": 75,
-        "Threshold": 50,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Miro",
-        "Subject": "09d0de16-df5e-492d-a256-c9eeed624ef7"
-      },
-      "Sequence": 5517,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45763.4330791303,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 3500,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 200,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Vigor"
-      },
-      "Sequence": 5518,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45763.69973514164,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 72,
-        "Min": 1,
-        "Max": 100,
-        "Total": 92,
-        "Threshold": 80,
-        "Success": true,
-        "Actor": "Skeleton Warrior",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5519,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45763.69973514164,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 80,
-        "Threshold": 92,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5520,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45763.69973514164,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 8215,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 166.66667,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Parry"
-      },
-      "Sequence": 5521,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45764.86635519127,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 9,
-        "Min": 1,
-        "Max": 100,
-        "Total": 34,
-        "Threshold": 62,
-        "Success": false,
-        "Actor": "Hojhil",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5522,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45764.86635519127,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 62,
-        "Threshold": 34,
-        "Success": true,
-        "Actor": "Skeleton Warrior",
-        "Target": "Hojhil",
-        "Subject": null
-      },
-      "Sequence": 5523,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45764.86635519127,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Counter",
-        "Value": 80,
-        "Min": 1,
-        "Max": 100,
-        "Total": null,
-        "Threshold": 10,
-        "Success": false,
-        "Actor": "Skeleton Warrior",
-        "Target": "Hojhil",
-        "Subject": null
-      },
-      "Sequence": 5524,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45765.6663232253,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 31,
-        "Min": 1,
-        "Max": 100,
-        "Total": 76,
-        "Threshold": 62,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Skeleton Warrior",
-        "Subject": null
-      },
-      "Sequence": 5525,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45765.6663232253,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 62,
-        "Threshold": 76,
-        "Success": false,
-        "Actor": "Skeleton Warrior",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5526,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45765.6663232253,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Discovery",
-        "Value": 87,
-        "Min": 1,
-        "Max": 100,
-        "Total": 99,
-        "Threshold": 50,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Skeleton Warrior"
-      },
-      "Sequence": 5527,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45765.6663232253,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 5668,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 142.85715,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Lore"
-      },
-      "Sequence": 5528,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45765.6663232253,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "AttributeProgression",
-        "Value": 2473,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 100,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Wisdom"
-      },
-      "Sequence": 5529,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45765.6663232253,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Discovery",
-        "Value": 63,
-        "Min": 1,
-        "Max": 100,
-        "Total": 73,
-        "Threshold": 50,
-        "Success": true,
-        "Actor": "Hojhil",
-        "Target": null,
-        "Subject": "Skeleton Warrior"
-      },
-      "Sequence": 5530,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45765.6663232253,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 7391,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 200,
-        "Success": false,
-        "Actor": "Hojhil",
-        "Target": null,
-        "Subject": "Lore"
-      },
-      "Sequence": 5531,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45765.6663232253,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "AttributeProgression",
-        "Value": 5627,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 100,
-        "Success": false,
-        "Actor": "Hojhil",
-        "Target": null,
-        "Subject": "Wisdom"
-      },
-      "Sequence": 5532,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45768.56620734865,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 66,
-        "Min": 1,
-        "Max": 100,
-        "Total": 90,
-        "Threshold": 80,
-        "Success": true,
-        "Actor": "Zombie Shambler",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5533,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45768.56620734865,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 80,
-        "Threshold": 90,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5534,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45768.56620734865,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 3571,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 166.66667,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Parry"
-      },
-      "Sequence": 5535,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45770.38280142593,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 89,
-        "Min": 1,
-        "Max": 100,
-        "Total": 134,
-        "Threshold": 57,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5536,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45770.38280142593,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 57,
-        "Threshold": 134,
-        "Success": false,
-        "Actor": "Zombie Shambler",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5537,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45774.615965606,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 16,
-        "Min": 1,
-        "Max": 100,
-        "Total": 41,
-        "Threshold": 57,
-        "Success": false,
-        "Actor": "Hojhil",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5538,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45774.615965606,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 57,
-        "Threshold": 41,
-        "Success": true,
-        "Actor": "Zombie Shambler",
-        "Target": "Hojhil",
-        "Subject": null
-      },
-      "Sequence": 5539,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45774.615965606,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Counter",
-        "Value": 83,
-        "Min": 1,
-        "Max": 100,
-        "Total": null,
-        "Threshold": 10,
-        "Success": false,
-        "Actor": "Zombie Shambler",
-        "Target": "Hojhil",
-        "Subject": null
-      },
-      "Sequence": 5540,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45775.09927962656,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 47,
-        "Min": 1,
-        "Max": 100,
-        "Total": 92,
-        "Threshold": 57,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5541,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45775.09927962656,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 57,
-        "Threshold": 92,
-        "Success": false,
-        "Actor": "Zombie Shambler",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5542,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45778.48247777047,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 43,
-        "Min": 1,
-        "Max": 100,
-        "Total": 67,
-        "Threshold": 80,
-        "Success": false,
-        "Actor": "Zombie Shambler",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5543,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45778.48247777047,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 80,
-        "Threshold": 67,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5544,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45778.48247777047,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 5528,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 200,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Tactics"
-      },
-      "Sequence": 5545,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45778.48247777047,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Counter",
-        "Value": 67,
-        "Min": 1,
-        "Max": 100,
-        "Total": null,
-        "Threshold": 15,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5546,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45779.815757827186,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 87,
-        "Min": 1,
-        "Max": 100,
-        "Total": 132,
-        "Threshold": 57,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5547,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45779.815757827186,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 57,
-        "Threshold": 132,
-        "Success": false,
-        "Actor": "Zombie Shambler",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5548,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45784.382242021435,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 10,
-        "Min": 1,
-        "Max": 100,
-        "Total": 35,
-        "Threshold": 57,
-        "Success": false,
-        "Actor": "Hojhil",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5549,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45784.382242021435,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 57,
-        "Threshold": 35,
-        "Success": true,
-        "Actor": "Zombie Shambler",
-        "Target": "Hojhil",
-        "Subject": null
-      },
-      "Sequence": 5550,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45784.382242021435,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Counter",
-        "Value": 4,
-        "Min": 1,
-        "Max": 100,
-        "Total": null,
-        "Threshold": 10,
-        "Success": true,
-        "Actor": "Zombie Shambler",
-        "Target": "Hojhil",
-        "Subject": null
-      },
-      "Sequence": 5551,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45784.382242021435,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 1,
-        "Min": 1,
-        "Max": 100,
-        "Total": 25,
-        "Threshold": 71,
-        "Success": false,
-        "Actor": "Zombie Shambler",
-        "Target": "Hojhil",
-        "Subject": null
-      },
-      "Sequence": 5552,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45784.382242021435,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 71,
-        "Threshold": 25,
-        "Success": true,
-        "Actor": "Hojhil",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5553,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45784.382242021435,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "AttributeProgression",
-        "Value": 3257,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 83.333336,
-        "Success": false,
-        "Actor": "Hojhil",
-        "Target": null,
-        "Subject": "Agility"
-      },
-      "Sequence": 5554,
-      "ActorName": "Hojhil",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45784.532236027815,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 9,
-        "Min": 1,
-        "Max": 100,
-        "Total": 54,
-        "Threshold": 57,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5555,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45784.532236027815,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 57,
-        "Threshold": 54,
-        "Success": true,
-        "Actor": "Zombie Shambler",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5556,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45784.532236027815,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Counter",
-        "Value": 84,
-        "Min": 1,
-        "Max": 100,
-        "Total": null,
-        "Threshold": 10,
-        "Success": false,
-        "Actor": "Zombie Shambler",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5557,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45788.39874819229,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 87,
-        "Min": 1,
-        "Max": 100,
-        "Total": 111,
-        "Threshold": 80,
-        "Success": true,
-        "Actor": "Zombie Shambler",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5558,
-      "ActorName": "Nyween",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45788.39874819229,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 80,
-        "Threshold": 111,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5559,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45788.39874819229,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "SkillProgression",
-        "Value": 1107,
-        "Min": 1,
-        "Max": 10000,
-        "Total": null,
-        "Threshold": 166.66667,
-        "Success": false,
-        "Actor": "Miro",
-        "Target": null,
-        "Subject": "Parry"
-      },
-      "Sequence": 5560,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45789.248714228444,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Hit",
-        "Value": 35,
-        "Min": 1,
-        "Max": 100,
-        "Total": 80,
-        "Threshold": 57,
-        "Success": true,
-        "Actor": "Miro",
-        "Target": "Zombie Shambler",
-        "Subject": null
-      },
-      "Sequence": 5561,
-      "ActorName": "Miro",
-      "HeroIds": [
-        "1502cc19a2da4acebf6c0dd663be786b",
-        "a80bb1a892db48018bb8b44ea379ac1f",
-        "1f039cd7dd644b36a81cae19da1ec5ba"
-      ],
-      "Material": null,
-      "MaterialKind": null,
-      "Level": null,
-      "Value": null
-    },
-    {
-      "PlayTimeSeconds": 45789.248714228444,
-      "PartyId": "party-1",
-      "Kind": "Roll",
-      "Position": {
-        "X": 0,
-        "Y": -3
-      },
-      "Subject": null,
-      "Quantity": 0,
-      "Coins": 0,
-      "Roll": {
-        "Kind": "Evade",
-        "Value": 50,
-        "Min": 50,
-        "Max": 50,
-        "Total": 57,
-        "Threshold": 80,
-        "Success": false,
-        "Actor": "Zombie Shambler",
-        "Target": "Miro",
-        "Subject": null
-      },
-      "Sequence": 5562,
       "ActorName": "Nyween",
       "HeroIds": [
         "1502cc19a2da4acebf6c0dd663be786b",
@@ -15913,6 +13813,3070 @@
       "MaterialKind": null,
       "Level": null,
       "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61492.840361430746,
+      "PartyId": "party-1",
+      "Kind": "SpiritTravelStarted",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5739,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61501.423695211735,
+      "PartyId": "party-1",
+      "Kind": "SpiritArrived",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5740,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61502.75702861461,
+      "PartyId": "party-1",
+      "Kind": "HeroRevived",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5741,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61503.24036197315,
+      "PartyId": "party-1",
+      "Kind": "HeroRevived",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5742,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61503.64036199401,
+      "PartyId": "party-1",
+      "Kind": "HeroRevived",
+      "Position": {
+        "X": 5,
+        "Y": 0
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5743,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61561.095388985676,
+      "PartyId": "party-1",
+      "Kind": "TravelStarted",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5744,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61563.11205575752,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 5,
+        "Y": -1
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterCheck",
+        "Value": 5447,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 703.0303,
+        "Success": false,
+        "Actor": null,
+        "Target": null,
+        "Subject": null
+      },
+      "Sequence": 5745,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61565.328722539794,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 4,
+        "Y": -1
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterCheck",
+        "Value": 1902,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 1036.364,
+        "Success": false,
+        "Actor": null,
+        "Target": null,
+        "Subject": null
+      },
+      "Sequence": 5746,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61567.54538932207,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 4,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterCheck",
+        "Value": 7158,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 1369.702,
+        "Success": false,
+        "Actor": null,
+        "Target": null,
+        "Subject": null
+      },
+      "Sequence": 5747,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61569.77872277188,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 3,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterCheck",
+        "Value": 9923,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 1703.0371,
+        "Success": false,
+        "Actor": null,
+        "Target": null,
+        "Subject": null
+      },
+      "Sequence": 5748,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61571.995389554155,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterCheck",
+        "Value": 1922,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 2536.3655,
+        "Success": true,
+        "Actor": null,
+        "Target": null,
+        "Subject": null
+      },
+      "Sequence": 5749,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61571.995389554155,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterSelection",
+        "Value": 0,
+        "Min": 0,
+        "Max": 0,
+        "Total": null,
+        "Threshold": null,
+        "Success": null,
+        "Actor": null,
+        "Target": null,
+        "Subject": "Lone Goblin"
+      },
+      "Sequence": 5750,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61571.995389554155,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterCreatures",
+        "Value": 64,
+        "Min": 1,
+        "Max": 100,
+        "Total": null,
+        "Threshold": null,
+        "Success": null,
+        "Actor": null,
+        "Target": null,
+        "Subject": "1 of 1"
+      },
+      "Sequence": 5751,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61571.995389554155,
+      "PartyId": "party-1",
+      "Kind": "CombatStarted",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": "Goblin Headhunter",
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5752,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61571.995389554155,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Initiative",
+        "Value": 95,
+        "Min": 1,
+        "Max": 100,
+        "Total": 118,
+        "Threshold": null,
+        "Success": null,
+        "Actor": "Goblin Headhunter",
+        "Target": null,
+        "Subject": "7.3 s"
+      },
+      "Sequence": 5753,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61571.995389554155,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Initiative",
+        "Value": 72,
+        "Min": 1,
+        "Max": 100,
+        "Total": 93,
+        "Threshold": null,
+        "Success": null,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "8.3 s"
+      },
+      "Sequence": 5754,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61571.995389554155,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Initiative",
+        "Value": 32,
+        "Min": 1,
+        "Max": 100,
+        "Total": 43,
+        "Threshold": null,
+        "Success": null,
+        "Actor": "Nyween",
+        "Target": null,
+        "Subject": "10.0 s"
+      },
+      "Sequence": 5755,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61571.995389554155,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Initiative",
+        "Value": 22,
+        "Min": 1,
+        "Max": 100,
+        "Total": 42,
+        "Threshold": null,
+        "Success": null,
+        "Actor": "Miro",
+        "Target": null,
+        "Subject": "10.0 s"
+      },
+      "Sequence": 5756,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61576.72631646457,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 79,
+        "Min": 1,
+        "Max": 100,
+        "Total": 124,
+        "Threshold": 83,
+        "Success": true,
+        "Actor": "Miro",
+        "Target": "Goblin Headhunter",
+        "Subject": null
+      },
+      "Sequence": 5757,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61576.72631646457,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 83,
+        "Threshold": 124,
+        "Success": false,
+        "Actor": "Goblin Headhunter",
+        "Target": "Miro",
+        "Subject": null
+      },
+      "Sequence": 5758,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61576.72631646457,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 112,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 100,
+        "Success": false,
+        "Actor": "Miro",
+        "Target": null,
+        "Subject": "Armslore"
+      },
+      "Sequence": 5759,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61576.792983134714,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 100,
+        "Min": 1,
+        "Max": 100,
+        "Total": 123,
+        "Threshold": 71,
+        "Success": true,
+        "Actor": "Goblin Headhunter",
+        "Target": "Hojhil",
+        "Subject": null
+      },
+      "Sequence": 5760,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61576.792983134714,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 71,
+        "Threshold": 123,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": "Goblin Headhunter",
+        "Subject": null
+      },
+      "Sequence": 5761,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61576.792983134714,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 9581,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 142.85715,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "Parry"
+      },
+      "Sequence": 5762,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61578.50964989091,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 55,
+        "Min": 1,
+        "Max": 100,
+        "Total": 80,
+        "Threshold": 83,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": "Goblin Headhunter",
+        "Subject": null
+      },
+      "Sequence": 5763,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61578.50964989091,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 83,
+        "Threshold": 80,
+        "Success": true,
+        "Actor": "Goblin Headhunter",
+        "Target": "Hojhil",
+        "Subject": null
+      },
+      "Sequence": 5764,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61578.50964989091,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Counter",
+        "Value": 76,
+        "Min": 1,
+        "Max": 100,
+        "Total": null,
+        "Threshold": 10,
+        "Success": false,
+        "Actor": "Goblin Headhunter",
+        "Target": "Hojhil",
+        "Subject": null
+      },
+      "Sequence": 5765,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61581.44298337723,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 72,
+        "Min": 1,
+        "Max": 100,
+        "Total": 117,
+        "Threshold": 83,
+        "Success": true,
+        "Actor": "Miro",
+        "Target": "Goblin Headhunter",
+        "Subject": null
+      },
+      "Sequence": 5766,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61581.44298337723,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 83,
+        "Threshold": 117,
+        "Success": false,
+        "Actor": "Goblin Headhunter",
+        "Target": "Miro",
+        "Subject": null
+      },
+      "Sequence": 5767,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61581.44298337723,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 513,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 100,
+        "Success": false,
+        "Actor": "Miro",
+        "Target": null,
+        "Subject": "Armslore"
+      },
+      "Sequence": 5768,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61582.57631676967,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 23,
+        "Min": 1,
+        "Max": 100,
+        "Total": 47,
+        "Threshold": 83,
+        "Success": false,
+        "Actor": "Nyween",
+        "Target": "Goblin Headhunter",
+        "Subject": null
+      },
+      "Sequence": 5769,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61582.57631676967,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 83,
+        "Threshold": 47,
+        "Success": true,
+        "Actor": "Goblin Headhunter",
+        "Target": "Nyween",
+        "Subject": null
+      },
+      "Sequence": 5770,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61582.57631676967,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Counter",
+        "Value": 74,
+        "Min": 1,
+        "Max": 100,
+        "Total": null,
+        "Threshold": 10,
+        "Success": false,
+        "Actor": "Goblin Headhunter",
+        "Target": "Nyween",
+        "Subject": null
+      },
+      "Sequence": 5771,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61586.15965028989,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 45,
+        "Min": 1,
+        "Max": 100,
+        "Total": 90,
+        "Threshold": 83,
+        "Success": true,
+        "Actor": "Miro",
+        "Target": "Goblin Headhunter",
+        "Subject": null
+      },
+      "Sequence": 5772,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61586.15965028989,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 83,
+        "Threshold": 90,
+        "Success": false,
+        "Actor": "Goblin Headhunter",
+        "Target": "Miro",
+        "Subject": null
+      },
+      "Sequence": 5773,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61586.15965028989,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 4938,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 100,
+        "Success": false,
+        "Actor": "Miro",
+        "Target": null,
+        "Subject": "Armslore"
+      },
+      "Sequence": 5774,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61586.37631696786,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 88,
+        "Min": 1,
+        "Max": 100,
+        "Total": 111,
+        "Threshold": 71,
+        "Success": true,
+        "Actor": "Goblin Headhunter",
+        "Target": "Hojhil",
+        "Subject": null
+      },
+      "Sequence": 5775,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61586.37631696786,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 71,
+        "Threshold": 111,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": "Goblin Headhunter",
+        "Subject": null
+      },
+      "Sequence": 5776,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61586.37631696786,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 1042,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 142.85715,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "Parry"
+      },
+      "Sequence": 5777,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61587.99298371884,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EffectTest",
+        "Value": 86,
+        "Min": 1,
+        "Max": 100,
+        "Total": 101,
+        "Threshold": 60,
+        "Success": true,
+        "Actor": "Miro",
+        "Target": "Miro",
+        "Subject": "09d0de16-df5e-492d-a256-c9eeed624ef7"
+      },
+      "Sequence": 5778,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61587.99298371884,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 9347,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 200,
+        "Success": false,
+        "Actor": "Miro",
+        "Target": null,
+        "Subject": "Vigor"
+      },
+      "Sequence": 5779,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61587.99298371884,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "AttributeProgression",
+        "Value": 8079,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 50,
+        "Success": false,
+        "Actor": "Miro",
+        "Target": null,
+        "Subject": "Vitality"
+      },
+      "Sequence": 5780,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61588.27631706695,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 79,
+        "Min": 1,
+        "Max": 100,
+        "Total": 104,
+        "Threshold": 83,
+        "Success": true,
+        "Actor": "Hojhil",
+        "Target": "Goblin Headhunter",
+        "Subject": null
+      },
+      "Sequence": 5781,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61588.27631706695,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 3584,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 100,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "Swordmanship"
+      },
+      "Sequence": 5782,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61588.27631706695,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 83,
+        "Threshold": 104,
+        "Success": false,
+        "Actor": "Goblin Headhunter",
+        "Target": "Hojhil",
+        "Subject": null
+      },
+      "Sequence": 5783,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61588.27631706695,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 7843,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 100,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "Swordmanship"
+      },
+      "Sequence": 5784,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61588.27631706695,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 5385,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 125,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "Armslore"
+      },
+      "Sequence": 5785,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61590.87631720255,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 71,
+        "Min": 1,
+        "Max": 100,
+        "Total": 116,
+        "Threshold": 83,
+        "Success": true,
+        "Actor": "Miro",
+        "Target": "Goblin Headhunter",
+        "Subject": null
+      },
+      "Sequence": 5786,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61590.87631720255,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 83,
+        "Threshold": 116,
+        "Success": false,
+        "Actor": "Goblin Headhunter",
+        "Target": "Miro",
+        "Subject": null
+      },
+      "Sequence": 5787,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61590.87631720255,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 1188,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 100,
+        "Success": false,
+        "Actor": "Miro",
+        "Target": null,
+        "Subject": "Armslore"
+      },
+      "Sequence": 5788,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61593.99298403176,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EffectTest",
+        "Value": 22,
+        "Min": 1,
+        "Max": 100,
+        "Total": 37,
+        "Threshold": 60,
+        "Success": false,
+        "Actor": "Miro",
+        "Target": "Miro",
+        "Subject": "09d0de16-df5e-492d-a256-c9eeed624ef7"
+      },
+      "Sequence": 5789,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.27631743203,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 99,
+        "Min": 1,
+        "Max": 100,
+        "Total": 123,
+        "Threshold": 83,
+        "Success": true,
+        "Actor": "Nyween",
+        "Target": "Goblin Headhunter",
+        "Subject": null
+      },
+      "Sequence": 5790,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.27631743203,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 1586,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 142.85715,
+        "Success": false,
+        "Actor": "Nyween",
+        "Target": null,
+        "Subject": "Heavyweaponship"
+      },
+      "Sequence": 5791,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.27631743203,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "AttributeProgression",
+        "Value": 6190,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 71.42857,
+        "Success": false,
+        "Actor": "Nyween",
+        "Target": null,
+        "Subject": "Vitality"
+      },
+      "Sequence": 5792,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.27631743203,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 83,
+        "Threshold": 123,
+        "Success": false,
+        "Actor": "Goblin Headhunter",
+        "Target": "Nyween",
+        "Subject": null
+      },
+      "Sequence": 5793,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.27631743203,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 8276,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 142.85715,
+        "Success": false,
+        "Actor": "Nyween",
+        "Target": null,
+        "Subject": "Heavyweaponship"
+      },
+      "Sequence": 5794,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.27631743203,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 3540,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 166.66667,
+        "Success": false,
+        "Actor": "Nyween",
+        "Target": null,
+        "Subject": "Armslore"
+      },
+      "Sequence": 5795,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.27631743203,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "AttributeProgression",
+        "Value": 9051,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 71.42857,
+        "Success": false,
+        "Actor": "Nyween",
+        "Target": null,
+        "Subject": "Strength"
+      },
+      "Sequence": 5796,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.59298411521,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 67,
+        "Min": 1,
+        "Max": 100,
+        "Total": 112,
+        "Threshold": 83,
+        "Success": true,
+        "Actor": "Miro",
+        "Target": "Goblin Headhunter",
+        "Subject": null
+      },
+      "Sequence": 5797,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.59298411521,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 83,
+        "Threshold": 112,
+        "Success": false,
+        "Actor": "Goblin Headhunter",
+        "Target": "Miro",
+        "Subject": null
+      },
+      "Sequence": 5798,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.59298411521,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 6731,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 100,
+        "Success": false,
+        "Actor": "Miro",
+        "Target": null,
+        "Subject": "Armslore"
+      },
+      "Sequence": 5799,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.59298411521,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Discovery",
+        "Value": 4,
+        "Min": 1,
+        "Max": 100,
+        "Total": 16,
+        "Threshold": 50,
+        "Success": false,
+        "Actor": "Miro",
+        "Target": null,
+        "Subject": "Goblin Headhunter"
+      },
+      "Sequence": 5800,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.59298411521,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Discovery",
+        "Value": 31,
+        "Min": 1,
+        "Max": 100,
+        "Total": 51,
+        "Threshold": 50,
+        "Success": true,
+        "Actor": "Nyween",
+        "Target": null,
+        "Subject": "Goblin Headhunter"
+      },
+      "Sequence": 5801,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.59298411521,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 349,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 200,
+        "Success": false,
+        "Actor": "Nyween",
+        "Target": null,
+        "Subject": "Lore"
+      },
+      "Sequence": 5802,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.59298411521,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "AttributeProgression",
+        "Value": 5535,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 33.333332,
+        "Success": false,
+        "Actor": "Nyween",
+        "Target": null,
+        "Subject": "Wisdom"
+      },
+      "Sequence": 5803,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.59298411521,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Discovery",
+        "Value": 66,
+        "Min": 1,
+        "Max": 100,
+        "Total": 76,
+        "Threshold": 50,
+        "Success": true,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "Goblin Headhunter"
+      },
+      "Sequence": 5804,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.59298411521,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 3014,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 200,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "Lore"
+      },
+      "Sequence": 5805,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.59298411521,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "AttributeProgression",
+        "Value": 1234,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 100,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "Wisdom"
+      },
+      "Sequence": 5806,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61595.59298411521,
+      "PartyId": "party-1",
+      "Kind": "CombatWon",
+      "Position": {
+        "X": 2,
+        "Y": -2
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5807,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61602.90965116347,
+      "PartyId": "party-1",
+      "Kind": "TravelArrived",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5808,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61602.90965116347,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterCheck",
+        "Value": 3652,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 1495.245,
+        "Success": false,
+        "Actor": null,
+        "Target": null,
+        "Subject": null
+      },
+      "Sequence": 5809,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61605.90072463031,
+      "PartyId": "party-1",
+      "Kind": "ExplorationStarted",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5810,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61607.90064471538,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterCheck",
+        "Value": 1491,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 400,
+        "Success": false,
+        "Actor": null,
+        "Target": null,
+        "Subject": null
+      },
+      "Sequence": 5811,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61609.90056480045,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterCheck",
+        "Value": 8614,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 700,
+        "Success": false,
+        "Actor": null,
+        "Target": null,
+        "Subject": null
+      },
+      "Sequence": 5812,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61611.900484885526,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterCheck",
+        "Value": 66,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 1000,
+        "Success": true,
+        "Actor": null,
+        "Target": null,
+        "Subject": null
+      },
+      "Sequence": 5813,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61611.900484885526,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "EncounterSelection",
+        "Value": 0,
+        "Min": 0,
+        "Max": 2,
+        "Total": null,
+        "Threshold": null,
+        "Success": null,
+        "Actor": null,
+        "Target": null,
+        "Subject": "Restless Patrol"
+      },
+      "Sequence": 5814,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61611.900484885526,
+      "PartyId": "party-1",
+      "Kind": "CombatStarted",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": "Restless Patrol",
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": null,
+      "Sequence": 5815,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61611.900484885526,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Initiative",
+        "Value": 99,
+        "Min": 1,
+        "Max": 100,
+        "Total": 110,
+        "Threshold": null,
+        "Success": null,
+        "Actor": "Nyween",
+        "Target": null,
+        "Subject": "7.6 s"
+      },
+      "Sequence": 5816,
+      "ActorName": "Nyween",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61611.900484885526,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Initiative",
+        "Value": 90,
+        "Min": 1,
+        "Max": 100,
+        "Total": 97,
+        "Threshold": null,
+        "Success": null,
+        "Actor": "Zombie Shambler",
+        "Target": null,
+        "Subject": "8.1 s"
+      },
+      "Sequence": 5817,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61611.900484885526,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Initiative",
+        "Value": 27,
+        "Min": 1,
+        "Max": 100,
+        "Total": 47,
+        "Threshold": null,
+        "Success": null,
+        "Actor": "Miro",
+        "Target": null,
+        "Subject": "10.0 s"
+      },
+      "Sequence": 5818,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61611.900484885526,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Initiative",
+        "Value": 2,
+        "Min": 1,
+        "Max": 100,
+        "Total": 23,
+        "Threshold": null,
+        "Success": null,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "10.0 s"
+      },
+      "Sequence": 5819,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61611.900484885526,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Initiative",
+        "Value": 9,
+        "Min": 1,
+        "Max": 100,
+        "Total": 21,
+        "Threshold": null,
+        "Success": null,
+        "Actor": "Skeleton Rogue",
+        "Target": null,
+        "Subject": "10.0 s"
+      },
+      "Sequence": 5820,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61611.900484885526,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Initiative",
+        "Value": 4,
+        "Min": 1,
+        "Max": 100,
+        "Total": 16,
+        "Threshold": null,
+        "Success": null,
+        "Actor": "Skeleton Warrior",
+        "Target": null,
+        "Subject": "10.0 s"
+      },
+      "Sequence": 5821,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61615.217019026604,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 79,
+        "Min": 1,
+        "Max": 100,
+        "Total": 124,
+        "Threshold": 62,
+        "Success": true,
+        "Actor": "Miro",
+        "Target": "Skeleton Rogue",
+        "Subject": null
+      },
+      "Sequence": 5822,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61615.217019026604,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 62,
+        "Threshold": 124,
+        "Success": false,
+        "Actor": "Skeleton Rogue",
+        "Target": "Miro",
+        "Subject": null
+      },
+      "Sequence": 5823,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61616.283643071976,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 59,
+        "Min": 1,
+        "Max": 100,
+        "Total": 71,
+        "Threshold": 71,
+        "Success": true,
+        "Actor": "Skeleton Rogue",
+        "Target": "Hojhil",
+        "Subject": null
+      },
+      "Sequence": 5824,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61616.283643071976,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 71,
+        "Threshold": 71,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": "Skeleton Rogue",
+        "Subject": null
+      },
+      "Sequence": 5825,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61616.283643071976,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 2584,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 142.85715,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "Parry"
+      },
+      "Sequence": 5826,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61617.866913139325,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Hit",
+        "Value": 72,
+        "Min": 1,
+        "Max": 100,
+        "Total": 96,
+        "Threshold": 71,
+        "Success": true,
+        "Actor": "Zombie Shambler",
+        "Target": "Hojhil",
+        "Subject": null
+      },
+      "Sequence": 5827,
+      "ActorName": "Miro",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61617.866913139325,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "Evade",
+        "Value": 50,
+        "Min": 50,
+        "Max": 50,
+        "Total": 71,
+        "Threshold": 96,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": "Zombie Shambler",
+        "Subject": null
+      },
+      "Sequence": 5828,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
+    },
+    {
+      "PlayTimeSeconds": 61617.866913139325,
+      "PartyId": "party-1",
+      "Kind": "Roll",
+      "Position": {
+        "X": 0,
+        "Y": -3
+      },
+      "Subject": null,
+      "Quantity": 0,
+      "Coins": 0,
+      "Roll": {
+        "Kind": "SkillProgression",
+        "Value": 3780,
+        "Min": 1,
+        "Max": 10000,
+        "Total": null,
+        "Threshold": 142.85715,
+        "Success": false,
+        "Actor": "Hojhil",
+        "Target": null,
+        "Subject": "Parry"
+      },
+      "Sequence": 5829,
+      "ActorName": "Hojhil",
+      "HeroIds": [
+        "a80bb1a892db48018bb8b44ea379ac1f",
+        "1502cc19a2da4acebf6c0dd663be786b",
+        "1f039cd7dd644b36a81cae19da1ec5ba"
+      ],
+      "Material": null,
+      "MaterialKind": null,
+      "Level": null,
+      "Value": null
     }
   ],
   "AdvancedHistoryEnabled": true,
@@ -15936,12 +16900,12 @@
       {
         "Id": "3871d35c-c30f-43e2-82fa-a22ba60cfd6a",
         "Name": "Lone Goblin",
-        "Count": 9
+        "Count": 10
       },
       {
         "Id": "67b80306-a399-4820-a3bc-f371c64b7d48",
         "Name": "Restless Patrol",
-        "Count": 8
+        "Count": 9
       },
       {
         "Id": "62a739a4-4b46-40df-bf6c-fdd678ad2dd4",
@@ -15968,7 +16932,7 @@
       {
         "Id": "f1884317-713e-4c29-87f9-3562de4d716a",
         "Name": "Goblin Headhunter",
-        "Count": 21
+        "Count": 22
       },
       {
         "Id": "15eb373c-569d-4bcb-8aa5-32ae924c6653",
@@ -15997,7 +16961,7 @@
     {
       "MonsterId": "f1884317-713e-4c29-87f9-3562de4d716a",
       "Name": "Goblin Headhunter",
-      "Progress": 610
+      "Progress": 637
     },
     {
       "MonsterId": "15eb373c-569d-4bcb-8aa5-32ae924c6653",
