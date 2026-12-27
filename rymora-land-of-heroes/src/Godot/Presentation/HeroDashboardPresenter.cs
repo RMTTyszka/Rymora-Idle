@@ -81,6 +81,7 @@ public partial class HeroDashboardPresenter : Control
     private bool _activityShowsServices;
     private bool _activityIsPlanning;
     private string _activityAnimal = string.Empty;
+    private string _activityRest = string.Empty;
     private IReadOnlyList<SaleItem> _displayedSaleItems = Array.Empty<SaleItem>();
     private IReadOnlyList<GroundLoot> _displayedGroundLoot = Array.Empty<GroundLoot>();
     private Button? _lootButton;
@@ -397,6 +398,7 @@ public partial class HeroDashboardPresenter : Control
             || _activityShowsServices != showServices
             || _activityIsPlanning != drafting
             || _activityAnimal != DescribeAnimal(selected)
+            || _activityRest != DescribeRest(selected, activityPosition)
             || (hasMerchant && !_displayedSaleItems.SequenceEqual(saleItems))
             || !_displayedGroundLoot.SequenceEqual(groundLoot)))
         {
@@ -405,6 +407,7 @@ public partial class HeroDashboardPresenter : Control
             _activityShowsServices = showServices;
             _activityIsPlanning = drafting;
             _activityAnimal = DescribeAnimal(selected);
+            _activityRest = DescribeRest(selected, activityPosition);
             _displayedSaleItems = saleItems;
             _displayedGroundLoot = groundLoot;
             PopulateLocalActivities(selected, activityPosition, drafting, showServices);
@@ -439,7 +442,7 @@ public partial class HeroDashboardPresenter : Control
 
         if (_restButton is not null)
         {
-            _restButton.Disabled = !canChoose || (!drafting && isResting);
+            _restButton.Disabled = !canChoose || (!drafting && isResting) || !_application.CanRestAt(selected.Id, activityPosition);
         }
 
         foreach (var button in _saleButtons)
@@ -594,9 +597,9 @@ public partial class HeroDashboardPresenter : Control
         _lootDescription = null;
 
         AddGroundLootActivity(drafting);
-        if (showServices && _application.World.IsSafe(position))
+        if (ListsRest(position, showServices))
         {
-            var (button, _, _) = AddRow(_activityList, "Rest", "", drafting ? "Add rest" : "Start");
+            var (button, _, _) = AddRow(_activityList, "Rest", DescribeRest(party, position), drafting ? "Add rest" : "Start");
             button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Rest), _application.StartRestingActivity, RestPrompt);
             _restButton = button;
         }

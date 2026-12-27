@@ -451,7 +451,8 @@ internal static class JsonGameContentLoader
             | (item.Sellable ? ItemUses.Sellable : ItemUses.None)
             | (item.Consumable ? ItemUses.Consumable : ItemUses.None),
             item.BasePrice, item.Icon, effect: LoadConsumableEffect(item, effects), restoration: LoadRestoration(item),
-            crafting: item.CraftingMaterialKind is { } kind ? new ItemCrafting(kind, item.CraftingMaterialQuantity) : null));
+            crafting: item.CraftingMaterialKind is { } kind ? new ItemCrafting(kind, item.CraftingMaterialQuantity) : null,
+            shelter: item.ShelterCoverage is { } coverage ? new RestShelter(coverage, item.ShelterReductionAtLevel1, item.ShelterReductionAtTopLevel) : null));
 
     /// <summary>What a consumable item restores at once, or null when it restores nothing.</summary>
     private static ItemRestoration? LoadRestoration(ItemDto item) => item.RestoresLife == 0 && item.RestoresSpiritPoints == 0
@@ -1262,6 +1263,9 @@ internal static class JsonGameContentLoader
         public int RestoresSpiritPoints { get; set; }
         public MaterialKind? CraftingMaterialKind { get; set; }
         public int CraftingMaterialQuantity { get; set; } = 1;
+        public ShelterCoverage? ShelterCoverage { get; set; }
+        public int ShelterReductionAtLevel1 { get; set; }
+        public int ShelterReductionAtTopLevel { get; set; }
     }
 
     private sealed class MonsterArchetypeDto

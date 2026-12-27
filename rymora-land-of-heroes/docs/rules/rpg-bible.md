@@ -833,7 +833,7 @@ Confirmed:
 - Encounters don't happen when the party is already in combat.
 - Encounters don't happen when the party is dead.
 - Encounters happen during the travel action.
-- Encounters don't happen at a Safe place.
+- Encounters don't happen at a Safe place. A Rest outside a Safe place is the exception that rolls them (see Resting outside a Safe place).
 - The encounter chance uses a base probability and the terrain modifier.
 - The encounter chance can also be modified by the region.
 - The encounter chance can also be modified by the zone.
@@ -859,7 +859,7 @@ Confirmed:
   - GatherHerbs.
   - Prospect.
   - Explore (at a known, walkable place with exploration encounters).
-  - Rest (at a Safe place).
+  - Rest (at a Safe place, or anywhere with a sleeping bag or a tent: see Resting outside a Safe place).
   - Gossip (at a tavern).
   - Train (with a master).
   - Craft (at a workshop).
@@ -1444,6 +1444,20 @@ Pending decision:
 - Define whether dungeons are fixed places, temporary events or instances.
 - Define whether dungeons have floors, a boss, rewards, a time limit or risk of death. Places already have levels and bosses (see Place Levels and Bosses).
 - Define whether entering a dungeon interrupts map travel.
+
+## Resting outside a Safe place
+
+Ramiro, 2026-12-27. Rest is the same action everywhere: it heals over time as it does at a Safe place, and everything that stops healing over time stops it. What changes outside a Safe place is that the party needs a shelter and can be ambushed.
+
+- Without a shelter the party cannot rest outside a Safe place. Shelters are items of the items catalog with a coverage and two reductions (Items editor, "Rest shelter"). The catalog ships a Sleeping Bag and a Tent.
+- The Sleeping Bag covers one hero: the party needs one for each living hero. The Tent covers the whole party: one is enough. Units can be in any hero's backpack.
+- The shelter is used up when the Rest starts (one Rest, one shelter). A Rest that goes on after an ambush uses nothing more, and a Rest at a Safe place uses nothing.
+- Shelters do not add up: a party with a tent and sleeping bags rests under the one that reduces the encounter chance most, and only that one is used up. When it takes several units of different levels, the highest levels are used first. When the sleeping bags used have different levels, the lowest level among them gives the reduction (Ramiro: the worst one counts).
+- A sheltered Rest can be ambushed with the same chance as exploring (Ramiro, 2026-12-27): every encounter interval (`encounterInterval`) it rolls the chance of an Explore, which grows with the time without an encounter and starts over after one, as in Explore. On a place the encounter is the one of exploring the place's first level (the level's encounters, all its creatures, the level modifier; never the boss). Outside a place it is the one of traveling the tile (region and terrain lists, 94% one creature, 5% two, 1% all, and the travel protection of an animal).
+- The shelter takes a percentage off that chance (relative: 20% reduction on a 50% chance leaves 40%). The reduction grows in a straight line with the shelter's level from the value at level 1 to the value at level 20 (Claude chose the straight line, Ramiro delegated the scale); the level of a shelter is the level of the leather it was made of. Tent: 20% at level 1, 80% at level 20. Sleeping Bag: 0% at level 1, 60% at level 20. The values are in the item, not in code.
+- A fight that starts during a Rest goes by the normal combat rules; when it ends the Rest goes on.
+- Crafting (Ramiro, 2026-12-27): the Tannery crafts both with Leatherworking, from leather of any level, like the leather equipment: the Sleeping Bag takes 1 leather and the Tent 5, and each comes out at the level of the leather. Weight is half the leather used (3.75 and 18.75) and the base price is the leather's worth times the quantity times 1.5 (1,125 and 5,625 copper at level 1), as for other crafted gear.
+- Any item can name a crafting material kind and quantity in the Items editor ("Crafting material"), which makes it craftable at the workshop of that kind.
 
 ## Safe Places, Merchants and Churches
 

@@ -121,12 +121,13 @@ public partial class HeroDashboardPresenter
 
     private void AddMapRest(AddMapActivity add, GameParty party, bool showServices, TilePosition destination, TileAccess access)
     {
-        if (!showServices || !_application.World.IsSafe(destination))
+        if (!ListsRest(destination, showServices) || !_application.CanRestAt(party.Id, destination))
         {
             return;
         }
 
-        add("Rest", "Rest", null,
+        var detail = DescribeRest(party, destination);
+        add("Rest", "Rest", detail.Length > 0 ? detail : null,
             () => RunMapActivity(destination, new PartyPlanStep(PartyPlanAction.Rest), () => StartActivity(_application.StartRestingActivity), RestPrompt),
             !IsRunningHere(party, access, PartyActionType.Rest));
     }

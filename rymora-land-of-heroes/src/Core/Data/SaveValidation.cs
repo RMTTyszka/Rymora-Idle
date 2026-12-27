@@ -412,6 +412,12 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {partyId} has invalid exploration progress.");
         }
 
+        if (state.Shelter is { } shelter && (state.Request.ActionType != nameof(PartyActionType.Rest)
+            || string.IsNullOrWhiteSpace(shelter.ItemId) || shelter.Level < 1))
+        {
+            throw new InvalidOperationException($"Party {partyId} has an invalid rest shelter.");
+        }
+
         if (state.CautiousSpeed is { } speed && (!state.Request.Cautious || !float.IsFinite(speed) || speed <= 0 || speed > 1))
         {
             throw new InvalidOperationException($"Party {partyId} has invalid cautious speed.");

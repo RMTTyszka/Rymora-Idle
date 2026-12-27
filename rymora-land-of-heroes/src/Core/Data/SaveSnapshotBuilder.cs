@@ -126,10 +126,11 @@ public static class SaveSnapshotBuilder
             state.Started,
             state.CautiousSpeed,
             state.ConsecutiveFailures,
-            state.Request.ActionType == PartyActionType.Explore ? state.ExplorationSecondsSinceReset : null,
+            state.Request.ActionType == PartyActionType.Explore || state.Shelter is not null ? state.EncounterSecondsSinceReset : null,
             state.Exploration is { } progress
                 ? new ExplorationProgressSaveData(progress.LevelIndex, progress.Victories, progress.VictoriesBeforeBoss)
-                : null);
+                : null,
+            state.Shelter is { } shelter ? new RestShelterSaveData(shelter.ItemId, shelter.Level) : null);
     }
 
     private static PartyActionRequestSaveData CreateRequest(PartyActionRequest request)

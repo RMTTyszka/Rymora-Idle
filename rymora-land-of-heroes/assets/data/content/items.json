@@ -171,5 +171,35 @@
     "effect": "7c350109-bdf0-429e-96fe-aea9367e8eb7",
     "effectSeconds": 3600,
     "elixir": true
+  },
+  {
+    "id": "45a888af-f1c5-45d2-9b83-444cb0b96255",
+    "name": "Sleeping Bag",
+    "level": 1,
+    "weight": 3.75,
+    "basePrice": 1125,
+    "ingredient": false,
+    "sellable": true,
+    "consumable": false,
+    "craftingMaterialKind": "Leather",
+    "craftingMaterialQuantity": 1,
+    "shelterCoverage": "Hero",
+    "shelterReductionAtLevel1": 0,
+    "shelterReductionAtTopLevel": 60
+  },
+  {
+    "id": "e6966068-cec4-4042-8e27-011d0bf7026c",
+    "name": "Tent",
+    "level": 1,
+    "weight": 18.75,
+    "basePrice": 5625,
+    "ingredient": false,
+    "sellable": true,
+    "consumable": false,
+    "craftingMaterialKind": "Leather",
+    "craftingMaterialQuantity": 5,
+    "shelterCoverage": "Party",
+    "shelterReductionAtLevel1": 20,
+    "shelterReductionAtTopLevel": 80
   }
 ]

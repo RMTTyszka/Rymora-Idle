@@ -559,7 +559,7 @@ public sealed partial class GameApplication
     public bool StartRestingActivity(string partyId)
     {
         var party = Parties.Get(partyId);
-        if (!CanStartLocalActivity(party) || !World.IsSafe(party.Position)
+        if (!CanStartLocalActivity(party) || !CanRestAt(party, party.Position)
             || party.ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Rest)
         {
             return false;
@@ -1304,8 +1304,7 @@ public sealed partial class GameApplication
                 StartNextPlanStep(party);
             }
 
-            if (party.IsInCombat || party.ActionQueue.CurrentOrNextRequest?.ActionType != PartyActionType.Rest
-                || !World.IsSafe(party.Position))
+            if (party.IsInCombat || !IsResting(party))
             {
                 AdvancePassiveRecovery(party, deltaTime);
             }
@@ -1568,20 +1567,13 @@ public sealed partial class GameApplication
 
         if (current.Request.ActionType == PartyActionType.Rest)
         {
-            if (!World.IsSafe(party.Position))
+            if (!PrepareRest(party, current))
             {
                 party.ActionQueue.Clear();
                 return;
             }
 
-            var restTime = LimitToActionTime(current, deltaTime);
-            current.AdvanceFixedCycles(restTime);
-            foreach (var fighter in party.Fighters)
-            {
-                fighter.AdvanceRestRecovery(restTime, Config.Recovery);
-            }
-
-            CompleteCurrentActionIfFinished(party);
+            AdvanceRest(party, current, deltaTime);
             return;
         }
 
@@ -1978,7 +1970,7 @@ public sealed partial class GameApplication
     private float GetExplorationBaseChance(PartyActionState? exploration)
     {
         var seconds = exploration?.Request.ActionType == PartyActionType.Explore
-            ? (float)exploration.ExplorationSecondsSinceReset
+            ? (float)exploration.EncounterSecondsSinceReset
             : 0;
         return GetEncounterBaseChance(seconds);
     }

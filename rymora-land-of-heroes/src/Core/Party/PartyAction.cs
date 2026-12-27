@@ -84,11 +84,11 @@ public sealed class PartyActionState
         float currentTime,
         double passedTime,
         int executedCount,
-        bool started, float? cautiousSpeed = null, int consecutiveFailures = 0, double explorationSecondsSinceReset = 0,
-        ExplorationProgress? exploration = null)
+        bool started, float? cautiousSpeed = null, int consecutiveFailures = 0, double encounterSecondsSinceReset = 0,
+        ExplorationProgress? exploration = null, RestShelterCover? shelter = null)
     {
         if (!float.IsFinite(currentTime) || !double.IsFinite(passedTime) || currentTime < 0 || passedTime < 0 || executedCount < 0
-            || consecutiveFailures < 0 || !double.IsFinite(explorationSecondsSinceReset) || explorationSecondsSinceReset < 0)
+            || consecutiveFailures < 0 || !double.IsFinite(encounterSecondsSinceReset) || encounterSecondsSinceReset < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(currentTime), "Action state values cannot be negative.");
         }
@@ -101,8 +101,9 @@ public sealed class PartyActionState
             Started = started,
             CautiousSpeed = cautiousSpeed,
             ConsecutiveFailures = consecutiveFailures,
-            ExplorationSecondsSinceReset = explorationSecondsSinceReset,
-            Exploration = request.ActionType == PartyActionType.Explore ? exploration ?? new ExplorationProgress() : null
+            EncounterSecondsSinceReset = encounterSecondsSinceReset,
+            Exploration = request.ActionType == PartyActionType.Explore ? exploration ?? new ExplorationProgress() : null,
+            Shelter = request.ActionType == PartyActionType.Rest ? shelter : null
         };
     }
 
@@ -110,7 +111,15 @@ public sealed class PartyActionState
     public float CurrentTime { get; private set; }
     public double PassedTime { get; private set; }
     public int ExecutedCount { get; private set; }
-    internal double ExplorationSecondsSinceReset { get; private set; }
+
+    /// <summary>
+    /// Seconds an Explore, or a Rest under a shelter, has gone without an encounter: the time that raises its chance, as an
+    /// Explore's.
+    /// </summary>
+    internal double EncounterSecondsSinceReset { get; private set; }
+
+    /// <summary>The shelter a Rest outside a Safe place runs under; null for a Rest at a Safe place and for every other action.</summary>
+    public RestShelterCover? Shelter { get; internal set; }
 
     /// <summary>The level and boss countdown of an Explore run; empty for every other action.</summary>
     public ExplorationProgress? Exploration { get; private init; }
@@ -188,15 +197,19 @@ public sealed class PartyActionState
 
     internal void CompleteExplorationCycle()
     {
-        ExplorationSecondsSinceReset += CurrentDuration;
+        EncounterSecondsSinceReset += CurrentDuration;
         MarkExecuted();
     }
 
     internal void ResetExplorationCycles()
     {
         ExecutedCount = 0;
-        ExplorationSecondsSinceReset = 0;
+        ResetEncounterSeconds();
     }
+
+    internal void AddEncounterSeconds(double seconds) => EncounterSecondsSinceReset += seconds;
+
+    internal void ResetEncounterSeconds() => EncounterSecondsSinceReset = 0;
 
     public bool IsComplete(int currentItemQuantity = 0)
     {

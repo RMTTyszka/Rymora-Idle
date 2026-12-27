@@ -420,9 +420,9 @@ public static class SaveRestorer
                 ? (float)(save.PassedTime % request.TimeToExecute)
                 : save.CurrentTime / save.Request.TimeToExecute * request.TimeToExecute;
         }
-        var explorationSeconds = request.ActionType == PartyActionType.Explore
+        var encounterSeconds = request.ActionType == PartyActionType.Explore
             ? save.ExplorationSecondsSinceReset ?? (double)save.ExecutedCount * save.Request.TimeToExecute
-            : 0;
+            : save.ExplorationSecondsSinceReset ?? 0;
         return PartyActionState.Restore(
             request,
             currentTime,
@@ -431,10 +431,11 @@ public static class SaveRestorer
             save.Started,
             save.CautiousSpeed,
             save.ConsecutiveFailures,
-            explorationSeconds,
+            encounterSeconds,
             save.Exploration is { } progress
                 ? ExplorationProgress.Restore(progress.LevelIndex, progress.Victories, progress.VictoriesBeforeBoss)
-                : null);
+                : null,
+            save.Shelter is { } shelter ? new RestShelterCover(shelter.ItemId, shelter.Level) : null);
     }
 
     private static PartyActionRequest RestoreRequest(PartyActionRequestSaveData save, GameConfig config, IReadOnlyDictionary<string, MaterialItem> materials)

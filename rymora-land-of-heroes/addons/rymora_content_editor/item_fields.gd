@@ -3,12 +3,14 @@ extends VBoxContainer
 
 ## Item fields besides name, level and weight: the icon, the base price, what the item can be used for and, for a
 ## consumable, the life and Spirit Points using it restores at once, the effect it gives, how long that effect lasts and
-## whether the item is an elixir.
+## whether the item is an elixir. Any item can also name what crafting it takes and whether it shelters a Rest.
 
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const ConsumableFields = preload("res://addons/rymora_content_editor/consumable_fields.gd")
+const CraftingFields = preload("res://addons/rymora_content_editor/item_crafting_fields.gd")
+const ShelterFields = preload("res://addons/rymora_content_editor/item_shelter_fields.gd")
 const USES := {"ingredient": "Ingredient", "sellable": "Sellable", "consumable": "Consumable"}
 
 const ICON_SIZE := 64
@@ -22,6 +24,8 @@ var _icon_path := ""
 var _price := LineEdit.new()
 var _uses: Dictionary = {}
 var _consumable := ConsumableFields.new()
+var _crafting := CraftingFields.new()
+var _shelter := ShelterFields.new()
 
 
 func _init() -> void:
@@ -43,6 +47,10 @@ func _init() -> void:
 	_add_row("Uses", flags)
 	_consumable.edited.connect(func() -> void: edited.emit())
 	add_child(_consumable)
+	_crafting.edited.connect(func() -> void: edited.emit())
+	add_child(_crafting)
+	_shelter.edited.connect(func() -> void: edited.emit())
+	add_child(_shelter)
 
 
 func display(record: Dictionary) -> void:
@@ -53,6 +61,8 @@ func display(record: Dictionary) -> void:
 	for key in _uses:
 		_uses[key].set_pressed_no_signal(record.get(key, false) == true)
 	_consumable.display(record)
+	_crafting.display(record)
+	_shelter.display(record)
 	_show_consumable_fields()
 
 
@@ -68,6 +78,11 @@ func apply(record: Dictionary) -> String:
 		record["icon"] = _icon_path
 	for key in _uses:
 		record[key] = _uses[key].button_pressed
+	var error := _crafting.apply(record)
+	if error.is_empty():
+		error = _shelter.apply(record)
+	if not error.is_empty():
+		return error
 	if not _uses.consumable.button_pressed:
 		ConsumableFields.clear(record)
 		return ""

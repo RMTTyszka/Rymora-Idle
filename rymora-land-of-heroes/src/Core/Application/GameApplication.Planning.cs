@@ -66,7 +66,7 @@ public sealed partial class GameApplication
             PartyPlanAction.Tame => IsPlannedHeroInParty(party, step.HeroId) && CanTameAt(position),
             PartyPlanAction.TrainAnimal => IsPlannedHeroInParty(party, step.HeroId) && CanTrainAt(position),
             PartyPlanAction.Explore => CanExplorePlace(party, position),
-            PartyPlanAction.Rest => World.IsSafe(position),
+            PartyPlanAction.Rest => CanRestAt(party, position),
             PartyPlanAction.Train => FindTechnique(position, step.TargetId!, step.SubjectId!) is not null
                 && party.Members.Any(hero => hero.Id == step.HeroId),
             PartyPlanAction.Craft => IsPlannedHeroInParty(party, step.HeroId) && IsKnownOrder(step.Crafting!) && World.HasWorkshop(position, step.Crafting!.Recipe.Workshop),

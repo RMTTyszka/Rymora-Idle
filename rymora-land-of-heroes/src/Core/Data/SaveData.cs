@@ -116,7 +116,11 @@ public sealed record PartyActionStateSaveData(
     float? CautiousSpeed = null,
     int ConsecutiveFailures = 0,
     double? ExplorationSecondsSinceReset = null,
-    ExplorationProgressSaveData? Exploration = null);
+    ExplorationProgressSaveData? Exploration = null,
+    RestShelterSaveData? Shelter = null);
+
+/// <summary>The shelter a Rest outside a Safe place runs under: the item and the level its reduction is read from.</summary>
+public sealed record RestShelterSaveData(string ItemId, int Level);
 
 /// <summary>The level an Explore run reached and its victories toward that level's boss.</summary>
 public sealed record ExplorationProgressSaveData(int LevelIndex, int Victories, int? VictoriesBeforeBoss);
