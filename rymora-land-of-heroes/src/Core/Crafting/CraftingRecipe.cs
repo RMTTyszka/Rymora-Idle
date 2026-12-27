@@ -12,7 +12,7 @@ namespace RymoraLandOfHeroes.Core.Crafting;
 /// <see cref="Produces"/> a material, such as an ingot, makes <see cref="ProductQuantity"/> units of that kind out of
 /// the one it takes. A recipe with a <see cref="Setting"/> also takes that second material, such as the ingot of a ring.
 /// A recipe for a <see cref="ProductItemId"/> makes that item of the items catalog out of one named material, such as a
-/// potion brewed from one herb.
+/// potion brewed from one herb, or out of any material of its kind, such as a sleeping bag sewn from leather.
 /// </summary>
 public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, MaterialKind MaterialKind, int MaterialQuantity,
     float Weight = 0)
@@ -84,6 +84,14 @@ public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, Ma
         {
             Workshop = Workshop.Apothecary,
             MaterialId = herb.Id,
+            ProductItemId = product.Id
+        };
+
+    /// <summary>A catalog item crafted from any material of one kind, such as a sleeping bag sewn from leather. It takes the material's level.</summary>
+    public static CraftingRecipe Item(ItemTemplate product, ItemCrafting crafting) =>
+        new(product.Id, product.Name, crafting.Kind, crafting.Quantity, product.Weight)
+        {
+            Workshop = WorkshopRules.ForEquipmentMaterial(crafting.Kind),
             ProductItemId = product.Id
         };
 

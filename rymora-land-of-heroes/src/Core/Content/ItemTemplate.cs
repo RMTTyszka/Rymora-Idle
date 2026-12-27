@@ -20,6 +20,12 @@ public static class ItemUsesExtensions
     public static bool IsValid(this ItemUses uses) => (uses & ~AllUses) == 0;
 }
 
+/// <summary>What an item takes to craft: <see cref="Quantity"/> units of any material of one <see cref="Kind"/>, such as leather.</summary>
+public sealed record ItemCrafting(MaterialKind Kind, int Quantity)
+{
+    public bool IsValid() => Enum.IsDefined(Kind) && Quantity > 0;
+}
+
 public sealed record AnimaStoneLearning
 {
     public AnimaStoneLearning(string powerId, int requiredQuantity)
@@ -42,7 +48,8 @@ public sealed record AnimaStoneLearning
 public sealed record ItemTemplate
 {
     public ItemTemplate(string id, string name, int level, float weight, ItemUses uses, long basePrice = 0,
-        string icon = "", AnimaStoneLearning? animaStone = null, ConsumableEffect? effect = null, ItemRestoration? restoration = null)
+        string icon = "", AnimaStoneLearning? animaStone = null, ConsumableEffect? effect = null, ItemRestoration? restoration = null,
+        ItemCrafting? crafting = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -63,6 +70,11 @@ public sealed record ItemTemplate
             throw new ArgumentException("Only a consumable item can carry an effect, with an effect id and a positive duration.", nameof(effect));
         }
 
+        if (crafting is not null && !crafting.IsValid())
+        {
+            throw new ArgumentException("A crafted item needs a known material kind and a positive quantity.", nameof(crafting));
+        }
+
         if (restoration is not null && (!restoration.IsValid() || (uses & ItemUses.Consumable) == 0))
         {
             throw new ArgumentException("Only a consumable item can restore life or Spirit Points, with no negative amount.", nameof(restoration));
@@ -78,6 +90,7 @@ public sealed record ItemTemplate
         AnimaStone = animaStone;
         Effect = effect;
         Restoration = restoration;
+        Crafting = crafting;
     }
 
     public string Id { get; }
@@ -96,6 +109,9 @@ public sealed record ItemTemplate
 
     /// <summary>What using the item restores at once, or null when it restores nothing.</summary>
     public ItemRestoration? Restoration { get; }
+
+    /// <summary>What crafting the item takes, or null when it cannot be crafted. The material's level becomes the item's level.</summary>
+    public ItemCrafting? Crafting { get; }
 
     /// <summary>Whether a hero can use the item, for what it restores or for its effect.</summary>
     public bool IsUsable => Effect is not null || Restoration is not null;

@@ -64,7 +64,7 @@ internal static class JsonGameContentLoader
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
         var hazardMaterials = LoadHazardMaterials(materialItems, GroupHerbsByTerrain(materialRecords, materialItems), config.Collection);
-        var recipes = LoadRecipes().Concat(LoadBrewRecipes(materialRecords, materialItems, items, config.Alchemy)).ToArray();
+        var recipes = LoadRecipes().Concat(LoadBrewRecipes(materialRecords, materialItems, items, config.Alchemy)).Concat(LoadItemRecipes(items)).ToArray();
         var regions = new RuntimeRegionCatalog(regionDefinitions);
         var zones = new RuntimeZoneCatalog(zoneDefinitions);
         var standardMaterial = new StandardEquipmentMaterial(materials.GetMaterial(standardEquipmentOre), config.Smelting, recipes);
@@ -138,6 +138,12 @@ internal static class JsonGameContentLoader
         records.Zip(materials).SelectMany(pair => new[] { (Product: pair.First.Potion, Herbs: alchemy.PotionHerbs), (Product: pair.First.Elixir, Herbs: alchemy.ElixirHerbs) }
             .Where(brew => !string.IsNullOrWhiteSpace(brew.Product))
             .Select(brew => CraftingRecipe.Brew(RequireBrewProduct(pair.Second, brew.Product!, items), pair.Second, brew.Herbs)));
+
+    /// <summary>Items that name what crafting them takes, such as a sleeping bag: they are made at the workshop of that material.</summary>
+    private static IEnumerable<CraftingRecipe> LoadItemRecipes(ItemCatalog items) =>
+        items.All.Where(item => item.Crafting is not null).Select(item => EquipmentMaterials.Contains(item.Crafting!.Kind)
+            ? CraftingRecipe.Item(item, item.Crafting)
+            : throw new InvalidOperationException($"Item {item.Name} cannot be crafted from {item.Crafting.Kind}."));
 
     private static ItemTemplate RequireBrewProduct(MaterialItem herb, string productId, ItemCatalog items) =>
         herb.Kind == MaterialKind.Herb && items.TryGet(productId, out var product) && product.Has(ItemUses.Consumable)
@@ -444,7 +450,8 @@ internal static class JsonGameContentLoader
             (item.Ingredient ? ItemUses.Ingredient : ItemUses.None)
             | (item.Sellable ? ItemUses.Sellable : ItemUses.None)
             | (item.Consumable ? ItemUses.Consumable : ItemUses.None),
-            item.BasePrice, item.Icon, effect: LoadConsumableEffect(item, effects), restoration: LoadRestoration(item)));
+            item.BasePrice, item.Icon, effect: LoadConsumableEffect(item, effects), restoration: LoadRestoration(item),
+            crafting: item.CraftingMaterialKind is { } kind ? new ItemCrafting(kind, item.CraftingMaterialQuantity) : null));
 
     /// <summary>What a consumable item restores at once, or null when it restores nothing.</summary>
     private static ItemRestoration? LoadRestoration(ItemDto item) => item.RestoresLife == 0 && item.RestoresSpiritPoints == 0
@@ -1253,6 +1260,8 @@ internal static class JsonGameContentLoader
         public bool Elixir { get; set; }
         public int RestoresLife { get; set; }
         public int RestoresSpiritPoints { get; set; }
+        public MaterialKind? CraftingMaterialKind { get; set; }
+        public int CraftingMaterialQuantity { get; set; } = 1;
     }
 
     private sealed class MonsterArchetypeDto
