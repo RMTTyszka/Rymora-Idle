@@ -219,7 +219,8 @@ public sealed class HeroActivityTests
             entry => Assert.Equal(ActivityEventKind.SpiritArrived, entry.Kind),
             entry => Assert.Equal(ActivityEventKind.HeroRevived, entry.Kind));
 
-        Assert.Equal(hero.MaxLife, hero.Life);
+        Assert.Equal(1, hero.Life);
+        Assert.Equal(1, hero.SpiritPoints);
         Assert.True(application.StartTravelActivity("fighter", Mine));
     }
 
@@ -256,7 +257,8 @@ public sealed class HeroActivityTests
         Assert.Equal(Town, heroParty.Position);
         Assert.True(application.CanReviveHero(heroParty.Id));
         Assert.True(application.ReviveHero(heroParty.Id));
-        Assert.Equal(hero.MaxLife, hero.Life);
+        Assert.Equal(1, hero.Life);
+        Assert.Equal(1, hero.SpiritPoints);
     }
 
     [Fact]

@@ -107,6 +107,7 @@ Confirmed:
 - A hero's level is calculated from the points in attributes and skills, with the creature level formula (see Creatures).
 - When a hero dies, they become a ghost.
 - A ghost hero must go to a church to be resurrected at the cross.
+- A creature that is resurrected comes back with exactly 1 life and 1 Spirit Point, whatever it had when it fell and whichever way it was resurrected (Ramiro, 2026-12-27; before, a hero came back with full life and kept the Spirit Points it had). `Creature.Resurrect` is the single path; today only the church uses it.
 - When a hero dies, nothing happens automatically: the player chooses where the spirit goes.
 - When a hero dies, the body will stay at the place of death for a limited time so the items can be recovered (Ramiro: a rule still to be implemented). Today there is no body: the dead hero keeps the items they carry and they travel with the spirit.
 

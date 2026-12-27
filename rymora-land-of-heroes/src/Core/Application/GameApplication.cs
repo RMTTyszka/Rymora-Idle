@@ -1143,7 +1143,7 @@ public sealed partial class GameApplication
         }
 
         var hero = party.Members.First(member => !member.IsAlive && member.MaxLife > 0);
-        hero.Heal(hero.MaxLife);
+        hero.Resurrect();
         if (hero.IsAlive)
         {
             PromoteLivingLeader(party);

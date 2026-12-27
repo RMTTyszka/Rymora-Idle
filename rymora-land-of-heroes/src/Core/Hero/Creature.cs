@@ -12,6 +12,7 @@ public sealed class Creature
 {
     /// <summary>A Vitality penalty can take the maximum life down to this and no further, so it never kills by itself.</summary>
     private const float MinimumPenalizedMaxLife = 1;
+    private const int ResurrectionPoints = 1;
     private readonly HashSet<string> _knownPlaceIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly SpiritPointsConfig _spiritPointsConfig;
     private readonly ItemLevelBonusRules _itemBonuses;
@@ -382,6 +383,16 @@ public sealed class Creature
         {
             LifeRecoverySeconds = 0;
         }
+    }
+
+    /// <summary>
+    /// Brings a fallen creature back with exactly 1 life and 1 Spirit Point (Ramiro, 2026-12-27), whatever it had when it fell.
+    /// The one way a creature revives; both values stay under the creature's maximums.
+    /// </summary>
+    internal void Resurrect()
+    {
+        Life = Math.Min(ResurrectionPoints, MaxLife);
+        _spiritPoints = Math.Min(ResurrectionPoints, MaxSpiritPoints);
     }
 
     internal bool TrySpendSpiritPoints(int cost)
