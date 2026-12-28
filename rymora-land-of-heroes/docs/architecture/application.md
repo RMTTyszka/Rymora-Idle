@@ -44,7 +44,7 @@ Existing initial implementation:
 ### 2.1 New game
 
 - `CharacterCreationRules` (Core) validates the hero drafts; `Bootstrap` never sees a draft that did not pass `CanStart`.
-- `BootstrapCoreFactory.CreateHeroDashboardGame` builds one party per draft (`party-1`, `party-2`, `party-3`) at the Starting place through `CreatureCatalog.CreateHero(templateId, draft)` and applies `StartingKnowledge`.
+- `BootstrapCoreFactory.CreateHeroDashboardGame` builds one party per draft (`party-1`, `party-2`, `party-3`) at the Starting place through `CreatureCatalog.CreateHero(draft)` and applies `StartingKnowledge`.
 - The old save is only replaced when the new game starts, so leaving character creation keeps it.
 
 The current bootstrap loads the config/content JSON, creates a map in `TileMapLayer` if the scene is empty, converts that map into `WorldState` and tries to load `user://saves/save-1.json`. Without a save, it creates a new game, selects `party-1`, queues a smoke `Mine` action using a catalog material and prints to the console when Core adds the item to the party's inventory. With a valid save, it restores the state and doesn't queue the initial smoke action.

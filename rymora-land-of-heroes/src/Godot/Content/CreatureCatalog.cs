@@ -22,6 +22,8 @@ internal sealed class CreatureCatalog : IMonsterDrops
     private readonly MonsterFactory _monsterFactory;
     private readonly HeroFactory _heroFactory;
     private readonly Func<int, RollRange> _monsterPoints;
+    private readonly Func<IEquipmentTemplate, MaterialItem?> _materialOf;
+    private readonly LifeConfig _heroLife;
     private readonly Dictionary<string, MonsterTemplate> _creatures;
     private readonly IReadOnlyList<Race> _races;
 
@@ -38,6 +40,8 @@ internal sealed class CreatureCatalog : IMonsterDrops
         _monsterFactory = new MonsterFactory(_progression, _random, _spiritPoints, config.MonsterMagicLevels, _itemBonuses, config.CreatureLevel, powers);
         _heroFactory = new HeroFactory(_progression);
         _monsterPoints = monsterPoints;
+        _materialOf = materialOf;
+        _heroLife = config.Life;
         var gear = new Dictionary<string, IEquipmentTemplate>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in equipment)
         {
@@ -190,27 +194,15 @@ internal sealed class CreatureCatalog : IMonsterDrops
         }
     }
 
-    /// <summary>A hero as the "Hero" template describes it, with the race, attributes and skills the template gives.</summary>
-    public Creature CreateHero(string name)
+    /// <summary>A hero as the player built it: its race, attributes, skills and weapon, with the game's life formula and no other gear.</summary>
+    public Creature CreateHero(HeroDraft draft)
     {
-        var template = GetCreature(name);
-        return CreateHero(name, template, template.Name, _heroFactory.CreateAttributes(template.Race), _heroFactory.CreateSkills(), template.Equipment,
-            template.Race);
-    }
-
-    /// <summary>A hero as the player built it, on top of the "Hero" template: its life, sprite and any gear besides the main hand.</summary>
-    public Creature CreateHero(string name, HeroDraft draft)
-    {
-        var template = GetCreature(name);
         var weapon = draft.Weapon ?? throw new ArgumentException("The hero draft has no weapon.", nameof(draft));
-        return CreateHero(name, template, draft.TrimmedName, _heroFactory.CreateAttributes(draft.Race, draft.Attributes),
-            _heroFactory.CreateSkills(draft.Skills), template.Equipment.WithMainHand(weapon), draft.Race);
+        var equipment = new EquipmentPool(new Dictionary<EquipmentSlot, IReadOnlyList<IEquipmentTemplate>>(), _materialOf).WithMainHand(weapon);
+        return new Creature(draft.TrimmedName, _heroFactory.CreateAttributes(draft.Race, draft.Attributes), _heroFactory.CreateSkills(draft.Skills),
+            StatBlock<PropertyType>.Create(0, 1), equipment.CreateEquipment(_random, 1), _heroLife,
+            spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, race: draft.Race, levelConfig: _levelConfig);
     }
-
-    private Creature CreateHero(string templateId, MonsterTemplate template, string name, StatBlock<AttributeType> attributes, StatBlock<SkillType> skills,
-        EquipmentPool equipment, Race? race) =>
-        new(name, attributes, skills, StatBlock<PropertyType>.Create(0, 1), equipment.CreateEquipment(_random, 1), template.Life,
-            spiritPointsConfig: _spiritPoints, itemBonuses: _itemBonuses, race: race, templateId: templateId, levelConfig: _levelConfig);
 
     public Creature CreateCreature(CreatureTemplate reference, int level)
     {
