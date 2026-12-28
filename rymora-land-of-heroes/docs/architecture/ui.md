@@ -114,6 +114,11 @@ Late TODO:
 - Used by the Masters trainee, the strategy hero, the history hero filter (with an `All heroes` row), the combat party selector, and the hero who gathers (dashboard gathering rows) or crafts (workshop `Craft` buttons). `OpenUnlessSingle` skips the question when there is only one choice.
 - The workshop screen no longer shows a crafter; it lists what any hero of the party carries, and the modal for `Craft` lists only the heroes who can craft the order, with their chances. A material whose recipes take a setting (jewelry: an ingot of the gems' level or higher, `CraftingSetting`/`JewelryRule`) shows a `Set in` selector with the qualifying ingots the party carries (`GameApplication.GetCraftingSettings`), lowest level first; without one its rows say `No ingot`.
 
+### 3.7 Gossip
+
+- The `Tavern` row of the local activities (and the tavern in the map menu, through `OpenMapScreen`) opens `HeroGossipPresenter` (`scenes/hero_gossip.tscn`), which works like the masters screen: a `Listener` button (picker modal with the living heroes), the count of gossips and of complete ones, a `Listen` button (`Add gossip` while drafting a plan), a panel with the test under way, and one row per gossip with its title (`???` until complete, then its text), progress and bar.
+- Everything it shows comes from `GameApplication.GetGossips` (`GossipStatus`: the gossip and the party's progress); it starts the action with `StartGossip` or adds a plan step, as every other action does.
+
 ---
 
 ## 4. Input

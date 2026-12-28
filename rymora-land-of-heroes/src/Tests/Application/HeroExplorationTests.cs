@@ -127,7 +127,7 @@ public sealed class HeroExplorationTests
         var application = new GameApplication(world, [party], TestObjectMother.CreateGameConfig(encounterProbability: 100),
             TestObjectMother.CreateMonster);
 
-        Assert.NotNull(application.Gossip(party.Id, "tavern-0"));
+        LearnPlacesByGossip(application, party);
         Assert.True(application.StartCombatActivity(party.Id, LoneGoblin));
         Assert.Single(application.ActiveCombats[party.Id].Monsters);
         application.StopActivity(party.Id);
@@ -263,12 +263,20 @@ public sealed class HeroExplorationTests
         var world = WithPlaces(source, [GoblinPatrol], new SequenceRandomSource(rolls));
         var application = new GameApplication(world,
             [party, city], TestObjectMother.CreateGameConfig(encounterProbability: 5, encounterRampPerSecond: 4, encounterRampMaxBonus: 8),
-            TestObjectMother.CreateMonster, new SequenceRandomSource(1, 0, 1, 1, 1, 1, 50, 50, 50, 50),
+            TestObjectMother.CreateMonster, new SequenceRandomSource(0, 1, 1, 1, 1, 1, 50, 50, 50, 50),
             progressionRandomSource: new FixedRandomSource(10_000),
             initiativeRandomSource: new SequenceRandomSource(Enumerable.Repeat(1, 8).ToArray()));
-        Assert.NotNull(application.Gossip(party.Id, "tavern-0"));
+        LearnPlacesByGossip(application, party);
         application.SetAdvancedHistoryEnabled(true);
         return (application, party);
+    }
+
+    /// <summary>The party's leader listens to the gossip of the tavern, which tells where both places are.</summary>
+    private static void LearnPlacesByGossip(GameApplication application, GameParty party)
+    {
+        Assert.True(application.StartGossip(party.Id, party.Leader!.Id, "tavern-0"));
+        application.Update(application.Config.Gossip.TestSeconds);
+        Assert.True(application.KnowsPlace(party.Id, new TilePosition(1, 0)));
     }
 
     private static WorldState WithPlaces(WorldState source, IReadOnlyList<EncounterTemplate> encounters, IRandomSource random) =>
@@ -279,7 +287,7 @@ public sealed class HeroExplorationTests
                 TerrainEncounters = [],
                 Place = new PlaceDefinition($"place-{tile.Position.X}", "Place", tile.Position, Levels: [new PlaceLevel(encounters)],
                     Taverns: [new TavernDefinition($"tavern-{tile.Position.X}", "Tavern",
-                        [new GossipDefinition($"gossip-{tile.Position.X}", "Two places nearby.", ["place-0", "place-1"])])])
+                        [new GossipDefinition($"gossip-{tile.Position.X}", "Two places nearby.", 1, ["place-0", "place-1"])])])
             }
             : tile), random);
 }

@@ -3,6 +3,8 @@ extends "res://addons/rymora_content_editor/place_service_fields.gd"
 
 const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
 
+const MAX_TOTAL := 1000000
+
 var _places := {}
 
 
@@ -52,6 +54,18 @@ func _add_gossip(tavern: Dictionary, original: Dictionary) -> void:
 	var places := SearchablePicker.menu()
 	places.text = "Places"
 	controls.add_child(places)
+	var total_label := Label.new()
+	total_label.text = "Total"
+	controls.add_child(total_label)
+	var total := SpinBox.new()
+	total.min_value = 0
+	total.max_value = MAX_TOTAL
+	total.step = 1
+	total.suffix = "progress"
+	total.custom_minimum_size.x = 170
+	var source_total: Variant = original.get(Files.field_key(original, "requiredProgress"))
+	total.value = int(source_total) if source_total is float or source_total is int else 0
+	controls.add_child(total)
 	var popup := places.get_popup()
 	popup.hide_on_checkable_item_selection = false
 	var saved_ids: Variant = original.get(Files.field_key(original, "placeIds"))
@@ -70,8 +84,9 @@ func _add_gossip(tavern: Dictionary, original: Dictionary) -> void:
 		popup.set_item_checked(index, selected.has(id))
 	places.disabled = popup.item_count == 0
 	var gossip := {"source": original, "id": str(original.get(Files.field_key(original, "id"), Files.new_guid())),
-		"text": text, "places": popup, "fields": fields}
+		"text": text, "places": popup, "total": total, "fields": fields}
 	text.text_changed.connect(func() -> void: _gossip_edited(tavern))
+	total.value_changed.connect(func(_value: float) -> void: _touch(tavern))
 	popup.index_pressed.connect(func(index: int) -> void:
 		popup.toggle_item_checked(index)
 		_gossip_edited(tavern)
@@ -119,9 +134,12 @@ func _write_details(entry: Dictionary, record: Dictionary) -> String:
 		var text: String = gossip.text.text
 		if text.strip_edges().is_empty():
 			return "Gossip %d needs text." % (index + 1)
+		if gossip.total.value < 1:
+			return "Gossip %d needs a total above 0." % (index + 1)
 		var saved: Dictionary = gossip.source.duplicate(true)
 		saved[Files.field_key(saved, "id")] = gossip.id
 		saved[Files.field_key(saved, "text")] = text
+		saved[Files.field_key(saved, "requiredProgress")] = int(gossip.total.value)
 		var place_ids := []
 		var popup: PopupMenu = gossip.places
 		for item in popup.item_count:

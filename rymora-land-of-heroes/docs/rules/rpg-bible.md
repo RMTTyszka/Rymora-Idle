@@ -864,12 +864,12 @@ Confirmed:
   - Prospect.
   - Explore (at a known, walkable place with exploration encounters).
   - Rest (at a Safe place, or anywhere with a sleeping bag or a tent: see Resting outside a Safe place).
-  - Gossip (at a tavern).
+  - Gossip (at a tavern; the player picks the hero who listens, see Place Knowledge and Gossip).
   - Train (with a master).
   - Craft (at a workshop).
   - Tame and Train animal (see Animal Taming).
 - Plans and macros offer the same actions (Ramiro, 2026-12-28): Travel, every action above, Sell, Loot, Revive, Use item and Empty backpack.
-  - Undecided: how long a Gossip takes. It takes no time today, so a repeating macro would test Persuasion without pause; until Ramiro decides, macros do not record it. Plans have it.
+  - Gossip takes time like any other action (Ramiro, 2026-12-28: 20 seconds for now, `gossip.testSeconds` in game_config.json and the Balance screen), so plans and macros have it like every other action. It is an action that runs in cycles, one test per cycle: a plan step has how many tests (a step that names none takes one) and a macro repeats it by count.
 - Running an action is the same thing whether a plan or a macro runs it (Ramiro, 2026-12-28): the same checks, the same time, the same result and, when it cannot run, the same reason shown to the player. Traveling always takes the time of the terrain.
 - An action that doesn't work out is skipped and the plan or the program goes on (Ramiro, 2026-12-28: "normalmente se tento uma ação e nao deu certo, seja pq nao tem o item, ou ja tem oq precisa e etc, nos vamos deixar passar"). It covers every action and every reason: the item is missing or locked, no merchant there buys it, the animal is already at the highest level, the backpack is full, the party is too heavy to travel. The next steps are tried where the party stands. The plan marks the step as skipped and both show the reason.
 - Only a party that can't act at all stops the plan and the program: a defeat, or no living hero.
@@ -1514,7 +1514,11 @@ Every hero knows the Starting place from the beginning, including heroes from ol
 
 A place can offer taverns. Each tavern has its own Gossip entries. Each entry contains the text shown to the player and can reveal any configured places. An entry can give a hint without revealing a place.
 
-The party leader attempts Gossip with Persuasion and Charisma, using the same difficulty as a training test. On success, the game chooses one of the tavern's entries with equal probability, shows its text and gives every hero in the party any places it reveals (Ramiro, 2026-12-15). A failed test gives the hero no information.
+Gossip works like training (Ramiro, 2026-12-28). Each gossip has its own total to fill, set on the gossip in the tavern form of the content editor (`requiredProgress`, above 0; the two gossips already registered hold 500, the value of a training, only as a starting value until Ramiro sets them). Listening takes the time of one test (20 seconds, see Hero Actions). At the end of that time the game draws one of the tavern's gossips with equal probability, whether or not it is already full, and takes the test for it: 1 to 100 + Persuasion points + Charisma points against the difficulty of a training test (50). The test adds to the gossip how far the total went past the difficulty, and a failure adds 0. The progress never goes past the total. A gossip that reaches its total gives its text and every place it reveals to every hero in the party (Ramiro, 2026-12-15); one that is still short shows only its progress, since Ramiro left what it says before that for later (he plans to turn gossip into a conversation, with several lines sent in turn). A complete gossip that is drawn again shows its text again, and the test still counts as a Persuasion test.
+
+The player picks the hero who listens on the Gossip screen, as for any action that has a hero (modal, starting on the leader; Ramiro, 2026-12-28); that hero takes the test, and a hero who dies or leaves the party ends the action. The progress belongs to the party, as the known places do: the party's progress on a gossip is the highest any of its heroes has, a test raises it for every hero in the party, and when heroes join a party each takes the highest progress any of them has on each gossip, together with the places. The progress is saved on each hero.
+
+The Gossip screen (the `Gossip` button of the tavern row, or the tavern in the map menu) shows the tavern's name, how many gossips it has and how many are complete, the listener button, a `Listen` button (`Add gossip` while drafting a plan), the current test with its time, and every gossip with a progress bar. A gossip shows "???" as its title, with its progress, until it is complete; a complete one shows its text. The history records each test: "???" with the progress, or the text when the gossip is complete.
 
 ## Crafting and Economy
 

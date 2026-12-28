@@ -57,9 +57,10 @@ public sealed record PartyPlanStep(
         _ => false
     };
 
-    /// <summary>Whether the action repeats a cycle, such as gathering, and its <see cref="Amount"/> counts how many.</summary>
+    /// <summary>Whether the action repeats a cycle, such as gathering or one Gossip test, and its <see cref="Amount"/> counts how many.</summary>
     [JsonIgnore]
-    public bool RunsInCycles => Action is PartyPlanAction.Gather or PartyPlanAction.Tame or PartyPlanAction.TrainAnimal or PartyPlanAction.Craft;
+    public bool RunsInCycles => Action is PartyPlanAction.Gather or PartyPlanAction.Tame or PartyPlanAction.TrainAnimal or PartyPlanAction.Craft
+        or PartyPlanAction.Gossip;
 
     /// <summary>Whether the action goes on for a time and its <see cref="Amount"/> counts the seconds.</summary>
     [JsonIgnore]

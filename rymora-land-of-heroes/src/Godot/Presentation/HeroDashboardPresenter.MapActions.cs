@@ -221,8 +221,7 @@ public partial class HeroDashboardPresenter
 
         foreach (var tavern in _application.World.GetTaverns(destination))
         {
-            add("Tavern", tavern.Name, "Gossip",
-                () => RunMapActivity(destination, new PartyPlanStep(PartyPlanAction.Gossip, TargetId: tavern.Id), () => ShowGossip(tavern.Id)),
+            add("Tavern", tavern.Name, "Gossip", () => OpenMapScreen(destination, () => OpenGossip(tavern.Id)),
                 tavern.Gossips is { Count: > 0 });
         }
 

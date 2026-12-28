@@ -19,7 +19,8 @@ public enum PartyActionType
     Prospect,
     Rest,
     Tame,
-    TrainAnimal
+    TrainAnimal,
+    Gossip
 }
 
 public enum PartyActionEndType

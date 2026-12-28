@@ -19,6 +19,9 @@
 	"maxLevel": 20,
 	"progressPerLevel": 500
   },
+  "gossip": {
+	"testSeconds": 20
+  },
   "creatureLevel": {
 	"skillCount": 10,
 	"attributeCount": 3,

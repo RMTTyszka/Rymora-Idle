@@ -138,7 +138,7 @@ public sealed partial class GameApplication
         PartyPlanAction.Train => StartOfTraining(party, step.HeroId!, step.TargetId!, step.SubjectId!),
         PartyPlanAction.Craft => StartOfCrafting(party, step.HeroId, step.Crafting!, step.Amount),
         PartyPlanAction.Sell => Sell(party, step),
-        PartyPlanAction.Gossip => ListenToGossip(party, step.TargetId!),
+        PartyPlanAction.Gossip => StartOfGossip(party, step.HeroId, step.TargetId!, step.Amount),
         PartyPlanAction.Loot => CollectGroundLoot(party) ? ActionStart.Done : ActionStart.Refused("There is no loot here the party can carry."),
         PartyPlanAction.Revive => ReviveHero(party) ? ActionStart.Done : ActionStart.Refused("There is no hero to revive here."),
         PartyPlanAction.UseItem => UseItem(party, step.HeroId, step.SubjectId!, step.ItemLevel),
@@ -258,6 +258,23 @@ public sealed partial class GameApplication
     }
 
     /// <summary>
+    /// The hero listens to the tavern's gossip for the time of one Gossip test, then takes it (Ramiro, 2026-12-28).
+    /// </summary>
+    /// <param name="tests">How many tests to take; a step that names none takes one.</param>
+    private ActionStart StartOfGossip(GameParty party, string? heroId, string tavernId, int tests)
+    {
+        if (!HasGossip(party.Position, tavernId))
+        {
+            return ActionStart.Refused("There is no gossip to hear here.");
+        }
+
+        return FindLivingMember(party, HeroIdOrLeader(party, heroId)) is { } listener
+            ? new ActionStart(new PartyActionRequest(PartyActionType.Gossip, PartyActionEndType.ByCount, Config.Gossip.TestSeconds,
+                LimitCount: Math.Max(1, tests), ItemId: tavernId, HeroId: listener.Id))
+            : ActionStart.Refused("The hero who should listen is not in the party or cannot act.");
+    }
+
+    /// <summary>
     /// The hero the step names sells; a step with no hero comes from a macro saved before the choice existed and sells from every
     /// hero of the party.
     /// </summary>
@@ -312,17 +329,6 @@ public sealed partial class GameApplication
 
         RecordItem(party, ActivityEventKind.ItemSold, item, units, seller, coins);
         return null;
-    }
-
-    private ActionStart ListenToGossip(GameParty party, string tavernId)
-    {
-        if (!HasGossip(party.Position, tavernId))
-        {
-            return ActionStart.Refused("There is no gossip to hear here.");
-        }
-
-        RecordActivity(party, ActivityEventKind.Gossip, subject: Gossip(party.Id, tavernId) ?? "No information obtained.");
-        return ActionStart.Done;
     }
 
     private static PartyActionEndType EndTypeOf(int limit, PartyActionEndType limited) => limit > 0 ? limited : PartyActionEndType.UntilStopped;

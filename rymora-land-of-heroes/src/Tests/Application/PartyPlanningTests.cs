@@ -121,7 +121,7 @@ public sealed class PartyPlanningTests
     [Fact]
     public void Selling_a_locked_stack_is_skipped_and_the_plan_goes_on()
     {
-        var (app, party) = CreateGame();
+        var (app, party) = CreateGame(rolls: [0, 100]);
         party.Position = City;
         var hero = party.Leader!;
         hero.Inventory.AddItem(new Item("Iron", 1, 1, 2, Kind: MaterialKind.Ore));
@@ -132,7 +132,7 @@ public sealed class PartyPlanningTests
         Assert.True(app.ExecutePlan(party.Id));
 
         app.Update(1);
-        app.Update(1);
+        app.Update(20);
 
         Assert.Equal(PartyPlanStatus.Completed, party.Plan!.Status);
         Assert.Equal(2, hero.Inventory.GetQuantity("Iron", 1));
@@ -142,7 +142,7 @@ public sealed class PartyPlanningTests
     [Fact]
     public void Timed_exploration_finishes_before_the_next_local_action()
     {
-        var (app, party) = CreateGame(safeCity: false);
+        var (app, party) = CreateGame(safeCity: false, rolls: [0, 100]);
         party.Position = City;
         app.BeginPlan(party.Id);
         Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Explore, Amount: 2)));
@@ -158,6 +158,8 @@ public sealed class PartyPlanningTests
         Assert.True(party.ActionQueue.IsIdle);
         Assert.Equal(1, party.Plan!.CompletedSteps);
         app.Update(0);
+        Assert.Equal(PartyActionType.Gossip, party.ActionQueue.Current!.Request.ActionType);
+        app.Update(20);
 
         Assert.Equal(PartyPlanStatus.Completed, party.Plan!.Status);
         Assert.Contains(app.ActivityHistory.Entries, entry => entry.Kind == ActivityEventKind.Gossip && entry.Subject == "A rumor");
@@ -223,15 +225,16 @@ public sealed class PartyPlanningTests
         Assert.NotNull(party.Plan.Message);
     }
 
-    private static (GameApplication App, GameParty Party) CreateGame(long coins = 100, bool safeCity = true)
+    /// <param name="rolls">What the random source gives, in order; a Gossip test takes the draw of the gossip first and then the die.</param>
+    private static (GameApplication App, GameParty Party) CreateGame(long coins = 100, bool safeCity = true, int[]? rolls = null)
     {
-        var random = new SequenceRandomSource(100, 0);
+        var random = new SequenceRandomSource(rolls ?? [100, 0]);
         var iron = new MaterialItem("Iron", 1, 1, Kind: MaterialKind.Ore);
         var source = TestObjectMother.CreateWorld(random, minePositions: [City]);
         var city = new PlaceDefinition("city", "City", City, IsSafe: safeCity, IsStart: true,
             Levels: [new([new("city-encounter", "Rats", [new CreatureTemplate("Rat")])])],
             Masters: [new(Master, "Master", [new(Lesson, TechniqueKind.Condition, 30, 1, Condition: CombatRuleCondition.Always)])],
-            Taverns: [new(Tavern, "Inn", [new("tip", "A rumor")])],
+            Taverns: [new(Tavern, "Inn", [new("tip", "A rumor", 1)])],
             Merchants: [new MerchantDefinition("city-merchant", "Merchant", BuysOre: true)]);
         var world = new WorldState(source.Tiles.Select(tile => tile.Position == City ? tile with { Place = city } : tile), random,
             hazardMaterials: new Dictionary<PartyActionType, HazardMaterials>

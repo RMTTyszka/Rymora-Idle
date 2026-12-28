@@ -14,6 +14,7 @@ public sealed class Creature
     private const float MinimumPenalizedMaxLife = 1;
     private const int ResurrectionPoints = 1;
     private readonly HashSet<string> _knownPlaceIds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _gossipProgress = new(StringComparer.OrdinalIgnoreCase);
     private readonly SpiritPointsConfig _spiritPointsConfig;
     private readonly ItemLevelBonusRules _itemBonuses;
     private readonly LifeConfig _lifeConfig;
@@ -305,6 +306,20 @@ public sealed class Creature
 
     internal void LearnPlaces(IEnumerable<string> placeIds) => _knownPlaceIds.UnionWith(placeIds);
     internal bool KnowsPlace(string placeId) => _knownPlaceIds.Contains(placeId);
+
+    /// <summary>How far the Gossip tests this creature knows of have filled each gossip, by gossip id (Ramiro, 2026-12-28).</summary>
+    internal IReadOnlyDictionary<string, int> GossipProgress => _gossipProgress;
+
+    internal int ProgressOnGossip(string gossipId) => _gossipProgress.GetValueOrDefault(gossipId);
+
+    /// <summary>Takes <paramref name="progress"/> as the creature's progress on a gossip when it is more than what it knew.</summary>
+    internal void RaiseGossipProgress(string gossipId, int progress)
+    {
+        if (progress > ProgressOnGossip(gossipId))
+        {
+            _gossipProgress[gossipId] = progress;
+        }
+    }
 
     public void SetCombatStrategy(IEnumerable<CombatStrategyRule> rules)
     {

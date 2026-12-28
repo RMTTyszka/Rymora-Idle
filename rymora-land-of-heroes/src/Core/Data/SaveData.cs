@@ -76,7 +76,8 @@ public sealed record CreatureSaveData(
     bool PointsExcludeBonuses = false,
     IReadOnlyDictionary<AttributeType, float>? OwnAttributeBonuses = null,
     IReadOnlyDictionary<SkillType, float>? OwnSkillBonuses = null,
-    IReadOnlyDictionary<string, float>? PowerCooldowns = null);
+    IReadOnlyDictionary<string, float>? PowerCooldowns = null,
+    IReadOnlyDictionary<string, int>? GossipProgress = null);
 
 /// <summary>The animal a hero tamed: the creature as it stands and the terrain it was tamed on.</summary>
 public sealed record TamedAnimalSaveData(CreatureSaveData Creature, TerrainType Terrain, string? TrainingFocus = null, int TrainingProgress = 0);

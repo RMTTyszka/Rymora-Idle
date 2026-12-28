@@ -41,4 +41,8 @@ public sealed record WorkshopDefinition(string Id, string Name, Workshop Kind) :
 
 public sealed record TavernDefinition(string Id, string Name, IReadOnlyList<GossipDefinition>? Gossips = null) : IPlaceService;
 
-public sealed record GossipDefinition(string Id, string Text, IReadOnlyList<string>? PlaceIds = null);
+/// <summary>
+/// A tavern's gossip. Its text and places come out once its progress reaches <paramref name="RequiredProgress"/>; every Gossip test
+/// that draws it adds to that progress (Ramiro, 2026-12-28).
+/// </summary>
+public sealed record GossipDefinition(string Id, string Text, int RequiredProgress, IReadOnlyList<string>? PlaceIds = null);

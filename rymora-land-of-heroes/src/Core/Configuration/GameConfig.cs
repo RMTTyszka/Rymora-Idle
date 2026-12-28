@@ -47,6 +47,7 @@ public sealed record GameConfig(
     public EncounterTuningConfig EncounterTuning { get; init; } = EncounterTuningConfig.Default;
     public PlaceLevelConfig PlaceLevels { get; init; } = PlaceLevelConfig.Default;
     public AnimalConfig Animals { get; init; } = AnimalConfig.Default;
+    public GossipConfig Gossip { get; init; } = GossipConfig.Default;
     public CreatureLevelConfig CreatureLevel { get; init; } = CreatureLevelConfig.Default;
     public double GroundLootLifetimeSeconds { get; init; } = Loot.LootGround.LifetimeSeconds;
 
@@ -149,6 +150,9 @@ public sealed record GameConfig(
 
         if (Animals is null || !Animals.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Animals), "Animal settings need positive times and a positive maximum level.");
+
+        if (Gossip is null || !Gossip.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Gossip), "A Gossip test needs a positive time.");
 
         if (CreatureLevel is null || !CreatureLevel.IsValid())
             throw new ArgumentOutOfRangeException(nameof(CreatureLevel), "The creature level needs positive skill and attribute counts and a positive divisor.");

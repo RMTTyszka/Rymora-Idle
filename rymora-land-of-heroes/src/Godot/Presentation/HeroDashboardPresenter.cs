@@ -71,6 +71,7 @@ public partial class HeroDashboardPresenter : Control
     private HeroMastersPresenter _masters = null!;
     private HeroBestiaryPresenter _bestiary = null!;
     private HeroWorkshopPresenter _workshop = null!;
+    private HeroGossipPresenter _gossip = null!;
     private HeroTravelMapPresenter _travelMap = null!;
     private Control _stage = null!;
     private Control _home = null!;
@@ -86,7 +87,6 @@ public partial class HeroDashboardPresenter : Control
     private IReadOnlyList<GroundLoot> _displayedGroundLoot = Array.Empty<GroundLoot>();
     private Button? _lootButton;
     private Label? _lootDescription;
-    private AcceptDialog _gossipDialog = null!;
     private readonly PickerModal _heroPicker = new();
 
     internal void Bind(GameApplication application, GameContent content, MacrosPresenter? macros, TileMapLayer terrain)
@@ -113,8 +113,6 @@ public partial class HeroDashboardPresenter : Control
         _stopButton.Pressed += StopActivity;
         _reviveButton = GetNode<Button>("%ReviveHero");
         _reviveButton.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Revive), application.ReviveHero);
-        _gossipDialog = new AcceptDialog { Title = "Gossip", DialogAutowrap = true, Exclusive = true };
-        AddChild(_gossipDialog);
         AddChild(_heroPicker);
 
         var heroList = GetNode<VBoxContainer>("%HeroList");
@@ -165,6 +163,7 @@ public partial class HeroDashboardPresenter : Control
         ConfigureParty();
         ConfigureMasters();
         ConfigureWorkshop();
+        ConfigureGossip();
         ConfigureInventory();
         Sync();
     }
@@ -188,6 +187,19 @@ public partial class HeroDashboardPresenter : Control
     }
 
     private void OpenMasters() => OpenScreen(_masters.Open);
+
+    private void ConfigureGossip()
+    {
+        _gossip = _stage.GetNode<HeroGossipPresenter>("HeroGossip");
+        _gossip.Bind(_application, LocationName);
+        _gossip.Closed += () =>
+        {
+            FinishMapPlan();
+            ShowHome();
+        };
+    }
+
+    private void OpenGossip(string tavernId) => OpenScreen(() => _gossip.Open(tavernId));
 
     private void ConfigureWorkshop()
     {
@@ -453,7 +465,7 @@ public partial class HeroDashboardPresenter : Control
 
         foreach (var (button, hasGossips) in _gossipButtons)
         {
-            button.Disabled = !canChoose || !hasGossips;
+            button.Disabled = !hasGossips;
         }
 
         if (_lootButton is not null)
@@ -494,6 +506,12 @@ public partial class HeroDashboardPresenter : Control
         {
             _activityDetails.Text = $"{CraftedName(order)}  ·  {action.ExecutedCount} of {request.LimitCount ?? 1} done";
         }
+        else if (request is { ActionType: PartyActionType.Gossip } && action is not null)
+        {
+            var tavern = _application.World.GetTaverns(selected.Position).FirstOrDefault(entry => entry.Id == request.ItemId);
+            var listener = selected.Members.FirstOrDefault(member => member.Id == request.HeroId) ?? hero;
+            _activityDetails.Text = $"{tavern?.Name ?? "Tavern"}  ·  {listener?.Name}";
+        }
         else if (request?.Lesson is { } lesson && action is not null)
         {
             var technique = $"{TrainingLabels.Kind(lesson.Technique.Kind)} {TrainingLabels.Subject(lesson.Technique, _application.Powers, _application.CombatValues)}";
@@ -524,6 +542,7 @@ public partial class HeroDashboardPresenter : Control
         _bestiary.Sync();
         _masters.Sync();
         _workshop.Sync();
+        _gossip.Sync();
     }
 
     private bool SyncProgramControls(GameParty party)
@@ -625,14 +644,8 @@ public partial class HeroDashboardPresenter : Control
 
         foreach (var tavern in showServices ? _application.World.GetTaverns(position) : [])
         {
-            var (button, _, _) = AddRow(_activityList, tavern.Name, "", drafting ? "Add gossip" : "Gossip", "Tavern");
-            button.Pressed += () =>
-            {
-                if (drafting)
-                    AddPlanStep(new PartyPlanStep(PartyPlanAction.Gossip, TargetId: tavern.Id));
-                else
-                    ShowGossip(tavern.Id);
-            };
+            var (button, _, _) = AddRow(_activityList, tavern.Name, "", "Gossip", "Tavern");
+            button.Pressed += () => OpenGossip(tavern.Id);
             _gossipButtons.Add((button, tavern.Gossips is { Count: > 0 }));
         }
 
@@ -770,18 +783,6 @@ public partial class HeroDashboardPresenter : Control
         return (button, detail, panel);
     }
 
-    private void ShowGossip(string tavernId)
-    {
-        if (_application.Parties.Selected is not { } party)
-        {
-            return;
-        }
-
-        _gossipDialog.DialogText = _application.Gossip(party.Id, tavernId) ?? "No information obtained.";
-        Sync();
-        _gossipDialog.PopupCentered(new Vector2I(460, 140));
-    }
-
     private void StartActivity(Func<string, bool> start)
     {
         var party = _application.Parties.Selected;
@@ -833,6 +834,7 @@ public partial class HeroDashboardPresenter : Control
             PartyActionType.Tame => "Taming an animal",
             PartyActionType.TrainAnimal => "Training the animal",
             PartyActionType.Craft => $"Crafting {CraftedName(request.Crafting!)}",
+            PartyActionType.Gossip => "Listening to gossip",
             PartyActionType.Travel when request is { TravelPurpose: TravelPurpose.ReturnToOrigin, Destination: { } origin } =>
                 $"Returning · {LocationName(origin)}",
             PartyActionType.Travel when request.Destination is { } destination => $"Traveling · {LocationName(destination)}",

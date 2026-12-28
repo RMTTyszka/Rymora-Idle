@@ -325,6 +325,7 @@ internal static class JsonGameContentLoader
             EncounterTuning = config.EncounterTuning,
             PlaceLevels = config.PlaceLevels,
             Animals = config.Animals,
+            Gossip = config.Gossip,
             CreatureLevel = config.CreatureLevel,
             GroundLootLifetimeSeconds = config.GroundLootLifetimeSeconds
         };
@@ -859,7 +860,7 @@ internal static class JsonGameContentLoader
             foreach (var gossip in tavern.Gossips ?? [])
             {
                 if (gossip is null || string.IsNullOrWhiteSpace(gossip.Id) || string.IsNullOrWhiteSpace(gossip.Text)
-                    || !gossipIds.Add(gossip.Id))
+                    || gossip.RequiredProgress <= 0 || !gossipIds.Add(gossip.Id))
                 {
                     throw new InvalidOperationException($"Tavern {tavern.Id} has an invalid or duplicate gossip.");
                 }
@@ -1025,6 +1026,7 @@ internal static class JsonGameContentLoader
         public EncounterTuningConfig EncounterTuning { get; set; } = EncounterTuningConfig.Default;
         public PlaceLevelConfig PlaceLevels { get; set; } = PlaceLevelConfig.Default;
         public AnimalConfig Animals { get; set; } = AnimalConfig.Default;
+        public GossipConfig Gossip { get; set; } = GossipConfig.Default;
         public CreatureLevelConfig CreatureLevel { get; set; } = CreatureLevelConfig.Default;
         public double GroundLootLifetimeSeconds { get; set; } = LootGround.LifetimeSeconds;
         public string StandardEquipmentOre { get; set; } = string.Empty;

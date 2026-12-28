@@ -85,6 +85,7 @@ public static class SaveSnapshotBuilder
             OwnAttributeBonuses: creature.OwnStatBonuses.Attributes.Count == 0 ? null : creature.OwnStatBonuses.Attributes,
             OwnSkillBonuses: creature.OwnStatBonuses.Skills.Count == 0 ? null : creature.OwnStatBonuses.Skills,
             PowerCooldowns: creature.PowerCooldowns.All.Count == 0 ? null : creature.PowerCooldowns.All.ToDictionary(),
+            GossipProgress: creature.GossipProgress.Count == 0 ? null : creature.GossipProgress.ToDictionary(),
             Companion: creature.Companion is { } animal ? new TamedAnimalSaveData(CreateCreature(animal.Creature), animal.Terrain, animal.Focus?.Id, animal.TrainingProgress) : null);
     }
 

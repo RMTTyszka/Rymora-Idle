@@ -183,6 +183,10 @@ public static class SaveRestorer
             var hero = RestoreCreature(member, resolver, config, findRace, findLife, bonusesCopiedIntoPoints: false);
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers, combatValues);
             hero.LearnPlaces(member.KnownPlaceIds ?? []);
+            foreach (var (gossipId, progress) in member.GossipProgress ?? new Dictionary<string, int>())
+            {
+                hero.RaiseGossipProgress(gossipId, progress);
+            }
             RestoreInventory(hero.Inventory, member.InventoryItems ?? [], items, playTimeSeconds);
             if (member.Companion is { } companion)
             {
@@ -421,6 +425,7 @@ public static class SaveRestorer
             PartyActionType.Explore => config.EncounterInterval,
             PartyActionType.Tame => config.Animals.TamingActionTime,
             PartyActionType.TrainAnimal => config.Animals.TrainingActionTime,
+            PartyActionType.Gossip => config.Gossip.TestSeconds,
             _ => save.IsDirectGathering ? config.Collection.GetGatheringActionTime(action) : save.TimeToExecute
         };
         return new PartyActionRequest(

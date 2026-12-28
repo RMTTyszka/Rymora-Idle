@@ -166,6 +166,11 @@ public static class SaveValidation
             throw new InvalidOperationException($"Creature {creature.Name} has invalid known place IDs.");
         }
 
+        if (creature.GossipProgress?.Any(pair => string.IsNullOrWhiteSpace(pair.Key) || pair.Value < 0) == true)
+        {
+            throw new InvalidOperationException($"Creature {creature.Name} has invalid gossip progress.");
+        }
+
         if (creature.Traits?.IsValid() == false)
         {
             throw new InvalidOperationException($"Creature {creature.Name} has an invalid innate effect or damage reaction.");
@@ -358,6 +363,12 @@ public static class SaveValidation
                 || request.LimitCount is not > 0 || request.TimeToExecute <= 0))
         {
             throw new InvalidOperationException($"Party {partyId} has an invalid crafting action.");
+        }
+
+        if (request.ActionType == nameof(PartyActionType.Gossip) && (string.IsNullOrWhiteSpace(request.ItemId)
+            || request.EndType != nameof(PartyActionEndType.ByCount) || request.LimitCount is not > 0 || request.TimeToExecute <= 0))
+        {
+            throw new InvalidOperationException($"Party {partyId} has an invalid gossip action.");
         }
 
         if (request.TravelStepTimes is { } steps && (request.ActionType != nameof(PartyActionType.Travel)

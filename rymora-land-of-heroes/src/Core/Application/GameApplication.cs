@@ -304,7 +304,7 @@ public sealed partial class GameApplication
             target.Position = source.Position;
         }
 
-        ShareKnownPlaces(target.Members.Append(hero));
+        ShareWhatHeroesKnow(target.Members.Append(hero));
         target.AddMember(hero);
         RecordActivity(target, ActivityEventKind.HeroJoinedParty, subject: target.Name, actor: hero);
 
@@ -365,7 +365,7 @@ public sealed partial class GameApplication
         var party = Parties.Get(partyId);
         if (party.IsReturning || party.IsTraining || party.Plan?.Status == PartyPlanStatus.Running
             || request.TravelPurpose != TravelPurpose.Outbound
-            || request.ActionType is PartyActionType.Train or PartyActionType.Craft or PartyActionType.Rest)
+            || request.ActionType is PartyActionType.Train or PartyActionType.Craft or PartyActionType.Rest or PartyActionType.Gossip)
         {
             return false;
         }
@@ -647,14 +647,22 @@ public sealed partial class GameApplication
     private static bool CanStartLocalActivity(GameParty party) =>
         party.CanRunMapActions && !party.IsTraveling && !party.IsTraining;
 
-    /// <summary>Heroes who join in one group each learn the places the others know.</summary>
-    private static void ShareKnownPlaces(IEnumerable<Creature> heroes)
+    /// <summary>
+    /// Heroes who join in one group each learn the places the others know and take the most any of them got on each gossip
+    /// (Ramiro, 2026-12-28: progress is shared the way known places are).
+    /// </summary>
+    private static void ShareWhatHeroesKnow(IEnumerable<Creature> heroes)
     {
         var group = heroes.ToArray();
-        var known = group.SelectMany(hero => hero.KnownPlaceIds).ToArray();
+        var knownPlaces = group.SelectMany(hero => hero.KnownPlaceIds).ToArray();
+        var gossipProgress = group.SelectMany(hero => hero.GossipProgress).ToArray();
         foreach (var hero in group)
         {
-            hero.LearnPlaces(known);
+            hero.LearnPlaces(knownPlaces);
+            foreach (var (gossipId, progress) in gossipProgress)
+            {
+                hero.RaiseGossipProgress(gossipId, progress);
+            }
         }
     }
 
@@ -673,37 +681,6 @@ public sealed partial class GameApplication
 
     public bool KnowsPlace(string partyId, TilePosition position) =>
         World.FindPlace(position) is { } place && Parties.Get(partyId).Members.Any(hero => hero.KnowsPlace(place.Id));
-
-    private bool HasGossip(TilePosition position, string tavernId) => FindTavern(position, tavernId) is { Gossips.Count: > 0 };
-
-    private TavernDefinition? FindTavern(TilePosition position, string tavernId) => World.GetTaverns(position)
-        .FirstOrDefault(tavern => string.Equals(tavern.Id, tavernId, StringComparison.OrdinalIgnoreCase));
-
-    public string? Gossip(string partyId, string tavernId)
-    {
-        var party = Parties.Get(partyId);
-        var tavern = FindTavern(party.Position, tavernId);
-        if (!CanStartLocalActivity(party) || tavern?.Gossips is not { Count: > 0 } gossips)
-        {
-            return null;
-        }
-
-        var hero = party.Leader!;
-        var test = _skillTests.Roll(hero, SkillType.Persuasion, TrainingConfig.TestLevel, RollKind.Gossip,
-            CreateRollRecorder(party), tavern.Name, Config.Training.ProgressionLevel);
-        if (!test.Passed)
-        {
-            return null;
-        }
-
-        var gossip = gossips[_randomSource.NextInclusive(0, gossips.Count - 1)];
-        foreach (var member in party.Members)
-        {
-            member.LearnPlaces(gossip.PlaceIds ?? []);
-        }
-
-        return gossip.Text;
-    }
 
     public IReadOnlyList<MasterDefinition> GetMasters(string partyId) => World.GetMasters(Parties.Get(partyId).Position);
 
@@ -1464,6 +1441,12 @@ public sealed partial class GameApplication
         if (current.Request.ActionType == PartyActionType.Craft)
         {
             AdvanceCrafting(party, current, elapsed);
+            return;
+        }
+
+        if (current.Request.ActionType == PartyActionType.Gossip)
+        {
+            AdvanceGossip(party, current, elapsed);
             return;
         }
 

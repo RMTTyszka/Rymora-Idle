@@ -68,6 +68,7 @@
           {
             "id": "745482ef-ed9b-4601-bb40-baf16faa58d3",
             "text": "There is an old graveyard to the north, where the dead do not rest.",
+            "requiredProgress": 500,
             "placeIds": [
               "937b5e66-6ed6-47ff-a8db-d85b19f3a4af"
             ]
@@ -221,6 +222,7 @@
           {
             "id": "56a38177-1649-4878-98a9-40eab9c6a70b",
             "text": "bla bla bla ",
+            "requiredProgress": 500,
             "placeIds": [
               "6629f2b8-895b-4af7-8042-e899652dbe5f"
             ]

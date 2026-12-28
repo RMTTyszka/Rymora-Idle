@@ -173,7 +173,7 @@ otherwise:
 Macros are saved per Party in `PartyAutomation`.
 
 - A `Macro` has a name and an ordered list of `MacroAction`s: the same `PartyPlanStep` a plan has, and how it repeats.
-- Every action a plan has can be recorded, except Gossip (see the open point in `docs/rules/rpg-bible.md`, Hero Actions).
+- Every action a plan has can be recorded, Gossip included (one repeat per test).
 - `MacroAction.RepeatModes` depends on the step: actions that run in cycles (`RunsInCycles`) take every mode, Explore and Rest (`RunsForTime`) take a duration or forever, the others run once.
 - Each Party has an active `Program`.
 - The `Program` is a linear sequence of Macro uses.
@@ -190,6 +190,7 @@ Macros are saved per Party in `PartyAutomation`.
 - `StartStep` runs it for a plan or a macro; `StartManually` runs it for the player, who must have a free party.
 - `FinishCurrentAction` ends an action; `GiveUpCurrentAction(party, reason)` skips one that can no longer be done. Both tell the plan and the program, which go on (`PartyPlan.SkippedSteps`, `ProgramRunner.SkipAction`).
 - `StopPlanAndProgram` is only for a party that can't act at all, such as a defeated one.
+- Gossip (`GameApplication.Gossip.cs`) is a cycle action like Craft: `StartOfGossip` queues a `PartyActionType.Gossip` request (`gossip.testSeconds`, the hero and the tavern id in `HeroId` and `ItemId`), `AdvanceGossip` takes one test per cycle (`HearGossip`) and records one macro repeat per test. Progress is kept per hero (`Creature.GossipProgress`, saved in `CreatureSaveData.GossipProgress`); the party reads the highest of its heroes, and `ShareWhatHeroesKnow` shares it, with the known places, when heroes join a party.
 - A new action is added there once. A macro asks for one cycle at a time, so `Pause` and `Stop` act between cycles.
 
 Current persistence:

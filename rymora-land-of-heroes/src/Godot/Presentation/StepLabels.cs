@@ -38,6 +38,7 @@ internal sealed class StepLabels(GameApplication application, Func<TilePosition,
         { Action: PartyPlanAction.Gather } => $"{step.Amount} cycles",
         { Action: PartyPlanAction.TrainAnimal } => $"{step.Amount} points",
         { Action: PartyPlanAction.Craft } => step.Amount == int.MaxValue ? "as many as possible" : $"{step.Amount} times",
+        { Action: PartyPlanAction.Gossip, Amount: > 1 } => $"{step.Amount} times",
         _ => string.Empty
     };
 
