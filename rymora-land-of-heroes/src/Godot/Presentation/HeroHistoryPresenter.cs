@@ -106,7 +106,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             }
 
             var party = _application.Parties.Get(entry.PartyId);
-            if (_heroId is not null && !(entry.HeroIds?.Contains(_heroId) ?? (party.OriginalHeroId == _heroId)))
+            if (_heroId is not null && entry.HeroIds?.Contains(_heroId) != true)
             {
                 continue;
             }

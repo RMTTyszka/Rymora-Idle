@@ -593,6 +593,9 @@ public sealed record CombatConfig(
     public float ChannelingProgressLossPercent { get; init; } = 20;
     public CastingSpeedConfig CastingSpeed { get; init; } = CastingSpeedConfig.Default;
     public PowerDelayConfig PowerDelay { get; init; } = PowerDelayConfig.Default;
+
+    /// <summary>What a critical hit multiplies the damage by: the base plus <paramref name="criticalDamage"/>, a percentage (20 turns 1.5 into 1.7).</summary>
+    public float GetCriticalMultiplier(float criticalDamage) => BaseCriticalMultiplier + criticalDamage / 100;
 }
 
 /// <summary>

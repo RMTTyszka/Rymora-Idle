@@ -92,7 +92,6 @@ public sealed class HeroPartyTests
         var combat = Assert.Single(restored.ActiveCombats).Value;
         Assert.Equal(restoredParty.Members, combat.Heroes.Select(hero => hero.Creature));
         Assert.Equal(follower.Id, restoredParty.Members[1].Id);
-        Assert.Equal(follower.Id, restored.Parties.Get(bram.Id).OriginalHeroId);
         Assert.Empty(restored.Parties.Get(bram.Id).Members);
 
         restored.Update(1);
@@ -159,7 +158,6 @@ public sealed class HeroPartyTests
             Parties = save.Parties.Select(party => party with
             {
                 Name = null,
-                OriginalHeroId = null,
                 Members = party.Members.Select(hero => hero with { Id = null }).ToArray()
             }).ToArray()
         };
@@ -168,7 +166,6 @@ public sealed class HeroPartyTests
         var source = restored.Parties.Get(bram.Id);
         var hero = source.Leader!;
         Assert.False(string.IsNullOrWhiteSpace(hero.Id));
-        Assert.Equal(hero.Id, source.OriginalHeroId);
         Assert.True(restored.MoveHero(bram.Id, hero, ayla.Id));
         Assert.Equal("Bram", source.Name);
         Assert.Contains(restored.ActivityHistory.Entries,

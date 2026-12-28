@@ -10,7 +10,7 @@ public sealed class Party
     private string? _name;
 
     public Party(string id, TilePosition position, long coins = 0,
-        string? name = null, string? originalHeroId = null)
+        string? name = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentOutOfRangeException.ThrowIfNegative(coins);
@@ -19,12 +19,10 @@ public sealed class Party
         Position = position;
         Coins = coins;
         _name = name;
-        OriginalHeroId = originalHeroId;
     }
 
     public string Id { get; }
     public string Name => _name ?? Id;
-    public string? OriginalHeroId { get; private set; }
     public IReadOnlyList<Creature> Members => _members;
     public Creature? Leader => _members.Count == 0 ? null : _members[0];
     public PartyActionQueue ActionQueue { get; } = new();
@@ -58,8 +56,6 @@ public sealed class Party
     /// <summary>Everyone who fights for the party: the heroes, then their animals.</summary>
     public IEnumerable<Creature> Fighters => _members.Concat(Animals);
 
-    /// <summary>The hero the group was formed around and is named after, while they are still in it.</summary>
-    public Creature? Owner => _members.FirstOrDefault(member => member.Id == OriginalHeroId);
     public bool CanRunMapActions => Leader?.IsAlive == true && !IsInCombat;
 
     public void AddMember(Creature hero)
@@ -71,7 +67,6 @@ public sealed class Party
 
         _members.Add(hero);
         _name ??= hero.Name;
-        OriginalHeroId ??= hero.Id;
     }
 
     public bool RemoveMember(Creature hero) => _members.Remove(hero);

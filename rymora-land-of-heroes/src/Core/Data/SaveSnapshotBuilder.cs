@@ -46,7 +46,6 @@ public static class SaveSnapshotBuilder
             party.EncounterState.TravelSecondsSinceReset,
             party.Coins,
             party.Name,
-            party.OriginalHeroId,
             party.EncounterState.GatheringSecondsSinceReset,
             party.CautiousMode,
             party.Plan);

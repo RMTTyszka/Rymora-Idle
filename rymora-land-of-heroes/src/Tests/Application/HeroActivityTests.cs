@@ -480,6 +480,31 @@ public sealed class HeroActivityTests
     }
 
     [Fact]
+    public void A_macro_sells_what_it_can_and_skips_locked_stacks()
+    {
+        var application = CreateApplication();
+        var party = application.Parties.Get("miner");
+        party.Position = Town;
+        party.AddMember(TestObjectMother.CreateCreature("carrier"));
+        var (keeper, seller) = (party.Members[0], party.Members[1]);
+        foreach (var hero in party.Members)
+        {
+            hero.Inventory.AddItem(new Item(Iron.Name, Iron.Level, Iron.Weight, 2, Kind: MaterialKind.Ore));
+        }
+
+        application.SetItemLocked(keeper, Iron.Name, Iron.Level, true);
+        party.Automation.AddMacro(new PartyMacro("sell", "Sell", [new SellMacroAction("sell-iron", Iron.Name, Iron.Level)]));
+        party.Automation.Program.AddStep("sell", RepeatPolicy.Once);
+        party.Automation.Runner.Play();
+
+        application.Update(0.1f);
+
+        Assert.NotEqual(ProgramRunnerState.Error, party.Automation.Runner.State);
+        Assert.Equal(2, keeper.Inventory.GetQuantity(Iron.Name, Iron.Level));
+        Assert.Equal(0, seller.Inventory.GetQuantity(Iron.Name, Iron.Level));
+    }
+
+    [Fact]
     public void Canceling_travel_does_not_record_an_arrival()
     {
         var application = CreateApplication();

@@ -171,8 +171,7 @@ public static class SaveRestorer
         Func<string, Race?> findRace,
         Func<string, LifeConfig?> findLife)
     {
-        var party = new GameParty(save.PartyId, RestorePosition(save.Position), save.Coins,
-            save.Name, save.OriginalHeroId)
+        var party = new GameParty(save.PartyId, RestorePosition(save.Position), save.Coins, save.Name)
         {
             IsInCombat = save.IsInCombat,
             CautiousMode = save.CautiousMode,

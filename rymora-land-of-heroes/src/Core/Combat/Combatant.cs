@@ -90,10 +90,10 @@ public sealed class Combatant
 	public float GetProperty(PropertyType property) => Creature.PropertyWithoutEffects(property) + _effects.Modifier(property);
 
 	/// <summary>The points of an attribute that combat reads: the creature's own plus what its active effects add.</summary>
-	public float GetAttributePoints(AttributeType attribute) => Creature.Attributes[attribute].Points + _effects.Modifier(attribute);
+	public float GetAttributePoints(AttributeType attribute) => Creature.Attributes[attribute].PointsWith(_effects.Modifier(attribute));
 
 	/// <summary>The value of an attribute that combat reads, from <see cref="GetAttributePoints"/>.</summary>
-	public float GetAttribute(AttributeType attribute) => GetAttributePoints(attribute) / Creature.Attributes[attribute].ValueDivisor;
+	public float GetAttribute(AttributeType attribute) => Creature.Attributes[attribute].ValueWith(_effects.Modifier(attribute));
 
 	public bool HasEffect(string effectId) => _effects.Has(effectId);
 

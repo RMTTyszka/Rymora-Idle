@@ -67,6 +67,7 @@ public sealed class AttributeModifierTests
     }
 
     [Theory]
+    [InlineData(AttributeType.Agility, false, 0, CombatEventType.Hit)]
     [InlineData(AttributeType.Agility, false, 10_000, CombatEventType.Miss)]
     [InlineData(AttributeType.Strength, true, -10_000, CombatEventType.Miss)]
     public void The_hit_test_reads_the_effective_attributes(AttributeType attribute, bool onAttacker, float points, CombatEventType expected)
@@ -76,7 +77,7 @@ public sealed class AttributeModifierTests
         hero = new Combatant(hero.Creature);
         var monster = QuietFighter("Monster");
         Grant(onAttacker ? hero : monster, attribute, points);
-        var combat = CombatBetween(hero, monster, new FixedRandomSource(1));
+        var combat = CombatBetween(hero, monster, new FixedRandomSource(1), combat: PowerRules with { DefenseBase = 3 });
 
         combat.RunTurn(1);
 
@@ -143,15 +144,27 @@ public sealed class AttributeModifierTests
     }
 
     [Fact]
-    public void A_vitality_penalty_never_takes_the_maximum_life_below_one()
+    public void A_vitality_penalty_leaves_at_least_the_life_of_one_point()
     {
         var bearer = Fighter("Bearer");
 
         Grant(bearer, AttributeType.Vitality, -1000);
 
-        Assert.Equal(1, bearer.Creature.MaxLife);
-        Assert.Equal(1, bearer.Creature.Life);
-        Assert.True(bearer.Creature.IsAlive);
+        Assert.Equal(102, bearer.Creature.MaxLife);
+        Assert.Equal(102, bearer.Creature.Life);
+    }
+
+    [Fact]
+    public void No_penalty_takes_an_attribute_below_one_point()
+    {
+        var bearer = Fighter("Bearer");
+
+        foreach (var attribute in Enum.GetValues<AttributeType>())
+        {
+            Grant(bearer, attribute, -1000, id: attribute.ToString());
+
+            Assert.Equal(1, bearer.GetAttributePoints(attribute));
+        }
     }
 
     [Fact]

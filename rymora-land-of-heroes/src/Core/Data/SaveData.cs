@@ -46,7 +46,6 @@ public sealed record PartySaveData(
     float TravelSecondsSinceEncounterReset = 0,
     long Coins = 0,
     string? Name = null,
-    string? OriginalHeroId = null,
     float GatheringSecondsSinceEncounterReset = 0,
     bool CautiousMode = false,
     PartyPlan? Plan = null);

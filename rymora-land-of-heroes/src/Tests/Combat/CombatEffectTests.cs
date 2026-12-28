@@ -350,17 +350,17 @@ public sealed class CombatEffectTests
     }
 
     [Fact]
-    public void Critical_damage_reads_the_effective_property()
+    public void Critical_damage_is_a_percentage_read_from_the_effective_property()
     {
         var hero = Attacker("Hero", attackTime: 1, baseDamage: 10);
         hero.Creature.Properties[PropertyType.Critical].AddPoints(100);
         var monster = QuietFighter("Monster");
-        ApplyTo(hero, PropertyEffect("deadly", PropertyType.CriticalDamage, 1), monster);
+        ApplyTo(hero, PropertyEffect("deadly", PropertyType.CriticalDamage, 50), monster);
         var combat = CombatBetween(hero, monster, new FixedRandomSource(1));
 
         combat.RunTurn(1);
 
-        Assert.Equal(27.5f, Of(combat, CombatEventType.Crit).Single().Damage);
+        Assert.Equal(22, Of(combat, CombatEventType.Crit).Single().Damage);
     }
 
     [Theory]

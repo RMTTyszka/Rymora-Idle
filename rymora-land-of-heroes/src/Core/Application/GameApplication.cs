@@ -1370,11 +1370,11 @@ public sealed partial class GameApplication
     public MonsterSheet GetMonsterSheet(string monsterId, MonsterTemplate template) =>
         _monsterSheets.BuildKind(template, Bestiary.GetProgress(monsterId));
 
-    /// <summary>Every living hero takes one Lore test for the monster killed; what the tests gather is added to its bestiary entry.</summary>
+    /// <summary>Every living hero takes one Lore test for the monster killed, the tamed animal does not; what the tests gather is added to its bestiary entry.</summary>
     private void StudyMonster(GameParty party, CombatInstance combat, string monsterId, string monsterName)
     {
         var progress = 0L;
-        foreach (var hero in combat.Heroes.Where(hero => hero.Creature.IsAlive))
+        foreach (var hero in combat.Heroes.Where(fighter => fighter.Creature.IsAlive && !fighter.IsCompanion))
         {
             var test = _skillTests.Roll(hero.Creature, SkillType.Lore, BestiaryConfig.TestLevel, RollKind.Discovery,
                 CreateRollRecorder(party), monsterName, Config.Bestiary.ProgressionLevel);
@@ -1642,10 +1642,10 @@ public sealed partial class GameApplication
             }
 
             var identity = string.IsNullOrEmpty(sell.ItemId) ? sell.ItemName : sell.ItemId;
-            foreach (var seller in party.Members)
+            foreach (var seller in party.Members.Where(member => member.Inventory.GetItem(identity, sell.ItemLevel) is { Locked: false }))
             {
                 var quantity = seller.Inventory.GetQuantity(identity, sell.ItemLevel);
-                if (quantity > 0 && !TrySellItem(party, seller, identity, sell.ItemLevel, quantity))
+                if (!TrySellItem(party, seller, identity, sell.ItemLevel, quantity))
                 {
                     runner.Fail($"Couldn't sell {sell.ItemName}.");
                     return;

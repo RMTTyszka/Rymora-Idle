@@ -117,6 +117,17 @@ public sealed class ItemUseTests
     }
 
     [Fact]
+    public void Outside_combat_a_penalty_never_takes_an_attribute_below_one_point()
+    {
+        var weakness = new EffectDefinition(Strength.Id, "Weakness", OneHour, [new AttributeModifierPart(AttributeType.Strength, -1000)]);
+        var hero = TestObjectMother.CreateCreature("Hero");
+
+        hero.LastingEffects.Add(weakness, OneHour);
+
+        Assert.Equal(1, hero.AttributePointsOutOfCombat(AttributeType.Strength));
+    }
+
+    [Fact]
     public void Outside_combat_an_attribute_bonus_counts_in_skill_tests_and_carrying()
     {
         var (application, hero) = Scenario(quantity: 1);

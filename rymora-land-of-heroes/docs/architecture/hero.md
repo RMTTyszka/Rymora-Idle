@@ -174,7 +174,7 @@ Functions of ValiantPoints, Reaction, Life: postponed.
 | Fortitude | Reduces damage (physical toughness) |
 | AttackDamage | Increases damage |
 | AttackSpeed | Speeds up the cooldown |
-| CriticalDamage | Critical damage multiplier |
+| CriticalDamage | Percentage added to the critical multiplier (20 is +0.2) |
 | ArmorPenetration | Reduces the target's effective protection |
 | Counter | Counterattack chance |
 | Threat | Aggro (being targeted) |

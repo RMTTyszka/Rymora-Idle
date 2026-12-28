@@ -145,7 +145,6 @@ public partial class HeroStatusPresenter : PanelContainer
         if (_selectedHero is null || selectedParty?.Members.Contains(_selectedHero) != true)
         {
             _selectedHero = selectedParty?.Leader
-                ?? _heroes.Select(row => row.Hero).FirstOrDefault(hero => hero.Id == selectedParty?.OriginalHeroId)
                 ?? _selectedHero
                 ?? _heroes.FirstOrDefault().Hero;
         }

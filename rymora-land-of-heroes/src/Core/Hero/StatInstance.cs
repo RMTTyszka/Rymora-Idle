@@ -24,12 +24,18 @@ public sealed class StatInstance
     /// </summary>
     public float Points => Math.Max(Minimum, BasePoints + (_bonus?.Invoke() ?? 0));
 
+    /// <summary>The points the stat reads as with <paramref name="bonus"/> points on top, such as an effect's, never below <see cref="Minimum"/>.</summary>
+    public float PointsWith(float bonus) => Math.Max(Minimum, Points + bonus);
+
     /// <summary>The fewest points the stat reads as, whatever its base and bonus. None unless set, as for skills.</summary>
     public float Minimum { get; internal set; } = float.NegativeInfinity;
 
     public float ValueDivisor { get; }
 
     public float GetValue() => Points / ValueDivisor;
+
+    /// <summary>The value of the stat with <paramref name="bonus"/> points on top, from <see cref="PointsWith"/>.</summary>
+    public float ValueWith(float bonus) => PointsWith(bonus) / ValueDivisor;
 
     public void AddPoints(float amount)
     {

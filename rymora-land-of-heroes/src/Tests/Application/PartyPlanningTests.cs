@@ -38,7 +38,7 @@ public sealed class PartyPlanningTests
 
         Assert.Equal(Origin, party.Position);
         Assert.Equal(100, party.Coins);
-        Assert.False(party.Owner!.Knowledge.KnowsCondition(CombatRuleCondition.Always));
+        Assert.False(party.Leader!.Knowledge.KnowsCondition(CombatRuleCondition.Always));
         Assert.True(party.ActionQueue.IsIdle);
         Assert.Empty(app.ActivityHistory.Entries);
 

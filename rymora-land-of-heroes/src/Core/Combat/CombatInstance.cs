@@ -508,7 +508,7 @@ public sealed partial class CombatInstance
         var critical = RollCritical(source, target);
         if (critical)
         {
-            damage *= _config.BaseCriticalMultiplier + source.GetProperty(PropertyType.CriticalDamage);
+            damage *= _config.GetCriticalMultiplier(source.GetProperty(PropertyType.CriticalDamage));
         }
 
         damage = FinalDamage(target, damage, weapon.DamageType);

@@ -267,7 +267,7 @@ public sealed class HeroCarryingTests
     public void A_strength_penalty_from_an_effect_slows_a_hero_that_was_free()
     {
         var hero = TestObjectMother.CreateCreature("Ayla");
-        Carry(hero, 41);
+        Carry(hero, 42);
         var combat = CombatWith(hero);
         var bearer = combat.Heroes[0];
         Assert.Equal(1, bearer.ActionSpeed);

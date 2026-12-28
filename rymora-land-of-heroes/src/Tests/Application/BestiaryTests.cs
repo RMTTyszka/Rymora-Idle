@@ -49,6 +49,19 @@ public sealed class BestiaryTests
     }
 
     [Fact]
+    public void The_tamed_animal_does_not_test()
+    {
+        var (application, party) = CreateApplication(Roll);
+        var hero = AddHero(party, "Aria");
+        hero.SetCompanion(new TamedAnimal(TestObjectMother.CreateCreature("Wolf"), TerrainType.Plain));
+        application.StartCombat(party.Id, Solo);
+
+        application.Update(1);
+
+        Assert.Equal(Margin(hero), application.Bestiary.GetProgress("Goblin"));
+    }
+
+    [Fact]
     public void A_failed_test_adds_nothing_but_the_monster_is_registered()
     {
         var (application, party) = CreateApplication(roll: 10);

@@ -204,7 +204,8 @@ public sealed class Creature
     public float BaseMaxLife => _lifeConfig.BaseLife + Attributes[AttributeType.Vitality].GetValue() * _lifeConfig.VitalityLifeMultiplier;
 
     /// <summary>What the Vitality of the active effects adds to the maximum life right now.</summary>
-    public float MaxLifeBonus => _vitalityEffectPoints / Attributes[AttributeType.Vitality].ValueDivisor * _lifeConfig.VitalityLifeMultiplier;
+    public float MaxLifeBonus =>
+        (Attributes[AttributeType.Vitality].ValueWith(_vitalityEffectPoints) - Attributes[AttributeType.Vitality].GetValue()) * _lifeConfig.VitalityLifeMultiplier;
 
     /// <summary>The current Spirit Points, never above the maximum, as <see cref="Life"/>.</summary>
     public int SpiritPoints => Math.Min(_spiritPoints, MaxSpiritPoints);
@@ -214,8 +215,8 @@ public sealed class Creature
         _spiritPointsConfig.BasePoints + _spiritPointsConfig.PointsPerIntuitionModifier * Math.Truncate(IntuitionWithEffects)
         + EquipmentBonus(PropertyType.SpiritPoints)));
 
-    private float IntuitionWithEffects =>
-        Attributes[AttributeType.Intuition].GetValue() + _intuitionEffectPoints / Attributes[AttributeType.Intuition].ValueDivisor;
+    private float IntuitionWithEffects => Attributes[AttributeType.Intuition].ValueWith(_intuitionEffectPoints);
+
     internal double SpiritRecoverySeconds { get; private set; }
     internal double LifeRecoverySeconds { get; private set; }
     public StatBlock<AttributeType> Attributes { get; }
@@ -472,10 +473,10 @@ public sealed class Creature
     }
 
     /// <summary>The points of an attribute outside combat: the creature's own plus what the effects it carries beyond combat add.</summary>
-    public float AttributePointsOutOfCombat(AttributeType attribute) => Attributes[attribute].Points + LastingEffects.Modifier(attribute);
+    public float AttributePointsOutOfCombat(AttributeType attribute) => Attributes[attribute].PointsWith(LastingEffects.Modifier(attribute));
 
     /// <summary>The value of an attribute outside combat, from <see cref="AttributePointsOutOfCombat"/>.</summary>
-    public float AttributeOutOfCombat(AttributeType attribute) => AttributePointsOutOfCombat(attribute) / Attributes[attribute].ValueDivisor;
+    public float AttributeOutOfCombat(AttributeType attribute) => Attributes[attribute].ValueWith(LastingEffects.Modifier(attribute));
 
     /// <summary>A property outside combat: the value without combat effects plus what the effects it carries beyond combat add.</summary>
     public float PropertyOutOfCombat(PropertyType property) => PropertyWithoutEffects(property) + LastingEffects.Modifier(property);

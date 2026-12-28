@@ -18,7 +18,7 @@ Level (Ramiro, 2026-12-25): every creature's level is the average of the points 
 
 Passive powers (Ramiro, 2026-12-25): a passive power comes active when a creature is born with it or learns it, unless the creature already keeps an active power of that category; the player can turn the passive powers of a hero and of a tamed animal on and off (the animal's are on its owner's Powers tab). One active per category and switching only outside combat still apply. No monster of the content has two passive powers of a category: the content loader refuses it.
 
-Attributes (Ramiro, 2026-12-25): no creature's attribute reads below 1 point, whatever its race or bonuses take away. Every creature reads its race's attribute points and its kind's attribute and skill points (a monster's archetype and record) at every query and keeps only its own points, the ones it rolled, trained or was given (Ramiro, 2026-12-15 rule, now for monsters and animals too). Editing a race, an archetype or a monster record reaches saved animals and monsters in combat, and the points an animal gained in training or combat stay its own. Saves written before kept the race and kind inside the points of monsters and animals; they are taken out once on load.
+Attributes (Ramiro, 2026-12-25): no creature's attribute reads below 1 point, whatever its race, its bonuses or the effects on it take away (effects: Ramiro, 2026-12-28), in and out of combat. Every creature reads its race's attribute points and its kind's attribute and skill points (a monster's archetype and record) at every query and keeps only its own points, the ones it rolled, trained or was given (Ramiro, 2026-12-15 rule, now for monsters and animals too). Editing a race, an archetype or a monster record reaches saved animals and monsters in combat, and the points an animal gained in training or combat stay its own. Saves written before kept the race and kind inside the points of monsters and animals; they are taken out once on load.
 
 The only differences between them are decisions of Ramiro:
 
@@ -864,7 +864,7 @@ Confirmed:
   - Train (with a master).
   - Craft (at a workshop).
   - Tame and Train animal (see Animal Taming).
-- Programs (macros) can also use the steps Move to, the gathering actions, Sell and Empty backpack.
+- Programs (macros) can also use the steps Move to, the gathering actions, Sell and Empty backpack. A Sell step skips the locked stacks and the program goes on (Ramiro, 2026-12-28).
 
 Confirmed:
 
@@ -1193,7 +1193,7 @@ Confirmed:
 - Critical increases the critical hit chance.
 - Resiliense reduces the chance of taking a critical hit.
 - A critical hit increases damage.
-- CriticalDamage increases critical damage.
+- CriticalDamage increases critical damage. It is a percentage (Ramiro, 2026-12-28): each point adds 1% to what a critical hit multiplies the damage by, so 20 turns x1.5 into x1.7.
 
 Confirmed:
 
@@ -1401,7 +1401,7 @@ Confirmed (2026-12-08):
 - Attribute modifiers (Ramiro, 2026-12-09): the bonus counts in points, in every combat test and calculation that uses the attribute: weapon hit and evasion, the power test and the resistance, the beneficial effect test, the caster's scaling points (P) and the attribute terms of power amounts. Training still improves the creature's own points, never the effect's.
 - A Vitality bonus or penalty changes the maximum life by what the same points would give a hero at creation, for as long as the effect lasts. It does not give current life: the life stays as it was.
   - When the maximum life drops, by the end of the effect or by a penalty, and the current life is above the new maximum, the current life drops to the new maximum (Ramiro, 2026-12-09).
-  - A Vitality penalty never takes the maximum life below 1, so it does not kill by itself (Ramiro, 2026-12-09).
+  - A Vitality penalty counts down to the 1-point minimum of every attribute (Ramiro, 2026-12-28) and never takes the maximum life below 1, so it does not kill by itself (Ramiro, 2026-12-09).
 - An Intuition bonus or penalty changes the maximum Spirit Points in the same way, in and out of combat, for as long as the effect lasts: it does not give current Spirit Points, and the ones above a maximum that drops are lost.
 - A Strength bonus or penalty changes the carrying capacity for as long as the effect lasts, so it can free a slowed hero or slow a free one in the middle of the combat. It only acts through the existing weight slowdown; there is no new speed rule (Ramiro, 2026-12-09).
 - "Has effect" and "Lacks effect" match the effect; each effect is one value to learn.
@@ -1488,7 +1488,7 @@ Ramiro, 2026-12-15: nothing worked out by a rule is ever stored. A value such as
 Confirmed (Ramiro, 2026-12-15):
 
 - The Bestiary holds what the player has learned about each kind of monster. It is game-wide (not per hero or party) and counts per monster, never per race.
-- Learning works like training with a master: every living hero takes one Lore test (1 to 100 + Lore points + Wisdom points) against 50 for each monster killed. Three goblins killed means three tests for each living hero, and a dead hero does not test. Each test adds to the monster's progress how far its total went past 50 (a failure adds 0). There is no cap.
+- Learning works like training with a master: every living hero takes one Lore test (1 to 100 + Lore points + Wisdom points) against 50 for each monster killed. Three goblins killed means three tests for each living hero, and a dead hero does not test. The tamed animal does not test (Ramiro, 2026-12-28). Each test adds to the monster's progress how far its total went past 50 (a failure adds 0). There is no cap.
 - A passed test can raise Lore and Wisdom as if the target were level 20 (`bestiary.progressionLevel`, same value as training).
 - A monster killed for the first time gets its entry even when every test failed (progress 0).
 - Tiers revealed by the progress (`bestiary` in game_config.json, shown in the Balance screen): attributes at 150, skills at 300, weaknesses at 500, everything else at 800.
