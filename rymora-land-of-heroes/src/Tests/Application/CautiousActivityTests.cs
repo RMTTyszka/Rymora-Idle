@@ -51,6 +51,27 @@ public sealed class CautiousActivityTests
     }
 
     [Fact]
+    public void Every_living_hero_sneaks_and_the_worst_result_sets_the_speed()
+    {
+        var world = TestObjectMother.CreateWorld(new SequenceRandomSource(9999), minePositions: [Mine]);
+        var party = new GameParty("hero", Mine);
+        foreach (var name in new[] { "First", "Second", "Third" })
+        {
+            party.AddMember(TestObjectMother.CreateCreature(name));
+        }
+
+        var config = TestObjectMother.CreateGameConfig() with { SkillTests = SkillTestConfig.Default };
+        var app = new GameApplication(world, [party], config, TestObjectMother.CreateMonster,
+            new SequenceRandomSource(100, 1, 75, Collected),
+            progressionRandomSource: new SequenceRandomSource(Enumerable.Repeat(10000, 20).ToArray()));
+
+        Assert.True(app.StartGatheringActivity(party.Id, party.Members[0].Id, PartyActionType.Mine, Iron, cautious: true));
+        app.Update(0.5f);
+
+        Assert.Equal(0.6f, party.ActionQueue.Current!.CautiousSpeed!.Value, 4);
+    }
+
+    [Fact]
     public void Cautious_gathering_halves_its_existing_encounter_chance_and_preserves_speed_after_save()
     {
         var (app, party) = Create(75, encounterProbability: 20);

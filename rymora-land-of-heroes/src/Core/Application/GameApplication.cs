@@ -1605,8 +1605,11 @@ public sealed partial class GameApplication
             state.SetCautiousSpeed(cautious.MinimumSpeedMultiplier);
             return cautious.MinimumSpeedMultiplier;
         }
-        var test = _skillTests.Roll(party.Leader!, SkillType.Stealth, zone.Level, RollKind.Cautious, CreateRollRecorder(party));
-        var margin = Math.Clamp(test.Margin / cautious.MarginForMaximum, 0, 1);
+        // Every living hero sneaks and the worst result counts (Ramiro, 2026-12-28).
+        var tests = party.Members.Where(hero => hero.IsAlive)
+            .Select(hero => _skillTests.Roll(hero, SkillType.Stealth, zone.Level, RollKind.Cautious, CreateRollRecorder(party)))
+            .ToArray();
+        var margin = tests.Length == 0 ? 0 : Math.Clamp(tests.Min(test => test.Margin) / cautious.MarginForMaximum, 0, 1);
         var speed = cautious.MinimumSpeedMultiplier + (cautious.MaximumSpeedMultiplier - cautious.MinimumSpeedMultiplier) * margin;
         state.SetCautiousSpeed(speed);
         return speed;
