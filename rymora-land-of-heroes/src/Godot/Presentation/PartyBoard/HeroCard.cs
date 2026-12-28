@@ -36,7 +36,12 @@ internal sealed partial class HeroCard : PanelContainer
         rows.AddChild(_life);
         if (hero.Companion is { } animal)
         {
-            rows.AddChild(new AnimalTag(hero, animal));
+            rows.AddChild(TamedTag.ForAnimal(hero, animal));
+        }
+
+        if (hero.Mount is { } mount)
+        {
+            rows.AddChild(TamedTag.ForMount(hero, mount));
         }
         AddChild(rows);
         SyncLife();
@@ -58,15 +63,19 @@ internal sealed partial class HeroCard : PanelContainer
         return PartyColumn.DragPayload(_hero);
     }
 
-    /// <summary>A hero dropped here moves to this party; an animal dropped here goes to this hero when they have none.</summary>
-    public override bool _CanDropData(Vector2 atPosition, Variant data) =>
-        PartyColumn.IsAnimalPayload(data) ? _hero.Companion is null : _column.CanDrop(atPosition, data);
+    /// <summary>A hero dropped here moves to this party; an animal or a mount dropped here goes to this hero when they have none.</summary>
+    public override bool _CanDropData(Vector2 atPosition, Variant data) => PartyColumn.TamedKindOf(data) switch
+    {
+        TamedKind.Animal => _hero.Companion is null,
+        TamedKind.Mount => _hero.Mount is null,
+        _ => _column.CanDrop(atPosition, data)
+    };
 
     public override void _DropData(Vector2 atPosition, Variant data)
     {
-        if (PartyColumn.IsAnimalPayload(data))
+        if (PartyColumn.TamedKindOf(data) is not null)
         {
-            _column.DropAnimal(data, _hero.Id);
+            _column.DropTamed(data, _hero.Id);
         }
         else
         {

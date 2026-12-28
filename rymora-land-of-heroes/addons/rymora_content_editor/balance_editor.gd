@@ -64,6 +64,7 @@ const LABELS := {
 	"monsterMagicLevels.maxItemLevel": "Monster gear maximum item level",
 	"monsterMagicLevels.chances.#.levelOffset": "Monster gear roll %d: item level offset",
 	"monsterMagicLevels.chances.#.chancePercent": "Monster gear roll %d: chance",
+	"carrying.riderBodyWeight": "Rider body weight on a mount",
 }
 const UNITS := {
 	"placeLevels.victoriesBeforeBoss": "weight",
@@ -76,6 +77,7 @@ const UNITS := {
 	"animals.trainingActionTime": "s",
 	"animals.maxLevel": "level",
 	"animals.progressPerLevel": "progress",
+	"carrying.riderBodyWeight": "weight",
 	"creatureLevel.skillCount": "skills",
 	"creatureLevel.attributeCount": "attributes",
 	"powerDelay.baseSeconds": "s",

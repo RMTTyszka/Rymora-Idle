@@ -98,7 +98,8 @@ internal static class JsonGameContentLoader
             terrainTileDefinitions));
         ValidateMonsterPowers(creatureDefinitions, encounterTemplates, powers);
         creatures.ValidateEncounters(encounterTemplates);
-        creatures.ValidateTamableCreatures(terrainTileDefinitions.Select(tile => tile.Terrain), config.Animals.MaxLevel);
+        creatures.ValidateTamableCreatures(terrainTileDefinitions.Select(tile => ($"Terrain {tile.Terrain.Type}", tile.Terrain.Tamables))
+            .Concat(regionDefinitions.Select(region => ($"Region {region.Name}", region.Tamables))), config.Animals.MaxLevel);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
             .Concat(items.All.Select(item => (item.Id, item.Name)))
@@ -535,7 +536,8 @@ internal static class JsonGameContentLoader
             ParseRank(creature),
             (creature.ExtraWeapons ?? []).ConvertAll(weapon => new ExtraWeaponDefinition(weapon.Weapons ?? [],
                 weapon.Natural is null ? null : ParseNaturalGear(weapon.Natural))),
-            creature.Tamable));
+            creature.Tamable,
+            creature.MountSpeedPercent is { } speed ? new MountTraits(speed) : null));
 
     private static MonsterRankProfile ParseRank(CreatureDto creature) => new(
         string.IsNullOrWhiteSpace(creature.Rank) ? MonsterRank.Normal : ParseEnum<MonsterRank>(creature.Rank),
@@ -716,7 +718,8 @@ internal static class JsonGameContentLoader
             region.EncounterProbabilityModifier,
             ReadEncounters(region.Encounters, region.EncounterChances, creatureNames, $"Region {region.Name}"),
             region.EncounterChances,
-            GodotColorParser.ParseHex(region.Color)));
+            GodotColorParser.ParseHex(region.Color),
+            new TamableAnimals(region.TamableCreatures ?? [], region.TamableChances)));
     }
 
     private static IReadOnlyList<ZoneDefinition> LoadZones(string path)
@@ -1209,6 +1212,7 @@ internal static class JsonGameContentLoader
         public string? Rank { get; set; }
         public List<string>? RankAbilities { get; set; }
         public bool Tamable { get; set; }
+        public float? MountSpeedPercent { get; set; }
         public List<ExtraWeaponDto>? ExtraWeapons { get; set; }
         public List<CombatStrategyRule>? Strategy { get; set; }
         public List<string>? PowerIds { get; set; }
@@ -1326,6 +1330,8 @@ internal static class JsonGameContentLoader
         public List<EncounterDto>? Encounters { get; set; }
         public Dictionary<string, double>? EncounterChances { get; set; }
         public string Color { get; set; } = "#FFFFFF";
+        public List<string>? TamableCreatures { get; set; }
+        public Dictionary<string, double>? TamableChances { get; set; }
     }
 
     private sealed class ZoneDto

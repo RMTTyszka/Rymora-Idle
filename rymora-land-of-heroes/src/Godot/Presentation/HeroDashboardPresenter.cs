@@ -35,6 +35,7 @@ public partial class HeroDashboardPresenter : Control
     private Button? _exploreButton;
     private Button? _restButton;
     private CheckBox _cautious = null!;
+    private CheckBox _mounted = null!;
     private readonly List<Button> _saleButtons = new();
     private readonly List<(Button Button, bool HasGossips)> _gossipButtons = new();
 
@@ -145,6 +146,17 @@ public partial class HeroDashboardPresenter : Control
                     _application.SetPlanCautiousMode(selectedParty.Id, enabled);
                 else
                     _application.SetCautiousMode(selectedParty.Id, enabled);
+            }
+        };
+        _mounted = GetNode<CheckBox>("%MountedMode");
+        _mounted.Toggled += enabled =>
+        {
+            if (_application.Parties.Selected is { } selectedParty)
+            {
+                if (selectedParty.Plan?.Status == PartyPlanStatus.Draft)
+                    _application.SetPlanMountedMode(selectedParty.Id, enabled);
+                else
+                    _application.SetMountedMode(selectedParty.Id, enabled);
             }
         };
         foreach (var place in content.Places)
@@ -339,6 +351,9 @@ public partial class HeroDashboardPresenter : Control
         SyncPlan(selected, activityPosition);
         _cautious.SetPressedNoSignal(drafting ? selected.Plan!.Cautious : selected.CautiousMode);
         _cautious.Disabled = runningPlan;
+        _mounted.Visible = selected.Mounts.Any();
+        _mounted.SetPressedNoSignal(drafting ? selected.Plan!.Mounted : selected.MountedMode);
+        _mounted.Disabled = runningPlan;
         var hero = selected.Leader;
         var isInCombat = selected.IsInCombat;
         var action = selected.ActionQueue.Current;
@@ -401,7 +416,7 @@ public partial class HeroDashboardPresenter : Control
         SyncTravelBlocked(selected, overloaded && !drafting);
         var knowsPlace = _application.KnowsPlace(selected.Id, activityPosition);
         var showServices = !drafting || knowsPlace || activityPosition == selected.Position;
-        var saleItems = selected.Members
+        var saleItems = selected.ItemCarriers
             .SelectMany(member => DisplayOrder.ByLevel(member.Inventory.Items, item => item.Level, ItemName).Select(item => new SaleItem(member, item)))
             .Where(sale => !sale.Item.Locked && showServices && _application.FindBuyer(activityPosition, sale.Item) is not null)
             .ToArray();
@@ -519,9 +534,13 @@ public partial class HeroDashboardPresenter : Control
         }
         else if (isTraveling && request?.Destination is { } destination)
         {
-            _activityDetails.Text = request.Cautious
-                ? $"Cautious travel to {LocationName(destination)}"
-                : $"{FormatTime(travelRemaining)} to {LocationName(destination)}";
+            _activityDetails.Text = (request.Cautious, request.Mounted) switch
+            {
+                (true, true) => $"Cautious mounted travel to {LocationName(destination)}",
+                (true, false) => $"Cautious travel to {LocationName(destination)}",
+                (false, true) => $"{FormatTime(travelRemaining)} mounted to {LocationName(destination)}",
+                _ => $"{FormatTime(travelRemaining)} to {LocationName(destination)}"
+            };
         }
         else if (selected.IsDefeated && !canRevive)
         {

@@ -6,6 +6,7 @@ signal region_changed
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const RegionAtlas = preload("res://addons/rymora_content_editor/region_atlas.gd")
 const EncounterListFields = preload("res://addons/rymora_content_editor/encounter_list_fields.gd")
+const TamableCreatureFields = preload("res://addons/rymora_content_editor/tamable_creature_fields.gd")
 const RegionPalette = preload("res://addons/rymora_content_editor/region_palette.gd")
 const REGIONS := "res://assets/data/world/regions.json"
 const OVERRIDES := "res://assets/data/world/region_overrides.json"
@@ -24,6 +25,7 @@ var _list := ItemList.new()
 var _name := LineEdit.new()
 var _modifier := LineEdit.new()
 var _encounters := EncounterListFields.new()
+var _tamables := TamableCreatureFields.new()
 var _auto_save := preload("res://addons/rymora_content_editor/auto_save.gd").new(_save_region.bind(true))
 var _discard_dialog := ConfirmationDialog.new()
 var _delete := Button.new()
@@ -81,9 +83,11 @@ func _ready() -> void:
 	_add_field(form, "Name", _name)
 	_add_field(form, "Encounter chance modifier", _modifier)
 	_add_field(form, "Encounters", _encounters)
+	_add_field(form, "Tamable creatures", _tamables)
 	_name.text_changed.connect(func(_text: String) -> void: _mark_dirty())
 	_modifier.text_changed.connect(func(_text: String) -> void: _mark_dirty())
 	_encounters.changed.connect(_mark_dirty)
+	_tamables.edited.connect(_mark_dirty)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_status)
 	reload_data()
@@ -97,6 +101,8 @@ func reload_data(keep_id := "", keep_form := false) -> void:
 	_snapshot = Files.read_array(OVERRIDES)
 	_regions_snapshot = catalog
 	var encounter_error := _encounters.reload_catalog()
+	if encounter_error.is_empty():
+		encounter_error = _tamables.reload_catalog()
 	_delete.disabled = true
 	if not catalog.ok or not _snapshot.ok or not encounter_error.is_empty():
 		_status.text = catalog.error if not catalog.ok else _snapshot.error if not _snapshot.ok else encounter_error
@@ -151,6 +157,7 @@ func _on_region_selected(index: int, keep_form := false) -> void:
 	_name.text = str(region.get("name", ""))
 	_modifier.text = Files.number_text(region.get("encounterProbabilityModifier", 0))
 	_encounters.show_encounters(region.get("encounters"), region.get("encounterChances"))
+	_tamables.show_creatures(region.get(TamableCreatureFields.FIELD), region.get(TamableCreatureFields.CHANCES_FIELD))
 	_auto_save.stop()
 	_dirty = false
 
@@ -163,6 +170,7 @@ func _start_draft() -> void:
 	_name.text = ""
 	_modifier.text = ""
 	_encounters.show_encounters(null, null)
+	_tamables.show_creatures(null, null)
 	_delete.disabled = true
 	_status.text = ""
 	_name.grab_focus()
@@ -201,11 +209,17 @@ func _save_region(automatic := false) -> void:
 	if not encounters.ok:
 		_status.text = encounters.error
 		return
+	var tamables: Dictionary = _tamables.validated()
+	if not tamables.ok:
+		_status.text = tamables.error
+		return
 	var updated: Array = _regions_snapshot.data.duplicate(true)
 	var region_id := selected_region_id()
 	if _drafting:
 		region_id = Files.new_guid()
-		updated.append(_new_region(region_id, updated, encounters))
+		var created := _new_region(region_id, updated, encounters)
+		TamableCreatureFields.store(created, tamables)
+		updated.append(created)
 	else:
 		var region_index := _catalog_index(updated, region_id)
 		if region_index < 0:
@@ -214,6 +228,7 @@ func _save_region(automatic := false) -> void:
 		region.name = _name.text.strip_edges()
 		region.encounterProbabilityModifier = modifier
 		EncounterListFields.store(region, encounters)
+		TamableCreatureFields.store(region, tamables)
 	_write_catalog(updated, region_id, "Region saved.", _drafting, automatic)
 
 

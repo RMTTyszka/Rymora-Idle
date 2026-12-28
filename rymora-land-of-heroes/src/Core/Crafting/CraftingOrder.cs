@@ -49,7 +49,10 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material,
     }
 
     /// <summary>How much heavier the crafter gets when one attempt succeeds.</summary>
-    public float WeightChange => ProductWeight * Recipe.ProductQuantity - Material.Weight * Recipe.MaterialQuantity - SettingWeight;
+    public float WeightChange => ProductWeightPerAttempt - Material.Weight * Recipe.MaterialQuantity - SettingWeight;
+
+    /// <summary>What one successful attempt puts in a backpack.</summary>
+    public float ProductWeightPerAttempt => ProductWeight * Recipe.ProductQuantity;
 
     /// <summary>What one unit of the product weighs.</summary>
     public float ProductWeight => Recipe.GetProductWeight(Material);

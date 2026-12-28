@@ -798,8 +798,7 @@ func _apply_monster_sprite(record: Dictionary) -> String:
 
 
 func _apply_monster_tamable(record: Dictionary) -> String:
-	_monster_tamable.apply_to(record)
-	return ""
+	return _monster_tamable.apply_to(record)
 
 
 func _apply_monster_rank(record: Dictionary) -> String:

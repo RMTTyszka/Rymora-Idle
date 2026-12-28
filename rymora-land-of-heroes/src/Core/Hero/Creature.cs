@@ -300,6 +300,18 @@ public sealed class Creature
     /// <summary>Takes <paramref name="animal"/> as the companion, in place of the one the hero had.</summary>
     public void SetCompanion(TamedAnimal? animal) => Companion = animal;
 
+    /// <summary>
+    /// The mount this hero tamed, or null. A hero has at most one. It never fights: it carries its own inventory and, while the
+    /// party travels mounted, the hero.
+    /// </summary>
+    public Creature? Mount { get; private set; }
+
+    /// <summary>Takes <paramref name="mount"/> as the mount, in place of the one the hero had.</summary>
+    public void SetMount(Creature? mount) => Mount = mount;
+
+    /// <summary>Whether combat loot goes into the mount's inventory before the hero's own (Ramiro, 2026-12-28).</summary>
+    public bool PrioritizesMountInventory { get; set; }
+
     public CombatKnowledge Knowledge { get; } = new();
     public IReadOnlyList<CombatStrategyRule> CombatStrategy { get; private set; } = [];
     internal IReadOnlyCollection<string> KnownPlaceIds => _knownPlaceIds;

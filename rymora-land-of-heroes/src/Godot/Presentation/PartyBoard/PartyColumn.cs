@@ -39,21 +39,27 @@ internal sealed partial class PartyColumn : PanelContainer
 
     internal event Action<string>? HeroDropped;
 
-    /// <summary>An animal was dropped on a hero: the id of the hero who owns it, then the id of the one who gets it.</summary>
-    internal event Action<string, string>? AnimalDropped;
+    /// <summary>A tamed creature was dropped on a hero: what it is, the id of the hero who owns it, then the id of the one who gets it.</summary>
+    internal event Action<TamedKind, string, string>? TamedDropped;
 
-    private const string AnimalPrefix = "animal:";
+    private const char TamedSeparator = ':';
 
     public static Variant DragPayload(Creature hero) => hero.Id;
 
-    public static Variant AnimalDragPayload(Creature owner) => AnimalPrefix + owner.Id;
+    public static Variant TamedDragPayload(TamedKind kind, Creature owner) => $"{kind}{TamedSeparator}{owner.Id}";
 
-    public static bool IsAnimalPayload(Variant data) => data.VariantType == Variant.Type.String && data.AsString().StartsWith(AnimalPrefix);
+    /// <summary>What tamed creature <paramref name="data"/> carries, or null when it carries a hero.</summary>
+    public static TamedKind? TamedKindOf(Variant data) =>
+        data.VariantType == Variant.Type.String && data.AsString().Split(TamedSeparator, 2) is [var kind, _]
+        && Enum.TryParse<TamedKind>(kind, out var parsed) ? parsed : null;
 
-    public void DropAnimal(Variant data, string receiverId)
+    public void DropTamed(Variant data, string receiverId)
     {
         SetHighlighted(false);
-        AnimalDropped?.Invoke(data.AsString()[AnimalPrefix.Length..], receiverId);
+        if (TamedKindOf(data) is { } kind)
+        {
+            TamedDropped?.Invoke(kind, data.AsString().Split(TamedSeparator, 2)[1], receiverId);
+        }
     }
 
     public HeroCard AddHero(Creature hero, bool isLeader, Button? makeLeader)
@@ -70,7 +76,7 @@ internal sealed partial class PartyColumn : PanelContainer
 
     public bool CanDrop(Vector2 atPosition, Variant data)
     {
-        var accepts = data.VariantType == Variant.Type.String && !IsAnimalPayload(data);
+        var accepts = data.VariantType == Variant.Type.String && TamedKindOf(data) is null;
         SetHighlighted(accepts);
         return accepts;
     }

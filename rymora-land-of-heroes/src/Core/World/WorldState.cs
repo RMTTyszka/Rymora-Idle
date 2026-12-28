@@ -214,6 +214,40 @@ public sealed class WorldState
         return EncounterWeights.Select(pool.Encounters, pool.Chances, _randomSource, recordRoll);
     }
 
+    /// <summary>Whether a hero can tame at <paramref name="position"/>: the tile has a level and its region or terrain lists animals.</summary>
+    public bool HasTamableAnimals(TilePosition position) => GetTile(position).Zone is not null && GetTamablePools(GetTile(position)).Count > 0;
+
+    /// <summary>
+    /// The id of the animal a successful taming at <paramref name="position"/> brings, or null when nothing can be tamed there.
+    /// The region's list and the terrain's are picked as the encounter lists are: with both, the terrain's is used
+    /// <paramref name="secondaryPoolChance"/>% of the time; then one animal is drawn by the chances of the picked list.
+    /// </summary>
+    public string? SelectTamableCreature(TilePosition position, int secondaryPoolChance, Action<RollResult>? recordRoll = null)
+    {
+        var pools = GetTamablePools(GetTile(position));
+        if (pools.Count == 0)
+        {
+            return null;
+        }
+
+        var pool = pools[0];
+        if (pools.Count > 1)
+        {
+            var sourceRoll = _randomSource.NextInclusive(1, 100);
+            var useSecondary = sourceRoll <= secondaryPoolChance;
+            pool = useSecondary ? pools[1] : pools[0];
+            recordRoll?.Invoke(new RollResult(RollKind.EncounterSource, sourceRoll, 1, 100,
+                Threshold: secondaryPoolChance, Success: useSecondary, Subject: useSecondary ? "Terrain" : "Region"));
+        }
+
+        var ids = pool.CreatureIds;
+        return ids[EncounterWeights.SelectIndex(ids, pool.Chances, _randomSource, RollKind.AnimalSelection, recordRoll, index => ids[index])];
+    }
+
+    /// <summary>The region's animals first and the terrain's second, leaving out a list that is empty.</summary>
+    private static IReadOnlyList<TamableAnimals> GetTamablePools(WorldTile tile) =>
+        new[] { tile.Region?.Tamables ?? TamableAnimals.None, tile.Terrain.Tamables }.Where(pool => !pool.IsEmpty).ToArray();
+
     /// <summary>The encounter exploring <paramref name="level"/> of a place meets, honoring the chance of each one.</summary>
     public EncounterTemplate SelectExplorationEncounter(PlaceLevel level, Action<RollResult>? recordRoll = null) =>
         EncounterWeights.Select(level.Encounters, level.EncounterChances, _randomSource, recordRoll);

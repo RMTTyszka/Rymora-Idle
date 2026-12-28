@@ -23,7 +23,7 @@ public sealed partial class GameApplication
 
         var origin = party.ActionQueue.CurrentOrNextRequest is { ActionType: PartyActionType.Travel, Destination: { } destination }
             ? destination : party.Position;
-        party.Plan = new PartyPlan(origin, [], party.CautiousMode);
+        party.Plan = new PartyPlan(origin, [], party.CautiousMode, Mounted: party.MountedMode);
         return true;
     }
 
@@ -89,6 +89,15 @@ public sealed partial class GameApplication
         if (party.Plan is { Status: PartyPlanStatus.Draft } plan)
         {
             party.Plan = plan with { Cautious = enabled };
+        }
+    }
+
+    public void SetPlanMountedMode(string partyId, bool enabled)
+    {
+        var party = Parties.Get(partyId);
+        if (party.Plan is { Status: PartyPlanStatus.Draft } plan)
+        {
+            party.Plan = plan with { Mounted = enabled };
         }
     }
 

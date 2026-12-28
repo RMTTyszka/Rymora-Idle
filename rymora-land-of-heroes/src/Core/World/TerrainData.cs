@@ -18,6 +18,7 @@ public sealed record TerrainData(
     /// <summary>The ids of the creatures a hero can tame here; one is drawn at every attempt.</summary>
     public IReadOnlyList<string> TamableCreatures => TamableCreatureIds ?? [];
 
-    /// <summary>Taming is allowed wherever the terrain lists at least one tamable creature.</summary>
-    public bool AllowsTaming => TamableCreatures.Count > 0;
+    /// <summary>The animals of the terrain with their chances.</summary>
+    public TamableAnimals Tamables => new(TamableCreatures, TamableChances);
+
 }

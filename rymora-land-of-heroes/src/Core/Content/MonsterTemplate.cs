@@ -13,13 +13,16 @@ public sealed class MonsterTemplate
         IReadOnlyDictionary<AttributeType, float>? attributeBonuses = null, IReadOnlyDictionary<SkillType, float>? skillBonuses = null,
         Race? race = null, IReadOnlyList<ItemDrop>? drops = null, IReadOnlyList<CombatStrategyRule>? strategy = null,
         IReadOnlyList<string>? powerIds = null, IReadOnlyDictionary<PropertyType, float>? propertyBonuses = null, CreatureTraits? traits = null,
-        MonsterRankProfile rank = default, IReadOnlyList<EquipmentPool>? extraWeapons = null, bool tamable = false)
+        MonsterRankProfile rank = default, IReadOnlyList<EquipmentPool>? extraWeapons = null, bool tamable = false,
+        MountTraits? mount = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(archetype);
         ArgumentNullException.ThrowIfNull(equipment);
         Name = name;
         Tamable = tamable;
+        Mount = mount is null || mount.IsValid ? mount
+            : throw new ArgumentException($"Monster {name} has an invalid mount speed.", nameof(mount));
         Rank = rank;
         ExtraWeapons = CaptureExtraWeapons(name, rank, extraWeapons);
         Race = race;
@@ -49,6 +52,11 @@ public sealed class MonsterTemplate
 
     /// <summary>Whether a hero can tame this creature, once a terrain lists it as tamable.</summary>
     public bool Tamable { get; }
+
+    /// <summary>What the creature gives as a mount, or null when it can't be one. A tamed mount is a hero's mount, not a fighter.</summary>
+    public MountTraits? Mount { get; }
+
+    public bool IsMountable => Mount is not null;
 
     /// <summary>The rank of the monster and what makes up for its damage.</summary>
     public MonsterRankProfile Rank { get; }

@@ -22,7 +22,8 @@ Attributes (Ramiro, 2026-12-25): no creature's attribute reads below 1 point, wh
 
 The only differences between them are decisions of Ramiro:
 
-- Only heroes revive at a church; a fallen animal is gone for good. Only heroes hold items and coins.
+- Only heroes revive at a church; a fallen animal is gone for good. Only heroes and their mounts hold items; only the party holds coins.
+- A mount never fights (see Mounts).
 - Training by use, combat defeat with the animal standing and the animal of a fallen hero: see Animal Taming.
 
 ## Status of the Information
@@ -447,7 +448,7 @@ Weight limit (confirmed):
 - At 80% or more of capacity the creature is slowed.
 - Above 100% of capacity the creature can't move.
 - Being slowed affects everything: travel, exploration, gathering, crafting, training and combat.
-- The weight rule is a creature rule (2026-12-25, harmony rule): in combat it slows every fighter, monsters included, and a party moves at the pace of its most burdened fighter, its animal included.
+- The weight rule is a creature rule (2026-12-25, harmony rule): in combat it slows every fighter, monsters included, and a party moves at the pace of its most burdened member, its animal and its mounts included (a mount carries its rider on a mounted trip; see Mounts).
 - Gathering and crafting stop when the next item would take the hero above 100%.
 - The weight of each weapon and piece of equipment comes from its catalog entry; a crafted item weighs what the equipment's entry says.
 
@@ -950,20 +951,20 @@ Pending decision:
 Confirmed (Ramiro, 2026-12-25):
 
 - A hero tames an animal with the Animal Taming skill, tested with Charisma. Tame is a map action that follows the rules of Hunt: the gathering formula (1 to 100 + 4 x points against 120 + 40 x (level - 1)), a failed first test gets a second one in the same cycle, encounters can ambush the party, cautious mode works, and the progression chance grows with the cycle length like every gathering.
-- The terrain record lists the creatures that can be tamed there (Tamable creatures in the terrain editor). Taming is available wherever that list is not empty and the tile has a level. A creature can be listed only if its record has the Tamable flag; Ramiro creates the animals himself. Every successful test draws one creature of the list, by the chance each one has in the terrain (Ramiro wants rare animals): the same rule as the encounter lists, where a chance left empty shares what remains equally, and with no chance filled in every animal has the same chance. The percentages are set per animal in the terrain editor.
+- The terrain record lists the creatures that can be tamed there (Tamable creatures in the terrain editor), and a region record can list its own on top of them (Ramiro, 2026-12-28; Tamable creatures in the region editor). Taming is available wherever one of the two lists is not empty and the tile has a level. With both lists, each taming picks one of them the way encounter lists are picked: the terrain's `encounterTuning.secondaryPoolChance`% of the time (10%), the region's otherwise. A creature can be listed only if its record has the Tamable flag; Ramiro creates the animals himself. Every successful test draws one creature of the list, by the chance each one has in the terrain (Ramiro wants rare animals): the same rule as the encounter lists, where a chance left empty shares what remains equally, and with no chance filled in every animal has the same chance. The percentages are set per animal in the terrain editor.
 - The tamed animal's level is half of the place level (the level of the tile's zone, the Hazard), rounded down, never below 1. The test is made against that level.
 - The cycle of taming is longer than Hunt's and the cycle of training is shorter than taming's. Both are in `animals` in game_config.json (30 s and 10 s are only starting values, Ramiro adjusts them), shown in the Balance screen, next to the highest animal level, 20.
 - Training (Train animal action, Ramiro 2026-12-25) is focused: the player picks one skill or attribute of the animal (any of them) and trains it. It works like training with a master: every cycle (`animals.trainingActionTime`) is a test of the hero's Animal Taming against the level of the animal (same formula as the master lesson: 1 to 100 + points against 50 + 10 x (level - 1)), and a passed test adds to a bar how far its total went past the difficulty (a failure adds 0). When the bar reaches the goal, the stat gets +1 point and the bar starts over. The goal is `animals.progressPerLevel` (500 for now, Ramiro: "igual mestre por enquanto") times the level of the stat being trained (points / 5, rounded down, at least 1; so a stat with fewer than 5 points still asks for 1 x 500, my reading of the minimum). The animal has one bar: training another stat starts it over (Ramiro, 2026-12-25). The hero's Animal Taming can progress from these tests as in any test. Training no longer raises the animal's level directly and never recreates the animal, so what it earned in combat stays. Training makes no ambush: it is a local action.
 - The level of the animal is the general level of every creature (average of the 10 highest skills plus average of the 3 highest attributes, summed and divided by 10, rounded down, at least 1; Ramiro 2026-12-25), computed on every read. The protection, the test difficulty and the highest level (20, Ramiro: "do animal, 20") read it, so every point training gives counts. Training is unavailable once the level of the animal reaches `animals.maxLevel`: the row shows "Highest level", and a plan step or macro action is skipped or ends there, going on with the next one; a running training ends when a point brings the animal to it.
 - An animal is trained only in a safe place, the same places where the party can Rest (Ramiro, 2026-12-25). It applies to the activity list, the map click menu, plans and macros.
-- The animal belongs to the hero who tamed it and goes with them when they change party. A party holds one animal in total until houses exist (Ramiro): taming is blocked while the party has an animal, until the player releases it with Release (with a confirmation). Releasing is final.
+- The animal belongs to the hero who tamed it and goes with them when they change party. A party holds one fighting animal in total until houses exist (Ramiro). Taming is never refused for what the hero or the party already has (Ramiro, 2026-12-28: "errado ficar bloqueando as ações"): a creature the hero can't keep, a second fighting animal of the party or a second mount of the hero, runs away ("Tamed X, but it ran away" in the history) and the hero goes on taming. The player lets an animal go with Release (with a confirmation). Releasing is final.
 - An animal can be handed to another hero of the same party, or to a hero of another party, on the Parties screen: drag the animal onto the hero. It follows the rules of moving a hero (same location, no party in combat, traveling or training), and a party that already has an animal refuses another one, with the reason on screen.
 - The animal is a normal monster of the catalog. It fights on the heroes' side beside them and takes no hero seat, made at its level like any monster of that level. It trains skills and attributes by use in combat, on the same base as a hero (Ramiro, 2026-12-25). The combat does not end in defeat while the animal stands, even with every hero fallen (Ramiro, 2026-12-25); an animal of a fallen hero keeps fighting. If it wins, the party stays defeated and the heroes are spirits. An animal that falls dies for good and is removed when the combat ends.
 - Protection: while the party stands on the terrain the animal was tamed on, and the animal is alive and its level is at least the place level, the party meets no random encounter while traveling or while gathering, taming or training there. Exploring a place and combat started by hand are not affected.
 - Tame and Train animal follow the same base as Hunt: they are in the activity list, the map click menu, plans and macros.
 - Plan steps: Tame has a hero and no amount and ends when the animal is tamed. Train animal has the skill or attribute to train and an amount of points gained (not tests); an empty amount trains until stopped or until the highest level, and other steps can follow it.
 - Macros: recorded Tame and Train animal actions repeat as Hunt does. A failed taming cycle is not counted and starts again.
-- A plan step or macro action that cannot run (the party already has an animal, no animal to train, the tile has no tamable animals) is skipped and the plan or program goes on, like any other action (Ramiro, 2026-12-28).
+- A plan step or macro action that cannot run (no animal to train, the tile has no tamable animals) is skipped and the plan or program goes on, like any other action (Ramiro, 2026-12-28).
 
 ## Encounters
 
@@ -1455,6 +1456,19 @@ Pending decision:
 - Define whether dungeons are fixed places, temporary events or instances.
 - Define whether dungeons have floors, a boss, rewards, a time limit or risk of death. Places already have levels and bosses (see Place Levels and Bosses).
 - Define whether entering a dungeon interrupts map travel.
+
+## Mounts
+
+Ramiro, 2026-12-28. A mount is a tamed creature that a hero rides or loads with cargo. It is not the animal that fights in the party.
+
+- A creature record is Tamable as an animal that fights or as a mount, never both (creature editor, "Tamable": No, Animal that fights, Mount). A mount record has its own travel speed in percent (`mountSpeedPercent`, "Mount travel speed (%)"): +50 makes a mounted trip 50% faster. The values are Ramiro's, set per creature. Idea bank, not built: a mount more or less effective on each terrain.
+- Mounts are tamed with the same Tame action and the same terrain and region lists as fighting animals: the creature drawn decides what the hero gets. Riding needs no test for now.
+- Each hero has at most one mount, used either to ride or as a pack animal. It belongs to the hero who tamed it, goes with them when they change party, can be handed to another hero without a mount on the Parties screen (the rules of handing an animal over) and let go for good with Release, with everything it carries.
+- A mount has its own backpack and its own carrying capacity, from its Strength like every creature. Items pass between a hero and a mount like between heroes (Inventory screen), a mount sells from its own backpack (its stacks are listed for sale under its name) and the backpack emptying macro step empties mounts too.
+- Each hero has a "Mount backpack first" choice (Inventory screen, shown while they have a mount). When it is on, everything the hero receives goes into the mount first: combat loot, gathering and crafting; what does not fit there goes to the hero. When it is off, the hero receives it as before. Crafting still takes its materials from the hero.
+- Riding is a travel option, like Cautious mode: the "Mounted (travel)" checkbox, shown while a hero of the party has a mount, and a Mounted flag on travel steps of plans and macros. On a mounted trip each hero with a mount rides it: the mount carries its backpack plus the rider's weight, a fixed body weight (`carrying.riderBodyWeight`, 75, Ramiro) plus everything the hero carries, and the rider is no longer slowed by their own load. The mount moves at its travel speed times its own weight slowdown. A hero without a mount walks, and the party keeps the pace of its slowest member (base rule), so riding only speeds the party up when every hero rides. A mount above its capacity (with the rider on it) stops a mounted trip, as an overloaded hero stops any trip.
+- When the heroes walk, a mount is a pack animal: it gives no speed, and its own load can slow the party or stop it like any member's.
+- A mount does not fight, takes no part in combat and gives no protection from encounters. When the party is defeated, its mounts die with it and everything in their backpacks is lost for good; the hero keeps what they carry. Ramiro wants to elaborate this rule later.
 
 ## Resting outside a Safe place
 

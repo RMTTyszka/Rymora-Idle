@@ -29,7 +29,8 @@ internal static class BootstrapCoreFactory
         var materials = new MaterialRegistry(content.Materials.GetAllMaterials(), CraftingRecipe.WithProcessing(content.Recipes, content.Config));
         return new GameApplication(world, parties, content.Config, content.Creatures.CreateCreature, powers: content.Powers, recipes: content.Recipes,
             combatValues: content.CombatValues, effects: content.Effects, items: content.Items, monsterDrops: content.Creatures,
-            equipment: new EquipmentCatalog(content.Weapons.GetAllWeapons(), content.OtherEquipment, materials));
+            equipment: new EquipmentCatalog(content.Weapons.GetAllWeapons(), content.OtherEquipment, materials),
+            monsterOf: content.Creatures.Find);
     }
 
     private static Creature CreateHero(GameContent content, Creature hero)

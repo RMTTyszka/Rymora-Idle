@@ -60,7 +60,8 @@ public enum ActivityEventKind
     AnimalTamingFailed,
     AnimalTrained,
     AnimalReleased,
-    AnimalDied
+    AnimalDied,
+    AnimalRanAway
 }
 
 public sealed record ActivityHistoryEntry(

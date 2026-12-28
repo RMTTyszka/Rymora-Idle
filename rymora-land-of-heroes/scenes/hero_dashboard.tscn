@@ -256,6 +256,13 @@ layout_mode = 2
 tooltip_text = "Lowers speed and encounter chance while traveling and gathering."
 text = "Cautious mode (travel and gathering)"
 
+[node name="MountedMode" type="CheckBox" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+tooltip_text = "Each hero with a mount rides it while traveling."
+text = "Mounted (travel)"
+
 [node name="PlanPanel" type="PanelContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side"]
 unique_name_in_owner = true
 visible = false

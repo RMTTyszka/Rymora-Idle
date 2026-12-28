@@ -35,6 +35,9 @@ public sealed class Party
 
     /// <summary>Whether this party travels and gathers cautiously. Each party keeps its own choice.</summary>
     public bool CautiousMode { get; set; }
+
+    /// <summary>Whether this party travels mounted, each hero on their mount. Each party keeps its own choice.</summary>
+    public bool MountedMode { get; set; }
     public bool HasHero => _members.Count > 0;
     public bool IsAlive => _members.Any(member => member.IsAlive);
     public bool IsDefeated => HasHero && _members.All(member => !member.IsAlive);
@@ -52,6 +55,12 @@ public sealed class Party
 
     /// <summary>The hero who owns the party's animal.</summary>
     public Creature? AnimalOwner => _members.FirstOrDefault(member => member.Companion is not null);
+
+    /// <summary>The mounts of the heroes, one for each hero who has one. They never fight.</summary>
+    public IEnumerable<Creature> Mounts => _members.Select(member => member.Mount).OfType<Creature>();
+
+    /// <summary>Everyone who carries the party's items: each hero followed by their mount.</summary>
+    public IEnumerable<Creature> ItemCarriers => _members.SelectMany(member => member.Mount is { } mount ? [member, mount] : new[] { member });
 
     /// <summary>Everyone who fights for the party: the heroes, then their animals.</summary>
     public IEnumerable<Creature> Fighters => _members.Concat(Animals);
@@ -91,7 +100,7 @@ public sealed class Party
 
     internal bool ExchangeItemsForCoins(Creature seller, string name, int level, int quantity, long coins)
     {
-        if (!_members.Contains(seller) || coins > long.MaxValue - Coins || !seller.Inventory.RemoveItem(name, level, quantity))
+        if (!ItemCarriers.Contains(seller) || coins > long.MaxValue - Coins || !seller.Inventory.RemoveItem(name, level, quantity))
         {
             return false;
         }

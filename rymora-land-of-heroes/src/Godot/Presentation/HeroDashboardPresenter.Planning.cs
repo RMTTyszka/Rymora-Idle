@@ -167,8 +167,15 @@ public partial class HeroDashboardPresenter
         _application.Parties.Selected?.Plan?.Status == PartyPlanStatus.Draft, chosen);
 
     private bool StartTravel(GameParty party, TilePosition destination) => party.Plan?.Status == PartyPlanStatus.Draft
-        ? _application.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.Travel, destination, Cautious: _cautious.ButtonPressed))
-        : _application.StartTravelActivity(party.Id, destination, _cautious.ButtonPressed);
+        ? _application.AddPlanStep(party.Id, TravelStep(destination))
+        : _application.StartTravelActivity(party.Id, destination, _cautious.ButtonPressed, Rides());
+
+    /// <summary>A trip to <paramref name="destination"/> with the travel options the player has on.</summary>
+    private PartyPlanStep TravelStep(TilePosition destination) =>
+        new(PartyPlanAction.Travel, destination, Cautious: _cautious.ButtonPressed, Mounted: Rides());
+
+    /// <summary>The party rides only when the option is shown, that is when one of its heroes has a mount.</summary>
+    private bool Rides() => _mounted.Visible && _mounted.ButtonPressed;
 
     private void StartPlannableActivity(PartyPlanStep step, Func<string, bool> start)
     {

@@ -48,7 +48,8 @@ public sealed record PartySaveData(
     string? Name = null,
     float GatheringSecondsSinceEncounterReset = 0,
     bool CautiousMode = false,
-    PartyPlan? Plan = null);
+    PartyPlan? Plan = null,
+    bool MountedMode = false);
 
 public sealed record CreatureSaveData(
     string Name,
@@ -77,7 +78,9 @@ public sealed record CreatureSaveData(
     IReadOnlyDictionary<AttributeType, float>? OwnAttributeBonuses = null,
     IReadOnlyDictionary<SkillType, float>? OwnSkillBonuses = null,
     IReadOnlyDictionary<string, float>? PowerCooldowns = null,
-    IReadOnlyDictionary<string, int>? GossipProgress = null);
+    IReadOnlyDictionary<string, int>? GossipProgress = null,
+    CreatureSaveData? Mount = null,
+    bool PrioritizesMountInventory = false);
 
 /// <summary>The animal a hero tamed: the creature as it stands and the terrain it was tamed on.</summary>
 public sealed record TamedAnimalSaveData(CreatureSaveData Creature, TerrainType Terrain, string? TrainingFocus = null, int TrainingProgress = 0);
@@ -147,7 +150,8 @@ public sealed record PartyActionRequestSaveData(
     string? ItemId = null,
     TrainingLesson? Lesson = null,
     CraftingOrder? Crafting = null,
-    string? HeroId = null);
+    string? HeroId = null,
+    bool Mounted = false);
 
 public sealed record AutomationSaveData(
     MacroRecordingSaveData? Recording,

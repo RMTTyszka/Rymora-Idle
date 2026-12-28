@@ -51,9 +51,11 @@ public static class SaveRestorer
         {
             Parties = save.Parties.Select(party => party with
             {
-                Members = party.Members.Select(member => member.Companion is { } animal
-                    ? member with { Companion = animal with { Creature = RefreshFromTemplate(animal.Creature, null, monsterOf) } }
-                    : member).ToArray()
+                Members = party.Members.Select(member => member with
+                {
+                    Companion = member.Companion is { } animal ? animal with { Creature = RefreshFromTemplate(animal.Creature, null, monsterOf) } : null,
+                    Mount = member.Mount is { } mount ? RefreshFromTemplate(mount, null, monsterOf) : null
+                }).ToArray()
             }).ToArray(),
             ActiveCombats = save.ActiveCombats.Select(combat => combat with
             {
@@ -91,7 +93,8 @@ public static class SaveRestorer
             effects: effects,
             items: currentItems,
             monsterDrops: monsterDrops,
-            equipment: new EquipmentCatalog(currentWeapons ?? [], equipmentById.Values, materials));
+            equipment: new EquipmentCatalog(currentWeapons ?? [], equipmentById.Values, materials),
+            monsterOf: monsterOf);
         application.Ground.Restore((save.GroundLoot ?? []).Select(loot => new GroundLoot(
             RestorePosition(loot.Position), itemResolver.Resolve(loot.Item), loot.ExpiresAtSeconds)));
         application.ActivityHistory.Restore(save.ActivityHistory ?? []);
@@ -152,6 +155,11 @@ public static class SaveRestorer
             {
                 RestoreLastingEffects(companion.Creature, animal.Creature, effects);
             }
+
+            if (member.Mount is { } savedMount && hero.Mount is { } mount)
+            {
+                RestoreLastingEffects(mount, savedMount, effects);
+            }
         }
     }
 
@@ -175,6 +183,7 @@ public static class SaveRestorer
         {
             IsInCombat = save.IsInCombat,
             CautiousMode = save.CautiousMode,
+            MountedMode = save.MountedMode,
             Plan = save.Plan
         };
 
@@ -192,6 +201,14 @@ public static class SaveRestorer
             {
                 hero.SetCompanion(RestoreAnimal(companion, resolver, config, findRace, findLife, powers));
             }
+
+            if (member.Mount is { } mount)
+            {
+                hero.SetMount(RestoreTamedCreature(mount, resolver, config, findRace, findLife, powers));
+                RestoreInventory(hero.Mount!.Inventory, mount.InventoryItems ?? [], items, playTimeSeconds);
+            }
+
+            hero.PrioritizesMountInventory = member.PrioritizesMountInventory;
 
             party.AddMember(hero);
         }
@@ -217,11 +234,19 @@ public static class SaveRestorer
     private static TamedAnimal RestoreAnimal(TamedAnimalSaveData save, EquipmentResolver resolver, GameConfig config, Func<string, Race?> findRace,
         Func<string, LifeConfig?> findLife, PowerCatalog powers)
     {
-        var creature = RestoreCreature(save.Creature, resolver, config, findRace, findLife, !save.Creature.PointsExcludeBonuses);
-        RestoreKnowledge(creature, save.Creature.Knowledge ?? CombatKnowledgeData.Empty, powers);
+        var creature = RestoreTamedCreature(save.Creature, resolver, config, findRace, findLife, powers);
         return AnimalFocus.TryParse(save.TrainingFocus, out var focus)
             ? new TamedAnimal(creature, save.Terrain, focus, Math.Max(0, save.TrainingProgress))
             : new TamedAnimal(creature, save.Terrain);
+    }
+
+    /// <summary>A creature a hero tamed, an animal or a mount, with what it knows.</summary>
+    private static Creature RestoreTamedCreature(CreatureSaveData save, EquipmentResolver resolver, GameConfig config, Func<string, Race?> findRace,
+        Func<string, LifeConfig?> findLife, PowerCatalog powers)
+    {
+        var creature = RestoreCreature(save, resolver, config, findRace, findLife, !save.PointsExcludeBonuses);
+        RestoreKnowledge(creature, save.Knowledge ?? CombatKnowledgeData.Empty, powers);
+        return creature;
     }
 
     private static void RestoreInventory(Inventory inventory, IEnumerable<ItemSaveData> items, ItemResolver resolver, double playTimeSeconds)
@@ -450,7 +475,8 @@ public static class SaveRestorer
             save.ItemId,
             save.Lesson,
             save.Crafting,
-            save.HeroId);
+            save.HeroId,
+            save.Mounted);
     }
 
     private static MacroRecordingSession RestoreRecording(MacroRecordingSaveData save, IReadOnlyDictionary<string, MaterialItem> materials)

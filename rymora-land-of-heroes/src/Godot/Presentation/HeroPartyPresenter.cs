@@ -74,7 +74,7 @@ public partial class HeroPartyPresenter : PanelContainer
         $"{party.Id}|{party.Name}|{_locationName(party.Position)}|{PartyBoardLabels.Activity(party)}|{DescribeMembers(party)}"));
 
     private string DescribeMembers(GameParty party) => string.Join(',', party.Members.Select(hero =>
-        $"{hero.Id}:{hero.Level}:{_application.CanSetPartyLeader(party.Id, hero)}:{hero.Companion?.Creature.Name}:{hero.Companion?.Level}"));
+        $"{hero.Id}:{hero.Level}:{_application.CanSetPartyLeader(party.Id, hero)}:{hero.Companion?.Creature.Name}:{hero.Companion?.Level}:{hero.Mount?.Id}"));
 
     private void Rebuild(IEnumerable<GameParty> parties)
     {
@@ -95,7 +95,7 @@ public partial class HeroPartyPresenter : PanelContainer
     {
         var column = new PartyColumn(party, _locationName(party.Position));
         column.HeroDropped += heroId => MoveHero(heroId, party);
-        column.AnimalDropped += GiveAnimal;
+        column.TamedDropped += GiveTamed;
         foreach (var hero in party.Members)
         {
             var isLeader = hero == party.Leader;
@@ -142,7 +142,8 @@ public partial class HeroPartyPresenter : PanelContainer
         Sync();
     }
 
-    private void GiveAnimal(string ownerId, string receiverId)
+    /// <summary>Hands the animal or the mount of one hero to another, or says why it can't go.</summary>
+    private void GiveTamed(TamedKind kind, string ownerId, string receiverId)
     {
         var source = _application.Parties.All.FirstOrDefault(party => party.Members.Any(member => member.Id == ownerId));
         var target = _application.Parties.All.FirstOrDefault(party => party.Members.Any(member => member.Id == receiverId));
@@ -153,14 +154,25 @@ public partial class HeroPartyPresenter : PanelContainer
             return;
         }
 
-        var check = _application.CheckAnimalMove(source.Id, owner, target.Id, receiver);
+        var isMount = kind == TamedKind.Mount;
+        var check = isMount
+            ? _application.CheckMountMove(source.Id, owner, target.Id, receiver)
+            : _application.CheckAnimalMove(source.Id, owner, target.Id, receiver);
         if (check.Refusal != HeroMoveRefusal.None)
         {
-            ShowNotice(PartyBoardLabels.Refusal(check, owner.Companion?.Creature.Name ?? "The animal", target, FindParty(check.BlockingPartyId)));
+            var name = (isMount ? owner.Mount?.Name : owner.Companion?.Creature.Name) ?? (isMount ? "The mount" : "The animal");
+            ShowNotice(PartyBoardLabels.Refusal(check, name, target, FindParty(check.BlockingPartyId)));
             return;
         }
 
-        _application.GiveAnimal(source.Id, owner, target.Id, receiver);
+        if (isMount)
+        {
+            _application.GiveMount(source.Id, owner, target.Id, receiver);
+        }
+        else
+        {
+            _application.GiveAnimal(source.Id, owner, target.Id, receiver);
+        }
         HideNotice();
         Sync();
     }

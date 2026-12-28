@@ -44,7 +44,8 @@ internal sealed class StepLabels(GameApplication application, Func<TilePosition,
 
     private string Describe(GameParty party, PartyPlanStep step, TilePosition position, string amount) => string.Join(" · ", new[]
     {
-        Title(step, position), amount, step.Cautious ? "cautious" : string.Empty, HeroOf(party, step)
+        Title(step, position), amount, step.Cautious ? "cautious" : string.Empty,
+        step is { Action: PartyPlanAction.Travel, Mounted: true } ? "mounted" : string.Empty, HeroOf(party, step)
     }.Where(part => part.Length > 0));
 
     private string Title(PartyPlanStep step, TilePosition position) => step.Action switch
@@ -97,6 +98,6 @@ internal sealed class StepLabels(GameApplication application, Func<TilePosition,
         }
 
         var heroId = step.Action == PartyPlanAction.Sell ? step.TargetId : step.HeroId;
-        return party.Members.FirstOrDefault(hero => hero.Id == heroId)?.Name ?? string.Empty;
+        return party.ItemCarriers.FirstOrDefault(carrier => carrier.Id == heroId)?.Name ?? string.Empty;
     }
 }

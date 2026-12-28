@@ -57,7 +57,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
             creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses,
             ResolveRace(creature, racesById), ResolveDrops(creature, items, raceStones), creature.Strategy, creature.PowerIds, creature.PropertyBonuses, creature.Traits,
-            creature.Rank, ResolveExtraWeapons(creature, gear, materialOf), creature.Tamable),
+            creature.Rank, ResolveExtraWeapons(creature, gear, materialOf), creature.Tamable, creature.Mount),
             StringComparer.OrdinalIgnoreCase);
     }
 
@@ -132,38 +132,38 @@ internal sealed class CreatureCatalog : IMonsterDrops
     }
 
     /// <summary>
-    /// Every creature a terrain lists as tamable must exist, be flagged Tamable and fight at any level an animal can reach.
+    /// Every creature a terrain or a region lists as tamable must exist, be flagged Tamable and fight at any level an animal can reach.
     /// </summary>
-    public void ValidateTamableCreatures(IEnumerable<TerrainData> terrains, int maxLevel)
+    public void ValidateTamableCreatures(IEnumerable<(string Owner, TamableAnimals Animals)> lists, int maxLevel)
     {
-        foreach (var terrain in terrains)
+        foreach (var (owner, animals) in lists)
         {
-            ValidateTamableChances(terrain);
-            foreach (var id in terrain.TamableCreatures)
+            ValidateTamableChances(owner, animals);
+            foreach (var id in animals.CreatureIds)
             {
-                ValidateTamable(terrain, id, maxLevel);
+                ValidateTamable(owner, id, maxLevel);
             }
         }
     }
 
-    private static void ValidateTamableChances(TerrainData terrain)
+    private static void ValidateTamableChances(string owner, TamableAnimals animals)
     {
         try
         {
-            EncounterWeights.Resolve(terrain.TamableCreatures, terrain.TamableChances);
+            EncounterWeights.Resolve(animals.CreatureIds, animals.Chances);
         }
         catch (ArgumentException exception)
         {
-            throw new InvalidOperationException($"Terrain {terrain.Type} tamable creatures: {exception.Message}", exception);
+            throw new InvalidOperationException($"{owner} tamable creatures: {exception.Message}", exception);
         }
     }
 
-    private void ValidateTamable(TerrainData terrain, string id, int maxLevel)
+    private void ValidateTamable(string owner, string id, int maxLevel)
     {
         var template = GetCreature(id);
         if (!template.Tamable)
         {
-            throw new InvalidOperationException($"Terrain {terrain.Type} lists {template.Name} as tamable, but the creature is not flagged Tamable.");
+            throw new InvalidOperationException($"{owner} lists {template.Name} as tamable, but the creature is not flagged Tamable.");
         }
 
         if (!template.Equipment.HasMainHand)
@@ -287,7 +287,8 @@ internal sealed record CreatureDefinition(
     CreatureTraits? Traits = null,
     MonsterRankProfile Rank = default,
     IReadOnlyList<ExtraWeaponDefinition>? ExtraWeapons = null,
-    bool Tamable = false);
+    bool Tamable = false,
+    MountTraits? Mount = null);
 
 /// <summary>An extra weapon as the content stores it: the main-hand weapon ids it is drawn from, or a natural weapon, never both.</summary>
 internal sealed record ExtraWeaponDefinition(IReadOnlyList<string> Weapons, NaturalGear? Natural);

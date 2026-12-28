@@ -61,6 +61,12 @@ public static class SaveValidation
                 {
                     ValidateCreature(animal.Creature, powers);
                 }
+
+                if (member.Mount is { } mount)
+                {
+                    ValidateCreature(mount, powers);
+                    ValidateInventory(mount.Name, mount.InventoryItems ?? []);
+                }
             }
 
             if (party.Coins < 0)

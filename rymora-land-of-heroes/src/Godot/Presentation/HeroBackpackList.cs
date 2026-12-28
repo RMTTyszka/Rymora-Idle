@@ -14,10 +14,12 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 /// <summary>
 /// The stacks a hero carries, one row each: name, level, quantity, a Lock toggle, a Use button for items that can be used
 /// (showing the seconds left of the Use item cooldown) and, for Anima Stones, the button that learns the power. With <paramref name="chooseQuantity"/> a row can be dragged to another hero; with
-/// <paramref name="canEquip"/> equipment rows get an Equip button.
+/// <paramref name="canEquip"/> equipment rows get an Equip button. A mount's backpack (<paramref name="isMount"/>) only holds and
+/// hands over items: a mount uses none and learns no power.
 /// </summary>
 internal sealed class HeroBackpackList(
-    GameApplication application, Creature hero, VBoxContainer rows, Action<Creature, Item>? chooseQuantity = null, bool canEquip = false)
+    GameApplication application, Creature hero, VBoxContainer rows, Action<Creature, Item>? chooseQuantity = null, bool canEquip = false,
+    bool isMount = false)
 {
     private IReadOnlyList<Item>? _shownItems;
     private readonly List<(Button Button, string ItemId)> _learningButtons = new();
@@ -107,14 +109,14 @@ internal sealed class HeroBackpackList(
             row.AddChild(CreateEquipButton(item, slots));
         }
 
-        if (application.GetUsableItem(item) is not null)
+        if (!isMount && application.GetUsableItem(item) is not null)
         {
             row.AddChild(CreateUseButton(item));
         }
 
         row.AddChild(CreateLockToggle(item));
 
-        if (application.GetAnimaStoneLearning(item.Id) is not { } learning
+        if (isMount || application.GetAnimaStoneLearning(item.Id) is not { } learning
             || application.Powers.Find(learning.PowerId) is not { } power)
         {
             return row;

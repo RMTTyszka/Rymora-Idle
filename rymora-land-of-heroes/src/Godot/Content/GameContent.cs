@@ -137,7 +137,8 @@ internal sealed class RuntimeRegionCatalog
 
         return new RegionData(definition.Id, definition.Name, definition.EncounterProbabilityModifier, definition.Encounters)
         {
-            EncounterChances = definition.EncounterChances
+            EncounterChances = definition.EncounterChances,
+            Tamables = definition.Tamables
         };
     }
 
@@ -156,7 +157,8 @@ internal sealed record RegionDefinition(
     float EncounterProbabilityModifier,
     IReadOnlyList<EncounterTemplate> Encounters,
     IReadOnlyDictionary<string, double>? EncounterChances,
-    Color Color);
+    Color Color,
+    TamableAnimals Tamables);
 
 internal sealed class RuntimeZoneCatalog
 {

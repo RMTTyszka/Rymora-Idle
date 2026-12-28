@@ -139,7 +139,7 @@ public partial class HeroDashboardPresenter
             return;
         }
 
-        var stacks = party.Members
+        var stacks = party.ItemCarriers
             .SelectMany(member => DisplayOrder.ByLevel(member.Inventory.Items, item => item.Level, ItemName).Select(item => new SaleItem(member, item)))
             .Where(sale => !sale.Item.Locked && _application.FindBuyer(destination, sale.Item) is not null)
             .ToArray();
@@ -187,11 +187,11 @@ public partial class HeroDashboardPresenter
     {
         if (_application.IsTamingAvailableAt(destination))
         {
-            add("Animal taming", "Animal taming", party.IsAnimalOwned ? "Release your animal first" : null,
+            add("Animal taming", "Animal taming", null,
                 () => ChooseTamer(party, heroId => RunMapActivity(destination,
                     new PartyPlanStep(PartyPlanAction.Tame, Cautious: _cautious.ButtonPressed, HeroId: heroId),
                     () => StartActivity(id => _application.StartTamingActivity(id, heroId, _cautious.ButtonPressed)))),
-                !party.IsAnimalOwned && !IsRunningHere(party, access, PartyActionType.Tame));
+                !IsRunningHere(party, access, PartyActionType.Tame));
         }
 
         if (party.Animal is { } animal && party.AnimalOwner is { } owner && _application.CanTrainAt(destination))
@@ -370,7 +370,7 @@ public partial class HeroDashboardPresenter
 
         var stepsBefore = party.Plan!.Steps.Count;
         var added = destination == _application.GetActivityPosition(party.Id)
-            || _application.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.Travel, destination, Cautious: _cautious.ButtonPressed));
+            || _application.AddPlanStep(party.Id, TravelStep(destination));
         added = added && (step is null || _application.AddPlanStep(party.Id, step));
         if (added)
         {

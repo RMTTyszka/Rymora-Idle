@@ -30,6 +30,7 @@ public partial class MacroEditorPresenter : PanelContainer
     private string? _macroId;
     private OptionButton? _namedDestination;
     private CheckBox? _cautious;
+    private CheckBox? _mounted;
     private TilePosition[] _destinationPositions = Array.Empty<TilePosition>();
     private Func<IReadOnlyDictionary<TilePosition, string>>? _getDestinations;
     private StepLabels? _stepLabels;
@@ -64,6 +65,10 @@ public partial class MacroEditorPresenter : PanelContainer
         {
             ChangeSelectedStep(step => step with { Cautious = enabled });
         };
+        _mounted = new CheckBox { Text = "Mounted" };
+        rows.AddChild(_mounted);
+        rows.MoveChild(_mounted, _cautious.GetIndex() + 1);
+        _mounted.Toggled += enabled => ChangeSelectedStep(step => step with { Mounted = enabled });
         RepeatPolicyUi.Configure(_repeatMode);
         _saleFields.AddThemeConstantOverride("separation", 12);
         _saleFields.AddChild(_seller);
@@ -294,6 +299,12 @@ public partial class MacroEditorPresenter : PanelContainer
         {
             _cautious.Visible = step?.Action is PartyPlanAction.Travel or PartyPlanAction.Gather or PartyPlanAction.Tame;
             _cautious.SetPressedNoSignal(step?.Cautious == true);
+        }
+
+        if (_mounted is not null)
+        {
+            _mounted.Visible = step?.Action is PartyPlanAction.Travel;
+            _mounted.SetPressedNoSignal(step?.Mounted == true);
         }
 
         GetNode<Control>("Margin/Rows/MoveFields").Visible = step?.Action == PartyPlanAction.Travel;

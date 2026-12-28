@@ -27,24 +27,32 @@ public sealed class LootDistributor
     /// Puts as much of <paramref name="stack"/> as fits into the inventories of <paramref name="heroes"/>, which get the
     /// units at <paramref name="nowSeconds"/> of play time.
     /// </summary>
-    public LootDistribution Give(IEnumerable<Creature> heroes, Item stack, double nowSeconds)
+    public LootDistribution Give(IEnumerable<Creature> heroes, Item stack, double nowSeconds) =>
+        Give(heroes, hero => [hero], stack, nowSeconds);
+
+    /// <summary>
+    /// Like <see cref="Give(IEnumerable{Creature}, Item, double)"/>, but each hero's share goes into the inventories
+    /// <paramref name="holdersOf"/> gives for them, in that order, such as their mount's before their own.
+    /// </summary>
+    public LootDistribution Give(IEnumerable<Creature> heroes, Func<Creature, IReadOnlyList<Creature>> holdersOf, Item stack, double nowSeconds)
     {
         var left = stack.Quantity;
         var shares = new List<LootShare>();
         foreach (var hero in heroes)
+        foreach (var holder in holdersOf(hero))
         {
             if (left == 0)
             {
                 break;
             }
 
-            var quantity = Math.Min(left, _carrying.GetUnitsWithoutSlowing(hero, stack.Weight));
+            var quantity = Math.Min(left, _carrying.GetUnitsWithoutSlowing(holder, stack.Weight));
             if (quantity == 0)
             {
                 continue;
             }
 
-            hero.Inventory.AddItem(stack.WithQuantity(quantity), nowSeconds);
+            holder.Inventory.AddItem(stack.WithQuantity(quantity), nowSeconds);
             shares.Add(new LootShare(hero, quantity));
             left -= quantity;
         }

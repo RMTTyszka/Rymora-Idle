@@ -9,16 +9,17 @@ using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
-/// <summary>The Animal Taming rows of the activity list: taming, training and releasing the party's animal.</summary>
+/// <summary>The Animal Taming rows of the activity list: taming, training and releasing the party's animal, and releasing mounts.</summary>
 public partial class HeroDashboardPresenter
 {
     private readonly List<Button> _animalButtons = new();
     private ConfirmationDialog? _releaseDialog;
-    private string _releaseOwnerId = string.Empty;
+    private Func<string, bool> _release = _ => false;
 
-    /// <summary>What the animal rows show, so the list is built again when it changes.</summary>
+    /// <summary>What the animal and mount rows show, so the list is built again when it changes.</summary>
     private static string DescribeAnimal(GameParty party) =>
-        party.Animal is { } animal ? $"{party.AnimalOwner?.Id}:{animal.Creature.Name}:{animal.Level}:{animal.Focus?.Id}:{animal.TrainingProgress}" : string.Empty;
+        (party.Animal is { } animal ? $"{party.AnimalOwner?.Id}:{animal.Creature.Name}:{animal.Level}:{animal.Focus?.Id}:{animal.TrainingProgress}" : string.Empty)
+        + string.Concat(party.Members.Select(hero => $"|{hero.Mount?.Id}"));
 
     private static readonly AmountPrompt TrainAnimalPrompt = new("Animal training", "Points");
 
@@ -28,13 +29,17 @@ public partial class HeroDashboardPresenter
         var animal = party.Animal;
         if (_application.IsTamingAvailableAt(position))
         {
-            var detail = animal is null ? $"Animal level {_application.GetTamedAnimalLevel(position)}" : "Release your animal to tame another";
+            var detail = $"Animal level {_application.GetTamedAnimalLevel(position)}";
             var (button, _, _) = AddRow(_activityList, "Animal taming", detail, drafting ? "Add tame" : "Tame");
             button.Pressed += () => ChooseTamer(party, heroId => StartPlannableActivity(
                 new PartyPlanStep(PartyPlanAction.Tame, Cautious: _cautious.ButtonPressed, HeroId: heroId),
                 id => _application.StartTamingActivity(id, heroId, _cautious.ButtonPressed)));
-            button.SetMeta("blocked", animal is not null);
             _animalButtons.Add(button);
+        }
+
+        if (!drafting)
+        {
+            AddMountRows(party);
         }
 
         if (animal is null || party.AnimalOwner is not { } owner)
@@ -61,8 +66,21 @@ public partial class HeroDashboardPresenter
         }
 
         var (release, _, _) = AddRow(_activityList, "Animal", summary, "Release");
-        release.Pressed += () => ConfirmRelease(owner);
+        release.Pressed += () => ConfirmRelease("Release animal", $"Release {animal.Creature.Name}? It leaves for good.", id => _application.ReleaseAnimal(id, owner.Id));
         _animalButtons.Add(release);
+    }
+
+    /// <summary>One row for each hero's mount, with what riding it gives and the way to let it go.</summary>
+    private void AddMountRows(GameParty party)
+    {
+        foreach (var owner in party.Members.Where(hero => hero.Mount is not null))
+        {
+            var mount = owner.Mount!;
+            var speed = _application.MountTraitsOf(mount) is { } traits ? $" · +{traits.SpeedPercent:0.#}% travel speed" : string.Empty;
+            var (release, _, _) = AddRow(_activityList, "Mount", $"{mount.Name} · {owner.Name}{speed}", "Release");
+            release.Pressed += () => ConfirmRelease("Release mount", $"Release {mount.Name}? It leaves for good, with everything it carries.", id => _application.ReleaseMount(id, owner.Id));
+            _animalButtons.Add(release);
+        }
     }
 
     private void SyncAnimalButtons(bool canChoose)
@@ -100,17 +118,19 @@ public partial class HeroDashboardPresenter
         _heroPicker.OpenUnlessSingle("Animal taming: choose hero", heroes, heroId => chosen(heroId!));
     }
 
-    private void ConfirmRelease(Creature owner)
+    /// <summary>Asks <paramref name="question"/> before letting a creature go for good; <paramref name="release"/> lets it go for the selected party.</summary>
+    private void ConfirmRelease(string title, string question, Func<string, bool> release)
     {
         if (_releaseDialog is null)
         {
-            _releaseDialog = new ConfirmationDialog { Exclusive = true, OkButtonText = "Release", Title = "Release animal" };
-            _releaseDialog.Confirmed += () => StartActivity(id => _application.ReleaseAnimal(id, _releaseOwnerId));
+            _releaseDialog = new ConfirmationDialog { Exclusive = true, OkButtonText = "Release" };
+            _releaseDialog.Confirmed += () => StartActivity(_release);
             AddChild(_releaseDialog);
         }
 
-        _releaseOwnerId = owner.Id;
-        _releaseDialog.DialogText = $"Release {owner.Companion?.Creature.Name}? It leaves for good.";
+        _release = release;
+        _releaseDialog.Title = title;
+        _releaseDialog.DialogText = question;
         _releaseDialog.PopupCentered();
     }
 }

@@ -15,7 +15,8 @@ internal static class SaveRemovedPowers
         {
             Members = party.Members.Select(hero => Forget(hero, powers, HadGrantedMeditate(hero)) with
             {
-                Companion = hero.Companion is { } animal ? animal with { Creature = Forget(animal.Creature, powers) } : null
+                Companion = hero.Companion is { } animal ? animal with { Creature = Forget(animal.Creature, powers) } : null,
+                Mount = hero.Mount is { } mount ? Forget(mount, powers) : null
             }).ToArray()
         }).ToArray(),
         ActiveCombats = save.ActiveCombats.Select(combat =>

@@ -55,17 +55,15 @@ public sealed class AnimalTamingTests
     }
 
     [Fact]
-    public void Taming_is_unavailable_without_tamable_creatures_on_the_terrain_and_while_the_party_has_an_animal()
+    public void Taming_is_unavailable_only_without_tamable_creatures_and_never_because_the_party_has_an_animal()
     {
         var (app, party) = CreateApplication(tamable: []);
         Assert.False(app.CanTame(party.Id, party.Leader!.Id));
 
         (app, party) = CreateApplication();
-        Assert.True(app.CanTame(party.Id, party.Leader!.Id));
         party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
 
-        Assert.False(app.CanTame(party.Id, party.Leader!.Id));
-        Assert.False(app.StartTamingActivity(party.Id, party.Leader!.Id));
+        Assert.True(app.CanTame(party.Id, party.Leader!.Id));
     }
 
     [Fact]
@@ -88,7 +86,6 @@ public sealed class AnimalTamingTests
         party.AddMember(second);
         party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
 
-        Assert.False(app.CanTame(party.Id, second.Id));
         Assert.True(app.GiveAnimal(party.Id, party.Leader!, party.Id, second));
         Assert.Null(party.Leader!.Companion);
         Assert.NotNull(second.Companion);

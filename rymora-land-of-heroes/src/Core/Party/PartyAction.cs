@@ -62,7 +62,8 @@ public sealed record PartyActionRequest(
     string? ItemId = null,
     TrainingLesson? Lesson = null,
     CraftingOrder? Crafting = null,
-    string? HeroId = null)
+    string? HeroId = null,
+    bool Mounted = false)
 {
     /// <summary>The skill or attribute a Train animal action works on, kept in <see cref="ItemId"/>.</summary>
     public string? AnimalFocusId => ItemId;

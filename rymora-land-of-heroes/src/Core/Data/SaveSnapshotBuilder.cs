@@ -48,7 +48,8 @@ public static class SaveSnapshotBuilder
             party.Name,
             party.EncounterState.GatheringSecondsSinceReset,
             party.CautiousMode,
-            party.Plan);
+            party.Plan,
+            party.MountedMode);
     }
 
     private static CreatureSaveData CreateCreature(Creature creature)
@@ -86,7 +87,9 @@ public static class SaveSnapshotBuilder
             OwnSkillBonuses: creature.OwnStatBonuses.Skills.Count == 0 ? null : creature.OwnStatBonuses.Skills,
             PowerCooldowns: creature.PowerCooldowns.All.Count == 0 ? null : creature.PowerCooldowns.All.ToDictionary(),
             GossipProgress: creature.GossipProgress.Count == 0 ? null : creature.GossipProgress.ToDictionary(),
-            Companion: creature.Companion is { } animal ? new TamedAnimalSaveData(CreateCreature(animal.Creature), animal.Terrain, animal.Focus?.Id, animal.TrainingProgress) : null);
+            Companion: creature.Companion is { } animal ? new TamedAnimalSaveData(CreateCreature(animal.Creature), animal.Terrain, animal.Focus?.Id, animal.TrainingProgress) : null,
+            Mount: creature.Mount is { } mount ? CreateCreature(mount) : null,
+            PrioritizesMountInventory: creature.PrioritizesMountInventory);
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)
@@ -157,7 +160,8 @@ public static class SaveSnapshotBuilder
             request.ItemId,
             request.Lesson,
             request.Crafting,
-            request.HeroId);
+            request.HeroId,
+            request.Mounted);
     }
 
     private static AutomationSaveData CreateAutomation(PartyAutomation automation)

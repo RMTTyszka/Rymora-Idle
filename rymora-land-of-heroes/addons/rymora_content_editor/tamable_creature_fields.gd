@@ -1,7 +1,8 @@
 @tool
 extends VBoxContainer
 
-## The animals a hero can tame on a terrain: one searchable field per creature flagged Tamable, always followed by an empty one.
+## The animals and mounts a hero can tame on a terrain or in a region: one searchable field per creature flagged Tamable, always
+## followed by an empty one.
 ## Each animal has the chance it is drawn with, filled in as an encounter's is: empty shares what is left equally.
 
 signal edited
@@ -19,7 +20,7 @@ const PLACEHOLDER := "Select a creature"
 
 var _list := VBoxContainer.new()
 var _creatures: Dictionary = {}
-# One id per tamable creature of the terrain.
+# One id per tamable creature of the terrain or region.
 var _chosen: Array[String] = []
 # The chance text typed for each chosen creature, by lowercase id.
 var _chance_texts := {}
@@ -77,13 +78,13 @@ func validated() -> Dictionary:
 	return {"ok": true, "error": "", "ids": ids, "chances": chances.chances}
 
 
-static func store(terrain: Dictionary, validation: Dictionary) -> void:
+static func store(owner: Dictionary, validation: Dictionary) -> void:
 	for field in [FIELD, CHANCES_FIELD]:
-		terrain.erase(Files.field_key(terrain, field))
+		owner.erase(Files.field_key(owner, field))
 	if not validation.ids.is_empty():
-		terrain[FIELD] = validation.ids
+		owner[FIELD] = validation.ids
 	if not validation.chances.is_empty():
-		terrain[CHANCES_FIELD] = validation.chances
+		owner[CHANCES_FIELD] = validation.chances
 
 
 func _render() -> void:

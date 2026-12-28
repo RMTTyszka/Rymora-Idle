@@ -107,13 +107,13 @@ public sealed partial class GameApplication
         return true;
     }
 
-    /// <summary>Whether the terrain where <paramref name="position"/> lies has animals to tame and the place has a level to tame them at.</summary>
+    /// <summary>Whether the region or the terrain where <paramref name="position"/> lies has animals to tame and the place has a level to tame them at.</summary>
     public bool IsTamingAvailableAt(TilePosition position) => CanTameAt(position);
 
     /// <summary>Whether <paramref name="position"/> is a safe place, the only kind where an animal is trained.</summary>
     public bool CanTrainAt(TilePosition position) => World.IsSafe(position);
 
-    private bool CanTameAt(TilePosition position) => World.GetTerrain(position).AllowsTaming && World.GetZone(position) is not null;
+    private bool CanTameAt(TilePosition position) => World.HasTamableAnimals(position);
 
     /// <summary>
     /// Runs the cycles of a Tame or Train animal action: every cycle ends in a test of the hero's Animal Taming. A cycle that fails starts
@@ -125,7 +125,7 @@ public sealed partial class GameApplication
         var isTaming = request.ActionType == PartyActionType.Tame;
         AnimalFocus focus = default;
         if (ActingHero(party, request) is not { IsAlive: true } hero
-            || (isTaming ? party.IsAnimalOwned || !CanTameAt(party.Position)
+            || (isTaming ? !CanTameAt(party.Position)
                 : hero.Companion is null || !CanTrainAt(party.Position) || !AnimalFocus.TryParse(request.AnimalFocusId, out focus)))
         {
             GiveUpCurrentAction(party, "The animal action can no longer be done.");
@@ -168,7 +168,11 @@ public sealed partial class GameApplication
         }
     }
 
-    /// <summary>One cycle of taming. Returns whether an animal was tamed.</summary>
+    /// <summary>
+    /// One cycle of taming. Returns whether the hero kept what they tamed: a mount when the creature is one, otherwise an animal
+    /// that fights. Taming is never refused for what the hero already has (Ramiro, 2026-12-28): a creature they can't keep, a
+    /// second mount of the hero or a second fighting animal of the party, runs away and the hero goes on taming.
+    /// </summary>
     private bool AttemptTaming(GameParty party, Creature hero)
     {
         var level = GetTamedAnimalLevel(party.Position);
@@ -178,11 +182,25 @@ public sealed partial class GameApplication
             return false;
         }
 
-        var terrain = World.GetTerrain(party.Position);
-        var id = DrawTamableCreature(party, terrain);
-        var animal = _monsterFactory(new CreatureTemplate(id, null, id), level);
-        hero.SetCompanion(new TamedAnimal(animal, terrain.Type));
-        RecordActivity(party, ActivityEventKind.AnimalTamed, subject: animal.Name, level: level, actor: hero);
+        var id = World.SelectTamableCreature(party.Position, Config.EncounterTuning.SecondaryPoolChance, CreateRollRecorder(party))!;
+        var isMount = _monsterOf(id)?.IsMountable == true;
+        var creature = _monsterFactory(new CreatureTemplate(id, null, id), level);
+        if (isMount ? hero.Mount is not null : party.IsAnimalOwned)
+        {
+            RecordActivity(party, ActivityEventKind.AnimalRanAway, subject: creature.Name, level: level, actor: hero);
+            return false;
+        }
+
+        if (isMount)
+        {
+            hero.SetMount(creature);
+        }
+        else
+        {
+            hero.SetCompanion(new TamedAnimal(creature, World.GetTerrain(party.Position).Type));
+        }
+
+        RecordActivity(party, ActivityEventKind.AnimalTamed, subject: creature.Name, level: level, actor: hero);
         return true;
     }
 
@@ -216,14 +234,6 @@ public sealed partial class GameApplication
         bool Try() => _gatheringAndCraftingTests.Roll(hero, SkillType.AnimalTaming, animalLevel, RollKind.Collection, recordRoll,
             progressionChanceMultiplier: chanceMultiplier).Passed;
         return Try() || Try();
-    }
-
-    /// <summary>One animal of the terrain, by the chances the terrain gives them (evenly when it gives none), like an encounter of a list.</summary>
-    private string DrawTamableCreature(GameParty party, TerrainData terrain)
-    {
-        var ids = terrain.TamableCreatures;
-        return ids[EncounterWeights.SelectIndex(ids, terrain.TamableChances, _randomSource, RollKind.AnimalSelection,
-            CreateRollRecorder(party), index => ids[index])];
     }
 
     /// <summary>Whether an animal of the party keeps random encounters away: it was tamed on this terrain and is at least the place's level.</summary>

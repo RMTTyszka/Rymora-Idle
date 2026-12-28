@@ -129,7 +129,7 @@ public sealed partial class GameApplication
 
     private ActionStart StartOf(GameParty party, PartyPlanStep step) => step.Action switch
     {
-        PartyPlanAction.Travel => StartOfTravel(party, step.Destination!.Value, step.Cautious),
+        PartyPlanAction.Travel => StartOfTravel(party, step.Destination!.Value, step.Cautious, step.Mounted),
         PartyPlanAction.Gather => StartOfGathering(party, step.Gathering!.Value, step.HeroId, step.Material, step.Amount, step.Cautious),
         PartyPlanAction.Tame => StartOfTaming(party, step.HeroId, step.Cautious),
         PartyPlanAction.TrainAnimal => StartOfAnimalTraining(party, step.HeroId, step.TargetId, step.Amount),
@@ -146,20 +146,20 @@ public sealed partial class GameApplication
         _ => throw new ArgumentOutOfRangeException(nameof(step), step.Action, "Unknown action.")
     };
 
-    private ActionStart StartOfTravel(GameParty party, TilePosition destination, bool cautious)
+    private ActionStart StartOfTravel(GameParty party, TilePosition destination, bool cautious, bool mounted)
     {
         if (destination == party.Position)
         {
             return ActionStart.Done;
         }
 
-        if (Config.Carrying.IsImmobile(party.Fighters))
+        if (IsImmobile(party, mounted))
         {
             return ActionStart.Refused(OverloadedRefusal);
         }
 
         return PlanTravelFrom(party.Position, destination) is { } travel
-            ? new ActionStart(travel with { Cautious = cautious })
+            ? new ActionStart(travel with { Cautious = cautious, Mounted = mounted })
             : ActionStart.Refused($"No path to destination ({destination.X}, {destination.Y}).");
     }
 
@@ -178,7 +178,7 @@ public sealed partial class GameApplication
             return ActionStart.Refused($"The hero who should {verb} is not in the party or cannot act.");
         }
 
-        if (material is null ? !CanCarryGathered(gatherer, party.Position, action) : !CanCarry(gatherer, material.Weight))
+        if (material is null ? !CanCarryGathered(gatherer, party.Position, action) : !CanReceive(gatherer, material.Weight))
         {
             return ActionStart.Refused(FullBackpackRefusal(gatherer));
         }
@@ -190,10 +190,10 @@ public sealed partial class GameApplication
     }
 
     private ActionStart StartOfTaming(GameParty party, string? heroId, bool cautious) =>
-        FindLivingMember(party, HeroIdOrLeader(party, heroId)) is { } tamer && !party.IsAnimalOwned && CanTameAt(party.Position)
+        FindLivingMember(party, HeroIdOrLeader(party, heroId)) is { } tamer && CanTameAt(party.Position)
             ? new ActionStart(new PartyActionRequest(PartyActionType.Tame, PartyActionEndType.ByCount, Config.Animals.TamingActionTime,
                 LimitCount: 1, Cautious: cautious, HeroId: tamer.Id))
-            : ActionStart.Refused("The party can't tame an animal here: it has one already, or the terrain has none to tame.");
+            : ActionStart.Refused("There is no animal to tame here.");
 
     /// <param name="points">How many points to give the animal, or 0 to train until stopped.</param>
     private ActionStart StartOfAnimalTraining(GameParty party, string? heroId, string? focusId, int points) =>
@@ -211,7 +211,7 @@ public sealed partial class GameApplication
             return ActionStart.Refused("There is nothing to explore here.");
         }
 
-        return Config.Carrying.IsImmobile(party.Fighters)
+        return IsImmobile(party, mounted: false)
             ? ActionStart.Refused(OverloadedRefusal)
             : new ActionStart(new PartyActionRequest(PartyActionType.Explore, EndTypeOf(seconds, PartyActionEndType.ByTime),
                 Config.EncounterInterval, EndTime: LimitOf(seconds)));
@@ -275,14 +275,14 @@ public sealed partial class GameApplication
     }
 
     /// <summary>
-    /// The hero the step names sells; a step with no hero comes from a macro saved before the choice existed and sells from every
-    /// hero of the party.
+    /// The hero or mount the step names sells from its backpack; a step with no seller comes from a macro saved before the choice
+    /// existed and sells from every hero and mount of the party.
     /// </summary>
     private ActionStart Sell(GameParty party, PartyPlanStep sale)
     {
         var refusal = "The hero who should sell is not in the party.";
         var sold = false;
-        foreach (var seller in party.Members.Where(hero => sale.TargetId is null || hero.Id == sale.TargetId))
+        foreach (var seller in party.ItemCarriers.Where(carrier => sale.TargetId is null || carrier.Id == sale.TargetId))
         {
             if (SellFrom(party, seller, sale) is { } reason)
             {
@@ -327,7 +327,7 @@ public sealed partial class GameApplication
             return $"Couldn't sell {item.Name}.";
         }
 
-        RecordItem(party, ActivityEventKind.ItemSold, item, units, seller, coins);
+        RecordItem(party, ActivityEventKind.ItemSold, item, units, party.Members.FirstOrDefault(hero => hero.Mount == seller) ?? seller, coins);
         return null;
     }
 

@@ -10,7 +10,7 @@ using RymoraLandOfHeroes.Core.Party;
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
 /// <summary>
-/// Shows every hero's backpack and lets nearby heroes hand items to each other.
+/// Shows every hero's backpack, and their mount's beside it, and lets nearby heroes and mounts hand items to each other.
 /// </summary>
 public partial class HeroInventoryPresenter : PanelContainer
 {
@@ -77,21 +77,28 @@ public partial class HeroInventoryPresenter : PanelContainer
         var party = _application.Parties.Selected;
         _coins.Text = party is null ? "" : CoinLabels.Format(party.Coins, _application.Config.Currency);
         var heroes = _application.Parties.All.SelectMany(group => group.Members.Select(hero => (Hero: hero, group.Position))).ToArray();
+        var carriers = DisplayOrder.ByName(heroes, entry => entry.Hero.Name)
+            .SelectMany(entry => entry.Hero.Mount is { } mount
+                ? new[] { new Carrier(entry.Hero, null, entry.Position), new Carrier(mount, entry.Hero, entry.Position) }
+                : [new Carrier(entry.Hero, null, entry.Position)])
+            .ToArray();
         var dragging = GetViewport().GuiIsDragging();
-        if (!dragging && (_bags.Count != heroes.Length || heroes.Any(entry => !_bags.ContainsKey(entry.Hero))))
+        if (!dragging && (_bags.Count != carriers.Length || carriers.Any(carrier => !_bags.ContainsKey(carrier.Creature))))
         {
-            BuildBags(DisplayOrder.ByName(heroes, entry => entry.Hero.Name).Select(entry => entry.Hero));
+            BuildBags(carriers);
         }
 
-        foreach (var (hero, position) in heroes)
+        foreach (var carrier in carriers)
         {
-            if (!_bags.TryGetValue(hero, out var bag))
+            if (!_bags.TryGetValue(carrier.Creature, out var bag))
             {
                 continue;
             }
 
-            bag.Location.Text = $"{_locationName(position)} · ({position.X}, {position.Y})";
-            bag.Load.Sync(_application, hero);
+            var place = $"{_locationName(carrier.Position)} · ({carrier.Position.X}, {carrier.Position.Y})";
+            bag.Location.Text = carrier.Owner is { } owner ? $"{owner.Name}'s mount · {place}" : place;
+            bag.Load.Sync(_application, carrier.Creature);
+            bag.SyncMountFirst(carrier.Creature);
             if (!dragging)
             {
                 bag.SyncItems();
@@ -99,7 +106,7 @@ public partial class HeroInventoryPresenter : PanelContainer
         }
     }
 
-    private void BuildBags(IEnumerable<Creature> heroes)
+    private void BuildBags(IEnumerable<Carrier> carriers)
     {
         foreach (var child in _heroes.GetChildren())
         {
@@ -108,7 +115,7 @@ public partial class HeroInventoryPresenter : PanelContainer
         }
 
         _bags.Clear();
-        foreach (var hero in heroes)
+        foreach (var (hero, owner, _) in carriers)
         {
             var load = new HeroLoadView();
             var location = new Label { ThemeTypeVariation = "SecondaryLabel", AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -120,6 +127,13 @@ public partial class HeroInventoryPresenter : PanelContainer
             column.AddThemeConstantOverride("separation", 10);
             column.AddChild(load.Root);
             column.AddChild(location);
+            var mountFirst = new CheckBox { Text = "Mount backpack first", TooltipText = "Loot, gathering and crafting go to the mount before this hero." };
+            mountFirst.Toggled += enabled => _application.SetMountInventoryFirst(hero, enabled);
+            if (owner is null)
+            {
+                column.AddChild(mountFirst);
+            }
+
             column.AddChild(new HSeparator());
             column.AddChild(scroll);
             var panel = new PanelContainer
@@ -132,15 +146,31 @@ public partial class HeroInventoryPresenter : PanelContainer
             ItemStackDrag.EnableTarget(scroll, _application, () => hero);
             panel.AddChild(column);
             _heroes.AddChild(panel);
-            _bags.Add(hero, new HeroBag(load, location, new HeroBackpackList(_application, hero, items, ChooseQuantity)));
+            _bags.Add(hero, new HeroBag(load, location, new HeroBackpackList(_application, hero, items, ChooseQuantity, isMount: owner is not null),
+                owner is null ? mountFirst : null));
         }
     }
 
-    private sealed class HeroBag(HeroLoadView load, Label location, HeroBackpackList items)
+    /// <summary>A backpack the screen shows: a hero's, or the mount of <see cref="Owner"/>.</summary>
+    private readonly record struct Carrier(Creature Creature, Creature? Owner, TilePosition Position);
+
+    private sealed class HeroBag(HeroLoadView load, Label location, HeroBackpackList items, CheckBox? mountFirst)
     {
         public HeroLoadView Load { get; } = load;
         public Label Location { get; } = location;
 
         public void SyncItems() => items.Sync();
+
+        /// <summary>The hero's choice, shown only while they have a mount.</summary>
+        public void SyncMountFirst(Creature hero)
+        {
+            if (mountFirst is null)
+            {
+                return;
+            }
+
+            mountFirst.Visible = hero.Mount is not null;
+            mountFirst.SetPressedNoSignal(hero.PrioritizesMountInventory);
+        }
     }
 }

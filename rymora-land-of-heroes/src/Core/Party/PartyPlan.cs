@@ -39,7 +39,8 @@ public sealed record PartyPlanStep(
     string? HeroId = null,
     SaleMode Sale = SaleMode.Units,
     IReadOnlyList<BackpackCondition>? Discards = null,
-    MaterialItem? Material = null)
+    MaterialItem? Material = null,
+    bool Mounted = false)
 {
     internal bool IsValid() => Action switch
     {
@@ -98,7 +99,8 @@ public sealed record PartyPlan(
     int CompletedSteps = 0,
     bool IsWorking = false,
     string? Message = null,
-    IReadOnlyList<int>? SkippedSteps = null)
+    IReadOnlyList<int>? SkippedSteps = null,
+    bool Mounted = false)
 {
     /// <summary>Whether the step was passed over because it couldn't be done.</summary>
     public bool WasSkipped(int stepIndex) => SkippedSteps?.Contains(stepIndex) == true;

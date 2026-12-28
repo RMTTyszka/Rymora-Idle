@@ -256,7 +256,8 @@
 	"baseCapacity": 50,
 	"capacityPerStrength": 10,
 	"slowLoadRatio": 0.8,
-	"slowSpeedMultiplier": 0.5
+	"slowSpeedMultiplier": 0.5,
+	"riderBodyWeight": 75
   },
   "cautious": {
 	"marginForMaximum": 50,
