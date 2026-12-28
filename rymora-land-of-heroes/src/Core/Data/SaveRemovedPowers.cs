@@ -13,7 +13,10 @@ internal static class SaveRemovedPowers
     {
         Parties = save.Parties.Select(party => party with
         {
-            Members = party.Members.Select(hero => Forget(hero, powers, HadGrantedMeditate(hero))).ToArray()
+            Members = party.Members.Select(hero => Forget(hero, powers, HadGrantedMeditate(hero)) with
+            {
+                Companion = hero.Companion is { } animal ? animal with { Creature = Forget(animal.Creature, powers) } : null
+            }).ToArray()
         }).ToArray(),
         ActiveCombats = save.ActiveCombats.Select(combat =>
             Forget(combat, save.Parties.FirstOrDefault(party => party.PartyId == combat.PartyId), powers)).ToArray()

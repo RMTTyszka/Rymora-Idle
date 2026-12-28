@@ -45,7 +45,7 @@ public sealed record SlottedEquipmentInstance(string Name, int Level, EquipmentS
 public sealed class EquipmentFactory
 {
     /// <summary>
-    /// Instantiates <paramref name="template"/> at <paramref name="level"/>. A weapon or chest armor made of
+    /// Instantiates <paramref name="template"/> at <paramref name="level"/>. A weapon, a shield or a chest armor made of
     /// <paramref name="material"/> weighs what <see cref="EquipmentMaterialRule"/> sets, whatever the level.
     /// </summary>
     public IEquipmentInstance Create(IEquipmentTemplate template, int level, MaterialItem? material = null)
@@ -60,7 +60,7 @@ public sealed class EquipmentFactory
             WeaponTemplate weapon => new WeaponInstance(weapon.Name, level, weapon.Size, weapon.DamageCategory,
                 weapon.Slot, weapon.Traits, weapon.Id, weight, material?.Name, weapon.Element, weapon.TwoHanded) { Stats = weapon.Stats },
             ArmorTemplate armor => new ArmorInstance(armor.Name, level, armor.Category, armor.Id, weight, material?.Name),
-            SlottedEquipmentTemplate item => new SlottedEquipmentInstance(item.Name, level, item.Slot, item.Kind, item.Id, item.Weight, material?.Name, item.ShieldSize),
+            SlottedEquipmentTemplate item => new SlottedEquipmentInstance(item.Name, level, item.Slot, item.Kind, item.Id, weight, material?.Name, item.ShieldSize),
             _ => throw new ArgumentException("Unsupported equipment template.", nameof(template))
         };
     }

@@ -3,8 +3,8 @@ using RymoraLandOfHeroes.Core.Content;
 namespace RymoraLandOfHeroes.Core.Crafting;
 
 /// <summary>
-/// How much material a weapon or a chest armor takes, set by the weapon size or the armor category, and how much it
-/// weighs: half the weight of the material used.
+/// How much material a weapon, a shield or a chest armor takes, set by the weapon or shield size or the armor category, and
+/// how much it weighs: half the weight of the material used.
 /// </summary>
 public static class EquipmentMaterialRule
 {

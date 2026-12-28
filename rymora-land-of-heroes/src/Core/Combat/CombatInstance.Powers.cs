@@ -49,7 +49,7 @@ public sealed partial class CombatInstance
         else if (cast.Power == CombatPower.Meditate)
         {
             var amount = definition.Minimum == definition.Maximum && definition.Terms.Count == 0
-                ? definition.Minimum + int.CreateSaturating(caster.GetProperty(PropertyType.SpecialPower))
+                ? Math.Max(0, definition.Minimum + int.CreateSaturating(caster.GetProperty(PropertyType.SpecialPower)))
                 : int.CreateSaturating(RollPowerAmount(caster, cast, definition, AverageEnemyLevel(caster)));
             var recovered = caster.Creature.RecoverSpiritPoints(amount);
             if (recovered > 0)

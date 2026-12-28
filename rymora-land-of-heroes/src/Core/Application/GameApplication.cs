@@ -79,7 +79,7 @@ public sealed partial class GameApplication
 
         World = world;
         Recipes = recipes;
-        CraftingRecipes = [.. recipes, .. CraftingRecipe.Processing(config)];
+        CraftingRecipes = CraftingRecipe.WithProcessing(recipes, config);
         Parties = new PartyRegistry(parties);
         Config = config;
         Ground = new LootGround(config.GroundLootLifetimeSeconds);
@@ -360,77 +360,6 @@ public sealed partial class GameApplication
         }
     }
 
-    public void HandleInput(PlayerIntent intent)
-    {
-        switch (intent)
-        {
-            case SelectPartyIntent selectParty:
-                SelectParty(selectParty.PartyId);
-                break;
-            case EnqueueActionIntent enqueueAction:
-                EnqueueAction(enqueueAction.PartyId, enqueueAction.Request);
-                break;
-            case ExecuteMapActionIntent:
-                throw new NotSupportedException("ExecuteMapActionIntent needs item/action parameters; use EnqueueActionIntent for now.");
-            case StartRecordingMacroIntent startRecording:
-                StartRecordingMacro(startRecording.PartyId);
-                break;
-            case SaveRecordingMacroIntent saveRecording:
-                SaveRecordingMacro(saveRecording.PartyId, saveRecording.Name);
-                break;
-            case CancelRecordingMacroIntent cancelRecording:
-                CancelRecordingMacro(cancelRecording.PartyId);
-                break;
-            case RecordMoveActionIntent recordMove:
-                RecordMoveAction(recordMove.PartyId, recordMove.Target);
-                break;
-            case RecordGatherActionIntent recordGather:
-                RecordGatherAction(recordGather.PartyId, recordGather.Target, recordGather.Kind, recordGather.ItemName, recordGather.ItemLevel, recordGather.ItemWeight, recordGather.ItemId);
-                break;
-            case PlayProgramIntent playProgram:
-                PlayProgram(playProgram.PartyId);
-                break;
-            case PauseProgramIntent pauseProgram:
-                PauseProgram(pauseProgram.PartyId);
-                break;
-            case StopProgramIntent stopProgram:
-                StopProgram(stopProgram.PartyId);
-                break;
-            case AddMacroToProgramIntent addMacroToProgram:
-                AddMacroToProgram(addMacroToProgram.PartyId, addMacroToProgram.MacroId, addMacroToProgram.Repeat);
-                break;
-            case MoveProgramStepIntent moveProgramStep:
-                MoveProgramStep(moveProgramStep.PartyId, moveProgramStep.StepId, moveProgramStep.NewIndex);
-                break;
-            case RemoveProgramStepIntent removeProgramStep:
-                RemoveProgramStep(removeProgramStep.PartyId, removeProgramStep.StepId);
-                break;
-            case RenameMacroIntent renameMacro:
-                RenameMacro(renameMacro.PartyId, renameMacro.MacroId, renameMacro.Name);
-                break;
-            case RemoveMacroActionIntent removeMacroAction:
-                RemoveMacroAction(removeMacroAction.PartyId, removeMacroAction.MacroId, removeMacroAction.ActionId);
-                break;
-            case MoveMacroActionIntent moveMacroAction:
-                MoveMacroAction(moveMacroAction.PartyId, moveMacroAction.MacroId, moveMacroAction.ActionId, moveMacroAction.NewIndex);
-                break;
-            case SetMoveActionDestinationIntent setMoveActionDestination:
-                SetMoveActionDestination(setMoveActionDestination.PartyId, setMoveActionDestination.MacroId, setMoveActionDestination.ActionId, setMoveActionDestination.Destination);
-                break;
-            case SetGatherActionRepeatIntent setGatherActionRepeat:
-                SetGatherActionRepeat(setGatherActionRepeat.PartyId, setGatherActionRepeat.MacroId, setGatherActionRepeat.ActionId, setGatherActionRepeat.Repeat);
-                break;
-            case SetProgramRepeatIntent setProgramRepeat:
-                SetProgramRepeat(setProgramRepeat.PartyId, setProgramRepeat.Repeat);
-                break;
-            case SetProgramStepRepeatIntent setProgramStepRepeat:
-                SetProgramStepRepeat(setProgramStepRepeat.PartyId, setProgramStepRepeat.StepId, setProgramStepRepeat.Repeat);
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(intent), "Unknown player intent.");
-        }
-    }
-
     public bool EnqueueAction(string partyId, PartyActionRequest request)
     {
         var party = Parties.Get(partyId);
@@ -621,8 +550,7 @@ public sealed partial class GameApplication
             return false;
         }
 
-        RecordActivity(party, ActivityEventKind.ItemSold, subject: item.Name, quantity: quantity, coins: coins, actor: seller,
-            material: item.Material, materialKind: item.Kind);
+        RecordItem(party, ActivityEventKind.ItemSold, item, quantity, seller, coins);
         return true;
     }
 
@@ -640,16 +568,16 @@ public sealed partial class GameApplication
             return false;
         }
 
-        RecordActivity(party, ActivityEventKind.ItemDiscarded, subject: item.Name, quantity: quantity, actor: hero);
+        RecordItem(party, ActivityEventKind.ItemDiscarded, item, quantity, hero);
         return true;
     }
 
     private void DiscardBatches(GameParty party, Creature hero, BackpackDiscard discard)
     {
         var item = discard.Item;
-        if (hero.Inventory.RemoveBatches(string.IsNullOrEmpty(item.Id) ? item.Name : item.Id, item.Level, discard.Batches))
+        if (hero.Inventory.RemoveBatches(item.Key, item.Level, discard.Batches))
         {
-            RecordActivity(party, ActivityEventKind.ItemDiscarded, subject: item.Name, quantity: discard.Quantity, actor: hero);
+            RecordItem(party, ActivityEventKind.ItemDiscarded, item, discard.Quantity, hero);
         }
     }
 
@@ -1450,7 +1378,7 @@ public sealed partial class GameApplication
         {
             var test = _skillTests.Roll(hero.Creature, SkillType.Lore, BestiaryConfig.TestLevel, RollKind.Discovery,
                 CreateRollRecorder(party), monsterName, Config.Bestiary.ProgressionLevel);
-            progress += BestiaryConfig.GetProgress(test);
+            progress += test.Progress;
         }
 
         Bestiary.Record(monsterId, monsterName, progress);
@@ -2181,7 +2109,7 @@ public sealed partial class GameApplication
     {
         var test = _skillTests.Roll(hero, SkillType.Lore, TrainingConfig.TestLevel, RollKind.Training, CreateRollRecorder(party),
             lesson.MasterName, Config.Training.ProgressionLevel);
-        return TrainingConfig.GetProgress(test);
+        return test.Progress;
     }
 
     private void AdvanceCrafting(GameParty party, PartyActionState state, float deltaTime)
@@ -2415,7 +2343,7 @@ public sealed partial class GameApplication
             if (leftover > 0)
             {
                 Ground.Drop(party.Position, stack.WithQuantity(leftover), PlayTimeSeconds);
-                RecordActivity(party, ActivityEventKind.LootLeftOnGround, subject: stack.Name, quantity: leftover);
+                RecordItem(party, ActivityEventKind.LootLeftOnGround, stack, leftover);
             }
         }
     }
@@ -2455,7 +2383,7 @@ public sealed partial class GameApplication
         var distribution = _lootDistributor.Give(party.Members.Where(member => member.IsAlive), stack, PlayTimeSeconds);
         foreach (var (hero, quantity) in distribution.Shares)
         {
-            RecordActivity(party, ActivityEventKind.ItemLooted, subject: stack.Name, quantity: quantity, actor: hero);
+            RecordItem(party, ActivityEventKind.ItemLooted, stack, quantity, hero);
         }
 
         return distribution.Leftover;
@@ -2500,6 +2428,10 @@ public sealed partial class GameApplication
             subject, quantity, coins, roll, ActorName: (actor ?? party.Leader)?.Name,
             HeroIds: party.Members.Select(member => member.Id).ToArray(), Material: material, MaterialKind: materialKind, Level: level, Value: value));
     }
+
+    /// <summary>Notes what happened to units of an item, with what the history needs to name it as the backpack does.</summary>
+    private void RecordItem(GameParty party, ActivityEventKind kind, Item item, int quantity, Creature? actor = null, long coins = 0) =>
+        RecordActivity(party, kind, subject: item.Name, quantity: quantity, coins: coins, actor: actor, material: item.Material, materialKind: item.Kind);
 
     /// <summary>The history names the level only of materials whose level is not fixed by the catalog.</summary>
     private static int? LevelToTell(MaterialItem material) => material.Kind is { } kind && !kind.HasCatalogLevel() ? material.Level : null;

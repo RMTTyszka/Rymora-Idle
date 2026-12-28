@@ -14,31 +14,27 @@ internal sealed class EquipmentResolver
 {
     private readonly Dictionary<string, WeaponTemplate> _weapons;
     private readonly Dictionary<string, IEquipmentTemplate> _equipment;
-    private readonly Dictionary<string, MaterialItem> _materialsByName = new(StringComparer.OrdinalIgnoreCase);
+    private readonly MaterialRegistry _materials;
     private readonly EquipmentFactory _factory = new();
 
     public EquipmentResolver(
-        IEnumerable<WeaponTemplate> weapons, IEnumerable<IEquipmentTemplate> equipment, IEnumerable<MaterialItem> materials)
+        IEnumerable<WeaponTemplate> weapons, IEnumerable<IEquipmentTemplate> equipment, MaterialRegistry materials)
     {
-        _weapons = weapons.ToDictionary(
-            weapon => string.IsNullOrWhiteSpace(weapon.Id) ? weapon.Name : weapon.Id, StringComparer.OrdinalIgnoreCase);
+        _materials = materials;
+        _weapons = weapons.ToDictionary(ContentKey.Of, StringComparer.OrdinalIgnoreCase);
         _equipment = equipment.Where(item => !string.IsNullOrWhiteSpace(item.Id))
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
-        foreach (var material in materials)
-        {
-            _materialsByName.TryAdd(material.Name, material);
-        }
     }
 
     public WeaponInstance? Weapon(WeaponInstance? saved)
     {
-        if (saved is null || !_weapons.TryGetValue(string.IsNullOrWhiteSpace(saved.Id) ? saved.Name : saved.Id, out var template))
+        if (saved is null || !_weapons.TryGetValue(ContentKey.Of(saved), out var template))
             return saved;
 
         if (saved.Material is null)
             return (WeaponInstance)_factory.Create(template, saved.Level);
 
-        if (_materialsByName.TryGetValue(saved.Material, out var material))
+        if (_materials.FindFor(template, saved.Material) is { } material)
             return (WeaponInstance)_factory.Create(template, saved.Level, material);
 
         var restored = (WeaponInstance)_factory.Create(template, saved.Level);
@@ -55,7 +51,7 @@ internal sealed class EquipmentResolver
         if (saved.Material is null)
             return (ArmorInstance)_factory.Create(template, saved.Level);
 
-        return _materialsByName.TryGetValue(saved.Material, out var material)
+        return _materials.FindFor(template, saved.Material) is { } material
             ? (ArmorInstance)_factory.Create(template, saved.Level, material)
             : (ArmorInstance)_factory.Create(template, saved.Level) with { Material = saved.Material, Weight = saved.Weight };
     }
@@ -65,7 +61,8 @@ internal sealed class EquipmentResolver
         if (string.IsNullOrEmpty(saved.Id) || !_equipment.TryGetValue(saved.Id, out var found) || found is not SlottedEquipmentTemplate template)
             return saved;
 
-        var restored = (SlottedEquipmentInstance)_factory.Create(template, saved.Level);
-        return restored with { Material = saved.Material };
+        return saved.Material is not null && _materials.FindFor(template, saved.Material) is { } material
+            ? (SlottedEquipmentInstance)_factory.Create(template, saved.Level, material)
+            : (SlottedEquipmentInstance)_factory.Create(template, saved.Level) with { Material = saved.Material };
     }
 }

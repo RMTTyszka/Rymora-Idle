@@ -4,6 +4,8 @@ using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
+using RymoraLandOfHeroes.Core.Effects;
+using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
@@ -285,6 +287,28 @@ public sealed class CombatStrategySaveTests
         Assert.Throws<InvalidOperationException>(() => SaveValidation.Validate(WithCast(save, new(power, id, 0.75f))));
     }
 
+    [Theory]
+    [InlineData(CombatRuleTarget.Self)]
+    [InlineData(CombatRuleTarget.Allies)]
+    [InlineData(CombatRuleTarget.Enemies)]
+    public void A_power_that_only_applies_effects_can_be_saved_while_it_is_cast_on_anybody(CombatRuleTarget side)
+    {
+        var guard = EffectObjectMother.PropertyEffect("guard", PropertyType.Protection, 4);
+        var shell = EffectObjectMother.Boon("shell", guard.Id) with { CastingTime = 6 };
+        var powers = new PowerCatalog(PowerCatalog.Default.All.Append(shell));
+        var effects = new EffectCatalog([guard]);
+        var application = CreateApplication(weaponAttackTime: 30, powers, effects);
+        application.ActiveCombats["party-1"].Heroes[1].Creature.SetCombatStrategy(
+            [new(CombatPower.ApplyEffects, side, CombatRuleCondition.Always, PowerId: shell.Id)]);
+        application.Update(2);
+        var target = application.ActiveCombats["party-1"].Heroes[1].ActiveCast!.Target.Creature.Id;
+
+        var restored = SaveRestorer.Restore(RoundTrip(application.CreateSaveData(DateTimeOffset.UnixEpoch)), application.World, application.Config,
+            TestObjectMother.CreateMonster, powers: powers, effects: effects).ActiveCombats["party-1"];
+
+        Assert.Equal(target, restored.Heroes[1].ActiveCast!.Target.Creature.Id);
+    }
+
     [Fact]
     public void Default_power_with_guid_survives_an_active_cast_save()
     {
@@ -361,7 +385,7 @@ public sealed class CombatStrategySaveTests
         Assert.DoesNotContain("flame", restoredCaster.Creature.Knowledge.PowerIds);
     }
 
-    private static GameApplication CreateApplication(float weaponAttackTime = 1, PowerCatalog? powers = null)
+    private static GameApplication CreateApplication(float weaponAttackTime = 1, PowerCatalog? powers = null, EffectCatalog? effects = null)
     {
         var party = new GameParty("party-1", new TilePosition(0, 0));
         party.AddMember(TestObjectMother.CreateCreature("Ayla"));
@@ -378,7 +402,7 @@ public sealed class CombatStrategySaveTests
                 var monster = TestObjectMother.CreateMonster(template);
                 monster.Equipment.MainHand = monster.Equipment.MainHand!.WithAttackSpeed(weaponAttackTime);
                 return monster;
-            }, powers: powers);
+            }, powers: powers, effects: effects);
         application.StartCombat(party.Id, new EncounterTemplate("goblin", "Goblin",
             [new CreatureTemplate("Goblin")]));
         return application;

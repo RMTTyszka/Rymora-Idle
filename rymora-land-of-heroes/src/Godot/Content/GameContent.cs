@@ -83,7 +83,7 @@ internal sealed class RuntimeWeaponCatalog : IWeaponCatalog
 
     public RuntimeWeaponCatalog(IEnumerable<WeaponTemplate> weapons)
     {
-        _weapons = weapons.ToDictionary(weapon => string.IsNullOrWhiteSpace(weapon.Id) ? weapon.Name : weapon.Id, StringComparer.OrdinalIgnoreCase);
+        _weapons = weapons.ToDictionary(ContentKey.Of, StringComparer.OrdinalIgnoreCase);
     }
 
     public WeaponTemplate GetWeapon(string name)
@@ -94,12 +94,6 @@ internal sealed class RuntimeWeaponCatalog : IWeaponCatalog
     }
 
     public IReadOnlyList<WeaponTemplate> GetAllWeapons() => _weapons.Values.ToArray();
-
-    public WeaponTemplate GetRandomWeapon()
-    {
-        return _weapons.Values.FirstOrDefault()
-            ?? throw new InvalidOperationException("Weapon catalog is empty.");
-    }
 }
 
 internal sealed class RuntimeMaterialCatalog : IMaterialCatalog
@@ -108,7 +102,7 @@ internal sealed class RuntimeMaterialCatalog : IMaterialCatalog
 
     public RuntimeMaterialCatalog(IEnumerable<MaterialItem> materials)
     {
-        _materials = materials.ToDictionary(material => string.IsNullOrWhiteSpace(material.Id) ? material.Name : material.Id, StringComparer.OrdinalIgnoreCase);
+        _materials = materials.ToDictionary(ContentKey.Of, StringComparer.OrdinalIgnoreCase);
     }
 
     public MaterialItem GetMaterial(string name)

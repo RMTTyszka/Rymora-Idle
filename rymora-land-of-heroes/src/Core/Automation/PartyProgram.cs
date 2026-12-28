@@ -19,13 +19,7 @@ public sealed class PartyProgram
 
     public void RemoveStep(string stepId)
     {
-        var index = _steps.FindIndex(step => step.Id == stepId);
-        if (index < 0)
-        {
-            throw new InvalidOperationException($"Program step not found: {stepId}.");
-        }
-
-        _steps.RemoveAt(index);
+        _steps.Remove(GetStep(stepId));
     }
 
     public void MoveStep(string stepId, int newIndex)
@@ -35,14 +29,8 @@ public sealed class PartyProgram
             throw new ArgumentOutOfRangeException(nameof(newIndex), "Program step index is outside the Program step list.");
         }
 
-        var index = _steps.FindIndex(step => step.Id == stepId);
-        if (index < 0)
-        {
-            throw new InvalidOperationException($"Program step not found: {stepId}.");
-        }
-
-        var step = _steps[index];
-        _steps.RemoveAt(index);
+        var step = GetStep(stepId);
+        _steps.Remove(step);
         _steps.Insert(newIndex, step);
     }
 
@@ -53,13 +41,7 @@ public sealed class PartyProgram
 
     public void SetStepRepeat(string stepId, RepeatPolicy repeat)
     {
-        var index = _steps.FindIndex(step => step.Id == stepId);
-        if (index < 0)
-        {
-            throw new InvalidOperationException($"Program step not found: {stepId}.");
-        }
-
-        _steps[index].SetRepeat(repeat);
+        GetStep(stepId).SetRepeat(repeat);
     }
 
     public void Restore(RepeatPolicy repeat, IEnumerable<ProgramStep> steps, int nextStepNumber)
@@ -74,6 +56,9 @@ public sealed class PartyProgram
         Repeat = repeat ?? throw new ArgumentNullException(nameof(repeat));
         _nextStepNumber = nextStepNumber;
     }
+
+    private ProgramStep GetStep(string stepId) => _steps.FirstOrDefault(step => step.Id == stepId)
+        ?? throw new InvalidOperationException($"Program step not found: {stepId}.");
 
     private string NextStepId()
     {

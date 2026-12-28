@@ -3,7 +3,7 @@ using RymoraLandOfHeroes.Core.Effects;
 namespace RymoraLandOfHeroes.Core.Combat;
 
 /// <summary>
-/// An effect acting on a combatant for the rest of the combat. It never outlives the combat. Its scaling parts were
+/// An effect acting on a combatant during the combat, for the time it lasts. Its scaling parts were
 /// multiplied by <paramref name="scaling"/> when it was applied, so what it does no longer follows the caster.
 /// </summary>
 /// <param name="bonusType">

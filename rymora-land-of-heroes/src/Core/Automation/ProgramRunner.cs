@@ -79,27 +79,23 @@ public sealed class ProgramRunner
         _currentExecutionId = state.CurrentExecutionId;
     }
 
+    /// <summary>
+    /// Starts the program from its first step, or goes on from where it paused. A program that is running, or that still finishes its
+    /// last action before stopping, is left alone.
+    /// </summary>
     public void Play()
     {
-        if (State == ProgramRunnerState.Paused)
+        switch (State)
         {
-            State = ProgramRunnerState.Running;
-            return;
+            case ProgramRunnerState.Paused or ProgramRunnerState.PauseRequested:
+                State = ProgramRunnerState.Running;
+                break;
+            case ProgramRunnerState.Idle or ProgramRunnerState.Error:
+                ResetToIdle();
+                ErrorMessage = null;
+                State = ProgramRunnerState.Running;
+                break;
         }
-
-        _programStepIndex = 0;
-        _macroActionIndex = 0;
-        _stepIteration = 0;
-        _programIteration = 0;
-        _actionIteration = 0;
-        _programElapsedSeconds = 0;
-        _stepElapsedSeconds = 0;
-        _actionElapsedSeconds = 0;
-        _currentMacroActions = Array.Empty<MacroAction>();
-        _currentExecutionId = null;
-        ErrorMessage = null;
-        CurrentAction = null;
-        State = ProgramRunnerState.Running;
     }
 
     public void Pause()

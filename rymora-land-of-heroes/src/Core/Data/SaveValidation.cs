@@ -57,6 +57,10 @@ public static class SaveValidation
             {
                 ValidateCreature(member, powers);
                 ValidateInventory(member.Name, member.InventoryItems ?? []);
+                if (member.Companion is { } animal)
+                {
+                    ValidateCreature(animal.Creature, powers);
+                }
             }
 
             if (party.Coins < 0)
@@ -141,7 +145,6 @@ public static class SaveValidation
 
     private static void ValidateCreature(CreatureSaveData creature, PowerCatalog? powers)
     {
-
         if (creature.SpiritPoints is < 0 || !Creature.IsValidRecoveryProgress(creature.PassiveSpiritRecoverySeconds)
             || !Creature.IsValidRecoveryProgress(creature.PassiveLifeRecoverySeconds))
         {
@@ -253,13 +256,10 @@ public static class SaveValidation
 
             var heroMatches = combat.Heroes.Count(candidate => HeroCombatantId(party, candidate) == cast.TargetCreatureId);
             var monsterMatches = combat.Monsters.Count(candidate => candidate.Creature.Id == cast.TargetCreatureId);
-            var targetIsValid = cast.Power switch
-            {
-                CombatPower.Meditate => cast.TargetCreatureId == casterId,
-                CombatPower.Heal => heroCaster ? heroMatches == 1 : monsterMatches == 1,
-                _ => heroCaster ? monsterMatches == 1 : heroMatches == 1
-            };
-            if (heroMatches + monsterMatches != 1 || !targetIsValid)
+            var targetSide = cast.TargetCreatureId == casterId ? CombatRuleTarget.Self
+                : heroCaster == (heroMatches == 1) ? CombatRuleTarget.Allies
+                : CombatRuleTarget.Enemies;
+            if (heroMatches + monsterMatches != 1 || !cast.Power.AllowedTargets().Contains(targetSide))
             {
                 throw new InvalidOperationException($"Party {party.PartyId} has an invalid active combat cast target.");
             }
@@ -274,7 +274,7 @@ public static class SaveValidation
     {
         var effects = combat.Heroes.SelectMany(hero => hero.ActiveEffects ?? [])
             .Concat(combat.Monsters.SelectMany(monster => monster.ActiveEffects ?? []));
-        if (effects.Any(effect => effect is null || string.IsNullOrWhiteSpace(effect.EffectId) || !float.IsFinite(effect.Scaling) || effect.Scaling < 1
+        if (effects.Any(effect => effect is null || string.IsNullOrWhiteSpace(effect.EffectId) || !float.IsFinite(effect.Scaling)
             || !float.IsFinite(effect.RemainingSeconds) || effect.RemainingSeconds <= 0
             || !float.IsFinite(effect.ElapsedSeconds) || effect.ElapsedSeconds < 0))
         {

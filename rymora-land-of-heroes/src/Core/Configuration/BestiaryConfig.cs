@@ -27,7 +27,4 @@ public sealed record BestiaryConfig(int Attributes, int Skills, int Weaknesses, 
         BestiaryTier.Everything => Everything,
         _ => throw new ArgumentOutOfRangeException(nameof(tier), tier, "Unknown bestiary tier.")
     };
-
-    /// <summary>Progress one test adds: how far its total exceeded the difficulty, in whole points.</summary>
-    public static int GetProgress(SkillTestResult test) => (int)MathF.Floor(Math.Max(0, test.Margin));
 }

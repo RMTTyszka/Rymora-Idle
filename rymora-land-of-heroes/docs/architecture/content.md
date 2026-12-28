@@ -26,20 +26,12 @@ public interface IWeaponCatalog
 {
     WeaponTemplate GetWeapon(string name);
     IReadOnlyList<WeaponTemplate> GetAllWeapons();
-    WeaponTemplate GetRandomWeapon();
 }
 
-public interface IArmorCatalog
+public interface IMaterialCatalog
 {
-    ArmorTemplate GetArmor(string name);
-    IReadOnlyList<ArmorTemplate> GetAllArmors();
-    ArmorTemplate GetRandomArmor();
-}
-
-public interface IMonsterCatalog
-{
-    CreatureTemplate GetMonster(string name);
-    IReadOnlyList<CreatureTemplate> GetMonstersByEncounter(string encounterId);
+    MaterialItem GetMaterial(string name);
+    IReadOnlyList<MaterialItem> GetAllMaterials();
 }
 ```
 
@@ -167,48 +159,21 @@ public sealed class Item
 
 ---
 
-## 4. Asset conversion
+## 4. Loading
 
-Godot adapters implement the catalogs by loading data from Godot resource files (`.tres`, `.json` or scenes).
+`JsonGameContentLoader` (`src/Godot/Content`) reads the JSON files of `assets/data` into DTOs, validates them and builds one `GameContent` with the runtime catalogs (`RuntimeWeaponCatalog`, `RuntimeMaterialCatalog`, `CreatureCatalog` and the others) that `BootstrapCoreFactory` hands to the Core.
 
-Example:
-
-```csharp
-public sealed class GodotWeaponCatalog : IWeaponCatalog
-{
-    public WeaponTemplate GetWeapon(string name)
-    {
-        var resource = ResourceLoader.Load<WeaponResource>($"res://assets/data/weapons/{name}.tres");
-        return new WeaponTemplate
-        {
-            Name = resource.Name,
-            Level = resource.Level,
-            Size = resource.Size,
-            // ...
-        };
-    }
-}
-```
+`MaterialRegistry` (Core/Crafting) joins the material catalog with what the workshops process each material into, such as the ingot of each ore. A processed material has an id of its own (`ingot:<ore id>`), and a crafted piece is `<equipment id>:<material id>`, so an "Iron Longsword" is `<Longsword>:ingot:<Iron>`. Equipping a piece, restoring a save and weighing gear all find its material through this registry.
 
 ---
 
-## 5. Initial content (v1)
+## 5. Content files
 
 In the Godot editor, open **Content → Balance** to search and edit the global settings in `assets/data/game_config.json`. The editor validates the proposed settings before saving. The game loads them on the next launch.
 
-Based on the legacy project:
-
-| Type | Items |
-|------|-------|
-| Weapons | Spear, None-Light, None-Medium, None-Heavy |
-| Armor | Leather |
-| Monsters | Goblin Warrior |
-| Encounters | MontainEncounter, PlaainEncounter |
-| Metals | Iron, Bronze, Copper, Silver, Gold, Mythril |
-| Woods | Oak |
-
-Content files used in the Godot prototype:
+Content files:
 - `assets/data/content/weapons.json`
+- `assets/data/content/equipment.json`
 - `assets/data/content/materials.json`
 - `assets/data/content/creatures.json`
 - `assets/data/content/monster_archetypes.json`
@@ -218,6 +183,9 @@ Content files used in the Godot prototype:
 - `assets/data/world/regions.json`
 - `assets/data/world/zones.json`
 - `assets/data/world/terrain_tiles.json`
+- `assets/data/world/tile_encounters.json`
+- `assets/data/world/places.json`
+- `assets/data/content/items.json`
 
 `regions.json` defines region tiles, encounter chance modifier and the region's own encounters. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` defines tiles/biomes, terrain rules and gatherable materials.
 
@@ -226,6 +194,8 @@ The equipment, material, creature, encounter, archetype, race, effect, power, re
 Because references use GUIDs, renaming content (for example, translating names to English) keeps saves working: on load, `SaveRestorer` takes the current names of materials, worn equipment and crafted equipment in inventories from the catalogs by id.
 
 The current files were migrated to GUIDs. Saves from before the migration may contain old references and must be restarted.
+
+Removing a power or an effect in the editor removes what refers to it (`power_removal.gd`, `effect_removal.gd`, over the shared `reference_cleanup.gd`, which lists every catalog that can hold a reference). A new catalog or field that can name a power or an effect must be added there, or the game refuses to load the reference left behind.
 
 ### 5.1 Content validation
 

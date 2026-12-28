@@ -26,7 +26,7 @@ public sealed class EquipmentPool
             if (!Enum.IsDefined(entry.Key) || entry.Key == EquipmentSlot.None
                 || items.Any(item => item is null || string.IsNullOrWhiteSpace(item.Name)
                     || !Equipment.CanEquip(entry.Key, item)
-                    || !identities.Add(string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id)))
+                    || !identities.Add(ContentKey.Of(item))))
             {
                 throw new ArgumentException($"Equipment pool contains an invalid or repeated item, or an invalid slot: {entry.Key}.", nameof(candidates));
             }

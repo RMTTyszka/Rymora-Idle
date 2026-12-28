@@ -227,6 +227,65 @@ public sealed class ItemUseTests
         Assert.Equal(life, hero.Life, 3);
     }
 
+    [Fact]
+    public void Life_above_the_normal_maximum_is_kept_when_a_combat_starts()
+    {
+        var vitality = new EffectDefinition("vitality", "Vitality", 10, [new AttributeModifierPart(AttributeType.Vitality, 10)]);
+        var tonic = new ItemTemplate("tonic", "Tonic", 1, 0.5f, ItemUses.Consumable, effect: new ConsumableEffect(vitality.Id, 60));
+        var (application, hero) = Scenario(quantity: 1, tonic, vitality);
+        application.UseItem(hero, tonic.Id, 1);
+        hero.Heal(hero.MaxLife);
+        var life = hero.Life;
+
+        application.StartCombat("party", new EncounterTemplate("goblin", "Goblin", [new CreatureTemplate("Goblin")]));
+
+        Assert.Equal(life, hero.Life);
+        Assert.True(life > hero.BaseMaxLife);
+    }
+
+    [Fact]
+    public void An_intuition_bonus_raises_the_maximum_spirit_points_in_and_out_of_combat_until_it_ends()
+    {
+        var intuition = new EffectDefinition("intuition", "Intuition", 10, [new AttributeModifierPart(AttributeType.Intuition, 5)]);
+        var elixir = new ItemTemplate("elixir", "Elixir", 1, 0.5f, ItemUses.Consumable, effect: new ConsumableEffect(intuition.Id, 60));
+        var (application, hero) = Scenario(quantity: 1, elixir, intuition);
+        var maximum = hero.MaxSpiritPoints;
+
+        application.UseItem(hero, elixir.Id, 1);
+        Assert.Equal(maximum + SpiritPointsConfig.Default.PointsPerIntuitionModifier, hero.MaxSpiritPoints);
+        Assert.Equal(maximum, hero.SpiritPoints);
+
+        var fighter = new Combatant(hero);
+        Assert.Equal(maximum + SpiritPointsConfig.Default.PointsPerIntuitionModifier, fighter.Creature.MaxSpiritPoints);
+
+        application.Update(60);
+        Assert.Equal(maximum, hero.MaxSpiritPoints);
+    }
+
+    [Fact]
+    public void An_effect_over_time_keeps_its_rhythm_when_a_combat_starts()
+    {
+        var hero = TestObjectMother.CreateCreature("Hero");
+        hero.LastingEffects.Add(EffectObjectMother.Regeneration, 10);
+        hero.LastingEffects.Advance(1.5f);
+
+        Assert.Equal(1.5f, new Combatant(hero).ActiveEffects.Single().ElapsedSeconds);
+    }
+
+    [Fact]
+    public void A_use_item_step_of_a_hero_who_left_the_party_is_not_done_by_the_leader()
+    {
+        var (application, hero) = Scenario(quantity: 1);
+        var automation = application.Parties.Get("party").Automation;
+        automation.AddMacro(new PartyMacro("macro", "Drink", [new UseItemMacroAction("use", "gone", Elixir.Name, 1, Elixir.Id)]));
+        application.AddMacroToProgram("party", "macro", RepeatPolicy.Once);
+
+        application.PlayProgram("party");
+        application.Update(1);
+
+        Assert.Equal(1, hero.Inventory.GetQuantity(Elixir.Id, 1));
+    }
+
     private static (Core.Application.GameApplication Application, Creature Hero) Scenario(int quantity, ItemTemplate? item = null,
         EffectDefinition? effect = null, Creature? hero = null)
     {

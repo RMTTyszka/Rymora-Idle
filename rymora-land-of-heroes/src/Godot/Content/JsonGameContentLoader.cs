@@ -579,7 +579,7 @@ internal static class JsonGameContentLoader
                 throw new InvalidOperationException($"Creature {creature.Name} must use its own Anima Stone for a learned shared or monster power: {stone.PowerId}.");
 
             ValidateStrategyPowers(creature.Name, creature.Strategy, learned, powers);
-            knowledge[string.IsNullOrWhiteSpace(creature.Id) ? creature.Name : creature.Id] = learned;
+            knowledge[ContentKey.Of(creature.Id, creature.Name)] = learned;
         }
 
         foreach (var monster in encounters.SelectMany(encounter => encounter.Monsters))

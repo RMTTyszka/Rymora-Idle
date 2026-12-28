@@ -55,18 +55,6 @@ public sealed partial class GameApplication
         return true;
     }
 
-    /// <summary>
-    /// Puts a piece taken off in its stack. A stack already in the backpack keeps its weight, so a piece crafted under an older weight
-    /// rule still joins it.
-    /// </summary>
-    private void StowInBackpack(Creature hero, IEquipmentInstance piece)
-    {
-        var stack = _equipment.CreateItem(piece);
-        if (hero.Inventory.GetItem(stack.Id, stack.Level) is { } existing)
-        {
-            stack = stack with { Weight = existing.Weight };
-        }
-
-        hero.Inventory.AddItem(stack, PlayTimeSeconds);
-    }
+    private void StowInBackpack(Creature hero, IEquipmentInstance piece) =>
+        hero.Inventory.AddItem(_equipment.CreateItem(piece), PlayTimeSeconds);
 }

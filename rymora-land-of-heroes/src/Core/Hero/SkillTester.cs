@@ -5,7 +5,7 @@ namespace RymoraLandOfHeroes.Core.Hero;
 
 /// <summary>
 /// Outcome of one skill test: the die, the total with the hero's points and the difficulty it had to beat. A total
-/// equal to the difficulty fails, so a hero of the target's level passes exactly half of the tests.
+/// equal to the difficulty fails.
 /// </summary>
 public readonly record struct SkillTestResult(int Roll, float Total, float Difficulty)
 {
@@ -13,6 +13,9 @@ public readonly record struct SkillTestResult(int Roll, float Total, float Diffi
 
     /// <summary>How far the total landed above (positive) or below (negative) the difficulty.</summary>
     public float Margin => Total - Difficulty;
+
+    /// <summary>What the test adds to a training or to a study: how far its total exceeded the difficulty, in whole points.</summary>
+    public int Progress => (int)MathF.Floor(Math.Max(0, Margin));
 }
 
 /// <summary>

@@ -30,7 +30,7 @@ public sealed partial class GameApplication
                     ResolveLastingTick(party, fighter, tick);
                 }
 
-                FollowLastingVitality(fighter, party);
+                FollowLastingEffects(fighter, party);
             }
 
             if (!party.IsInCombat)
@@ -82,14 +82,14 @@ public sealed partial class GameApplication
     }
 
     /// <summary>
-    /// Outside combat the maximum life follows the Vitality of the effects the fighter carries beyond combat. In combat it
-    /// follows all its active effects, these included.
+    /// Outside combat the maximum life and Spirit Points follow the effects the fighter carries beyond combat. In combat they
+    /// follow all its active effects, these included.
     /// </summary>
-    private static void FollowLastingVitality(Creature fighter, GameParty party)
+    private static void FollowLastingEffects(Creature fighter, GameParty party)
     {
         if (!party.IsInCombat)
         {
-            fighter.SetMaxLifeBonus(fighter.LastingEffects.Modifier(AttributeType.Vitality));
+            fighter.FollowEffects(fighter.LastingEffects.Modifier);
         }
     }
 }

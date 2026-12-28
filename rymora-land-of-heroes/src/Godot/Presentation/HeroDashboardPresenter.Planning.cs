@@ -91,7 +91,7 @@ public partial class HeroDashboardPresenter
         _planUndo.Visible = drafting;
         _planUndo.Disabled = plan?.Steps.Count is not > 0;
         _planDiscard.Visible = !running;
-        _planDiscard.Text = drafting ? "Descartar plano" : "Fechar plano";
+        _planDiscard.Text = drafting ? "Discard plan" : "Close plan";
         _planStop.Visible = running;
         _activityTitle.Text = drafting ? $"Local activities · {LocationName(preview)}" : "Local activities";
         if (plan is null)
@@ -101,13 +101,13 @@ public partial class HeroDashboardPresenter
         }
 
         _planExecute.TooltipText = _planExecute.Disabled && plan.Steps.Count > 0
-            ? $"A party precisa estar disponível em {LocationName(plan.Origin)}." : "";
+            ? $"The party must be free at {LocationName(plan.Origin)}." : "";
         _planSummary.Text = plan.Status switch
         {
-            PartyPlanStatus.Draft => $"Planejando em {LocationName(preview)}",
-            PartyPlanStatus.Running => $"Executando plano · {plan.CompletedSteps + 1}/{plan.Steps.Count}",
-            PartyPlanStatus.Completed => "Plano concluído",
-            _ => "Plano interrompido"
+            PartyPlanStatus.Draft => $"Planning at {LocationName(preview)}",
+            PartyPlanStatus.Running => $"Running plan · {plan.CompletedSteps + 1}/{plan.Steps.Count}",
+            PartyPlanStatus.Completed => "Plan completed",
+            _ => "Plan interrupted"
         };
         if (plan.Message is { } message)
         {

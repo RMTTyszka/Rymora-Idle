@@ -15,7 +15,7 @@ internal sealed partial class ItemStackDrag(Creature giver, string itemKey, int 
         source.MouseFilter = Control.MouseFilterEnum.Pass;
         source.MouseDefaultCursorShape = Control.CursorShape.Drag;
         var shortcut = Shortcut.None;
-        var key = GetItemKey(item);
+        var key = item.Key;
         source.SetDragForwarding(Callable.From<Vector2, Variant>(_ =>
         {
             if (shortcut is Shortcut.ChooseQuantity or Shortcut.Half || hero.Inventory.GetItem(key, item.Level) is not { } stack)
@@ -77,7 +77,7 @@ internal sealed partial class ItemStackDrag(Creature giver, string itemKey, int 
 
     internal static void PickUp(Control source, Creature hero, Item item, int amount)
     {
-        var key = GetItemKey(item);
+        var key = item.Key;
         if (!source.IsVisibleInTree() || source.GetViewport().GuiIsDragging() || amount <= 0
             || hero.Inventory.GetQuantity(key, item.Level) < amount)
         {
@@ -86,8 +86,6 @@ internal sealed partial class ItemStackDrag(Creature giver, string itemKey, int 
 
         source.ForceDrag(new ItemStackDrag(hero, key, item.Level, amount), Preview(item, amount));
     }
-
-    private static string GetItemKey(Item item) => string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id;
 
     private static Control Preview(Item item, int amount)
     {

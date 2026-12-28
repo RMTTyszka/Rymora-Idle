@@ -247,7 +247,7 @@ theme_override_constants/separation = 16
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-text = "Planejar"
+text = "Plan"
 
 [node name="CautiousMode" type="CheckBox" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/Profile/Rows/Actions"]
 unique_name_in_owner = true
@@ -282,25 +282,25 @@ layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-text = "Executar plano"
+text = "Run plan"
 
 [node name="PlanUndo" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows/PlanControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-text = "Desfazer última ação"
+text = "Undo last step"
 
 [node name="PlanDiscard" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows/PlanControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-text = "Descartar plano"
+text = "Discard plan"
 
 [node name="PlanStop" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows/PlanControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-text = "Parar plano"
+text = "Stop plan"
 
 [node name="Current" type="PanelContainer" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side"]
 unique_name_in_owner = true

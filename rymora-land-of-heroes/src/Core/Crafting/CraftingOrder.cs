@@ -11,7 +11,7 @@ namespace RymoraLandOfHeroes.Core.Crafting;
 public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material, MaterialItem? Setting = null)
 {
     /// <summary>The key the material is stored under in an inventory.</summary>
-    public string MaterialKey => KeyOf(Material);
+    public string MaterialKey => ContentKey.Of(Material);
 
     /// <summary>The key the crafted item is stored under in an inventory.</summary>
     public string ItemId => Recipe.ItemIdPrefix + MaterialKey;
@@ -26,7 +26,7 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material,
         return (Recipe.Setting, Setting) switch
         {
             (null, _) => byMaterial,
-            ({ } required, { } setting) => Math.Min(byMaterial, inventory.GetQuantity(KeyOf(setting), setting.Level) / required.Quantity),
+            ({ } required, { } setting) => Math.Min(byMaterial, inventory.GetQuantity(ContentKey.Of(setting), setting.Level) / required.Quantity),
             _ => 0
         };
     }
@@ -42,7 +42,7 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material,
         inventory.RemoveItem(MaterialKey, Material.Level, Recipe.MaterialQuantity);
         if (Recipe.Setting is { } required && Setting is { } setting)
         {
-            inventory.RemoveItem(KeyOf(setting), setting.Level, required.Quantity);
+            inventory.RemoveItem(ContentKey.Of(setting), setting.Level, required.Quantity);
         }
 
         return true;
@@ -68,9 +68,6 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material,
     public Item CreateItem() => Recipe.Produces is { } kind
         ? new Item(ProductName, Material.Level, ProductWeight, Recipe.ProductQuantity, ItemId, kind)
         : new Item(Recipe.EquipmentName, Material.Level, ProductWeight, 1, ItemId, Material: Material.Name);
-
-    /// <summary>The key <paramref name="material"/> is stored under in an inventory.</summary>
-    public static string KeyOf(MaterialItem material) => string.IsNullOrWhiteSpace(material.Id) ? material.Name : material.Id;
 
     private float SettingWeight => Recipe.Setting is { } required && Setting is { } setting ? setting.Weight * required.Quantity : 0;
 

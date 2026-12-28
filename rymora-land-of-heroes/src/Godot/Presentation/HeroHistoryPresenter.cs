@@ -239,9 +239,9 @@ public partial class HeroHistoryPresenter : PanelContainer
                 ? $"Gathering failed · {location}"
                 : $"{entry.Quantity:N0} failed gathering attempts · {location}",
             ActivityEventKind.ItemSold => $"Sold {entry.Quantity:N0} × {crafted} for {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
-            ActivityEventKind.ItemLooted => $"Looted {entry.Quantity:N0} × {entry.Subject} · {location}",
-            ActivityEventKind.LootLeftOnGround => $"Left {entry.Quantity:N0} × {entry.Subject} on the ground · {location}",
-            ActivityEventKind.ItemDiscarded => $"Threw away {entry.Quantity:N0} × {entry.Subject} · {location}",
+            ActivityEventKind.ItemLooted => $"Looted {entry.Quantity:N0} × {crafted} · {location}",
+            ActivityEventKind.LootLeftOnGround => $"Left {entry.Quantity:N0} × {crafted} on the ground · {location}",
+            ActivityEventKind.ItemDiscarded => $"Threw away {entry.Quantity:N0} × {crafted} · {location}",
             ActivityEventKind.ItemUsed => $"Used {entry.Subject} · {location}",
             ActivityEventKind.HeroKilledByEffect => $"Died from {entry.Subject} · {location}",
             ActivityEventKind.SkillIncreased when Enum.TryParse<SkillType>(entry.Subject, out var skill) =>
@@ -250,7 +250,9 @@ public partial class HeroHistoryPresenter : PanelContainer
                 $"{HeroStatusLabels.Attribute(attribute)} increased to {entry.Value:0.##}",
             ActivityEventKind.ActivityStopped => $"Stopped the activity · {location}",
             ActivityEventKind.AnimalTamed => $"Tamed {entry.Subject} (level {entry.Level}) · {location}",
-            ActivityEventKind.AnimalTamingFailed => $"Failed to tame an animal · {location}",
+            ActivityEventKind.AnimalTamingFailed => entry.Quantity <= 1
+                ? $"Failed to tame an animal · {location}"
+                : $"{entry.Quantity:N0} failed taming attempts · {location}",
             ActivityEventKind.AnimalTrained => $"Trained {entry.Subject} (+1 point)",
             ActivityEventKind.AnimalReleased => $"Released {entry.Subject} · {location}",
             ActivityEventKind.AnimalDied => $"{entry.Subject} died · {location}",

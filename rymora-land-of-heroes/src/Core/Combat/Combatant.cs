@@ -19,7 +19,8 @@ public sealed class Combatant
 	{
 		Creature = creature;
 		AddInnateEffects(passiveEffects);
-		FollowMaxLife();
+		BringLastingEffects();
+		FollowMaximums();
 		MainHandCooldown = CreateCooldown(creature.Equipment.MainHand, nameof(creature.Equipment.MainHand));
 		OffhandCooldown = creature.Equipment.Offhand is null
 			? null
@@ -58,7 +59,7 @@ public sealed class Combatant
 	internal void AdvancePowerDelay(float deltaTime) => PowerDelayRemaining = Math.Max(0, PowerDelayRemaining - deltaTime);
 
 	/// <summary>How fast this combatant's weapons and powers recover; a creature weighed down by what it carries is slower.</summary>
-	public float ActionSpeed { get; private set; } = 1;
+	public float ActionSpeed => _carrying?.GetSpeedMultiplierAt(Creature, GetAttribute(AttributeType.Strength)) ?? 1;
 	public WeaponCooldown MainHandCooldown { get; }
 	public WeaponCooldown? OffhandCooldown { get; }
 
@@ -128,7 +129,6 @@ public sealed class Combatant
 	/// <summary>What the active effects take away from this combatant.</summary>
 	public IEffectRestrictions Restrictions => _effects;
 
-
 	/// <summary>Passive recovery during combat, with the regen properties and the restrictions of the active effects.</summary>
 	public void AdvancePassiveRecovery(float deltaTime, RecoveryConfig recovery) =>
 		Creature.AdvancePassiveRecovery(deltaTime, recovery, GetProperty, _effects);
@@ -157,6 +157,18 @@ public sealed class Combatant
 		}
 	}
 
+	/// <summary>
+	/// The effects the creature carries beyond combat, such as an elixir's, act in the combat for the play time they have left.
+	/// Their strength is fixed.
+	/// </summary>
+	private void BringLastingEffects()
+	{
+		foreach (var lasting in Creature.LastingEffects.All)
+		{
+			_effects.Apply(new ActiveEffect(lasting.Definition, scaling: 1, lasting.RemainingSeconds, source: this, lasting.ElapsedSeconds));
+		}
+	}
+
 	internal bool IsAffectedBy(ActiveEffect effect) => _effects.Contains(effect);
 
 	public void RemoveEffect(ActiveEffect effect)
@@ -176,34 +188,20 @@ public sealed class Combatant
 	{
 		_effects.Restore(effects);
 		FollowRestoredAttackSpeed();
-		FollowMaxLife();
-		FollowActionSpeed();
+		FollowMaximums();
 	}
 
 	/// <summary>Makes the weight this combatant carries slow it down, by a capacity that follows the Strength of its effects.</summary>
-	internal void UseCarrying(CarryingConfig carrying)
-	{
-		_carrying = carrying;
-		FollowActionSpeed();
-	}
+	internal void UseCarrying(CarryingConfig carrying) => _carrying = carrying;
 
 	private void FollowEffects()
 	{
 		FollowAttackSpeed();
-		FollowMaxLife();
-		FollowActionSpeed();
+		FollowMaximums();
 	}
 
-	private void FollowActionSpeed()
-	{
-		if (_carrying is not null)
-		{
-			ActionSpeed = _carrying.GetSpeedMultiplierAt(Creature, GetAttribute(AttributeType.Strength));
-		}
-	}
-
-	/// <summary>The maximum life follows the Vitality the effects add or take away.</summary>
-	private void FollowMaxLife() => Creature.SetMaxLifeBonus(_effects.Modifier(AttributeType.Vitality));
+	/// <summary>The maximum life and Spirit Points follow the Vitality and Intuition the effects add or take away.</summary>
+	private void FollowMaximums() => Creature.FollowEffects(_effects.Modifier);
 
 	/// <summary>Keeps the progress of the weapon cooldowns while effects speed them up or slow them down.</summary>
 	private void FollowAttackSpeed()

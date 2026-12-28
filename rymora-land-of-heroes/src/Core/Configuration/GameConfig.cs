@@ -253,7 +253,7 @@ public sealed record RecoveryConfig(RecoveryCycle PassiveLife, RecoveryCycle Pas
     [JsonIgnore]
     public RecoveryPace Passive => new(PassiveLife, PassiveSpirit);
 
-    /// <summary>The pace of the recovery while the party rests in a safe place, in place of the passive one.</summary>
+    /// <summary>The pace of the recovery while the party rests, in place of the passive one.</summary>
     [JsonIgnore]
     public RecoveryPace Rest => new(RestLife, RestSpirit);
 
@@ -371,9 +371,6 @@ public sealed record TrainingConfig(int TestsPerTraining, int RequiredProgress, 
     public bool IsValid() => TestsPerTraining > 0 && RequiredProgress > 0 && float.IsFinite(ProgressionLevel) && ProgressionLevel >= 0;
 
     public float GetTestSeconds(float trainingSeconds) => trainingSeconds / TestsPerTraining;
-
-    /// <summary>Progress one test adds: how far its total exceeded the difficulty, in whole points.</summary>
-    public static int GetProgress(SkillTestResult test) => (int)MathF.Floor(Math.Max(0, test.Margin));
 }
 
 /// <summary>
@@ -402,11 +399,6 @@ public sealed record CraftingConfig(float AttemptSeconds, int FailuresToLoseMate
     public float GetMaterialLossChance(float successChance) => MathF.Pow(1 - successChance, FailuresToLoseMaterial);
 }
 
-/// <summary>
-/// Processing turns <see cref="MaterialQuantity"/> units of a gathered material into <see cref="ProductQuantity"/> units
-/// of a material equipment is made from, each weighing <see cref="WeightMultiplier"/> times one unit used, such as five
-/// ores into an ingot at the forge. It is crafted like equipment.
-/// </summary>
 /// <summary>How many herbs a potion and an elixir take (Ramiro, 2026-12-24: 5 and 20).</summary>
 public sealed record AlchemyConfig(int PotionHerbs, int ElixirHerbs)
 {
@@ -415,6 +407,11 @@ public sealed record AlchemyConfig(int PotionHerbs, int ElixirHerbs)
     public bool IsValid() => PotionHerbs > 0 && ElixirHerbs > 0;
 }
 
+/// <summary>
+/// Processing turns <see cref="MaterialQuantity"/> units of a gathered material into <see cref="ProductQuantity"/> units
+/// of a material equipment is made from, each weighing <see cref="WeightMultiplier"/> times one unit used, such as five
+/// ores into an ingot at the forge. It is crafted like equipment.
+/// </summary>
 public sealed record MaterialProcessingConfig(int MaterialQuantity, int ProductQuantity, float WeightMultiplier)
 {
     public static MaterialProcessingConfig DefaultSmelting { get; } = new(MaterialQuantity: 5, ProductQuantity: 1, WeightMultiplier: 2.5f);

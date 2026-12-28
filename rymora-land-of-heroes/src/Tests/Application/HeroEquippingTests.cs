@@ -22,7 +22,8 @@ public sealed class HeroEquippingTests
         new("Greatsword", WeaponSize.Heavy, WeaponDamageCategory.Cutting, Id: "greatsword", TwoHanded: true);
     private static readonly SlottedEquipmentTemplate Shield =
         new("Shield", EquipmentSlot.Offhand, EquipmentKind.Shield, "shield", ShieldSize: ShieldSize.Medium);
-    private static readonly EquipmentCatalog Catalog = new([Sword, Greatsword], [Mail, Helmet, Ring, Shield], [Iron, Steel]);
+    private static readonly EquipmentCatalog Catalog = new([Sword, Greatsword], [Mail, Helmet, Ring, Shield],
+        new MaterialRegistry([Iron, Steel], []));
 
     [Fact]
     public void A_crafted_stack_becomes_the_piece_with_the_level_and_material_of_the_stack()
@@ -185,6 +186,37 @@ public sealed class HeroEquippingTests
         Assert.Equal(2, hero.Inventory.GetQuantity("mail:iron", 1));
     }
 
+    /// <summary>Metal pieces are made of ingots, whose id is the one of the processing followed by the one of the ore.</summary>
+    [Fact]
+    public void A_piece_forged_from_an_ingot_can_be_worn_saved_and_taken_off_with_the_weight_of_the_ingot()
+    {
+        var recipes = new[] { CraftingRecipe.Weapon("sword", "Sword", MaterialKind.Ingot, WeaponSize.Medium) };
+        var config = TestObjectMother.CreateGameConfig();
+        var materials = new MaterialRegistry([Iron], CraftingRecipe.WithProcessing(recipes, config));
+        var ingot = materials.Find("ingot:iron")!;
+        var forged = new CraftingOrder(recipes[0], ingot).CreateItem();
+        var (application, hero) = CreateApplication(new EquipmentCatalog([Sword], [], materials));
+        hero.Inventory.AddItem(forged);
+
+        Assert.True(application.EquipItem(hero, forged.Id, 1, EquipmentSlot.MainHand));
+        Assert.Equal(EquipmentMaterialRule.Weight(2, ingot), hero.Equipment.MainHand!.Weight);
+
+        var restored = SaveRestorer.Restore(application.CreateSaveData(DateTimeOffset.UnixEpoch), application.World, config,
+            TestObjectMother.CreateMonster, currentWeapons: [Sword], currentMaterials: [Iron], recipes: recipes).Parties.All.Single().Members[0];
+        Assert.Equal(hero.Equipment.MainHand, restored.Equipment.MainHand);
+
+        Assert.True(application.UnequipItem(hero, EquipmentSlot.MainHand));
+        Assert.Equal(1, hero.Inventory.GetQuantity(forged.Id, 1));
+    }
+
+    [Fact]
+    public void A_shield_weighs_the_material_it_is_made_of_and_not_its_record()
+    {
+        var shield = Catalog.CreateInstance(Stack("shield:steel", "Shield", 3, "Steel"))!;
+
+        Assert.Equal(EquipmentMaterialRule.Weight(2, Steel), shield.Weight);
+    }
+
     [Fact]
     public void A_worn_piece_keeps_its_material_through_a_save()
     {
@@ -201,19 +233,19 @@ public sealed class HeroEquippingTests
     private static Item Stack(string id, string name, int level, string material) =>
         new(name, level, 1, 1, id, Material: material);
 
-    private static (GameApplication Application, Creature Hero) CreateApplication()
+    private static (GameApplication Application, Creature Hero) CreateApplication(EquipmentCatalog? catalog = null)
     {
-        var (application, hero, _) = CreateApplicationWithParty();
+        var (application, hero, _) = CreateApplicationWithParty(catalog);
         return (application, hero);
     }
 
-    private static (GameApplication Application, Creature Hero, GameParty Party) CreateApplicationWithParty()
+    private static (GameApplication Application, Creature Hero, GameParty Party) CreateApplicationWithParty(EquipmentCatalog? catalog = null)
     {
         var party = new GameParty("party", new TilePosition(0, 0));
         var hero = TestObjectMother.CreateCreature("Ayla");
         party.AddMember(hero);
         var application = new GameApplication(TestObjectMother.CreateWorld(new SequenceRandomSource()), [party],
-            TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster, equipment: Catalog);
+            TestObjectMother.CreateGameConfig(), TestObjectMother.CreateMonster, equipment: catalog ?? Catalog);
         return (application, hero, party);
     }
 }

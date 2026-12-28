@@ -130,9 +130,9 @@ public sealed class CombatEffectSaveTests
     }
 
     [Theory]
-    [InlineData(0.5f)]
+    [InlineData(float.PositiveInfinity)]
     [InlineData(float.NaN)]
-    public void An_active_effect_with_a_scaling_below_one_is_rejected(float scaling)
+    public void An_active_effect_with_a_scaling_that_is_not_a_number_is_rejected(float scaling)
     {
         var save = Save(ApplicationInCombat());
         var combat = Assert.Single(save.ActiveCombats);

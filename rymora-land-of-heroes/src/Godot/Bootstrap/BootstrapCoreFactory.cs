@@ -3,6 +3,7 @@ using System.Linq;
 using RymoraLandOfHeroes.Core.CharacterCreation;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.World;
 using RymoraLandOfHeroes.GodotAdapter.Content;
@@ -25,9 +26,10 @@ internal static class BootstrapCoreFactory
             return party;
         });
 
+        var materials = new MaterialRegistry(content.Materials.GetAllMaterials(), CraftingRecipe.WithProcessing(content.Recipes, content.Config));
         return new GameApplication(world, parties, content.Config, content.Creatures.CreateCreature, powers: content.Powers, recipes: content.Recipes,
             combatValues: content.CombatValues, effects: content.Effects, items: content.Items, monsterDrops: content.Creatures,
-            equipment: new EquipmentCatalog(content.Weapons.GetAllWeapons(), content.OtherEquipment, content.Materials.GetAllMaterials()));
+            equipment: new EquipmentCatalog(content.Weapons.GetAllWeapons(), content.OtherEquipment, materials));
     }
 
     private static Creature CreateHero(GameContent content, Creature hero)

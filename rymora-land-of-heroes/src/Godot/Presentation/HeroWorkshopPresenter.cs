@@ -316,7 +316,7 @@ public partial class HeroWorkshopPresenter : PanelContainer
     {
         var carried = $"{hero.Inventory.GetQuantity(order.MaterialKey, order.Material.Level):N0} {MaterialLabel(order.Material)}";
         return order.Setting is { } setting
-            ? $"{carried} and {hero.Inventory.GetQuantity(CraftingOrder.KeyOf(setting), setting.Level):N0} {MaterialLabel(setting)} carried"
+            ? $"{carried} and {hero.Inventory.GetQuantity(ContentKey.Of(setting), setting.Level):N0} {MaterialLabel(setting)} carried"
             : $"{carried} carried";
     }
 

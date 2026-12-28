@@ -41,7 +41,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
         var gear = new Dictionary<string, IEquipmentTemplate>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in equipment)
         {
-            var key = string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id;
+            var key = ContentKey.Of(item.Id, item.Name);
             if (string.IsNullOrWhiteSpace(item.Name) || !gear.TryAdd(key, item))
             {
                 throw new InvalidOperationException($"Equipment has an invalid name or duplicate entry: {item.Name}.");
@@ -51,7 +51,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
         var archetypesById = IndexById(archetypes, archetype => archetype.Id, "archetype");
         _races = [.. races];
         var racesById = IndexById(_races, race => race.Id, "race");
-        _creatures = creatures.ToDictionary(creature => string.IsNullOrWhiteSpace(creature.Id) ? creature.Name : creature.Id, creature => new MonsterTemplate(
+        _creatures = creatures.ToDictionary(creature => ContentKey.Of(creature.Id, creature.Name), creature => new MonsterTemplate(
             creature.Name,
             ResolveArchetype(creature, archetypesById),
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),

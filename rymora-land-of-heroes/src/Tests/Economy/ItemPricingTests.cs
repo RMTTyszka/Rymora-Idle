@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Economy;
@@ -37,6 +38,17 @@ public sealed class ItemPricingTests
     public void A_rare_material_is_worth_the_rare_multiplier_times_a_common_one_of_its_level()
     {
         Assert.Equal(8000, _pricing.GetUnitPrice(new Item(RareOre.Name, RareOre.Level, 3, 1, RareOre.Id, MaterialKind.Ore)));
+    }
+
+    [Fact]
+    public void An_ingot_of_a_rare_ore_is_rare_too()
+    {
+        var smelting = CraftingRecipe.Ingot(MaterialProcessingConfig.DefaultSmelting);
+        var pricing = new ItemPricing(Selling, [RareOre], [smelting]);
+        var rare = new CraftingOrder(smelting, RareOre).CreateItem();
+        var common = new CraftingOrder(smelting, RareOre with { Id = "common", IsRare = false }).CreateItem();
+
+        Assert.Equal(Selling.RareMultiplier * pricing.GetUnitPrice(common), pricing.GetUnitPrice(rare));
     }
 
     [Fact]

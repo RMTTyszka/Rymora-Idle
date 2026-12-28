@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
@@ -101,8 +102,8 @@ public partial class Bootstrap : Node2D
         if (_application.Config.Save.AutoSaveIntervalSeconds > 0
             && _saveElapsed >= _application.Config.Save.AutoSaveIntervalSeconds)
         {
-            SaveCurrentGame();
             _saveElapsed = 0;
+            SaveCurrentGame();
         }
 
         _heroDashboard.Sync();
@@ -110,7 +111,7 @@ public partial class Bootstrap : Node2D
 
     public override void _Notification(int what)
     {
-        if (what == NotificationWMCloseRequest)
+        if (what is (int)NotificationWMCloseRequest or (int)NotificationApplicationPaused)
         {
             SaveCurrentGame();
         }
@@ -130,6 +131,7 @@ public partial class Bootstrap : Node2D
         }
     }
 
+    /// <summary>A save that fails is reported and leaves the last good one in place; the game goes on and tries again at the next save.</summary>
     private void SaveCurrentGame()
     {
         if (_application is null || _saveStore is null)
@@ -137,8 +139,15 @@ public partial class Bootstrap : Node2D
             return;
         }
 
-        _saveStore.Save(_application.CreateSaveData(DateTimeOffset.UtcNow));
-        GD.Print("Rymora game saved.");
+        try
+        {
+            _saveStore.Save(_application.CreateSaveData(DateTimeOffset.UtcNow));
+            GD.Print("Rymora game saved.");
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            GD.PushError($"The game could not be saved: {exception.Message}");
+        }
     }
 
     /// <summary>The game is in English, so numbers read the same on every machine, such as "1,250.5".</summary>

@@ -40,6 +40,10 @@ public sealed record CraftingRecipe(string EquipmentId, string EquipmentName, Ma
     /// <summary>The item of the items catalog the recipe makes, such as a potion; null when it makes equipment or a material.</summary>
     public string? ProductItemId { get; init; }
 
+    /// <summary>Every recipe a workshop can follow: the ones of the content plus the material processing ones.</summary>
+    public static IReadOnlyList<CraftingRecipe> WithProcessing(IEnumerable<CraftingRecipe> recipes, GameConfig config) =>
+        [.. recipes, .. Processing(config)];
+
     /// <summary>Every material processing recipe available at workshops.</summary>
     public static IReadOnlyList<CraftingRecipe> Processing(GameConfig config) =>
     [

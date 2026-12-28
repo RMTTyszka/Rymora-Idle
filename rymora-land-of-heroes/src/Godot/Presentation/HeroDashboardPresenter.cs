@@ -709,7 +709,7 @@ public partial class HeroDashboardPresenter : Control
             var description = $"{CoinLabels.Format(price, _application.Config.Currency)} for the stack · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
             var (button, _, _) = AddRow(_activityList, title, description, drafting ? "Add sale" : "Sell", "Sell items", item.Level);
             button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Sell, Amount: item.Quantity,
-                    TargetId: seller.Id, SubjectId: string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id, ItemLevel: item.Level),
+                    TargetId: seller.Id, SubjectId: item.Key, ItemLevel: item.Level),
                 id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity));
             _saleButtons.Add(button);
         }
@@ -896,12 +896,12 @@ public partial class HeroDashboardPresenter : Control
         _ => name
     };
 
-    /// <summary>The effects the party's heroes carry beyond combat, such as elixirs, with the play time each has left.</summary>
+    /// <summary>The effects the party's heroes and animals carry beyond combat, such as elixirs, with the play time each has left.</summary>
     private void SyncLastingEffects(GameParty party)
     {
-        var lines = party.Members
-            .SelectMany(hero => hero.LastingEffects.All.Select(effect => (hero, effect)))
-            .Select(entry => $"{entry.hero.Name} · {entry.effect.Definition.Name} · "
+        var lines = party.Fighters
+            .SelectMany(fighter => fighter.LastingEffects.All.Select(effect => (fighter, effect)))
+            .Select(entry => $"{entry.fighter.Name} · {entry.effect.Definition.Name} · "
                 + $"{TrainingLabels.Duration(entry.effect.RemainingSeconds)} left")
             .ToArray();
         _lastingEffects.Visible = lines.Length > 0;

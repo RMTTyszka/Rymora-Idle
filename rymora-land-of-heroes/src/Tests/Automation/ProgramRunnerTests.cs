@@ -20,6 +20,20 @@ public sealed class ProgramRunnerTests
     }
 
     [Fact]
+    public void Play_leaves_a_running_program_where_it_is()
+    {
+        var automation = CreateAutomationWithMiningMacro();
+        automation.Program.AddStep("macro-1", RepeatPolicy.Once);
+        automation.Runner.Play();
+        var move = automation.Runner.TryStartNextAction(automation)!;
+
+        automation.Runner.Play();
+        automation.Runner.CompleteAction(move.ExecutionId, elapsedSeconds: 1);
+
+        Assert.IsType<GatherMacroAction>(automation.Runner.NextAction);
+    }
+
+    [Fact]
     public void Edited_macro_applies_next_time_macro_starts()
     {
         var automation = CreateAutomationWithMiningMacro();

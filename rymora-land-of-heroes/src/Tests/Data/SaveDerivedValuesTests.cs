@@ -7,6 +7,7 @@ using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
@@ -192,5 +193,24 @@ public sealed class SaveDerivedValuesTests
         Assert.Equal(3, restored.Level);
         Assert.Equal("Iron", restored.Material);
         Assert.Equal(EquipmentMaterialRule.Weight(EquipmentMaterialRule.MaterialQuantity(renamed)!.Value, heavierIron), restored.Weight);
+    }
+
+    [Fact]
+    public void Saved_materials_and_crafted_pieces_read_their_name_and_weight_from_the_current_content()
+    {
+        var (application, hero) = CreateApplication();
+        var ore = new MaterialItem("Iron", 1, 3, "iron", MaterialKind.Ore);
+        var dagger = CraftingRecipe.Weapon("dagger", "Dagger", MaterialKind.Ingot, WeaponSize.Light);
+        var ingot = new CraftingOrder(CraftingRecipe.Ingot(application.Config.Smelting), ore).CreateItem();
+        hero.Inventory.AddItem(ingot with { Name = "Old iron", Weight = 99 });
+        hero.Inventory.AddItem(new Item("Old dagger", 1, 99, 1, $"dagger:{ingot.Id}", Material: "Iron"));
+
+        var restored = SaveRestorer.Restore(application.CreateSaveData(DateTimeOffset.UnixEpoch), application.World, application.Config,
+            TestObjectMother.CreateMonster, currentMaterials: [ore], recipes: [dagger with { EquipmentName = "Knife" }]).Parties.Get("party-1").Members[0];
+
+        Assert.Equal(("Iron", ingot.Weight), Described(restored, ingot.Id));
+        Assert.Equal(("Knife", ingot.Weight / 2), Described(restored, $"dagger:{ingot.Id}"));
+
+        static (string, float) Described(Creature hero, string id) => (hero.Inventory.GetItem(id, 1)!.Name, hero.Inventory.GetItem(id, 1)!.Weight);
     }
 }

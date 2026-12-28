@@ -19,7 +19,10 @@ public sealed class Inventory
     public void AddItem(Item item, double acquiredAtSeconds = 0) =>
         AddItem(item, [new ItemBatch(item.Quantity, acquiredAtSeconds)]);
 
-    /// <summary>Adds units that keep the times they entered a backpack at. The batches must add up to the item's quantity.</summary>
+    /// <summary>
+    /// Adds units that keep the times they entered a backpack at. The batches must add up to the item's quantity. The whole stack
+    /// takes the name and weight of the units that arrive, the current ones of the item.
+    /// </summary>
     public void AddItem(Item item, IReadOnlyList<ItemBatch> batches)
     {
         ValidateItem(item);
@@ -28,7 +31,7 @@ public sealed class Inventory
             throw new ArgumentException("Batches must be positive and add up to the item quantity.", nameof(batches));
         }
 
-        var key = new ItemKey(string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id, item.Level);
+        var key = new ItemKey(item.Key, item.Level);
         if (!_items.TryGetValue(key, out var existing))
         {
             _items[key] = item;
@@ -36,12 +39,7 @@ public sealed class Inventory
         }
         else
         {
-            if (!NearlyEqual(existing.Weight, item.Weight))
-            {
-                throw new InvalidOperationException("Grouped items with same name and level must have same weight.");
-            }
-
-            _items[key] = existing with { Name = item.Name, Quantity = existing.Quantity + item.Quantity };
+            _items[key] = existing with { Name = item.Name, Weight = item.Weight, Quantity = existing.Quantity + item.Quantity };
         }
 
         foreach (var batch in batches)
@@ -81,7 +79,7 @@ public sealed class Inventory
         foreach (var stack in stacks)
         {
             var units = Math.Min(remaining, stack.Quantity);
-            RemoveItem(string.IsNullOrWhiteSpace(stack.Id) ? stack.Name : stack.Id, stack.Level, units);
+            RemoveItem(stack.Key, stack.Level, units);
             remaining -= units;
             if (remaining == 0)
             {
@@ -222,7 +220,5 @@ public sealed class Inventory
         }
     }
 
-    private static bool NearlyEqual(float left, float right) => Math.Abs(left - right) < 0.0001f;
-
-    private readonly record struct ItemKey(string Name, int Level);
+    private readonly record struct ItemKey(string Key, int Level);
 }

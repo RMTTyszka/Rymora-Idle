@@ -45,7 +45,7 @@ public sealed class ItemPricing
         : 0;
 
     private double PriceMaterial(Item item) => item.Kind is { } kind
-        ? _config.GetMaterialPrice(kind, item.Level, IsRare(item.Id, item.Name))
+        ? _config.GetMaterialPrice(kind, item.Level, IsRare(SourceId(item), item.Name))
         : 0;
 
     /// <summary>
@@ -65,6 +65,12 @@ public sealed class ItemPricing
             : price;
     }
 
+    /// <summary>The id of the gathered material an item is, or was processed from.</summary>
+    private string SourceId(Item item) => _recipes.FirstOrDefault(recipe => recipe.Produces is not null && recipe.Crafted(item)) is { } processing
+        ? item.Id[processing.ItemIdPrefix.Length..]
+        : item.Id;
+
+    /// <summary>A material processed from a rare one, such as the ingot of a rare ore, is as rare as what it was made from.</summary>
     private bool IsRare(string? id, string name) => _rareMaterials.Any(material =>
         string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(material.Id)
             ? string.Equals(material.Name, name, StringComparison.OrdinalIgnoreCase)

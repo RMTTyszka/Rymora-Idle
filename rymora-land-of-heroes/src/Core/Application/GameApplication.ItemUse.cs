@@ -74,7 +74,7 @@ public sealed partial class GameApplication
         (party, stack) = (usable.Party, usable.Stack);
         hero.PowerCooldowns.Start(usable.Power);
         ApplyItem(hero, usable.Item, party);
-        RecordActivity(party, ActivityEventKind.ItemUsed, subject: stack.Name, quantity: 1, actor: hero);
+        RecordItem(party, ActivityEventKind.ItemUsed, stack, 1, hero);
         return true;
     }
 
@@ -84,7 +84,7 @@ public sealed partial class GameApplication
         if (item.Effect is { } effect)
         {
             hero.CarryItemEffect(Effects.Get(effect.EffectId), effect);
-            FollowLastingVitality(hero, party);
+            FollowLastingEffects(hero, party);
         }
 
         if (item.Restoration is { } restoration)
@@ -101,16 +101,15 @@ public sealed partial class GameApplication
             : null;
 
     /// <summary>
-    /// A Use item step: the hero it names (the leader when it names none) uses one unit of the item. A hero who no longer
-    /// carries it, has not learned Use item or still waits for its cooldown, uses nothing, as a Sell step sells nothing when the group carries
-    /// none.
+    /// A Use item step: the hero it names (the leader when it names none) uses one unit of the item. A hero who left the
+    /// party, no longer carries it, has not learned Use item or still waits for its cooldown, uses nothing, as a Sell step sells nothing when
+    /// the group carries none.
     /// </summary>
     private void RunUseItemStep(GameParty party, Automation.UseItemMacroAction use)
     {
-        var hero = party.Members.FirstOrDefault(member => member.Id == use.HeroId) ?? party.Leader;
-        if (hero is not null)
+        if (FindLivingMember(party, HeroIdOrLeader(party, use.HeroId)) is { } hero)
         {
-            TryUseItem(hero, string.IsNullOrEmpty(use.ItemId) ? use.ItemName : use.ItemId, use.ItemLevel, out _, out _);
+            TryUseItem(hero, ContentKey.Of(use.ItemId, use.ItemName), use.ItemLevel, out _, out _);
         }
     }
 }

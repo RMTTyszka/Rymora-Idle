@@ -158,7 +158,6 @@ public sealed class GameApplication
     public void SelectParty(string partyId);
     public bool EnqueueAction(string partyId, PartyActionRequest request);
     public void Update(float deltaTime);
-    public void HandleInput(PlayerIntent intent);
     public SaveData CreateSaveData(DateTimeOffset savedAtUtc);
     public void RestoreActiveCombat(string partyId, CombatInstance combat);
 }

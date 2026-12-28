@@ -138,37 +138,37 @@ public sealed class GameApplicationAutomationTests
     }
 
     [Fact]
-    public void HandleInput_routes_recording_and_play_intents()
+    public void A_recorded_macro_is_saved_and_the_program_plays()
     {
         var scenario = ApplicationObjectMother.ApplicationWithMiningProgram();
 
-        scenario.InputApplication.HandleInput(new StartRecordingMacroIntent("party-1"));
-        scenario.InputApplication.HandleInput(new RecordGatherActionIntent(
+        scenario.InputApplication.StartRecordingMacro("party-1");
+        scenario.InputApplication.RecordGatherAction(
             "party-1",
             new TilePosition(1, 0),
             MacroActionKind.Mine,
             "Iron",
             1,
-            3));
-        scenario.InputApplication.HandleInput(new SaveRecordingMacroIntent("party-1", "Recorded"));
-        scenario.InputApplication.HandleInput(new PlayProgramIntent("party-1"));
+            3);
+        scenario.InputApplication.SaveRecordingMacro("party-1", "Recorded");
+        scenario.InputApplication.PlayProgram("party-1");
 
         Assert.Contains(scenario.AssertParty.Automation.Macros, macro => macro.Name == "Recorded");
         Assert.Equal(ProgramRunnerState.Running, scenario.AssertParty.Automation.Runner.State);
     }
 
     [Fact]
-    public void HandleInput_routes_program_edit_intents()
+    public void A_program_can_be_edited()
     {
         var scenario = ApplicationObjectMother.ApplicationWithMiningProgram();
         var originalStep = scenario.AssertParty.Automation.Program.Steps[0];
 
-        scenario.InputApplication.HandleInput(new AddMacroToProgramIntent("party-1", "macro-1", RepeatPolicy.Count(2)));
+        scenario.InputApplication.AddMacroToProgram("party-1", "macro-1", RepeatPolicy.Count(2));
         var addedStep = scenario.AssertParty.Automation.Program.Steps[1];
-        scenario.InputApplication.HandleInput(new SetProgramRepeatIntent("party-1", RepeatPolicy.Count(5)));
-        scenario.InputApplication.HandleInput(new SetProgramStepRepeatIntent("party-1", originalStep.Id, RepeatPolicy.Count(3)));
-        scenario.InputApplication.HandleInput(new MoveProgramStepIntent("party-1", addedStep.Id, 0));
-        scenario.InputApplication.HandleInput(new RemoveProgramStepIntent("party-1", addedStep.Id));
+        scenario.InputApplication.SetProgramRepeat("party-1", RepeatPolicy.Count(5));
+        scenario.InputApplication.SetProgramStepRepeat("party-1", originalStep.Id, RepeatPolicy.Count(3));
+        scenario.InputApplication.MoveProgramStep("party-1", addedStep.Id, 0);
+        scenario.InputApplication.RemoveProgramStep("party-1", addedStep.Id);
 
         Assert.Equal(5, scenario.AssertParty.Automation.Program.Repeat.RepeatCount);
         Assert.Single(scenario.AssertParty.Automation.Program.Steps);
@@ -177,15 +177,15 @@ public sealed class GameApplicationAutomationTests
     }
 
     [Fact]
-    public void HandleInput_routes_macro_edit_intents()
+    public void A_macro_can_be_edited()
     {
         var scenario = ApplicationObjectMother.ApplicationWithMiningProgram();
 
-        scenario.InputApplication.HandleInput(new RenameMacroIntent("party-1", "macro-1", "Iron Loop"));
-        scenario.InputApplication.HandleInput(new SetMoveActionDestinationIntent("party-1", "macro-1", "move-1", new TilePosition(2, 0)));
-        scenario.InputApplication.HandleInput(new SetGatherActionRepeatIntent("party-1", "macro-1", "mine-1", RepeatPolicy.Count(4)));
-        scenario.InputApplication.HandleInput(new MoveMacroActionIntent("party-1", "macro-1", "mine-1", 0));
-        scenario.InputApplication.HandleInput(new RemoveMacroActionIntent("party-1", "macro-1", "move-1"));
+        scenario.InputApplication.RenameMacro("party-1", "macro-1", "Iron Loop");
+        scenario.InputApplication.SetMoveActionDestination("party-1", "macro-1", "move-1", new TilePosition(2, 0));
+        scenario.InputApplication.SetGatherActionRepeat("party-1", "macro-1", "mine-1", RepeatPolicy.Count(4));
+        scenario.InputApplication.MoveMacroAction("party-1", "macro-1", "mine-1", 0);
+        scenario.InputApplication.RemoveMacroAction("party-1", "macro-1", "move-1");
 
         var macro = scenario.AssertParty.Automation.GetMacro("macro-1");
         var gather = Assert.IsType<GatherMacroAction>(Assert.Single(macro.Actions));

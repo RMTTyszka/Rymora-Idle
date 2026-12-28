@@ -45,13 +45,7 @@ public sealed class PartyMacro
 
     public void RemoveAction(string actionId)
     {
-        var index = _actions.FindIndex(action => action.Id == actionId);
-        if (index < 0)
-        {
-            throw new InvalidOperationException($"Macro action not found: {actionId}.");
-        }
-
-        _actions.RemoveAt(index);
+        _actions.Remove(GetAction(actionId));
     }
 
     public void MoveAction(string actionId, int newIndex)
@@ -61,26 +55,14 @@ public sealed class PartyMacro
             throw new ArgumentOutOfRangeException(nameof(newIndex), "Action index is outside the Macro action list.");
         }
 
-        var index = _actions.FindIndex(action => action.Id == actionId);
-        if (index < 0)
-        {
-            throw new InvalidOperationException($"Macro action not found: {actionId}.");
-        }
-
-        var action = _actions[index];
-        _actions.RemoveAt(index);
+        var action = GetAction(actionId);
+        _actions.Remove(action);
         _actions.Insert(newIndex, action);
     }
 
     public void SetGatherActionRepeat(string actionId, RepeatPolicy repeat)
     {
-        var action = _actions.FirstOrDefault(action => action.Id == actionId);
-        if (action is null)
-        {
-            throw new InvalidOperationException($"Macro action not found: {actionId}.");
-        }
-
-        if (action is not GatherMacroAction gather)
+        if (GetAction(actionId) is not GatherMacroAction gather)
         {
             throw new InvalidOperationException($"Macro action does not support repeat: {actionId}.");
         }
@@ -90,17 +72,14 @@ public sealed class PartyMacro
 
     public void SetMoveActionDestination(string actionId, TilePosition destination)
     {
-        var action = _actions.FirstOrDefault(action => action.Id == actionId);
-        if (action is null)
-        {
-            throw new InvalidOperationException($"Macro action not found: {actionId}.");
-        }
-
-        if (action is not MoveToMacroAction move)
+        if (GetAction(actionId) is not MoveToMacroAction move)
         {
             throw new InvalidOperationException($"Macro action does not support destination editing: {actionId}.");
         }
 
         move.SetDestination(destination);
     }
+
+    private MacroAction GetAction(string actionId) => _actions.FirstOrDefault(action => action.Id == actionId)
+        ?? throw new InvalidOperationException($"Macro action not found: {actionId}.");
 }

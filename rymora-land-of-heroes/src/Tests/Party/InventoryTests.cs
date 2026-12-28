@@ -18,6 +18,18 @@ public sealed class InventoryTests
         Assert.Equal("New name", item.Name);
         Assert.Equal(3, inventory.GetQuantity(id, 1));
     }
+
+    [Fact]
+    public void A_stack_takes_the_weight_of_the_units_that_arrive()
+    {
+        var inventory = new Inventory();
+        inventory.AddItem(new Item("Iron", 1, 2, 1, "iron"));
+
+        inventory.AddItem(new Item("Iron", 1, 3, 2, "iron"));
+
+        Assert.Equal(9, inventory.TotalWeight);
+    }
+
     [Fact]
     public void AddItem_groups_items_by_name_and_level()
     {

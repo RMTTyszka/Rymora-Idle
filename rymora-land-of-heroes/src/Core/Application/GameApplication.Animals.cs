@@ -233,7 +233,7 @@ public sealed partial class GameApplication
         var level = GetTamedAnimalLevel(party.Position);
         if (!PassesAnimalTest(party, hero, level, Config.Animals.TamingActionTime))
         {
-            RecordActivity(party, ActivityEventKind.AnimalTamingFailed, actor: hero);
+            RecordActivity(party, ActivityEventKind.AnimalTamingFailed, quantity: 1, actor: hero);
             return false;
         }
 
@@ -254,7 +254,7 @@ public sealed partial class GameApplication
     {
         var animal = hero.Companion!;
         var test = _skillTests.Roll(hero, SkillType.AnimalTaming, animal.Level, RollKind.Training, CreateRollRecorder(party), animal.Creature.Name);
-        var progress = animal.ProgressOn(focus) + TrainingConfig.GetProgress(test);
+        var progress = animal.ProgressOn(focus) + test.Progress;
         if (progress < GetAnimalTrainingGoal(animal.Creature, focus))
         {
             hero.SetCompanion(animal with { Focus = focus, TrainingProgress = progress });

@@ -164,7 +164,7 @@ public partial class HeroDashboardPresenter
             var (seller, item) = stacks[int.Parse(picked!)];
             RunMapActivity(destination,
                 new PartyPlanStep(PartyPlanAction.Sell, Amount: item.Quantity, TargetId: seller.Id,
-                    SubjectId: string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id, ItemLevel: item.Level),
+                    SubjectId: item.Key, ItemLevel: item.Level),
                 () => StartActivity(id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity)));
         });
     }
@@ -314,7 +314,6 @@ public partial class HeroDashboardPresenter
         {
             _application.DiscardPlan(party.Id);
             ShowNotice("The party can't start this right now.");
-            return;
         }
     }
 

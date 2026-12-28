@@ -34,10 +34,9 @@ public sealed partial class CombatInstance
         IEnumerable<Creature>? companions = null,
         ItemCatalog? items = null)
         : this(
-            heroes.Select(hero => new Combatant(hero, PassivePowers.EffectsOf(hero, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty)))
-                .Concat((companions ?? []).Select(animal => new Combatant(animal, PassivePowers.EffectsOf(animal, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))
-                    { IsCompanion = true })).ToArray(),
-            monsters.Select(monster => new Combatant(monster, PassivePowers.EffectsOf(monster, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty))).ToArray(),
+            heroes.Select(hero => Enter(hero, powers, effects))
+                .Concat((companions ?? []).Select(animal => Enter(animal, powers, effects, isCompanion: true))).ToArray(),
+            monsters.Select(monster => Enter(monster, powers, effects)).ToArray(),
             config,
             randomSource,
             progressionRandomSource,
@@ -47,25 +46,14 @@ public sealed partial class CombatInstance
             skillTests,
             items)
     {
-        ApplyLastingEffects();
         if (State == CombatState.Ongoing)
         {
             InitiativeRolls = RollInitiative(initiativeRandomSource ?? new SystemRandomSource());
         }
     }
 
-    /// <summary>
-    /// The effects a fighter carries beyond combat, such as an elixir's, act in the combat for the play time they have left.
-    /// Their strength is fixed.
-    /// </summary>
-    private void ApplyLastingEffects()
-    {
-        foreach (var combatant in Heroes.Concat(Monsters))
-        foreach (var lasting in combatant.Creature.LastingEffects.All)
-        {
-            combatant.ApplyEffect(new ActiveEffect(lasting.Definition, scaling: 1, lasting.RemainingSeconds, source: combatant));
-        }
-    }
+    private static Combatant Enter(Creature creature, PowerCatalog? powers, EffectCatalog? effects, bool isCompanion = false) =>
+        new(creature, PassivePowers.EffectsOf(creature, powers ?? PowerCatalog.Default, effects ?? EffectCatalog.Empty)) { IsCompanion = isCompanion };
 
     private CombatInstance(
         IReadOnlyList<Combatant> heroes,
@@ -772,8 +760,7 @@ public sealed partial class CombatInstance
         {
             (true, true) => CombatState.Ongoing,
             (true, false) => CombatState.HeroesVictory,
-            (false, true) => CombatState.MonstersVictory,
-            _ => CombatState.MonstersVictory
+            (false, _) => CombatState.MonstersVictory
         };
 
         if (State != CombatState.Ongoing)

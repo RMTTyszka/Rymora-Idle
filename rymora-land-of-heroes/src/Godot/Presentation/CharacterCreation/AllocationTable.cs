@@ -26,7 +26,7 @@ internal sealed class AllocationTable<TStat>
     private readonly bool _showRace;
     private PointAllocation<TStat>? _allocation;
 
-    private sealed record Row(Label Race, Label Points, Label Total, Button Minus, Button Plus);
+    private sealed record Row(Label? Race, Label Points, Label Total, Button Minus, Button Plus);
 
     /// <param name="groupsPerRow">How many stats sit side by side.</param>
     /// <param name="showRace">Whether each row has a race modifier column.</param>
@@ -77,7 +77,11 @@ internal sealed class AllocationTable<TStat>
         _allocation = allocation;
         foreach (var (stat, row) in _rows)
         {
-            row.Race.Text = raceModifier is null ? string.Empty : FormatModifier(raceModifier(stat));
+            if (row.Race is { } race && raceModifier is not null)
+            {
+                race.Text = FormatModifier(raceModifier(stat));
+            }
+
             row.Points.Text = allocation[stat].ToString(CultureInfo.InvariantCulture);
             row.Total.Text = FormatPoints(totals[stat].Points);
             row.Minus.Disabled = !allocation.CanRemove(stat);
@@ -115,8 +119,8 @@ internal sealed class AllocationTable<TStat>
             CustomMinimumSize = new Vector2(NameWidth, 0),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         });
-        var race = Cell(string.Empty, NumberWidth, "SecondaryLabel");
-        if (_showRace)
+        var race = _showRace ? Cell(string.Empty, NumberWidth, "SecondaryLabel") : null;
+        if (race is not null)
         {
             grid.AddChild(race);
         }

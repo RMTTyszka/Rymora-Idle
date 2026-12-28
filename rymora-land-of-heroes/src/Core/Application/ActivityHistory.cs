@@ -113,7 +113,7 @@ public sealed class ActivityHistory
             return;
         }
 
-        if (entry.Kind is ActivityEventKind.ItemGathered or ActivityEventKind.CollectionFailed
+        if (entry.Kind is ActivityEventKind.ItemGathered or ActivityEventKind.CollectionFailed or ActivityEventKind.AnimalTamingFailed
             or ActivityEventKind.ItemCrafted or ActivityEventKind.CraftingFailed or ActivityEventKind.CraftingMaterialLost)
         {
             var previousIndex = _entries.FindLastIndex(previous => previous.PartyId == entry.PartyId
@@ -122,7 +122,7 @@ public sealed class ActivityHistory
             {
                 var previous = _entries[previousIndex];
                 if (previous.Kind == entry.Kind && previous.Position == entry.Position && previous.Subject == entry.Subject
-                    && previous.Material == entry.Material && previous.Level == entry.Level
+                    && previous.Material == entry.Material && previous.MaterialKind == entry.MaterialKind && previous.Level == entry.Level
                     && Math.Floor(previous.PlayTimeSeconds / CollectionWindowSeconds)
                         == Math.Floor(entry.PlayTimeSeconds / CollectionWindowSeconds))
                 {

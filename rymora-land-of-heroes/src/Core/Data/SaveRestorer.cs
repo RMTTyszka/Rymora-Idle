@@ -65,14 +65,16 @@ public static class SaveRestorer
         };
         var equipmentById = (currentEquipment ?? []).Where(item => !string.IsNullOrWhiteSpace(item.Id))
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
-        var equipmentResolver = new EquipmentResolver(currentWeapons ?? [], equipmentById.Values, currentMaterials ?? []);
+        var craftingRecipes = CraftingRecipe.WithProcessing(recipes ?? [], config);
+        var materials = new MaterialRegistry(currentMaterials ?? [], craftingRecipes);
+        var equipmentResolver = new EquipmentResolver(currentWeapons ?? [], equipmentById.Values, materials);
         var materialsById = (currentMaterials ?? []).Where(item => !string.IsNullOrWhiteSpace(item.Id))
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
-        var equipmentNamesById = CurrentEquipmentNames(equipmentById.Values, currentWeapons ?? []);
+        var itemResolver = new ItemResolver(materials, currentItems, craftingRecipes, equipmentById.Values.Concat(currentWeapons ?? []));
         var racesById = (races ?? []).ToDictionary(race => race.Id, StringComparer.OrdinalIgnoreCase);
         Func<string, Race?> findRace = id => racesById.GetValueOrDefault(id);
         Func<string, LifeConfig?> findLife = id => monsterOf?.Invoke(id)?.Life;
-        var parties = save.Parties.Select(party => RestoreParty(party, config, equipmentResolver, materialsById, equipmentNamesById, currentItems, powers, combatValues, save.PlayTimeSeconds, findRace, findLife)).ToArray();
+        var parties = save.Parties.Select(party => RestoreParty(party, config, equipmentResolver, materialsById, itemResolver, powers, combatValues, save.PlayTimeSeconds, findRace, findLife)).ToArray();
         RestoreLastingEffects(save.Parties, parties, effects);
         KeepEachPowerWithItsFirstHero(parties, powers);
         var application = new GameApplication(
@@ -89,9 +91,9 @@ public static class SaveRestorer
             effects: effects,
             items: currentItems,
             monsterDrops: monsterDrops,
-            equipment: new EquipmentCatalog(currentWeapons ?? [], equipmentById.Values, currentMaterials ?? []));
+            equipment: new EquipmentCatalog(currentWeapons ?? [], equipmentById.Values, materials));
         application.Ground.Restore((save.GroundLoot ?? []).Select(loot => new GroundLoot(
-            RestorePosition(loot.Position), RestoreGroundItem(loot.Item, currentItems), loot.ExpiresAtSeconds)));
+            RestorePosition(loot.Position), itemResolver.Resolve(loot.Item), loot.ExpiresAtSeconds)));
         application.ActivityHistory.Restore(save.ActivityHistory ?? []);
         if (save.CombatStatistics is { } statistics)
         {
@@ -162,8 +164,7 @@ public static class SaveRestorer
         GameConfig config,
         EquipmentResolver resolver,
         IReadOnlyDictionary<string, MaterialItem> materialsById,
-        IReadOnlyDictionary<string, string> equipmentNamesById,
-        ItemCatalog items,
+        ItemResolver items,
         PowerCatalog powers,
         CombatValueCatalog? combatValues,
         double playTimeSeconds,
@@ -183,7 +184,7 @@ public static class SaveRestorer
             var hero = RestoreCreature(member, resolver, config, findRace, findLife, bonusesCopiedIntoPoints: false);
             RestoreHeroKnowledge(hero, member.Knowledge, config.StartingKnowledge, powers, combatValues);
             hero.LearnPlaces(member.KnownPlaceIds ?? []);
-            RestoreInventory(hero.Inventory, member.InventoryItems ?? [], materialsById, equipmentNamesById, items, playTimeSeconds);
+            RestoreInventory(hero.Inventory, member.InventoryItems ?? [], items, playTimeSeconds);
             if (member.Companion is { } companion)
             {
                 hero.SetCompanion(RestoreAnimal(companion, resolver, config, findRace, findLife, powers));
@@ -220,42 +221,16 @@ public static class SaveRestorer
             : new TamedAnimal(creature, save.Terrain);
     }
 
-    /// <summary>Current names of equipment and weapons by id, so crafted items follow renames in the content.</summary>
-    private static Dictionary<string, string> CurrentEquipmentNames(
-        IEnumerable<IEquipmentTemplate> equipment, IEnumerable<WeaponTemplate> weapons) =>
-        equipment.Concat(weapons)
-            .Where(template => !string.IsNullOrWhiteSpace(template.Id))
-            .DistinctBy(template => template.Id, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(template => template.Id, template => template.Name, StringComparer.OrdinalIgnoreCase);
-
-    private static void RestoreInventory(
-        Inventory inventory,
-        IEnumerable<ItemSaveData> items,
-        IReadOnlyDictionary<string, MaterialItem> materialsById,
-        IReadOnlyDictionary<string, string> equipmentNamesById,
-        ItemCatalog catalog,
-        double playTimeSeconds)
+    private static void RestoreInventory(Inventory inventory, IEnumerable<ItemSaveData> items, ItemResolver resolver, double playTimeSeconds)
     {
         foreach (var item in items)
         {
-            var hasId = !string.IsNullOrWhiteSpace(item.Id);
-            var material = hasId ? materialsById.GetValueOrDefault(item.Id) : null;
-            var equipmentName = hasId && item.Material is not null ? equipmentNamesById.GetValueOrDefault(item.Id) : null;
-            var catalogItem = hasId && catalog.TryGet(item.Id, out var found) ? found : null;
-            var name = material?.Name ?? equipmentName ?? catalogItem?.Name ?? item.Name;
             var batches = item.Batches is { Count: > 0 }
                 ? item.Batches.Select(batch => new ItemBatch(batch.Quantity, batch.AcquiredAtSeconds)).ToArray()
                 : [new ItemBatch(item.Quantity, playTimeSeconds)];
-            var weight = material?.Weight ?? catalogItem?.Weight ?? item.Weight;
-            inventory.AddItem(new Item(name, item.Level, weight, item.Quantity, item.Id, material?.Kind ?? item.Kind, item.Material,
-                catalogItem?.Uses ?? item.Uses, item.Locked), batches);
+            inventory.AddItem(resolver.Resolve(item), batches);
         }
     }
-
-    private static Item RestoreGroundItem(ItemSaveData item, ItemCatalog catalog) =>
-        !string.IsNullOrWhiteSpace(item.Id) && catalog.TryGet(item.Id, out var template)
-            ? new Item(template.Name, item.Level, template.Weight, item.Quantity, item.Id, Uses: template.Uses)
-            : new Item(item.Name, item.Level, item.Weight, item.Quantity, item.Id, item.Kind, item.Material, item.Uses);
 
     private static Creature RestoreCreature(
         CreatureSaveData save,

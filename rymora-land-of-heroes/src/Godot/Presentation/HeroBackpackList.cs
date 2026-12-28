@@ -79,7 +79,7 @@ internal sealed class HeroBackpackList(
             : string.Empty;
         foreach (var (button, item) in _useButtons)
         {
-            button.Disabled = !application.CanUseItem(hero, ItemKey(item), item.Level);
+            button.Disabled = !application.CanUseItem(hero, item.Key, item.Level);
             button.Text = useText;
             button.TooltipText = missingPower;
         }
@@ -134,7 +134,7 @@ internal sealed class HeroBackpackList(
             Text = item.Locked ? "Locked" : "Lock",
             CustomMinimumSize = new Vector2(76, 0)
         };
-        toggle.Toggled += pressed => application.SetItemLocked(hero, ItemKey(item), item.Level, pressed);
+        toggle.Toggled += pressed => application.SetItemLocked(hero, item.Key, item.Level, pressed);
         ItemStackDrag.EnableTarget(toggle, application, () => hero);
         return toggle;
     }
@@ -157,7 +157,7 @@ internal sealed class HeroBackpackList(
     private Button CreateUseButton(Item item)
     {
         var button = new Button { Text = "Use", CustomMinimumSize = new Vector2(76, 0) };
-        button.Pressed += () => application.UseItem(hero, ItemKey(item), item.Level);
+        button.Pressed += () => application.UseItem(hero, item.Key, item.Level);
         _useButtons.Add((button, item));
         return button;
     }
@@ -189,7 +189,5 @@ internal sealed class HeroBackpackList(
         return button;
     }
 
-    private void Equip(Item item, EquipmentSlot slot) => application.EquipItem(hero, ItemKey(item), item.Level, slot);
-
-    private static string ItemKey(Item item) => string.IsNullOrWhiteSpace(item.Id) ? item.Name : item.Id;
+    private void Equip(Item item, EquipmentSlot slot) => application.EquipItem(hero, item.Key, item.Level, slot);
 }

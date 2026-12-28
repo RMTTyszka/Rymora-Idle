@@ -10,6 +10,9 @@ namespace RymoraLandOfHeroes.Core.Party;
 public sealed record Item(string Name, int Level, float Weight, int Quantity, string Id = "", MaterialKind? Kind = null, string? Material = null,
     ItemUses? Uses = null, bool Locked = false)
 {
+    /// <summary>What tells this item from others of the same level in an inventory.</summary>
+    public string Key => ContentKey.Of(Id, Name);
+
     public static Item FromTemplate(ItemTemplate template, int quantity) =>
         new(template.Name, template.Level, template.Weight, quantity, template.Id, Uses: template.Uses);
 

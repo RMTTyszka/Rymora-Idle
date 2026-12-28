@@ -19,6 +19,7 @@ public sealed class Creature
     private readonly LifeConfig _lifeConfig;
     private readonly CreatureLevelConfig _levelConfig;
     private float _vitalityEffectPoints;
+    private float _intuitionEffectPoints;
     private float _life;
     private int _spiritPoints;
 
@@ -94,7 +95,7 @@ public sealed class Creature
         OwnTraits = traits ?? CreatureTraits.None;
         InnateBonuses = race is null ? OwnInnateBonuses : StatBonuses.Sum(race.PropertyBonuses, OwnInnateBonuses);
         Traits = CreatureTraits.Combine(race?.Traits, OwnTraits);
-        _spiritPoints = Math.Min(spiritPoints ?? MaxSpiritPoints, MaxSpiritPoints);
+        _spiritPoints = spiritPoints ?? MaxSpiritPoints;
         SpiritRecoverySeconds = spiritRecoverySeconds;
         LifeRecoverySeconds = lifeRecoverySeconds;
     }
@@ -204,10 +205,17 @@ public sealed class Creature
 
     /// <summary>What the Vitality of the active effects adds to the maximum life right now.</summary>
     public float MaxLifeBonus => _vitalityEffectPoints / Attributes[AttributeType.Vitality].ValueDivisor * _lifeConfig.VitalityLifeMultiplier;
+
+    /// <summary>The current Spirit Points, never above the maximum, as <see cref="Life"/>.</summary>
     public int SpiritPoints => Math.Min(_spiritPoints, MaxSpiritPoints);
+
+    /// <summary>The maximum Spirit Points, including what the Intuition of the active effects adds for as long as they last.</summary>
     public int MaxSpiritPoints => Math.Max(0, int.CreateSaturating(
-        _spiritPointsConfig.BasePoints + _spiritPointsConfig.PointsPerIntuitionModifier * Math.Truncate(Attributes[AttributeType.Intuition].GetValue())
+        _spiritPointsConfig.BasePoints + _spiritPointsConfig.PointsPerIntuitionModifier * Math.Truncate(IntuitionWithEffects)
         + EquipmentBonus(PropertyType.SpiritPoints)));
+
+    private float IntuitionWithEffects =>
+        Attributes[AttributeType.Intuition].GetValue() + _intuitionEffectPoints / Attributes[AttributeType.Intuition].ValueDivisor;
     internal double SpiritRecoverySeconds { get; private set; }
     internal double LifeRecoverySeconds { get; private set; }
     public StatBlock<AttributeType> Attributes { get; }
@@ -352,13 +360,15 @@ public sealed class Creature
         : baseMaxLife + bonus;
 
     /// <summary>
-    /// What the Vitality of the active effects adds to the maximum life, as many points of Vitality as it would take to
-    /// grow it. The life itself does not change, unless it no longer fits under the new maximum.
+    /// Makes the maximum life and Spirit Points count the attribute points <paramref name="modifier"/> says the effects acting on
+    /// the creature add. The current life and Spirit Points do not change, unless they no longer fit under the new maximums.
     /// </summary>
-    internal void SetMaxLifeBonus(float vitalityPoints)
+    internal void FollowEffects(Func<AttributeType, float> modifier)
     {
-        _vitalityEffectPoints = vitalityPoints;
+        _vitalityEffectPoints = modifier(AttributeType.Vitality);
+        _intuitionEffectPoints = modifier(AttributeType.Intuition);
         _life = Life;
+        _spiritPoints = SpiritPoints;
     }
 
     public void TakeDamage(float amount)
