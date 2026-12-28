@@ -244,7 +244,8 @@ public sealed partial class GameApplication
                 return HeroIdOrLeader(party, step.HeroId) is { } crafterId && StartCrafting(party.Id, crafterId, step.Crafting!, step.Amount, fromPlan: true);
             case PartyPlanAction.Sell:
                 return party.Members.FirstOrDefault(hero => hero.Id == step.TargetId) is { } seller
-                    && SellItem(party.Id, seller, step.SubjectId!, step.ItemLevel, step.Amount);
+                    && (seller.Inventory.GetItem(step.SubjectId!, step.ItemLevel) is { Locked: true }
+                        || SellItem(party.Id, seller, step.SubjectId!, step.ItemLevel, step.Amount));
             case PartyPlanAction.Gossip:
                 var gossip = Gossip(party.Id, step.TargetId!);
                 RecordActivity(party, ActivityEventKind.Gossip, subject: gossip ?? "No information obtained.");

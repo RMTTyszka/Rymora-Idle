@@ -119,6 +119,27 @@ public sealed class PartyPlanningTests
     }
 
     [Fact]
+    public void Selling_a_locked_stack_is_skipped_and_the_plan_goes_on()
+    {
+        var (app, party) = CreateGame();
+        party.Position = City;
+        var hero = party.Leader!;
+        hero.Inventory.AddItem(new Item("Iron", 1, 1, 2, Kind: MaterialKind.Ore));
+        app.BeginPlan(party.Id);
+        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Sell, Amount: 2, TargetId: hero.Id, SubjectId: "Iron", ItemLevel: 1)));
+        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Gossip, TargetId: Tavern)));
+        app.SetItemLocked(hero, "Iron", 1, true);
+        Assert.True(app.ExecutePlan(party.Id));
+
+        app.Update(1);
+        app.Update(1);
+
+        Assert.Equal(PartyPlanStatus.Completed, party.Plan!.Status);
+        Assert.Equal(2, hero.Inventory.GetQuantity("Iron", 1));
+        Assert.Equal(100, party.Coins);
+    }
+
+    [Fact]
     public void Timed_exploration_finishes_before_the_next_local_action()
     {
         var (app, party) = CreateGame(safeCity: false);
@@ -210,7 +231,8 @@ public sealed class PartyPlanningTests
         var city = new PlaceDefinition("city", "City", City, IsSafe: safeCity, IsStart: true,
             Levels: [new([new("city-encounter", "Rats", [new CreatureTemplate("Rat")])])],
             Masters: [new(Master, "Master", [new(Lesson, TechniqueKind.Condition, 30, 1, Condition: CombatRuleCondition.Always)])],
-            Taverns: [new(Tavern, "Inn", [new("tip", "A rumor")])]);
+            Taverns: [new(Tavern, "Inn", [new("tip", "A rumor")])],
+            Merchants: [new MerchantDefinition("city-merchant", "Merchant", BuysOre: true)]);
         var world = new WorldState(source.Tiles.Select(tile => tile.Position == City ? tile with { Place = city } : tile), random,
             hazardMaterials: new Dictionary<PartyActionType, HazardMaterials>
             {

@@ -864,7 +864,7 @@ Confirmed:
   - Train (with a master).
   - Craft (at a workshop).
   - Tame and Train animal (see Animal Taming).
-- Programs (macros) can also use the steps Move to, the gathering actions, Sell and Empty backpack. A Sell step skips the locked stacks and the program goes on (Ramiro, 2026-12-28).
+- Programs (macros) can also use the steps Move to, the gathering actions, Sell and Empty backpack. A Sell step skips the locked stacks and the program or the plan goes on (Ramiro, 2026-12-28).
 
 Confirmed:
 
