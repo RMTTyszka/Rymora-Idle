@@ -15,7 +15,7 @@ func _initialize() -> void:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	var catalogs := {}
-	for catalog in ["powers", "creatures", "regions", "terrain", "places"]:
+	for catalog in ["powers", "creatures", "regions", "terrain", "places", "tiles"]:
 		catalogs[catalog] = "%s/%s.json" % [FOLDER, catalog]
 	_write(catalogs.powers, [{"id": SHELL, "name": "Shell", "behavior": "ApplyEffects"},
 		{"id": PUNCH, "name": "Punch", "behavior": "GoblinPunch", "isDefault": true}])
@@ -28,6 +28,7 @@ func _run() -> void:
 	_write(catalogs.regions, [{"id": "wild", "encounters": [{"id": "grove", "monsters": [
 		{"creatureId": "ent", "strategy": [{"power": "ApplyEffects", "powerId": SHELL}]}, {"creatureId": "goblin"}]}]}])
 	_write(catalogs.terrain, [])
+	_write(catalogs.tiles, [])
 	_write(catalogs.places, [{"id": "forest", "masters": [{"id": "master", "techniques": [
 		{"kind": "Power", "powerId": SHELL}, {"kind": "Power", "powerId": PUNCH}, {"kind": "Condition", "condition": "Always"}]}],
 		"encounters": [{"id": "cave", "monsters": [{"creatureId": "ent", "strategy": [{"power": "ApplyEffects", "powerId": SHELL}]}]}]}])

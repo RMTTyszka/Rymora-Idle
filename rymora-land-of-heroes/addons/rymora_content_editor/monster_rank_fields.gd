@@ -55,8 +55,8 @@ func display(record: Dictionary) -> void:
 
 func apply_to(record: Dictionary) -> void:
 	var rank := _selected_rank()
-	_erase(record, RANK_FIELD)
-	_erase(record, ABILITIES_FIELD)
+	Files.erase_field(record, RANK_FIELD)
+	Files.erase_field(record, ABILITIES_FIELD)
 	if rank == NORMAL:
 		return
 	record[RANK_FIELD] = rank
@@ -91,7 +91,3 @@ static func _stored_rank(record: Dictionary) -> String:
 		if known.nocasecmp_to(rank) == 0:
 			return known
 	return NORMAL
-
-
-static func _erase(record: Dictionary, key: String) -> void:
-	record.erase(Files.field_key(record, key))

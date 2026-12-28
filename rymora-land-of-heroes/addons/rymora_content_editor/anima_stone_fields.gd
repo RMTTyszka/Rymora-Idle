@@ -77,9 +77,8 @@ func display(record: Dictionary) -> void:
 	_fields.visible = _enabled.button_pressed
 	_item_id = str(stone.get(Files.field_key(stone, "itemId"), ""))
 	_power_id = str(stone.get(Files.field_key(stone, "powerId"), ""))
-	_chance.text = str(stone.get(Files.field_key(stone, "chance"), ""))
-	var quantity: Variant = stone.get(Files.field_key(stone, "requiredQuantity"), "")
-	_quantity.text = str(int(quantity)) if quantity is float and quantity == floorf(quantity) else str(quantity)
+	_chance.text = Files.number_text(Files.field(stone, "chance"))
+	_quantity.text = Files.number_text(Files.field(stone, "requiredQuantity"))
 	set_choices(_choices)
 
 
@@ -89,8 +88,8 @@ func serialize() -> Dictionary:
 	var power_id := _choices.keys().filter(func(id: String) -> bool: return id.nocasecmp_to(_power_id) == 0)
 	if power_id.is_empty():
 		return {"error": "Select a power for the Anima Stone."}
-	var chance := _chance.text.strip_edges().replace(",", ".")
-	if not chance.is_valid_float() or not is_finite(chance.to_float()) or chance.to_float() <= 0 or chance.to_float() > 100:
+	var chance := Files.number(_chance.text)
+	if is_nan(chance) or chance <= 0 or chance > 100:
 		return {"error": "Enter an Anima Stone drop chance above 0 and up to 100."}
 	var quantity := _quantity.text.strip_edges()
 	if not quantity.is_valid_int() or quantity.to_int() < 1 or quantity.to_int() > 2147483647:
@@ -100,7 +99,7 @@ func serialize() -> Dictionary:
 	return {"error": "", "animaStone": {
 		"itemId": _item_id,
 		"powerId": power_id[0],
-		"chance": chance.to_float(),
+		"chance": chance,
 		"requiredQuantity": quantity.to_int(),
 	}}
 

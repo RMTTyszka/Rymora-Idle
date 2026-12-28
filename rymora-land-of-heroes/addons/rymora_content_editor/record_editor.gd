@@ -4,6 +4,7 @@ extends VBoxContainer
 const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const Options = preload("res://addons/rymora_content_editor/option_choices.gd")
 const MonsterFields = preload("res://addons/rymora_content_editor/monster_template_fields.gd")
 const MonsterStatFields = preload("res://addons/rymora_content_editor/monster_stat_fields.gd")
 const RankFields = preload("res://addons/rymora_content_editor/monster_rank_fields.gd")
@@ -46,7 +47,6 @@ const PAGE_POWERS := "Powers"
 const PAGE_STRATEGY := "Strategy"
 const PAGE_LOOT := "Loot"
 const INT_MAX := 2147483647
-const FLOAT_MAX := 3.4028234663852886e38
 
 var _catalog: int
 var _race_scope_id := ""
@@ -223,7 +223,7 @@ func _fill_list(key: String, keep_form := false) -> void:
 		var label := _get_string(record, _key_property())
 		if _catalog in ID_KEYED:
 			label = _get_string(record, "name")
-		rows.append({"index": index, "label": label if not label.is_empty() else "Record without key", "level": int(_get_field(record, "level", 0))})
+		rows.append({"index": index, "label": label if not label.is_empty() else "Record without key", "level": int(Files.field(record, "level", 0))})
 		if not key.is_empty() and record_key == key:
 			selection = index
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -472,16 +472,16 @@ func _display_record(index: int, keep_form := false) -> void:
 	if index < 0 and _catalog in ID_KEYED:
 		_key.text = Files.new_guid()
 	if _level != null:
-		var previous_level: Variant = _get_field(record, "level", 1)
+		var previous_level: Variant = Files.field(record, "level", 1)
 		_level.text = str(int(previous_level)) if previous_level is int or previous_level is float else ""
 	match _catalog:
 		Catalog.MATERIALS:
-			_weight.text = str(_get_field(record, "weight", ""))
+			_weight.text = Files.number_text(Files.field(record, "weight"))
 			_material_fields.show_kind(_material_tabs.selected)
 			_level_row.visible = _has_level(_material_tabs.selected)
 			_material_fields.display(record)
 		Catalog.MONSTERS:
-			_sprite_field.load_sprite(_get_field(record, "sprite"))
+			_sprite_field.load_sprite(Files.field(record, "sprite"))
 			_fill_race_option(_get_string(record, "race") if _race_scope_id.is_empty() else _race_scope_id)
 			_fill_archetype_option(_get_string(record, "archetype"))
 			_monster_stats.display(record)
@@ -493,20 +493,20 @@ func _display_record(index: int, keep_form := false) -> void:
 			_monster_powers.display(record)
 			_monster_anima.display(record)
 			_sync_monster_powers()
-			_monster_strategy.load_rules(_get_field(record, "strategy", []))
+			_monster_strategy.load_rules(Files.field(record, "strategy", []))
 			_drop_fields.display(record)
 		Catalog.ITEMS:
-			_weight.text = str(_get_field(record, "weight", ""))
+			_weight.text = Files.number_text(Files.field(record, "weight"))
 			_item_fields.display(record)
 		Catalog.ARCHETYPES:
 			_record_name.text = _get_string(record, "name")
-			_archetype_skills.display(_get_field(record, "skillBonuses", {}))
-			_archetype_properties.display(_get_field(record, "propertyBonuses", {}))
+			_archetype_skills.display(Files.field(record, "skillBonuses", {}))
+			_archetype_properties.display(Files.field(record, "propertyBonuses", {}))
 		Catalog.RACES:
 			_record_name.text = _get_string(record, "name")
-			_hero_race.button_pressed = _get_field(record, "isHeroRace", false) == true
-			_race_attributes.display(_get_field(record, "attributeBonuses", {}))
-			_race_properties.display(_get_field(record, "propertyBonuses", {}))
+			_hero_race.button_pressed = Files.field(record, "isHeroRace", false) == true
+			_race_attributes.display(Files.field(record, "attributeBonuses", {}))
+			_race_properties.display(Files.field(record, "propertyBonuses", {}))
 			_race_traits.display(record)
 			_race_powers.display(record)
 			_race_anima.display(record)
@@ -531,9 +531,9 @@ func _refresh_references() -> void:
 		_reload_named_records(Catalog.ARCHETYPES, _archetypes)
 		_reload_named_records(Catalog.RACES, _races)
 		if _monster_archetype.item_count > 0:
-			_fill_archetype_option(_option_value(_monster_archetype))
+			_fill_archetype_option(Options.value(_monster_archetype))
 		if _monster_race.item_count > 0:
-			_fill_race_option(_option_value(_monster_race))
+			_fill_race_option(Options.value(_monster_race))
 		_sync_monster_powers(true)
 
 
@@ -608,8 +608,8 @@ func _save_record(automatic := false) -> void:
 		return
 	var record := _record_at(_selected).duplicate(true)
 	if _catalog in NAME_KEYED and _get_string(record, "id").is_empty():
-		_set_field(record, "id", Files.new_guid())
-	_set_field(record, _key_property(), key)
+		Files.set_field(record, "id", Files.new_guid())
+	Files.set_field(record, _key_property(), key)
 	var message := _apply_fields(record)
 	if not message.is_empty():
 		_status.text = message
@@ -626,14 +626,13 @@ func _save_record(automatic := false) -> void:
 			_status.text = message
 			return
 	message = Files.save_array(path, entries, _source)
-	if message.is_empty() and _catalog == Catalog.MATERIALS:
-		message = _material_fields.save_brews()
 	if not message.is_empty():
 		_status.text = message
 		return
+	var brew_error := _material_fields.save_brews() if _catalog == Catalog.MATERIALS else ""
 	_load_snapshot(Files.read_array(path), _record_identity(record), automatic)
 	if _available:
-		_status.text = "Record saved in %s." % path.get_file()
+		_status.text = brew_error if not brew_error.is_empty() else "Record saved in %s." % path.get_file()
 
 
 func _resolve_exclusive_power_changes(previous: Dictionary, updated: Dictionary, path: String) -> String:
@@ -676,15 +675,15 @@ func _apply_fields(record: Dictionary) -> String:
 		var level := _positive_int(_level.text)
 		if level == 0:
 			return "Enter a positive whole-number level."
-		_set_field(record, "level", level)
+		Files.set_field(record, "level", level)
 	elif _level != null:
-		record.erase(_field_key(record, "level"))
+		record.erase(Files.field_key(record, "level"))
 	match _catalog:
 		Catalog.MATERIALS:
 			var weight_error := _apply_weight(record)
 			if not weight_error.is_empty():
 				return weight_error
-			_set_field(record, "kind", _material_tabs.selected)
+			Files.set_field(record, "kind", _material_tabs.selected)
 			var material_error := _material_fields.apply(record, _material_tabs.selected)
 			if not material_error.is_empty():
 				return material_error
@@ -707,9 +706,9 @@ func _apply_fields(record: Dictionary) -> String:
 			var properties := _archetype_properties.serialize()
 			if not properties.error.is_empty():
 				return _fail_in(_archetype_properties.name, properties.error)
-			_set_field(record, "name", display_name)
-			_set_field(record, "skillBonuses", skills.values)
-			_set_field(record, "propertyBonuses", properties.values)
+			Files.set_field(record, "name", display_name)
+			Files.set_field(record, "skillBonuses", skills.values)
+			Files.set_field(record, "propertyBonuses", properties.values)
 		Catalog.RACES:
 			var display_name := _record_name.text.strip_edges()
 			if display_name.is_empty():
@@ -717,16 +716,16 @@ func _apply_fields(record: Dictionary) -> String:
 			var attributes := _race_attributes.serialize()
 			if not attributes.error.is_empty():
 				return _fail_in(_race_attributes.name, attributes.error)
-			_set_field(record, "name", display_name)
+			Files.set_field(record, "name", display_name)
 			var properties := _race_properties.serialize()
 			if not properties.error.is_empty():
 				return _fail_in(_race_properties.name, properties.error)
-			_set_field(record, "attributeBonuses", attributes.values)
-			_set_field(record, "propertyBonuses", properties.values)
+			Files.set_field(record, "attributeBonuses", attributes.values)
+			Files.set_field(record, "propertyBonuses", properties.values)
 			var traits := _race_traits.apply_to(record)
 			if not traits.error.is_empty():
 				return _fail_in(traits.page, traits.error)
-			_set_field(record, "isHeroRace", _hero_race.button_pressed)
+			Files.set_field(record, "isHeroRace", _hero_race.button_pressed)
 			var power_error := _apply_power_fields(record, _race_powers)
 			return power_error if not power_error.is_empty() else _apply_anima_field(record, _race_anima)
 	return ""
@@ -738,12 +737,12 @@ func _apply_monster(record: Dictionary) -> String:
 		var message: String = step.call(record)
 		if not message.is_empty():
 			return message
-	record.erase(_field_key(record, "mainHandWeapon"))
+	record.erase(Files.field_key(record, "mainHandWeapon"))
 	return ""
 
 
-## Returns [param message], the error of a field on the tab named [param page], and opens that tab when there is one.
-## Names the page of the failed field; an automatic save never changes the page the person is working on.
+## Returns [param message], the error of a field on the tab named [param page], and opens that tab when there is one. An
+## automatic save never changes the page the person is working on.
 func _fail_in(page: String, message: String) -> String:
 	if not message.is_empty() and not _saving_automatically:
 		_tabs.show_page(_pages[page])
@@ -751,17 +750,17 @@ func _fail_in(page: String, message: String) -> String:
 
 
 func _apply_monster_references(record: Dictionary) -> String:
-	var race := _option_value(_monster_race) if _race_scope_id.is_empty() else _race_scope_id
+	var race := Options.value(_monster_race) if _race_scope_id.is_empty() else _race_scope_id
 	if not race.is_empty() and not _races.has(race):
 		return _fail_in(PAGE_GENERAL, "Select a valid race.")
-	var archetype := _option_value(_monster_archetype)
+	var archetype := Options.value(_monster_archetype)
 	if not _archetypes.has(archetype):
 		return _fail_in(PAGE_GENERAL, "Select a valid archetype.")
 	if race.is_empty():
-		record.erase(_field_key(record, "race"))
+		record.erase(Files.field_key(record, "race"))
 	else:
-		_set_field(record, "race", race)
-	_set_field(record, "archetype", archetype)
+		Files.set_field(record, "race", race)
+	Files.set_field(record, "archetype", archetype)
 	return ""
 
 
@@ -775,15 +774,15 @@ func _apply_monster_template(record: Dictionary) -> String:
 	var traits := _monster_traits.apply_to(record)
 	if not traits.error.is_empty():
 		return _fail_in(traits.page, traits.error)
-	record.erase(_field_key(record, "level"))
-	_set_field(record, "attributeBonuses", stats.attributes)
-	_set_field(record, "skillBonuses", stats.skills)
-	_set_field(record, "propertyBonuses", stats.properties)
-	_set_field(record, "equipmentPools", template.pools)
+	record.erase(Files.field_key(record, "level"))
+	Files.set_field(record, "attributeBonuses", stats.attributes)
+	Files.set_field(record, "skillBonuses", stats.skills)
+	Files.set_field(record, "propertyBonuses", stats.properties)
+	Files.set_field(record, "equipmentPools", template.pools)
 	if template.natural.is_empty():
-		record.erase(_field_key(record, MonsterFields.NATURAL_FIELD))
+		record.erase(Files.field_key(record, MonsterFields.NATURAL_FIELD))
 	else:
-		_set_field(record, MonsterFields.NATURAL_FIELD, template.natural)
+		Files.set_field(record, MonsterFields.NATURAL_FIELD, template.natural)
 	return ""
 
 
@@ -792,9 +791,9 @@ func _apply_monster_sprite(record: Dictionary) -> String:
 	if not sprite.error.is_empty():
 		return _fail_in(PAGE_GENERAL, sprite.error)
 	if sprite.sprite == null:
-		record.erase(_field_key(record, "sprite"))
+		record.erase(Files.field_key(record, "sprite"))
 	else:
-		_set_field(record, "sprite", sprite.sprite)
+		Files.set_field(record, "sprite", sprite.sprite)
 	return ""
 
 
@@ -808,7 +807,7 @@ func _apply_monster_rank(record: Dictionary) -> String:
 	if not extra.error.is_empty():
 		return _fail_in(PAGE_EQUIPMENT, extra.error)
 	_monster_rank.apply_to(record)
-	var key := _field_key(record, ExtraWeaponFields.FIELD)
+	var key := Files.field_key(record, ExtraWeaponFields.FIELD)
 	if extra.weapons.is_empty():
 		record.erase(key)
 	else:
@@ -829,9 +828,9 @@ func _apply_monster_strategy(record: Dictionary) -> String:
 	if not strategy.error.is_empty():
 		return _fail_in(PAGE_STRATEGY, strategy.error)
 	if strategy.rules.is_empty():
-		record.erase(_field_key(record, "strategy"))
+		record.erase(Files.field_key(record, "strategy"))
 	else:
-		_set_field(record, "strategy", strategy.rules)
+		Files.set_field(record, "strategy", strategy.rules)
 	return ""
 
 
@@ -840,14 +839,14 @@ func _apply_monster_drops(record: Dictionary) -> String:
 	if not drops.error.is_empty():
 		return _fail_in(PAGE_LOOT, drops.error)
 	if drops.drops.is_empty():
-		record.erase(_field_key(record, "drops"))
+		record.erase(Files.field_key(record, "drops"))
 	else:
-		_set_field(record, "drops", drops.drops)
+		Files.set_field(record, "drops", drops.drops)
 	return ""
 
 
 func _sync_monster_powers(remove_previous_race := false) -> void:
-	var racial := _racial_powers(_option_value(_monster_race))
+	var racial := _racial_powers(Options.value(_monster_race))
 	var race_power_ids := PowerFields.exclusive_ids(racial)
 	if remove_previous_race:
 		_monster_strategy.forget_powers(_current_race_power_ids.filter(func(id: String) -> bool: return not race_power_ids.has(id)))
@@ -860,7 +859,7 @@ func _racial_powers(race_id: String) -> Array:
 
 
 static func _exclusive_powers(record: Dictionary) -> Array:
-	var value: Variant = _get_field(record, "exclusivePowers", [])
+	var value: Variant = Files.field(record, "exclusivePowers", [])
 	return value if value is Array else []
 
 
@@ -869,7 +868,7 @@ static func _apply_power_fields(record: Dictionary, fields: PowerFields) -> Stri
 	if not powers.error.is_empty():
 		return powers.error
 	for key in ["powerIds", "exclusivePowers"]:
-		_set_or_erase(record, key, powers[key])
+		Files.store_or_erase(record, key, powers[key])
 	return ""
 
 
@@ -877,28 +876,20 @@ static func _apply_anima_field(record: Dictionary, fields: AnimaStoneFields) -> 
 	var stone := fields.serialize()
 	if not stone.error.is_empty():
 		return stone.error
-	_set_or_erase(record, "animaStone", stone.animaStone)
+	Files.store_or_erase(record, "animaStone", stone.animaStone)
 	return ""
 
 
-static func _set_or_erase(record: Dictionary, key: String, value: Variant) -> void:
-	if value.is_empty():
-		record.erase(_field_key(record, key))
-	else:
-		_set_field(record, key, value)
-
-
 func _apply_weight(record: Dictionary) -> String:
-	var number := _weight.text.strip_edges().replace(",", ".")
-	var weight := number.to_float() if number.is_valid_float() else -1.0
-	if not is_finite(weight) or weight < 0.0 or weight > FLOAT_MAX:
+	var weight := Files.number(_weight.text)
+	if is_nan(weight) or weight < 0.0:
 		return "Enter a numeric weight of zero or more."
-	_set_field(record, "weight", weight)
+	Files.set_field(record, "weight", weight)
 	return ""
 
 
 func _fill_archetype_option(selected: String) -> void:
-	_fill_enum(_monster_archetype, _archetypes, selected)
+	Options.fill(_monster_archetype, _archetypes, selected)
 	if selected.is_empty() and _monster_archetype.item_count > 0:
 		_monster_archetype.select(0)
 	_add_missing_option(_monster_archetype, _archetypes, selected)
@@ -906,17 +897,17 @@ func _fill_archetype_option(selected: String) -> void:
 
 func _fill_race_option(selected: String) -> void:
 	_monster_race.clear()
-	_add_option(_monster_race, "None", "")
+	Options.add(_monster_race, "None", "")
 	for id in Files.keys_by_label(_races):
-		_add_option(_monster_race, _races[id], id)
-	_select_option(_monster_race, selected)
+		Options.add(_monster_race, _races[id], id)
+	Options.select(_monster_race, selected)
 	_add_missing_option(_monster_race, _races, selected)
 
 
 static func _add_missing_option(option: OptionButton, choices: Dictionary, selected: String) -> void:
 	if not selected.is_empty() and not choices.has(selected):
-		_add_option(option, "%s (missing reference)" % selected, selected)
-		_select_option(option, selected)
+		Options.add(option, "%s (missing reference)" % selected, selected)
+		Options.select(option, selected)
 
 
 func _record_at(index: int) -> Dictionary:
@@ -929,13 +920,12 @@ func _selected_key(index: int = -2) -> String:
 
 func _record_identity(record: Dictionary) -> String:
 	if _catalog in NAME_KEYED:
-		return str(_get_field(record, "id", _get_string(record, "name")))
+		return str(Files.field(record, "id", _get_string(record, "name")))
 	return _get_string(record, _key_property())
 
 
 func _key_property() -> String:
 	return "id" if _catalog in ID_KEYED else "name"
-
 
 
 static func _positive_int(text: String) -> int:
@@ -947,44 +937,8 @@ static func _positive_int(text: String) -> int:
 
 
 static func _get_string(record: Dictionary, key: String) -> String:
-	var value: Variant = _get_field(record, key)
+	var value: Variant = Files.field(record, key)
 	return value if value is String else ""
-
-
-static func _get_field(record: Dictionary, key: String, fallback: Variant = null) -> Variant:
-	return record.get(_field_key(record, key), fallback)
-
-
-static func _set_field(record: Dictionary, key: String, value: Variant) -> void:
-	record[_field_key(record, key)] = value
-
-
-static func _field_key(record: Dictionary, key: String) -> String:
-	return Files.field_key(record, key)
-
-
-static func _fill_enum(option: OptionButton, choices: Dictionary, selected: String) -> void:
-	option.clear()
-	for key in Files.keys_by_label(choices):
-		_add_option(option, choices[key], key)
-	_select_option(option, selected)
-
-
-static func _add_option(option: OptionButton, label: String, value: String) -> void:
-	option.add_item(label)
-	option.set_item_metadata(option.item_count - 1, value)
-
-
-static func _option_value(option: OptionButton) -> String:
-	return str(option.get_item_metadata(option.selected)) if option.selected >= 0 else ""
-
-
-static func _select_option(option: OptionButton, value: String) -> void:
-	option.select(-1)
-	for i in range(option.item_count):
-		if str(option.get_item_metadata(i)).nocasecmp_to(value) == 0:
-			option.select(i)
-			break
 
 
 static func _button(parent: Control, title: String, callback: Callable) -> Button:

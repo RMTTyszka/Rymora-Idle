@@ -1,6 +1,8 @@
 @tool
 extends RefCounted
 
+const FLOAT_MAX := 3.4028234663852886e38
+
 
 static func new_guid() -> String:
 	var bytes := Crypto.new().generate_random_bytes(16)
@@ -18,9 +20,43 @@ static func field_key(record: Dictionary, key: String) -> String:
 	return key
 
 
-## The value stored under [param key], whatever the case of the stored key, or null when the record has none.
-static func field(record: Dictionary, key: String) -> Variant:
-	return record.get(field_key(record, key))
+## The value stored under [param key], whatever the case of the stored key, or [param fallback] when the record has none.
+static func field(record: Dictionary, key: String, fallback: Variant = null) -> Variant:
+	return record.get(field_key(record, key), fallback)
+
+
+static func set_field(record: Dictionary, key: String, value: Variant) -> void:
+	record[field_key(record, key)] = value
+
+
+static func erase_field(record: Dictionary, key: String) -> void:
+	record.erase(field_key(record, key))
+
+
+## Stores [param value] under [param key], or takes the key away when the value is an empty text, list or object.
+static func store_or_erase(record: Dictionary, key: String, value: Variant) -> void:
+	if value.is_empty():
+		erase_field(record, key)
+	else:
+		set_field(record, key, value)
+
+
+## Whether [param value] is a number the game can hold.
+static func is_number(value: float) -> bool:
+	return is_finite(value) and absf(value) <= FLOAT_MAX
+
+
+## The number typed in a field, with a decimal comma or point, or NAN when it is not one the game can hold.
+static func number(text: String) -> float:
+	var input := text.strip_edges().replace(",", ".")
+	return input.to_float() if input.is_valid_float() and is_number(input.to_float()) else NAN
+
+
+## How a stored number is shown in a field: JSON numbers are read as floats, and a whole one shows no decimals.
+static func number_text(value: Variant) -> String:
+	if value is not int and value is not float:
+		return ""
+	return str(_json_numbers(value))
 
 
 ## Every encounter a region, place, terrain or tile owns, the encounters and bosses of a place's levels included.

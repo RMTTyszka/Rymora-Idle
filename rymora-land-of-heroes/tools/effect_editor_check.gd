@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Options = preload("res://addons/rymora_content_editor/option_choices.gd")
 const Sandbox = preload("res://tools/check_sandbox.gd")
 
 const EffectEditor = preload("res://addons/rymora_content_editor/effect_editor.gd")
@@ -89,40 +90,40 @@ func _check_powers() -> void:
 	editor._select_category("Spell")
 	_check(editor._values.visible and not editor._test.visible, "A plain heal has no test")
 	editor._select_category("Technique")
-	_check(editor._test.visible and editor._resistance_row.visible and editor._value(editor._resistance) == "Military"
-		and editor._value(editor._test_skill) == "Wrestling" and editor._value(editor._test_attribute) == "Strength", "A damaging technique shows its test and resistance")
+	_check(editor._test.visible and editor._resistance_row.visible and Options.value(editor._resistance) == "Military"
+		and Options.value(editor._test_skill) == "Wrestling" and Options.value(editor._test_attribute) == "Strength", "A damaging technique shows its test and resistance")
 	editor._display(-1)
-	editor._select(editor._behavior, "ApplyEffects")
+	Options.select(editor._behavior, "ApplyEffects")
 	editor._update_visibility()
-	_check(not editor._values.visible and editor._test.visible and editor._resistance_row.visible and editor._value(editor._resistance).is_empty(),
+	_check(not editor._values.visible and editor._test.visible and editor._resistance_row.visible and Options.value(editor._resistance).is_empty(),
 		"A power that only applies effects hides the damage values and has no resistance until one is chosen")
 	_check(editor._target_row.visible, "A power that applies effects can be aimed")
 	editor._display(-1)
-	editor._select(editor._behavior, "ApplyEffects")
+	Options.select(editor._behavior, "ApplyEffects")
 	editor._effect_options.assign([{"id": "haste", "name": "Haste"}])
 	editor._add_effect({"effectId": "haste"})
 	editor._update_visibility()
-	_check(editor._resistance_row.visible and editor._value(editor._resistance) == "" and editor._resistance.get_item_text(0) == "None",
+	_check(editor._resistance_row.visible and Options.value(editor._resistance) == "" and editor._resistance.get_item_text(0) == "None",
 		"A power with an effect offers no resistance by default")
 	var resistances := []
 	for index in editor._resistance.item_count: resistances.append(editor._resistance.get_item_text(index))
 	_check(resistances == ["None", "Awareness", "Military training", "Reflexes", "Resist spells", "Vigor"], "Resist spells is one of the resistances")
-	editor._select(editor._target, "Caster")
+	Options.select(editor._target, "Caster")
 	editor._id.text = "boon"
 	editor._name.text = "Boon"
-	editor._select(editor._test_skill, "Healing")
-	editor._select(editor._test_attribute, "Wisdom")
+	Options.select(editor._test_skill, "Healing")
+	Options.select(editor._test_attribute, "Wisdom")
 	var saved: Dictionary = editor._build_record()
 	_check(saved.error.is_empty() and saved.record.target == "Caster" and not saved.record.has("resistance"),
 		"A caster-only power without resistance saves its target and no resistance")
-	editor._select(editor._target, "Free")
-	editor._select(editor._resistance, "ResistSpells")
+	Options.select(editor._target, "Free")
+	Options.select(editor._resistance, "ResistSpells")
 	saved = editor._build_record()
 	_check(saved.error.is_empty() and not saved.record.has("target") and saved.record.resistance == "ResistSpells",
 		"A free power saves no target and keeps its chosen resistance")
-	editor._select(editor._behavior, "GoblinPunch")
+	Options.select(editor._behavior, "GoblinPunch")
 	editor._update_visibility()
-	editor._select(editor._resistance, "")
+	Options.select(editor._resistance, "")
 	_check(editor._build_record().error == "Select the resistance." and not editor._target_row.visible,
 		"A damage power needs a resistance and cannot be caster-only")
 	editor._display(-1)

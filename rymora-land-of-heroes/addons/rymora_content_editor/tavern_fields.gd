@@ -28,7 +28,7 @@ func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -
 	entry.gossips = []
 	entry.gossip_list = VBoxContainer.new()
 	details.add_child(entry.gossip_list)
-	var gossips: Variant = original.get(_field_key(original, "gossips"), [])
+	var gossips: Variant = original.get(Files.field_key(original, "gossips"), [])
 	if gossips != null and gossips is not Array:
 		_load_error = "The gossip list is invalid."
 	elif gossips is Array:
@@ -44,7 +44,7 @@ func _add_gossip(tavern: Dictionary, original: Dictionary) -> void:
 	text.custom_minimum_size.y = 72
 	text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	text.placeholder_text = "Gossip text"
-	var source_text: Variant = original.get(_field_key(original, "text"))
+	var source_text: Variant = original.get(Files.field_key(original, "text"))
 	text.text = source_text if source_text is String else ""
 	fields.add_child(text)
 	var controls := HBoxContainer.new()
@@ -54,7 +54,7 @@ func _add_gossip(tavern: Dictionary, original: Dictionary) -> void:
 	controls.add_child(places)
 	var popup := places.get_popup()
 	popup.hide_on_checkable_item_selection = false
-	var saved_ids: Variant = original.get(_field_key(original, "placeIds"))
+	var saved_ids: Variant = original.get(Files.field_key(original, "placeIds"))
 	var selected := {}
 	if saved_ids is Array:
 		for id in saved_ids:
@@ -69,7 +69,7 @@ func _add_gossip(tavern: Dictionary, original: Dictionary) -> void:
 		popup.set_item_metadata(index, id)
 		popup.set_item_checked(index, selected.has(id))
 	places.disabled = popup.item_count == 0
-	var gossip := {"source": original, "id": str(original.get(_field_key(original, "id"), Files.new_guid())),
+	var gossip := {"source": original, "id": str(original.get(Files.field_key(original, "id"), Files.new_guid())),
 		"text": text, "places": popup, "fields": fields}
 	text.text_changed.connect(func() -> void: _gossip_edited(tavern))
 	popup.index_pressed.connect(func(index: int) -> void:
@@ -120,8 +120,8 @@ func _write_details(entry: Dictionary, record: Dictionary) -> String:
 		if text.strip_edges().is_empty():
 			return "Gossip %d needs text." % (index + 1)
 		var saved: Dictionary = gossip.source.duplicate(true)
-		saved[_field_key(saved, "id")] = gossip.id
-		saved[_field_key(saved, "text")] = text
+		saved[Files.field_key(saved, "id")] = gossip.id
+		saved[Files.field_key(saved, "text")] = text
 		var place_ids := []
 		var popup: PopupMenu = gossip.places
 		for item in popup.item_count:
@@ -131,13 +131,13 @@ func _write_details(entry: Dictionary, record: Dictionary) -> String:
 			if not _places.has(id):
 				return "Gossip %d references an unknown place." % (index + 1)
 			place_ids.append(id)
-		var key := _field_key(saved, "placeIds")
+		var key := Files.field_key(saved, "placeIds")
 		if place_ids.is_empty():
 			saved.erase(key)
 		else:
 			saved[key] = place_ids
 		gossips.append(saved)
-	var key := _field_key(record, "gossips")
+	var key := Files.field_key(record, "gossips")
 	if gossips.is_empty():
 		record.erase(key)
 	else:

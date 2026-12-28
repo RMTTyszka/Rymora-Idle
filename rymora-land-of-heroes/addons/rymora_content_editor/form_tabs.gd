@@ -47,4 +47,3 @@ func show_page(page: Control) -> void:
 
 func _tab_index(page: Control) -> int:
 	return get_tab_idx_from_control(page.get_parent().get_parent())
-

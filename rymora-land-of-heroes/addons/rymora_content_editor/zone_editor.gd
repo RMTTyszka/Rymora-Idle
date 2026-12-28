@@ -164,7 +164,7 @@ func _display_zone(index: int) -> void:
 	_selected = index
 	_loading = true
 	var zone: Dictionary = _zones[index]
-	_modifier.text = str(zone.get("encounterProbabilityModifier", 0))
+	_modifier.text = Files.number_text(zone.get("encounterProbabilityModifier", 0))
 	_color.color = Color.from_string(str(zone.get("color", "#808080")), Color.GRAY)
 	_form.visible = true
 	_restore_selection()
@@ -177,9 +177,9 @@ func _form_changed() -> void:
 	var zone: Dictionary = _zones[_selected]
 	zone["color"] = "#" + _color.color.to_html(false)
 	_list.set_item_icon(_selected, _tile_icon(_color.color))
-	var modifier := _modifier.text.strip_edges().replace(",", ".")
-	if modifier.is_valid_float():
-		zone["encounterProbabilityModifier"] = modifier.to_float()
+	var modifier := Files.number(_modifier.text)
+	if not is_nan(modifier):
+		zone["encounterProbabilityModifier"] = modifier
 	_map.queue_redraw()
 	_mark_dirty()
 	map_changed.emit()
@@ -225,13 +225,13 @@ func has_pending_changes() -> bool:
 func _save_zone() -> void:
 	if not _available or _selected < 0 or not _dirty:
 		return
-	var modifier_text := _modifier.text.strip_edges().replace(",", ".")
-	if not modifier_text.is_valid_float() or not is_finite(modifier_text.to_float()) or absf(modifier_text.to_float()) > 3.4028234663852886e38:
+	var modifier := Files.number(_modifier.text)
+	if is_nan(modifier):
 		_status.text = "Enter a valid numeric modifier."
 		return
 	var updated: Array = _snapshot.data.duplicate(true)
 	var target: Dictionary = updated[_zone_source_order[str(_zones[_selected].id)]]
-	target["encounterProbabilityModifier"] = modifier_text.to_float()
+	target["encounterProbabilityModifier"] = modifier
 	target["color"] = "#" + _color.color.to_html(false)
 	if _write_zones(updated):
 		_dirty = false

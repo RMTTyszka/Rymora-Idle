@@ -58,8 +58,8 @@ func serialize() -> Dictionary:
 			continue
 		var entry_name: String = entry.name_input.text.strip_edges()
 		var record: Dictionary = entry.source.duplicate(true)
-		record[_field_key(record, "id")] = entry.id
-		var name_key := _field_key(record, "name")
+		record[Files.field_key(record, "id")] = entry.id
+		var name_key := Files.field_key(record, "name")
 		if entry_name.is_empty():
 			record.erase(name_key)
 		else:
@@ -78,12 +78,12 @@ func _add_entry(original: Dictionary, used := true) -> void:
 	_list.add_child(row)
 	var name_input := LineEdit.new()
 	name_input.placeholder_text = "Name"
-	var original_name: Variant = original.get(_field_key(original, "name"))
+	var original_name: Variant = original.get(Files.field_key(original, "name"))
 	name_input.text = original_name if original_name is String else ""
 	name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_input)
 	var entry := {"row": row, "source": original, "name_input": name_input, "used": used,
-		"id": str(original.get(_field_key(original, "id"), Files.new_guid()))}
+		"id": str(original.get(Files.field_key(original, "id"), Files.new_guid()))}
 	name_input.text_changed.connect(func(_value: String) -> void: _touch(entry))
 	_add_details(row, original, entry)
 	var remove := Button.new()
@@ -124,10 +124,3 @@ func _add_details(_row: HBoxContainer, _original: Dictionary, _entry: Dictionary
 ## Writes the subclass fields into record. Returns an error message, or an empty string.
 func _write_details(_entry: Dictionary, _record: Dictionary) -> String:
 	return ""
-
-
-static func _field_key(record: Dictionary, key: String) -> String:
-	for existing in record:
-		if str(existing).nocasecmp_to(key) == 0:
-			return existing
-	return key

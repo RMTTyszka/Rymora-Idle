@@ -52,7 +52,7 @@ const LABELS := {
 	"itemLevelBonuses.headPowerDefensePerLevel": "Head: Power defense per level",
 	"itemLevelBonuses.neckSpiritPointsPerLevel": "Neck: Spirit points per level",
 	"itemLevelBonuses.ringSpecialPowerPerLevel": "Rings: Special power per level (each)",
-	"itemLevelBonuses.waistResiliensePerLevel": "Waist: Resiliense per level",
+	"itemLevelBonuses.waistResiliensePerLevel": "Waist: Resilience per level",
 	"itemLevelBonuses.wristCriticalPerLevel": "Wrist: Critical per level",
 	"itemLevelBonuses.feetAttackSpeedPerLevel": "Feet: Attack speed points per level",
 	"attackSpeed.percentPerPoint": "Attack speed: percent per point",
@@ -293,11 +293,11 @@ func _save_config() -> void:
 			if input == field.original:
 				continue
 			if field.type == TYPE_FLOAT or field.type == TYPE_INT:
-				input = input.strip_edges().replace(",", ".")
-				if not input.is_valid_float() or not is_finite(input.to_float()):
+				var number := Files.number(input)
+				if is_nan(number):
 					_status.text = "%s needs a finite number." % field.label
 					return
-				value = input.to_int() if input.is_valid_int() else input.to_float()
+				value = number
 			else:
 				value = input
 		_set_value(candidate, field.path, value)

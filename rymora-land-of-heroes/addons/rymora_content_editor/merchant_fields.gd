@@ -20,7 +20,7 @@ func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -
 	for key in FLAGS:
 		var flag := CheckBox.new()
 		flag.text = FLAGS[key]
-		flag.set_pressed_no_signal(original.get(_field_key(original, key), false) == true)
+		flag.set_pressed_no_signal(original.get(Files.field_key(original, key), false) == true)
 		flag.toggled.connect(func(_pressed: bool) -> void: _touch(entry))
 		flags.add_child(flag)
 		entry[key] = flag
@@ -29,5 +29,5 @@ func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -
 func _write_details(entry: Dictionary, record: Dictionary) -> String:
 	for key in FLAGS:
 		var flag: CheckBox = entry[key]
-		record[_field_key(record, key)] = flag.button_pressed
+		record[Files.field_key(record, key)] = flag.button_pressed
 	return ""

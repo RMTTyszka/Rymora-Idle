@@ -38,7 +38,7 @@ func reload_catalog() -> String:
 		return result.error
 	_creatures.clear()
 	for creature in result.data:
-		if creature is Dictionary and bool(Files.field(creature, MonsterTamableField.FIELD)):
+		if creature is Dictionary and bool(Files.field(creature, MonsterTamableField.FIELD, false)):
 			var id := str(Files.field(creature, "id"))
 			var creature_name := str(Files.field(creature, "name"))
 			if not id.is_empty() and not creature_name.strip_edges().is_empty():
@@ -52,7 +52,7 @@ func show_creatures(ids: Variant, chances: Variant) -> void:
 	_chance_texts.clear()
 	if chances is Dictionary:
 		for id in chances:
-			_chance_texts[str(id).to_lower()] = str(chances[id])
+			_chance_texts[str(id).to_lower()] = Files.number_text(chances[id])
 	if ids is Array:
 		for id in ids:
 			if id is String and not _chosen.any(func(chosen: String) -> bool: return chosen.nocasecmp_to(id) == 0):

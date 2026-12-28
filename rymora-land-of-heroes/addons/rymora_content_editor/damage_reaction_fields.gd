@@ -7,9 +7,9 @@ extends PanelContainer
 signal edited
 signal removed
 
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const DamageTypes = preload("res://addons/rymora_content_editor/damage_types.gd")
 const EffectSourceFields = preload("res://addons/rymora_content_editor/effect_source_fields.gd")
-const FLOAT_MAX := 3.4028234663852886e38
 const WEAKNESS := "Weakness"
 const RESISTANCE := "Resistance"
 const APPLY_EFFECT := "ApplyEffect"
@@ -57,8 +57,7 @@ func _init(original: Dictionary) -> void:
 	percent_label.text = "Percent of the damage"
 	_percent_row.add_child(percent_label)
 	_percent.custom_minimum_size.x = 90
-	var stored: Variant = original.get("percent", null)
-	_percent.text = str(absf(float(stored))) if stored is int or stored is float else ""
+	_percent.text = Files.number_text(original.get("percent")).trim_prefix("-")
 	_percent.text_changed.connect(func(_text: String) -> void: edited.emit())
 	_percent_row.add_child(_percent)
 	_effect_slot.add_theme_constant_override("separation", 8)
@@ -91,9 +90,8 @@ func serialize() -> Dictionary:
 		if not effect.error.is_empty():
 			return effect
 		return {"error": "", "value": {"kind": "ApplyEffect", "damageType": damage_type, "effect": effect.value}}
-	var text := _percent.text.strip_edges().replace(",", ".")
-	var percent := text.to_float()
-	if not text.is_valid_float() or not is_finite(percent) or percent <= 0 or percent > FLOAT_MAX:
+	var percent := Files.number(_percent.text)
+	if is_nan(percent) or percent <= 0:
 		return {"error": "Enter a percent greater than zero in every weakness and resistance."}
 	return {"error": "", "value": {"kind": "DamageTaken", "damageType": damage_type, "percent": percent if kind == WEAKNESS else -percent}}
 

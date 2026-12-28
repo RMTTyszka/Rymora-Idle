@@ -8,6 +8,7 @@ const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const Options = preload("res://addons/rymora_content_editor/option_choices.gd")
 const CombatValues = preload("res://addons/rymora_content_editor/combat_values.gd")
 const POWERS_PATH := "res://assets/data/content/powers.json"
 const KINDS := {"Power": "Power", "Condition": "Condition", "Value": "Value"}
@@ -59,8 +60,8 @@ func refresh_catalogs() -> void:
 	_reload_values()
 	for master in _masters:
 		for technique in master.techniques:
-			_fill(technique.power, _powers, _option_value(technique.power))
-			_fill(technique.value, _value_choices, _option_value(technique.value))
+			_fill(technique.power, _powers, Options.value(technique.power))
+			_fill(technique.value, _value_choices, Options.value(technique.value))
 
 
 ## `other_places` are the saved places besides this one: a power can be taught by one master only.
@@ -86,12 +87,12 @@ func serialize(other_places: Array = []) -> Dictionary:
 				return {"error": "Power %d of %s is incomplete." % [technique_index + 1, _master_label(master_name, master_index)]}
 			techniques.append(technique)
 		var entry: Dictionary = master.source.duplicate(true)
-		_set_field(entry, "id", master.id)
+		Files.set_field(entry, "id", master.id)
 		if master_name.is_empty():
-			entry.erase(_field_key(entry, "name"))
+			entry.erase(Files.field_key(entry, "name"))
 		else:
-			_set_field(entry, "name", master_name)
-		_set_field(entry, "techniques", techniques)
+			Files.set_field(entry, "name", master_name)
+		Files.set_field(entry, "techniques", techniques)
 		result.append(entry)
 	return {"error": _shared_power_error(result, other_places), "masters": result}
 
@@ -100,13 +101,13 @@ func _shared_power_error(masters: Array, other_places: Array) -> String:
 	var teachers := {}
 	for index in masters.size():
 		var master: Dictionary = masters[index]
-		var master_name := _master_label(_field(master, "name", ""), index)
+		var master_name := _master_label(Files.field(master, "name", ""), index)
 		for power in _taught_powers(master):
 			if teachers.has(power):
 				return "%s is taught by %s and by %s." % [_powers.get(power, power), teachers[power], master_name]
 			teachers[power] = master_name
 	for place in other_places:
-		var other_masters: Variant = _field(place, "masters", []) if place is Dictionary else []
+		var other_masters: Variant = Files.field(place, "masters", []) if place is Dictionary else []
 		if other_masters is not Array:
 			continue
 		for index in other_masters.size():
@@ -116,7 +117,7 @@ func _shared_power_error(masters: Array, other_places: Array) -> String:
 			for power in _taught_powers(master):
 				if teachers.has(power):
 					return "%s is already taught by %s, at %s." % [
-						_powers.get(power, power), _master_label(_field(master, "name", ""), index), _field(place, "name", "another place")]
+						_powers.get(power, power), _master_label(Files.field(master, "name", ""), index), Files.field(place, "name", "another place")]
 	return ""
 
 
@@ -127,12 +128,12 @@ static func _master_label(value: Variant, index: int) -> String:
 
 static func _taught_powers(master: Dictionary) -> Array:
 	var powers := []
-	var techniques: Variant = _field(master, "techniques", [])
+	var techniques: Variant = Files.field(master, "techniques", [])
 	if techniques is not Array:
 		return powers
 	for technique in techniques:
-		if technique is Dictionary and str(_field(technique, "kind", "")) == "Power":
-			var power := str(_field(technique, "powerId", ""))
+		if technique is Dictionary and str(Files.field(technique, "kind", "")) == "Power":
+			var power := str(Files.field(technique, "powerId", ""))
 			if not power.is_empty() and not powers.has(power):
 				powers.append(power)
 	return powers
@@ -148,17 +149,17 @@ func _add_master(original: Dictionary) -> void:
 	rows.add_child(header)
 	var name_input := LineEdit.new()
 	name_input.placeholder_text = "Master name"
-	var original_name: Variant = _field(original, "name", null)
+	var original_name: Variant = Files.field(original, "name", null)
 	name_input.text = original_name if original_name is String else ""
 	name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_input.text_changed.connect(func(_value: String) -> void: _changed())
 	header.add_child(name_input)
 	var technique_list := VBoxContainer.new()
 	var master := {"panel": panel, "source": original, "name_input": name_input, "techniques": [] as Array[Dictionary],
-		"list": technique_list, "id": str(_field(original, "id", Files.new_guid()))}
+		"list": technique_list, "id": str(Files.field(original, "id", Files.new_guid()))}
 	master["remove"] = _button(header, "Remove master", func() -> void: _remove_master(master))
 	rows.add_child(technique_list)
-	var techniques: Variant = _field(original, "techniques", [])
+	var techniques: Variant = Files.field(original, "techniques", [])
 	if techniques is Array:
 		for technique in techniques:
 			_add_technique(master, technique if technique is Dictionary else {})
@@ -176,25 +177,25 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	var power := SearchablePicker.option()
 	var condition := SearchablePicker.option()
 	var value := SearchablePicker.option()
-	var price := _spin(0, MAX_PRICE, "cobre", 140)
+	var price := _spin(0, MAX_PRICE, "copper", 140)
 	var time := _spin(1, MAX_TRAINING_SECONDS, "s", 120)
 	kind.custom_minimum_size.x = KIND_WIDTH
 	power.custom_minimum_size.x = ITEM_WIDTH
 	condition.custom_minimum_size.x = ITEM_WIDTH
 	value.custom_minimum_size.x = ITEM_WIDTH
-	_fill_kind(kind, str(_field(original, "kind", "Condition")) if not original.is_empty() else "")
-	_fill(power, _powers, str(_field(original, "powerId", "")))
-	_fill(condition, CombatValues.CONDITIONS, str(_field(original, "condition", "Always")))
-	_fill(value, _value_choices, _saved_value_id(_field(original, "value", null)))
-	price.value = _number(_field(original, "price", 0), 0)
-	time.value = _number(_field(original, "trainingSeconds", 60), 60)
+	_fill_kind(kind, str(Files.field(original, "kind", "Condition")) if not original.is_empty() else "")
+	_fill(power, _powers, str(Files.field(original, "powerId", "")))
+	_fill(condition, CombatValues.CONDITIONS, str(Files.field(original, "condition", "Always")))
+	_fill(value, _value_choices, _saved_value_id(Files.field(original, "value", null)))
+	price.value = _number(Files.field(original, "price", 0), 0)
+	time.value = _number(Files.field(original, "trainingSeconds", 60), 60)
 	_field_control(fields, "Type", kind)
 	var power_field := _field_control(fields, "Power", power)
 	var condition_field := _field_control(fields, "Condition", condition)
 	var value_field := _field_control(fields, "Value", value)
 	var price_field := _field_control(fields, "Price", price)
 	var time_field := _field_control(fields, "Total time", time)
-	var technique := {"row": fields, "source": original, "id": str(_field(original, "id", Files.new_guid())),
+	var technique := {"row": fields, "source": original, "id": str(Files.field(original, "id", Files.new_guid())),
 		"kind": kind, "power": power, "condition": condition, "value": value, "price": price, "time": time,
 		"power_field": power_field, "condition_field": condition_field, "value_field": value_field,
 		"price_field": price_field, "time_field": time_field}
@@ -203,7 +204,7 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	_sync_kind(technique)
 	kind.item_selected.connect(func(_index: int) -> void:
 		_sync_kind(technique)
-		if _option_value(kind).is_empty() and master.techniques.back() != technique:
+		if Options.value(kind).is_empty() and master.techniques.back() != technique:
 			_remove_technique(master, technique)
 			return
 		_changed()
@@ -215,40 +216,40 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 
 
 func _serialize_technique(technique: Dictionary) -> Dictionary:
-	var kind := _option_value(technique.kind)
+	var kind := Options.value(technique.kind)
 	for spin in [technique.price, technique.time]:
 		spin.apply()
 	var entry: Dictionary = technique.source.duplicate(true)
 	for key in ["powerId", "condition", "value"]:
-		entry.erase(_field_key(entry, key))
+		entry.erase(Files.field_key(entry, key))
 	match kind:
 		"Power":
-			var power := _option_value(technique.power)
+			var power := Options.value(technique.power)
 			if not _powers.has(power):
 				return {}
-			_set_field(entry, "powerId", power)
+			Files.set_field(entry, "powerId", power)
 		"Condition":
-			var condition := _option_value(technique.condition)
+			var condition := Options.value(technique.condition)
 			if not CombatValues.CONDITIONS.has(condition):
 				return {}
-			_set_field(entry, "condition", condition)
+			Files.set_field(entry, "condition", condition)
 		"Value":
-			var value := _option_value(technique.value)
+			var value := Options.value(technique.value)
 			if not _value_choices.has(value):
 				return {}
 			var separator := value.find(":")
-			_set_field(entry, "value", {"kind": value.substr(0, separator), "key": value.substr(separator + 1)})
+			Files.set_field(entry, "value", {"kind": value.substr(0, separator), "key": value.substr(separator + 1)})
 		_:
 			return {}
-	_set_field(entry, "id", technique.id)
-	_set_field(entry, "kind", kind)
-	_set_field(entry, "price", int(technique.price.value))
-	_set_field(entry, "trainingSeconds", int(technique.time.value))
+	Files.set_field(entry, "id", technique.id)
+	Files.set_field(entry, "kind", kind)
+	Files.set_field(entry, "price", int(technique.price.value))
+	Files.set_field(entry, "trainingSeconds", int(technique.time.value))
 	return entry
 
 
 func _sync_kind(technique: Dictionary) -> void:
-	var kind := _option_value(technique.kind)
+	var kind := Options.value(technique.kind)
 	technique.power_field.visible = kind == "Power"
 	technique.condition_field.visible = kind == "Condition"
 	technique.value_field.visible = kind == "Value"
@@ -293,7 +294,7 @@ func _master_is_blank(master: Dictionary) -> bool:
 
 ## A new technique with no type chosen is the empty one at the end of the master.
 func _technique_is_blank(technique: Dictionary) -> bool:
-	return technique.source.is_empty() and _option_value(technique.kind).is_empty()
+	return technique.source.is_empty() and Options.value(technique.kind).is_empty()
 
 
 func _refresh_remove_buttons() -> void:
@@ -311,7 +312,7 @@ func _changed() -> void:
 func _uses_powers() -> bool:
 	for master in _masters:
 		for technique in master.techniques:
-			if _option_value(technique.kind) == "Power":
+			if Options.value(technique.kind) == "Power":
 				return true
 	return false
 
@@ -319,7 +320,7 @@ func _uses_powers() -> bool:
 func _uses_values() -> bool:
 	for master in _masters:
 		for technique in master.techniques:
-			if _option_value(technique.kind) == "Value":
+			if Options.value(technique.kind) == "Value":
 				return true
 	return false
 
@@ -333,7 +334,7 @@ func _reload_values() -> void:
 static func _saved_value_id(value: Variant) -> String:
 	if value is not Dictionary:
 		return ""
-	return CombatValues.value_id(str(_field(value, "kind", "")), str(_field(value, "key", "")))
+	return CombatValues.value_id(str(Files.field(value, "kind", "")), str(Files.field(value, "key", "")))
 
 
 func _reload_powers() -> void:
@@ -343,11 +344,11 @@ func _reload_powers() -> void:
 	if not snapshot.ok:
 		return
 	for entry in snapshot.data:
-		var id := str(_field(entry, "id", "")) if entry is Dictionary else ""
+		var id := str(Files.field(entry, "id", "")) if entry is Dictionary else ""
 		if id.is_empty() or _powers.has(id):
 			_power_error = "Invalid power catalog."
 			return
-		_powers[id] = str(_field(entry, "name", id))
+		_powers[id] = str(Files.field(entry, "name", id))
 
 
 static func _spin(minimum: float, maximum: float, suffix: String, width: float) -> SpinBox:
@@ -388,25 +389,6 @@ static func _fill_kind(option: OptionButton, selected: String) -> void:
 	for index in option.item_count:
 		if str(option.get_item_metadata(index)).nocasecmp_to(selected) == 0:
 			option.select(index)
-
-
-static func _option_value(option: OptionButton) -> String:
-	return str(option.get_item_metadata(option.selected)) if option.selected >= 0 else ""
-
-
-static func _field(record: Dictionary, key: String, fallback: Variant) -> Variant:
-	return record.get(_field_key(record, key), fallback)
-
-
-static func _set_field(record: Dictionary, key: String, value: Variant) -> void:
-	record[_field_key(record, key)] = value
-
-
-static func _field_key(record: Dictionary, key: String) -> String:
-	for existing in record:
-		if str(existing).nocasecmp_to(key) == 0:
-			return existing
-	return key
 
 
 static func _field_control(parent: Control, title: String, control: Control) -> VBoxContainer:

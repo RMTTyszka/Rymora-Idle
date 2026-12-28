@@ -5,8 +5,8 @@ extends PanelContainer
 
 signal edited
 
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const PartFields = preload("res://addons/rymora_content_editor/effect_part_fields.gd")
-const FLOAT_MAX := 3.4028234663852886e38
 
 var _source: Dictionary
 var _with_duration: bool
@@ -25,8 +25,7 @@ func _init(original: Dictionary, with_duration := true) -> void:
 		var duration_label := Label.new()
 		duration_label.text = "Minimum duration (seconds)"
 		content.add_child(duration_label)
-		var duration = _read(original, "minimumDuration", null)
-		_duration.text = str(duration) if duration != null else ""
+		_duration.text = Files.number_text(Files.field(original, "minimumDuration"))
 		_duration.text_changed.connect(func(_text: String) -> void: edited.emit())
 		content.add_child(_duration)
 	var parts_label := Label.new()
@@ -34,7 +33,7 @@ func _init(original: Dictionary, with_duration := true) -> void:
 	content.add_child(parts_label)
 	_parts.add_theme_constant_override("separation", 8)
 	content.add_child(_parts)
-	var stored: Variant = _read(original, "parts", [])
+	var stored: Variant = Files.field(original, "parts", [])
 	if stored is Array:
 		for part in stored:
 			_add_part(part if part is Dictionary else {"invalid": true})
@@ -45,8 +44,8 @@ func _init(original: Dictionary, with_duration := true) -> void:
 
 ## Returns {"error": "", "content": {"minimumDuration", "parts"}} or {"error": message}.
 func serialize() -> Dictionary:
-	var seconds := PartFields._number(_duration.text)
-	if _with_duration and (not is_finite(seconds) or seconds <= 0 or seconds > FLOAT_MAX):
+	var seconds := Files.number(_duration.text)
+	if _with_duration and (is_nan(seconds) or seconds <= 0):
 		return {"error": "Enter a minimum duration greater than zero."}
 	var parts: Array = []
 	for row in _rows:
@@ -89,10 +88,3 @@ func _ensure_blank_part() -> void:
 func _on_part_edited() -> void:
 	_ensure_blank_part()
 	edited.emit()
-
-
-static func _read(record: Dictionary, key: String, fallback: Variant) -> Variant:
-	for existing in record:
-		if str(existing).nocasecmp_to(key) == 0:
-			return record[existing]
-	return fallback

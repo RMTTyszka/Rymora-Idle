@@ -174,7 +174,7 @@ func _show_terrain() -> void:
 	var entry: Dictionary = _terrain_snapshot.data[_terrain_index]
 	_loading = true
 	_terrain_title.text = "Settings · %s" % MapPicker.terrain_label(str(entry.type))
-	_speed.text = str(entry.get("moveSpeed", 0))
+	_speed.text = Files.number_text(entry.get("moveSpeed", 0))
 	_modifier.text = str(int(entry.get("encounterRateModifier", 0)))
 	_color.color = Color.from_string(str(entry.get("color", "")), Color.DIM_GRAY)
 	_walkable.button_pressed = bool(entry.get("isWalkable", false))
@@ -243,9 +243,9 @@ func _save_pending() -> void:
 
 func _save_terrain() -> void:
 	if _terrain_index < 0: return
-	var speed := _speed.text.strip_edges().replace(",", ".")
+	var speed := Files.number(_speed.text)
 	var modifier := _modifier.text.strip_edges()
-	if not speed.is_valid_float() or not is_finite(speed.to_float()) or speed.to_float() < 0 or speed.to_float() > 3.4e38 or (_walkable.button_pressed and speed.to_float() < 1.4e-45):
+	if is_nan(speed) or speed < 0 or (_walkable.button_pressed and speed == 0):
 		_status.text = "Enter a valid speed; walkable terrain needs a speed greater than zero."
 		return
 	if not modifier.is_valid_int() or modifier.to_int() < -2147483648 or modifier.to_int() > 2147483647:
@@ -268,7 +268,7 @@ func _save_terrain() -> void:
 			return
 	var updated: Array = _terrain_snapshot.data.duplicate(true)
 	var entry: Dictionary = updated[_terrain_index]
-	entry.moveSpeed = speed.to_float()
+	entry.moveSpeed = speed
 	entry.encounterRateModifier = modifier.to_int()
 	entry.color = "#" + _color.color.to_html(false)
 	entry.isWalkable = _walkable.button_pressed

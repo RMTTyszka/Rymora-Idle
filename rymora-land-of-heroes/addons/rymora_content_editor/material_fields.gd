@@ -32,7 +32,8 @@ var _terrain_grid := GridContainer.new()
 var _brew_rows := VBoxContainer.new()
 var _potion := BrewFields.new("Potion", false)
 var _elixir := BrewFields.new("Elixir", true)
-## The items and effects catalogs as read when the record was shown: {items, effects, items_source, effects_source}.
+## The items and effects catalogs as last read: {items, effects, items_source, effects_source}. The brews write into this
+## same dictionary, so reading again refills it instead of replacing it.
 var _catalogs: Dictionary = {}
 var _saved_catalogs := ""
 
@@ -122,8 +123,9 @@ func save_brews() -> String:
 func _read_catalogs() -> void:
 	var items := Files.read_array(ITEMS_PATH)
 	var effects := Files.read_array(EFFECTS_PATH)
-	_catalogs = {} if not items.ok or not effects.ok else {
-		"items": items.data, "effects": effects.data, "items_source": items.source, "effects_source": effects.source}
+	_catalogs.clear()
+	if items.ok and effects.ok:
+		_catalogs.merge({"items": items.data, "effects": effects.data, "items_source": items.source, "effects_source": effects.source})
 	_saved_catalogs = _snapshot()
 
 

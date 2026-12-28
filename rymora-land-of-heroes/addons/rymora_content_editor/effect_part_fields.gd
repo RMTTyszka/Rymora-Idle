@@ -9,6 +9,7 @@ signal edited
 signal removed
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const Options = preload("res://addons/rymora_content_editor/option_choices.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
 const DamageTypes = preload("res://addons/rymora_content_editor/damage_types.gd")
 const KINDS := {"PropertyModifier": "Property modifier", "AttributeModifier": "Attribute modifier", "DamageOnAttack": "Damage on attack", "DamageOverTime": "Damage over time", "HealOverTime": "Heal over time", "Restriction": "Restriction"}
@@ -33,7 +34,6 @@ const NUMBERS := {
 const FLAGS := {
 	"Restriction": [["cannotAttack", "Can't attack"], ["cannotCastSpells", "Can't cast spells"], ["cannotUseTechniques", "Can't use techniques"], ["cannotHealOverTime", "Can't heal over time"], ["cannotBeDirectHealed", "Can't be directly healed"]],
 }
-const FLOAT_MAX := 3.4028234663852886e38
 
 var _source: Dictionary
 var _kind := OptionButton.new()
@@ -52,7 +52,7 @@ func _init(original: Dictionary) -> void:
 		_build_details({})
 		edited.emit()
 	)
-	_fill(_kind, KINDS, str(_read(original, "kind", "")))
+	Options.fill(_kind, KINDS, str(Files.field(original, "kind", "")))
 	if original.has("invalid"):
 		_kind.select(-1)
 	add_child(_kind)
@@ -68,7 +68,7 @@ func _init(original: Dictionary) -> void:
 
 ## Whether no kind is chosen yet: the empty part at the end of the effect.
 func is_blank() -> bool:
-	return _source.is_empty() and _selected(_kind).is_empty()
+	return _source.is_empty() and Options.value(_kind).is_empty()
 
 
 ## The empty part has nothing to remove.
@@ -78,7 +78,7 @@ func refresh_remove() -> void:
 
 ## Returns {"error": "", "part": Dictionary} with the kind first, or {"error": message}.
 func serialize() -> Dictionary:
-	var kind := _selected(_kind)
+	var kind := Options.value(_kind)
 	if kind.is_empty():
 		return {"error": "Select the kind of every part."}
 	var part := {"kind": kind}
@@ -87,15 +87,15 @@ func serialize() -> Dictionary:
 			part[key] = _source[key]
 	if CHOICES.has(kind):
 		var choice: Array = CHOICES[kind]
-		if _selected(_choice).is_empty():
+		if Options.value(_choice).is_empty():
 			return {"error": "Select the %s of every %s." % [choice[1].to_lower(), choice[2]]}
-		part[choice[0]] = _selected(_choice)
+		part[choice[0]] = Options.value(_choice)
 	if _is_over_time(kind):
-		if _selected(_mode).is_empty():
+		if Options.value(_mode).is_empty():
 			return {"error": "Select the amount type of every part."}
-		part["mode"] = _selected(_mode)
+		part["mode"] = Options.value(_mode)
 	for field in NUMBERS[kind]:
-		var number := _number(_inputs[field[0]].text)
+		var number := Files.number(_inputs[field[0]].text)
 		if not _accepts(number, _rule(field[2])):
 			return {"error": "Check the %s of the parts." % field[1].to_lower()}
 		part[field[0]] = number
@@ -112,32 +112,31 @@ func _build_details(original: Dictionary) -> void:
 	_flags.clear()
 	_choice = null
 	_mode = null
-	var kind := _selected(_kind)
+	var kind := Options.value(_kind)
 	if kind.is_empty():
 		return
 	if CHOICES.has(kind):
 		var choice: Array = CHOICES[kind]
 		_choice = SearchablePicker.option()
-		_fill(_choice, _choice_options(kind), str(_read(original, choice[0], "")))
+		Options.fill(_choice, _choice_options(kind), str(Files.field(original, choice[0], "")))
 		_choice.item_selected.connect(func(_index: int) -> void: edited.emit())
 		_add_labelled(choice[1], _choice)
 	if _is_over_time(kind):
 		_mode = OptionButton.new()
-		_fill(_mode, OVER_TIME_MODES, str(_read(original, "mode", "")))
+		Options.fill(_mode, OVER_TIME_MODES, str(Files.field(original, "mode", "")))
 		_mode.item_selected.connect(func(_index: int) -> void: edited.emit())
 		_add_labelled("Amount type", _mode)
 	for field in NUMBERS[kind]:
 		var input := LineEdit.new()
 		input.custom_minimum_size.x = 90
-		var stored: Variant = _read(original, field[0], null)
-		input.text = str(stored) if stored != null else ""
+		input.text = Files.number_text(Files.field(original, field[0]))
 		input.text_changed.connect(func(_text: String) -> void: edited.emit())
 		_add_labelled(field[1], input)
 		_inputs[field[0]] = input
 	for flag in FLAGS.get(kind, []):
 		var box := CheckBox.new()
 		box.text = flag[1]
-		box.button_pressed = bool(_read(original, flag[0], false))
+		box.button_pressed = bool(Files.field(original, flag[0], false))
 		box.toggled.connect(func(_pressed: bool) -> void: edited.emit())
 		_details.add_child(box)
 		_flags[flag[0]] = box
@@ -162,11 +161,11 @@ static func _is_over_time(kind: String) -> bool:
 func _rule(rule: String) -> String:
 	if rule != "amount":
 		return rule
-	return "percent" if _selected(_mode) == "PercentOfMaxLife" else "positive"
+	return "percent" if Options.value(_mode) == "PercentOfMaxLife" else "positive"
 
 
 static func _accepts(number: float, rule: String) -> bool:
-	if not is_finite(number) or absf(number) > FLOAT_MAX:
+	if is_nan(number):
 		return false
 	match rule:
 		"positive": return number > 0
@@ -180,31 +179,3 @@ static func _choice_options(kind: String) -> Dictionary:
 	if kind == "DamageOnAttack" or kind == "DamageOverTime":
 		return DamageTypes.ALL
 	return StatBonusFields.bonus_properties()
-
-
-static func _number(value: String) -> float:
-	var input := value.strip_edges().replace(",", ".")
-	return input.to_float() if input.is_valid_float() else NAN
-
-
-static func _selected(option: OptionButton) -> String:
-	return str(option.get_item_metadata(option.selected)) if option != null and option.selected >= 0 else ""
-
-
-static func _fill(option: OptionButton, options: Dictionary, selected: String) -> void:
-	option.clear()
-	for key in Files.keys_by_label(options):
-		option.add_item(options[key])
-		option.set_item_metadata(option.item_count - 1, key)
-	option.select(-1)
-	for index in option.item_count:
-		if str(option.get_item_metadata(index)).nocasecmp_to(selected) == 0:
-			option.select(index)
-			return
-
-
-static func _read(record: Dictionary, key: String, fallback: Variant) -> Variant:
-	for existing in record:
-		if str(existing).nocasecmp_to(key) == 0:
-			return record[existing]
-	return fallback

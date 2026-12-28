@@ -70,14 +70,14 @@ func validated() -> Dictionary:
 	for index in pages.size():
 		var result: Dictionary = pages[index].validated(_saved_title(index))
 		if not result.ok:
-			return _failure(pages[index], result.error)
+			return result
 		levels.append(result.level)
 	if pages.size() > 1 or pages.any(func(page: Node) -> bool: return page.has_boss()):
 		for index in pages.size():
 			if not pages[index].has_encounters():
-				return _failure(pages[index], "%s needs at least 1 encounter." % _saved_title(index))
+				return _failure("%s needs at least 1 encounter." % _saved_title(index))
 			if index < pages.size() - 1 and not pages[index].has_boss():
-				return _failure(pages[index], "%s needs a boss to reach %s." % [_saved_title(index), _saved_title(index + 1)])
+				return _failure("%s needs a boss to reach %s." % [_saved_title(index), _saved_title(index + 1)])
 	return {"ok": true, "levels": levels}
 
 
@@ -99,8 +99,11 @@ func _filled_pages() -> Array[Node]:
 	return pages
 
 
-func _failure(page: Node, error: String) -> Dictionary:
-	_select(_levels.find(page))
+func has_levels() -> bool:
+	return not _filled_pages().is_empty()
+
+
+static func _failure(error: String) -> Dictionary:
 	return {"ok": false, "error": error}
 
 

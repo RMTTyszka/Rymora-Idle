@@ -6,7 +6,6 @@ extends VBoxContainer
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
-const FLOAT_MAX := 3.4028234663852886e38
 const ATTRIBUTES := {
 	"Strength": "Strength", "Agility": "Agility", "Vitality": "Vitality",
 	"Wisdom": "Wisdom", "Intuition": "Intuition", "Charisma": "Charisma",
@@ -43,7 +42,7 @@ var _min_value: float
 var _inputs: Dictionary = {}
 
 
-func _init(title: String, labels: Dictionary, min_value := -FLOAT_MAX) -> void:
+func _init(title: String, labels: Dictionary, min_value := -Files.FLOAT_MAX) -> void:
 	name = title
 	_labels = labels
 	_min_value = min_value
@@ -82,19 +81,18 @@ static func _row(title: String, value: LineEdit, striped: bool) -> PanelContaine
 
 func display(stored: Variant) -> void:
 	for key in _inputs:
-		var value: Variant = _field(stored, key) if stored is Dictionary else null
-		_inputs[key].text = str(value) if value != null else ""
+		var value: Variant = Files.field(stored, key) if stored is Dictionary else null
+		_inputs[key].text = Files.number_text(value)
 
 
 ## Returns {"error": "", "values": {"Stat": amount}} without zero amounts, or {"error": message}.
 func serialize() -> Dictionary:
 	var values: Dictionary = {}
 	for key in _inputs:
-		var number: String = _inputs[key].text.strip_edges().replace(",", ".")
-		if number.is_empty():
+		if _inputs[key].text.strip_edges().is_empty():
 			continue
-		var value := number.to_float()
-		if not number.is_valid_float() or not is_finite(value) or absf(value) > FLOAT_MAX:
+		var value := Files.number(_inputs[key].text)
+		if is_nan(value):
 			return {"error": "Enter a valid number for %s points." % _labels[key]}
 		if value < _min_value:
 			return {"error": "%s penalty cannot exceed %d." % [_labels[key], int(-_min_value)]}
@@ -110,12 +108,3 @@ static func bonus_properties() -> Dictionary:
 		if key not in UNSUPPORTED_PROPERTIES:
 			result[key] = PROPERTIES[key]
 	return result
-
-
-static func _field(record: Dictionary, name: String) -> Variant:
-	if record.has(name):
-		return record[name]
-	for key in record:
-		if str(key).nocasecmp_to(name) == 0:
-			return record[key]
-	return null

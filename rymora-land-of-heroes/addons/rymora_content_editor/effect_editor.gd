@@ -123,8 +123,8 @@ func _fill_list(selected_id: String, keep_form := false) -> void:
 	var selection := -1
 	var rows: Array[Dictionary] = []
 	for i in _records.size():
-		rows.append({"index": i, "name": str(_read_field(_records[i], "name", ""))})
-		if str(_read_field(_records[i], "id", "")).nocasecmp_to(selected_id) == 0:
+		rows.append({"index": i, "name": str(Files.field(_records[i], "name", ""))})
+		if str(Files.field(_records[i], "id", "")).nocasecmp_to(selected_id) == 0:
 			selection = i
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Files.name_before(a.name, b.name))
 	for row in rows:
@@ -143,17 +143,17 @@ func _display(index: int, keep_form := false) -> void:
 	var record: Dictionary = _records[index] if index >= 0 else {}
 	_title.text = "New effect" if index < 0 else "Edit effect"
 	_id.editable = index < 0
+	_remove.disabled = index < 0
 	if keep_form:
 		return
 	_loading = true
-	_id.text = str(_read_field(record, "id", ""))
+	_id.text = str(Files.field(record, "id", ""))
 	if index < 0:
 		_id.text = Files.new_guid()
-	_name.text = str(_read_field(record, "name", ""))
+	_name.text = str(Files.field(record, "name", ""))
 	_show_content(record)
 	_loading = false
 	_dirty = false
-	_remove.disabled = index < 0
 	_status.text = ""
 
 
@@ -163,8 +163,8 @@ func _show_content(record: Dictionary) -> void:
 		_content_slot.remove_child(_content)
 		_content.queue_free()
 	var source := record.duplicate(true)
-	if not _read_field(source, "parts", []) is Array:
-		_write_field(source, "parts", [{"invalid": true}])
+	if not Files.field(source, "parts", []) is Array:
+		Files.set_field(source, "parts", [{"invalid": true}])
 	_content = ContentFields.new(source)
 	_content.edited.connect(_mark_dirty)
 	_content_slot.add_child(_content)
@@ -180,10 +180,10 @@ func _save_effect(automatic := false) -> void:
 		_status.text = "Enter the effect's identifier and name."
 		return
 	for i in _records.size():
-		if i != _selected and str(_read_field(_records[i], "id", "")).nocasecmp_to(id) == 0:
+		if i != _selected and str(Files.field(_records[i], "id", "")).nocasecmp_to(id) == 0:
 			_status.text = "An effect with this identifier already exists."
 			return
-		if i != _selected and str(_read_field(_records[i], "name", "")).nocasecmp_to(title) == 0:
+		if i != _selected and str(Files.field(_records[i], "name", "")).nocasecmp_to(title) == 0:
 			_status.text = "An effect with this name already exists."
 			return
 	var content := _content.serialize()
@@ -191,12 +191,12 @@ func _save_effect(automatic := false) -> void:
 		_status.text = content.error
 		return
 	var record: Dictionary = _records[_selected].duplicate(true) if _selected >= 0 else {}
-	_write_field(record, "id", id)
-	_write_field(record, "name", title)
-	record.erase(_key(record, "nature"))
-	record.erase(_key(record, "tiers"))
-	_write_field(record, "minimumDuration", content.content.minimumDuration)
-	_write_field(record, "parts", content.content.parts)
+	Files.set_field(record, "id", id)
+	Files.set_field(record, "name", title)
+	record.erase(Files.field_key(record, "nature"))
+	record.erase(Files.field_key(record, "tiers"))
+	Files.set_field(record, "minimumDuration", content.content.minimumDuration)
+	Files.set_field(record, "parts", content.content.parts)
 	var entries := _records.duplicate(true)
 	if _selected < 0: entries.append(record)
 	else: entries[_selected] = record
@@ -210,7 +210,7 @@ func _save_effect(automatic := false) -> void:
 
 func _ask_removal() -> void:
 	if _selected < 0: return
-	var title := str(_read_field(_records[_selected], "name", "this effect"))
+	var title := str(Files.field(_records[_selected], "name", "this effect"))
 	_remove_confirm.dialog_text = "Remove %s? Powers, strategy rules and masters that use it lose it too." % title
 	_remove_confirm.popup_centered()
 
@@ -253,21 +253,7 @@ func _restore_selection() -> void:
 
 
 func _selected_id() -> String:
-	return str(_read_field(_records[_selected], "id", "")) if _selected >= 0 and _selected < _records.size() and _records[_selected] is Dictionary else ""
-
-
-static func _key(record: Dictionary, key: String) -> String:
-	for existing in record:
-		if str(existing).nocasecmp_to(key) == 0: return existing
-	return key
-
-
-static func _read_field(record: Dictionary, key: String, fallback: Variant) -> Variant:
-	return record.get(_key(record, key), fallback)
-
-
-static func _write_field(record: Dictionary, key: String, value: Variant) -> void:
-	record[_key(record, key)] = value
+	return str(Files.field(_records[_selected], "id", "")) if _selected >= 0 and _selected < _records.size() and _records[_selected] is Dictionary else ""
 
 
 static func _button(parent: Control, title: String, action: Callable) -> void:

@@ -44,8 +44,7 @@ func display(record: Dictionary) -> void:
 	_restores_spirit.text = _amount_text(record.get("restoresSpiritPoints"))
 	_effect_id = str(record.get("effect", ""))
 	_fill_effects()
-	var seconds: Variant = record.get("effectSeconds")
-	_effect_seconds.text = str(seconds) if seconds is int or seconds is float else ""
+	_effect_seconds.text = Files.number_text(record.get("effectSeconds"))
 	_elixir.set_pressed_no_signal(record.get("elixir", false) == true)
 
 
@@ -81,15 +80,14 @@ static func _apply_amount(record: Dictionary, key: String, field: LineEdit, what
 
 func _apply_effect(record: Dictionary) -> String:
 	if _effect_id.is_empty():
-		record.erase("effect")
-		record.erase("effectSeconds")
-		record.erase("elixir")
-		return "Choose the effect the elixir gives." if _elixir.visible and _elixir.button_pressed else ""
-	var seconds := _effect_seconds.text.strip_edges().replace(",", ".")
-	if not seconds.is_valid_float() or seconds.to_float() <= 0.0:
+		for key in ["effect", "effectSeconds", "elixir"]:
+			record.erase(key)
+		return "Choose the effect the elixir gives." if _elixir.button_pressed else ""
+	var seconds := Files.number(_effect_seconds.text)
+	if is_nan(seconds) or seconds <= 0.0:
 		return "Enter an effect duration above zero."
 	record["effect"] = _effect_id
-	record["effectSeconds"] = seconds.to_float()
+	record["effectSeconds"] = seconds
 	if _elixir.visible:
 		if _elixir.button_pressed:
 			record["elixir"] = true

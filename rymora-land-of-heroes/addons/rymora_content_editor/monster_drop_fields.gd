@@ -57,8 +57,8 @@ func show_drops(drops: Variant) -> void:
 			if drop is Dictionary:
 				_rows.append({
 					"item": str(drop.get("item", "")),
-					"chance": _number_text(drop.get("chance")),
-					"quantity": _number_text(drop.get("quantity", 1)),
+					"chance": Files.number_text(drop.get("chance")),
+					"quantity": Files.number_text(drop.get("quantity", 1)),
 				})
 	_render()
 
@@ -154,11 +154,8 @@ func _item_label(item: String) -> String:
 
 
 static func _parse_chance(text: String) -> float:
-	var input := text.strip_edges().replace(",", ".")
-	if not input.is_valid_float():
-		return 0.0
-	var chance := input.to_float()
-	return chance if is_finite(chance) and chance > 0.0 and chance <= MAX_CHANCE else 0.0
+	var chance := Files.number(text)
+	return chance if chance > 0.0 and chance <= MAX_CHANCE else 0.0
 
 
 static func _parse_quantity(text: String) -> int:
@@ -167,9 +164,3 @@ static func _parse_quantity(text: String) -> int:
 		return 0
 	var quantity := input.to_int()
 	return quantity if quantity > 0 and quantity <= INT_MAX else 0
-
-
-static func _number_text(value: Variant) -> String:
-	if value is float and value == floorf(value):
-		return str(int(value))
-	return str(value) if value is int or value is float else ""

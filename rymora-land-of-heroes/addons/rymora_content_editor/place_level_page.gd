@@ -40,7 +40,7 @@ func _ready() -> void:
 	_add_section("Boss loot", _loot)
 	_encounters.changed.connect(_on_changed)
 	_add_section("Encounters", _encounters)
-	_modifier.text = _modifier_text(Files.field(_source, MODIFIER))
+	_modifier.text = Files.number_text(Files.field(_source, MODIFIER))
 	_boss_catalog.reload()
 	_show_boss(Files.field(_source, BOSS))
 	_loot.reload_items()
@@ -151,9 +151,3 @@ func _on_changed() -> void:
 
 static func _failure(title: String, error: String) -> Dictionary:
 	return {"ok": false, "error": "%s: %s" % [title, error]}
-
-
-static func _modifier_text(value: Variant) -> String:
-	if value is float and value == floorf(value):
-		return str(int(value))
-	return "" if value == null else str(value)

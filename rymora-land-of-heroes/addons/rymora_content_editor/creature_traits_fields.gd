@@ -36,14 +36,6 @@ func apply_to(record: Dictionary) -> Dictionary:
 	var reactions := _reactions.serialize()
 	if not reactions.error.is_empty():
 		return {"error": reactions.error, "page": _reactions.name}
-	_write(record, INNATE_KEY, innate.values)
-	_write(record, REACTIONS_KEY, reactions.values)
+	Files.store_or_erase(record, INNATE_KEY, innate.values)
+	Files.store_or_erase(record, REACTIONS_KEY, reactions.values)
 	return {"error": "", "page": ""}
-
-
-static func _write(record: Dictionary, key: String, values: Array) -> void:
-	var existing := Files.field_key(record, key)
-	if values.is_empty():
-		record.erase(existing)
-	else:
-		record[existing] = values

@@ -1,12 +1,12 @@
 @tool
 extends VBoxContainer
 
+const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
 
 signal place_position_selected(cell: Variant)
 signal places_changed
 
-const ContentFiles = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const FormTabs = preload("res://addons/rymora_content_editor/form_tabs.gd")
 const PlaceLevelList = preload("res://addons/rymora_content_editor/place_level_list.gd")
@@ -122,7 +122,7 @@ func _reload(discard_changes: bool) -> void:
 
 
 func _read_places() -> bool:
-	var result := ContentFiles.read_array(PLACES)
+	var result := Files.read_array(PLACES)
 	_file_loaded = result.ok
 	if not _file_loaded:
 		_status.text = result.error
@@ -133,7 +133,7 @@ func _read_places() -> bool:
 	_place_list.add_item("Select place")
 	_place_list.set_item_disabled(0, true)
 	var sorted_places := _places.duplicate()
-	sorted_places.sort_custom(func(a: Variant, b: Variant) -> bool: return ContentFiles.name_before(str(a.get("name", "")) if a is Dictionary else "", str(b.get("name", "")) if b is Dictionary else ""))
+	sorted_places.sort_custom(func(a: Variant, b: Variant) -> bool: return Files.name_before(str(a.get("name", "")) if a is Dictionary else "", str(b.get("name", "")) if b is Dictionary else ""))
 	for place in sorted_places:
 		if not place is Dictionary or not place.get("id") is String or not place.get("name") is String:
 			continue
@@ -283,33 +283,27 @@ func _load_form(place: Dictionary) -> void:
 	_auto_save.stop()
 	_loading = true
 	_editing_id = str(place.get("id", ""))
-	_id_input.text = _editing_id if not _editing_id.is_empty() else ContentFiles.new_guid()
+	_id_input.text = _editing_id if not _editing_id.is_empty() else Files.new_guid()
 	_id_input.editable = false
 	_name_input.text = str(place.get("name", ""))
-	_is_safe.set_pressed_no_signal(place.get(_field_key(place, IS_SAFE), place.get(_field_key(place, LEGACY_IS_CITY), false)) == true)
-	_is_start.set_pressed_no_signal(place.get(_field_key(place, IS_START), false) == true)
-	_sprite_field.load_sprite(place.get(_field_key(place, SPRITE)))
-	_x_input.text = _coordinate_text(place.get("x"))
-	_y_input.text = _coordinate_text(place.get("y"))
+	_is_safe.set_pressed_no_signal(place.get(Files.field_key(place, IS_SAFE), place.get(Files.field_key(place, LEGACY_IS_CITY), false)) == true)
+	_is_start.set_pressed_no_signal(place.get(Files.field_key(place, IS_START), false) == true)
+	_sprite_field.load_sprite(place.get(Files.field_key(place, SPRITE)))
+	_x_input.text = Files.number_text(place.get("x"))
+	_y_input.text = Files.number_text(place.get("y"))
 	_choose_position.button_pressed = false
 	_levels.show_levels(place)
-	_master_fields.load_masters(place.get(_field_key(place, MASTERS)))
-	_merchant_fields.load_entries(place.get(_field_key(place, MERCHANTS)))
-	_church_fields.load_entries(place.get(_field_key(place, CHURCHES)))
-	_tavern_fields.load_taverns(place.get(_field_key(place, TAVERNS)), _places)
+	_master_fields.load_masters(place.get(Files.field_key(place, MASTERS)))
+	_merchant_fields.load_entries(place.get(Files.field_key(place, MERCHANTS)))
+	_church_fields.load_entries(place.get(Files.field_key(place, CHURCHES)))
+	_tavern_fields.load_taverns(place.get(Files.field_key(place, TAVERNS)), _places)
 	for key in _workshop_fields:
-		_workshop_fields[key].load_entries(place.get(_field_key(place, key)))
+		_workshop_fields[key].load_entries(place.get(Files.field_key(place, key)))
 	_dirty = false
 	_loading = false
 	_status.text = ""
 	_sync_place_selection()
 	_refresh_cell()
-
-
-func _coordinate_text(value: Variant) -> String:
-	if value is float and value == floorf(value):
-		return str(int(value))
-	return "" if value == null else str(value)
 
 
 func _current_cell() -> Variant:
@@ -383,7 +377,7 @@ func _refresh_cell(focus_map := true) -> void:
 		_cell_status.text = "This terrain isn't walkable."
 	else:
 		var zone: Dictionary = info.zone
-		var danger_text := "Hazard %s" % _coordinate_text(zone.get("level")) if not zone.is_empty() else "Hazard not set"
+		var danger_text := "Hazard %s" % Files.number_text(zone.get("level")) if not zone.is_empty() else "Hazard not set"
 		var region_text := "Region %s" % info.region.get("name", "") if not info.region.is_empty() else "Region not set"
 		_cell_status.text = "%s · %s" % [danger_text, region_text]
 	_refresh_encounters(info)
@@ -398,15 +392,7 @@ func _allows_encounters(info: Dictionary) -> bool:
 
 
 func _refresh_encounters(info: Dictionary) -> void:
-	_tabs.set_page_visible(_levels.get_parent(), _allows_encounters(info))
-
-
-static func _field_key(record: Dictionary, key: String) -> String:
-	if not record.has(key):
-		for existing in record:
-			if str(existing).nocasecmp_to(key) == 0:
-				return existing
-	return key
+	_tabs.set_page_visible(_levels.get_parent(), _allows_encounters(info) or _levels.has_levels())
 
 
 func _mark_dirty() -> void:
@@ -462,30 +448,28 @@ func _save_place(automatic := false) -> void:
 			return
 
 	var place: Dictionary = _places[current_index].duplicate(true) if current_index >= 0 else {}
-	_set_list(place, MASTERS, masters.masters)
-	_set_list(place, MERCHANTS, merchants.entries)
-	_set_list(place, CHURCHES, churches.entries)
-	_set_list(place, TAVERNS, taverns.entries)
+	Files.store_or_erase(place, MASTERS, masters.masters)
+	Files.store_or_erase(place, MERCHANTS, merchants.entries)
+	Files.store_or_erase(place, CHURCHES, churches.entries)
+	Files.store_or_erase(place, TAVERNS, taverns.entries)
 	for key in workshops:
-		_set_list(place, key, workshops[key].entries)
+		Files.store_or_erase(place, key, workshops[key].entries)
 	place.merge({"id": id, "name": place_name, "x": cell.x, "y": cell.y}, true)
-	place.erase(_field_key(place, LEGACY_IS_CITY))
+	place.erase(Files.field_key(place, LEGACY_IS_CITY))
 	_set_flag(place, IS_SAFE, _is_safe.button_pressed)
 	_set_flag(place, IS_START, _is_start.button_pressed)
 	if sprite.sprite == null:
-		place.erase(_field_key(place, SPRITE))
+		place.erase(Files.field_key(place, SPRITE))
 	else:
-		place[_field_key(place, SPRITE)] = sprite.sprite
-	place.erase(_field_key(place, LEGACY_LEVEL))
-	place.erase(_field_key(place, LEGACY_WOODCUTTING))
+		place[Files.field_key(place, SPRITE)] = sprite.sprite
+	place.erase(Files.field_key(place, LEGACY_LEVEL))
+	place.erase(Files.field_key(place, LEGACY_WOODCUTTING))
 	var levels: Dictionary = _levels.validated()
 	if not levels.ok:
-		if not automatic:
-			_tabs.show_page(_levels.get_parent())
 		_status.text = levels.error
 		return
 	if not levels.levels.is_empty() and not _allows_encounters(info):
-		_status.text = "Encounters are incompatible with the terrain."
+		_status.text = "A Safe place has no encounters: clear its levels first."
 		_refresh_cell()
 		return
 	PlaceLevelList.store(place, levels.levels)
@@ -497,7 +481,7 @@ func _save_place(automatic := false) -> void:
 		updated.append(place)
 	if _is_start.button_pressed:
 		_clear_other_starts(updated, id)
-	var save_error := ContentFiles.save_array(PLACES, updated, _expected_source)
+	var save_error := Files.save_array(PLACES, updated, _expected_source)
 	if not save_error.is_empty():
 		_status.text = save_error
 		return
@@ -512,25 +496,17 @@ func _save_place(automatic := false) -> void:
 		_status.text = "Place saved."
 
 
-static func _set_list(place: Dictionary, key: String, values: Array) -> void:
-	if values.is_empty():
-		place.erase(_field_key(place, key))
-	else:
-		place[_field_key(place, key)] = values
-
-
 static func _set_flag(place: Dictionary, key: String, enabled: bool) -> void:
 	if enabled:
-		place[_field_key(place, key)] = true
+		place[Files.field_key(place, key)] = true
 	else:
-		place.erase(_field_key(place, key))
+		place.erase(Files.field_key(place, key))
 
 
 static func _clear_other_starts(places: Array, start_id: String) -> void:
 	for index in places.size():
 		var entry: Variant = places[index]
-		if entry is Dictionary and str(entry.get("id", "")) != start_id and entry.get(_field_key(entry, IS_START), false) == true:
+		if entry is Dictionary and str(entry.get("id", "")) != start_id and entry.get(Files.field_key(entry, IS_START), false) == true:
 			var cleared: Dictionary = entry.duplicate(true)
-			cleared.erase(_field_key(cleared, IS_START))
+			cleared.erase(Files.field_key(cleared, IS_START))
 			places[index] = cleared
-

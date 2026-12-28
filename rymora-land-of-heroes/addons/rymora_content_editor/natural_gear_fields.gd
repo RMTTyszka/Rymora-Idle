@@ -7,6 +7,7 @@ extends VBoxContainer
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const Options = preload("res://addons/rymora_content_editor/option_choices.gd")
 const EquipmentEditor = preload("res://addons/rymora_content_editor/equipment_editor.gd")
 const DamageTypes = preload("res://addons/rymora_content_editor/damage_types.gd")
 
@@ -57,14 +58,14 @@ func _init(slot: String) -> void:
 
 func display(value: Variant) -> void:
 	var gear: Dictionary = value if value is Dictionary else {}
-	_select(_kind, str(gear.get("kind", "")))
+	Options.select(_kind, str(gear.get("kind", "")))
 	if _kind.selected < 0:
 		_kind.select(0)
-	_select(_size, str(gear.get("size", "")))
-	_select(_damage_category, str(gear.get("damageCategory", "")))
+	Options.select(_size, str(gear.get("size", "")))
+	Options.select(_damage_category, str(gear.get("damageCategory", "")))
 	DamageTypes.select(_element, str(gear.get("element", "")))
-	_select(_armor_category, str(gear.get("category", "")))
-	_select(_shield_size, str(gear.get("size", "")))
+	Options.select(_armor_category, str(gear.get("category", "")))
+	Options.select(_shield_size, str(gear.get("size", "")))
 	_update_rows()
 
 
@@ -74,23 +75,23 @@ static func has_value(value: Variant) -> bool:
 
 ## Returns {"error": String, "value": Dictionary}; the value is what the creature stores for the slot.
 func serialize() -> Dictionary:
-	var kind := _value(_kind)
+	var kind := Options.value(_kind)
 	if kind == KIND_WEAPON:
-		var size := _value(_size)
-		var category := _value(_damage_category)
+		var size := Options.value(_size)
+		var category := Options.value(_damage_category)
 		if size.is_empty() or category.is_empty():
 			return {"error": "Select the natural weapon's size and damage category."}
 		var weapon := {"kind": kind, "size": size, "damageCategory": category}
-		if not _value(_element).is_empty():
-			weapon["element"] = _value(_element)
+		if not Options.value(_element).is_empty():
+			weapon["element"] = Options.value(_element)
 		return {"error": "", "value": weapon}
 	if kind == KIND_ARMOR:
-		var armor := _value(_armor_category)
+		var armor := Options.value(_armor_category)
 		if armor.is_empty():
 			return {"error": "Select the natural armor category."}
 		return {"error": "", "value": {"kind": kind, "category": armor}}
 	if kind == KIND_SHIELD:
-		var shield := _value(_shield_size)
+		var shield := Options.value(_shield_size)
 		if shield.is_empty():
 			return {"error": "Select the natural shield's size."}
 		return {"error": "", "value": {"kind": kind, "size": shield}}
@@ -98,7 +99,7 @@ func serialize() -> Dictionary:
 
 
 func _update_rows() -> void:
-	var kind := _value(_kind)
+	var kind := Options.value(_kind)
 	_weapon_rows.visible = kind == KIND_WEAPON
 	_armor_rows.visible = kind == KIND_ARMOR
 	_shield_rows.visible = kind == KIND_SHIELD
@@ -118,15 +119,3 @@ func _add_row(parent: Control, title: String, option: OptionButton, keys: Array,
 	row.add_child(option)
 	parent.add_child(row)
 	return row
-
-
-static func _select(option: OptionButton, selected: String) -> void:
-	option.select(-1)
-	for index in option.item_count:
-		if str(option.get_item_metadata(index)).nocasecmp_to(selected) == 0:
-			option.select(index)
-			return
-
-
-static func _value(option: OptionButton) -> String:
-	return str(option.get_item_metadata(option.selected)) if option.selected >= 0 else ""

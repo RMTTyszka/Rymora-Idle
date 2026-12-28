@@ -100,7 +100,7 @@ func _show_cell() -> void:
 		return
 	var entry := _entry_at(_cell)
 	_title.text = "Tile (%d, %d)" % [_cell.x, _cell.y]
-	_share.text = str(entry.get("chance", ""))
+	_share.text = Files.number_text(entry.get("chance"))
 	_encounters.show_encounters(entry.get("encounters"), entry.get("encounterChances"))
 	_status.text = ""
 	_set_dirty(false)
@@ -136,12 +136,12 @@ func _save_tile() -> void:
 		return
 	var updated: Array = _snapshot.data.filter(func(entry: Dictionary) -> bool:
 		return int(entry.get("x", -1)) != _cell.x or int(entry.get("y", -1)) != _cell.y)
-	var share := _share.text.strip_edges().replace(",", ".")
-	if not validation.encounters.is_empty() and (not share.is_valid_float() or share.to_float() <= 0.0 or share.to_float() > 100.0):
+	var share := Files.number(_share.text)
+	if not validation.encounters.is_empty() and (is_nan(share) or share <= 0.0 or share > 100.0):
 		_status.text = "Enter a chance between 0 and 100."
 		return
 	if not validation.encounters.is_empty():
-		var entry := {"x": _cell.x, "y": _cell.y, "chance": share.to_float()}
+		var entry := {"x": _cell.x, "y": _cell.y, "chance": share}
 		EncounterListFields.store(entry, validation)
 		updated.append(entry)
 	var error := Files.save_array(TILE_ENCOUNTERS, updated, _snapshot.source)

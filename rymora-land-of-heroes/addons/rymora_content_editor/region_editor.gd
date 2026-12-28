@@ -149,7 +149,7 @@ func _on_region_selected(index: int, keep_form := false) -> void:
 		return
 	var region: Dictionary = _regions[index]
 	_name.text = str(region.get("name", ""))
-	_modifier.text = str(region.get("encounterProbabilityModifier", 0))
+	_modifier.text = Files.number_text(region.get("encounterProbabilityModifier", 0))
 	_encounters.show_encounters(region.get("encounters"), region.get("encounterChances"))
 	_auto_save.stop()
 	_dirty = false
@@ -193,8 +193,8 @@ func _save_region(automatic := false) -> void:
 	if not name_error.is_empty():
 		_status.text = name_error
 		return
-	var modifier := _modifier.text.strip_edges().replace(",", ".")
-	if not modifier.is_valid_float() or not is_finite(modifier.to_float()) or absf(modifier.to_float()) > 3.4028234663852886e38:
+	var modifier := Files.number(_modifier.text)
+	if is_nan(modifier):
 		_status.text = "Enter the encounter chance modifier."
 		return
 	var encounters: Dictionary = _encounters.validated()
@@ -212,7 +212,7 @@ func _save_region(automatic := false) -> void:
 			return
 		var region: Dictionary = updated[region_index]
 		region.name = _name.text.strip_edges()
-		region.encounterProbabilityModifier = _modifier_value()
+		region.encounterProbabilityModifier = modifier
 		EncounterListFields.store(region, encounters)
 	_write_catalog(updated, region_id, "Region saved.", _drafting, automatic)
 
@@ -315,14 +315,10 @@ func _name_error() -> String:
 func _new_region(region_id: String, catalog: Array, encounters: Dictionary) -> Dictionary:
 	var region := {
 		"atlasX": _free_atlas_x(catalog), "atlasY": 0, "id": region_id, "name": _name.text.strip_edges(),
-		"encounterProbabilityModifier": _modifier_value(),
+		"encounterProbabilityModifier": Files.number(_modifier.text),
 		"color": _color_html(RegionPalette.distinct_color(_catalog_colors(catalog), _rng))}
 	EncounterListFields.store(region, encounters)
 	return region
-
-
-func _modifier_value() -> float:
-	return _modifier.text.strip_edges().replace(",", ".").to_float()
 
 
 func _catalog_colors(catalog: Array) -> Array:

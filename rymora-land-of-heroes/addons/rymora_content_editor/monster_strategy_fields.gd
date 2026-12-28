@@ -6,6 +6,7 @@ const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const Options = preload("res://addons/rymora_content_editor/option_choices.gd")
 const CombatValues = preload("res://addons/rymora_content_editor/combat_values.gd")
 const POWERS_PATH := "res://assets/data/content/powers.json"
 const HEAL_TARGETS := {"Self": "Self", "Allies": "Allies"}
@@ -69,7 +70,7 @@ func restrict_powers(ids: Array, exclusive_powers: Array = []) -> void:
 func forget_powers(ids: Array) -> void:
 	var removed := ids.map(func(id: String) -> String: return id.to_lower())
 	for row in _rules.duplicate():
-		if removed.has(_option_value(row.power).to_lower()):
+		if removed.has(Options.value(row.power).to_lower()):
 			_remove_rule(row.panel)
 
 
@@ -83,10 +84,10 @@ func serialize() -> Dictionary:
 		var row := _rules[index]
 		if _is_blank(row):
 			continue
-		var power := _option_value(row.power)
-		var target := _option_value(row.target)
-		var condition := _option_value(row.condition)
-		var value := _option_value(row.value)
+		var power := Options.value(row.power)
+		var target := Options.value(row.target)
+		var condition := Options.value(row.condition)
+		var value := Options.value(row.value)
 		var needs_value := not CombatValues.value_kind(condition).is_empty()
 		if not _available_powers().has(power) or not CombatValues.CONDITIONS.has(condition) or not _targets_for(power).has(target) \
 				or not CombatValues.allows_target(condition, target) or (needs_value and value.is_empty()):
@@ -94,17 +95,17 @@ func serialize() -> Dictionary:
 		var rule: Dictionary = row.source.duplicate(true)
 		rule.erase("invalid")
 		var behavior: String = _power_behaviors[power]
-		_set_field(rule, "power", behavior)
-		rule.erase(_field_key(rule, "powerId"))
+		Files.set_field(rule, "power", behavior)
+		rule.erase(Files.field_key(rule, "powerId"))
 		if power != behavior:
-			_set_field(rule, "powerId", power)
-		_set_field(rule, "target", target)
-		_set_field(rule, "condition", condition)
-		rule.erase(_field_key(rule, "lifePercent"))
-		rule.erase(_field_key(rule, "value"))
+			Files.set_field(rule, "powerId", power)
+		Files.set_field(rule, "target", target)
+		Files.set_field(rule, "condition", condition)
+		rule.erase(Files.field_key(rule, "lifePercent"))
+		rule.erase(Files.field_key(rule, "value"))
 		if needs_value:
 			var separator := value.find(":")
-			_set_field(rule, "value", {"kind": value.substr(0, separator), "key": value.substr(separator + 1)})
+			Files.set_field(rule, "value", {"kind": value.substr(0, separator), "key": value.substr(separator + 1)})
 		result.append(rule)
 	return {"error": "", "rules": result}
 
@@ -121,22 +122,22 @@ func _add_rule(original: Dictionary, blank := false) -> void:
 	var condition := SearchablePicker.option()
 	var value := SearchablePicker.option()
 	value.custom_minimum_size.x = 174
-	var saved_power := "" if blank else str(_field(original, "powerId", _field(original, "power", "Heal")))
+	var saved_power := "" if blank else str(Files.field(original, "powerId", Files.field(original, "power", "Heal")))
 	if not saved_power.is_empty() and not _powers.has(saved_power):
 		saved_power = str(_default_powers.get(saved_power, saved_power))
-	var saved_target := str(_field(original, "target", "Self"))
-	var saved_condition := str(_field(original, "condition", "LifeAtMost"))
-	_fill(power, _available_powers(), saved_power)
-	_fill(target, _targets_for(_option_value(power)), _canonical_target(saved_target))
-	_fill_conditions(condition, _option_value(target), saved_condition)
-	_fill_values(value, _option_value(condition), _saved_value_id(original))
+	var saved_target := str(Files.field(original, "target", "Self"))
+	var saved_condition := str(Files.field(original, "condition", "LifeAtMost"))
+	Options.fill(power, _available_powers(), saved_power)
+	Options.fill(target, _targets_for(Options.value(power)), _canonical_target(saved_target))
+	_fill_conditions(condition, Options.value(target), saved_condition)
+	_fill_values(value, Options.value(condition), _saved_value_id(original))
 	if original.has("invalid"):
 		power.select(-1)
 	_field_control(fields, "Power", power)
 	var target_field := _field_control(fields, "Target", target)
 	var condition_field := _field_control(fields, "Condition", condition)
 	var value_field := _field_control(fields, "Value", value)
-	value_field.visible = not CombatValues.value_kind(_option_value(condition)).is_empty()
+	value_field.visible = not CombatValues.value_kind(Options.value(condition)).is_empty()
 	var up := _button(fields, "Move up", func() -> void: _move_rule(panel, -1))
 	var down := _button(fields, "Move down", func() -> void: _move_rule(panel, 1))
 	var remove := _button(fields, "Remove", func() -> void: _remove_rule(panel))
@@ -145,13 +146,13 @@ func _add_rule(original: Dictionary, blank := false) -> void:
 		"target_field": target_field, "condition_field": condition_field, "value_field": value_field}
 	_rules.append(row)
 	power.item_selected.connect(func(_index: int) -> void:
-		_fill(target, _targets_for(_option_value(power)), _default_target(_option_value(power)))
-		_refresh_conditions(condition, value, value_field, _option_value(target))
+		Options.fill(target, _targets_for(Options.value(power)), _default_target(Options.value(power)))
+		_refresh_conditions(condition, value, value_field, Options.value(target))
 		_ensure_blank_rule()
 		edited.emit()
 	)
 	target.item_selected.connect(func(_index: int) -> void:
-		_refresh_conditions(condition, value, value_field, _option_value(target))
+		_refresh_conditions(condition, value, value_field, Options.value(target))
 		edited.emit()
 	)
 	condition.item_selected.connect(func(_index: int) -> void:
@@ -208,7 +209,7 @@ func _refresh_buttons() -> void:
 		row.down.disabled = index >= _rules.size() - 2
 		for control in [row.up, row.down, row.remove, row.target_field, row.condition_field]:
 			control.visible = not blank
-		row.value_field.visible = not blank and not CombatValues.value_kind(_option_value(row.condition)).is_empty()
+		row.value_field.visible = not blank and not CombatValues.value_kind(Options.value(row.condition)).is_empty()
 
 
 func _available_powers() -> Dictionary:
@@ -223,10 +224,10 @@ func _available_powers() -> Dictionary:
 
 func _refill_power_options() -> void:
 	for row in _rules:
-		var selected := _option_value(row.power)
-		var selected_target := _option_value(row.target)
-		_fill(row.power, _available_powers(), selected)
-		_fill(row.target, _targets_for(_option_value(row.power)), selected_target)
+		var selected := Options.value(row.power)
+		var selected_target := Options.value(row.target)
+		Options.fill(row.power, _available_powers(), selected)
+		Options.fill(row.target, _targets_for(Options.value(row.power)), selected_target)
 
 
 func _targets_for(power: String) -> Dictionary:
@@ -243,15 +244,15 @@ func _default_target(power: String) -> String:
 
 
 func _refresh_conditions(condition: OptionButton, value: OptionButton, value_field: Control, target: String) -> void:
-	_fill_conditions(condition, target, _option_value(condition))
+	_fill_conditions(condition, target, Options.value(condition))
 	_select_first_if_empty(condition)
 	_refresh_values(condition, value, value_field)
 
 
 func _refresh_values(condition: OptionButton, value: OptionButton, value_field: Control) -> void:
-	_fill_values(value, _option_value(condition), _option_value(value))
+	_fill_values(value, Options.value(condition), Options.value(value))
 	_select_first_if_empty(value)
-	value_field.visible = not CombatValues.value_kind(_option_value(condition)).is_empty()
+	value_field.visible = not CombatValues.value_kind(Options.value(condition)).is_empty()
 
 
 static func _select_first_if_empty(option: OptionButton) -> void:
@@ -264,18 +265,18 @@ func _fill_conditions(option: OptionButton, target: String, selected: String) ->
 	for condition in CombatValues.CONDITIONS:
 		if CombatValues.allows_target(condition, target):
 			choices[condition] = CombatValues.CONDITIONS[condition]
-	_fill(option, choices, selected)
+	Options.fill(option, choices, selected)
 
 
 func _fill_values(option: OptionButton, condition: String, selected: String) -> void:
-	_fill(option, CombatValues.choices(_values, CombatValues.value_kind(condition)), selected)
+	Options.fill(option, CombatValues.choices(_values, CombatValues.value_kind(condition)), selected)
 
 
 static func _saved_value_id(rule: Dictionary) -> String:
-	var value: Variant = _field(rule, "value", null)
+	var value: Variant = Files.field(rule, "value", null)
 	if value is Dictionary:
-		return CombatValues.value_id(str(_field(value, "kind", "")), str(_field(value, "key", "")))
-	var life: Variant = _field(rule, "lifePercent", 50)
+		return CombatValues.value_id(str(Files.field(value, "kind", "")), str(Files.field(value, "key", "")))
+	var life: Variant = Files.field(rule, "lifePercent", 50)
 	if (life is int or life is float) and float(life) == floorf(float(life)):
 		return CombatValues.value_id("LifePercent", str(int(life)))
 	return ""
@@ -297,18 +298,18 @@ func reload_catalogs() -> void:
 			if entry is not Dictionary:
 				_power_error = "Invalid power catalog."
 				break
-			var id := str(_field(entry, "id", ""))
-			var behavior := str(_field(entry, "behavior", ""))
+			var id := str(Files.field(entry, "id", ""))
+			var behavior := str(Files.field(entry, "behavior", ""))
 			if behavior in [CombatValues.PASSIVE_BEHAVIOR, CombatValues.USE_ITEM_BEHAVIOR] and not id.is_empty():
 				continue
 			if id.is_empty() or _powers.has(id) or not BEHAVIOR_TARGETS.has(behavior):
 				_power_error = "Invalid power catalog."
 				break
-			_powers[id] = str(_field(entry, "name", id))
+			_powers[id] = str(Files.field(entry, "name", id))
 			_power_behaviors[id] = behavior
-			if str(_field(entry, "target", "Free")).nocasecmp_to("Caster") == 0:
+			if str(Files.field(entry, "target", "Free")).nocasecmp_to("Caster") == 0:
 				_caster_only_powers[id] = true
-			if entry in snapshot.data and (bool(_field(entry, "isDefault", false)) or not _default_powers.has(behavior)):
+			if entry in snapshot.data and (bool(Files.field(entry, "isDefault", false)) or not _default_powers.has(behavior)):
 				_default_powers[behavior] = id
 	_refill_power_options()
 
@@ -318,38 +319,6 @@ static func _canonical_target(target: String) -> String:
 		"lowestlifeally", "highestlifeally": return "Allies"
 		"lowestlifeenemy", "highestlifeenemy": return "Enemies"
 	return target
-
-
-static func _fill(option: OptionButton, choices: Dictionary, selected: String) -> void:
-	option.clear()
-	for value in Files.keys_by_label(choices):
-		option.add_item(choices[value])
-		var index := option.item_count - 1
-		option.set_item_metadata(index, value)
-	option.select(-1)
-	for index in option.item_count:
-		var value: String = str(option.get_item_metadata(index))
-		if str(value).nocasecmp_to(selected) == 0:
-			option.select(index)
-
-
-static func _option_value(option: OptionButton) -> String:
-	return str(option.get_item_metadata(option.selected)) if option.selected >= 0 else ""
-
-
-static func _field(record: Dictionary, key: String, fallback: Variant) -> Variant:
-	return record.get(_field_key(record, key), fallback)
-
-
-static func _set_field(record: Dictionary, key: String, value: Variant) -> void:
-	record[_field_key(record, key)] = value
-
-
-static func _field_key(record: Dictionary, key: String) -> String:
-	for existing in record:
-		if str(existing).nocasecmp_to(key) == 0:
-			return existing
-	return key
 
 
 static func _field_control(parent: Control, title: String, control: Control) -> VBoxContainer:

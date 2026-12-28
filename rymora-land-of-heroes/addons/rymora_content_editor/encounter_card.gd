@@ -91,10 +91,10 @@ func validated() -> Dictionary:
 		if row.is_blank():
 			continue
 		if not row.is_valid():
-				return {"ok": false, "error": "%s: select a monster with a valid weapon on line %d." % [encounter_name, index + 1]}
+			return {"ok": false, "error": "%s: select a monster with a valid weapon on line %d." % [encounter_name, index + 1]}
 		var monster: Dictionary = row.serialize()
 		if not monster.error.is_empty():
-				return {"ok": false, "error": "%s, line %d: %s" % [encounter_name, index + 1, monster.error]}
+			return {"ok": false, "error": "%s, line %d: %s" % [encounter_name, index + 1, monster.error]}
 		monsters.append(monster.monster)
 	var encounter := _source.duplicate(true)
 	encounter[Files.field_key(encounter, "id")] = encounter_id

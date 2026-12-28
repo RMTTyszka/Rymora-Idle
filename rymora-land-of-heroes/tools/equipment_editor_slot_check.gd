@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Options = preload("res://addons/rymora_content_editor/option_choices.gd")
 const Sandbox = preload("res://tools/check_sandbox.gd")
 
 const EquipmentEditorScript = preload("res://addons/rymora_content_editor/equipment_editor.gd")
@@ -39,8 +40,8 @@ func _run() -> void:
 	_assert(editor._trait_checks.has("Ranged") and editor._trait_checks.has("Exotic"), "Weapons expose both traits")
 	_assert(not editor._trait_checks["Ranged"].button_pressed and not editor._trait_checks["Exotic"].button_pressed, "Weapons without traits have unchecked controls")
 	editor._display_item(-1)
-	editor._select_option(editor._size, "Light")
-	editor._select_option(editor._damage_category, "Cutting")
+	Options.select(editor._size, "Light")
+	Options.select(editor._damage_category, "Cutting")
 	editor._trait_checks["Ranged"].button_pressed = true
 	editor._trait_checks["Exotic"].button_pressed = true
 	var weapon_record := {}
@@ -57,13 +58,13 @@ func _run() -> void:
 	editor._display_item(-1)
 	_assert(editor._kind_row.visible and editor._kind.item_count == 4, "Offhand offers weapons, shields, catalysts and other items")
 	for kind in ["Shield", "Catalyst"]:
-		editor._select_option(editor._kind, kind)
+		Options.select(editor._kind, kind)
 		editor._show_kind()
 		var offhand_record := {}
 		editor._weight.text = "1"
 		if kind == "Shield":
 			_assert(not editor._apply_fields({}).is_empty(), "A shield needs its size")
-			editor._select_option(editor._shield_size, "Medium")
+			Options.select(editor._shield_size, "Medium")
 		_assert(editor._apply_fields(offhand_record).is_empty() and offhand_record.get("slot") == "Offhand" and offhand_record.get("kind") == kind, "Offhand type is preserved when creating %s" % kind)
 		_assert(kind != "Shield" or (offhand_record.get("size") == "Medium" and not offhand_record.has("weight")), "A shield saves its size and follows the material rule")
 		_assert(EquipmentEditorScript._kind_for(EquipmentEditorScript.EQUIPMENT_PATH, offhand_record) == kind, "Saved offhand types are recognized when reopened")
@@ -71,7 +72,7 @@ func _run() -> void:
 	editor._set_active_slot("Feet")
 	editor._display_item(-1)
 	_assert(editor._list.item_count == 1 and editor._list.get_item_text(0) == "Boots", "Feet filters items")
-	_assert(editor._option_value(editor._kind) == "Other", "Feet uses the appropriate type")
+	_assert(Options.value(editor._kind) == "Other", "Feet uses the appropriate type")
 	_assert(not editor._kind_row.visible, "Feet hides the fixed equipment type")
 	editor._name.text = "Sword"
 	editor._save_item()
@@ -113,11 +114,11 @@ func _run() -> void:
 			editor._weight.text = "1"
 			_assert(editor._apply_fields(record).is_empty() and record.get("slot") == slot, "Equipment saves its selected slot")
 	editor._display_item(-1)
-	_assert(editor._option_value(editor._crafting_kind).is_empty() and not editor._crafting_quantity_row.visible, "New equipment is not craftable until a material kind is chosen")
+	_assert(Options.value(editor._crafting_kind).is_empty() and not editor._crafting_quantity_row.visible, "New equipment is not craftable until a material kind is chosen")
 	var plain_record := {"craftingMaterialKind": "Ore", "craftingMaterialQuantity": 2}
 	editor._weight.text = "1"
 	_assert(editor._apply_fields(plain_record).is_empty() and not plain_record.has("craftingMaterialKind") and not plain_record.has("craftingMaterialQuantity"), "Clearing the material kind makes equipment not craftable")
-	editor._select_option(editor._crafting_kind, "Timber")
+	Options.select(editor._crafting_kind, "Timber")
 	editor._show_crafting_quantity()
 	editor._crafting_quantity.text = "3"
 	var crafted_record := {}

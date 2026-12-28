@@ -2,6 +2,7 @@
 extends VBoxContainer
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const Options = preload("res://addons/rymora_content_editor/option_choices.gd")
 
 const WEAPONS_PATH := "res://assets/data/content/weapons.json"
 const EQUIPMENT_PATH := "res://assets/data/content/equipment.json"
@@ -23,7 +24,6 @@ const DAMAGE_CATEGORIES := {
 }
 const DamageTypes = preload("res://addons/rymora_content_editor/damage_types.gd")
 const WEAPON_TRAITS := {"Ranged": "Ranged", "Exotic": "Exotic"}
-const MAX_FLOAT := 3.4028234663852886e38
 
 var _catalogs: Dictionary = {}
 var _items: Array[Dictionary] = []
@@ -181,8 +181,8 @@ func _load_catalogs(catalogs: Dictionary, selected_name: String, keep_form := fa
 		var records: Array = catalogs[path].data
 		for index in range(records.size()):
 			var record: Dictionary = records[index]
-			var item_name := str(_get_field(record, "name", ""))
-			var slot := str(_get_field(record, "slot", "MainHand" if path == WEAPONS_PATH else ""))
+			var item_name := str(Files.field(record, "name", ""))
+			var slot := str(Files.field(record, "slot", "MainHand" if path == WEAPONS_PATH else ""))
 			if _slot_group(slot).nocasecmp_to(_active_slot) != 0:
 				continue
 			_items.append({"path": path, "index": index, "name": item_name})
@@ -212,7 +212,7 @@ func _display_item(index: int, keep_form := false) -> void:
 	if keep_form:
 		return
 	_name.editable = true
-	_name.text = str(_get_field(record, "name", ""))
+	_name.text = str(Files.field(record, "name", ""))
 	var allowed_kinds := _kinds_for_slot(_active_slot)
 	var kind: String = _kind_for(path, record) if index >= 0 else allowed_kinds.keys()[0]
 	if index >= 0 and _active_slot == "Offhand":
@@ -224,12 +224,12 @@ func _display_item(index: int, keep_form := false) -> void:
 	_kind_row.visible = allowed_kinds.size() > 1
 	_kind.disabled = allowed_kinds.size() == 1
 	_show_kind()
-	_select_option(_size, str(_get_field(record, "size", "")))
-	_select_option(_shield_size, str(_get_field(record, "size", "")))
-	_two_handed.set_pressed_no_signal(bool(_get_field(record, "twoHanded", false)))
-	_select_option(_damage_category, str(_get_field(record, "damageCategory", "")))
-	DamageTypes.select(_element, str(_get_field(record, "element", "")))
-	var stored_traits: Variant = _get_field(record, "traits", [])
+	Options.select(_size, str(Files.field(record, "size", "")))
+	Options.select(_shield_size, str(Files.field(record, "size", "")))
+	_two_handed.set_pressed_no_signal(bool(Files.field(record, "twoHanded", false)))
+	Options.select(_damage_category, str(Files.field(record, "damageCategory", "")))
+	DamageTypes.select(_element, str(Files.field(record, "element", "")))
+	var stored_traits: Variant = Files.field(record, "traits", [])
 	for trait_id in _trait_checks:
 		var selected := false
 		if stored_traits is Array:
@@ -237,17 +237,17 @@ func _display_item(index: int, keep_form := false) -> void:
 				if str(stored).nocasecmp_to(trait_id) == 0:
 					selected = true
 		_trait_checks[trait_id].set_pressed_no_signal(selected)
-	_select_option(_armor_category, str(_get_field(record, "category", "")))
-	_weight.text = str(_get_field(record, WEIGHT, ""))
-	_select_option(_crafting_kind, str(_get_field(record, CRAFTING_KIND, "")))
-	_crafting_quantity.text = str(_get_field(record, CRAFTING_QUANTITY, 1))
+	Options.select(_armor_category, str(Files.field(record, "category", "")))
+	_weight.text = Files.number_text(Files.field(record, WEIGHT))
+	Options.select(_crafting_kind, str(Files.field(record, CRAFTING_KIND, "")))
+	_crafting_quantity.text = Files.number_text(Files.field(record, CRAFTING_QUANTITY, 1))
 	_show_crafting_quantity()
 	_dirty = false
 	_status.text = ""
 
 
 func _show_kind() -> void:
-	var kind := _option_value(_kind)
+	var kind := Options.value(_kind)
 	_weapon_form.visible = kind == "Weapon"
 	_shield_form.visible = kind == "Shield"
 	_armor_form.visible = kind == "Armor"
@@ -257,7 +257,7 @@ func _show_kind() -> void:
 
 
 func _follows_material_rule() -> bool:
-	return _option_value(_kind) in ["Weapon", "Armor", "Shield"]
+	return Options.value(_kind) in ["Weapon", "Armor", "Shield"]
 
 
 func _on_slot_button_pressed(slot: String) -> void:
@@ -328,7 +328,7 @@ func _save_item(automatic := false) -> void:
 		for index in range(records.size()):
 			if _selected >= 0 and _items[_selected].path == path and _items[_selected].index == index:
 				continue
-			if item_name.nocasecmp_to(str(_get_field(records[index], "name", ""))) == 0:
+			if item_name.nocasecmp_to(str(Files.field(records[index], "name", ""))) == 0:
 				_status.text = "Equipment with this name already exists."
 				return
 	var fresh := _read_catalogs()
@@ -340,14 +340,14 @@ func _save_item(automatic := false) -> void:
 		_status.text = "The catalogs changed on disk. Reload before saving."
 		return
 	var record := _item_at(_selected).duplicate(true)
-	if str(_get_field(record, "id", "")).is_empty():
-		_set_field(record, "id", Files.new_guid())
-	_set_field(record, "name", item_name)
+	if str(Files.field(record, "id", "")).is_empty():
+		Files.set_field(record, "id", Files.new_guid())
+	Files.set_field(record, "name", item_name)
 	message = _apply_fields(record)
 	if not message.is_empty():
 		_status.text = message
 		return
-	var path := WEAPONS_PATH if _option_value(_kind) == "Weapon" else EQUIPMENT_PATH
+	var path := WEAPONS_PATH if Options.value(_kind) == "Weapon" else EQUIPMENT_PATH
 	var entries: Array = _catalogs[path].data.duplicate()
 	if _selected < 0:
 		entries.append(record)
@@ -368,10 +368,10 @@ func _apply_fields(record: Dictionary) -> String:
 	var slot := _active_slot
 	if slot.is_empty():
 		return "Select the equipment slot."
-	record.erase(_field_key(record, "level"))
-	_set_field(record, "slot", slot)
+	record.erase(Files.field_key(record, "level"))
+	Files.set_field(record, "slot", slot)
 	if _follows_material_rule():
-		record.erase(_field_key(record, WEIGHT))
+		record.erase(Files.field_key(record, WEIGHT))
 	else:
 		var weight_error := _apply_weight(record)
 		if not weight_error.is_empty():
@@ -379,73 +379,72 @@ func _apply_fields(record: Dictionary) -> String:
 	var crafting_error := _apply_crafting(record)
 	if not crafting_error.is_empty():
 		return crafting_error
-	match _option_value(_kind):
+	match Options.value(_kind):
 		"Weapon":
-			var size := _option_value(_size)
-			var category := _option_value(_damage_category)
+			var size := Options.value(_size)
+			var category := Options.value(_damage_category)
 			if size.is_empty() or category.is_empty():
 				return "Select the weapon's size and damage category."
-			_set_field(record, "size", size)
-			_set_field(record, "damageCategory", category)
-			if _option_value(_element).is_empty():
-				record.erase(_field_key(record, "element"))
+			Files.set_field(record, "size", size)
+			Files.set_field(record, "damageCategory", category)
+			if Options.value(_element).is_empty():
+				record.erase(Files.field_key(record, "element"))
 			else:
-				_set_field(record, "element", _option_value(_element))
+				Files.set_field(record, "element", Options.value(_element))
 			if _two_handed.button_pressed:
-				_set_field(record, "twoHanded", true)
+				Files.set_field(record, "twoHanded", true)
 			else:
-				record.erase(_field_key(record, "twoHanded"))
+				record.erase(Files.field_key(record, "twoHanded"))
 			var traits: Array[String] = []
 			for trait_id in _trait_checks:
 				if _trait_checks[trait_id].button_pressed:
 					traits.append(trait_id)
 			if traits.is_empty():
-				record.erase(_field_key(record, "traits"))
+				record.erase(Files.field_key(record, "traits"))
 			else:
-				_set_field(record, "traits", traits)
+				Files.set_field(record, "traits", traits)
 		"Armor":
-			var category := _option_value(_armor_category)
+			var category := Options.value(_armor_category)
 			if category.is_empty():
 				return "Select the armor category."
-			_set_field(record, "category", category)
+			Files.set_field(record, "category", category)
 		"Shield":
-			var shield_size := _option_value(_shield_size)
+			var shield_size := Options.value(_shield_size)
 			if shield_size.is_empty():
 				return "Select the shield's size."
-			_set_field(record, "kind", "Shield")
-			_set_field(record, "size", shield_size)
+			Files.set_field(record, "kind", "Shield")
+			Files.set_field(record, "size", shield_size)
 		"Catalyst":
-			_set_field(record, "kind", "Catalyst")
+			Files.set_field(record, "kind", "Catalyst")
 		"Other":
-			record.erase(_field_key(record, "kind"))
-	if _option_value(_kind) != "Shield" and _option_value(_kind) != "Weapon":
-		record.erase(_field_key(record, "size"))
+			record.erase(Files.field_key(record, "kind"))
+	if Options.value(_kind) != "Shield" and Options.value(_kind) != "Weapon":
+		record.erase(Files.field_key(record, "size"))
 	return ""
 
 
 func _apply_weight(record: Dictionary) -> String:
-	var input := _weight.text.strip_edges().replace(",", ".")
-	var weight := input.to_float() if input.is_valid_float() else NAN
-	if not is_finite(weight) or weight < 0.0 or weight > MAX_FLOAT:
+	var weight := Files.number(_weight.text)
+	if is_nan(weight) or weight < 0.0:
 		return "Enter a numeric weight of zero or more."
-	_set_field(record, WEIGHT, weight)
+	Files.set_field(record, WEIGHT, weight)
 	return ""
 
 
 func _apply_crafting(record: Dictionary) -> String:
-	var kind := _option_value(_crafting_kind)
+	var kind := Options.value(_crafting_kind)
 	if kind.is_empty():
-		record.erase(_field_key(record, CRAFTING_KIND))
-		record.erase(_field_key(record, CRAFTING_QUANTITY))
+		record.erase(Files.field_key(record, CRAFTING_KIND))
+		record.erase(Files.field_key(record, CRAFTING_QUANTITY))
 		return ""
-	_set_field(record, CRAFTING_KIND, kind)
+	Files.set_field(record, CRAFTING_KIND, kind)
 	if _follows_material_rule():
-		record.erase(_field_key(record, CRAFTING_QUANTITY))
+		record.erase(Files.field_key(record, CRAFTING_QUANTITY))
 		return ""
 	var quantity := _crafting_quantity.text.strip_edges()
 	if not quantity.is_valid_int() or quantity.to_int() < 1:
 		return "Enter a whole material quantity greater than zero."
-	_set_field(record, CRAFTING_QUANTITY, quantity.to_int())
+	Files.set_field(record, CRAFTING_QUANTITY, quantity.to_int())
 	return ""
 
 
@@ -459,17 +458,17 @@ func _build_crafting_fields() -> void:
 
 
 func _refresh_crafting_kinds() -> void:
-	var selected := _option_value(_crafting_kind)
-	var kinds: Dictionary = {"Armor": ARMOR_MATERIAL_KINDS, "Other": OTHER_MATERIAL_KINDS}.get(_option_value(_kind), MATERIAL_KINDS)
+	var selected := Options.value(_crafting_kind)
+	var kinds: Dictionary = {"Armor": ARMOR_MATERIAL_KINDS, "Other": OTHER_MATERIAL_KINDS}.get(Options.value(_kind), MATERIAL_KINDS)
 	_crafting_kind.clear()
 	for kind in kinds:
 		_crafting_kind.add_item(kinds[kind])
 		_crafting_kind.set_item_metadata(_crafting_kind.item_count - 1, kind)
-	_select_option(_crafting_kind, selected if kinds.has(selected) else "")
+	Options.select(_crafting_kind, selected if kinds.has(selected) else "")
 
 
 func _show_crafting_quantity() -> void:
-	_crafting_quantity_row.visible = not _option_value(_crafting_kind).is_empty() and not _follows_material_rule()
+	_crafting_quantity_row.visible = not Options.value(_crafting_kind).is_empty() and not _follows_material_rule()
 
 
 func _add_field(parent: VBoxContainer, label_text: String, control: Control) -> void:
@@ -498,7 +497,7 @@ func _item_at(index: int) -> Dictionary:
 
 
 func _selected_name() -> String:
-	return str(_get_field(_item_at(_selected), "name", ""))
+	return str(Files.field(_item_at(_selected), "name", ""))
 
 
 static func _read_catalogs() -> Dictionary:
@@ -518,11 +517,11 @@ static func _catalog_error(catalogs: Dictionary) -> String:
 static func _kind_for(path: String, record: Dictionary) -> String:
 	if path == WEAPONS_PATH:
 		return "Weapon"
-	var slot := str(_get_field(record, "slot", ""))
+	var slot := str(Files.field(record, "slot", ""))
 	if slot.nocasecmp_to("Chest") == 0:
 		return "Armor"
 	if slot.nocasecmp_to("Offhand") == 0:
-		var kind := str(_get_field(record, "kind", "Other"))
+		var kind := str(Files.field(record, "kind", "Other"))
 		for candidate in ["Shield", "Catalyst"]:
 			if kind.nocasecmp_to(candidate) == 0:
 				return candidate
@@ -549,35 +548,7 @@ static func _fill_options(option: OptionButton, entries: Dictionary, selected: S
 	for key in keys:
 		option.add_item(entries[key])
 		option.set_item_metadata(option.item_count - 1, key)
-	_select_option(option, selected)
-
-
-static func _select_option(option: OptionButton, selected: String) -> void:
-	option.select(-1)
-	for index in range(option.item_count):
-		if str(option.get_item_metadata(index)).nocasecmp_to(selected) == 0:
-			option.select(index)
-			return
-
-
-static func _option_value(option: OptionButton) -> String:
-	return str(option.get_item_metadata(option.selected)) if option.selected >= 0 else ""
-
-
-static func _get_field(record: Dictionary, key: String, fallback: Variant) -> Variant:
-	return record.get(_field_key(record, key), fallback)
-
-
-static func _set_field(record: Dictionary, key: String, value: Variant) -> void:
-	record[_field_key(record, key)] = value
-
-
-static func _field_key(record: Dictionary, key: String) -> String:
-	if not record.has(key):
-		for existing in record:
-			if str(existing).nocasecmp_to(key) == 0:
-				return existing
-	return key
+	Options.select(option, selected)
 
 
 static func _add_button(parent: Control, label: String, action: Callable) -> void:

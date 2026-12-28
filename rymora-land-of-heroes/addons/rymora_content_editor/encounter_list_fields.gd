@@ -40,8 +40,7 @@ func show_encounters(encounters: Variant, chances: Variant) -> void:
 	for encounter in encounters if encounters is Array else []:
 		if encounter is Dictionary:
 			var id := str(Files.field(encounter, "id"))
-			var chance: Variant = chances.get(id, "") if chances is Dictionary else ""
-			_add_card(encounter, str(chance))
+			_add_card(encounter, Files.number_text(chances.get(id)) if chances is Dictionary else "")
 	_ensure_blank_card()
 
 
@@ -59,7 +58,6 @@ func validated() -> Dictionary:
 			continue
 		var result: Dictionary = card.validated()
 		if not result.ok:
-			_cards.current_tab = _list.find(card)
 			return result
 		encounters.append(result.encounter)
 		ids.append(card.encounter_id)
@@ -73,16 +71,8 @@ func validated() -> Dictionary:
 ## Writes the validated encounters into a record, leaving out whatever is empty.
 static func store(record: Dictionary, validation: Dictionary) -> void:
 	record.erase(Files.field_key(record, "encounterIds"))
-	_store_or_erase(record, "encounters", validation.encounters)
-	_store_or_erase(record, "encounterChances", validation.chances)
-
-
-static func _store_or_erase(record: Dictionary, key: String, value: Variant) -> void:
-	var stored_key := Files.field_key(record, key)
-	if value.is_empty():
-		record.erase(stored_key)
-	else:
-		record[stored_key] = value
+	Files.store_or_erase(record, "encounters", validation.encounters)
+	Files.store_or_erase(record, "encounterChances", validation.chances)
 
 
 func _add_card(source: Dictionary, chance: String) -> void:

@@ -64,10 +64,10 @@ func reload_equipment() -> String:
 	for entry in weapons.data:
 		if not entry is Dictionary:
 			continue
-		var slot: String = _slot_name(str(_field(entry, "slot", "MainHand")))
+		var slot: String = _slot_name(str(Files.field(entry, "slot", "MainHand")))
 		if slot == "MainHand" or slot == "Offhand":
-			var name: Variant = _field(entry, "name")
-			var id := str(_field(entry, "id", name))
+			var name: Variant = Files.field(entry, "name")
+			var id := str(Files.field(entry, "id", name))
 			_add_candidate("Offhand", name, id)
 			if slot == "MainHand":
 				_add_candidate(slot, name, id)
@@ -80,9 +80,9 @@ func _add_equipment_candidates(entries: Array) -> void:
 	for entry in entries:
 		if not entry is Dictionary:
 			continue
-		var raw_slot := str(_field(entry, "slot", ""))
-		var name: Variant = _field(entry, "name")
-		var id := str(_field(entry, "id", name))
+		var raw_slot := str(Files.field(entry, "slot", ""))
+		var name: Variant = Files.field(entry, "name")
+		var id := str(Files.field(entry, "id", name))
 		if raw_slot.to_lower() in ["finger", "fingerleft", "fingerright"]:
 			_add_candidate("FingerLeft", name, id)
 			_add_candidate("FingerRight", name, id)
@@ -125,9 +125,9 @@ func serialize() -> Dictionary:
 static func main_hand_weapons(weapons: Array) -> Dictionary:
 	var names: Dictionary = {}
 	for weapon in weapons:
-		if not weapon is Dictionary or _slot_name(str(_field(weapon, "slot", "MainHand"))) != "MainHand":
+		if not weapon is Dictionary or _slot_name(str(Files.field(weapon, "slot", "MainHand"))) != "MainHand":
 			continue
-		var id: Variant = _field(weapon, "id", _field(weapon, "name"))
+		var id: Variant = Files.field(weapon, "id", Files.field(weapon, "name"))
 		if id is String and not id.strip_edges().is_empty():
 			names[id.to_lower()] = true
 	return names
@@ -173,7 +173,7 @@ func _use_natural_everywhere() -> void:
 ## The natural gear a record stores, keyed by slot name.
 static func _read_natural(record: Dictionary) -> Dictionary:
 	var natural: Dictionary = {}
-	var stored: Variant = _field(record, NATURAL_FIELD, {})
+	var stored: Variant = Files.field(record, NATURAL_FIELD, {})
 	if stored is Dictionary:
 		for key in stored:
 			var slot := _slot_name(str(key))
@@ -184,14 +184,14 @@ static func _read_natural(record: Dictionary) -> Dictionary:
 
 static func _read_pools(record: Dictionary) -> Dictionary:
 	var pools: Dictionary = {}
-	var stored: Variant = _field(record, "equipmentPools", {})
+	var stored: Variant = Files.field(record, "equipmentPools", {})
 	if stored is Dictionary:
 		for key in stored:
 			var slot: String = "Extra" if str(key).nocasecmp_to("Extra") == 0 else _slot_name(str(key))
 			if not slot.is_empty():
 				pools[slot] = stored[key].duplicate() if stored[key] is Array else []
 	if not pools.has("MainHand"):
-		var legacy: Variant = _field(record, "mainHandWeapon")
+		var legacy: Variant = Files.field(record, "mainHandWeapon")
 		if legacy is String and not legacy.strip_edges().is_empty():
 			pools["MainHand"] = [legacy]
 	return pools
@@ -202,12 +202,3 @@ static func _slot_name(value: String) -> String:
 		if slot.nocasecmp_to(value) == 0:
 			return slot
 	return ""
-
-
-static func _field(record: Dictionary, name: String, fallback: Variant = null) -> Variant:
-	if record.has(name):
-		return record[name]
-	for key in record:
-		if str(key).nocasecmp_to(name) == 0:
-			return record[key]
-	return fallback

@@ -15,7 +15,7 @@ func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -
 	var god := LineEdit.new()
 	god.placeholder_text = "God"
 	god.custom_minimum_size.x = GOD_WIDTH
-	god.text = str(original.get(_field_key(original, GOD), ""))
+	god.text = str(original.get(Files.field_key(original, GOD), ""))
 	god.text_changed.connect(func(_value: String) -> void: _touch(entry))
 	row.add_child(god)
 	entry.god = god
@@ -24,7 +24,7 @@ func _add_details(row: HBoxContainer, original: Dictionary, entry: Dictionary) -
 func _write_details(entry: Dictionary, record: Dictionary) -> String:
 	var god: LineEdit = entry.god
 	var god_name := god.text.strip_edges()
-	var key := _field_key(record, GOD)
+	var key := Files.field_key(record, GOD)
 	if god_name.is_empty():
 		record.erase(key)
 	else:

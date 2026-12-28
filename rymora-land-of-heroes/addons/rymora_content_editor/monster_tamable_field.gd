@@ -16,7 +16,7 @@ func _init() -> void:
 
 
 func display(record: Dictionary) -> void:
-	set_pressed_no_signal(bool(Files.field(record, FIELD)))
+	set_pressed_no_signal(bool(Files.field(record, FIELD, false)))
 
 
 func apply_to(record: Dictionary) -> void:

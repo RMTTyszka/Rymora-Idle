@@ -7,6 +7,7 @@ const DamageTypes = preload("res://addons/rymora_content_editor/damage_types.gd"
 const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const Options = preload("res://addons/rymora_content_editor/option_choices.gd")
 const AutoSave = preload("res://addons/rymora_content_editor/auto_save.gd")
 const EffectCatalog = preload("res://addons/rymora_content_editor/effect_catalog.gd")
 const StatBonusFields = preload("res://addons/rymora_content_editor/stat_bonus_fields.gd")
@@ -30,7 +31,6 @@ const KINDS := {"Attribute": "Attribute", "Skill": "Skill", "Property": "Propert
 const MATERIALS := {"": "None", "Bandages": "Bandages", "Cotton": "Cotton", "Fish": "Fish", "Gem": "Gem", "Herb": "Herb",
 	"Ingot": "Ingot", "Leather": "Leather", "Ore": "Ore", "Plank": "Plank", "RawLeather": "Raw leather",
 	"Timber": "Timber", "Wood": "Wood", "Wool": "Wool"}
-const MAX_FLOAT := 3.4028234663852886e38
 
 var _snapshot := {}
 var _scoped := false
@@ -174,12 +174,12 @@ func _build_general_page(page: VBoxContainer) -> void:
 	page.add_child(id_row)
 	_field("Identifier", _id, id_row)
 	_field("Name", _name, page)
-	_fill(_behavior, _behaviors_of_tab(), "Heal")
+	Options.fill(_behavior, _behaviors_of_tab(), "Heal")
 	_field("Effect", _behavior, page)
 	_behavior.item_selected.connect(func(_i: int) -> void: _update_visibility())
 	_passive_row.add_theme_constant_override("separation", 8)
 	page.add_child(_passive_row)
-	_fill(_passive_category, PASSIVE_CATEGORIES, "")
+	Options.fill(_passive_category, PASSIVE_CATEGORIES, "")
 	_field("Passive category", _passive_category, _passive_row)
 	_cast_rows.add_theme_constant_override("separation", 8)
 	page.add_child(_cast_rows)
@@ -189,7 +189,7 @@ func _build_general_page(page: VBoxContainer) -> void:
 	_cast_rows.add_child(_channeling)
 	_field("Cooldown (seconds)", _cooldown, _cast_rows)
 	_field("Spirit Points cost", _spirit_cost, _cast_rows)
-	_fill(_material_kind, MATERIALS, "")
+	Options.fill(_material_kind, MATERIALS, "")
 	_field("Material cost", _material_kind, _cast_rows)
 	_material_kind.item_selected.connect(func(_index: int) -> void: _update_material_cost())
 	_cast_rows.add_child(_material_amount_row)
@@ -198,10 +198,10 @@ func _build_general_page(page: VBoxContainer) -> void:
 	page.add_child(_target_row)
 	_bonus_type_row.add_theme_constant_override("separation", 8)
 	page.add_child(_bonus_type_row)
-	_fill(_bonus_type, BONUS_TYPES, "")
+	Options.fill(_bonus_type, BONUS_TYPES, "")
 	_field("Bonus type", _bonus_type, _bonus_type_row)
 	_field("Target", _target, _target_row)
-	_fill(_target, TARGETS, "Free")
+	Options.fill(_target, TARGETS, "Free")
 	_repeatable.text = "Repeatable between heroes"
 	_repeatable.visible = not _scoped
 	_repeatable.toggled.connect(func(_enabled: bool) -> void: _mark_dirty())
@@ -226,7 +226,7 @@ func _build_values_page(page: VBoxContainer) -> void:
 	_values.add_child(_life_fields)
 	_field("Target neutral life (%)", _life_neutral, _life_fields)
 	_field("Life coefficient", _life_coefficient, _life_fields)
-	_fill(_life_direction, LIFE_DIRECTIONS, "Lower")
+	Options.fill(_life_direction, LIFE_DIRECTIONS, "Lower")
 	_field("Scaling direction", _life_direction, _life_fields)
 	var terms_title := Label.new()
 	terms_title.text = "Contributions"
@@ -235,8 +235,8 @@ func _build_values_page(page: VBoxContainer) -> void:
 
 
 func _build_test_page(page: VBoxContainer) -> void:
-	_fill(_test_skill, StatBonusFields.SKILLS, "")
-	_fill(_test_attribute, StatBonusFields.ATTRIBUTES, "")
+	Options.fill(_test_skill, StatBonusFields.SKILLS, "")
+	Options.fill(_test_attribute, StatBonusFields.ATTRIBUTES, "")
 	_fill_resistances()
 	_test.add_theme_constant_override("separation", 8)
 	page.add_child(_test)
@@ -287,8 +287,8 @@ func _fill_list(selected_id: String, keep_form := false) -> void:
 	for i in _records.size():
 		if _tab_of(_records[i]) != _categories.selected:
 			continue
-		rows.append({"index": i, "name": str(_read_field(_records[i], "name", ""))})
-		if str(_read_field(_records[i], "id", "")).nocasecmp_to(selected_id) == 0:
+		rows.append({"index": i, "name": str(Files.field(_records[i], "name", ""))})
+		if str(Files.field(_records[i], "id", "")).nocasecmp_to(selected_id) == 0:
 			selection = i
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Files.name_before(a.name, b.name))
 	for row in rows:
@@ -311,61 +311,61 @@ func _display(index: int, keep_form := false) -> void:
 	if keep_form:
 		return
 	_loading = true
-	_fill(_behavior, _behaviors_of_tab(), "")
-	_id.text = str(_read_field(record, "id", ""))
+	Options.fill(_behavior, _behaviors_of_tab(), "")
+	_id.text = str(Files.field(record, "id", ""))
 	if index < 0:
 		_id.text = Files.new_guid()
-	_name.text = str(_read_field(record, "name", ""))
-	_select(_behavior, str(_read_field(record, "behavior", PASSIVE_BEHAVIOR if _categories.selected == PASSIVE_TAB else "Heal")))
-	_select(_passive_category, str(_read_field(record, "passiveCategory", "")))
-	_select(_bonus_type, str(_read_field(record, "bonusType", "")))
-	_casting.text = str(_read_field(record, "castingTime", 6))
-	_channeling.set_pressed_no_signal(bool(_read_field(record, "channeling", false)))
-	_cooldown.text = str(_read_field(record, "cooldown", 0))
-	_repeatable.set_pressed_no_signal(bool(_read_field(record, "repeatable", false)))
-	_spirit_cost.text = _integer_text(_read_field(record, "spiritPointCost", _default_spirit_cost()))
-	var raw_material: Variant = _read_field(record, "materialCost", null)
+	_name.text = str(Files.field(record, "name", ""))
+	Options.select(_behavior, str(Files.field(record, "behavior", PASSIVE_BEHAVIOR if _categories.selected == PASSIVE_TAB else "Heal")))
+	Options.select(_passive_category, str(Files.field(record, "passiveCategory", "")))
+	Options.select(_bonus_type, str(Files.field(record, "bonusType", "")))
+	_casting.text = Files.number_text(Files.field(record, "castingTime", 6))
+	_channeling.set_pressed_no_signal(bool(Files.field(record, "channeling", false)))
+	_cooldown.text = Files.number_text(Files.field(record, "cooldown", 0))
+	_repeatable.set_pressed_no_signal(bool(Files.field(record, "repeatable", false)))
+	_spirit_cost.text = Files.number_text(Files.field(record, "spiritPointCost", _default_spirit_cost()))
+	var raw_material: Variant = Files.field(record, "materialCost", null)
 	var material: Dictionary = raw_material if raw_material is Dictionary else {}
-	_select(_material_kind, str(_read_field(material, "kind", "")))
-	_material_amount.text = _integer_text(_read_field(material, "quantity", 1))
+	Options.select(_material_kind, str(Files.field(material, "kind", "")))
+	_material_amount.text = Files.number_text(Files.field(material, "quantity", 1))
 	_update_material_cost()
-	_minimum.text = _integer_text(_read_field(record, "minimum", 0))
-	_maximum.text = _integer_text(_read_field(record, "maximum", 0))
-	var raw_scaling: Variant = _read_field(record, "lifeScaling", null)
-	var legacy := bool(_read_field(record, "divideByTargetLife", false))
+	_minimum.text = Files.number_text(Files.field(record, "minimum", 0))
+	_maximum.text = Files.number_text(Files.field(record, "maximum", 0))
+	var raw_scaling: Variant = Files.field(record, "lifeScaling", null)
+	var legacy := bool(Files.field(record, "divideByTargetLife", false))
 	var scaling: Dictionary = raw_scaling if raw_scaling is Dictionary else {}
 	_life_enabled.button_pressed = raw_scaling != null or legacy
 	_life_fields.visible = _life_enabled.button_pressed
-	_life_neutral.text = str(_read_field(scaling, "neutralPercent", 50)) if raw_scaling == null or raw_scaling is Dictionary else ""
-	var coefficient: Variant = _read_field(scaling, "coefficient", 1)
+	_life_neutral.text = Files.number_text(Files.field(scaling, "neutralPercent", 50)) if raw_scaling == null or raw_scaling is Dictionary else ""
+	var coefficient: Variant = Files.field(scaling, "coefficient", 1)
 	if coefficient is int or coefficient is float:
-		_life_coefficient.text = str(absf(float(coefficient)))
-		_select(_life_direction, "Higher" if coefficient < 0 else "Lower")
+		_life_coefficient.text = Files.number_text(absf(float(coefficient)))
+		Options.select(_life_direction, "Higher" if coefficient < 0 else "Lower")
 	else:
 		_life_coefficient.text = ""
-		_select(_life_direction, "Lower")
+		Options.select(_life_direction, "Lower")
 	for row in _rows:
 		_terms.remove_child(row.panel)
 		row.panel.queue_free()
 	_rows.clear()
-	var terms: Variant = _read_field(record, "terms", [])
+	var terms: Variant = Files.field(record, "terms", [])
 	if terms is Array:
 		for term in terms: _add_term(term if term is Dictionary else {"invalid": true})
 	else:
 		_add_term({"invalid": true})
 	_ensure_blank_term()
-	_select(_test_skill, str(_read_field(record, "testSkill", "")))
-	_select(_test_attribute, str(_read_field(record, "testAttribute", "")))
-	_select(_resistance, str(_read_field(record, "resistance", "")))
-	_select(_damage_type, str(_read_field(record, "damageType", "")))
-	_select(_target, str(_read_field(record, "target", "Free")))
+	Options.select(_test_skill, str(Files.field(record, "testSkill", "")))
+	Options.select(_test_attribute, str(Files.field(record, "testAttribute", "")))
+	Options.select(_resistance, str(Files.field(record, "resistance", "")))
+	Options.select(_damage_type, str(Files.field(record, "damageType", "")))
+	Options.select(_target, str(Files.field(record, "target", "Free")))
 	var summaries := EffectCatalog.load_summaries()
 	_effect_options.assign(summaries.effects)
 	for row in _effect_rows:
 		_effects.remove_child(row.panel)
 		row.panel.queue_free()
 	_effect_rows.clear()
-	var applied: Variant = _read_field(record, "effects", [])
+	var applied: Variant = Files.field(record, "effects", [])
 	if applied is Array:
 		for entry in applied: _add_effect(entry if entry is Dictionary else {"invalid": true})
 	else:
@@ -384,9 +384,9 @@ func _add_term(original: Dictionary) -> void:
 	var stat := SearchablePicker.option()
 	var multiplier := LineEdit.new()
 	multiplier.custom_minimum_size.x = 90
-	_fill(kind, KINDS, str(_read_field(original, "kind", "")))
-	_fill(stat, _stats(_value(kind)), str(_read_field(original, "stat", "")))
-	multiplier.text = str(_read_field(original, "multiplier", 1))
+	Options.fill(kind, KINDS, str(Files.field(original, "kind", "")))
+	Options.fill(stat, _stats(Options.value(kind)), str(Files.field(original, "stat", "")))
+	multiplier.text = Files.number_text(Files.field(original, "multiplier", 1))
 	if original.has("invalid"): kind.select(-1)
 	panel.add_child(kind)
 	panel.add_child(stat)
@@ -403,7 +403,7 @@ func _add_term(original: Dictionary) -> void:
 	)
 	_rows.append({"panel": panel, "kind": kind, "stat": stat, "multiplier": multiplier, "source": original, "remove": remove})
 	kind.item_selected.connect(func(_i: int) -> void:
-		_fill(stat, _stats(_value(kind)), "")
+		Options.fill(stat, _stats(Options.value(kind)), "")
 		if stat.item_count > 0: stat.select(0)
 		_ensure_blank_term()
 		_mark_dirty()
@@ -429,7 +429,7 @@ func _add_effect(original: Dictionary) -> void:
 	_effects.add_child(panel)
 	var effect := SearchablePicker.option()
 	_fill_effect_picker(effect)
-	_select(effect, str(_read_field(original, "effectId", "")))
+	Options.select(effect, str(Files.field(original, "effectId", "")))
 	if original.has("invalid"): effect.select(-1)
 	panel.add_child(effect)
 	var remove := _button(panel, "Remove", func() -> void:
@@ -468,10 +468,10 @@ func _refresh_effect_options() -> void:
 	_effect_options.assign(EffectCatalog.load_summaries().effects)
 	for row in _effect_rows:
 		var picker: OptionButton = row.effect
-		var chosen := _value(picker)
+		var chosen := Options.value(picker)
 		var had_choice := picker.selected >= 0
 		_fill_effect_picker(picker)
-		_select(picker, chosen)
+		Options.select(picker, chosen)
 		if not had_choice:
 			picker.select(-1)
 
@@ -482,7 +482,7 @@ func _fill_effect_picker(picker: OptionButton) -> void:
 		picker.set_item_metadata(picker.item_count - 1, option.id)
 
 func _update_visibility() -> void:
-	var behavior := _value(_behavior)
+	var behavior := Options.value(_behavior)
 	var meditating := behavior == "Meditate"
 	_spirit_cost.editable = not meditating
 	if meditating:
@@ -502,7 +502,7 @@ func _update_visibility() -> void:
 	_tabs.set_page_visible(_effects_page, not using_item)
 
 func _update_material_cost() -> void:
-	_material_amount_row.visible = not _value(_material_kind).is_empty()
+	_material_amount_row.visible = not Options.value(_material_kind).is_empty()
 
 ## The record the form describes, or the error that stops it from being saved.
 func _build_record() -> Dictionary:
@@ -511,25 +511,25 @@ func _build_record() -> Dictionary:
 	if id.is_empty() or title.is_empty():
 		return {"error": "Enter the power's identifier and name."}
 	for i in _records.size():
-		if i != _selected and str(_read_field(_records[i], "id", "")).nocasecmp_to(id) == 0:
+		if i != _selected and str(Files.field(_records[i], "id", "")).nocasecmp_to(id) == 0:
 			return {"error": "A power with this identifier already exists."}
-	var passive := _value(_behavior) == PASSIVE_BEHAVIOR
-	var casting := _number(_casting.text)
-	var cooldown := _number(_cooldown.text)
+	var passive := Options.value(_behavior) == PASSIVE_BEHAVIOR
+	var casting := Files.number(_casting.text)
+	var cooldown := Files.number(_cooldown.text)
 	var spirit_cost := _spirit_cost.text.strip_edges()
-	var material_kind := _value(_material_kind)
+	var material_kind := Options.value(_material_kind)
 	var material_amount := _material_amount.text.strip_edges()
 	var minimum := _minimum.text.strip_edges()
 	var maximum := _maximum.text.strip_edges()
-	if not passive and (not is_finite(casting) or casting < 0 or casting > MAX_FLOAT):
+	if not passive and (is_nan(casting) or casting < 0):
 		return {"error": "Enter a casting time of zero or more."}
-	if not passive and (not is_finite(cooldown) or cooldown < 0 or cooldown > MAX_FLOAT):
+	if not passive and (is_nan(cooldown) or cooldown < 0):
 		return {"error": "Enter a cooldown of zero or more."}
 	if not passive and (not spirit_cost.is_valid_int() or spirit_cost.to_int() < 0 or spirit_cost.to_int() > 2147483647):
 		return {"error": "Enter a non-negative whole Spirit Points cost."}
 	if not passive and _material_kind.selected < 0:
 		return {"error": "Select the material for the cost."}
-	if passive and _value(_passive_category).is_empty():
+	if passive and Options.value(_passive_category).is_empty():
 		return {"error": "Select the passive category."}
 	if not passive and not material_kind.is_empty() and (not material_amount.is_valid_int() or material_amount.to_int() <= 0 or material_amount.to_int() > 2147483647):
 		return {"error": "Enter a whole material quantity greater than zero."}
@@ -539,81 +539,81 @@ func _build_record() -> Dictionary:
 		maximum = "0"
 	if not minimum.is_valid_int() or not maximum.is_valid_int() or minimum.to_int() < 0 or maximum.to_int() < minimum.to_int() or maximum.to_int() > 2147483647:
 		return {"error": "Enter non-negative whole values, with the maximum greater than or equal to the minimum."}
-	if _value(_behavior).is_empty():
+	if Options.value(_behavior).is_empty():
 		return {"error": "Select the effect."}
 	var effects: Array = []
-	for row in _effect_rows if _value(_behavior) != USE_ITEM_BEHAVIOR else []:
+	for row in _effect_rows if Options.value(_behavior) != USE_ITEM_BEHAVIOR else []:
 		if _effect_is_blank(row):
 			continue
-		if _value(row.effect).is_empty():
+		if Options.value(row.effect).is_empty():
 			return {"error": "Select every applied effect."}
 		var entry: Dictionary = row.source.duplicate(true)
-		_write_field(entry, "effectId", _value(row.effect))
-		entry.erase(_key(entry, "tier"))
+		Files.set_field(entry, "effectId", Options.value(row.effect))
+		entry.erase(Files.field_key(entry, "tier"))
 		effects.append(entry)
-	if _value(_behavior) == "ApplyEffects" and effects.is_empty():
+	if Options.value(_behavior) == "ApplyEffects" and effects.is_empty():
 		return {"error": "Select at least one effect to apply."}
 	if passive and effects.size() != 1:
 		return {"error": "Select the one effect of the passive power."}
-	if _test.visible and (_value(_test_skill).is_empty() or _value(_test_attribute).is_empty()):
+	if _test.visible and (Options.value(_test_skill).is_empty() or Options.value(_test_attribute).is_empty()):
 		return {"error": "Select the test skill and attribute."}
-	if _resistance_row.visible and _value(_behavior) == "GoblinPunch" and _value(_resistance).is_empty():
+	if _resistance_row.visible and Options.value(_behavior) == "GoblinPunch" and Options.value(_resistance).is_empty():
 		return {"error": "Select the resistance."}
-	if _damage_row.visible and _value(_damage_type).is_empty():
+	if _damage_row.visible and Options.value(_damage_type).is_empty():
 		return {"error": "Select the damage type."}
 	var life_scaling: Variant = null
 	if has_values and _life_enabled.button_pressed:
-		var neutral := _number(_life_neutral.text)
-		var coefficient := _number(_life_coefficient.text)
-		if not is_finite(neutral) or neutral < 0 or neutral > 100:
+		var neutral := Files.number(_life_neutral.text)
+		var coefficient := Files.number(_life_coefficient.text)
+		if is_nan(neutral) or neutral < 0 or neutral > 100:
 			return {"error": "Enter a neutral life between 0 and 100%."}
-		if not is_finite(coefficient) or coefficient < 0 or coefficient > MAX_FLOAT or _value(_life_direction).is_empty():
+		if is_nan(coefficient) or coefficient < 0 or Options.value(_life_direction).is_empty():
 			return {"error": "Enter a non-negative coefficient and select the scaling direction."}
-		var previous: Variant = _read_field(_records[_selected], "lifeScaling", null) if _selected >= 0 else null
+		var previous: Variant = Files.field(_records[_selected], "lifeScaling", null) if _selected >= 0 else null
 		life_scaling = previous.duplicate(true) if previous is Dictionary else {}
-		_write_field(life_scaling, "neutralPercent", neutral)
-		_write_field(life_scaling, "coefficient", -coefficient if _value(_life_direction) == "Higher" else coefficient)
+		Files.set_field(life_scaling, "neutralPercent", neutral)
+		Files.set_field(life_scaling, "coefficient", -coefficient if Options.value(_life_direction) == "Higher" else coefficient)
 	var terms: Array = []
 	for row in _rows if has_values else []:
 		if _term_is_blank(row):
 			continue
-		var multiplier := _number(row.multiplier.text)
-		if _value(row.kind).is_empty() or _value(row.stat).is_empty() or not is_finite(multiplier) or absf(multiplier) > MAX_FLOAT:
+		var multiplier := Files.number(row.multiplier.text)
+		if Options.value(row.kind).is_empty() or Options.value(row.stat).is_empty() or is_nan(multiplier):
 			return {"error": "Check the type, stat and coefficient of the contributions."}
 		var term: Dictionary = row.source.duplicate(true)
-		_write_field(term, "kind", _value(row.kind))
-		_write_field(term, "stat", _value(row.stat))
-		_write_field(term, "multiplier", multiplier)
+		Files.set_field(term, "kind", Options.value(row.kind))
+		Files.set_field(term, "stat", Options.value(row.stat))
+		Files.set_field(term, "multiplier", multiplier)
 		terms.append(term)
 	var record: Dictionary = _records[_selected].duplicate(true) if _selected >= 0 else {}
-	_write_field(record, "id", id)
-	_write_field(record, "name", title)
-	_write_field(record, "category", "Technique" if _categories.selected == PASSIVE_TAB else _categories.selected)
-	_write_field(record, "behavior", _value(_behavior))
-	_write_optional(record, "passiveCategory", _value(_passive_category), passive)
+	Files.set_field(record, "id", id)
+	Files.set_field(record, "name", title)
+	Files.set_field(record, "category", "Technique" if _categories.selected == PASSIVE_TAB else _categories.selected)
+	Files.set_field(record, "behavior", Options.value(_behavior))
+	_write_optional(record, "passiveCategory", Options.value(_passive_category), passive)
 	_write_optional(record, "castingTime", casting, not passive)
 	_write_optional(record, "channeling", true, not passive and _channeling.button_pressed)
 	_write_optional(record, "cooldown", cooldown, not passive and cooldown > 0)
 	_write_optional(record, "repeatable", true, not _scoped and _repeatable.button_pressed)
 	if passive:
-		record.erase(_key(record, "spiritPointCost"))
-	elif _read_field(record, "spiritPointCost", null) != null or _value(_behavior) == "Meditate" \
+		record.erase(Files.field_key(record, "spiritPointCost"))
+	elif Files.field(record, "spiritPointCost", null) != null or Options.value(_behavior) == "Meditate" \
 		or spirit_cost.to_int() != int(_default_spirit_cost()):
-		_write_field(record, "spiritPointCost", spirit_cost.to_int())
+		Files.set_field(record, "spiritPointCost", spirit_cost.to_int())
 	_write_optional(record, "materialCost", {"kind": material_kind, "quantity": material_amount.to_int()}, not passive and not material_kind.is_empty())
-	_write_field(record, "minimum", minimum.to_int())
-	_write_field(record, "maximum", maximum.to_int())
-	_write_field(record, "terms", terms)
-	_write_optional(record, "testSkill", _value(_test_skill), _test.visible)
-	_write_optional(record, "testAttribute", _value(_test_attribute), _test.visible)
-	_write_optional(record, "resistance", _value(_resistance), _resistance_row.visible and not _value(_resistance).is_empty())
-	_write_optional(record, "damageType", _value(_damage_type), _damage_row.visible)
-	_write_optional(record, "target", "Caster" if _value(_behavior) == USE_ITEM_BEHAVIOR else _value(_target),
-		_value(_behavior) == USE_ITEM_BEHAVIOR or (_target_row.visible and _value(_target) == "Caster"))
+	Files.set_field(record, "minimum", minimum.to_int())
+	Files.set_field(record, "maximum", maximum.to_int())
+	Files.set_field(record, "terms", terms)
+	_write_optional(record, "testSkill", Options.value(_test_skill), _test.visible)
+	_write_optional(record, "testAttribute", Options.value(_test_attribute), _test.visible)
+	_write_optional(record, "resistance", Options.value(_resistance), _resistance_row.visible and not Options.value(_resistance).is_empty())
+	_write_optional(record, "damageType", Options.value(_damage_type), _damage_row.visible)
+	_write_optional(record, "target", "Caster" if Options.value(_behavior) == USE_ITEM_BEHAVIOR else Options.value(_target),
+		Options.value(_behavior) == USE_ITEM_BEHAVIOR or (_target_row.visible and Options.value(_target) == "Caster"))
 	_write_optional(record, "effects", effects, not effects.is_empty())
-	_write_optional(record, "bonusType", _value(_bonus_type), _bonus_type_row.visible and not _value(_bonus_type).is_empty())
-	record.erase(_key(record, "divideByTargetLife"))
-	_write_field(record, "lifeScaling", life_scaling)
+	_write_optional(record, "bonusType", Options.value(_bonus_type), _bonus_type_row.visible and not Options.value(_bonus_type).is_empty())
+	record.erase(Files.field_key(record, "divideByTargetLife"))
+	Files.set_field(record, "lifeScaling", life_scaling)
 	return {"error": "", "record": record, "id": id}
 
 func _save_power(automatic := false) -> void:
@@ -643,7 +643,7 @@ func _save_power(automatic := false) -> void:
 
 func _ask_removal() -> void:
 	if _selected < 0: return
-	var title := str(_read_field(_records[_selected], "name", "this power"))
+	var title := str(Files.field(_records[_selected], "name", "this power"))
 	_remove_confirm.dialog_text = ("Remove %s and its Anima Stone and strategy links?" if _scoped
 		else "Remove %s? Masters, monsters and encounters that use it lose it too.") % title
 	_remove_confirm.popup_centered()
@@ -689,15 +689,15 @@ func _restore_selection() -> void:
 			return
 
 func _selected_id() -> String:
-	return str(_read_field(_records[_selected], "id", "")) if _selected >= 0 and _selected < _records.size() and _records[_selected] is Dictionary else ""
+	return str(Files.field(_records[_selected], "id", "")) if _selected >= 0 and _selected < _records.size() and _records[_selected] is Dictionary else ""
 
 ## Passive powers have their own tab; every other power is listed by its category.
 static func _tab_of(record: Variant) -> String:
 	if record is not Dictionary:
 		return ""
-	if str(_read_field(record, "behavior", "")) == PASSIVE_BEHAVIOR:
+	if str(Files.field(record, "behavior", "")) == PASSIVE_BEHAVIOR:
 		return PASSIVE_TAB
-	return str(_read_field(record, "category", ""))
+	return str(Files.field(record, "category", ""))
 
 ## A new power takes the behaviors of the tab it is made in: the passive tab offers only Passive.
 func _behaviors_of_tab() -> Dictionary:
@@ -705,18 +705,8 @@ func _behaviors_of_tab() -> Dictionary:
 
 static func _default_spirit_cost() -> Variant:
 	var config := Files.read_object("res://assets/data/game_config.json")
-	var settings: Variant = _read_field(config.data, "spiritPoints", {}) if config.ok else {}
-	return _read_field(settings, "defaultPowerCost", 20) if settings is Dictionary else 20
-
-
-static func _integer_text(value: Variant) -> String:
-	if value is float and is_finite(value) and value == floorf(value) and absf(value) <= 2147483647:
-		return str(int(value))
-	return str(value)
-
-static func _number(value: String) -> float:
-	var input := value.strip_edges().replace(",", ".")
-	return input.to_float() if input.is_valid_float() else NAN
+	var settings: Variant = Files.field(config.data, "spiritPoints", {}) if config.ok else {}
+	return Files.field(settings, "defaultPowerCost", 20) if settings is Dictionary else 20
 
 static func _stats(kind: String) -> Dictionary:
 	match kind:
@@ -724,13 +714,6 @@ static func _stats(kind: String) -> Dictionary:
 		"Skill": return StatBonusFields.SKILLS
 		"Property": return StatBonusFields.PROPERTIES
 	return {}
-
-static func _fill(option: OptionButton, options: Dictionary, selected: String) -> void:
-	option.clear()
-	for key in Files.keys_by_label(options):
-		option.add_item(options[key])
-		option.set_item_metadata(option.item_count - 1, key)
-	_select(option, selected)
 
 ## The resistances to choose from, after the choice of having none, which makes the power test against a difficulty.
 func _fill_resistances() -> void:
@@ -741,30 +724,9 @@ func _fill_resistances() -> void:
 		_resistance.add_item(RESISTANCES[key])
 		_resistance.set_item_metadata(_resistance.item_count - 1, key)
 
-static func _select(option: OptionButton, selected: String) -> void:
-	option.select(-1)
-	for i in option.item_count:
-		if str(option.get_item_metadata(i)).nocasecmp_to(selected) == 0:
-			option.select(i)
-			return
-
-static func _value(option: OptionButton) -> String:
-	return str(option.get_item_metadata(option.selected)) if option.selected >= 0 else ""
-
-static func _key(record: Dictionary, key: String) -> String:
-	for existing in record:
-		if str(existing).nocasecmp_to(key) == 0: return existing
-	return key
-
 static func _write_optional(record: Dictionary, key: String, value: Variant, present: bool) -> void:
-	if present: _write_field(record, key, value)
-	else: record.erase(_key(record, key))
-
-static func _read_field(record: Dictionary, key: String, fallback: Variant) -> Variant:
-	return record.get(_key(record, key), fallback)
-
-static func _write_field(record: Dictionary, key: String, value: Variant) -> void:
-	record[_key(record, key)] = value
+	if present: Files.set_field(record, key, value)
+	else: Files.erase_field(record, key)
 
 static func _button(parent: Control, title: String, action: Callable) -> Button:
 	var button := Button.new()

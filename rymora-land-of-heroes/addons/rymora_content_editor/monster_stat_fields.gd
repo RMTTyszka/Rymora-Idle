@@ -21,9 +21,9 @@ func add_pages(add_page: Callable) -> void:
 
 
 func display(record: Dictionary) -> void:
-	_attributes.display(_stored(record, "attributeBonuses"))
-	_skills.display(_stored(record, "skillBonuses"))
-	_properties.display(_stored(record, "propertyBonuses"))
+	_attributes.display(Files.field(record, "attributeBonuses", {}))
+	_skills.display(Files.field(record, "skillBonuses", {}))
+	_properties.display(Files.field(record, "propertyBonuses", {}))
 
 
 ## Returns the points of each section, or {"error": message, "page": title of the section that failed}.
@@ -38,7 +38,3 @@ func serialize() -> Dictionary:
 	if not properties.error.is_empty():
 		return {"error": properties.error, "page": _properties.name}
 	return {"error": "", "attributes": attributes.values, "skills": skills.values, "properties": properties.values}
-
-
-static func _stored(record: Dictionary, key: String) -> Variant:
-	return record.get(Files.field_key(record, key), {})

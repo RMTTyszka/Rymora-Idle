@@ -149,4 +149,3 @@ static func _monster_reference(source: Dictionary) -> String:
 	if id == null:
 		id = Files.field(source, "creatureName")
 	return "" if id == null else str(id)
-

@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Options = preload("res://addons/rymora_content_editor/option_choices.gd")
 const Records = preload("res://addons/rymora_content_editor/record_editor.gd")
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const Sandbox = preload("res://tools/check_sandbox.gd")
@@ -41,7 +42,7 @@ func _run() -> void:
 	monsters._fill_archetype_option("fighter-id")
 	monsters._fill_race_option("")
 	_check(_texts(monsters._monster_race) == ["None", "Goblin", "Orc"], "Races are listed after None, sorted by name")
-	_check(Records._option_value(monsters._monster_race).is_empty(), "A monster without a race shows None")
+	_check(Options.value(monsters._monster_race).is_empty(), "A monster without a race shows None")
 
 	var record := {"race": "goblin-id"}
 	_check(monsters._apply_fields(record).is_empty() and not record.has("race"), "Choosing None removes the race")
@@ -107,7 +108,7 @@ func _check_race_monster_editor() -> void:
 	_check(new_buttons.size() == 1, "The race offers a New monster button")
 	if new_buttons.size() == 1:
 		new_buttons[0].pressed.emit()
-		_check(scoped._monster_race.disabled and Records._option_value(scoped._monster_race) == race_id, "New monsters start with this race selected")
+		_check(scoped._monster_race.disabled and Options.value(scoped._monster_race) == race_id, "New monsters start with this race selected")
 		scoped._monster_fields._use_natural_everywhere()
 		var gear: Dictionary = scoped._monster_fields._panels
 		gear.MainHand._natural.display({"kind": "Weapon", "size": "Light", "damageCategory": "Cutting"})
