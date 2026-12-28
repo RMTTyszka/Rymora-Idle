@@ -254,7 +254,7 @@ public sealed partial class GameApplication
         var crafter = FindLivingMember(party, crafterId)!;
         return new ActionStart(new PartyActionRequest(
                 PartyActionType.Craft, PartyActionEndType.ByCount, Config.Crafting.AttemptSeconds,
-                LimitCount: Math.Min(quantity, order.CountCraftable(crafter.Inventory)), Crafting: order, HeroId: crafter.Id));
+                LimitCount: Math.Min(quantity, order.CountCraftable(MaterialSourcesOf(crafter))), Crafting: order, HeroId: crafter.Id));
     }
 
     /// <summary>

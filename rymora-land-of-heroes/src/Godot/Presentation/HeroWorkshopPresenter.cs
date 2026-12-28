@@ -82,7 +82,7 @@ public partial class HeroWorkshopPresenter : PanelContainer
             SyncCrafting(party);
         foreach (var section in _sections)
         {
-            var carried = party.Members.Sum(hero => hero.Inventory.GetQuantity(section.Order.MaterialKey, section.Order.Material.Level));
+            var carried = party.ItemCarriers.Sum(carrier => carrier.Inventory.GetQuantity(section.Order.MaterialKey, section.Order.Material.Level));
             section.Detail.Text = $"{carried:N0} in the party's inventory";
         }
 
@@ -311,12 +311,14 @@ public partial class HeroWorkshopPresenter : PanelContainer
         return order.Recipe.ProductQuantity == 1 ? $"{materials} per item" : $"{materials} for {order.Recipe.ProductQuantity:N0}";
     }
 
-    /// <summary>How much of what the order takes the hero carries, such as "6 Ruby and 2 Iron Ingot carried".</summary>
-    private static string CarriedText(Creature hero, CraftingOrder order)
+    /// <summary>How much of what the order takes the hero and their mount carry, such as "6 Ruby and 2 Iron Ingot carried".</summary>
+    private string CarriedText(Creature hero, CraftingOrder order)
     {
-        var carried = $"{hero.Inventory.GetQuantity(order.MaterialKey, order.Material.Level):N0} {MaterialLabel(order.Material)}";
+        var sources = _application.MaterialSourcesOf(hero);
+        int Carried(string key, int level) => sources.Sum(source => source.GetQuantity(key, level));
+        var carried = $"{Carried(order.MaterialKey, order.Material.Level):N0} {MaterialLabel(order.Material)}";
         return order.Setting is { } setting
-            ? $"{carried} and {hero.Inventory.GetQuantity(ContentKey.Of(setting), setting.Level):N0} {MaterialLabel(setting)} carried"
+            ? $"{carried} and {Carried(ContentKey.Of(setting), setting.Level):N0} {MaterialLabel(setting)} carried"
             : $"{carried} carried";
     }
 

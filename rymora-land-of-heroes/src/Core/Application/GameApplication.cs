@@ -809,7 +809,7 @@ public sealed partial class GameApplication
         {
             return CraftingAvailability.PartyBusy;
         }
-        if (order.CountCraftable(crafter.Inventory) == 0)
+        if (order.CountCraftable(MaterialSourcesOf(crafter)) == 0)
         {
             return CraftingAvailability.NotEnoughMaterial;
         }
@@ -1936,7 +1936,7 @@ public sealed partial class GameApplication
         var outcomes = new Dictionary<CraftingOutcome, int>();
         while (true)
         {
-            if (order.CountCraftable(crafter.Inventory) == 0)
+            if (order.CountCraftable(MaterialSourcesOf(crafter)) == 0)
             {
                 GiveUpCurrentAction(party, $"{crafter.Name} ran out of material.");
                 break;
@@ -2023,7 +2023,7 @@ public sealed partial class GameApplication
         var outcome = Config.Crafting.Resolve(test, previousFailures);
         if (outcome != CraftingOutcome.Failed)
         {
-            order.TryConsumeMaterial(crafter.Inventory);
+            order.TryConsumeMaterial(MaterialSourcesOf(crafter));
         }
         if (outcome == CraftingOutcome.Crafted)
         {
@@ -2034,12 +2034,15 @@ public sealed partial class GameApplication
     }
 
     /// <summary>
-    /// Where the product of one attempt goes: the first holder of the crafter with room for it. The materials leave the crafter,
-    /// so the crafter only needs room for what the attempt adds on balance.
+    /// Where the product of one attempt goes: the first holder of the crafter with room for it, counting what the attempt
+    /// takes out of that holder's backpack.
     /// </summary>
-    private Creature? ProductHolder(Creature crafter, CraftingOrder order) =>
-        ItemHoldersOf(crafter).FirstOrDefault(holder => Config.Carrying.CanCarry(holder,
-            holder == crafter ? order.WeightChange : order.ProductWeightPerAttempt));
+    private Creature? ProductHolder(Creature crafter, CraftingOrder order)
+    {
+        var takes = order.PlanTakes(MaterialSourcesOf(crafter));
+        return ItemHoldersOf(crafter).FirstOrDefault(holder => Config.Carrying.CanCarry(holder,
+            order.ProductWeightPerAttempt - takes.Where(take => take.Source == holder.Inventory).Sum(take => take.Weight)));
+    }
 
     /// <summary>Ends a gathering or crafting action once its hero cannot carry what it would produce next.</summary>
     private void StopBecauseInventoryIsFull(GameParty party, Creature hero)

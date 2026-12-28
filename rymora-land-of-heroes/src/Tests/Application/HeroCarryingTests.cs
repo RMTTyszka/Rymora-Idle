@@ -192,6 +192,22 @@ public sealed class HeroCarryingTests
     }
 
     [Fact]
+    public void Crafting_takes_its_materials_from_the_hero_first_and_then_from_their_mount()
+    {
+        var (application, party) = CreateApplication(iron: 1);
+        var mount = TestObjectMother.CreateCreature("Horse");
+        mount.Inventory.AddItem(new Item(Iron.Name, Iron.Level, Iron.Weight, 3, Iron.Id, Iron.Kind));
+        party.Leader!.SetMount(mount);
+
+        Assert.True(application.StartCrafting(party.Id, IronDagger, 2));
+        application.Update(10);
+
+        Assert.Equal(2, party.Leader!.Inventory.GetQuantity(IronDagger.ItemId, Iron.Level));
+        Assert.Equal(0, party.Leader!.Inventory.GetQuantity(Iron.Id, Iron.Level));
+        Assert.Equal(0, mount.Inventory.GetQuantity(Iron.Id, Iron.Level));
+    }
+
+    [Fact]
     public void Heroes_in_the_same_place_hand_items_to_each_other()
     {
         var party = CreateParty(iron: 3);

@@ -20,32 +20,68 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material,
         && HasValidSetting();
 
     /// <summary>How many items the materials in <paramref name="inventory"/> are enough for.</summary>
-    public int CountCraftable(Inventory inventory)
+    public int CountCraftable(Inventory inventory) => CountCraftable([inventory]);
+
+    /// <summary>How many items the materials in all of <paramref name="sources"/> together are enough for.</summary>
+    public int CountCraftable(IReadOnlyList<Inventory> sources)
     {
-        var byMaterial = inventory.GetQuantity(MaterialKey, Material.Level) / Recipe.MaterialQuantity;
+        var byMaterial = sources.Sum(source => source.GetQuantity(MaterialKey, Material.Level)) / Recipe.MaterialQuantity;
         return (Recipe.Setting, Setting) switch
         {
             (null, _) => byMaterial,
-            ({ } required, { } setting) => Math.Min(byMaterial, inventory.GetQuantity(ContentKey.Of(setting), setting.Level) / required.Quantity),
+            ({ } required, { } setting) => Math.Min(byMaterial,
+                sources.Sum(source => source.GetQuantity(ContentKey.Of(setting), setting.Level)) / required.Quantity),
             _ => 0
         };
     }
 
     /// <summary>Takes from <paramref name="inventory"/> everything one item uses, or nothing when anything is missing.</summary>
-    public bool TryConsumeMaterial(Inventory inventory)
+    public bool TryConsumeMaterial(Inventory inventory) => TryConsumeMaterial([inventory]);
+
+    /// <summary>Takes everything one item uses from <paramref name="sources"/>, as <see cref="PlanTakes"/> says, or nothing when anything is missing.</summary>
+    public bool TryConsumeMaterial(IReadOnlyList<Inventory> sources)
     {
-        if (CountCraftable(inventory) == 0)
+        var takes = PlanTakes(sources);
+        foreach (var take in takes)
         {
-            return false;
+            take.Source.RemoveItem(take.Key, take.Level, take.Quantity);
         }
 
-        inventory.RemoveItem(MaterialKey, Material.Level, Recipe.MaterialQuantity);
+        return takes.Count > 0;
+    }
+
+    /// <summary>
+    /// What one item takes from each of <paramref name="sources"/>: each material from the first source on, moving to the next
+    /// when one runs out. Empty when the sources together don't have enough.
+    /// </summary>
+    public IReadOnlyList<MaterialTake> PlanTakes(IReadOnlyList<Inventory> sources)
+    {
+        if (CountCraftable(sources) == 0)
+        {
+            return [];
+        }
+
+        var takes = new List<MaterialTake>();
+        AddTakes(takes, sources, MaterialKey, Material.Level, Recipe.MaterialQuantity, Material.Weight);
         if (Recipe.Setting is { } required && Setting is { } setting)
         {
-            inventory.RemoveItem(ContentKey.Of(setting), setting.Level, required.Quantity);
+            AddTakes(takes, sources, ContentKey.Of(setting), setting.Level, required.Quantity, setting.Weight);
         }
 
-        return true;
+        return takes;
+    }
+
+    private static void AddTakes(List<MaterialTake> takes, IReadOnlyList<Inventory> sources, string key, int level, int quantity, float unitWeight)
+    {
+        foreach (var source in sources)
+        {
+            var taken = Math.Min(quantity, source.GetQuantity(key, level));
+            if (taken > 0)
+            {
+                takes.Add(new MaterialTake(source, key, level, taken, unitWeight));
+                quantity -= taken;
+            }
+        }
     }
 
     /// <summary>How much heavier the crafter gets when one attempt succeeds.</summary>
@@ -80,4 +116,10 @@ public sealed record CraftingOrder(CraftingRecipe Recipe, MaterialItem Material,
 
     private static bool IsValidMaterial(MaterialItem? material) => material is { Level: > 0 }
         && !string.IsNullOrWhiteSpace(material.Name) && float.IsFinite(material.Weight) && material.Weight >= 0;
+}
+
+/// <summary>Units of a material one crafting attempt takes from one backpack.</summary>
+public readonly record struct MaterialTake(Inventory Source, string Key, int Level, int Quantity, float UnitWeight)
+{
+    public float Weight => Quantity * UnitWeight;
 }

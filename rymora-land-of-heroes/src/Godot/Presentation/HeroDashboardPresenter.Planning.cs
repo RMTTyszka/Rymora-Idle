@@ -174,8 +174,7 @@ public partial class HeroDashboardPresenter
     private PartyPlanStep TravelStep(TilePosition destination) =>
         new(PartyPlanAction.Travel, destination, Cautious: _cautious.ButtonPressed, Mounted: Rides());
 
-    /// <summary>The party rides only when the option is shown, that is when one of its heroes has a mount.</summary>
-    private bool Rides() => _mounted.Visible && _mounted.ButtonPressed;
+    private bool Rides() => _mounted.ButtonPressed;
 
     private void StartPlannableActivity(PartyPlanStep step, Func<string, bool> start)
     {

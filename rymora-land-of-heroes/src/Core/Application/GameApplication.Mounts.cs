@@ -87,6 +87,10 @@ public sealed partial class GameApplication
     public IReadOnlyList<Creature> ItemHoldersOf(Creature hero) =>
         hero is { PrioritizesMountInventory: true, Mount: { } mount } ? [mount, hero] : [hero];
 
+    /// <summary>The backpacks crafting takes its materials from: the hero's first, then their mount's (Ramiro, 2026-12-28).</summary>
+    public IReadOnlyList<Inventory> MaterialSourcesOf(Creature hero) =>
+        hero.Mount is { } mount ? [hero.Inventory, mount.Inventory] : [hero.Inventory];
+
     /// <summary>The first holder of <paramref name="hero"/> that can take <paramref name="weight"/> more, or null when none can.</summary>
     private Creature? HolderWithRoomFor(Creature hero, float weight) =>
         ItemHoldersOf(hero).FirstOrDefault(holder => Config.Carrying.CanCarry(holder, weight));

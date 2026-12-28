@@ -153,7 +153,12 @@ public partial class HeroDashboardPresenter : Control
         {
             if (_application.Parties.Selected is { } selectedParty)
             {
-                if (selectedParty.Plan?.Status == PartyPlanStatus.Draft)
+                if (enabled && !selectedParty.Mounts.Any())
+                {
+                    _mounted.SetPressedNoSignal(false);
+                    ShowNotice("No hero of this party has a mount. Tame a creature that can be ridden to travel mounted.");
+                }
+                else if (selectedParty.Plan?.Status == PartyPlanStatus.Draft)
                     _application.SetPlanMountedMode(selectedParty.Id, enabled);
                 else
                     _application.SetMountedMode(selectedParty.Id, enabled);
@@ -351,8 +356,7 @@ public partial class HeroDashboardPresenter : Control
         SyncPlan(selected, activityPosition);
         _cautious.SetPressedNoSignal(drafting ? selected.Plan!.Cautious : selected.CautiousMode);
         _cautious.Disabled = runningPlan;
-        _mounted.Visible = selected.Mounts.Any();
-        _mounted.SetPressedNoSignal(drafting ? selected.Plan!.Mounted : selected.MountedMode);
+        _mounted.SetPressedNoSignal(selected.Mounts.Any() && (drafting ? selected.Plan!.Mounted : selected.MountedMode));
         _mounted.Disabled = runningPlan;
         var hero = selected.Leader;
         var isInCombat = selected.IsInCombat;
