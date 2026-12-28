@@ -865,6 +865,7 @@ Confirmed:
   - Craft (at a workshop).
   - Tame and Train animal (see Animal Taming).
 - Programs (macros) can also use the steps Move to, the gathering actions, Sell and Empty backpack. A Sell step skips the locked stacks and the program or the plan goes on (Ramiro, 2026-12-28).
+- Running an action is the same thing whether a plan or a macro runs it (Ramiro, 2026-12-28): the same checks, the same time, the same result and, when it cannot run, the same reason shown to the player. A Sell step sells what the heroes have, even when it is less than planned or nothing, and goes on; it only stops when no merchant there buys the item. Traveling always takes the time of the terrain.
 
 Confirmed:
 

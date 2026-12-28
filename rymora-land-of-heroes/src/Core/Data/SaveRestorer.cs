@@ -463,7 +463,7 @@ public static class SaveRestorer
         var kind = ParseEnum<MacroActionKind>(save.Kind);
         return kind switch
         {
-            MacroActionKind.MoveTo => new MoveToMacroAction(save.Id, RestorePosition(save.Destination!), save.UseTerrainTiming, save.Cautious),
+            MacroActionKind.MoveTo => new MoveToMacroAction(save.Id, RestorePosition(save.Destination!), save.Cautious),
             MacroActionKind.Mine or MacroActionKind.CutWood or MacroActionKind.Hunt or MacroActionKind.Fish or MacroActionKind.GatherHerbs
                 or MacroActionKind.Prospect or MacroActionKind.Tame or MacroActionKind.TrainAnimal => new GatherMacroAction(
                 save.Id,

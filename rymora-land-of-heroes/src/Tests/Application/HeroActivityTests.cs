@@ -390,9 +390,9 @@ public sealed class HeroActivityTests
         party.Position = Town;
         party.Leader!.Inventory.AddItem(new Item("Oak", 1, 4, 1, Kind: MaterialKind.Wood));
         application.StartRecordingMacro("miner");
-        application.RecordMoveAction("miner", Mine, useTerrainTiming: true);
+        application.RecordMoveAction("miner", Mine);
         application.RecordLocalGatherAction("miner", MacroActionKind.Mine, Iron, RepeatPolicy.Count(10));
-        application.RecordMoveAction("miner", Town, useTerrainTiming: true);
+        application.RecordMoveAction("miner", Town);
         application.RecordSellAction("miner", Iron);
         var macro = application.SaveRecordingMacro("miner", "Sell iron");
         application.AddMacroToProgram("miner", macro.Id, RepeatPolicy.Once);
@@ -641,7 +641,7 @@ public sealed class HeroActivityTests
         var miner = application.Parties.Get("miner");
         miner.Position = Town;
         application.StartRecordingMacro(miner.Id);
-        application.RecordMoveAction(miner.Id, Forest, useTerrainTiming: true);
+        application.RecordMoveAction(miner.Id, Forest);
         var macro = application.SaveRecordingMacro(miner.Id, "Forest");
         application.AddMacroToProgram(miner.Id, macro.Id, RepeatPolicy.Once);
 

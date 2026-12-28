@@ -105,11 +105,13 @@ public sealed partial class GameApplication
     /// party, no longer carries it, has not learned Use item or still waits for its cooldown, uses nothing, as a Sell step sells nothing when
     /// the group carries none.
     /// </summary>
-    private void RunUseItemStep(GameParty party, Automation.UseItemMacroAction use)
+    private ActionStart UseItem(GameParty party, Automation.UseItemMacroAction use)
     {
         if (FindLivingMember(party, HeroIdOrLeader(party, use.HeroId)) is { } hero)
         {
             TryUseItem(hero, ContentKey.Of(use.ItemId, use.ItemName), use.ItemLevel, out _, out _);
         }
+
+        return ActionStart.Done;
     }
 }

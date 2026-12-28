@@ -19,8 +19,7 @@ public sealed partial class GameApplication
     public bool CanTame(string partyId, string heroId)
     {
         var party = Parties.Get(partyId);
-        return CanStartLocalActivity(party) && FindLivingMember(party, heroId) is not null && !party.IsAnimalOwned
-            && CanTameAt(party.Position);
+        return CanStartLocalActivity(party) && StartOfTaming(party, heroId, cautious: false).Refusal is null;
     }
 
     /// <summary>Whether hero <paramref name="heroId"/> can train their animal where the party stands.</summary>
@@ -44,64 +43,15 @@ public sealed partial class GameApplication
     /// <summary>The hero tries to tame an animal of the terrain until one is tamed or the action is stopped.</summary>
     public bool StartTamingActivity(string partyId, string heroId, bool cautious = false)
     {
-        if (!CanTame(partyId, heroId))
-        {
-            return false;
-        }
-
-        ClearActionQueueForManualAction(partyId);
         var party = Parties.Get(partyId);
-        party.ActionQueue.Enqueue(CreateAnimalRequest(party, PartyActionType.Tame, heroId, cautious));
-        return true;
+        return StartManually(party, () => StartOfTaming(party, heroId, cautious));
     }
 
     /// <summary>The hero trains the <paramref name="focus"/> of their animal until the action is stopped. Only a safe place allows it.</summary>
     public bool StartAnimalTrainingActivity(string partyId, string heroId, AnimalFocus focus)
     {
-        if (!CanTrainAnimal(partyId, heroId))
-        {
-            return false;
-        }
-
-        ClearActionQueueForManualAction(partyId);
         var party = Parties.Get(partyId);
-        party.ActionQueue.Enqueue(CreateAnimalRequest(party, PartyActionType.TrainAnimal, heroId, focusId: focus.Id));
-        return true;
-    }
-
-    /// <summary>
-    /// A request to tame (one animal) or to train the <paramref name="focusId"/> of the animal (<paramref name="points"/> points, or until
-    /// stopped when 0). A macro names its action by <paramref name="automationActionId"/>; one started by hand while recording is recorded.
-    /// </summary>
-    private PartyActionRequest CreateAnimalRequest(GameParty party, PartyActionType action, string heroId, bool cautious = false, int points = 0,
-        string? automationActionId = null, string? focusId = null)
-    {
-        var count = action == PartyActionType.Tame ? 1 : points;
-        return new PartyActionRequest(action,
-            count > 0 ? PartyActionEndType.ByCount : PartyActionEndType.UntilStopped,
-            action == PartyActionType.Tame ? Config.Animals.TamingActionTime : Config.Animals.TrainingActionTime,
-            LimitCount: count > 0 ? count : null, AutomationActionId: automationActionId,
-            RecordingId: automationActionId is null ? party.Automation.Recording?.Id : null, Cautious: cautious, ItemId: focusId, HeroId: heroId);
-    }
-
-    /// <summary>The request a macro action to tame or train makes, or null when the program had to stop because it can't be done.</summary>
-    private PartyActionRequest? CreateAnimalRequestForAutomationAction(GameParty party, GatherMacroAction action, string executionId)
-    {
-        var heroId = HeroIdOrLeader(party, action.HeroId);
-        var type = AnimalAction.ActionOf(action.Kind);
-        var possible = FindLivingMember(party, heroId) is { } hero
-            && (type == PartyActionType.Tame
-                ? !party.IsAnimalOwned && CanTameAt(party.Position)
-                : hero.Companion is { } animal && !IsAtHighestLevel(animal) && AnimalFocus.TryParse(action.ItemId, out _) && CanTrainAt(party.Position));
-        if (!possible)
-        {
-            party.Automation.Runner.Fail(type == PartyActionType.Tame
-                ? "The party can't tame an animal here: it has one already, or the terrain has none to tame."
-                : "The hero can't train an animal here: there is none, it is at the highest level, the skill or attribute to train is unknown, or the place is not safe.");
-            return null;
-        }
-
-        return CreateAnimalRequest(party, type, heroId!, action.Cautious, points: 1, automationActionId: executionId, focusId: action.ItemId);
+        return StartManually(party, () => StartOfAnimalTraining(party, heroId, focus.Id, points: 0));
     }
 
     /// <summary>Lets the animal of hero <paramref name="heroId"/> go for good. The party must not be busy.</summary>
@@ -179,8 +129,7 @@ public sealed partial class GameApplication
             || (isTaming ? party.IsAnimalOwned || !CanTameAt(party.Position)
                 : hero.Companion is null || !CanTrainAt(party.Position) || !AnimalFocus.TryParse(request.AnimalFocusId, out focus)))
         {
-            FailAutomationIfCurrentActionIsAutomated(party, state, "The animal action can no longer be done.");
-            party.ActionQueue.Clear();
+            AbortCurrentAction(party, "The animal action can no longer be done.");
             return;
         }
 
@@ -217,14 +166,6 @@ public sealed partial class GameApplication
                 return;
             }
         }
-    }
-
-    /// <summary>Ends the current action and tells the plan and the program that run it.</summary>
-    private void FinishCurrentAction(GameParty party)
-    {
-        var completed = party.ActionQueue.CompleteCurrent();
-        CompletePlanStep(party);
-        NotifyAutomationActionCompleted(party, completed);
     }
 
     /// <summary>One cycle of taming. Returns whether an animal was tamed.</summary>

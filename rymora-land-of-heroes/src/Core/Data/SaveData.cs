@@ -179,7 +179,6 @@ public sealed record MacroActionSaveData(
     int? ItemLevel,
     float? ItemWeight,
     RepeatPolicySaveData? Repeat,
-    bool UseTerrainTiming = false,
     bool Cautious = false,
     string? ItemId = null,
     IReadOnlyList<BackpackConditionSaveData>? Conditions = null,

@@ -9,13 +9,6 @@ public static class AnimalAction
 
     public static bool Is(MacroActionKind kind) => kind is MacroActionKind.Tame or MacroActionKind.TrainAnimal;
 
-    public static PartyActionType ActionOf(MacroActionKind kind) => kind switch
-    {
-        MacroActionKind.Tame => PartyActionType.Tame,
-        MacroActionKind.TrainAnimal => PartyActionType.TrainAnimal,
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Macro action is not an animal action.")
-    };
-
     public static MacroActionKind MacroKindOf(PartyActionType action) => action switch
     {
         PartyActionType.Tame => MacroActionKind.Tame,

@@ -196,7 +196,7 @@ public static class SaveSnapshotBuilder
                 ItemLevel: null,
                 ItemWeight: null,
                 Repeat: null,
-                UseTerrainTiming: move.UseTerrainTiming, Cautious: move.Cautious),
+                Cautious: move.Cautious),
             GatherMacroAction gather => new MacroActionSaveData(
                 action.Id,
                 action.Kind.ToString(),

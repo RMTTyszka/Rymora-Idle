@@ -435,21 +435,8 @@ public sealed partial class GameApplication
     /// <summary>Hero <paramref name="heroId"/> gathers until stopped; the materials go to their backpack.</summary>
     public bool StartGatheringActivity(string partyId, string heroId, PartyActionType action, MaterialItem? material, bool cautious = false)
     {
-        var duration = Config.Collection.GetGatheringActionTime(action);
         var party = Parties.Get(partyId);
-        if (FindLivingMember(party, heroId) is not { } gatherer || !CanStartLocalActivity(party)
-            || !CanGatherAt(party.Position, action, string.IsNullOrEmpty(material?.Id) ? material?.Name : material.Id, material?.Level)
-            || material is not null && !CanCarry(gatherer, material.Weight))
-        {
-            return false;
-        }
-
-        ClearActionQueueForManualAction(partyId);
-        party.ActionQueue.Enqueue(new PartyActionRequest(
-            action, PartyActionEndType.UntilStopped, duration,
-            ItemName: material?.Name, ItemLevel: material?.Level, ItemWeight: material?.Weight,
-            IsDirectGathering: true, RecordingId: party.Automation.Recording?.Id, Cautious: cautious, ItemId: material?.Id, HeroId: gatherer.Id));
-        return true;
+        return StartManually(party, () => StartOfGathering(party, action, heroId, material, cycles: 0, cautious));
     }
 
     public bool StartCombatActivity(string partyId, EncounterTemplate encounter)
@@ -474,30 +461,15 @@ public sealed partial class GameApplication
     public bool StartExplorationActivity(string partyId)
     {
         var party = Parties.Get(partyId);
-        if (!CanStartLocalActivity(party) || !CanExploreCurrentPlace(party) || Config.Carrying.IsImmobile(party.Fighters)
-            || party.ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Explore)
-        {
-            return false;
-        }
-
-        ClearActionQueueForManualAction(partyId);
-        party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Explore, PartyActionEndType.UntilStopped, Config.EncounterInterval));
-        return true;
+        return party.ActionQueue.CurrentOrNextRequest?.ActionType != PartyActionType.Explore
+            && StartManually(party, () => StartOfExploration(party, seconds: 0));
     }
 
     public bool StartRestingActivity(string partyId)
     {
         var party = Parties.Get(partyId);
-        if (!CanStartLocalActivity(party) || !CanRestAt(party, party.Position)
-            || party.ActionQueue.CurrentOrNextRequest?.ActionType == PartyActionType.Rest)
-        {
-            return false;
-        }
-
-        ClearActionQueueForManualAction(partyId);
-        party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Rest, PartyActionEndType.UntilStopped,
-            Config.Recovery.RestSpirit.IntervalSeconds));
-        return true;
+        return party.ActionQueue.CurrentOrNextRequest?.ActionType != PartyActionType.Rest
+            && StartManually(party, () => StartOfRest(party, seconds: 0));
     }
 
     public float GetExplorationEncounterChance(string partyId)
@@ -589,7 +561,7 @@ public sealed partial class GameApplication
     public void RecordEmptyBackpackAction(string partyId, IReadOnlyList<BackpackCondition> conditions) =>
         RequireRecording(partyId).RecordEmptyBackpack(BackpackEmptying.Validate(conditions));
 
-    private void DiscardMatching(GameParty party, IReadOnlyList<BackpackCondition> conditions)
+    private ActionStart EmptyBackpacks(GameParty party, IReadOnlyList<BackpackCondition> conditions)
     {
         foreach (var hero in party.Members)
         {
@@ -598,6 +570,8 @@ public sealed partial class GameApplication
                 DiscardBatches(party, hero, discard);
             }
         }
+
+        return ActionStart.Done;
     }
 
     /// <summary>The merchant at <paramref name="position"/> who buys <paramref name="item"/>, when it is worth anything.</summary>
@@ -679,15 +653,7 @@ public sealed partial class GameApplication
             return true;
         }
 
-        if (!CanStartLocalActivity(party) || Config.Carrying.IsImmobile(party.Fighters)
-            || PlanTravelActivity(partyId, destination) is not { } travel)
-        {
-            return false;
-        }
-
-        ClearActionQueueForManualAction(partyId);
-        party.ActionQueue.Enqueue(travel with { RecordingId = party.Automation.Recording?.Id, Cautious = cautious });
-        return true;
+        return StartManually(party, () => StartOfTravel(party, destination, cautious));
     }
 
     private static bool CanStartLocalActivity(GameParty party) =>
@@ -720,11 +686,15 @@ public sealed partial class GameApplication
     public bool KnowsPlace(string partyId, TilePosition position) =>
         World.FindPlace(position) is { } place && Parties.Get(partyId).Members.Any(hero => hero.KnowsPlace(place.Id));
 
+    private bool HasGossip(TilePosition position, string tavernId) => FindTavern(position, tavernId) is { Gossips.Count: > 0 };
+
+    private TavernDefinition? FindTavern(TilePosition position, string tavernId) => World.GetTaverns(position)
+        .FirstOrDefault(tavern => string.Equals(tavern.Id, tavernId, StringComparison.OrdinalIgnoreCase));
+
     public string? Gossip(string partyId, string tavernId)
     {
         var party = Parties.Get(partyId);
-        var tavern = World.GetTaverns(party.Position).FirstOrDefault(tavern =>
-            string.Equals(tavern.Id, tavernId, StringComparison.OrdinalIgnoreCase));
+        var tavern = FindTavern(party.Position, tavernId);
         if (!CanStartLocalActivity(party) || tavern?.Gossips is not { Count: > 0 } gossips)
         {
             return null;
@@ -803,30 +773,10 @@ public sealed partial class GameApplication
     /// Starts a lesson that cannot be stopped: Lore tests repeat until they gather the progress the technique needs.
     /// The group stays safe from encounters until it ends.
     /// </summary>
-    public bool StartTraining(string partyId, string heroId, string masterId, string techniqueId) =>
-        StartTraining(partyId, heroId, masterId, techniqueId, fromPlan: false);
-
-    private bool StartTraining(string partyId, string heroId, string masterId, string techniqueId, bool fromPlan)
+    public bool StartTraining(string partyId, string heroId, string masterId, string techniqueId)
     {
         var party = Parties.Get(partyId);
-        if (GetTrainingAvailability(partyId, heroId, masterId, techniqueId) != TrainingAvailability.Available
-            || FindTechnique(party.Position, masterId, techniqueId) is not { Master: var master, Technique: var technique }
-            || !party.TrySpendCoins(technique.Price))
-        {
-            return false;
-        }
-
-        var trainee = FindTrainee(party, heroId)!;
-        if (!fromPlan)
-        {
-            ClearActionQueueForManualAction(partyId);
-        }
-        party.ActionQueue.Enqueue(new PartyActionRequest(
-            PartyActionType.Train, PartyActionEndType.ByCount, Config.Training.GetTestSeconds(technique.TrainingSeconds),
-            LimitCount: Config.Training.RequiredProgress,
-            Lesson: new TrainingLesson(master.Id, master.Name, technique, trainee.Id)));
-        RecordActivity(party, ActivityEventKind.TrainingStarted, subject: master.Name, coins: technique.Price, actor: trainee);
-        return true;
+        return StartManually(party, () => StartOfTraining(party, heroId, masterId, techniqueId));
     }
 
     private (MasterDefinition Master, TechniqueDefinition Technique)? FindTechnique(TilePosition position, string masterId, string techniqueId)
@@ -911,28 +861,10 @@ public sealed partial class GameApplication
     /// Starts crafting <paramref name="quantity"/> items. Failed attempts are repeated, and the work stops early when
     /// the material runs out or the next item would weigh the crafter down past what they can carry.
     /// </summary>
-    public bool StartCrafting(string partyId, string heroId, CraftingOrder order, int quantity) =>
-        StartCrafting(partyId, heroId, order, quantity, fromPlan: false);
-
-    private bool StartCrafting(string partyId, string heroId, CraftingOrder order, int quantity, bool fromPlan)
+    public bool StartCrafting(string partyId, string heroId, CraftingOrder order, int quantity)
     {
         var party = Parties.Get(partyId);
-        if (quantity <= 0 || GetCraftingAvailability(partyId, heroId, order) != CraftingAvailability.Available)
-        {
-            return false;
-        }
-
-        var crafter = FindLivingMember(party, heroId)!;
-
-        if (!fromPlan)
-        {
-            ClearActionQueueForManualAction(partyId);
-        }
-        party.ActionQueue.Enqueue(new PartyActionRequest(
-            PartyActionType.Craft, PartyActionEndType.ByCount, Config.Crafting.AttemptSeconds,
-            LimitCount: Math.Min(quantity, order.CountCraftable(crafter.Inventory)), Crafting: order, HeroId: crafter.Id));
-        RecordCrafting(party, ActivityEventKind.CraftingStarted, order, quantity: 0, crafter);
-        return true;
+        return StartManually(party, () => StartOfCrafting(party, heroId, order, quantity));
     }
 
     private bool IsKnownOrder(CraftingOrder order) => order.IsValid() && CraftingRecipes.Contains(order.Recipe);
@@ -1130,9 +1062,9 @@ public sealed partial class GameApplication
         party.Automation.StartRecording(NextMacroId(party));
     }
 
-    public void RecordMoveAction(string partyId, TilePosition target, bool useTerrainTiming = false)
+    public void RecordMoveAction(string partyId, TilePosition target)
     {
-        RequireRecording(partyId).RecordMove(target, useTerrainTiming);
+        RequireRecording(partyId).RecordMove(target);
     }
 
     public void RecordGatherAction(string partyId, TilePosition target, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, string? itemId = null)
@@ -1450,7 +1382,7 @@ public sealed partial class GameApplication
     {
         if (party.ActionQueue.IsIdle && party.Plan?.Status != PartyPlanStatus.Running)
         {
-            QueueNextAutomationAction(party, deltaTime);
+            StartNextMacroAction(party, deltaTime);
         }
 
         var starting = party.ActionQueue.Current is null;
@@ -1462,17 +1394,15 @@ public sealed partial class GameApplication
 
         if (current.IsComplete(GetCurrentItemQuantity(party, current.Request)))
         {
-            var completed = CompleteCurrentActionIfFinished(party, GetCurrentItemQuantity(party, current.Request));
-            NotifyAutomationActionCompleted(party, completed);
+            CompleteCurrentActionIfFinished(party, GetCurrentItemQuantity(party, current.Request));
             return;
         }
 
         if (!CanExecuteCurrentAction(party, current.Request))
         {
-            if (current.Request.AutomationActionId is not null)
+            if (current.Request.AutomationActionId is not null || party.Plan?.Status == PartyPlanStatus.Running)
             {
-                party.Automation.Runner.Fail("Party cannot run map actions.");
-                party.ActionQueue.Clear();
+                AbortCurrentAction(party, PartyBusyRefusal);
             }
 
             return;
@@ -1482,14 +1412,13 @@ public sealed partial class GameApplication
             && !CanGatherAt(party.Position, current.Request.ActionType, string.IsNullOrEmpty(current.Request.ItemId) ? current.Request.ItemName : current.Request.ItemId, current.Request.ItemLevel,
                 requireItem: current.Request.EndType == PartyActionEndType.ByItemQuantity))
         {
-            FailAutomationIfCurrentActionIsAutomated(party, current, "Collection action failed its current tile requirements.");
-            party.ActionQueue.Clear();
+            AbortCurrentAction(party, "Collection action failed its current tile requirements.");
             return;
         }
 
         if (current.Request.ActionType == PartyActionType.Explore && !CanExploreCurrentPlace(party))
         {
-            party.ActionQueue.Clear();
+            AbortCurrentAction(party, "There is nothing to explore here.");
             return;
         }
 
@@ -1497,7 +1426,7 @@ public sealed partial class GameApplication
         {
             if (!PrepareRest(party, current))
             {
-                party.ActionQueue.Clear();
+                AbortCurrentAction(party, "The party can't rest here.");
                 return;
             }
 
@@ -1507,8 +1436,7 @@ public sealed partial class GameApplication
 
         if (MovesTheHeroes(current.Request) && Config.Carrying.IsImmobile(party.Fighters))
         {
-            FailAutomationIfCurrentActionIsAutomated(party, current, "A hero in the party is carrying too much weight to move.");
-            party.ActionQueue.Clear();
+            AbortCurrentAction(party, OverloadedRefusal);
             return;
         }
 
@@ -1598,131 +1526,22 @@ public sealed partial class GameApplication
         return id;
     }
 
-    private void QueueNextAutomationAction(GameParty party, float deltaTime)
+    private void StartNextMacroAction(GameParty party, float deltaTime)
     {
-        var execution = party.Automation.Runner.TryStartNextAction(party.Automation);
-        if (execution is null)
+        var runner = party.Automation.Runner;
+        if (runner.TryStartNextAction(party.Automation) is not { } execution)
         {
             return;
         }
 
-        if (execution.Action is SellMacroAction or MoveToMacroAction { UseTerrainTiming: true } && !party.CanRunMapActions)
+        if (StartStep(party, () => StartOf(party, execution.Action), execution.ExecutionId) is { } refusal)
         {
-            party.Automation.Runner.Fail("The hero is unavailable to run the macro.");
-            return;
+            runner.Fail(refusal);
         }
-
-        if (execution.Action is MoveToMacroAction { UseTerrainTiming: true } move && move.Destination == party.Position)
+        else if (party.ActionQueue.IsIdle)
         {
-            party.Automation.Runner.CompleteAction(execution.ExecutionId, deltaTime);
-            return;
-        }
-
-        if (execution.Action is EmptyBackpackMacroAction empty)
-        {
-            DiscardMatching(party, empty.Conditions);
-            party.Automation.Runner.CompleteAction(execution.ExecutionId, deltaTime);
-            return;
-        }
-
-        if (execution.Action is UseItemMacroAction use)
-        {
-            RunUseItemStep(party, use);
-            party.Automation.Runner.CompleteAction(execution.ExecutionId, deltaTime);
-            return;
-        }
-
-        if (execution.Action is SellMacroAction sell)
-        {
-            var runner = party.Automation.Runner;
-            if (!World.HasMerchant(party.Position))
-            {
-                runner.Fail("To sell, the hero must be at a place with a merchant.");
-                return;
-            }
-
-            var identity = string.IsNullOrEmpty(sell.ItemId) ? sell.ItemName : sell.ItemId;
-            foreach (var seller in party.Members.Where(member => member.Inventory.GetItem(identity, sell.ItemLevel) is { Locked: false }))
-            {
-                var quantity = seller.Inventory.GetQuantity(identity, sell.ItemLevel);
-                if (!TrySellItem(party, seller, identity, sell.ItemLevel, quantity))
-                {
-                    runner.Fail($"Couldn't sell {sell.ItemName}.");
-                    return;
-                }
-            }
-
             runner.CompleteAction(execution.ExecutionId, deltaTime);
-            return;
         }
-
-        var request = CreateRequestForAutomationAction(party, execution);
-        if (request is null)
-        {
-            return;
-        }
-
-        party.ActionQueue.Enqueue(request);
-    }
-
-    private PartyActionRequest? CreateRequestForAutomationAction(GameParty party, MacroActionExecution execution)
-    {
-        switch (execution.Action)
-        {
-            case MoveToMacroAction move:
-                var travel = new PartyActionRequest(
-                    PartyActionType.Travel,
-                    PartyActionEndType.ByCount,
-                    Config.Travel.ActionTime,
-                    Destination: move.Destination,
-                    AutomationActionId: execution.ExecutionId, Cautious: move.Cautious);
-                var prepared = PrepareAction(party, travel, useTerrainTiming: move.UseTerrainTiming);
-                if (prepared is null)
-                {
-                    party.Automation.Runner.Fail($"No path to destination ({move.Destination.X}, {move.Destination.Y}).");
-                }
-
-                return prepared;
-
-            case GatherMacroAction gather:
-                return CreateGatherRequestForAutomationAction(party, gather, execution.ExecutionId);
-
-            default:
-                party.Automation.Runner.Fail($"Unsupported Macro action: {execution.Action.Kind}.");
-                return null;
-        }
-    }
-
-    private PartyActionRequest? CreateGatherRequestForAutomationAction(GameParty party, GatherMacroAction gather, string executionId)
-    {
-        if (AnimalAction.Is(gather.Kind))
-        {
-            return CreateAnimalRequestForAutomationAction(party, gather, executionId);
-        }
-
-        var gathering = GatheringAction.For(gather.Kind);
-        var action = gathering.ActionType;
-        if (!CanGatherAt(party.Position, action, string.IsNullOrEmpty(gather.ItemId) ? gather.ItemName : gather.ItemId, gather.ItemLevel))
-        {
-            party.Automation.Runner.Fail($"Party cannot {gathering.Verb} at ({party.Position.X}, {party.Position.Y}) for {gather.ItemName}.");
-            return null;
-        }
-
-        if (FindLivingMember(party, HeroIdOrLeader(party, gather.HeroId)) is not { } gatherer)
-        {
-            party.Automation.Runner.Fail($"The hero who should {gathering.Verb} is not in the party or cannot act.");
-            return null;
-        }
-
-        return new PartyActionRequest(
-            action,
-            PartyActionEndType.ByCount,
-            Config.Collection.GetGatheringActionTime(action),
-            LimitCount: 1,
-            ItemName: gather.ItemName,
-            ItemLevel: gather.ItemLevel,
-            ItemWeight: gather.ItemWeight,
-            AutomationActionId: executionId, Cautious: gather.Cautious, ItemId: gather.ItemId, HeroId: gatherer.Id);
     }
 
     private static bool CanExecuteCurrentAction(GameParty party, PartyActionRequest request)
@@ -1736,8 +1555,7 @@ public sealed partial class GameApplication
         var path = state.Request.Path ?? Array.Empty<TilePosition>();
         if (state.ExecutedCount >= path.Count)
         {
-            var completed = CompleteCurrentActionIfFinished(party);
-            NotifyAutomationActionCompleted(party, completed);
+            CompleteCurrentActionIfFinished(party);
             return;
         }
 
@@ -1745,10 +1563,9 @@ public sealed partial class GameApplication
         party.Position = path[state.ExecutedCount];
         state.MarkExecuted();
         var travelCompleted = CompleteCurrentActionIfFinished(party);
-        NotifyAutomationActionCompleted(party, travelCompleted);
         if (travelCompleted is not null)
         {
-            GetRecordingForAction(party, state.Request)?.RecordMove(party.Position, useTerrainTiming: true, cautious: state.Request.Cautious);
+            GetRecordingForAction(party, state.Request)?.RecordMove(party.Position, state.Request.Cautious);
             var kind = state.Request.TravelPurpose switch
             {
                 TravelPurpose.ReturnToOrigin => ActivityEventKind.TravelReturned,
@@ -1917,16 +1734,14 @@ public sealed partial class GameApplication
         var fixedMaterial = tileDecidesMaterial ? null : GetRequestedMaterial(party.Position, request, gathering.MaterialKind);
         if (tileDecidesMaterial ? World.GetGatheringMaterials(party.Position, request.ActionType) is not { Count: > 0 } : fixedMaterial is null)
         {
-            FailAutomationIfCurrentActionIsAutomated(party, state, "Collection action failed its current tile requirements.");
-            party.ActionQueue.Clear();
+            AbortCurrentAction(party, "Collection action failed its current tile requirements.");
             return;
         }
 
         var progressionChanceMultiplier = Config.Collection.GetProgressionChanceMultiplier(request.ActionType);
         if (ActingHero(party, request) is not { IsAlive: true } gatherer)
         {
-            FailAutomationIfCurrentActionIsAutomated(party, state, "The gathering hero is no longer able to gather.");
-            party.ActionQueue.Clear();
+            AbortCurrentAction(party, "The gathering hero is no longer able to gather.");
             return;
         }
 
@@ -2005,7 +1820,7 @@ public sealed partial class GameApplication
         {
             if (inventoryFull)
             {
-                StopBecauseInventoryIsFull(party, state, gatherer);
+                StopBecauseInventoryIsFull(party, gatherer);
             }
 
             return;
@@ -2046,12 +1861,11 @@ public sealed partial class GameApplication
 
         if (inventoryFull)
         {
-            StopBecauseInventoryIsFull(party, state, gatherer);
+            StopBecauseInventoryIsFull(party, gatherer);
             return;
         }
 
-        var completed = CompleteCurrentActionIfFinished(party, GetCurrentItemQuantity(party, request));
-        NotifyAutomationActionCompleted(party, completed);
+        CompleteCurrentActionIfFinished(party, GetCurrentItemQuantity(party, request));
         if (ambush is not null)
         {
             StartCombat(party.Id, DrawCreatures(party, ambush), EncounterContext.Travel);
@@ -2079,7 +1893,7 @@ public sealed partial class GameApplication
             || !Powers.SupportsValue(lesson.Technique.Value)
             || party.Members.FirstOrDefault(member => member.Id == lesson.HeroId) is not { IsAlive: true } hero)
         {
-            party.ActionQueue.Clear();
+            AbortCurrentAction(party, "The lesson can no longer go on.");
             return;
         }
 
@@ -2116,7 +1930,7 @@ public sealed partial class GameApplication
     {
         if (state.Request.Crafting is not { } order || ActingHero(party, state.Request) is not { IsAlive: true } crafter)
         {
-            party.ActionQueue.Clear();
+            AbortCurrentAction(party, "The hero who should craft is not in the party or cannot act.");
             return;
         }
 
@@ -2125,13 +1939,13 @@ public sealed partial class GameApplication
         {
             if (order.CountCraftable(crafter.Inventory) == 0)
             {
-                party.ActionQueue.Clear();
+                AbortCurrentAction(party, $"{crafter.Name} ran out of material.");
                 break;
             }
 
             if (!Config.Carrying.CanCarry(crafter, order.WeightChange))
             {
-                StopBecauseInventoryIsFull(party, state, crafter);
+                StopBecauseInventoryIsFull(party, crafter);
                 break;
             }
 
@@ -2219,33 +2033,14 @@ public sealed partial class GameApplication
     }
 
     /// <summary>Ends a gathering or crafting action once its hero cannot carry what it would produce next.</summary>
-    private void StopBecauseInventoryIsFull(GameParty party, PartyActionState state, Creature hero)
+    private void StopBecauseInventoryIsFull(GameParty party, Creature hero)
     {
-        FailAutomationIfCurrentActionIsAutomated(party, state, $"{hero.Name} can't carry anything else.");
-        party.ActionQueue.Clear();
+        AbortCurrentAction(party, FullBackpackRefusal(hero));
         RecordActivity(party, ActivityEventKind.InventoryFull, actor: hero);
-    }
-
-    private static void NotifyAutomationActionCompleted(GameParty party, PartyActionState? completed)
-    {
-        if (completed?.Request.AutomationActionId is null)
-        {
-            return;
-        }
-
-        party.Automation.Runner.CompleteAction(completed.Request.AutomationActionId, completed.PassedTime);
     }
 
     private static MacroRecordingSession? GetRecordingForAction(GameParty party, PartyActionRequest request) =>
         party.Automation.Recording is { } recording && recording.Id == request.RecordingId ? recording : null;
-
-    private static void FailAutomationIfCurrentActionIsAutomated(GameParty party, PartyActionState state, string message)
-    {
-        if (state.Request.AutomationActionId is not null)
-        {
-            party.Automation.Runner.Fail(message);
-        }
-    }
 
     private static void FailActiveAutomationForDefeatedParty(GameParty party)
     {
@@ -2254,7 +2049,7 @@ public sealed partial class GameApplication
             or ProgramRunnerState.Paused
             or ProgramRunnerState.StopRequested)
         {
-            party.Automation.Runner.Fail("Party cannot run map actions.");
+            party.Automation.Runner.Fail(PartyBusyRefusal);
         }
     }
 

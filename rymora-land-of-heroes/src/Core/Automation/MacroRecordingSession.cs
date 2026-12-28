@@ -30,9 +30,9 @@ public sealed class MacroRecordingSession
     public int NextActionNumber => _nextActionNumber;
     public IReadOnlyList<MacroAction> Actions => _actions;
 
-    public void RecordMove(TilePosition target, bool useTerrainTiming = false, bool cautious = false)
+    public void RecordMove(TilePosition target, bool cautious = false)
     {
-        _actions.Add(new MoveToMacroAction(NextActionId("move"), target, useTerrainTiming, cautious));
+        _actions.Add(new MoveToMacroAction(NextActionId("move"), target, cautious));
     }
 
     public void RecordLocalGather(MacroActionKind kind, MaterialItem? material, RepeatPolicy repeat, bool cautious = false, string? heroId = null) =>
@@ -109,7 +109,7 @@ public sealed class MacroRecordingSession
     {
         if (_actions.OfType<MoveToMacroAction>().LastOrDefault()?.Destination != position)
         {
-            RecordMove(position, useTerrainTiming: true);
+            RecordMove(position);
         }
     }
 

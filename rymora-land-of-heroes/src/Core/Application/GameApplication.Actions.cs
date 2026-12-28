@@ -1,0 +1,297 @@
+using RymoraLandOfHeroes.Core.Automation;
+using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Party;
+using RymoraLandOfHeroes.Core.Training;
+using GameParty = RymoraLandOfHeroes.Core.Party.Party;
+
+namespace RymoraLandOfHeroes.Core.Application;
+
+/// <summary>
+/// The one way an action starts and ends, whoever asks for it: the player, a step of a plan or a step of a macro (Ramiro,
+/// 2026-12-28: running an action by a plan or by a macro has to be the same thing in the end). Each action has one method that
+/// checks it where the party stands and starts it; plans and macros only say which action comes next.
+/// </summary>
+public sealed partial class GameApplication
+{
+    private const string PartyBusyRefusal = "Party cannot run map actions.";
+    private const string OverloadedRefusal = "A hero in the party is carrying too much weight to move.";
+
+    /// <summary>
+    /// What came out of asking for an action: the <see cref="Request"/> that takes time to run, nothing when it was done at once, or
+    /// the <see cref="Refusal"/> that tells why it can't be done. <see cref="Accepted"/> runs when the request enters the queue.
+    /// </summary>
+    private readonly record struct ActionStart(PartyActionRequest? Request = null, string? Refusal = null, Action? Accepted = null)
+    {
+        public static ActionStart Done => default;
+
+        public static ActionStart Refused(string reason) => new(Refusal: reason);
+    }
+
+    /// <summary>
+    /// Starts the next action of a plan or, when it has an <paramref name="automationActionId"/>, of a macro. Returns why it can't
+    /// be done, or null when it started. An action done at once leaves the queue idle.
+    /// </summary>
+    private static string? StartStep(GameParty party, Func<ActionStart> start, string? automationActionId = null)
+    {
+        if (!CanStartLocalActivity(party))
+        {
+            return PartyBusyRefusal;
+        }
+
+        var started = start();
+        if (started.Request is { } request)
+        {
+            Queue(party, started, request with { AutomationActionId = automationActionId });
+        }
+
+        return started.Refusal;
+    }
+
+    /// <summary>Starts an action the player asks for now, in place of whatever the party was doing. Returns whether it started.</summary>
+    private bool StartManually(GameParty party, Func<ActionStart> start)
+    {
+        if (!CanStartLocalActivity(party))
+        {
+            return false;
+        }
+
+        var started = start();
+        if (started.Request is not { } request)
+        {
+            return false;
+        }
+
+        ClearActionQueueForManualAction(party.Id);
+        Queue(party, started, request with { RecordingId = party.Automation.Recording?.Id });
+        return true;
+    }
+
+    private static void Queue(GameParty party, ActionStart started, PartyActionRequest request)
+    {
+        started.Accepted?.Invoke();
+        party.ActionQueue.Enqueue(request);
+    }
+
+    /// <summary>Tells the plan or the macro that asked for <paramref name="completed"/> that it is over.</summary>
+    private static PartyActionState? NotifyCompleted(GameParty party, PartyActionState? completed)
+    {
+        if (completed is null)
+        {
+            return null;
+        }
+
+        CompletePlanStep(party);
+        if (completed.Request.AutomationActionId is { } executionId)
+        {
+            party.Automation.Runner.CompleteAction(executionId, completed.PassedTime);
+        }
+
+        return completed;
+    }
+
+    private static PartyActionState? CompleteCurrentActionIfFinished(GameParty party, int currentItemQuantity = 0) =>
+        NotifyCompleted(party, party.ActionQueue.CompleteCurrentIfFinished(currentItemQuantity));
+
+    /// <summary>Ends the current action whatever its end rule says, as when it has what it came for.</summary>
+    private static void FinishCurrentAction(GameParty party) => NotifyCompleted(party, party.ActionQueue.CompleteCurrent());
+
+    /// <summary>Gives up the current action, which can no longer be done, and stops the plan or the program it belongs to.</summary>
+    private static void AbortCurrentAction(GameParty party, string reason)
+    {
+        if (party.ActionQueue.Current?.Request.AutomationActionId is not null)
+        {
+            party.Automation.Runner.Fail(reason);
+        }
+
+        StopPlanAtCurrentStep(party, reason);
+        party.ActionQueue.Clear();
+    }
+
+    private ActionStart StartOf(GameParty party, PartyPlanStep step) => step.Action switch
+    {
+        PartyPlanAction.Travel => StartOfTravel(party, step.Destination!.Value, step.Cautious),
+        PartyPlanAction.Gather => StartOfGathering(party, step.Gathering!.Value, step.HeroId, material: null, step.Amount, step.Cautious),
+        PartyPlanAction.Tame => StartOfTaming(party, step.HeroId, step.Cautious),
+        PartyPlanAction.TrainAnimal => StartOfAnimalTraining(party, step.HeroId, step.TargetId, step.Amount),
+        PartyPlanAction.Explore => StartOfExploration(party, step.Amount),
+        PartyPlanAction.Rest => StartOfRest(party, step.Amount),
+        PartyPlanAction.Train => StartOfTraining(party, step.HeroId!, step.TargetId!, step.SubjectId!),
+        PartyPlanAction.Craft => StartOfCrafting(party, step.HeroId, step.Crafting!, step.Amount),
+        PartyPlanAction.Sell => Sell(party, party.Members.Where(hero => hero.Id == step.TargetId), step.SubjectId!, step.ItemLevel, step.Amount),
+        PartyPlanAction.Gossip => ListenToGossip(party, step.TargetId!),
+        PartyPlanAction.Loot => CollectGroundLoot(party.Id) ? ActionStart.Done : ActionStart.Refused("There is no loot here the party can carry."),
+        PartyPlanAction.Revive => ReviveHero(party.Id) ? ActionStart.Done : ActionStart.Refused("There is no hero to revive here."),
+        _ => throw new ArgumentOutOfRangeException(nameof(step), step.Action, "Unknown plan action.")
+    };
+
+    /// <summary>A macro repeats its own actions, so each one asks for a single cycle of gathering, taming or animal training.</summary>
+    private ActionStart StartOf(GameParty party, MacroAction action) => action switch
+    {
+        MoveToMacroAction move => StartOfTravel(party, move.Destination, move.Cautious),
+        GatherMacroAction { Kind: MacroActionKind.Tame } tame => StartOfTaming(party, tame.HeroId, tame.Cautious),
+        GatherMacroAction { Kind: MacroActionKind.TrainAnimal } train => StartOfAnimalTraining(party, train.HeroId, train.ItemId, points: 1),
+        GatherMacroAction gather => StartOfGathering(party, GatheringAction.For(gather.Kind).ActionType, gather.HeroId, MaterialOf(gather), cycles: 1, gather.Cautious),
+        SellMacroAction sell => Sell(party, party.Members, ContentKey.Of(sell.ItemId, sell.ItemName), sell.ItemLevel, amount: null),
+        UseItemMacroAction use => UseItem(party, use),
+        EmptyBackpackMacroAction empty => EmptyBackpacks(party, empty.Conditions),
+        _ => throw new ArgumentOutOfRangeException(nameof(action), action.Kind, "Unknown macro action.")
+    };
+
+    private static MaterialItem? MaterialOf(GatherMacroAction gather) =>
+        gather is { ItemName: { } name, ItemLevel: { } level, ItemWeight: { } weight } ? new MaterialItem(name, level, weight, gather.ItemId ?? "") : null;
+
+    private ActionStart StartOfTravel(GameParty party, TilePosition destination, bool cautious)
+    {
+        if (destination == party.Position)
+        {
+            return ActionStart.Done;
+        }
+
+        if (Config.Carrying.IsImmobile(party.Fighters))
+        {
+            return ActionStart.Refused(OverloadedRefusal);
+        }
+
+        return PlanTravelFrom(party.Position, destination) is { } travel
+            ? new ActionStart(travel with { Cautious = cautious })
+            : ActionStart.Refused($"No path to destination ({destination.X}, {destination.Y}).");
+    }
+
+    /// <param name="material">The material to gather, or null where the tile decides it.</param>
+    /// <param name="cycles">How many cycles to gather for, or 0 to gather until stopped.</param>
+    private ActionStart StartOfGathering(GameParty party, PartyActionType action, string? heroId, MaterialItem? material, int cycles, bool cautious)
+    {
+        var verb = GatheringAction.For(action).Verb;
+        if (!CanGatherAt(party.Position, action, material is null ? null : ContentKey.Of(material), material?.Level))
+        {
+            return ActionStart.Refused($"Party cannot {verb} at ({party.Position.X}, {party.Position.Y}).");
+        }
+
+        if (FindLivingMember(party, HeroIdOrLeader(party, heroId)) is not { } gatherer)
+        {
+            return ActionStart.Refused($"The hero who should {verb} is not in the party or cannot act.");
+        }
+
+        if (material is not null && !CanCarry(gatherer, material.Weight))
+        {
+            return ActionStart.Refused(FullBackpackRefusal(gatherer));
+        }
+
+        return new ActionStart(new PartyActionRequest(action, EndTypeOf(cycles, PartyActionEndType.ByCount),
+            Config.Collection.GetGatheringActionTime(action), LimitCount: LimitOf(cycles),
+            ItemName: material?.Name, ItemLevel: material?.Level, ItemWeight: material?.Weight, ItemId: material?.Id,
+            IsDirectGathering: true, Cautious: cautious, HeroId: gatherer.Id));
+    }
+
+    private ActionStart StartOfTaming(GameParty party, string? heroId, bool cautious) =>
+        FindLivingMember(party, HeroIdOrLeader(party, heroId)) is { } tamer && !party.IsAnimalOwned && CanTameAt(party.Position)
+            ? new ActionStart(new PartyActionRequest(PartyActionType.Tame, PartyActionEndType.ByCount, Config.Animals.TamingActionTime,
+                LimitCount: 1, Cautious: cautious, HeroId: tamer.Id))
+            : ActionStart.Refused("The party can't tame an animal here: it has one already, or the terrain has none to tame.");
+
+    /// <param name="points">How many points to give the animal, or 0 to train until stopped.</param>
+    private ActionStart StartOfAnimalTraining(GameParty party, string? heroId, string? focusId, int points) =>
+        FindLivingMember(party, HeroIdOrLeader(party, heroId)) is { Companion: { } animal } trainer && !IsAtHighestLevel(animal)
+            && AnimalFocus.TryParse(focusId, out _) && CanTrainAt(party.Position)
+            ? new ActionStart(new PartyActionRequest(PartyActionType.TrainAnimal, EndTypeOf(points, PartyActionEndType.ByCount),
+                Config.Animals.TrainingActionTime, LimitCount: LimitOf(points), ItemId: focusId, HeroId: trainer.Id))
+            : ActionStart.Refused("The hero can't train an animal here: there is none, it is at the highest level, the skill or attribute to train is unknown, or the place is not safe.");
+
+    /// <param name="seconds">How long to explore for, or 0 to explore until stopped.</param>
+    private ActionStart StartOfExploration(GameParty party, int seconds)
+    {
+        if (!CanExploreCurrentPlace(party))
+        {
+            return ActionStart.Refused("There is nothing to explore here.");
+        }
+
+        return Config.Carrying.IsImmobile(party.Fighters)
+            ? ActionStart.Refused(OverloadedRefusal)
+            : new ActionStart(new PartyActionRequest(PartyActionType.Explore, EndTypeOf(seconds, PartyActionEndType.ByTime),
+                Config.EncounterInterval, EndTime: LimitOf(seconds)));
+    }
+
+    /// <param name="seconds">How long to rest for, or 0 to rest until stopped.</param>
+    private ActionStart StartOfRest(GameParty party, int seconds) => CanRestAt(party, party.Position)
+        ? new ActionStart(new PartyActionRequest(PartyActionType.Rest, EndTypeOf(seconds, PartyActionEndType.ByTime),
+            Config.Recovery.RestSpirit.IntervalSeconds, EndTime: LimitOf(seconds)))
+        : ActionStart.Refused("The party can't rest here.");
+
+    /// <summary>The lesson is paid when it is accepted.</summary>
+    private ActionStart StartOfTraining(GameParty party, string heroId, string masterId, string techniqueId)
+    {
+        if (GetTrainingAvailability(party.Id, heroId, masterId, techniqueId) != TrainingAvailability.Available
+            || FindTechnique(party.Position, masterId, techniqueId) is not { Master: var master, Technique: var technique })
+        {
+            return ActionStart.Refused("This training is not available.");
+        }
+
+        var trainee = FindTrainee(party, heroId)!;
+        return new ActionStart(new PartyActionRequest(
+                PartyActionType.Train, PartyActionEndType.ByCount, Config.Training.GetTestSeconds(technique.TrainingSeconds),
+                LimitCount: Config.Training.RequiredProgress, Lesson: new TrainingLesson(master.Id, master.Name, technique, trainee.Id)),
+            Accepted: () =>
+            {
+                party.TrySpendCoins(technique.Price);
+                RecordActivity(party, ActivityEventKind.TrainingStarted, subject: master.Name, coins: technique.Price, actor: trainee);
+            });
+    }
+
+    private ActionStart StartOfCrafting(GameParty party, string? heroId, CraftingOrder order, int quantity)
+    {
+        if (quantity <= 0 || HeroIdOrLeader(party, heroId) is not { } crafterId
+            || GetCraftingAvailability(party.Id, crafterId, order) != CraftingAvailability.Available)
+        {
+            return ActionStart.Refused("This can't be crafted now.");
+        }
+
+        var crafter = FindLivingMember(party, crafterId)!;
+        return new ActionStart(new PartyActionRequest(
+                PartyActionType.Craft, PartyActionEndType.ByCount, Config.Crafting.AttemptSeconds,
+                LimitCount: Math.Min(quantity, order.CountCraftable(crafter.Inventory)), Crafting: order, HeroId: crafter.Id),
+            Accepted: () => RecordCrafting(party, ActivityEventKind.CraftingStarted, order, quantity: 0, crafter));
+    }
+
+    /// <summary>
+    /// Each of the <paramref name="sellers"/> sells up to <paramref name="amount"/> units of the item, or all of them when null. Who
+    /// doesn't carry it or keeps it locked sells nothing.
+    /// </summary>
+    private ActionStart Sell(GameParty party, IEnumerable<Creature> sellers, string itemKey, int itemLevel, int? amount)
+    {
+        if (!World.HasMerchant(party.Position))
+        {
+            return ActionStart.Refused("To sell, the party must be at a place with a merchant.");
+        }
+
+        foreach (var seller in sellers)
+        {
+            if (seller.Inventory.GetItem(itemKey, itemLevel) is { Locked: false } item
+                && !TrySellItem(party, seller, itemKey, itemLevel, Math.Min(amount ?? item.Quantity, item.Quantity)))
+            {
+                return ActionStart.Refused($"Couldn't sell {item.Name}.");
+            }
+        }
+
+        return ActionStart.Done;
+    }
+
+    private ActionStart ListenToGossip(GameParty party, string tavernId)
+    {
+        if (!HasGossip(party.Position, tavernId))
+        {
+            return ActionStart.Refused("There is no gossip to hear here.");
+        }
+
+        RecordActivity(party, ActivityEventKind.Gossip, subject: Gossip(party.Id, tavernId) ?? "No information obtained.");
+        return ActionStart.Done;
+    }
+
+    private static PartyActionEndType EndTypeOf(int limit, PartyActionEndType limited) => limit > 0 ? limited : PartyActionEndType.UntilStopped;
+
+    private static int? LimitOf(int limit) => limit > 0 ? limit : null;
+
+    private static string FullBackpackRefusal(Creature hero) => $"{hero.Name} can't carry anything else.";
+}

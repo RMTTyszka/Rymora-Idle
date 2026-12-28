@@ -181,6 +181,15 @@ Macros are saved per Party in `PartyAutomation`.
 - `ProgramRunner` controls the states `Play`, `Pause`, `Stop` and `Error`.
 - `Pause` and `Stop` are cooperative: the current action finishes before the state changes.
 
+### One way to run an action
+
+`GameApplication.Actions.cs` is the only place that turns an action into work, for the player, a plan step and a macro action alike.
+
+- Each action has one `StartOf...` method (`StartOfTravel`, `StartOfGathering`, `Sell`...) that checks it and returns an `ActionStart`: a request to queue, done at once, or refused with a reason. `StartOf(party, PartyPlanStep)` and `StartOf(party, MacroAction)` only translate the step into that call.
+- `StartStep` runs it for a plan or a macro; `StartManually` runs it for the player, who must have a free party.
+- `FinishCurrentAction` ends an action and `AbortCurrentAction(party, reason)` interrupts it; both tell the plan and the program.
+- A new action is added there once. A macro asks for one cycle at a time, so `Pause` and `Stop` act between cycles.
+
 Current persistence:
 
 - Automation saves the active recording, Macros, Program and Runner.

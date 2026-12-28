@@ -71,7 +71,7 @@ public sealed partial class GameApplication
                 && party.Members.Any(hero => hero.Id == step.HeroId),
             PartyPlanAction.Craft => IsPlannedHeroInParty(party, step.HeroId) && IsKnownOrder(step.Crafting!) && World.HasWorkshop(position, step.Crafting!.Recipe.Workshop),
             PartyPlanAction.Sell => World.HasMerchant(position),
-            PartyPlanAction.Gossip => World.GetTaverns(position).Any(tavern => tavern.Id == step.TargetId && tavern.Gossips is { Count: > 0 }),
+            PartyPlanAction.Gossip => HasGossip(position, step.TargetId!),
             PartyPlanAction.Loot => true,
             PartyPlanAction.Revive => World.HasChurch(position),
             _ => false
@@ -157,6 +157,15 @@ public sealed partial class GameApplication
         }
     }
 
+    /// <summary>Stops the running plan because the step it is at can't be done, telling which step and why.</summary>
+    private static void StopPlanAtCurrentStep(GameParty party, string reason)
+    {
+        if (party.Plan is { } plan)
+        {
+            StopRunningPlan(party, $"Step {plan.CompletedSteps + 1}: {reason}");
+        }
+    }
+
     private void StartNextPlanStep(GameParty party)
     {
         if (party.Plan is not { Status: PartyPlanStatus.Running } plan)
@@ -166,15 +175,19 @@ public sealed partial class GameApplication
 
         if (plan.IsWorking)
         {
-            StopRunningPlan(party, $"Step {plan.CompletedSteps + 1} ended before it could finish. Check History for details.");
+            StopPlanAtCurrentStep(party, "it ended before it could finish. Check History for details.");
             return;
         }
 
-        var step = plan.Steps[plan.CompletedSteps];
-        if (!CanStartLocalActivity(party) || party.Position != plan.PositionBefore(plan.CompletedSteps)
-            || (step.Action != PartyPlanAction.Travel && !CanPlanStep(party, step, party.Position)) || !StartPlanStep(party, step))
+        if (party.Position != plan.PositionBefore(plan.CompletedSteps))
         {
-            StopRunningPlan(party, $"Step {plan.CompletedSteps + 1} is no longer available.");
+            StopPlanAtCurrentStep(party, "the party is not where this step was planned.");
+            return;
+        }
+
+        if (StartStep(party, () => StartOf(party, plan.Steps[plan.CompletedSteps])) is { } refusal)
+        {
+            StopPlanAtCurrentStep(party, refusal);
             return;
         }
 
@@ -182,80 +195,6 @@ public sealed partial class GameApplication
         if (party.ActionQueue.IsIdle)
         {
             CompletePlanStep(party);
-        }
-    }
-
-    private bool StartPlanStep(GameParty party, PartyPlanStep step)
-    {
-        switch (step.Action)
-        {
-            case PartyPlanAction.Travel:
-                if (IsOverloaded(party.Id) || PlanTravelFrom(party.Position, step.Destination!.Value) is not { } travel)
-                {
-                    return false;
-                }
-                party.ActionQueue.Enqueue(travel with { Cautious = step.Cautious });
-                return true;
-            case PartyPlanAction.Gather:
-                var gathering = step.Gathering!.Value;
-                if (FindLivingMember(party, HeroIdOrLeader(party, step.HeroId)) is not { } gatherer)
-                {
-                    return false;
-                }
-
-                party.ActionQueue.Enqueue(new PartyActionRequest(gathering,
-                    step.IsUnlimited ? PartyActionEndType.UntilStopped : PartyActionEndType.ByCount,
-                    Config.Collection.GetGatheringActionTime(gathering), LimitCount: step.IsUnlimited ? null : step.Amount,
-                    IsDirectGathering: true, Cautious: step.Cautious, HeroId: gatherer.Id));
-                return true;
-            case PartyPlanAction.Tame:
-                if (!CanTame(party.Id, step.HeroId!))
-                {
-                    return false;
-                }
-
-                party.ActionQueue.Enqueue(CreateAnimalRequest(party, PartyActionType.Tame, step.HeroId!, step.Cautious));
-                return true;
-            case PartyPlanAction.TrainAnimal:
-                if (!CanTrainAnimal(party.Id, step.HeroId!))
-                {
-                    return false;
-                }
-
-                party.ActionQueue.Enqueue(CreateAnimalRequest(party, PartyActionType.TrainAnimal, step.HeroId!, points: step.Amount, focusId: step.TargetId));
-                return true;
-            case PartyPlanAction.Explore:
-                if (IsOverloaded(party.Id))
-                {
-                    return false;
-                }
-                party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Explore,
-                    step.IsUnlimited ? PartyActionEndType.UntilStopped : PartyActionEndType.ByTime,
-                    Config.EncounterInterval, EndTime: step.IsUnlimited ? null : step.Amount));
-                return true;
-            case PartyPlanAction.Rest:
-                party.ActionQueue.Enqueue(new PartyActionRequest(PartyActionType.Rest,
-                    step.IsUnlimited ? PartyActionEndType.UntilStopped : PartyActionEndType.ByTime,
-                    Config.Recovery.RestSpirit.IntervalSeconds, EndTime: step.IsUnlimited ? null : step.Amount));
-                return true;
-            case PartyPlanAction.Train:
-                return StartTraining(party.Id, step.HeroId!, step.TargetId!, step.SubjectId!, fromPlan: true);
-            case PartyPlanAction.Craft:
-                return HeroIdOrLeader(party, step.HeroId) is { } crafterId && StartCrafting(party.Id, crafterId, step.Crafting!, step.Amount, fromPlan: true);
-            case PartyPlanAction.Sell:
-                return party.Members.FirstOrDefault(hero => hero.Id == step.TargetId) is { } seller
-                    && (seller.Inventory.GetItem(step.SubjectId!, step.ItemLevel) is { Locked: true }
-                        || SellItem(party.Id, seller, step.SubjectId!, step.ItemLevel, step.Amount));
-            case PartyPlanAction.Gossip:
-                var gossip = Gossip(party.Id, step.TargetId!);
-                RecordActivity(party, ActivityEventKind.Gossip, subject: gossip ?? "No information obtained.");
-                return true;
-            case PartyPlanAction.Loot:
-                return CollectGroundLoot(party.Id);
-            case PartyPlanAction.Revive:
-                return ReviveHero(party.Id);
-            default:
-                return false;
         }
     }
 
@@ -271,16 +210,6 @@ public sealed partial class GameApplication
                 Status = completed == plan.Steps.Count ? PartyPlanStatus.Completed : PartyPlanStatus.Running
             };
         }
-    }
-
-    private static PartyActionState? CompleteCurrentActionIfFinished(GameParty party, int currentItemQuantity = 0)
-    {
-        var completed = party.ActionQueue.CompleteCurrentIfFinished(currentItemQuantity);
-        if (completed is not null)
-        {
-            CompletePlanStep(party);
-        }
-        return completed;
     }
 
     private static float LimitToActionTime(PartyActionState action, float deltaTime) =>

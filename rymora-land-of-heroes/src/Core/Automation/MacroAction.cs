@@ -39,16 +39,14 @@ public abstract class MacroAction
 
 public sealed class MoveToMacroAction : MacroAction
 {
-    public MoveToMacroAction(string id, TilePosition destination, bool useTerrainTiming = false, bool cautious = false)
+    public MoveToMacroAction(string id, TilePosition destination, bool cautious = false)
         : base(id, MacroActionKind.MoveTo)
     {
         Destination = destination;
-        UseTerrainTiming = useTerrainTiming;
         Cautious = cautious;
     }
 
     public TilePosition Destination { get; private set; }
-    public bool UseTerrainTiming { get; }
     public bool Cautious { get; private set; }
     public void SetCautious(bool cautious) => Cautious = cautious;
 
