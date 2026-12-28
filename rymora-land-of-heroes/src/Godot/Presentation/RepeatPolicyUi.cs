@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
@@ -16,9 +17,18 @@ internal static class RepeatPolicyUi
             return;
         }
 
-        var modes = Enum.GetValues<RepeatMode>().OrderBy(Label, DisplayOrder.NameComparer);
-        foreach (var repeatMode in modes) mode.AddItem(Label(repeatMode), (int)repeatMode);
+        Offer(mode, Enum.GetValues<RepeatMode>());
         mode.Select(mode.GetItemIndex((int)RepeatMode.Once));
+    }
+
+    /// <summary>Lists only <paramref name="modes"/>, the ways an action can repeat.</summary>
+    public static void Offer(OptionButton mode, IEnumerable<RepeatMode> modes)
+    {
+        mode.Clear();
+        foreach (var repeatMode in modes.OrderBy(Label, DisplayOrder.NameComparer))
+        {
+            mode.AddItem(Label(repeatMode), (int)repeatMode);
+        }
     }
 
     public static bool TryRead(OptionButton? mode, LineEdit? value, out RepeatPolicy repeat)

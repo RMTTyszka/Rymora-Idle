@@ -465,10 +465,11 @@ public sealed class Creature
     internal float HealOverTime(float amount, IEffectRestrictions restrictions) =>
         restrictions.BlocksHealOverTime ? 0 : HealFor(amount);
 
+    /// <summary>A heal weakened below zero heals nothing; it never takes life (Ramiro, 2026-12-28).</summary>
     private float HealFor(float amount)
     {
         var lifeBefore = Life;
-        Heal(amount);
+        Heal(Math.Max(0, amount));
         return Life - lifeBefore;
     }
 

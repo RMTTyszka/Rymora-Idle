@@ -460,24 +460,13 @@ public static class SaveRestorer
 
     private static MacroAction RestoreMacroAction(MacroActionSaveData save, IReadOnlyDictionary<string, MaterialItem> materials)
     {
-        var kind = ParseEnum<MacroActionKind>(save.Kind);
-        return kind switch
+        var step = save.Step ?? FormerMacroAction.ToStep(save);
+        if (step.Material is { } material && materials.TryGetValue(material.Id, out var current))
         {
-            MacroActionKind.MoveTo => new MoveToMacroAction(save.Id, RestorePosition(save.Destination!), save.Cautious),
-            MacroActionKind.Mine or MacroActionKind.CutWood or MacroActionKind.Hunt or MacroActionKind.Fish or MacroActionKind.GatherHerbs
-                or MacroActionKind.Prospect or MacroActionKind.Tame or MacroActionKind.TrainAnimal => new GatherMacroAction(
-                save.Id,
-                kind,
-                ResolveMaterialName(save.ItemId, save.ItemName, materials),
-                save.ItemLevel,
-                save.ItemWeight,
-                RestoreRepeat(save.Repeat!), save.Cautious, save.ItemId, save.HeroId),
-            MacroActionKind.Sell => new SellMacroAction(save.Id, ResolveMaterialName(save.ItemId, save.ItemName, materials)!, save.ItemLevel!.Value, save.ItemId),
-            MacroActionKind.EmptyBackpack => new EmptyBackpackMacroAction(save.Id, (save.Conditions ?? []).Select(condition =>
-                new BackpackCondition(ParseEnum<BackpackConditionKind>(condition.Kind), condition.Value))),
-            MacroActionKind.UseItem => new UseItemMacroAction(save.Id, save.HeroId, save.ItemName!, save.ItemLevel!.Value, save.ItemId),
-            _ => throw new ArgumentOutOfRangeException(nameof(save), "Unknown Macro action kind.")
-        };
+            step = step with { Material = material with { Name = current.Name, Kind = current.Kind } };
+        }
+
+        return new MacroAction(save.Id, step, save.Repeat is null ? null : RestoreRepeat(save.Repeat));
     }
 
     private static ProgramStep RestoreProgramStep(ProgramStepSaveData save)

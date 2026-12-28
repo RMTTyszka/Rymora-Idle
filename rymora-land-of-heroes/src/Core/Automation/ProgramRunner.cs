@@ -40,7 +40,13 @@ public sealed class ProgramRunner
 
     public ProgramRunnerState State { get; private set; } = ProgramRunnerState.Idle;
     public string? ErrorMessage { get; private set; }
+
+    /// <summary>Why the last action that couldn't be done was passed over, since the program started.</summary>
+    public string? SkipReason { get; private set; }
     public MacroAction? CurrentAction { get; private set; }
+
+    /// <summary>Whether the program waits for its current action to end so it can pause or stop.</summary>
+    public bool IsEnding => State is ProgramRunnerState.PauseRequested or ProgramRunnerState.StopRequested;
     public int CurrentActionIteration => _actionIteration;
     public MacroAction? NextAction => _macroActionIndex < _currentMacroActions.Count ? _currentMacroActions[_macroActionIndex] : null;
 
@@ -93,6 +99,7 @@ public sealed class ProgramRunner
             case ProgramRunnerState.Idle or ProgramRunnerState.Error:
                 ResetToIdle();
                 ErrorMessage = null;
+                SkipReason = null;
                 State = ProgramRunnerState.Running;
                 break;
         }
@@ -162,7 +169,7 @@ public sealed class ProgramRunner
         _actionIteration++;
         _currentExecutionId = $"run-{Guid.NewGuid():N}";
         CurrentAction = action;
-        return new MacroActionExecution(_currentExecutionId, action);
+        return new MacroActionExecution(_currentExecutionId, action, action.NextRun(_actionElapsedSeconds));
     }
 
     public void CompleteAction(string executionId, double elapsedSeconds)
@@ -172,19 +179,36 @@ public sealed class ProgramRunner
             throw new InvalidOperationException($"Unknown automation execution id: {executionId}.");
         }
 
+        CountTime(elapsedSeconds);
+        EndAction(ShouldRepeatCurrentAction());
+    }
+
+    /// <summary>Passes over the current action, which can't be done or can't go on, and goes on with the next one.</summary>
+    public void SkipAction(string reason, double elapsedSeconds)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        CountTime(elapsedSeconds);
+        SkipReason = reason;
+        EndAction(repeats: false);
+    }
+
+    private void CountTime(double elapsedSeconds)
+    {
         if (!double.IsFinite(elapsedSeconds) || elapsedSeconds < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(elapsedSeconds), "Elapsed seconds must be finite and non-negative.");
         }
 
-        _currentExecutionId = null;
-        CurrentAction = null;
         _actionElapsedSeconds += elapsedSeconds;
         _stepElapsedSeconds += elapsedSeconds;
         _programElapsedSeconds += elapsedSeconds;
+    }
 
-        var shouldRepeatCurrentAction = ShouldRepeatCurrentAction();
-        if (!shouldRepeatCurrentAction)
+    private void EndAction(bool repeats)
+    {
+        _currentExecutionId = null;
+        CurrentAction = null;
+        if (!repeats)
         {
             _macroActionIndex++;
             _actionIteration = 0;
@@ -245,13 +269,7 @@ public sealed class ProgramRunner
                 return false;
             }
 
-            _currentMacroActions = macro.Actions.Select(action => action switch
-            {
-                MoveToMacroAction move => new MoveToMacroAction(move.Id, move.Destination, move.Cautious),
-                GatherMacroAction gather => new GatherMacroAction(
-                    gather.Id, gather.Kind, gather.ItemName, gather.ItemLevel, gather.ItemWeight, gather.Repeat, gather.Cautious, gather.ItemId, gather.HeroId),
-                _ => action
-            }).ToArray();
+            _currentMacroActions = macro.Actions.ToArray();
             _macroActionIndex = 0;
             _actionIteration = 0;
             _actionElapsedSeconds = 0;
@@ -274,13 +292,7 @@ public sealed class ProgramRunner
             return false;
         }
 
-        var action = _currentMacroActions[_macroActionIndex];
-        if (action is not GatherMacroAction gather)
-        {
-            return false;
-        }
-
-        return ShouldRepeat(gather.Repeat, _actionIteration, _actionElapsedSeconds);
+        return ShouldRepeat(_currentMacroActions[_macroActionIndex].Repeat, _actionIteration, _actionElapsedSeconds);
     }
 
     private static bool ShouldRepeat(RepeatPolicy repeat, int completedIterations, double elapsedSeconds)

@@ -1,8 +1,9 @@
 using RymoraLandOfHeroes.Core.Common;
-using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Automation;
 
+/// <summary>The steps of a macro while the player records them by doing them.</summary>
 public sealed class MacroRecordingSession
 {
     private readonly List<MacroAction> _actions = new();
@@ -30,109 +31,48 @@ public sealed class MacroRecordingSession
     public int NextActionNumber => _nextActionNumber;
     public IReadOnlyList<MacroAction> Actions => _actions;
 
-    public void RecordMove(TilePosition target, bool cautious = false)
+    /// <summary>Records a step that belongs to no place, such as a travel or the use of an item.</summary>
+    public void Record(PartyPlanStep step, RepeatPolicy? repeat = null)
     {
-        _actions.Add(new MoveToMacroAction(NextActionId("move"), target, cautious));
-    }
-
-    public void RecordLocalGather(MacroActionKind kind, MaterialItem? material, RepeatPolicy repeat, bool cautious = false, string? heroId = null) =>
-        AddGather(kind, material?.Name, material?.Level, material?.Weight, material?.Id, repeat, cautious, heroId);
-
-    private void AddGather(MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, string? itemId, RepeatPolicy repeat,
-        bool cautious, string? heroId)
-    {
-        var action = new GatherMacroAction($"{Id}-{ActionIdPrefix(kind)}-{_nextActionNumber + 1}", kind, itemName, itemLevel, itemWeight, repeat,
-            cautious, itemId, heroId);
+        var action = new MacroAction($"{Id}-{step.Action.ToString().ToLowerInvariant()}-{_nextActionNumber + 1}", step, repeat);
         _nextActionNumber++;
         _actions.Add(action);
     }
 
-    public void RecordSell(string itemName, int itemLevel, string? itemId = null)
+    /// <summary>Records a step done at <paramref name="position"/>, after the travel there when the macro is not there yet.</summary>
+    internal void RecordAt(TilePosition position, PartyPlanStep step, RepeatPolicy? repeat = null)
     {
-        var action = new SellMacroAction($"{Id}-sell-{_nextActionNumber + 1}", itemName, itemLevel, itemId);
-        _nextActionNumber++;
-        _actions.Add(action);
-    }
-
-    internal void RecordItemUse(string heroId, string itemName, int itemLevel, string? itemId)
-    {
-        _nextActionNumber++;
-        _actions.Add(new UseItemMacroAction($"{Id}-useitem-{_nextActionNumber}", heroId, itemName, itemLevel, itemId));
-    }
-
-    internal void RecordEmptyBackpack(IReadOnlyList<BackpackCondition> conditions)
-    {
-        _nextActionNumber++;
-        _actions.Add(new EmptyBackpackMacroAction($"{Id}-emptybackpack-{_nextActionNumber}", conditions));
-    }
-
-    internal void RecordCollectionCycles(TilePosition position, MacroActionKind kind, MaterialItem? material, int cycles, bool cautious = false, string? heroId = null)
-    {
-        EnsureLocation(position);
-        if (_actions[^1] is GatherMacroAction last && last.Kind == kind
-            && last.ItemName == material?.Name && last.ItemId == material?.Id && last.ItemLevel == material?.Level && last.Cautious == cautious && last.HeroId == heroId
-            && last.Repeat.RepeatCount is { } previousCycles)
+        if (_actions.LastOrDefault(action => action.Step.Action == PartyPlanAction.Travel)?.Step.Destination != position)
         {
-            last.SetRepeat(RepeatPolicy.Count(previousCycles + cycles));
+            Record(new PartyPlanStep(PartyPlanAction.Travel, position));
+        }
+
+        Record(step, repeat);
+    }
+
+    /// <summary>Records <paramref name="cycles"/> of a step, joining them to the ones of the same step just recorded.</summary>
+    internal void RecordCycles(TilePosition position, PartyPlanStep step, int cycles) =>
+        RecordMore(position, step, last => RepeatPolicy.Count((last?.RepeatCount ?? 0) + cycles));
+
+    /// <summary>Records <paramref name="seconds"/> of a step, joining them to the ones of the same step just recorded.</summary>
+    internal void RecordSeconds(TilePosition position, PartyPlanStep step, int seconds) =>
+        RecordMore(position, step, last => RepeatPolicy.Duration((last?.Seconds ?? 0) + seconds));
+
+    private void RecordMore(TilePosition position, PartyPlanStep step, Func<RepeatPolicy?, RepeatPolicy> add)
+    {
+        var action = new MacroAction(Id, step);
+        if (_actions.LastOrDefault() is { } last && last.Step == action.Step)
+        {
+            _actions[^1] = new MacroAction(last.Id, last.Step, add(last.Repeat));
             return;
         }
 
-        RecordLocalGather(kind, material, cycles == 1 ? RepeatPolicy.Once : RepeatPolicy.Count(cycles), cautious, heroId);
-    }
-
-    /// <summary>
-    /// Records <paramref name="cycles"/> of taming, or of training the skill or attribute <paramref name="focusId"/> (null when taming),
-    /// joining them to the same action just recorded.
-    /// </summary>
-    internal void RecordAnimalCycles(TilePosition position, MacroActionKind kind, string? focusId, int cycles, bool cautious, string heroId)
-    {
-        EnsureLocation(position);
-        if (_actions[^1] is GatherMacroAction last && last.Kind == kind && last.ItemId == focusId && last.Cautious == cautious
-            && last.HeroId == heroId && last.Repeat.RepeatCount is { } previousCycles)
-        {
-            last.SetRepeat(RepeatPolicy.Count(previousCycles + cycles));
-            return;
-        }
-
-        AddGather(kind, null, null, null, focusId, cycles == 1 ? RepeatPolicy.Once : RepeatPolicy.Count(cycles), cautious, heroId);
-    }
-
-    internal void RecordCompletedSale(TilePosition position, string itemName, int itemLevel, string? itemId = null)
-    {
-        EnsureLocation(position);
-        RecordSell(itemName, itemLevel, itemId);
-    }
-
-    private static string ActionIdPrefix(MacroActionKind kind) => kind.ToString().ToLowerInvariant();
-
-    private void EnsureLocation(TilePosition position)
-    {
-        if (_actions.OfType<MoveToMacroAction>().LastOrDefault()?.Destination != position)
-        {
-            RecordMove(position);
-        }
-    }
-
-    public void RecordGather(TilePosition target, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, string? itemId = null)
-    {
-        var nextActionNumber = _nextActionNumber;
-        var move = new MoveToMacroAction($"{Id}-move-{nextActionNumber + 1}", target);
-        var gather = new GatherMacroAction($"{Id}-{ActionIdPrefix(kind)}-{nextActionNumber + 2}", kind, itemName, itemLevel, itemWeight, RepeatPolicy.Once, itemId: itemId);
-
-        _nextActionNumber = nextActionNumber + 2;
-        _actions.Add(move);
-        _actions.Add(gather);
+        RecordAt(position, step, add(null));
     }
 
     public PartyMacro Save(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         return new PartyMacro(Id, name, _actions.ToArray());
-    }
-
-    private string NextActionId(string prefix)
-    {
-        _nextActionNumber++;
-        return $"{Id}-{prefix}-{_nextActionNumber}";
     }
 }

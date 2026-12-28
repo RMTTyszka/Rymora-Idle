@@ -98,7 +98,7 @@ public sealed class PartyPlanningTests
     }
 
     [Fact]
-    public void Unavailable_step_interrupts_the_plan_before_later_actions()
+    public void An_unavailable_step_is_skipped_and_the_plan_goes_on()
     {
         var (app, party) = CreateGame(coins: 0);
         app.BeginPlan(party.Id);
@@ -111,10 +111,10 @@ public sealed class PartyPlanningTests
         app.Update(10);
         app.Update(10);
 
-        Assert.Equal(City, party.Position);
-        Assert.Equal(PartyPlanStatus.Stopped, party.Plan!.Status);
-        Assert.Equal(1, party.Plan.CompletedSteps);
-        Assert.Contains("Step 2", party.Plan.Message);
+        Assert.Equal(Origin, party.Position);
+        Assert.Equal(PartyPlanStatus.Completed, party.Plan!.Status);
+        Assert.Equal([1], party.Plan.SkippedSteps);
+        Assert.Contains("Step 2 skipped", party.Plan.Message);
         Assert.True(party.ActionQueue.IsIdle);
     }
 
@@ -210,12 +210,12 @@ public sealed class PartyPlanningTests
     }
 
     [Fact]
-    public void Nothing_can_follow_a_step_without_an_amount()
+    public void Nothing_can_follow_a_rest_without_a_duration()
     {
         var (app, party) = CreateGame();
         party.Position = City;
         app.BeginPlan(party.Id);
-        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Gather, Gathering: PartyActionType.Mine)));
+        Assert.True(app.AddPlanStep(party.Id, new(PartyPlanAction.Rest)));
 
         Assert.False(app.AddPlanStep(party.Id, new(PartyPlanAction.Gossip, TargetId: Tavern)));
 

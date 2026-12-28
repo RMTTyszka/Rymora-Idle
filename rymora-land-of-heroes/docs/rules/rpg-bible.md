@@ -77,7 +77,7 @@ Confirmed:
 - The party can travel.
 - The party can run queued actions.
 - Party actions can be programmed to run once, repeat forever, repeat a set number of times or repeat for a set time.
-- For now, a looping action stops automatically when it can't continue because of a failure or a missing requirement.
+- An action that can't be done, or can't go on, never blocks the next ones: the plan or the program passes over it and goes on (Ramiro, 2026-12-28; see Hero Actions).
 - The idle part of the game consists of programming actions and letting the game run them.
 - The party can enter combat while traveling.
 - The party can gather resources from the terrain.
@@ -438,7 +438,7 @@ Confirmed:
 - Loot (combat drops) goes to the living heroes in order, each taking units until the next one would slow them down. What nobody can carry stays on the ground at that place for 600 seconds of play time and can be collected by a party standing there.
 - Gathered items and crafted items go to the inventory of the hero the player picked to gather or craft (Ramiro, 2026-12-20).
 - A hero can discard items from their inventory, except locked ones.
-- Emptying a backpack exists only as a macro step (Ramiro, 2026-12-23); the player has no action that does it. The step carries conditions (stack level above/below, stack weight above/below, minutes in the backpack more/less than, units above); a stack must meet all the marked ones, and each time the macro runs the step throws away, from every hero of the group, the matching stacks except locked ones. The player adds the step while recording a macro, from the Macros screen (`Review recording`): marking the conditions and pressing Add step records the step without throwing anything away. Macros already saved with the step keep working.
+- Emptying a backpack exists only as a step of a macro (Ramiro, 2026-12-23) or of a plan (Ramiro, 2026-12-28); the player has no action that does it. The step carries conditions (stack level above/below, stack weight above/below, minutes in the backpack more/less than, units above); a stack must meet all the marked ones, and each time the step runs it throws away, from every hero of the group, the matching stacks except locked ones. The player adds the step while recording a macro, from the Macros screen (`Review recording`): marking the conditions and pressing Add step records the step without throwing anything away. In a plan, `Add empty backpack` asks for the same conditions. Macros already saved with the step keep working.
 
 Weight limit (confirmed):
 
@@ -455,7 +455,11 @@ Implemented and kept (Ramiro, 2026-12-08: the code is right):
 
 - If a hero in the party is slowed, the whole party moves and acts at that hero's pace; if a hero can't move, the party can't travel or explore.
 - Slowed makes everything take twice as long (`slowSpeedMultiplier` 0.5).
-- When selling, each hero sells the items they carry; a programmed sale sells the item from every hero in the party.
+- When selling, each hero sells the items they carry. A sale names the hero who sells and how much (Ramiro, 2026-12-28), the same way done by hand, in a plan or in a macro:
+  - Sell all: every unit the hero carries.
+  - Sell units: X units, or what there is when the hero carries less.
+  - Sell until keeping: whatever goes above X units, which stay in the backpack.
+- Macros recorded before the hero was chosen keep selling the item from every hero of the party until a hero is picked in the macro editor.
 - The game was reset: saves from before per-hero inventory are discarded.
 
 Pending decision:
@@ -824,7 +828,7 @@ Confirmed:
 - Movement speed depends on the current terrain.
 - A living party can choose any walkable hex it can reach. It can travel there before learning about a place on that hex.
 - The travel map is shown on the main screen, always visible when no other screen is open (Ramiro, 2026-12-23). It writes the name of every place the party knows under its tile. Clicking a tile on it opens a menu beside the click with what the party can do there (Ramiro, 2026-12-23): Travel, plus the activities of that tile (gathering, rest, exploring, ground loot, selling, taverns, Masters, workshops, revival). Picking one makes the party travel to the tile and perform it. It is the same Plan the dashboard builds (a Travel step followed by the activity, run at once), so an activity at a distant tile asks for its optional amount (cycles or seconds) before the trip, gathering asks for the hero, and Masters and workshops open their screen first and the plan runs when a step is picked there. A party already standing on the tile starts the activity directly, as the dashboard does. While the player is drafting a plan the menu adds steps to the draft instead of running them. Services (rest, selling, taverns, Masters, workshops, ground loot, revival, exploring) show only on a place the party knows or stands on, as when planning.
-- The amount of a planned Gather, Explore or Rest step is optional (Ramiro, 2026-12-23): left empty, the step goes on until the player stops it, exactly like the same action started outside a plan, and the plan shows "until stopped". Nothing can be added after such a step, because it never ends by itself (my choice, told to Ramiro; he can change it).
+- The amount of a planned Gather, Train animal, Explore or Rest step is optional (Ramiro, 2026-12-23): left empty, the step goes on until the player stops it, exactly like the same action started outside a plan, and the plan shows "until stopped". Gathering and training the animal also end by themselves (full backpack, highest level) and the plan goes on, so other steps can follow them. Nothing can be added after an Explore or Rest step without a duration, because it never ends by itself (my choice, told to Ramiro; he can change it).
 - The menu follows the rules of the dashboard buttons: a party that is traveling, training, in combat, running a Program or a Plan, or too heavy to move, can't take new orders (the rows are disabled); a spirit can only travel to a known church and revive there.
 
 Confirmed:
@@ -864,8 +868,11 @@ Confirmed:
   - Train (with a master).
   - Craft (at a workshop).
   - Tame and Train animal (see Animal Taming).
-- Programs (macros) can also use the steps Move to, the gathering actions, Sell and Empty backpack. A Sell step skips the locked stacks and the program or the plan goes on (Ramiro, 2026-12-28).
-- Running an action is the same thing whether a plan or a macro runs it (Ramiro, 2026-12-28): the same checks, the same time, the same result and, when it cannot run, the same reason shown to the player. A Sell step sells what the heroes have, even when it is less than planned or nothing, and goes on; it only stops when no merchant there buys the item. Traveling always takes the time of the terrain.
+- Plans and macros offer the same actions (Ramiro, 2026-12-28): Travel, every action above, Sell, Loot, Revive, Use item and Empty backpack.
+  - Undecided: how long a Gossip takes. It takes no time today, so a repeating macro would test Persuasion without pause; until Ramiro decides, macros do not record it. Plans have it.
+- Running an action is the same thing whether a plan or a macro runs it (Ramiro, 2026-12-28): the same checks, the same time, the same result and, when it cannot run, the same reason shown to the player. Traveling always takes the time of the terrain.
+- An action that doesn't work out is skipped and the plan or the program goes on (Ramiro, 2026-12-28: "normalmente se tento uma ação e nao deu certo, seja pq nao tem o item, ou ja tem oq precisa e etc, nos vamos deixar passar"). It covers every action and every reason: the item is missing or locked, no merchant there buys it, the animal is already at the highest level, the backpack is full, the party is too heavy to travel. The next steps are tried where the party stands. The plan marks the step as skipped and both show the reason.
+- Only a party that can't act at all stops the plan and the program: a defeat, or no living hero.
 
 Confirmed:
 
@@ -883,7 +890,7 @@ Confirmed:
 - An action can be set to repeat forever.
 - An action can be set to repeat a set number of times.
 - An action can be set to repeat for a set time.
-- For now, a looping action stops automatically when it can't continue because of a failure or a missing requirement.
+- An action that can't be done, or can't go on, never blocks the next ones: the plan or the program passes over it and goes on (Ramiro, 2026-12-28; see Hero Actions).
 
 Current detailing focus:
 
@@ -946,16 +953,16 @@ Confirmed (Ramiro, 2026-12-25):
 - The tamed animal's level is half of the place level (the level of the tile's zone, the Hazard), rounded down, never below 1. The test is made against that level.
 - The cycle of taming is longer than Hunt's and the cycle of training is shorter than taming's. Both are in `animals` in game_config.json (30 s and 10 s are only starting values, Ramiro adjusts them), shown in the Balance screen, next to the highest animal level, 20.
 - Training (Train animal action, Ramiro 2026-12-25) is focused: the player picks one skill or attribute of the animal (any of them) and trains it. It works like training with a master: every cycle (`animals.trainingActionTime`) is a test of the hero's Animal Taming against the level of the animal (same formula as the master lesson: 1 to 100 + points against 50 + 10 x (level - 1)), and a passed test adds to a bar how far its total went past the difficulty (a failure adds 0). When the bar reaches the goal, the stat gets +1 point and the bar starts over. The goal is `animals.progressPerLevel` (500 for now, Ramiro: "igual mestre por enquanto") times the level of the stat being trained (points / 5, rounded down, at least 1; so a stat with fewer than 5 points still asks for 1 x 500, my reading of the minimum). The animal has one bar: training another stat starts it over (Ramiro, 2026-12-25). The hero's Animal Taming can progress from these tests as in any test. Training no longer raises the animal's level directly and never recreates the animal, so what it earned in combat stays. Training makes no ambush: it is a local action.
-- The level of the animal is the general level of every creature (average of the 10 highest skills plus average of the 3 highest attributes, summed and divided by 10, rounded down, at least 1; Ramiro 2026-12-25), computed on every read. The protection, the test difficulty and the highest level (20, Ramiro: "do animal, 20") read it, so every point training gives counts. Training is unavailable once the level of the animal reaches `animals.maxLevel`: the row shows "Highest level", and a plan step or macro stops there; a running training ends when a point brings the animal to it.
+- The level of the animal is the general level of every creature (average of the 10 highest skills plus average of the 3 highest attributes, summed and divided by 10, rounded down, at least 1; Ramiro 2026-12-25), computed on every read. The protection, the test difficulty and the highest level (20, Ramiro: "do animal, 20") read it, so every point training gives counts. Training is unavailable once the level of the animal reaches `animals.maxLevel`: the row shows "Highest level", and a plan step or macro action is skipped or ends there, going on with the next one; a running training ends when a point brings the animal to it.
 - An animal is trained only in a safe place, the same places where the party can Rest (Ramiro, 2026-12-25). It applies to the activity list, the map click menu, plans and macros.
 - The animal belongs to the hero who tamed it and goes with them when they change party. A party holds one animal in total until houses exist (Ramiro): taming is blocked while the party has an animal, until the player releases it with Release (with a confirmation). Releasing is final.
 - An animal can be handed to another hero of the same party, or to a hero of another party, on the Parties screen: drag the animal onto the hero. It follows the rules of moving a hero (same location, no party in combat, traveling or training), and a party that already has an animal refuses another one, with the reason on screen.
 - The animal is a normal monster of the catalog. It fights on the heroes' side beside them and takes no hero seat, made at its level like any monster of that level. It trains skills and attributes by use in combat, on the same base as a hero (Ramiro, 2026-12-25). The combat does not end in defeat while the animal stands, even with every hero fallen (Ramiro, 2026-12-25); an animal of a fallen hero keeps fighting. If it wins, the party stays defeated and the heroes are spirits. An animal that falls dies for good and is removed when the combat ends.
 - Protection: while the party stands on the terrain the animal was tamed on, and the animal is alive and its level is at least the place level, the party meets no random encounter while traveling or while gathering, taming or training there. Exploring a place and combat started by hand are not affected.
 - Tame and Train animal follow the same base as Hunt: they are in the activity list, the map click menu, plans and macros.
-- Plan steps: Tame has a hero and no amount and ends when the animal is tamed. Train animal has the skill or attribute to train and an amount of points gained (not tests); an empty amount trains until stopped, so nothing can follow it (like Rest).
+- Plan steps: Tame has a hero and no amount and ends when the animal is tamed. Train animal has the skill or attribute to train and an amount of points gained (not tests); an empty amount trains until stopped or until the highest level, and other steps can follow it.
 - Macros: recorded Tame and Train animal actions repeat as Hunt does. A failed taming cycle is not counted and starts again.
-- A plan step or macro action that cannot run (the party already has an animal, no animal to train, the tile has no tamable animals) stops the plan or program with a message, like any other action.
+- A plan step or macro action that cannot run (the party already has an animal, no animal to train, the tile has no tamable animals) is skipped and the plan or program goes on, like any other action (Ramiro, 2026-12-28).
 
 ## Encounters
 
@@ -1386,6 +1393,7 @@ Confirmed (2026-12-08):
 - A power that heals and carries a beneficial effect always heals; only the effect makes the test.
 - Scaling (Ramiro, 2026-12-09): the value of a scaling part is its base value x (1 + P / K). P is the caster's points in the power's test skill plus its test attribute, and K is 100 (`powerTests.effectScalingPoints` in game_config.json). A caster with 100 points in the test applies twice the base value.
   - Scaling parts: damage on attack, damage over time and heal over time, in both amount types (fixed value and percent of maximum life). Property bonuses and penalties do not scale, for any property.
+  - The multiplier has no limit, but healing never goes below zero: a caster whose points would make it negative heals 0 (Ramiro, 2026-12-28).
   - The value is computed once, when the effect is applied. Later gains of the caster do not change an effect already running.
   - The duration does not scale: the effect's minimum duration + 0.2 seconds per point of margin, as before.
 - Applying an effect the target already has from a source of the same bonus type always replaces it with the new one, even when the new one is weaker; the duration and the scaling are the new ones. The same effect from a source of another bonus type is a separate application (see "Bonuses of effects").
@@ -1580,15 +1588,15 @@ Confirmed (alchemy, Ramiro, 2026-12-24):
 - Weight and price (Claude's estimate, Ramiro allowed): the brewed item weighs half the herbs it takes, as crafted gear weighs half its material (potion 1.25, elixir 5), and its base price is the herbs' worth times the equipment multiplier (1.5): potion 1,410 copper, elixir 5,640 copper at level 1.
 - Using an item is the Use item power (Ramiro, 2026-12-25), the same for every creature in and out of combat. It is instant (casting time 0), has a cooldown, is repeatable between heroes and goes only to its user (Caster only: a creature uses an item only on itself; harmful throwing potions are an idea for later). Being one power, it has one cooldown for every item: 30 seconds to start with (Claude's value, Ramiro will adjust it in the Powers editor). It costs no Spirit Points and is a technique, so what stops techniques stops it.
 - In combat, a strategy rule with Use item names the item it uses (the Item field, offering every item that can be used). When the rule comes up, the creature uses one unit of that item from its own backpack, the lowest level it carries first; a creature that carries none, or still waits for the cooldown, goes to the next rule. The unit is taken when the use begins, as a cost. The item works as outside combat: the creature carries its effect for its duration beyond the combat too, then gets back what it restores; an elixir takes the former elixir's effect out of the combat as well. The combat log says "Aria used Primordial Herb Potion and restored 30 life."
-- Use item is learned like any other power (Ramiro, 2026-12-26: "vou fazer ter que aprender"); heroes still start without powers. A hero who has not learned it uses no item anywhere: not in the strategy, not with the backpack's Use button and not in a macro step. The master of Rymora Crossing, the starting place, teaches it (Ramiro, 2026-12-26) for 30 copper and 60 seconds, as Apply Bandages (Ramiro's "ok" to that proposal); being repeatable, every hero can train it there.
-- Outside combat, the backpack's Use button goes through the same power and waits for the same cooldown (the button shows the seconds left). For a hero who has not learned the power the button stays off and says why ("Aria must learn Use Item to use items."). A Use item step of a macro uses nothing when the hero has not learned the power or still waits for the cooldown, as one whose item the hero no longer carries.
+- Use item is learned like any other power (Ramiro, 2026-12-26: "vou fazer ter que aprender"); heroes still start without powers. A hero who has not learned it uses no item anywhere: not in the strategy, not with the backpack's Use button and not in a step of a plan or macro. The master of Rymora Crossing, the starting place, teaches it (Ramiro, 2026-12-26) for 30 copper and 60 seconds, as Apply Bandages (Ramiro's "ok" to that proposal); being repeatable, every hero can train it there.
+- Outside combat, the backpack's Use button goes through the same power and waits for the same cooldown (the button shows the seconds left). For a hero who has not learned the power the button stays off and says why ("Aria must learn Use Item to use items."). A Use item step of a plan or macro is skipped when the hero has not learned the power, still waits for the cooldown or no longer carries the item.
 
 Using items (Ramiro, 2026-12-24; implemented):
 
 - A consumable item of the items catalog can carry an effect of the effects catalog and a duration in seconds (Items editor: Effect and Effect duration, shown when Consumable is checked).
 - Outside combat, a living hero who knows the Use item power uses one unit with the Use button of the backpack (Inventory and Hero status), once the power's cooldown is over. Using it is immediate and does not stop the party's activity. In combat, items are used by the strategy (see the Use item power above).
 - The hero carries the effect for its duration in play time, in and out of combat: every combat the hero starts applies it for the time it has left, and the time keeps running outside combat. The effect is saved with the hero. Using an item whose effect the hero already carries starts its time over, like an effect applied again in combat.
-- While a macro is being recorded, using an item adds a Use item step: the same hero uses one unit of the same item. A hero who no longer carries it uses nothing, as a Sell step sells nothing.
+- While a macro is being recorded, using an item adds a Use item step: the same hero uses one unit of the same item. While a plan is being made, the button of the backpack reads Plan use and adds the same step to the plan (Ramiro, 2026-12-28).
 - Removing an effect in the editor also removes it from the items that give it (an elixir that loses its effect stops being an elixir).
 - A bonus is a bonus (Ramiro, 2026-12-24): outside combat, the attribute and property bonuses and penalties of the effects a hero carries count wherever the value is read: gathering, crafting, training, Gossip and Stealth tests, carrying capacity (Strength), maximum life (Vitality) and passive recovery. They have no bonus type, so only the best bonus and the worst penalty count.
 - The whole effect acts outside combat (Ramiro, 2026-12-24: "faz usar", no limit). Damage and healing over time tick in play time with the same interval and amount as in combat (percent of maximum life or fixed value). Effect damage outside combat follows the combat rules: it ignores protection and fortitude, counts the weaknesses and resistances of its type, is never less than 1, and applies the effects the hero answers that type with, for their minimum duration. Healing over time never passes the maximum life. Restrictions stop what they take away: Can't heal over time stops every healing over time: heal over time effects, passive life recovery and Rest. In combat the effect acts only through the combat, so nothing ticks twice.

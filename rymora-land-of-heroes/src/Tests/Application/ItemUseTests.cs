@@ -96,8 +96,8 @@ public sealed class ItemUseTests
 
         application.UseItem(hero, Elixir.Id, 1);
 
-        var step = Assert.IsType<UseItemMacroAction>(application.Parties.Get("party").Automation.Recording!.Actions[^1]);
-        Assert.Equal((hero.Id, Elixir.Id, 1), (step.HeroId, step.ItemId, step.ItemLevel));
+        var step = application.Parties.Get("party").Automation.Recording!.Actions[^1].Step;
+        Assert.Equal((hero.Id, Elixir.Id, 1), (step.HeroId, step.SubjectId, step.ItemLevel));
     }
 
     [Fact]
@@ -288,7 +288,7 @@ public sealed class ItemUseTests
     {
         var (application, hero) = Scenario(quantity: 1);
         var automation = application.Parties.Get("party").Automation;
-        automation.AddMacro(new PartyMacro("macro", "Drink", [new UseItemMacroAction("use", "gone", Elixir.Name, 1, Elixir.Id)]));
+        automation.AddMacro(new PartyMacro("macro", "Drink", [new MacroAction("use", new PartyPlanStep(PartyPlanAction.UseItem, SubjectId: Elixir.Id, ItemLevel: 1, HeroId: "gone"))]));
         application.AddMacroToProgram("party", "macro", RepeatPolicy.Once);
 
         application.PlayProgram("party");

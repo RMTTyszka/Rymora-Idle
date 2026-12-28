@@ -1,4 +1,4 @@
-using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Automation;
 
@@ -60,24 +60,17 @@ public sealed class PartyMacro
         _actions.Insert(newIndex, action);
     }
 
-    public void SetGatherActionRepeat(string actionId, RepeatPolicy repeat)
+    /// <summary>Changes what an action does, such as where it travels to, keeping how it repeats.</summary>
+    public void SetActionStep(string actionId, PartyPlanStep step) =>
+        Replace(actionId, action => new MacroAction(action.Id, step, action.Repeat));
+
+    public void SetActionRepeat(string actionId, RepeatPolicy repeat) =>
+        Replace(actionId, action => new MacroAction(action.Id, action.Step, repeat));
+
+    private void Replace(string actionId, Func<MacroAction, MacroAction> change)
     {
-        if (GetAction(actionId) is not GatherMacroAction gather)
-        {
-            throw new InvalidOperationException($"Macro action does not support repeat: {actionId}.");
-        }
-
-        gather.SetRepeat(repeat);
-    }
-
-    public void SetMoveActionDestination(string actionId, TilePosition destination)
-    {
-        if (GetAction(actionId) is not MoveToMacroAction move)
-        {
-            throw new InvalidOperationException($"Macro action does not support destination editing: {actionId}.");
-        }
-
-        move.SetDestination(destination);
+        var action = GetAction(actionId);
+        _actions[_actions.IndexOf(action)] = change(action);
     }
 
     private MacroAction GetAction(string actionId) => _actions.FirstOrDefault(action => action.Id == actionId)

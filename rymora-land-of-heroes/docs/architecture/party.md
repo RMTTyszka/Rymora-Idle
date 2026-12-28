@@ -172,22 +172,24 @@ otherwise:
 
 Macros are saved per Party in `PartyAutomation`.
 
-- A `Macro` has a name and an ordered list of actions.
-- The actions that can be recorded in v1 are `MoveTo`, `Mine` and `CutWood`.
+- A `Macro` has a name and an ordered list of `MacroAction`s: the same `PartyPlanStep` a plan has, and how it repeats.
+- Every action a plan has can be recorded, except Gossip (see the open point in `docs/rules/rpg-bible.md`, Hero Actions).
+- `MacroAction.RepeatModes` depends on the step: actions that run in cycles (`RunsInCycles`) take every mode, Explore and Rest (`RunsForTime`) take a duration or forever, the others run once.
 - Each Party has an active `Program`.
 - The `Program` is a linear sequence of Macro uses.
 - Each use references a saved Macro by `id` and defines its own repetition.
 - Editing a Macro affects the next time that Macro starts while the Program runs.
 - `ProgramRunner` controls the states `Play`, `Pause`, `Stop` and `Error`.
-- `Pause` and `Stop` are cooperative: the current action finishes before the state changes.
+- `Pause` and `Stop` are cooperative: the current cycle finishes before the state changes. Explore and Rest have no cycle, so they end at once (`EndsForProgram`) and a resumed program runs only the time left.
 
 ### One way to run an action
 
 `GameApplication.Actions.cs` is the only place that turns an action into work, for the player, a plan step and a macro action alike.
 
-- Each action has one `StartOf...` method (`StartOfTravel`, `StartOfGathering`, `Sell`...) that checks it and returns an `ActionStart`: a request to queue, done at once, or refused with a reason. `StartOf(party, PartyPlanStep)` and `StartOf(party, MacroAction)` only translate the step into that call.
+- Each action has one `StartOf...` method (`StartOfTravel`, `StartOfGathering`, `Sell`...) that checks it and returns an `ActionStart`: a request to queue, done at once, or refused with a reason. `StartOf(party, PartyPlanStep)` picks the method; plans and macros share the step, so there is no second translation.
 - `StartStep` runs it for a plan or a macro; `StartManually` runs it for the player, who must have a free party.
-- `FinishCurrentAction` ends an action and `AbortCurrentAction(party, reason)` interrupts it; both tell the plan and the program.
+- `FinishCurrentAction` ends an action; `GiveUpCurrentAction(party, reason)` skips one that can no longer be done. Both tell the plan and the program, which go on (`PartyPlan.SkippedSteps`, `ProgramRunner.SkipAction`).
+- `StopPlanAndProgram` is only for a party that can't act at all, such as a defeated one.
 - A new action is added there once. A macro asks for one cycle at a time, so `Pause` and `Stop` act between cycles.
 
 Current persistence:
@@ -195,6 +197,7 @@ Current persistence:
 - Automation saves the active recording, Macros, Program and Runner.
 - Recording saves the id, the recorded actions and the next action counter.
 - Program saves the global repetition, the steps and the next step counter.
+- Macro actions save their step (`MacroActionSaveData.Step`). Saves with the former kinds of macro action are converted by `FormerMacroAction` (Core/Data).
 - Runner saves the state, error, indexes, iterations, accumulated times, current action and execution id.
 
 ---
@@ -266,17 +269,17 @@ Same flow as mining, replacing:
 - terrain: `AllowsHunting`
 - material: the raw leather of the zone's level (Hazard), decided by the tile each cycle as in the ore tables
 
-`GatheringAction` (Core/Party) gathers, for each kind of gathering, the action, the macro action, the skill and the material kind.
+`GatheringAction` (Core/Party) gathers, for each kind of gathering, the action, the skill and the material kind.
 
 ### 6.4 Animal Taming
 
 Rules: `docs/rules/rpg-bible.md`, section Animal Taming. Code: `GameApplication.Animals.cs`.
 
-- `PartyActionType.Tame` and `TrainAnimal` are local actions started from the activity list, the map click menu, plans (`PartyPlanAction.Tame/TrainAnimal`) and macros (`MacroActionKind.Tame/TrainAnimal`, via `AnimalAction`). A request finishes through `FinishCurrentAction`, which completes the plan step and notifies the program, as gathering does. They are not `GatheringAction`s: they produce an animal or a level, not a material. They share the test (`_gatheringAndCraftingTests`) and the ambush roll (`RollGatheringAmbush`) with gathering.
+- `PartyActionType.Tame` and `TrainAnimal` are local actions started from the activity list, the map click menu, plans and macros (`PartyPlanAction.Tame/TrainAnimal`). A request finishes through `FinishCurrentAction`, which completes the plan step and notifies the program, as gathering does. They are not `GatheringAction`s: they produce an animal or a level, not a material. They share the test (`_gatheringAndCraftingTests`) and the ambush roll (`RollGatheringAmbush`) with gathering.
 - The animal is `Creature.Companion` (`TamedAnimal`: the creature and the terrain it was tamed on) of the hero who tamed it; the party limit is `Party.IsAnimalOwned`. It is saved inside its owner (`CreatureSaveData.Companion`) and fights as a `Combatant` with `IsCompanion` (`HeroCombatantSaveData.IsCompanion`).
 - `RollEncounter` returns no encounter for the travel context when `IsProtectedByAnimal`; `RemoveFallenAnimals` runs when a combat ends.
 - Content: `tamable` on a creature record, `tamableCreatures` (creature ids) and `tamableChances` (percent by creature id, same rule and `EncounterWeights.SelectIndex` as encounter lists) on a terrain record, `animals` in `game_config.json`.
-- Training is allowed only where `World.IsSafe` (`CanTrainAt`). Training works on an `AnimalFocus` (a skill or an attribute; its id travels in `ItemId` of a request and macro action and in `TargetId` of a plan step) and fills `TamedAnimal.TrainingProgress`; a full bar (`GetAnimalTrainingGoal`) adds a point to the stat, the test is the master-lesson base (`_skillTests`, `SkillTestResult.Progress`). A combat is lost only when every combatant on the heroes' side, animals included, has fallen.
+- Training is allowed only where `World.IsSafe` (`CanTrainAt`). Training works on an `AnimalFocus` (a skill or an attribute; its id travels in `ItemId` of a request and in `TargetId` of a step) and fills `TamedAnimal.TrainingProgress`; a full bar (`GetAnimalTrainingGoal`) adds a point to the stat, the test is the master-lesson base (`_skillTests`, `SkillTestResult.Progress`). A combat is lost only when every combatant on the heroes' side, animals included, has fallen.
 
 ---
 

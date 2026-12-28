@@ -7,6 +7,8 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 /// <summary>Words for the conditions of emptying a backpack.</summary>
 internal static class BackpackLabels
 {
+    public const string StepTitle = "Empty backpack: throw away stacks that match all of these";
+
     public static string Condition(BackpackConditionKind kind) => kind switch
     {
         BackpackConditionKind.WeightAbove => "Stack weight above",

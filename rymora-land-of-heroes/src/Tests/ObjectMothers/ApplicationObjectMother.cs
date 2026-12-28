@@ -120,8 +120,8 @@ internal static class ApplicationObjectMother
         var party = new GameParty("party-1", new TilePosition(0, 0));
         party.AddMember(TestObjectMother.CreateCreature("Miner"));
         var macro = new PartyMacro("macro-1", "Mine Iron");
-        macro.AddAction(new MoveToMacroAction("move-1", new TilePosition(1, 0)));
-        macro.AddAction(new GatherMacroAction("mine-1", MacroActionKind.Mine, "Iron", 1, 3, RepeatPolicy.Once));
+        macro.AddAction(MacroObjectMother.Travel("move-1", new TilePosition(1, 0)));
+        macro.AddAction(MacroObjectMother.Gather("mine-1", PartyActionType.Mine, "Iron", 1, 3, RepeatPolicy.Once));
         party.Automation.AddMacro(macro);
         party.Automation.Program.AddStep("macro-1", RepeatPolicy.Once);
 
@@ -142,7 +142,7 @@ internal static class ApplicationObjectMother
         var party = new GameParty("party-1", new TilePosition(0, 0));
         party.AddMember(TestObjectMother.CreateCreature("Miner"));
         var macro = new PartyMacro("macro-1", "Invalid Mine");
-        macro.AddAction(new GatherMacroAction("mine-1", MacroActionKind.Mine, "Iron", 1, 3, RepeatPolicy.Once));
+        macro.AddAction(MacroObjectMother.Gather("mine-1", PartyActionType.Mine, "Iron", 1, 3, RepeatPolicy.Once));
         party.Automation.AddMacro(macro);
         party.Automation.Program.AddStep("macro-1", RepeatPolicy.Once);
 
@@ -160,8 +160,8 @@ internal static class ApplicationObjectMother
     {
         var party = new GameParty("party-1", new TilePosition(0, 0));
         var macro = new PartyMacro("macro-1", "Mine Iron");
-        macro.AddAction(new MoveToMacroAction("move-1", new TilePosition(1, 0)));
-        macro.AddAction(new GatherMacroAction("mine-1", MacroActionKind.Mine, "Iron", 1, 3, RepeatPolicy.Once));
+        macro.AddAction(MacroObjectMother.Travel("move-1", new TilePosition(1, 0)));
+        macro.AddAction(MacroObjectMother.Gather("mine-1", PartyActionType.Mine, "Iron", 1, 3, RepeatPolicy.Once));
         party.Automation.AddMacro(macro);
         party.Automation.Program.AddStep("macro-1", RepeatPolicy.Once);
 
@@ -184,8 +184,8 @@ internal static class ApplicationObjectMother
         hero.TakeDamage(hero.MaxLife);
         party.AddMember(hero);
         var macro = new PartyMacro("macro-1", "Mine Iron");
-        macro.AddAction(new MoveToMacroAction("move-1", new TilePosition(1, 0)));
-        macro.AddAction(new GatherMacroAction("mine-1", MacroActionKind.Mine, "Iron", 1, 3, RepeatPolicy.Once));
+        macro.AddAction(MacroObjectMother.Travel("move-1", new TilePosition(1, 0)));
+        macro.AddAction(MacroObjectMother.Gather("mine-1", PartyActionType.Mine, "Iron", 1, 3, RepeatPolicy.Once));
         party.Automation.AddMacro(macro);
         party.Automation.Program.AddStep("macro-1", RepeatPolicy.Once);
 

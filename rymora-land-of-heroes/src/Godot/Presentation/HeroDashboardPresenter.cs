@@ -154,6 +154,7 @@ public partial class HeroDashboardPresenter : Control
             _placeNames.Add(place.Position, place.Name);
         }
 
+        _stepLabels = new StepLabels(application, LocationName);
         ConfigureTravelMap(terrain, content.TerrainTiles);
         ConfigurePlanning();
         ConfigureMacros(macros);
@@ -274,7 +275,7 @@ public partial class HeroDashboardPresenter : Control
         macros.Reparent(_stage, keepGlobalTransform: false);
         macros.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         macros.ConfigureDashboard(() => _placeNames.Where(entry => IsPlaceKnown(entry.Key))
-            .ToDictionary(entry => entry.Key, entry => entry.Value), LocationName);
+            .ToDictionary(entry => entry.Key, entry => entry.Value), _stepLabels);
         macros.Closed += ShowHome;
         RegisterMenuScreen(_macrosButton, macros, () =>
         {
@@ -537,6 +538,7 @@ public partial class HeroDashboardPresenter : Control
         _programStatus.ThemeTypeVariation = recording is null ? "SecondaryLabel" : "StatusLabel";
         _programStatus.Text = recording is null
             ? runner.ErrorMessage ?? (hasProgram ? MacrosPresenter.FormatProgramState(state) : "No program")
+                + (runner.SkipReason is { } reason ? $"\nLast skipped step: {reason}" : "")
             : $"Recording · {recording.Actions.Count} {(recording.Actions.Count == 1 ? "step" : "steps")}";
         _programPlay.Text = state == ProgramRunnerState.Paused ? "Resume" : "Start";
         _programPlay.Disabled = runningPlan || !party.CanRunMapActions || party.IsReturning || !hasProgram || recording is not null
@@ -708,9 +710,8 @@ public partial class HeroDashboardPresenter : Control
             var buyer = _application.FindBuyer(position, item)!.Name;
             var description = $"{CoinLabels.Format(price, _application.Config.Currency)} for the stack · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
             var (button, _, _) = AddRow(_activityList, title, description, drafting ? "Add sale" : "Sell", "Sell items", item.Level);
-            button.Pressed += () => StartPlannableActivity(new PartyPlanStep(PartyPlanAction.Sell, Amount: item.Quantity,
-                    TargetId: seller.Id, SubjectId: item.Key, ItemLevel: item.Level),
-                id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity));
+            var stack = new SaleItem(seller, item);
+            button.Pressed += () => ChooseSaleAmount(stack, sale => StartPlannableActivity(sale, id => _application.SellItem(id, sale)));
             _saleButtons.Add(button);
         }
     }

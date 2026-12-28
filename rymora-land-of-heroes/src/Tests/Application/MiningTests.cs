@@ -89,8 +89,8 @@ public sealed class MiningTests
 
         restored.StopActivity(miner.Id);
         var macro = restored.SaveRecordingMacro(miner.Id, "Mine");
-        var gather = Assert.IsType<GatherMacroAction>(macro.Actions.Last());
-        Assert.Null(gather.ItemName);
+        var gather = macro.Actions.Last();
+        Assert.Null(gather.Step.Material);
         Assert.Equal(RepeatPolicy.Count(2), gather.Repeat);
         restored.AddMacroToProgram(miner.Id, macro.Id, RepeatPolicy.Once);
 

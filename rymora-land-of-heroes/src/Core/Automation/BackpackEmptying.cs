@@ -13,23 +13,10 @@ public static class BackpackEmptying
 {
     private const double SecondsPerMinute = 60;
 
-    /// <summary>Checks that there is at least one condition and that no kind of condition repeats.</summary>
-    public static IReadOnlyList<BackpackCondition> Validate(IEnumerable<BackpackCondition> conditions)
-    {
-        ArgumentNullException.ThrowIfNull(conditions);
-        var list = conditions.ToArray();
-        if (list.Length == 0 || list.Any(condition => condition is null))
-        {
-            throw new ArgumentException("Emptying a backpack needs at least one condition.", nameof(conditions));
-        }
-
-        if (list.DistinctBy(condition => condition.Kind).Count() != list.Length)
-        {
-            throw new ArgumentException("A backpack condition cannot be repeated.", nameof(conditions));
-        }
-
-        return list;
-    }
+    /// <summary>Whether there is at least one condition and no kind of condition repeats.</summary>
+    public static bool AreValid(IReadOnlyList<BackpackCondition>? conditions) => conditions is { Count: > 0 }
+        && conditions.All(condition => condition is not null)
+        && conditions.DistinctBy(condition => condition.Kind).Count() == conditions.Count;
 
     /// <summary>
     /// What to throw away from <paramref name="inventory"/> at <paramref name="nowSeconds"/> of play time. A stack must satisfy the

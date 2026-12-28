@@ -12,12 +12,16 @@ public partial class HeroDashboardPresenter
     private Button _planStart = null!;
     private Button _planExecute = null!;
     private Button _planUndo = null!;
+    private Button _planEmptyBackpack = null!;
     private Button _planDiscard = null!;
     private Button _planStop = null!;
     private Control _planPanel = null!;
     private Label _planSummary = null!;
     private RichTextLabel _planSteps = null!;
     private Label _activityTitle = null!;
+    private StepLabels _stepLabels = null!;
+    private readonly SaleDialog _saleDialog = new();
+    private readonly EmptyBackpackDialog _emptyBackpackDialog = new();
     private PartyPlan? _displayedPlan;
     private ConfirmationDialog _planAmountDialog = null!;
     private LineEdit _planAmount = null!;
@@ -39,6 +43,7 @@ public partial class HeroDashboardPresenter
         _planStart = GetNode<Button>("%PlanStart");
         _planExecute = GetNode<Button>("%PlanExecute");
         _planUndo = GetNode<Button>("%PlanUndo");
+        _planEmptyBackpack = GetNode<Button>("%PlanEmptyBackpack");
         _planDiscard = GetNode<Button>("%PlanDiscard");
         _planStop = GetNode<Button>("%PlanStop");
         _planPanel = GetNode<Control>("%PlanPanel");
@@ -46,6 +51,10 @@ public partial class HeroDashboardPresenter
         _planSteps = GetNode<RichTextLabel>("%PlanSteps");
         _activityTitle = GetNode<Label>("%ActivityTitle");
 
+        AddChild(_saleDialog);
+        AddChild(_emptyBackpackDialog);
+        _planEmptyBackpack.Pressed += () => _emptyBackpackDialog.PopupCentered();
+        _emptyBackpackDialog.StepRequested += conditions => AddPlanStep(new PartyPlanStep(PartyPlanAction.EmptyBackpack, Discards: conditions));
         _planStart.Pressed += () => StartActivity(_application.BeginPlan);
         _planExecute.Pressed += () => StartActivity(_application.ExecutePlan);
         _planUndo.Pressed += () => RunPartyCommand(_application.UndoPlanStep);
@@ -89,6 +98,7 @@ public partial class HeroDashboardPresenter
         _planExecute.Visible = drafting;
         _planExecute.Disabled = !_application.CanExecutePlan(party.Id);
         _planUndo.Visible = drafting;
+        _planEmptyBackpack.Visible = drafting;
         _planUndo.Disabled = plan?.Steps.Count is not > 0;
         _planDiscard.Visible = !running;
         _planDiscard.Text = drafting ? "Discard plan" : "Close plan";
@@ -121,8 +131,8 @@ public partial class HeroDashboardPresenter
             _planSteps.CustomMinimumSize = new Vector2(0, Math.Clamp(plan.Steps.Count, 1, 5) * 26);
             _planSteps.Text = string.Join("\n", plan.Steps.Select((step, index) =>
             {
-                var marker = index < plan.CompletedSteps ? "✓ " : running && index == plan.CompletedSteps ? "› " : "";
-                return $"{marker}{index + 1}. {DescribePlanStep(party, step, plan.PositionBefore(index))}";
+                var marker = plan.WasSkipped(index) ? "– " : index < plan.CompletedSteps ? "✓ " : running && index == plan.CompletedSteps ? "› " : "";
+                return $"{marker}{index + 1}. {_stepLabels.Describe(party, step, plan.PositionBefore(index))}{(plan.WasSkipped(index) ? " · skipped" : "")}";
             }));
             if (running)
             {
@@ -131,45 +141,13 @@ public partial class HeroDashboardPresenter
         }
     }
 
-    private string DescribePlanStep(GameParty party, PartyPlanStep step, TilePosition position) => step.Action switch
-    {
-        PartyPlanAction.Travel => $"Travel to {LocationName(step.Destination!.Value)}{(step.Cautious ? " · cautious" : "")}",
-        PartyPlanAction.Gather => $"{EnumLabels.Words(step.Gathering!.Value)} · {(step.IsUnlimited ? "until stopped" : $"{step.Amount} cycles")}{(step.Cautious ? " · cautious" : "")}{PlannedHero(party, step)}",
-        PartyPlanAction.Tame => $"Tame an animal at {LocationName(position)}{(step.Cautious ? " · cautious" : "")}{PlannedHero(party, step)}",
-        PartyPlanAction.TrainAnimal => $"Train the animal's {EnumLabels.Words(step.TargetId ?? "focus").ToLowerInvariant()} · {(step.IsUnlimited ? "until stopped" : $"{step.Amount} points")}{PlannedHero(party, step)}",
-        PartyPlanAction.Explore => $"Explore {LocationName(position)} · {(step.IsUnlimited ? "until stopped" : $"{step.Amount} s")}",
-        PartyPlanAction.Rest => $"Rest at {LocationName(position)} · {(step.IsUnlimited ? "until stopped" : $"{step.Amount} s")}",
-        PartyPlanAction.Train => DescribePlannedTraining(step, position),
-        PartyPlanAction.Craft => $"Craft {(step.Amount == int.MaxValue ? "as many as possible" : step.Amount.ToString())} · {CraftedName(step.Crafting!)}{PlannedHero(party, step)}",
-        PartyPlanAction.Sell => $"Sell {step.Amount} × {PlannedSaleItemName(party, step)}",
-        PartyPlanAction.Gossip => $"Gossip at {_application.World.GetTaverns(position).FirstOrDefault(tavern => tavern.Id == step.TargetId)?.Name ?? LocationName(position)}",
-        PartyPlanAction.Loot => $"Collect ground loot at {LocationName(position)}",
-        PartyPlanAction.Revive => $"Revive at the church in {LocationName(position)}",
-        _ => step.Action.ToString()
-    };
-
-    private string DescribePlannedTraining(PartyPlanStep step, TilePosition position)
-    {
-        var master = _application.World.GetMasters(position).FirstOrDefault(entry => entry.Id == step.TargetId);
-        return master?.FindTechnique(step.SubjectId!) is { } technique
-            ? $"Train {TrainingLabels.Subject(technique, _application.Powers, _application.CombatValues)} with {master.Name}"
-            : $"Train at {LocationName(position)}";
-    }
-
-    private static string PlannedHero(GameParty party, PartyPlanStep step) =>
-        party.Members.FirstOrDefault(hero => hero.Id == step.HeroId) is { } hero ? $" · {hero.Name}" : "";
-
-    private static string PlannedSaleItemName(GameParty party, PartyPlanStep step) =>
-        party.Members.FirstOrDefault(hero => hero.Id == step.TargetId)?.Inventory.GetItem(step.SubjectId!, step.ItemLevel) is { } item
-            ? ItemName(item) : step.SubjectId!;
-
     /// <summary>Asks for the step's amount; <paramref name="chosen"/> receives the finished step (by default it joins the draft plan).</summary>
     private void ConfigurePlanAmount(PartyPlanStep step, AmountPrompt prompt, Action<PartyPlanStep>? chosen = null)
     {
         _stepToConfigure = step;
         _amountChosen = chosen ?? AddPlanStep;
         _planAmountDialog.Title = prompt.Title;
-        _planAmountLabel.Text = $"{prompt.Units} · optional, empty means until stopped";
+        _planAmountLabel.Text = $"{prompt.Units} · optional, empty means no limit";
         _planAmount.Text = "";
         _planAmountDialog.PopupCentered();
         _planAmount.GrabFocus();
@@ -183,6 +161,10 @@ public partial class HeroDashboardPresenter
             Sync();
         }
     }
+
+    /// <summary>Asks how much of the stack to sell; <paramref name="chosen"/> receives the Sell step.</summary>
+    private void ChooseSaleAmount(SaleItem sale, Action<PartyPlanStep> chosen) => _saleDialog.Open(_application, sale.Seller, sale.Item,
+        _application.Parties.Selected?.Plan?.Status == PartyPlanStatus.Draft, chosen);
 
     private bool StartTravel(GameParty party, TilePosition destination) => party.Plan?.Status == PartyPlanStatus.Draft
         ? _application.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.Travel, destination, Cautious: _cautious.ButtonPressed))

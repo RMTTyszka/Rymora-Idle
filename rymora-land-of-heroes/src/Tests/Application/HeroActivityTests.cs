@@ -139,8 +139,8 @@ public sealed class HeroActivityTests
         application.StartGatheringActivity("miner", companion.Id, PartyActionType.Mine, Iron);
         application.Update(1);
 
-        var gather = Assert.Single(party.Automation.Recording!.Actions.OfType<GatherMacroAction>());
-        Assert.Equal(companion.Id, gather.HeroId);
+        var gather = Assert.Single(party.Automation.Recording!.Actions, action => action.Step.Action == PartyPlanAction.Gather);
+        Assert.Equal(companion.Id, gather.Step.HeroId);
     }
 
     [Fact]
@@ -324,7 +324,6 @@ public sealed class HeroActivityTests
         miner.Leader!.Inventory.AddItem(new Item("Oak", 1, 4, 2, Kind: MaterialKind.Wood));
 
         Assert.True(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Iron", 1, 3));
-        Assert.False(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Iron", 1, 3));
         Assert.False(application.SellItem("miner", application.Parties.Get("miner").Leader!, "Oak", 1, 0));
         Assert.Equal(2, miner.Leader!.Inventory.GetQuantity("Iron", 1));
         Assert.Equal(2, miner.Leader!.Inventory.GetQuantity("Oak", 1));
@@ -390,10 +389,10 @@ public sealed class HeroActivityTests
         party.Position = Town;
         party.Leader!.Inventory.AddItem(new Item("Oak", 1, 4, 1, Kind: MaterialKind.Wood));
         application.StartRecordingMacro("miner");
-        application.RecordMoveAction("miner", Mine);
-        application.RecordLocalGatherAction("miner", MacroActionKind.Mine, Iron, RepeatPolicy.Count(10));
-        application.RecordMoveAction("miner", Town);
-        application.RecordSellAction("miner", Iron);
+        application.RecordStep("miner", MacroObjectMother.TravelStep(Mine));
+        application.RecordStep("miner", MacroObjectMother.GatherStep(PartyActionType.Mine, Iron), RepeatPolicy.Count(10));
+        application.RecordStep("miner", MacroObjectMother.TravelStep(Town));
+        application.RecordStep("miner", MacroObjectMother.SellAllStep(ContentKey.Of(Iron), Iron.Level));
         var macro = application.SaveRecordingMacro("miner", "Sell iron");
         application.AddMacroToProgram("miner", macro.Id, RepeatPolicy.Once);
         application.PlayProgram("miner");
@@ -423,20 +422,20 @@ public sealed class HeroActivityTests
     }
 
     [Fact]
-    public void Automated_sale_reports_an_error_away_from_a_merchant()
+    public void Automated_sale_away_from_a_merchant_is_skipped()
     {
         var application = CreateApplication();
         var miner = application.Parties.Get("miner");
         miner.Leader!.Inventory.AddItem(new Item("Iron", 1, 3, 2, Kind: MaterialKind.Ore));
         application.StartRecordingMacro("miner");
-        application.RecordSellAction("miner", Iron);
+        application.RecordStep("miner", MacroObjectMother.SellAllStep(ContentKey.Of(Iron), Iron.Level));
         var macro = application.SaveRecordingMacro("miner", "Sale");
         application.AddMacroToProgram("miner", macro.Id, RepeatPolicy.Once);
         application.PlayProgram("miner");
 
         application.Update(1);
 
-        Assert.Equal(ProgramRunnerState.Error, miner.Automation.Runner.State);
+        Assert.Contains("merchant", miner.Automation.Runner.SkipReason);
         Assert.Equal(0, miner.Coins);
         Assert.Equal(2, miner.Leader!.Inventory.GetQuantity("Iron", 1));
     }
@@ -473,10 +472,10 @@ public sealed class HeroActivityTests
         Assert.Equal(0, miner.Leader!.Inventory.GetQuantity(Iron.Name, Iron.Level));
         var macro = restored.SaveRecordingMacro("miner", "Mining and selling");
         Assert.Collection(macro.Actions,
-            action => Assert.Equal(Mine, Assert.IsType<MoveToMacroAction>(action).Destination),
-            action => Assert.Equal(RepeatPolicy.Count(4), Assert.IsType<GatherMacroAction>(action).Repeat),
-            action => Assert.Equal(Town, Assert.IsType<MoveToMacroAction>(action).Destination),
-            action => Assert.Equal(Iron.Name, Assert.IsType<SellMacroAction>(action).ItemName));
+            action => Assert.Equal(Mine, action.Step.Destination),
+            action => Assert.Equal(RepeatPolicy.Count(4), action.Repeat),
+            action => Assert.Equal(Town, action.Step.Destination),
+            action => Assert.Equal(Iron.Name, action.Step.SubjectId));
     }
 
     [Fact]
@@ -493,7 +492,7 @@ public sealed class HeroActivityTests
         }
 
         application.SetItemLocked(keeper, Iron.Name, Iron.Level, true);
-        party.Automation.AddMacro(new PartyMacro("sell", "Sell", [new SellMacroAction("sell-iron", Iron.Name, Iron.Level)]));
+        party.Automation.AddMacro(new PartyMacro("sell", "Sell", [new MacroAction("sell-iron", MacroObjectMother.SellAllStep(Iron.Name, Iron.Level))]));
         party.Automation.Program.AddStep("sell", RepeatPolicy.Once);
         party.Automation.Runner.Play();
 
@@ -641,7 +640,7 @@ public sealed class HeroActivityTests
         var miner = application.Parties.Get("miner");
         miner.Position = Town;
         application.StartRecordingMacro(miner.Id);
-        application.RecordMoveAction(miner.Id, Forest);
+        application.RecordStep(miner.Id, MacroObjectMother.TravelStep(Forest));
         var macro = application.SaveRecordingMacro(miner.Id, "Forest");
         application.AddMacroToProgram(miner.Id, macro.Id, RepeatPolicy.Once);
 

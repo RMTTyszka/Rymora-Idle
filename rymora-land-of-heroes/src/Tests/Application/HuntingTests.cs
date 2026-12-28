@@ -65,8 +65,8 @@ public sealed class HuntingTests
         app.StopActivity(party.Id);
 
         var macro = app.SaveRecordingMacro(party.Id, "Hunt");
-        var hunt = Assert.IsType<GatherMacroAction>(macro.Actions.Last());
-        Assert.Equal((MacroActionKind.Hunt, null, RepeatPolicy.Count(2)), (hunt.Kind, hunt.ItemName, hunt.Repeat));
+        var hunt = macro.Actions.Last();
+        Assert.Equal((PartyActionType.Hunt, null, RepeatPolicy.Count(2)), (hunt.Step.Gathering, hunt.Step.Material, hunt.Repeat));
         app.AddMacroToProgram(party.Id, macro.Id, RepeatPolicy.Once);
 
         var save = JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(app.CreateSaveData(DateTimeOffset.UnixEpoch)))!;

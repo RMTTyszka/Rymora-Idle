@@ -111,17 +111,19 @@ public sealed class BackpackEmptyingTests
     [Fact]
     public void Emptying_needs_conditions_of_different_kinds()
     {
-        Assert.Throws<ArgumentException>(() => new EmptyBackpackMacroAction("empty", []));
-        Assert.Throws<ArgumentException>(() => new EmptyBackpackMacroAction("empty",
-            [new BackpackCondition(BackpackConditionKind.LevelBelow, 1), new BackpackCondition(BackpackConditionKind.LevelBelow, 2)]));
+        Assert.Throws<ArgumentException>(() => new MacroAction("empty", Emptying([])));
+        Assert.Throws<ArgumentException>(() => new MacroAction("empty", Emptying(
+            [new BackpackCondition(BackpackConditionKind.LevelBelow, 1), new BackpackCondition(BackpackConditionKind.LevelBelow, 2)])));
         Assert.Throws<ArgumentOutOfRangeException>(() => new BackpackCondition(BackpackConditionKind.LevelBelow, -1));
     }
 
-    /// <summary>Emptying a backpack exists only as a macro step: records one, saves the macro and runs it as the party's program.</summary>
+    private static PartyPlanStep Emptying(IReadOnlyList<BackpackCondition> conditions) => new(PartyPlanAction.EmptyBackpack, Discards: conditions);
+
+    /// <summary>Emptying a backpack exists only as a step: records one, saves the macro and runs it as the party's program.</summary>
     private static void RunEmptyingMacro(GameApplication application, GameParty party, params BackpackCondition[] conditions)
     {
         application.StartRecordingMacro(party.Id);
-        application.RecordEmptyBackpackAction(party.Id, conditions);
+        application.RecordStep(party.Id, Emptying(conditions));
         var macro = application.SaveRecordingMacro(party.Id, "Tidy");
         application.AddMacroToProgram(party.Id, macro.Id, RepeatPolicy.Once);
         application.PlayProgram(party.Id);
@@ -175,16 +177,15 @@ public sealed class BackpackEmptyingTests
     {
         var (application, party) = CreateApplication();
         application.StartRecordingMacro(party.Id);
-        application.RecordEmptyBackpackAction(party.Id, [new BackpackCondition(BackpackConditionKind.UnitsAbove, 20)]);
+        application.RecordStep(party.Id, Emptying([new BackpackCondition(BackpackConditionKind.UnitsAbove, 20)]));
         Assert.Equal(30, party.Members[0].Inventory.GetQuantity("pebble", 1));
         var macro = application.SaveRecordingMacro(party.Id, "Tidy");
-        var action = Assert.IsType<EmptyBackpackMacroAction>(Assert.Single(macro.Actions));
-        Assert.Equal(20, Assert.Single(action.Conditions).Value);
+        Assert.Equal(20, Assert.Single(Assert.Single(macro.Actions).Step.Discards!).Value);
 
         var restored = SaveRestorer.Restore(application.CreateSaveData(DateTimeOffset.UnixEpoch), application.World, application.Config,
             TestObjectMother.CreateMonster);
-        var restoredAction = Assert.IsType<EmptyBackpackMacroAction>(Assert.Single(Assert.Single(restored.Parties.Get(party.Id).Automation.Macros).Actions));
-        Assert.Equal(BackpackConditionKind.UnitsAbove, Assert.Single(restoredAction.Conditions).Kind);
+        var restoredAction = Assert.Single(Assert.Single(restored.Parties.Get(party.Id).Automation.Macros).Actions);
+        Assert.Equal(BackpackConditionKind.UnitsAbove, Assert.Single(restoredAction.Step.Discards!).Kind);
 
         var hero = party.Members[0];
         hero.Inventory.AddItem(Pebble);

@@ -408,6 +408,10 @@ public sealed partial class GameApplication
         {
             RecordActivity(party, ActivityEventKind.ExplorationStarted);
         }
+        else if (request is { AutomationActionId: null, Crafting: { } order } && ActingHero(party, request) is { } crafter)
+        {
+            RecordCrafting(party, ActivityEventKind.CraftingStarted, order, quantity: 0, crafter);
+        }
     }
 
     public void ClearActionQueueForManualAction(string partyId)
@@ -494,35 +498,21 @@ public sealed partial class GameApplication
         && World.IsWalkable(position)
         && World.GetEncounters(position, EncounterContext.Exploration).Count > 0;
 
-    /// <summary>Sells items <paramref name="seller"/> carries; the coins go to their group.</summary>
-    public bool SellItem(string partyId, Creature seller, string itemName, int itemLevel, int quantity)
+    /// <summary>The player sells now what <paramref name="sale"/>, a Sell step, takes from a backpack; the coins go to the group.</summary>
+    public bool SellItem(string partyId, PartyPlanStep sale) => DoNow(partyId, sale);
+
+    /// <summary>
+    /// Does at once, asked by the player, an action that takes no time. While the party records a macro, it becomes one of its steps.
+    /// </summary>
+    private bool DoNow(string partyId, PartyPlanStep step)
     {
         var party = Parties.Get(partyId);
-        var soldItem = seller.Inventory.GetItem(itemName, itemLevel);
-        if (!TrySellItem(party, seller, itemName, itemLevel, quantity))
+        if (!step.IsValid() || !CanStartLocalActivity(party) || StartOf(party, step).Refusal is not null)
         {
             return false;
         }
 
-        party.Automation.Recording?.RecordCompletedSale(party.Position, itemName, itemLevel, soldItem?.Id);
-        return true;
-    }
-
-    private bool TrySellItem(GameParty party, Creature seller, string itemName, int itemLevel, int quantity)
-    {
-        var item = seller.Inventory.GetItem(itemName, itemLevel);
-        if (quantity <= 0 || item is null || item.Locked || !CanStartLocalActivity(party) || FindBuyer(party.Position, item) is null)
-        {
-            return false;
-        }
-
-        var coins = Pricing.GetPrice(item, quantity);
-        if (!party.ExchangeItemsForCoins(seller, itemName, itemLevel, quantity, coins))
-        {
-            return false;
-        }
-
-        RecordItem(party, ActivityEventKind.ItemSold, item, quantity, seller, coins);
+        party.Automation.Recording?.RecordAt(party.Position, step);
         return true;
     }
 
@@ -554,24 +544,22 @@ public sealed partial class GameApplication
     }
 
     /// <summary>
-    /// Adds an Empty backpack step to the macro being recorded. Nothing is thrown away now: the step discards, from every hero
-    /// of the group, the stacks that satisfy all the conditions (locked stacks stay) each time the macro runs. Emptying a
-    /// backpack exists only as a macro step.
+    /// Throws away, from every hero of the group, the stacks that satisfy all the conditions; locked stacks stay. Emptying a backpack
+    /// exists only as a step of a plan or of a macro.
     /// </summary>
-    public void RecordEmptyBackpackAction(string partyId, IReadOnlyList<BackpackCondition> conditions) =>
-        RequireRecording(partyId).RecordEmptyBackpack(BackpackEmptying.Validate(conditions));
-
     private ActionStart EmptyBackpacks(GameParty party, IReadOnlyList<BackpackCondition> conditions)
     {
+        var discarded = false;
         foreach (var hero in party.Members)
         {
             foreach (var discard in BackpackEmptying.Plan(hero.Inventory, conditions, PlayTimeSeconds))
             {
                 DiscardBatches(party, hero, discard);
+                discarded = true;
             }
         }
 
-        return ActionStart.Done;
+        return discarded ? ActionStart.Done : ActionStart.Refused("There is nothing to throw away.");
     }
 
     /// <summary>The merchant at <paramref name="position"/> who buys <paramref name="item"/>, when it is worth anything.</summary>
@@ -994,9 +982,21 @@ public sealed partial class GameApplication
         !party.IsInCombat && !party.IsTraveling && World.HasChurch(party.Position)
         && party.Members.Any(hero => !hero.IsAlive && hero.MaxLife > 0);
 
+    /// <summary>Revives, at a church, the first fallen hero. A defeated party can do it too, since its spirit walks to the church.</summary>
     public bool ReviveHero(string partyId)
     {
         var party = Parties.Get(partyId);
+        if (!ReviveHero(party))
+        {
+            return false;
+        }
+
+        party.Automation.Recording?.RecordAt(party.Position, new PartyPlanStep(PartyPlanAction.Revive));
+        return true;
+    }
+
+    private bool ReviveHero(GameParty party)
+    {
         if (!CanReviveHero(party))
         {
             return false;
@@ -1009,6 +1009,7 @@ public sealed partial class GameApplication
             PromoteLivingLeader(party);
             RecordActivity(party, ActivityEventKind.HeroRevived, actor: hero);
         }
+
         return hero.IsAlive;
     }
 
@@ -1062,21 +1063,8 @@ public sealed partial class GameApplication
         party.Automation.StartRecording(NextMacroId(party));
     }
 
-    public void RecordMoveAction(string partyId, TilePosition target)
-    {
-        RequireRecording(partyId).RecordMove(target);
-    }
-
-    public void RecordGatherAction(string partyId, TilePosition target, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, string? itemId = null)
-    {
-        RequireRecording(partyId).RecordGather(target, kind, itemName, itemLevel, itemWeight, itemId);
-    }
-
-    public void RecordLocalGatherAction(string partyId, MacroActionKind kind, MaterialItem material, RepeatPolicy repeat) =>
-        RequireRecording(partyId).RecordLocalGather(kind, material, repeat);
-
-    public void RecordSellAction(string partyId, MaterialItem material) =>
-        RequireRecording(partyId).RecordSell(material.Name, material.Level, material.Id);
+    /// <summary>Adds a step to the macro being recorded without doing it now.</summary>
+    public void RecordStep(string partyId, PartyPlanStep step, RepeatPolicy? repeat = null) => RequireRecording(partyId).Record(step, repeat);
 
     private MacroRecordingSession RequireRecording(string partyId) =>
         Parties.Get(partyId).Automation.Recording ?? throw new InvalidOperationException("No Macro recording session is active.");
@@ -1123,15 +1111,11 @@ public sealed partial class GameApplication
         Parties.Get(partyId).Automation.GetMacro(macroId).MoveAction(actionId, newIndex);
     }
 
-    public void SetGatherActionRepeat(string partyId, string macroId, string actionId, RepeatPolicy repeat)
-    {
-        Parties.Get(partyId).Automation.GetMacro(macroId).SetGatherActionRepeat(actionId, repeat);
-    }
+    public void SetMacroActionRepeat(string partyId, string macroId, string actionId, RepeatPolicy repeat) =>
+        Parties.Get(partyId).Automation.GetMacro(macroId).SetActionRepeat(actionId, repeat);
 
-    public void SetMoveActionDestination(string partyId, string macroId, string actionId, TilePosition destination)
-    {
-        Parties.Get(partyId).Automation.GetMacro(macroId).SetMoveActionDestination(actionId, destination);
-    }
+    public void SetMacroActionStep(string partyId, string macroId, string actionId, PartyPlanStep step) =>
+        Parties.Get(partyId).Automation.GetMacro(macroId).SetActionStep(actionId, step);
 
     public void SetProgramRepeat(string partyId, RepeatPolicy repeat)
     {
@@ -1398,11 +1382,17 @@ public sealed partial class GameApplication
             return;
         }
 
+        if (EndsForProgram(party, current.Request))
+        {
+            FinishCurrentAction(party);
+            return;
+        }
+
         if (!CanExecuteCurrentAction(party, current.Request))
         {
             if (current.Request.AutomationActionId is not null || party.Plan?.Status == PartyPlanStatus.Running)
             {
-                AbortCurrentAction(party, PartyBusyRefusal);
+                StopPlanAndProgram(party, PartyBusyRefusal);
             }
 
             return;
@@ -1412,13 +1402,13 @@ public sealed partial class GameApplication
             && !CanGatherAt(party.Position, current.Request.ActionType, string.IsNullOrEmpty(current.Request.ItemId) ? current.Request.ItemName : current.Request.ItemId, current.Request.ItemLevel,
                 requireItem: current.Request.EndType == PartyActionEndType.ByItemQuantity))
         {
-            AbortCurrentAction(party, "Collection action failed its current tile requirements.");
+            GiveUpCurrentAction(party, "Collection action failed its current tile requirements.");
             return;
         }
 
         if (current.Request.ActionType == PartyActionType.Explore && !CanExploreCurrentPlace(party))
         {
-            AbortCurrentAction(party, "There is nothing to explore here.");
+            GiveUpCurrentAction(party, "There is nothing to explore here.");
             return;
         }
 
@@ -1426,7 +1416,7 @@ public sealed partial class GameApplication
         {
             if (!PrepareRest(party, current))
             {
-                AbortCurrentAction(party, "The party can't rest here.");
+                GiveUpCurrentAction(party, "The party can't rest here.");
                 return;
             }
 
@@ -1436,7 +1426,7 @@ public sealed partial class GameApplication
 
         if (MovesTheHeroes(current.Request) && Config.Carrying.IsImmobile(party.Fighters))
         {
-            AbortCurrentAction(party, OverloadedRefusal);
+            GiveUpCurrentAction(party, OverloadedRefusal);
             return;
         }
 
@@ -1534,9 +1524,13 @@ public sealed partial class GameApplication
             return;
         }
 
-        if (StartStep(party, () => StartOf(party, execution.Action), execution.ExecutionId) is { } refusal)
+        if (!CanStartLocalActivity(party))
         {
-            runner.Fail(refusal);
+            runner.Fail(PartyBusyRefusal);
+        }
+        else if (StartStep(party, execution.Step, execution.ExecutionId) is { } refusal)
+        {
+            runner.SkipAction(refusal, deltaTime);
         }
         else if (party.ActionQueue.IsIdle)
         {
@@ -1565,7 +1559,8 @@ public sealed partial class GameApplication
         var travelCompleted = CompleteCurrentActionIfFinished(party);
         if (travelCompleted is not null)
         {
-            GetRecordingForAction(party, state.Request)?.RecordMove(party.Position, state.Request.Cautious);
+            GetRecordingForAction(party, state.Request)?.Record(
+                new PartyPlanStep(PartyPlanAction.Travel, party.Position, Cautious: state.Request.Cautious));
             var kind = state.Request.TravelPurpose switch
             {
                 TravelPurpose.ReturnToOrigin => ActivityEventKind.TravelReturned,
@@ -1637,6 +1632,7 @@ public sealed partial class GameApplication
     private void AdvanceExploration(GameParty party, PartyActionState exploration, float deltaTime)
     {
         deltaTime = LimitToActionTime(exploration, deltaTime);
+        var secondsBefore = exploration.PassedTime;
         while (deltaTime > 0)
         {
             var elapsed = Math.Min(deltaTime, Math.Max(0, exploration.CurrentDuration - exploration.CurrentTime));
@@ -1650,12 +1646,15 @@ public sealed partial class GameApplication
             exploration.CompleteExplorationCycle();
             if (TryStartExplorationEncounter(party, exploration, baseChance))
             {
+                RecordTimeSpent(party, exploration, PartyPlanAction.Explore, secondsBefore);
                 exploration.ResetExplorationCycles();
                 return;
             }
 
             deltaTime -= elapsed;
         }
+
+        RecordTimeSpent(party, exploration, PartyPlanAction.Explore, secondsBefore);
         CompleteCurrentActionIfFinished(party);
     }
 
@@ -1734,14 +1733,14 @@ public sealed partial class GameApplication
         var fixedMaterial = tileDecidesMaterial ? null : GetRequestedMaterial(party.Position, request, gathering.MaterialKind);
         if (tileDecidesMaterial ? World.GetGatheringMaterials(party.Position, request.ActionType) is not { Count: > 0 } : fixedMaterial is null)
         {
-            AbortCurrentAction(party, "Collection action failed its current tile requirements.");
+            GiveUpCurrentAction(party, "Collection action failed its current tile requirements.");
             return;
         }
 
         var progressionChanceMultiplier = Config.Collection.GetProgressionChanceMultiplier(request.ActionType);
         if (ActingHero(party, request) is not { IsAlive: true } gatherer)
         {
-            AbortCurrentAction(party, "The gathering hero is no longer able to gather.");
+            GiveUpCurrentAction(party, "The gathering hero is no longer able to gather.");
             return;
         }
 
@@ -1856,7 +1855,8 @@ public sealed partial class GameApplication
 
         if (GetRecordingForAction(party, request) is { } recording)
         {
-            recording.RecordCollectionCycles(party.Position, gathering.MacroKind, fixedMaterial, cycles, request.Cautious, gatherer.Id);
+            recording.RecordCycles(party.Position, new PartyPlanStep(PartyPlanAction.Gather, Gathering: request.ActionType,
+                Cautious: request.Cautious, HeroId: gatherer.Id, Material: fixedMaterial), cycles);
         }
 
         if (inventoryFull)
@@ -1893,7 +1893,7 @@ public sealed partial class GameApplication
             || !Powers.SupportsValue(lesson.Technique.Value)
             || party.Members.FirstOrDefault(member => member.Id == lesson.HeroId) is not { IsAlive: true } hero)
         {
-            AbortCurrentAction(party, "The lesson can no longer go on.");
+            GiveUpCurrentAction(party, "The lesson can no longer go on.");
             return;
         }
 
@@ -1913,6 +1913,8 @@ public sealed partial class GameApplication
             {
                 lesson.Technique.TeachTo(hero.Knowledge, Powers);
                 RecordActivity(party, ActivityEventKind.TrainingCompleted, subject: lesson.MasterName, actor: hero);
+                GetRecordingForAction(party, state.Request)?.RecordAt(party.Position, new PartyPlanStep(PartyPlanAction.Train,
+                    TargetId: lesson.MasterId, SubjectId: lesson.Technique.Id, HeroId: hero.Id));
                 return;
             }
         }
@@ -1930,7 +1932,7 @@ public sealed partial class GameApplication
     {
         if (state.Request.Crafting is not { } order || ActingHero(party, state.Request) is not { IsAlive: true } crafter)
         {
-            AbortCurrentAction(party, "The hero who should craft is not in the party or cannot act.");
+            GiveUpCurrentAction(party, "The hero who should craft is not in the party or cannot act.");
             return;
         }
 
@@ -1939,7 +1941,7 @@ public sealed partial class GameApplication
         {
             if (order.CountCraftable(crafter.Inventory) == 0)
             {
-                AbortCurrentAction(party, $"{crafter.Name} ran out of material.");
+                GiveUpCurrentAction(party, $"{crafter.Name} ran out of material.");
                 break;
             }
 
@@ -1976,6 +1978,8 @@ public sealed partial class GameApplication
             }
 
             state.MarkExecuted();
+            GetRecordingForAction(party, state.Request)?.RecordCycles(party.Position,
+                new PartyPlanStep(PartyPlanAction.Craft, Amount: 1, Crafting: order, HeroId: crafter.Id), cycles: 1);
             if (CompleteCurrentActionIfFinished(party) is not null)
             {
                 break;
@@ -2035,23 +2039,22 @@ public sealed partial class GameApplication
     /// <summary>Ends a gathering or crafting action once its hero cannot carry what it would produce next.</summary>
     private void StopBecauseInventoryIsFull(GameParty party, Creature hero)
     {
-        AbortCurrentAction(party, FullBackpackRefusal(hero));
+        GiveUpCurrentAction(party, FullBackpackRefusal(hero));
         RecordActivity(party, ActivityEventKind.InventoryFull, actor: hero);
+    }
+
+    /// <summary>Records, in whole seconds, the time an action that has no cycles went on since <paramref name="secondsBefore"/>.</summary>
+    private static void RecordTimeSpent(GameParty party, PartyActionState state, PartyPlanAction action, double secondsBefore)
+    {
+        var seconds = (int)(Math.Floor(state.PassedTime) - Math.Floor(secondsBefore));
+        if (seconds > 0)
+        {
+            GetRecordingForAction(party, state.Request)?.RecordSeconds(party.Position, new PartyPlanStep(action), seconds);
+        }
     }
 
     private static MacroRecordingSession? GetRecordingForAction(GameParty party, PartyActionRequest request) =>
         party.Automation.Recording is { } recording && recording.Id == request.RecordingId ? recording : null;
-
-    private static void FailActiveAutomationForDefeatedParty(GameParty party)
-    {
-        if (party.Automation.Runner.State is ProgramRunnerState.Running
-            or ProgramRunnerState.PauseRequested
-            or ProgramRunnerState.Paused
-            or ProgramRunnerState.StopRequested)
-        {
-            party.Automation.Runner.Fail(PartyBusyRefusal);
-        }
-    }
 
     /// <summary>
     /// The fighters of the party (heroes and animals) and, while the party fights, the monsters recover life and Spirit Points passively. A creature in combat is read through its
@@ -2157,6 +2160,17 @@ public sealed partial class GameApplication
     public bool CollectGroundLoot(string partyId)
     {
         var party = Parties.Get(partyId);
+        if (!CollectGroundLoot(party))
+        {
+            return false;
+        }
+
+        party.Automation.Recording?.RecordAt(party.Position, new PartyPlanStep(PartyPlanAction.Loot));
+        return true;
+    }
+
+    private bool CollectGroundLoot(GameParty party)
+    {
         if (!CanExchangeItems(party) || !party.CanRunMapActions)
         {
             return false;
@@ -2186,9 +2200,7 @@ public sealed partial class GameApplication
 
     private void HandlePartyDeath(GameParty party)
     {
-        StopRunningPlan(party, "The party was defeated.");
-        FailActiveAutomationForDefeatedParty(party);
-        party.ActionQueue.Clear();
+        StopPlanAndProgram(party, "The party was defeated.");
         party.EncounterState.Reset();
     }
 

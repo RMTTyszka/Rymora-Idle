@@ -290,6 +290,12 @@ custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 text = "Undo last step"
 
+[node name="PlanEmptyBackpack" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows/PlanControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Add empty backpack"
+
 [node name="PlanDiscard" type="Button" parent="Margin/Page/Columns/Stage/Home/SideScroll/Side/PlanPanel/Rows/PlanControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)

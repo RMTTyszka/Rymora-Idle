@@ -1,5 +1,6 @@
 using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Party;
 using PartyEntity = RymoraLandOfHeroes.Core.Party.Party;
 
 namespace RymoraLandOfHeroes.Core.Tests.Automation;
@@ -7,37 +8,14 @@ namespace RymoraLandOfHeroes.Core.Tests.Automation;
 public sealed class MacroRecordingSessionTests
 {
     [Fact]
-    public void Record_gather_adds_move_to_before_mine()
+    public void An_invalid_step_leaves_the_recording_unchanged()
     {
         var recording = new MacroRecordingSession("recording-1");
 
-        recording.RecordGather(
-            target: new TilePosition(2, 0),
-            kind: MacroActionKind.Mine,
-            itemName: "Iron",
-            itemLevel: 1,
-            itemWeight: 3);
-
-        Assert.Collection(
-            recording.Actions,
-            action => Assert.IsType<MoveToMacroAction>(action),
-            action => Assert.IsType<GatherMacroAction>(action));
-        Assert.Equal(new TilePosition(2, 0), ((MoveToMacroAction)recording.Actions[0]).Destination);
-    }
-
-    [Fact]
-    public void Invalid_record_gather_leaves_actions_unchanged()
-    {
-        var recording = new MacroRecordingSession("recording-1");
-
-        Assert.Throws<ArgumentException>(() => recording.RecordGather(
-            target: new TilePosition(2, 0),
-            kind: MacroActionKind.MoveTo,
-            itemName: "Iron",
-            itemLevel: 1,
-            itemWeight: 3));
+        Assert.Throws<ArgumentException>(() => recording.Record(new PartyPlanStep(PartyPlanAction.Travel)));
 
         Assert.Empty(recording.Actions);
+        Assert.Equal(0, recording.NextActionNumber);
     }
 
     [Fact]

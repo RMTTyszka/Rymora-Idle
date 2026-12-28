@@ -161,11 +161,8 @@ public partial class HeroDashboardPresenter
         }).ToArray();
         _stackPicker.Open("Sell items", choices, selectedId: null, picked =>
         {
-            var (seller, item) = stacks[int.Parse(picked!)];
-            RunMapActivity(destination,
-                new PartyPlanStep(PartyPlanAction.Sell, Amount: item.Quantity, TargetId: seller.Id,
-                    SubjectId: item.Key, ItemLevel: item.Level),
-                () => StartActivity(id => _application.SellItem(id, seller, item.Name, item.Level, item.Quantity)));
+            ChooseSaleAmount(stacks[int.Parse(picked!)],
+                sale => RunMapActivity(destination, sale, () => StartActivity(id => _application.SellItem(id, sale))));
         });
     }
 

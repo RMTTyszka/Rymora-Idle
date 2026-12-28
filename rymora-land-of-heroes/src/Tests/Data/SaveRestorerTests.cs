@@ -103,7 +103,7 @@ public sealed class SaveRestorerTests
     [Fact]
     public void Restore_round_trips_automation_runner_error()
     {
-        var scenario = ApplicationObjectMother.ApplicationWithInvalidMiningProgram();
+        var scenario = ApplicationObjectMother.ApplicationWithMiningProgramWithoutHero();
         scenario.InputApplication.PlayProgram("party-1");
         scenario.InputApplication.Update(1);
         var save = scenario.InputApplication.CreateSaveData(DateTimeOffset.UnixEpoch);
@@ -117,7 +117,7 @@ public sealed class SaveRestorerTests
 
         var runner = restored.Parties.Get("party-1").Automation.Runner;
         Assert.Equal(ProgramRunnerState.Error, runner.State);
-        Assert.Contains("cannot mine", runner.ErrorMessage);
+        Assert.Contains("cannot run map actions", runner.ErrorMessage);
     }
 
     [Fact]
@@ -271,9 +271,8 @@ public sealed class SaveRestorerTests
         party.Leader!.Inventory.AddItem(new Item("Old ore", 1, 2, 3, materialId));
         party.Leader!.Equipment.Chest = new ArmorInstance("Old armor", 1, ArmorCategory.Light, armorId);
         application.StartRecordingMacro("party-1");
-        application.RecordLocalGatherAction("party-1", MacroActionKind.CutWood,
-            new MaterialItem("Old ore", 1, 2, materialId), RepeatPolicy.Once);
-        application.RecordSellAction("party-1", new MaterialItem("Old ore", 1, 2, materialId));
+        application.RecordStep("party-1", MacroObjectMother.GatherStep(PartyActionType.CutWood, new MaterialItem("Old ore", 1, 2, materialId)));
+        application.RecordStep("party-1", MacroObjectMother.SellAllStep(materialId, 1));
         application.SaveRecordingMacro("party-1", "Sell ore");
         var save = application.CreateSaveData(DateTimeOffset.UnixEpoch);
 
@@ -287,12 +286,8 @@ public sealed class SaveRestorerTests
         Assert.Equal("New armor", result.Leader!.Equipment.Chest!.Name);
         Assert.Equal(ArmorCategory.Medium, result.Leader!.Equipment.Chest!.Category);
         var actions = Assert.Single(result.Automation.Macros).Actions;
-        var gather = Assert.IsType<GatherMacroAction>(actions[0]);
-        Assert.Equal(materialId, gather.ItemId);
-        Assert.Equal("New ore", gather.ItemName);
-        var macro = Assert.IsType<SellMacroAction>(actions[1]);
-        Assert.Equal(materialId, macro.ItemId);
-        Assert.Equal("New ore", macro.ItemName);
+        Assert.Equal((materialId, "New ore"), (actions[0].Step.Material!.Id, actions[0].Step.Material!.Name));
+        Assert.Equal("New ore", restored.FindItem(actions[1].Step.SubjectId!, actions[1].Step.ItemLevel)!.Name);
     }
 
     [Fact]

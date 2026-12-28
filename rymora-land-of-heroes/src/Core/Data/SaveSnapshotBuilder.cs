@@ -184,39 +184,7 @@ public static class SaveSnapshotBuilder
             macro.Actions.Select(CreateMacroAction).ToArray());
     }
 
-    private static MacroActionSaveData CreateMacroAction(MacroAction action)
-    {
-        return action switch
-        {
-            MoveToMacroAction move => new MacroActionSaveData(
-                action.Id,
-                action.Kind.ToString(),
-                CreatePosition(move.Destination),
-                ItemName: null,
-                ItemLevel: null,
-                ItemWeight: null,
-                Repeat: null,
-                Cautious: move.Cautious),
-            GatherMacroAction gather => new MacroActionSaveData(
-                action.Id,
-                action.Kind.ToString(),
-                Destination: null,
-                gather.ItemName,
-                gather.ItemLevel,
-                gather.ItemWeight,
-                CreateRepeat(gather.Repeat), Cautious: gather.Cautious, ItemId: gather.ItemId, HeroId: gather.HeroId),
-            SellMacroAction sell => new MacroActionSaveData(
-                action.Id, action.Kind.ToString(), Destination: null, sell.ItemName, sell.ItemLevel,
-                ItemWeight: null, Repeat: null, ItemId: sell.ItemId),
-            EmptyBackpackMacroAction empty => new MacroActionSaveData(
-                action.Id, action.Kind.ToString(), Destination: null, ItemName: null, ItemLevel: null, ItemWeight: null, Repeat: null,
-                Conditions: empty.Conditions.Select(condition => new BackpackConditionSaveData(condition.Kind.ToString(), condition.Value)).ToArray()),
-            UseItemMacroAction use => new MacroActionSaveData(
-                action.Id, action.Kind.ToString(), Destination: null, use.ItemName, use.ItemLevel,
-                ItemWeight: null, Repeat: null, ItemId: use.ItemId, HeroId: use.HeroId),
-            _ => throw new ArgumentOutOfRangeException(nameof(action), "Unknown Macro action type.")
-        };
-    }
+    private static MacroActionSaveData CreateMacroAction(MacroAction action) => new(action.Id, CreateRepeat(action.Repeat), action.Step);
 
     private static PartyProgramSaveData CreateProgram(PartyProgram program)
     {

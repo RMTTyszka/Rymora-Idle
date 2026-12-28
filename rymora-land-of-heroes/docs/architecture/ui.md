@@ -100,6 +100,7 @@ Macro flow:
 - Saving requires a name and creates a party Macro with the recorded actions.
 - The left `Macros` menu opens the full-screen Macros modal.
 - The modal lists saved Macros, adds Macros to the active Program and shows inner editors to reorder/remove actions and adjust repetitions.
+- `StepLabels` describes a step the same way in plans and macros. `SaleAmountFields` (inside `SaleDialog` and the Macro editor) and `BackpackConditionFields` (inside `EmptyBackpackDialog` and `EmptyBackpackStepPanel`) are the one form of each step.
 - The UI still has no game rules: it shows options and sends intents; Application/Core validate requirements and execution.
 
 Late TODO:

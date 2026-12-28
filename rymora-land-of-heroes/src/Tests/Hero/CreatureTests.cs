@@ -6,6 +6,18 @@ namespace RymoraLandOfHeroes.Core.Tests.Hero;
 
 public sealed class CreatureTests
 {
+    [Theory]
+    [InlineData(-5, 0)]
+    [InlineData(5, 5)]
+    public void A_heal_weakened_below_zero_heals_nothing(float amount, float healed)
+    {
+        var hero = TestObjectMother.CreateCreature("Hero");
+        hero.TakeDamage(10);
+
+        Assert.Equal(healed, hero.HealDirectly(amount));
+        Assert.Equal(healed, hero.HealOverTime(amount));
+    }
+
     [Fact]
     public void Constructor_uses_the_global_spirit_point_pool()
     {

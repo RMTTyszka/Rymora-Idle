@@ -35,6 +35,7 @@ public partial class MacrosPresenter : Control
     private GameApplication? _application;
     private Party? _party;
     private DashboardMacroRecorder? _dashboardRecorder;
+    private StepLabels? _stepLabels;
     private EmptyBackpackStepPanel? _emptyBackpackStep;
     private Label? _title;
     private readonly List<string> _macroIds = new();
@@ -123,7 +124,7 @@ public partial class MacrosPresenter : Control
     }
 
     internal void ConfigureDashboard(
-        Func<IReadOnlyDictionary<TilePosition, string>> destinations, Func<TilePosition, string> locationName)
+        Func<IReadOnlyDictionary<TilePosition, string>> destinations, StepLabels stepLabels)
     {
         var rows = GetNode<VBoxContainer>("Margin/Rows/Scroll/Content");
         rows.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -153,7 +154,8 @@ public partial class MacrosPresenter : Control
 
         var recordingButtons = GroupControls(rows, _macroName, _recordButton, _saveButton, _cancelButton);
         _dashboardRecorder = new DashboardMacroRecorder();
-        _dashboardRecorder.Configure(locationName);
+        _stepLabels = stepLabels;
+        _dashboardRecorder.Configure(stepLabels);
         rows.AddChild(_dashboardRecorder);
         rows.MoveChild(_dashboardRecorder, recordingButtons.GetIndex() + 1);
         _emptyBackpackStep = new EmptyBackpackStepPanel { Visible = false };
@@ -161,7 +163,7 @@ public partial class MacrosPresenter : Control
         {
             if (_application is not null && _party is not null)
             {
-                _application.RecordEmptyBackpackAction(_party.Id, conditions);
+                _application.RecordStep(_party.Id, new PartyPlanStep(PartyPlanAction.EmptyBackpack, Discards: conditions));
             }
         };
         rows.AddChild(_emptyBackpackStep);
@@ -176,7 +178,7 @@ public partial class MacrosPresenter : Control
         GroupControls(rows, _addToProgramButton, _editMacroButton);
         GroupControls(rows, _moveStepUpButton, _moveStepDownButton, _removeStepButton);
         GroupControls(rows, _stepRepeatMode, _stepRepeatValue, _setStepRepeatButton);
-        _macroEditor?.ConfigureDashboard(destinations, _dashboardRecorder.FormatAction);
+        _macroEditor?.ConfigureDashboard(destinations, stepLabels);
         _programEditor?.ConfigureDashboard();
     }
 
@@ -233,11 +235,15 @@ public partial class MacrosPresenter : Control
 
         if (_activeProgramLabel is not null)
         {
-            _activeProgramLabel.Text = _dashboardRecorder is null
-                ? $"Active Program: {runner.State} | Next: {FormatAction(runner.NextAction)}"
-                : $"Program · {FormatProgramState(runner.State)} · {runner.ErrorMessage ?? _dashboardRecorder.FormatAction(runner.CurrentAction ?? runner.NextAction)}";
+            var action = runner.CurrentAction ?? runner.NextAction;
+            _activeProgramLabel.Text = $"Program · {FormatProgramState(runner.State)} · {runner.ErrorMessage
+                ?? (action is null ? "—" : _stepLabels?.Describe(_party, action, _party.Position))}";
+            if (runner.SkipReason is { } reason)
+            {
+                _activeProgramLabel.Text += $"\nLast skipped step: {reason}";
+            }
         }
-        _dashboardRecorder?.Sync(_party.Automation.Recording);
+        _dashboardRecorder?.Sync(_party);
     }
 
     private bool CanEditProgram() => _dashboardRecorder is null || _party?.Automation.Runner.State
@@ -487,16 +493,5 @@ public partial class MacrosPresenter : Control
         }
 
         return -1;
-    }
-
-    private static string FormatAction(MacroAction? action)
-    {
-        return action switch
-        {
-            null => "none",
-            MoveToMacroAction move => $"MoveTo ({move.Destination.X}, {move.Destination.Y})",
-            GatherMacroAction gather => $"{gather.Kind} x{RepeatPolicyUi.Format(gather.Repeat)}",
-            _ => action.Kind.ToString()
-        };
     }
 }

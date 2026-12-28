@@ -1,158 +1,44 @@
-using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Automation;
 
-public enum MacroActionKind
+/// <summary>
+/// One action of a macro: the same step a plan has and how the macro repeats it. The repetition takes the place of the step's
+/// amount: how many cycles an action that runs in cycles does, or how long one that runs for a time lasts.
+/// </summary>
+public sealed record MacroAction
 {
-    MoveTo,
-    Mine,
-    CutWood,
-    Hunt,
-    Sell,
-    Fish,
-    GatherHerbs,
-    Prospect,
-    EmptyBackpack,
-    UseItem,
-    Tame,
-    TrainAnimal
-}
+    private static readonly IReadOnlyList<RepeatMode> AllModes = Enum.GetValues<RepeatMode>();
+    private static readonly IReadOnlyList<RepeatMode> TimeModes = [RepeatMode.Duration, RepeatMode.Forever];
+    private static readonly IReadOnlyList<RepeatMode> SingleMode = [RepeatMode.Once];
 
-public abstract class MacroAction
-{
-    protected MacroAction(string id, MacroActionKind kind)
+    public MacroAction(string id, PartyPlanStep step, RepeatPolicy? repeat = null)
     {
-        Id = RequireId(id);
-        Kind = kind;
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        ArgumentNullException.ThrowIfNull(step);
+        if (!step.IsValid())
+        {
+            throw new ArgumentException($"Invalid {step.Action} step.", nameof(step));
+        }
+
+        Id = id;
+        Step = step.RunsInCycles ? step with { Amount = 1 } : step.RunsForTime ? step with { Amount = 0 } : step;
+        Repeat = repeat ?? (step.RunsForTime ? RepeatPolicy.Forever : RepeatPolicy.Once);
+        if (!RepeatModes.Contains(Repeat.Mode))
+        {
+            throw new ArgumentException($"A {step.Action} step cannot repeat by {Repeat.Mode}.", nameof(repeat));
+        }
     }
 
     public string Id { get; }
-    public MacroActionKind Kind { get; }
+    public PartyPlanStep Step { get; }
+    public RepeatPolicy Repeat { get; }
 
-    protected static string RequireId(string id)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        return id;
-    }
-}
+    /// <summary>The ways this action can repeat; a single one means there is nothing to choose.</summary>
+    public IReadOnlyList<RepeatMode> RepeatModes => Step.RunsInCycles ? AllModes : Step.RunsForTime ? TimeModes : SingleMode;
 
-public sealed class MoveToMacroAction : MacroAction
-{
-    public MoveToMacroAction(string id, TilePosition destination, bool cautious = false)
-        : base(id, MacroActionKind.MoveTo)
-    {
-        Destination = destination;
-        Cautious = cautious;
-    }
-
-    public TilePosition Destination { get; private set; }
-    public bool Cautious { get; private set; }
-    public void SetCautious(bool cautious) => Cautious = cautious;
-
-    public void SetDestination(TilePosition destination)
-    {
-        Destination = destination;
-    }
-}
-
-public sealed class SellMacroAction : MacroAction
-{
-    public SellMacroAction(string id, string itemName, int itemLevel, string? itemId = null) : base(id, MacroActionKind.Sell)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(itemLevel);
-        ItemName = itemName;
-        ItemLevel = itemLevel;
-        ItemId = itemId;
-    }
-
-    public string ItemName { get; }
-    public int ItemLevel { get; }
-    public string? ItemId { get; }
-}
-
-/// <summary>
-/// Throws away, from every hero of the group, the stacks that satisfy all of its conditions, except locked stacks and
-/// worn equipment.
-/// </summary>
-public sealed class EmptyBackpackMacroAction : MacroAction
-{
-    public EmptyBackpackMacroAction(string id, IEnumerable<BackpackCondition> conditions) : base(id, MacroActionKind.EmptyBackpack)
-    {
-        Conditions = BackpackEmptying.Validate(conditions);
-    }
-
-    public IReadOnlyList<BackpackCondition> Conditions { get; }
-}
-
-/// <summary>One hero uses one unit of an item, such as an elixir. A step that names no hero is used by the leader.</summary>
-public sealed class UseItemMacroAction : MacroAction
-{
-    public UseItemMacroAction(string id, string? heroId, string itemName, int itemLevel, string? itemId = null) : base(id, MacroActionKind.UseItem)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(itemLevel);
-        HeroId = heroId;
-        ItemName = itemName;
-        ItemLevel = itemLevel;
-        ItemId = itemId;
-    }
-
-    public string? HeroId { get; }
-    public string ItemName { get; }
-    public int ItemLevel { get; }
-    public string? ItemId { get; }
-}
-
-public sealed class GatherMacroAction : MacroAction
-{
-    public GatherMacroAction(string id, MacroActionKind kind, string? itemName, int? itemLevel, float? itemWeight, RepeatPolicy repeat, bool cautious = false, string? itemId = null, string? heroId = null)
-        : base(RequireId(id), ValidateKind(kind))
-    {
-        if (itemName is not null || itemLevel is not null || itemWeight is not null)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
-            if (itemLevel is null or <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(itemLevel), "Item level must be positive.");
-            }
-
-            if (itemWeight is null || !float.IsFinite(itemWeight.Value) || itemWeight < 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(itemWeight), "Item weight cannot be negative.");
-            }
-        }
-
-        ItemName = itemName;
-        ItemLevel = itemLevel;
-        ItemWeight = itemWeight;
-        ItemId = itemId;
-        HeroId = heroId;
-        Repeat = repeat ?? throw new ArgumentNullException(nameof(repeat));
-        Cautious = cautious;
-    }
-
-    public bool Cautious { get; private set; }
-    public void SetCautious(bool cautious) => Cautious = cautious;
-    public string? ItemName { get; }
-    public int? ItemLevel { get; }
-    public float? ItemWeight { get; }
-    public string? ItemId { get; }
-
-    /// <summary>The hero who gathers. Macros recorded before heroes were chosen have none and use the party leader.</summary>
-    public string? HeroId { get; }
-    public RepeatPolicy Repeat { get; private set; }
-
-    public void SetRepeat(RepeatPolicy repeat)
-    {
-        Repeat = repeat ?? throw new ArgumentNullException(nameof(repeat));
-    }
-
-    private static MacroActionKind ValidateKind(MacroActionKind kind)
-    {
-        return GatheringAction.IsGathering(kind) || AnimalAction.Is(kind)
-            ? kind
-            : throw new ArgumentException("Gather action kind must gather materials or tame animals.", nameof(kind));
-    }
+    /// <summary>The step to run now that the action already ran for <paramref name="elapsedSeconds"/>: one cycle, or the time left.</summary>
+    public PartyPlanStep NextRun(double elapsedSeconds) => Step.RunsForTime && Repeat.Seconds is { } seconds
+        ? Step with { Amount = Math.Max(1, (int)Math.Ceiling(seconds - elapsedSeconds)) }
+        : Step;
 }

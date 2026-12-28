@@ -1,6 +1,8 @@
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 
 namespace RymoraLandOfHeroes.Core.Tests.Application;
@@ -23,15 +25,17 @@ public sealed class GameApplicationAutomationTests
     }
 
     [Fact]
-    public void Update_invalid_program_action_sets_runner_error()
+    public void A_program_action_that_cannot_be_done_is_skipped()
     {
         var scenario = ApplicationObjectMother.ApplicationWithInvalidMiningProgram();
 
         scenario.InputApplication.PlayProgram("party-1");
         scenario.InputApplication.Update(1);
 
-        Assert.Equal(ProgramRunnerState.Error, scenario.AssertParty.Automation.Runner.State);
-        Assert.Contains("cannot mine", scenario.AssertParty.Automation.Runner.ErrorMessage);
+        Assert.Equal(ProgramRunnerState.Running, scenario.AssertParty.Automation.Runner.State);
+        Assert.Contains("cannot mine", scenario.AssertParty.Automation.Runner.SkipReason);
+        scenario.InputApplication.Update(1);
+        Assert.Equal(ProgramRunnerState.Idle, scenario.AssertParty.Automation.Runner.State);
     }
 
     [Fact]
@@ -68,7 +72,7 @@ public sealed class GameApplicationAutomationTests
         scenario.InputApplication.Update(1);
 
         Assert.Equal(ProgramRunnerState.Error, scenario.AssertParty.Automation.Runner.State);
-        Assert.Contains("cannot run map actions", scenario.AssertParty.Automation.Runner.ErrorMessage);
+        Assert.Contains("defeated", scenario.AssertParty.Automation.Runner.ErrorMessage);
     }
 
     [Fact]
@@ -93,13 +97,7 @@ public sealed class GameApplicationAutomationTests
         var start = scenario.AssertParty.Position;
 
         scenario.InputApplication.StartRecordingMacro("party-1");
-        scenario.InputApplication.RecordGatherAction(
-            "party-1",
-            new TilePosition(1, 0),
-            MacroActionKind.Mine,
-            "Iron",
-            itemLevel: 1,
-            itemWeight: 3);
+        scenario.InputApplication.RecordStep("party-1", MacroObjectMother.GatherStep(PartyActionType.Mine, new MaterialItem("Iron", 1, 3)));
         scenario.InputApplication.SaveRecordingMacro("party-1", "Mine Iron");
 
         Assert.Equal(start, scenario.AssertParty.Position);
@@ -124,16 +122,14 @@ public sealed class GameApplicationAutomationTests
         var step = scenario.AssertParty.Automation.Program.Steps[0];
 
         scenario.InputApplication.RenameMacro("party-1", "macro-1", "Iron Loop");
-        scenario.InputApplication.SetMoveActionDestination("party-1", "macro-1", "move-1", new TilePosition(2, 0));
-        scenario.InputApplication.SetGatherActionRepeat("party-1", "macro-1", "mine-1", RepeatPolicy.Count(4));
+        scenario.InputApplication.SetMacroActionStep("party-1", "macro-1", "move-1", MacroObjectMother.TravelStep(new TilePosition(2, 0)));
+        scenario.InputApplication.SetMacroActionRepeat("party-1", "macro-1", "mine-1", RepeatPolicy.Count(4));
         scenario.InputApplication.SetProgramStepRepeat("party-1", step.Id, RepeatPolicy.Count(2));
 
         var macro = scenario.AssertParty.Automation.GetMacro("macro-1");
-        var move = Assert.IsType<MoveToMacroAction>(macro.Actions[0]);
-        var gather = Assert.IsType<GatherMacroAction>(macro.Actions[1]);
         Assert.Equal("Iron Loop", macro.Name);
-        Assert.Equal(new TilePosition(2, 0), move.Destination);
-        Assert.Equal(4, gather.Repeat.RepeatCount);
+        Assert.Equal(new TilePosition(2, 0), macro.Actions[0].Step.Destination);
+        Assert.Equal(4, macro.Actions[1].Repeat.RepeatCount);
         Assert.Equal(2, scenario.AssertParty.Automation.Program.Steps[0].Repeat.RepeatCount);
     }
 
@@ -143,13 +139,7 @@ public sealed class GameApplicationAutomationTests
         var scenario = ApplicationObjectMother.ApplicationWithMiningProgram();
 
         scenario.InputApplication.StartRecordingMacro("party-1");
-        scenario.InputApplication.RecordGatherAction(
-            "party-1",
-            new TilePosition(1, 0),
-            MacroActionKind.Mine,
-            "Iron",
-            1,
-            3);
+        scenario.InputApplication.RecordStep("party-1", MacroObjectMother.GatherStep(PartyActionType.Mine, new MaterialItem("Iron", 1, 3)));
         scenario.InputApplication.SaveRecordingMacro("party-1", "Recorded");
         scenario.InputApplication.PlayProgram("party-1");
 
@@ -182,13 +172,13 @@ public sealed class GameApplicationAutomationTests
         var scenario = ApplicationObjectMother.ApplicationWithMiningProgram();
 
         scenario.InputApplication.RenameMacro("party-1", "macro-1", "Iron Loop");
-        scenario.InputApplication.SetMoveActionDestination("party-1", "macro-1", "move-1", new TilePosition(2, 0));
-        scenario.InputApplication.SetGatherActionRepeat("party-1", "macro-1", "mine-1", RepeatPolicy.Count(4));
+        scenario.InputApplication.SetMacroActionStep("party-1", "macro-1", "move-1", MacroObjectMother.TravelStep(new TilePosition(2, 0)));
+        scenario.InputApplication.SetMacroActionRepeat("party-1", "macro-1", "mine-1", RepeatPolicy.Count(4));
         scenario.InputApplication.MoveMacroAction("party-1", "macro-1", "mine-1", 0);
         scenario.InputApplication.RemoveMacroAction("party-1", "macro-1", "move-1");
 
         var macro = scenario.AssertParty.Automation.GetMacro("macro-1");
-        var gather = Assert.IsType<GatherMacroAction>(Assert.Single(macro.Actions));
+        var gather = Assert.Single(macro.Actions);
         Assert.Equal("Iron Loop", macro.Name);
         Assert.Equal("mine-1", gather.Id);
         Assert.Equal(4, gather.Repeat.RepeatCount);

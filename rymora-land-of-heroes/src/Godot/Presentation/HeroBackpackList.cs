@@ -72,6 +72,7 @@ internal sealed class HeroBackpackList(
             button.TooltipText = block ?? string.Empty;
         }
 
+        var planningParty = FindPlanningParty();
         var cooldown = application.GetItemUseCooldown(hero);
         var useText = cooldown > 0 ? $"Use ({Math.Ceiling(cooldown):0}s)" : "Use";
         var missingPower = application.GetItemUsePower(hero) is null
@@ -79,8 +80,8 @@ internal sealed class HeroBackpackList(
             : string.Empty;
         foreach (var (button, item) in _useButtons)
         {
-            button.Disabled = !application.CanUseItem(hero, item.Key, item.Level);
-            button.Text = useText;
+            button.Disabled = planningParty is null && !application.CanUseItem(hero, item.Key, item.Level);
+            button.Text = planningParty is null ? useText : "Plan use";
             button.TooltipText = missingPower;
         }
     }
@@ -157,10 +158,25 @@ internal sealed class HeroBackpackList(
     private Button CreateUseButton(Item item)
     {
         var button = new Button { Text = "Use", CustomMinimumSize = new Vector2(76, 0) };
-        button.Pressed += () => application.UseItem(hero, item.Key, item.Level);
+        button.Pressed += () => UseOrPlan(item);
         _useButtons.Add((button, item));
         return button;
     }
+
+    /// <summary>While the hero's party drafts a plan, using an item adds the use to the plan.</summary>
+    private void UseOrPlan(Item item)
+    {
+        if (FindPlanningParty() is { } party)
+        {
+            application.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.UseItem, SubjectId: item.Key, ItemLevel: item.Level, HeroId: hero.Id));
+            return;
+        }
+
+        application.UseItem(hero, item.Key, item.Level);
+    }
+
+    private Party? FindPlanningParty() => application.Parties.All
+        .FirstOrDefault(party => party.Plan?.Status == PartyPlanStatus.Draft && party.Members.Contains(hero));
 
     /// <summary>One slot fits the piece: it is worn at once. Several fit: the player picks one from a menu.</summary>
     private Button CreateEquipButton(Item item, IReadOnlyList<EquipmentSlot> slots)

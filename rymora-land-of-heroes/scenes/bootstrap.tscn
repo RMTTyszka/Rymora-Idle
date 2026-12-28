@@ -117,6 +117,7 @@ text = "Remove Step"
 layout_mode = 2
 
 [node name="StepRepeat" type="LineEdit" parent="UiLayer/MacrosModal/Margin/Rows/Scroll/Content" unique_id=375775291]
+custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 placeholder_text = "Selected step repeat value"
 
@@ -159,7 +160,7 @@ layout_mode = 2
 text = "Rename"
 
 [node name="ActionList" type="ItemList" parent="UiLayer/MacrosModal/Margin/Rows/Scroll/Content/Editors/MacroEditor/Margin/Rows" unique_id=1388482437]
-custom_minimum_size = Vector2(0, 170)
+custom_minimum_size = Vector2(580, 170)
 layout_mode = 2
 
 [node name="ActionButtons" type="HBoxContainer" parent="UiLayer/MacrosModal/Margin/Rows/Scroll/Content/Editors/MacroEditor/Margin/Rows" unique_id=1750766564]
@@ -199,6 +200,7 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="RepeatCount" type="LineEdit" parent="UiLayer/MacrosModal/Margin/Rows/Scroll/Content/Editors/MacroEditor/Margin/Rows/RepeatFields" unique_id=73114798]
+custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 placeholder_text = "Repeat value"
 
@@ -251,6 +253,7 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="StepRepeat" type="LineEdit" parent="UiLayer/MacrosModal/Margin/Rows/Scroll/Content/Editors/ProgramEditor/Margin/Rows/StepRepeatFields" unique_id=1169070949]
+custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 placeholder_text = "Step repeat value"
 
@@ -265,6 +268,7 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="ProgramRepeat" type="LineEdit" parent="UiLayer/MacrosModal/Margin/Rows/Scroll/Content/Editors/ProgramEditor/Margin/Rows/ProgramRepeatFields" unique_id=1461262033]
+custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 placeholder_text = "Program repeat value"
 

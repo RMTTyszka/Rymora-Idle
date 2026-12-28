@@ -1,4 +1,3 @@
-using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
@@ -129,7 +128,7 @@ public sealed partial class GameApplication
             || (isTaming ? party.IsAnimalOwned || !CanTameAt(party.Position)
                 : hero.Companion is null || !CanTrainAt(party.Position) || !AnimalFocus.TryParse(request.AnimalFocusId, out focus)))
         {
-            AbortCurrentAction(party, "The animal action can no longer be done.");
+            GiveUpCurrentAction(party, "The animal action can no longer be done.");
             return;
         }
 
@@ -146,8 +145,9 @@ public sealed partial class GameApplication
 
             if (isTaming ? AttemptTaming(party, hero) : AttemptTraining(party, hero, focus))
             {
-                GetRecordingForAction(party, request)?.RecordAnimalCycles(party.Position, AnimalAction.MacroKindOf(request.ActionType),
-                    request.AnimalFocusId, 1, request.Cautious, hero.Id);
+                GetRecordingForAction(party, request)?.RecordCycles(party.Position, new PartyPlanStep(
+                    isTaming ? PartyPlanAction.Tame : PartyPlanAction.TrainAnimal, Cautious: request.Cautious,
+                    TargetId: request.AnimalFocusId, HeroId: hero.Id), cycles: 1);
                 state.MarkExecuted();
                 if (isTaming || state.IsComplete() || IsAtHighestLevel(hero.Companion!))
                 {

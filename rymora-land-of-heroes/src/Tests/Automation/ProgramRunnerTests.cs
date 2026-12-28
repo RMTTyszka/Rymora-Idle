@@ -1,5 +1,7 @@
+using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Tests.Automation;
 
@@ -16,7 +18,7 @@ public sealed class ProgramRunnerTests
 
         Assert.Equal(ProgramRunnerState.Running, automation.Runner.State);
         Assert.NotNull(execution);
-        Assert.IsType<MoveToMacroAction>(execution!.Action);
+        Assert.Equal(PartyPlanAction.Travel, execution!.Step.Action);
     }
 
     [Fact]
@@ -30,7 +32,7 @@ public sealed class ProgramRunnerTests
         automation.Runner.Play();
         automation.Runner.CompleteAction(move.ExecutionId, elapsedSeconds: 1);
 
-        Assert.IsType<GatherMacroAction>(automation.Runner.NextAction);
+        Assert.Equal("mine-1", automation.Runner.NextAction!.Id);
     }
 
     [Fact]
@@ -41,7 +43,7 @@ public sealed class ProgramRunnerTests
 
         automation.Runner.Play();
         var firstMove = automation.Runner.TryStartNextAction(automation)!;
-        automation.GetMacro("macro-1").AddAction(new MoveToMacroAction("move-late", new TilePosition(3, 0)));
+        automation.GetMacro("macro-1").AddAction(MacroObjectMother.Travel("move-late", new TilePosition(3, 0)));
 
         automation.Runner.CompleteAction(firstMove.ExecutionId, elapsedSeconds: 1);
         var firstMine = automation.Runner.TryStartNextAction(automation)!;
@@ -59,16 +61,16 @@ public sealed class ProgramRunnerTests
         automation.Runner.Play();
         var firstMove = automation.Runner.TryStartNextAction(automation)!;
 
-        automation.GetMacro("macro-1").SetGatherActionRepeat("mine-1", RepeatPolicy.Count(2));
+        automation.GetMacro("macro-1").SetActionRepeat("mine-1", RepeatPolicy.Count(2));
         automation.Runner.CompleteAction(firstMove.ExecutionId, 1);
         var firstMine = automation.Runner.TryStartNextAction(automation)!;
-        Assert.Equal(RepeatPolicy.Once, Assert.IsType<GatherMacroAction>(firstMine.Action).Repeat);
+        Assert.Equal(RepeatPolicy.Once, firstMine.Action.Repeat);
         automation.Runner.CompleteAction(firstMine.ExecutionId, 1);
         var secondMove = automation.Runner.TryStartNextAction(automation)!;
-        Assert.IsType<MoveToMacroAction>(secondMove.Action);
+        Assert.Equal("move-1", secondMove.Action.Id);
         automation.Runner.CompleteAction(secondMove.ExecutionId, 1);
         var secondMine = automation.Runner.TryStartNextAction(automation)!;
-        Assert.Equal(RepeatPolicy.Count(2), Assert.IsType<GatherMacroAction>(secondMine.Action).Repeat);
+        Assert.Equal(RepeatPolicy.Count(2), secondMine.Action.Repeat);
     }
 
     [Fact]
@@ -76,8 +78,8 @@ public sealed class ProgramRunnerTests
     {
         var automation = new PartyAutomation();
         var macro = new PartyMacro("macro-1", "Mining");
-        macro.AddAction(new GatherMacroAction("mine-1", MacroActionKind.Mine, "Iron", 1, 3, RepeatPolicy.Count(2)));
-        macro.AddAction(new MoveToMacroAction("move-1", new TilePosition(2, 0)));
+        macro.AddAction(MacroObjectMother.Gather("mine-1", PartyActionType.Mine, "Iron", 1, 3, RepeatPolicy.Count(2)));
+        macro.AddAction(MacroObjectMother.Travel("move-1", new TilePosition(2, 0)));
         automation.AddMacro(macro);
         automation.Program.AddStep("macro-1", RepeatPolicy.Once);
 
@@ -113,7 +115,7 @@ public sealed class ProgramRunnerTests
     {
         var automation = new PartyAutomation();
         var macro = new PartyMacro("macro-1", "Patrol");
-        macro.AddAction(new MoveToMacroAction("move-1", new TilePosition(1, 0)));
+        macro.AddAction(MacroObjectMother.Travel("move-1", new TilePosition(1, 0)));
         automation.AddMacro(macro);
         automation.Program.AddStep("macro-1", RepeatPolicy.Duration(2));
 
@@ -291,8 +293,8 @@ public sealed class ProgramRunnerTests
     {
         var automation = new PartyAutomation();
         var macro = new PartyMacro("macro-1", "Mining");
-        macro.AddAction(new MoveToMacroAction("move-1", new TilePosition(1, 0)));
-        macro.AddAction(new GatherMacroAction("mine-1", MacroActionKind.Mine, "Iron", 1, 3, RepeatPolicy.Once));
+        macro.AddAction(MacroObjectMother.Travel("move-1", new TilePosition(1, 0)));
+        macro.AddAction(MacroObjectMother.Gather("mine-1", PartyActionType.Mine, "Iron", 1, 3, RepeatPolicy.Once));
         automation.AddMacro(macro);
         return automation;
     }

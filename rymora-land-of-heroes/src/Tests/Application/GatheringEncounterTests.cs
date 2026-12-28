@@ -71,7 +71,7 @@ public sealed class GatheringEncounterTests
     {
         var (application, party) = CreateApplication(PartyActionType.CutWood, [1, 0, 1]);
         var macro = new PartyMacro("cut", "Cut");
-        macro.AddAction(new GatherMacroAction("oak", MacroActionKind.CutWood, Oak.Name, Oak.Level, Oak.Weight, RepeatPolicy.Once));
+        macro.AddAction(MacroObjectMother.Gather("oak", PartyActionType.CutWood, Oak.Name, Oak.Level, Oak.Weight, RepeatPolicy.Once));
         party.Automation.AddMacro(macro);
         party.Automation.Program.AddStep(macro.Id, RepeatPolicy.Once);
         application.PlayProgram(party.Id);

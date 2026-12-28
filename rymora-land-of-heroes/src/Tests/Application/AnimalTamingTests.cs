@@ -168,8 +168,8 @@ public sealed class AnimalTamingTests
         app.Update(30);
 
         var macro = app.SaveRecordingMacro(party.Id, "Tame");
-        var tame = Assert.IsType<GatherMacroAction>(macro.Actions.Last());
-        Assert.Equal((MacroActionKind.Tame, party.Leader!.Id), (tame.Kind, tame.HeroId));
+        var tame = macro.Actions.Last().Step;
+        Assert.Equal((PartyPlanAction.Tame, party.Leader!.Id), (tame.Action, tame.HeroId));
 
         app.ReleaseAnimal(party.Id, party.Leader!.Id);
         app.AddMacroToProgram(party.Id, macro.Id, RepeatPolicy.Once);

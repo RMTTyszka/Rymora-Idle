@@ -171,14 +171,19 @@ public sealed record PartyMacroSaveData(
     string Name,
     IReadOnlyList<MacroActionSaveData> Actions);
 
+/// <summary>
+/// An action of a macro. Saves made before macros and plans shared their steps have no <paramref name="Step"/>: the fields from
+/// <paramref name="Kind"/> on describe it, and <see cref="FormerMacroAction"/> reads them.
+/// </summary>
 public sealed record MacroActionSaveData(
     string Id,
-    string Kind,
-    TilePositionSaveData? Destination,
-    string? ItemName,
-    int? ItemLevel,
-    float? ItemWeight,
     RepeatPolicySaveData? Repeat,
+    PartyPlanStep? Step = null,
+    string? Kind = null,
+    TilePositionSaveData? Destination = null,
+    string? ItemName = null,
+    int? ItemLevel = null,
+    float? ItemWeight = null,
     bool Cautious = false,
     string? ItemId = null,
     IReadOnlyList<BackpackConditionSaveData>? Conditions = null,

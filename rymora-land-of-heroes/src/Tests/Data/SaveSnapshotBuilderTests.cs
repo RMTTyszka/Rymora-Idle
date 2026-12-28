@@ -50,7 +50,7 @@ public sealed class SaveSnapshotBuilderTests
     [Fact]
     public void CreateSaveData_saves_automation_macros_program_and_runner_error()
     {
-        var scenario = ApplicationObjectMother.ApplicationWithInvalidMiningProgram();
+        var scenario = ApplicationObjectMother.ApplicationWithMiningProgramWithoutHero();
         scenario.InputApplication.PlayProgram("party-1");
         scenario.InputApplication.Update(1);
 
@@ -60,7 +60,7 @@ public sealed class SaveSnapshotBuilderTests
         Assert.Equal("macro-1", automation.Macros.Single().Id);
         Assert.Equal("macro-1", automation.Program.Steps.Single().MacroId);
         Assert.Equal("Error", automation.Runner.State);
-        Assert.Contains("cannot mine", automation.Runner.ErrorMessage);
+        Assert.Contains("cannot run map actions", automation.Runner.ErrorMessage);
     }
 
     [Fact]

@@ -32,7 +32,12 @@ public partial class MacroEditorPresenter : PanelContainer
     private CheckBox? _cautious;
     private TilePosition[] _destinationPositions = Array.Empty<TilePosition>();
     private Func<IReadOnlyDictionary<TilePosition, string>>? _getDestinations;
-    private Func<MacroAction?, string>? _formatAction;
+    private StepLabels? _stepLabels;
+    private readonly HBoxContainer _saleFields = new();
+    private readonly OptionButton _seller = new() { CustomMinimumSize = new Vector2(150, 0) };
+    private readonly SaleAmountFields _saleAmount = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+    private readonly Button _applySale = new() { Text = "Apply sale" };
+    private string[] _sellerIds = Array.Empty<string>();
     private readonly List<string> _actionIds = new();
 
     public override void _Ready()
@@ -57,12 +62,17 @@ public partial class MacroEditorPresenter : PanelContainer
         rows.MoveChild(_cautious, GetNode<Control>("Margin/Rows/RepeatFields").GetIndex() + 1);
         _cautious.Toggled += enabled =>
         {
-            var action = GetMacro()?.Actions.FirstOrDefault(item => item.Id == GetSelectedActionId());
-            if (action is MoveToMacroAction move) move.SetCautious(enabled);
-            else if (action is GatherMacroAction gather) gather.SetCautious(enabled);
-            _changed?.Invoke();
+            ChangeSelectedStep(step => step with { Cautious = enabled });
         };
         RepeatPolicyUi.Configure(_repeatMode);
+        _saleFields.AddThemeConstantOverride("separation", 12);
+        _saleFields.AddChild(_seller);
+        _saleFields.AddChild(_saleAmount);
+        _saleFields.AddChild(_applySale);
+        _seller.ItemSelected += _ => _applySale.Disabled = false;
+        _applySale.Pressed += OnSetSalePressed;
+        rows.AddChild(_saleFields);
+        rows.MoveChild(_saleFields, _cautious.GetIndex());
 
         if (_renameButton is not null) _renameButton.Pressed += OnRenamePressed;
         if (_moveUpButton is not null) _moveUpButton.Pressed += () => MoveSelectedAction(-1);
@@ -80,9 +90,9 @@ public partial class MacroEditorPresenter : PanelContainer
         _changed = changed;
     }
 
-    internal void ConfigureDashboard(Func<IReadOnlyDictionary<TilePosition, string>> destinations, Func<MacroAction?, string> formatAction)
+    internal void ConfigureDashboard(Func<IReadOnlyDictionary<TilePosition, string>> destinations, StepLabels stepLabels)
     {
-        _formatAction = formatAction;
+        _stepLabels = stepLabels;
         _getDestinations = destinations;
         _namedDestination = GD.Load<PackedScene>("res://scenes/searchable_picker.tscn").Instantiate<OptionButton>();
         _namedDestination.Name = "EditDestination";
@@ -125,16 +135,16 @@ public partial class MacroEditorPresenter : PanelContainer
             return;
         }
 
-        if (_titleLabel is not null) _titleLabel.Text = _formatAction is null ? $"Macro Editor: {macro.Name}" : $"Edit · {macro.Name}";
+        if (_titleLabel is not null) _titleLabel.Text = $"Edit · {macro.Name}";
         if (_nameEdit is not null) _nameEdit.Text = macro.Name;
 
         var selectedAction = GetSelectedActionId();
         _actionIds.Clear();
         _actionList?.Clear();
-        foreach (var action in macro.Actions)
+        _actionIds.AddRange(macro.Actions.Select(action => action.Id));
+        foreach (var label in _party is null || _stepLabels is null ? [] : _stepLabels.DescribeAll(_party, macro.Actions))
         {
-            _actionIds.Add(action.Id);
-            _actionList?.AddItem(_formatAction?.Invoke(action) ?? FormatAction(action));
+            _actionList?.AddItem(label);
         }
 
         if (_actionList is not null && _actionIds.Count > 0)
@@ -203,13 +213,7 @@ public partial class MacroEditorPresenter : PanelContainer
 
     private void OnSetMovePressed()
     {
-        if (_application is null || _party is null || _macroId is null || _moveX is null || _moveY is null)
-        {
-            return;
-        }
-
-        var actionId = GetSelectedActionId();
-        if (actionId is null)
+        if (_moveX is null || _moveY is null)
         {
             return;
         }
@@ -233,16 +237,23 @@ public partial class MacroEditorPresenter : PanelContainer
             return;
         }
 
-        try
+        ChangeSelectedStep(step => step with { Destination = destination });
+    }
+
+    private void OnSetSalePressed() => ChangeSelectedStep(step =>
+        _saleAmount.Apply(step with { TargetId = _sellerIds[_seller.Selected] }));
+
+    /// <summary>Changes what the selected action does, keeping how it repeats.</summary>
+    private void ChangeSelectedStep(Func<PartyPlanStep, PartyPlanStep> change)
+    {
+        if (_application is null || _party is null || _macroId is null || GetSelectedAction() is not { } action)
         {
-            _application.SetMoveActionDestination(_party.Id, _macroId, actionId, destination);
-            _changed?.Invoke();
-            Refresh();
+            return;
         }
-        catch (Exception ex)
-        {
-            GD.Print($"Set MoveTo destination failed: {ex.Message}");
-        }
+
+        _application.SetMacroActionStep(_party.Id, _macroId, action.Id, change(action.Step));
+        _changed?.Invoke();
+        Refresh();
     }
 
     private void OnSetRepeatPressed()
@@ -260,7 +271,7 @@ public partial class MacroEditorPresenter : PanelContainer
 
         try
         {
-            _application.SetGatherActionRepeat(_party.Id, _macroId, actionId, repeat);
+            _application.SetMacroActionRepeat(_party.Id, _macroId, actionId, repeat);
             _changed?.Invoke();
             Refresh();
         }
@@ -277,36 +288,59 @@ public partial class MacroEditorPresenter : PanelContainer
 
     private void FillSelectedActionFields()
     {
-        var macro = GetMacro();
-        var actionId = GetSelectedActionId();
-        var action = macro?.Actions.FirstOrDefault(action => action.Id == actionId);
+        var action = GetSelectedAction();
+        var step = action?.Step;
         if (_cautious is not null)
         {
-            _cautious.Visible = action is MoveToMacroAction or GatherMacroAction;
-            _cautious.SetPressedNoSignal(action switch
-            {
-                MoveToMacroAction moveAction => moveAction.Cautious,
-                GatherMacroAction gatherAction => gatherAction.Cautious,
-                _ => false
-            });
-        }
-        if (_namedDestination is not null)
-        {
-            GetNode<Control>("Margin/Rows/MoveFields").Visible = action is MoveToMacroAction;
-            GetNode<Control>("Margin/Rows/RepeatFields").Visible = action is GatherMacroAction;
-        }
-        if (action is MoveToMacroAction move)
-        {
-            _namedDestination?.Select(Array.IndexOf(_destinationPositions, move.Destination));
-            if (_moveX is not null) _moveX.Text = move.Destination.X.ToString();
-            if (_moveY is not null) _moveY.Text = move.Destination.Y.ToString();
+            _cautious.Visible = step?.Action is PartyPlanAction.Travel or PartyPlanAction.Gather or PartyPlanAction.Tame;
+            _cautious.SetPressedNoSignal(step?.Cautious == true);
         }
 
-        if (action is GatherMacroAction gather)
+        GetNode<Control>("Margin/Rows/MoveFields").Visible = step?.Action == PartyPlanAction.Travel;
+        GetNode<Control>("Margin/Rows/RepeatFields").Visible = action?.RepeatModes.Count > 1;
+        _saleFields.Visible = step?.Action == PartyPlanAction.Sell;
+        if (step?.Destination is { } destination)
         {
-            RepeatPolicyUi.Write(_repeatMode, _repeatValue, gather.Repeat);
+            _namedDestination?.Select(Array.IndexOf(_destinationPositions, destination));
+            if (_moveX is not null) _moveX.Text = destination.X.ToString();
+            if (_moveY is not null) _moveY.Text = destination.Y.ToString();
+        }
+
+        if (step?.Action == PartyPlanAction.Sell)
+        {
+            FillSaleFields(step);
+        }
+
+        if (action is { RepeatModes.Count: > 1 } && _repeatMode is not null)
+        {
+            RepeatPolicyUi.Offer(_repeatMode, action.RepeatModes);
+            RepeatPolicyUi.Write(_repeatMode, _repeatValue, action.Repeat);
         }
     }
+
+    /// <summary>A sale recorded before the seller was chosen, or whose seller left the party, asks for a hero.</summary>
+    private void FillSaleFields(PartyPlanStep sale)
+    {
+        var heroes = DisplayOrder.ByName(_party!.Members, hero => hero.Name).ToArray();
+        _sellerIds = heroes.Select(hero => hero.Id).ToArray();
+        _seller.Clear();
+        foreach (var hero in heroes)
+        {
+            _seller.AddItem(hero.Name);
+        }
+
+        var seller = Array.IndexOf(_sellerIds, sale.TargetId);
+        _seller.Select(seller);
+        _applySale.Disabled = seller < 0;
+        if (seller < 0)
+        {
+            _seller.Text = "Choose hero";
+        }
+
+        _saleAmount.Write(sale);
+    }
+
+    private MacroAction? GetSelectedAction() => GetMacro()?.Actions.FirstOrDefault(action => action.Id == GetSelectedActionId());
 
     private PartyMacro? GetMacro()
     {
@@ -323,15 +357,5 @@ public partial class MacroEditorPresenter : PanelContainer
     {
         var selected = _actionList?.GetSelectedItems();
         return selected is { Length: > 0 } ? selected[0] : -1;
-    }
-
-    private static string FormatAction(MacroAction action)
-    {
-        return action switch
-        {
-            MoveToMacroAction move => $"{action.Id}: MoveTo ({move.Destination.X}, {move.Destination.Y})",
-            GatherMacroAction gather => $"{action.Id}: {gather.Kind} repeat {RepeatPolicyUi.Format(gather.Repeat)}",
-            _ => $"{action.Id}: {action.Kind}"
-        };
     }
 }

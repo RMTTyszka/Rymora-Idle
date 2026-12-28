@@ -53,6 +53,17 @@ public sealed class EquipmentCatalog
         return _factory.Create(template, item.Level, material);
     }
 
+    /// <summary>One unit of the material or piece stored in backpacks under <paramref name="key"/>, or null when the content has none.</summary>
+    public Item? FindItem(string key, int level)
+    {
+        if (_materials.Find(key) is { } material)
+        {
+            return new Item(material.Name, level, material.Weight, 1, material.Id, material.Kind);
+        }
+
+        return CreateInstance(new Item(key, level, 0, 1, key)) is { } piece ? CreateItem(piece) : null;
+    }
+
     /// <summary>The backpack stack of one unit of a worn piece, stored under the id crafting gives the same piece.</summary>
     public Item CreateItem(IEquipmentInstance piece)
     {

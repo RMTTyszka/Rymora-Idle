@@ -35,9 +35,9 @@ public sealed partial class GameApplication
             return false;
         }
 
-        if (plan.Steps.Count > 0 && plan.Steps[^1].IsUnlimited)
+        if (plan.Steps.Count > 0 && plan.Steps[^1].NeverEnds)
         {
-            party.Plan = plan with { Message = "Nothing can follow an action with no quantity: it only ends when you stop it." };
+            party.Plan = plan with { Message = "Nothing can follow an action with no duration: it only ends when you stop it." };
             return false;
         }
 
@@ -72,7 +72,8 @@ public sealed partial class GameApplication
             PartyPlanAction.Craft => IsPlannedHeroInParty(party, step.HeroId) && IsKnownOrder(step.Crafting!) && World.HasWorkshop(position, step.Crafting!.Recipe.Workshop),
             PartyPlanAction.Sell => World.HasMerchant(position),
             PartyPlanAction.Gossip => HasGossip(position, step.TargetId!),
-            PartyPlanAction.Loot => true,
+            PartyPlanAction.UseItem => IsPlannedHeroInParty(party, step.HeroId),
+            PartyPlanAction.Loot or PartyPlanAction.EmptyBackpack => true,
             PartyPlanAction.Revive => World.HasChurch(position),
             _ => false
         };
@@ -157,15 +158,6 @@ public sealed partial class GameApplication
         }
     }
 
-    /// <summary>Stops the running plan because the step it is at can't be done, telling which step and why.</summary>
-    private static void StopPlanAtCurrentStep(GameParty party, string reason)
-    {
-        if (party.Plan is { } plan)
-        {
-            StopRunningPlan(party, $"Step {plan.CompletedSteps + 1}: {reason}");
-        }
-    }
-
     private void StartNextPlanStep(GameParty party)
     {
         if (party.Plan is not { Status: PartyPlanStatus.Running } plan)
@@ -175,24 +167,23 @@ public sealed partial class GameApplication
 
         if (plan.IsWorking)
         {
-            StopPlanAtCurrentStep(party, "it ended before it could finish. Check History for details.");
+            SkipPlanStep(party, "it ended before it could finish.");
             return;
         }
 
-        if (party.Position != plan.PositionBefore(plan.CompletedSteps))
+        if (!CanStartLocalActivity(party))
         {
-            StopPlanAtCurrentStep(party, "the party is not where this step was planned.");
+            StopPlanAndProgram(party, PartyBusyRefusal);
             return;
         }
 
-        if (StartStep(party, () => StartOf(party, plan.Steps[plan.CompletedSteps])) is { } refusal)
-        {
-            StopPlanAtCurrentStep(party, refusal);
-            return;
-        }
-
+        var refusal = StartStep(party, plan.Steps[plan.CompletedSteps]);
         party.Plan = plan with { IsWorking = true };
-        if (party.ActionQueue.IsIdle)
+        if (refusal is not null)
+        {
+            SkipPlanStep(party, refusal);
+        }
+        else if (party.ActionQueue.IsIdle)
         {
             CompletePlanStep(party);
         }
@@ -209,6 +200,20 @@ public sealed partial class GameApplication
                 IsWorking = false,
                 Status = completed == plan.Steps.Count ? PartyPlanStatus.Completed : PartyPlanStatus.Running
             };
+        }
+    }
+
+    /// <summary>Passes over the step the plan is at, which can't be done or can't go on, telling why, and goes on with the next one.</summary>
+    private static void SkipPlanStep(GameParty party, string reason)
+    {
+        if (party.Plan is { Status: PartyPlanStatus.Running, IsWorking: true } plan)
+        {
+            party.Plan = plan with
+            {
+                SkippedSteps = [.. plan.SkippedSteps ?? [], plan.CompletedSteps],
+                Message = $"Step {plan.CompletedSteps + 1} skipped: {reason}"
+            };
+            CompletePlanStep(party);
         }
     }
 

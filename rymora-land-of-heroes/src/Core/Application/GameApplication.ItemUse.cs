@@ -28,6 +28,14 @@ public sealed partial class GameApplication
     /// <summary>The name of a catalog item, or null when the catalog no longer has it.</summary>
     public string? FindItemName(string itemId) => _items.TryGet(itemId, out var item) ? item.Name : null;
 
+    /// <summary>
+    /// The item a step names by <paramref name="key"/>, read from the current content so it has a name even when nobody carries it, or
+    /// null when the content no longer has it.
+    /// </summary>
+    public Item? FindItem(string key, int level) => _items.TryGet(key, out var item)
+        ? Item.FromTemplate(item, 1) with { Level = level }
+        : _equipment.FindItem(key, level);
+
     /// <summary>The seconds <paramref name="hero"/> still waits before using another item; 0 when it can use one now.</summary>
     public float GetItemUseCooldown(Creature hero) => GetItemUsePower(hero) is { } power ? hero.PowerCooldowns.RemainingOf(power.Id) : 0;
 
@@ -53,29 +61,27 @@ public sealed partial class GameApplication
     /// </summary>
     public bool UseItem(Creature hero, string stackKey, int stackLevel)
     {
-        if (!TryUseItem(hero, stackKey, stackLevel, out var party, out var stack))
+        if (TryUseItem(hero, stackKey, stackLevel) is not var (party, stack))
         {
             return false;
         }
 
-        party.Automation.Recording?.RecordItemUse(hero.Id, stack.Name, stack.Level, stack.Id);
+        party.Automation.Recording?.Record(new PartyPlanStep(PartyPlanAction.UseItem, SubjectId: stack.Key, ItemLevel: stack.Level, HeroId: hero.Id));
         return true;
     }
 
-    private bool TryUseItem(Creature hero, string stackKey, int stackLevel, out GameParty party, out Item stack)
+    private (GameParty Party, Item Stack)? TryUseItem(Creature hero, string stackKey, int stackLevel)
     {
-        party = null!;
-        stack = null!;
         if (FindUsableItem(hero, stackKey, stackLevel) is not { } usable || !hero.Inventory.RemoveItem(stackKey, stackLevel, 1))
         {
-            return false;
+            return null;
         }
 
-        (party, stack) = (usable.Party, usable.Stack);
+        var (party, stack) = (usable.Party, usable.Stack);
         hero.PowerCooldowns.Start(usable.Power);
         ApplyItem(hero, usable.Item, party);
         RecordItem(party, ActivityEventKind.ItemUsed, stack, 1, hero);
-        return true;
+        return (party, stack);
     }
 
     /// <summary>The effect comes first, so a maximum life it raises is already there when the item heals.</summary>
@@ -101,17 +107,11 @@ public sealed partial class GameApplication
             : null;
 
     /// <summary>
-    /// A Use item step: the hero it names (the leader when it names none) uses one unit of the item. A hero who left the
-    /// party, no longer carries it, has not learned Use item or still waits for its cooldown, uses nothing, as a Sell step sells nothing when
-    /// the group carries none.
+    /// The hero the step names uses one unit of the item. A hero who left the party, no longer carries it, has not learned Use item
+    /// or still waits for its cooldown uses nothing.
     /// </summary>
-    private ActionStart UseItem(GameParty party, Automation.UseItemMacroAction use)
-    {
-        if (FindLivingMember(party, HeroIdOrLeader(party, use.HeroId)) is { } hero)
-        {
-            TryUseItem(hero, ContentKey.Of(use.ItemId, use.ItemName), use.ItemLevel, out _, out _);
-        }
-
-        return ActionStart.Done;
-    }
+    private ActionStart UseItem(GameParty party, string? heroId, string itemKey, int itemLevel) =>
+        FindLivingMember(party, HeroIdOrLeader(party, heroId)) is { } hero && TryUseItem(hero, itemKey, itemLevel) is not null
+            ? ActionStart.Done
+            : ActionStart.Refused("The hero can't use this item now.");
 }

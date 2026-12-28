@@ -58,6 +58,7 @@ public sealed partial class GameApplication
     private void AdvanceRest(GameParty party, PartyActionState rest, float deltaTime)
     {
         deltaTime = LimitToActionTime(rest, deltaTime);
+        var secondsBefore = rest.PassedTime;
         while (deltaTime > 0 && !party.IsInCombat)
         {
             var untilCheck = SecondsUntilEncounterCheck(rest);
@@ -75,6 +76,7 @@ public sealed partial class GameApplication
             }
         }
 
+        RecordTimeSpent(party, rest, PartyPlanAction.Rest, secondsBefore);
         CompleteCurrentActionIfFinished(party);
     }
 
