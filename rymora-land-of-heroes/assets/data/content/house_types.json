@@ -1,0 +1,50 @@
+[
+  {
+    "id": "2e8d1d20-c656-41cc-a39b-e7da3fd34cc4",
+    "name": "Type 1",
+    "totalPerPart": 5000,
+    "minimumMaterialLevel": 1,
+    "parts": [
+      "Carpentry",
+      "Blacksmithing"
+    ],
+    "storageWeight": 300,
+    "workstations": 1,
+    "allowsPlants": false,
+    "raisesAnimals": false,
+    "keptAnimals": 2
+  },
+  {
+    "id": "8e053f54-a9e0-4fea-b62e-8a2a21411695",
+    "name": "Type 2",
+    "totalPerPart": 20000,
+    "minimumMaterialLevel": 7,
+    "parts": [
+      "Carpentry",
+      "Blacksmithing",
+      "Gathering"
+    ],
+    "storageWeight": 1000,
+    "workstations": 3,
+    "allowsPlants": true,
+    "raisesAnimals": false,
+    "keptAnimals": 4
+  },
+  {
+    "id": "2e3588ec-e182-493c-8705-aa44bff150da",
+    "name": "Type 3",
+    "totalPerPart": 75000,
+    "minimumMaterialLevel": 14,
+    "parts": [
+      "Carpentry",
+      "Blacksmithing",
+      "Gathering",
+      "AnimalTaming"
+    ],
+    "storageWeight": 3000,
+    "workstations": 6,
+    "allowsPlants": true,
+    "raisesAnimals": true,
+    "keptAnimals": 8
+  }
+]

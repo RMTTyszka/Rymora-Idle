@@ -30,7 +30,8 @@ public enum RollKind
     BonusMaterial,
     Discovery,
     BossCountdown,
-    AnimalSelection
+    AnimalSelection,
+    Construction
 }
 
 public readonly record struct RollResult(

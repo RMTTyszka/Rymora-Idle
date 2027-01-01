@@ -9,6 +9,7 @@ using RymoraLandOfHeroes.Core.Discovery;
 using RymoraLandOfHeroes.Core.Economy;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Journal;
 using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Party;
@@ -53,7 +54,8 @@ public sealed partial class GameApplication
         ItemCatalog? items = null,
         IMonsterDrops? monsterDrops = null,
         EquipmentCatalog? equipment = null,
-        Func<string, MonsterTemplate?>? monsterOf = null)
+        Func<string, MonsterTemplate?>? monsterOf = null,
+        IReadOnlyList<HouseType>? houseTypes = null)
     {
         if (!double.IsFinite(playTimeSeconds) || playTimeSeconds < 0)
         {
@@ -79,7 +81,15 @@ public sealed partial class GameApplication
             throw new ArgumentException("Equipment cannot use an id reserved for material processing.", nameof(recipes));
         }
 
+        houseTypes ??= [];
+        if (houseTypes.Any(type => type is null || !type.IsValid())
+            || houseTypes.DistinctBy(type => type.Id, StringComparer.OrdinalIgnoreCase).Count() != houseTypes.Count)
+        {
+            throw new ArgumentException("House types must be valid and have different ids.", nameof(houseTypes));
+        }
+
         World = world;
+        HouseTypes = houseTypes;
         Recipes = recipes;
         CraftingRecipes = CraftingRecipe.WithProcessing(recipes, config);
         Parties = new PartyRegistry(parties);
@@ -368,7 +378,7 @@ public sealed partial class GameApplication
         var party = Parties.Get(partyId);
         if (party.IsReturning || party.IsTraining || party.Plan?.Status == PartyPlanStatus.Running
             || request.TravelPurpose != TravelPurpose.Outbound
-            || request.ActionType is PartyActionType.Train or PartyActionType.Craft or PartyActionType.Rest or PartyActionType.Gossip)
+            || request.ActionType is PartyActionType.Train or PartyActionType.Craft or PartyActionType.Rest or PartyActionType.Gossip or PartyActionType.Build)
         {
             return false;
         }
@@ -1455,6 +1465,12 @@ public sealed partial class GameApplication
         if (current.Request.ActionType == PartyActionType.Gossip)
         {
             AdvanceGossip(party, current, elapsed);
+            return;
+        }
+
+        if (current.Request.ActionType == PartyActionType.Build)
+        {
+            AdvanceBuilding(party, current, elapsed);
             return;
         }
 

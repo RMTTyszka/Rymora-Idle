@@ -173,7 +173,7 @@ otherwise:
 Macros are saved per Party in `PartyAutomation`.
 
 - A `Macro` has a name and an ordered list of `MacroAction`s: the same `PartyPlanStep` a plan has, and how it repeats.
-- Every action a plan has can be recorded, Gossip included (one repeat per test).
+- Every action a plan has can be recorded, Gossip included (one repeat per test) and Build (one repeat per test) and Deposit.
 - `MacroAction.RepeatModes` depends on the step: actions that run in cycles (`RunsInCycles`) take every mode, Explore and Rest (`RunsForTime`) take a duration or forever, the others run once.
 - Each Party has an active `Program`.
 - The `Program` is a linear sequence of Macro uses.
@@ -290,6 +290,18 @@ Rules: `docs/rules/rpg-bible.md`, section Mounts. Code: `GameApplication.Mounts.
 - The mount is `Creature.Mount` of its hero, a plain `Creature` with its own `Inventory`, saved inside the owner (`CreatureSaveData.Mount`, refreshed from its template on load like an animal). `Creature.PrioritizesMountInventory` is the hero's "Mount backpack first" choice; `ItemHoldersOf(hero)` gives where what the hero receives goes (gathering, `ProductHolder` for crafting, which takes its materials from `MaterialSourcesOf(hero)` through `CraftingOrder.PlanTakes`, `LootDistributor.Give(heroes, holdersOf, …)` for loot). `Party.ItemCarriers` (each hero then their mount) is used for selling, transfers, discarding and the backpack emptying step; `Party.Mounts` lists them.
 - Weight and pace: `CarriersOf(party, mounted)` lists who carries what (a rider on its mount with `CarryingConfig.RiderWeight`, otherwise each hero, the animals and the mounts as cargo); `PaceOf` (the slowest carrier, a ridden mount times `MountTraits.SpeedMultiplier`) feeds `GetActionSpeed`, and `IsImmobile` stops travel and exploring. Only a travel request with `Mounted` rides (`Rides`). `Party.MountedMode`, `PartyPlan.Mounted`, `PartyPlanStep.Mounted` and `PartyActionRequest.Mounted` mirror Cautious mode.
 - `KillMounts` runs in `HandlePartyDeath`. `ReleaseMount`, `CheckMountMove`/`GiveMount` follow the animal ones; UI: `HeroDashboardPresenter.Animals.cs` (Mount rows), `HeroInventoryPresenter` (mount backpacks, the choice), `PartyBoard/TamedTag.cs`. Editor: `monster_tamable_field.gd` (No / Animal that fights / Mount + speed), the region editor's Tamable creatures. Tests: `MountTests`.
+
+### 6.6 House
+
+Rules: `docs/rules/rpg-bible.md`, section House. Code: `Core/Housing` and `GameApplication.House.cs`.
+
+- Content: `HouseType` (`assets/data/content/house_types.json`, loaded by `JsonGameContentLoader.LoadHouseTypes`, passed to `GameApplication(houseTypes:)`) and `HouseConfig` (`houses.testSeconds`, `houses.unitWorth` in `game_config.json`). Rules are read live from both; the save keeps only progress, deposits and what the house holds.
+- State: `WorldState.House` (`PlayerHouse`: position, built type id, `HouseSite` in progress, `Storage` inventory, kept animals and mounts). `HouseSite` has one `HousePartSite` per part with its progress and its FIFO deposits. `WorldState.IsSafe` is true on a built house tile.
+- Build is `PartyActionType.Build` (a cycle action, `PartyPlanAction.Build`, step `TargetId` = part, `HeroId` = builder): `StartBuilding` checks, `AdvanceBuilding` takes one `RollKind.Construction` test per cycle, records one macro repeat per test and ends the action when the part is full or has no unit left. `StartHouse` starts the first house or an upgrade.
+- Deposit is an instant action (`PartyPlanAction.Deposit`, `DoNow` so macros record it): `TargetId` is `StorageDestination` or a part name, the amount options are the Sell ones (`UnitsToSell`). Keep and take animals and mounts are instant player actions.
+- Save: `SaveData.House`; `SaveValidation.ValidateHouse`; `SaveRestorer.RestoreHouse` (kept creatures refresh from their template).
+- UI: `HeroHousePresenter` (`scenes/hero_house.tscn`: Construction, Storage and Animals tabs), `DepositDialog`, `HeroDashboardPresenter.House.cs` (activity row, map menu), `HouseLabels`, map marker in `HeroTravelMapPresenter`/`MapSpriteLayer.ShowHouse`. Editor: "Houses" tab (`house_fields.gd` in `RecordEditor`) and the "Housing" section of the Balance tab.
+- Tests: `HouseTests`.
 
 ---
 

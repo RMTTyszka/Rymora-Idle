@@ -24,8 +24,9 @@ const DropFields = preload("res://addons/rymora_content_editor/monster_drop_fiel
 const PowerFields = preload("res://addons/rymora_content_editor/monster_power_fields.gd")
 const PowerRemoval = preload("res://addons/rymora_content_editor/power_removal.gd")
 const SpriteField = preload("res://addons/rymora_content_editor/sprite_field.gd")
+const HouseFields = preload("res://addons/rymora_content_editor/house_fields.gd")
 
-enum Catalog { MATERIALS, MONSTERS, ARCHETYPES, RACES, ITEMS }
+enum Catalog { MATERIALS, MONSTERS, ARCHETYPES, RACES, ITEMS, HOUSES }
 
 const PATHS := [
 	"res://assets/data/content/materials.json",
@@ -33,10 +34,11 @@ const PATHS := [
 	"res://assets/data/content/monster_archetypes.json",
 	"res://assets/data/content/races.json",
 	"res://assets/data/content/items.json",
+	"res://assets/data/content/house_types.json",
 ]
 const MONSTER_REFERENCES := [MonsterFields.WEAPONS_PATH, MonsterFields.EQUIPMENT_PATH,
 	PowerFields.POWERS_PATH, PATHS[Catalog.ITEMS], PATHS[Catalog.ARCHETYPES], PATHS[Catalog.RACES]]
-const ID_KEYED := [Catalog.ARCHETYPES, Catalog.RACES]
+const ID_KEYED := [Catalog.ARCHETYPES, Catalog.RACES, Catalog.HOUSES]
 const NAME_KEYED := [Catalog.MATERIALS, Catalog.MONSTERS, Catalog.ITEMS]
 const LEVELED := [Catalog.MATERIALS, Catalog.ITEMS]
 const MATERIAL_KINDS := {"Ore": "Ore", "Wood": "Wood", "RawLeather": "Raw leather", "Fish": "Fish", "Herb": "Herb",
@@ -92,6 +94,7 @@ var _sprite_field: SpriteField
 var _monster_archetype: OptionButton
 var _monster_race: OptionButton
 var _record_name: LineEdit
+var _house_fields: HouseFields
 var _archetype_skills: StatBonusFields
 var _archetype_properties: StatBonusFields
 var _race_attributes: StatBonusFields
@@ -146,7 +149,7 @@ func _ready() -> void:
 	_form.add_child(_form_title)
 	_key_row.visible = _catalog in NAME_KEYED
 	_add_field(_key_row, "Name", _key)
-	if _catalog in [Catalog.MONSTERS, Catalog.RACES, Catalog.ARCHETYPES]:
+	if _catalog in [Catalog.MONSTERS, Catalog.RACES, Catalog.ARCHETYPES, Catalog.HOUSES]:
 		_form.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		detail.add_child(_form)
 		if _catalog != Catalog.MONSTERS:
@@ -270,6 +273,14 @@ func _build_fields() -> void:
 			_archetype_properties = StatBonusFields.new("Properties", StatBonusFields.bonus_properties())
 			_archetype_properties.edited.connect(_mark_dirty)
 			_add_page(_archetype_properties.name).add_child(_archetype_properties)
+		Catalog.HOUSES:
+			_record_name = LineEdit.new()
+			_add_field(_form, "Name", _record_name)
+			_tabs = FormTabs.new()
+			_form.add_child(_tabs)
+			_house_fields = HouseFields.new()
+			_house_fields.edited.connect(_mark_dirty)
+			_house_fields.add_pages(_add_page)
 		Catalog.RACES:
 			_record_name = LineEdit.new()
 			_add_field(_form, "Name", _record_name)
@@ -502,6 +513,9 @@ func _display_record(index: int, keep_form := false) -> void:
 			_record_name.text = _get_string(record, "name")
 			_archetype_skills.display(Files.field(record, "skillBonuses", {}))
 			_archetype_properties.display(Files.field(record, "propertyBonuses", {}))
+		Catalog.HOUSES:
+			_record_name.text = _get_string(record, "name")
+			_house_fields.display(record)
 		Catalog.RACES:
 			_record_name.text = _get_string(record, "name")
 			_hero_race.button_pressed = Files.field(record, "isHeroRace", false) == true
@@ -709,6 +723,14 @@ func _apply_fields(record: Dictionary) -> String:
 			Files.set_field(record, "name", display_name)
 			Files.set_field(record, "skillBonuses", skills.values)
 			Files.set_field(record, "propertyBonuses", properties.values)
+		Catalog.HOUSES:
+			var house_name := _record_name.text.strip_edges()
+			if house_name.is_empty():
+				return "Enter the house type name."
+			var house := _house_fields.apply_to(record)
+			if not house.error.is_empty():
+				return _fail_in(house.page, house.error)
+			Files.set_field(record, "name", house_name)
 		Catalog.RACES:
 			var display_name := _record_name.text.strip_edges()
 			if display_name.is_empty():

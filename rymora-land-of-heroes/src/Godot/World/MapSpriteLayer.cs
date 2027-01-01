@@ -20,10 +20,13 @@ internal sealed partial class MapSpriteLayer : Node2D
 
     private readonly Dictionary<TilePosition, Polygon2D> _terrainSprites = new();
     private readonly Dictionary<TilePosition, Polygon2D> _placeSprites = new();
+    private TileMapLayer _tiles = null!;
+    private Polygon2D? _houseSprite;
+    private TilePosition? _housePosition;
 
     public static MapSpriteLayer Create(TileMapLayer terrain, TerrainTileCatalog terrainTiles, IEnumerable<PlaceDefinition> places)
     {
-        var layer = new MapSpriteLayer { YSortEnabled = true, TextureFilter = TextureFilterEnum.LinearWithMipmaps };
+        var layer = new MapSpriteLayer { YSortEnabled = true, TextureFilter = TextureFilterEnum.LinearWithMipmaps, _tiles = terrain };
         layer.AddTerrainSprites(terrain, terrainTiles);
         layer.AddPlaceSprites(terrain, places);
         return layer;
@@ -42,6 +45,41 @@ internal sealed partial class MapSpriteLayer : Node2D
             }
         }
     }
+
+    /// <summary>
+    /// Shows the sprite of the player's house on its tile in place of the terrain sprite, or takes it away when the house has none
+    /// (<paramref name="position"/> or <paramref name="sprite"/> null).
+    /// </summary>
+    public void ShowHouse(TilePosition? position, SpriteDefinition? sprite)
+    {
+        if (_housePosition is { } previous && _terrainSprites.TryGetValue(previous, out var covered))
+        {
+            covered.Visible = !ShowsPlaceSprite(previous);
+        }
+
+        _houseSprite?.QueueFree();
+        _houseSprite = null;
+        _housePosition = null;
+        if (position is not { } tile || sprite is null)
+        {
+            return;
+        }
+
+        _houseSprite = AddSprite(_tiles, new Vector2I(tile.X, tile.Y), sprite);
+        if (_houseSprite is null)
+        {
+            return;
+        }
+
+        _housePosition = tile;
+        if (_terrainSprites.TryGetValue(tile, out var terrainSprite))
+        {
+            terrainSprite.Visible = false;
+        }
+    }
+
+    /// <summary>Whether the sprite of the house is on the map right now.</summary>
+    public bool ShowsHouseSprite => _houseSprite is not null;
 
     /// <summary>Whether the sprite of the place at <paramref name="position"/> is on the map right now.</summary>
     public bool ShowsPlaceSprite(TilePosition position) => _placeSprites.TryGetValue(position, out var sprite) && sprite.Visible;

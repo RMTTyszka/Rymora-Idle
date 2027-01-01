@@ -35,6 +35,7 @@ public partial class HeroTravelMapPresenter : PanelContainer
     private bool _isDefeated;
     private bool _drafting;
     private int _knownPlaces;
+    private string _houseKey = string.Empty;
     private TilePosition[] _placePositions = [];
 
     /// <summary>A map tile was clicked; the position is where the click happened on the screen.</summary>
@@ -76,22 +77,28 @@ public partial class HeroTravelMapPresenter : PanelContainer
     internal void Sync(GameParty party, TilePosition origin, bool drafting)
     {
         var knownPlaces = KnownPlacesKey(party);
+        var houseKey = HouseKey();
         if (!IsVisibleInTree() || (_party == party && _origin == origin && _actualPosition == party.Position
-            && _isDefeated == party.IsDefeated && _drafting == drafting && _knownPlaces == knownPlaces))
+            && _isDefeated == party.IsDefeated && _drafting == drafting && _knownPlaces == knownPlaces && _houseKey == houseKey))
         {
             return;
         }
 
         _knownPlaces = knownPlaces;
+        _houseKey = houseKey;
         _party = party;
         _origin = origin;
         _actualPosition = party.Position;
         _isDefeated = party.IsDefeated;
         _drafting = drafting;
         _sprites.ShowKnownPlaces(position => _application.KnowsPlace(party.Id, position));
+        _sprites.ShowHouse(_application.House?.Position, _application.BuiltHouseType?.Sprite);
         RefreshSelection();
         _canvas.QueueRedraw();
     }
+
+    /// <summary>Identifies what the map shows of the house, so the map is redrawn when it is started, finished or upgraded.</summary>
+    private string HouseKey() => _application.House is { } house ? $"{house.Position}:{house.BuiltTypeId}" : string.Empty;
 
     /// <summary>Identifies the set of places the party knows, so the map is redrawn when it learns a new one.</summary>
     private int KnownPlacesKey(GameParty party)
@@ -207,6 +214,17 @@ public partial class HeroTravelMapPresenter : PanelContainer
 
                 knownPlaces.Add((place.Name, center));
             }
+        }
+
+        if (_application.House is { } house)
+        {
+            var center = ToCanvasPosition(house.Position);
+            if (!_sprites.ShowsHouseSprite)
+            {
+                _canvas.DrawCircle(center, radius, Colors.SandyBrown, true, -1, true);
+            }
+
+            knownPlaces.Add(("House", center));
         }
 
         foreach (var (name, center) in knownPlaces)

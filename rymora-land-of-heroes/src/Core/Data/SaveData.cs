@@ -5,6 +5,7 @@ using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Discovery;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
 using RymoraLandOfHeroes.Core.World;
@@ -23,10 +24,25 @@ public sealed record SaveData(
     bool AdvancedHistoryEnabled = false,
     CombatStatisticsSaveData? CombatStatistics = null,
     IReadOnlyList<GroundLootSaveData>? GroundLoot = null,
-    IReadOnlyList<BestiaryEntry>? Bestiary = null)
+    IReadOnlyList<BestiaryEntry>? Bestiary = null,
+    HouseSaveData? House = null)
 {
     public const string CurrentVersion = "3";
 }
+
+/// <summary>The player's house: its tile, the finished type, what is being built, the storage and what it keeps.</summary>
+public sealed record HouseSaveData(
+    TilePositionSaveData Position,
+    string? BuiltTypeId,
+    HouseSiteSaveData? Site,
+    IReadOnlyList<ItemSaveData>? Storage = null,
+    IReadOnlyList<TamedAnimalSaveData>? KeptAnimals = null,
+    IReadOnlyList<CreatureSaveData>? KeptMounts = null);
+
+public sealed record HouseSiteSaveData(string TypeId, IReadOnlyList<HousePartSiteSaveData> Parts);
+
+/// <summary>A part of a site: its progress and the materials waiting for it, the oldest first.</summary>
+public sealed record HousePartSiteSaveData(HousePart Part, int Progress, IReadOnlyList<ItemSaveData>? Deposits = null);
 
 public sealed record GroundLootSaveData(TilePositionSaveData Position, ItemSaveData Item, double ExpiresAtSeconds);
 

@@ -4,12 +4,13 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Housing;
 
 namespace RymoraLandOfHeroes.Core.Party;
 
 public enum PartyPlanStatus { Draft, Running, Completed, Stopped }
 
-public enum PartyPlanAction { Travel, Gather, Explore, Rest, Train, Craft, Sell, Gossip, Loot, Revive, Tame, TrainAnimal, UseItem, EmptyBackpack }
+public enum PartyPlanAction { Travel, Gather, Explore, Rest, Train, Craft, Sell, Gossip, Loot, Revive, Tame, TrainAnimal, UseItem, EmptyBackpack, Build, Deposit }
 
 /// <summary>How much of a stack a Sell step sells (Ramiro, 2026-12-28).</summary>
 public enum SaleMode
@@ -54,6 +55,8 @@ public sealed record PartyPlanStep(
         PartyPlanAction.UseItem => HasItem,
         PartyPlanAction.EmptyBackpack => BackpackEmptying.AreValid(Discards),
         PartyPlanAction.Gossip => HasTarget,
+        PartyPlanAction.Build => Enum.TryParse<HousePart>(TargetId, out _) && Amount >= 0 && !string.IsNullOrWhiteSpace(HeroId),
+        PartyPlanAction.Deposit => HasItem && HasTarget && !string.IsNullOrWhiteSpace(HeroId) && Enum.IsDefined(Sale) && (Sale == SaleMode.All || Amount > 0),
         PartyPlanAction.Loot or PartyPlanAction.Revive or PartyPlanAction.Tame => true,
         _ => false
     };
@@ -61,7 +64,7 @@ public sealed record PartyPlanStep(
     /// <summary>Whether the action repeats a cycle, such as gathering or one Gossip test, and its <see cref="Amount"/> counts how many.</summary>
     [JsonIgnore]
     public bool RunsInCycles => Action is PartyPlanAction.Gather or PartyPlanAction.Tame or PartyPlanAction.TrainAnimal or PartyPlanAction.Craft
-        or PartyPlanAction.Gossip;
+        or PartyPlanAction.Gossip or PartyPlanAction.Build;
 
     /// <summary>Whether the action goes on for a time and its <see cref="Amount"/> counts the seconds.</summary>
     [JsonIgnore]
@@ -72,7 +75,7 @@ public sealed record PartyPlanStep(
     /// until the player stops it, like the same action started outside a plan, or until it can't go on.
     /// </summary>
     [JsonIgnore]
-    public bool IsUnlimited => (RunsForTime || Action is PartyPlanAction.Gather or PartyPlanAction.TrainAnimal) && Amount == 0;
+    public bool IsUnlimited => (RunsForTime || Action is PartyPlanAction.Gather or PartyPlanAction.TrainAnimal or PartyPlanAction.Build) && Amount == 0;
 
     /// <summary>Whether only the player ends the step, so nothing can follow it. Gathering ends by itself, such as with a full backpack.</summary>
     [JsonIgnore]

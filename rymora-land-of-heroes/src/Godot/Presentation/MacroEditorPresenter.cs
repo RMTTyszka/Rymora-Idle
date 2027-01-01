@@ -245,8 +245,9 @@ public partial class MacroEditorPresenter : PanelContainer
         ChangeSelectedStep(step => step with { Destination = destination });
     }
 
-    private void OnSetSalePressed() => ChangeSelectedStep(step =>
-        _saleAmount.Apply(step with { TargetId = _sellerIds[_seller.Selected] }));
+    private void OnSetSalePressed() => ChangeSelectedStep(step => step.Action == PartyPlanAction.Deposit
+        ? _saleAmount.Apply(step with { HeroId = _sellerIds[_seller.Selected] })
+        : _saleAmount.Apply(step with { TargetId = _sellerIds[_seller.Selected] }));
 
     /// <summary>Changes what the selected action does, keeping how it repeats.</summary>
     private void ChangeSelectedStep(Func<PartyPlanStep, PartyPlanStep> change)
@@ -309,7 +310,7 @@ public partial class MacroEditorPresenter : PanelContainer
 
         GetNode<Control>("Margin/Rows/MoveFields").Visible = step?.Action == PartyPlanAction.Travel;
         GetNode<Control>("Margin/Rows/RepeatFields").Visible = action?.RepeatModes.Count > 1;
-        _saleFields.Visible = step?.Action == PartyPlanAction.Sell;
+        _saleFields.Visible = step?.Action is PartyPlanAction.Sell or PartyPlanAction.Deposit;
         if (step?.Destination is { } destination)
         {
             _namedDestination?.Select(Array.IndexOf(_destinationPositions, destination));
@@ -317,7 +318,7 @@ public partial class MacroEditorPresenter : PanelContainer
             if (_moveY is not null) _moveY.Text = destination.Y.ToString();
         }
 
-        if (step?.Action == PartyPlanAction.Sell)
+        if (step?.Action is PartyPlanAction.Sell or PartyPlanAction.Deposit)
         {
             FillSaleFields(step);
         }
@@ -329,10 +330,10 @@ public partial class MacroEditorPresenter : PanelContainer
         }
     }
 
-    /// <summary>A sale recorded before the seller was chosen, or whose seller left the party, asks for a hero.</summary>
+    /// <summary>A sale or deposit recorded before the hero was chosen, or whose hero left the party, asks for one.</summary>
     private void FillSaleFields(PartyPlanStep sale)
     {
-        var heroes = DisplayOrder.ByName(_party!.Members, hero => hero.Name).ToArray();
+        var heroes = DisplayOrder.ByName(_party!.ItemCarriers, carrier => carrier.Name).ToArray();
         _sellerIds = heroes.Select(hero => hero.Id).ToArray();
         _seller.Clear();
         foreach (var hero in heroes)
@@ -340,7 +341,10 @@ public partial class MacroEditorPresenter : PanelContainer
             _seller.AddItem(hero.Name);
         }
 
-        var seller = Array.IndexOf(_sellerIds, sale.TargetId);
+        var isDeposit = sale.Action == PartyPlanAction.Deposit;
+        _saleAmount.SetVerb(isDeposit ? "Deposit" : "Sell");
+        _applySale.Text = isDeposit ? "Apply deposit" : "Apply sale";
+        var seller = Array.IndexOf(_sellerIds, isDeposit ? sale.HeroId : sale.TargetId);
         _seller.Select(seller);
         _applySale.Disabled = seller < 0;
         if (seller < 0)

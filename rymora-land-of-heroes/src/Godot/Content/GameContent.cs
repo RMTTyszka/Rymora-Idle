@@ -9,6 +9,7 @@ using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Effects;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
 
@@ -30,8 +31,10 @@ internal sealed class GameContent
         IReadOnlyList<IEquipmentTemplate> otherEquipment,
         IReadOnlyList<CraftingRecipe> recipes,
         IReadOnlyList<Race> races,
-        IReadOnlyList<TileEncounterDefinition> tileEncounters)
+        IReadOnlyList<TileEncounterDefinition> tileEncounters,
+        IReadOnlyList<HouseType> houseTypes)
     {
+        HouseTypes = houseTypes;
         TileEncounters = tileEncounters;
         Recipes = recipes;
         Races = races;
@@ -58,6 +61,7 @@ internal sealed class GameContent
     public IReadOnlyList<IEquipmentTemplate> OtherEquipment { get; }
     public IReadOnlyList<CraftingRecipe> Recipes { get; }
     public IReadOnlyList<Race> Races { get; }
+    public IReadOnlyList<HouseType> HouseTypes { get; }
     public GameConfig Config { get; }
     public RuntimeWeaponCatalog Weapons { get; }
     public RuntimeMaterialCatalog Materials { get; }

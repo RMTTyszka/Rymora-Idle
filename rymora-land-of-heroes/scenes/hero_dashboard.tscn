@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hero_travel_map.tscn" id="13_travel_map"]
 [ext_resource type="PackedScene" path="res://scenes/hero_bestiary.tscn" id="14_bestiary"]
 [ext_resource type="PackedScene" path="res://scenes/monster_sheet.tscn" id="15_monster_sheet"]
+[ext_resource type="PackedScene" path="res://scenes/hero_house.tscn" id="16_house"]
 
 [node name="HeroDashboard" type="Control"]
 layout_mode = 3
@@ -396,6 +397,8 @@ theme_override_constants/separation = 8
 [node name="HeroMasters" parent="Margin/Page/Columns/Stage" instance=ExtResource("7_masters")]
 
 [node name="HeroGossip" parent="Margin/Page/Columns/Stage" instance=ExtResource("9_gossip")]
+
+[node name="HeroHouse" parent="Margin/Page/Columns/Stage" instance=ExtResource("16_house")]
 
 [node name="HeroWorkshop" parent="Margin/Page/Columns/Stage" instance=ExtResource("8_workshop")]
 

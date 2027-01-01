@@ -4,7 +4,7 @@ using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 
-/// <summary>How much of a stack to sell: all of it, a number of units, or whatever goes above the units to keep.</summary>
+/// <summary>How much of a stack to sell or deposit: all of it, a number of units, or whatever goes above the units to keep.</summary>
 internal sealed partial class SaleAmountFields : HBoxContainer
 {
     private const int MostUnits = 999_999_999;
@@ -17,17 +17,26 @@ internal sealed partial class SaleAmountFields : HBoxContainer
 
     internal event Action? Changed;
 
-    public SaleAmountFields()
+    public SaleAmountFields(string verb = "Sell")
     {
         AddThemeConstantOverride("separation", 12);
-        _mode.AddItem("Sell all", (int)SaleMode.All);
-        _mode.AddItem("Sell units", (int)SaleMode.Units);
-        _mode.AddItem("Sell until keeping", (int)SaleMode.KeepUnits);
+        _mode.AddItem("", (int)SaleMode.All);
+        _mode.AddItem("", (int)SaleMode.Units);
+        _mode.AddItem("", (int)SaleMode.KeepUnits);
+        SetVerb(verb);
         _mode.ItemSelected += _ => OnChanged();
         _units.ValueChanged += _ => OnChanged();
         AddChild(_mode);
         AddChild(_units);
         OnChanged();
+    }
+
+    /// <summary>Names what the amount is for: "Sell" or "Deposit".</summary>
+    internal void SetVerb(string verb)
+    {
+        _mode.SetItemText(_mode.GetItemIndex((int)SaleMode.All), $"{verb} all");
+        _mode.SetItemText(_mode.GetItemIndex((int)SaleMode.Units), $"{verb} units");
+        _mode.SetItemText(_mode.GetItemIndex((int)SaleMode.KeepUnits), $"{verb} until keeping");
     }
 
     private SaleMode Mode => (SaleMode)_mode.GetSelectedId();
@@ -39,7 +48,7 @@ internal sealed partial class SaleAmountFields : HBoxContainer
         OnChanged();
     }
 
-    /// <summary>The Sell step <paramref name="sale"/> with the amount shown here.</summary>
+    /// <summary>The Sell or Deposit step <paramref name="sale"/> with the amount shown here.</summary>
     internal PartyPlanStep Apply(PartyPlanStep sale) => sale with { Sale = Mode, Amount = Mode == SaleMode.All ? 0 : (int)_units.Value };
 
     private void OnChanged()

@@ -9,6 +9,7 @@ using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
 using RymoraLandOfHeroes.GodotAdapter.Content;
@@ -73,6 +74,7 @@ public partial class HeroDashboardPresenter : Control
     private HeroBestiaryPresenter _bestiary = null!;
     private HeroWorkshopPresenter _workshop = null!;
     private HeroGossipPresenter _gossip = null!;
+    private HeroHousePresenter _house = null!;
     private HeroTravelMapPresenter _travelMap = null!;
     private Control _stage = null!;
     private Control _home = null!;
@@ -83,6 +85,7 @@ public partial class HeroDashboardPresenter : Control
     private bool _activityShowsServices;
     private bool _activityIsPlanning;
     private string _activityAnimal = string.Empty;
+    private string _activityHouse = string.Empty;
     private string _activityRest = string.Empty;
     private IReadOnlyList<SaleItem> _displayedSaleItems = Array.Empty<SaleItem>();
     private IReadOnlyList<GroundLoot> _displayedGroundLoot = Array.Empty<GroundLoot>();
@@ -181,6 +184,7 @@ public partial class HeroDashboardPresenter : Control
         ConfigureMasters();
         ConfigureWorkshop();
         ConfigureGossip();
+        ConfigureHouse();
         ConfigureInventory();
         Sync();
     }
@@ -217,6 +221,19 @@ public partial class HeroDashboardPresenter : Control
     }
 
     private void OpenGossip(string tavernId) => OpenScreen(() => _gossip.Open(tavernId));
+
+    private void ConfigureHouse()
+    {
+        _house = _stage.GetNode<HeroHousePresenter>("HeroHouse");
+        _house.Bind(_application, LocationName);
+        _house.Closed += () =>
+        {
+            FinishMapPlan();
+            ShowHome();
+        };
+    }
+
+    private void OpenHouse() => OpenScreen(_house.Open);
 
     private void ConfigureWorkshop()
     {
@@ -419,7 +436,7 @@ public partial class HeroDashboardPresenter : Control
         _travelMap.Sync(selected, activityPosition, drafting);
         SyncTravelBlocked(selected, overloaded && !drafting);
         var knowsPlace = _application.KnowsPlace(selected.Id, activityPosition);
-        var showServices = !drafting || knowsPlace || activityPosition == selected.Position;
+        var showServices = !drafting || knowsPlace || activityPosition == selected.Position || _application.World.IsHouseAt(activityPosition);
         var saleItems = selected.ItemCarriers
             .SelectMany(member => DisplayOrder.ByLevel(member.Inventory.Items, item => item.Level, ItemName).Select(item => new SaleItem(member, item)))
             .Where(sale => !sale.Item.Locked && showServices && _application.FindBuyer(activityPosition, sale.Item) is not null)
@@ -430,6 +447,7 @@ public partial class HeroDashboardPresenter : Control
             || _activityShowsServices != showServices
             || _activityIsPlanning != drafting
             || _activityAnimal != DescribeAnimal(selected)
+            || _activityHouse != DescribeHouse(activityPosition)
             || _activityRest != DescribeRest(selected, activityPosition)
             || (hasMerchant && !_displayedSaleItems.SequenceEqual(saleItems))
             || !_displayedGroundLoot.SequenceEqual(groundLoot)))
@@ -439,6 +457,7 @@ public partial class HeroDashboardPresenter : Control
             _activityShowsServices = showServices;
             _activityIsPlanning = drafting;
             _activityAnimal = DescribeAnimal(selected);
+            _activityHouse = DescribeHouse(activityPosition);
             _activityRest = DescribeRest(selected, activityPosition);
             _displayedSaleItems = saleItems;
             _displayedGroundLoot = groundLoot;
@@ -531,6 +550,11 @@ public partial class HeroDashboardPresenter : Control
             var listener = selected.Members.FirstOrDefault(member => member.Id == request.HeroId) ?? hero;
             _activityDetails.Text = $"{tavern?.Name ?? "Tavern"}  ·  {listener?.Name}";
         }
+        else if (request is { ActionType: PartyActionType.Build } && action is not null)
+        {
+            var builder = selected.Members.FirstOrDefault(member => member.Id == request.HeroId) ?? hero;
+            _activityDetails.Text = $"{(Enum.TryParse<HousePart>(request.ItemId, out var part) ? HouseLabels.Part(part) : "House")}  ·  {builder?.Name}";
+        }
         else if (request?.Lesson is { } lesson && action is not null)
         {
             var technique = $"{TrainingLabels.Kind(lesson.Technique.Kind)} {TrainingLabels.Subject(lesson.Technique, _application.Powers, _application.CombatValues)}";
@@ -566,6 +590,7 @@ public partial class HeroDashboardPresenter : Control
         _masters.Sync();
         _workshop.Sync();
         _gossip.Sync();
+        _house.Sync();
     }
 
     private bool SyncProgramControls(GameParty party)
@@ -681,6 +706,7 @@ public partial class HeroDashboardPresenter : Control
         }
 
         AddAnimalActivities(party, position, drafting);
+        AddHouseActivity(position);
 
         if (_application.CanExplorePlace(party.Id, position))
         {
@@ -858,6 +884,7 @@ public partial class HeroDashboardPresenter : Control
             PartyActionType.TrainAnimal => "Training the animal",
             PartyActionType.Craft => $"Crafting {CraftedName(request.Crafting!)}",
             PartyActionType.Gossip => "Listening to gossip",
+            PartyActionType.Build => "Building the house",
             PartyActionType.Travel when request is { TravelPurpose: TravelPurpose.ReturnToOrigin, Destination: { } origin } =>
                 $"Returning · {LocationName(origin)}",
             PartyActionType.Travel when request.Destination is { } destination => $"Traveling · {LocationName(destination)}",
@@ -889,6 +916,11 @@ public partial class HeroDashboardPresenter : Control
         if (_placeNames.TryGetValue(position, out var name) && IsPlaceKnown(position))
         {
             return name;
+        }
+
+        if (_application.World.IsHouseAt(position))
+        {
+            return "House";
         }
 
         if (!_application.World.IsWalkable(position))

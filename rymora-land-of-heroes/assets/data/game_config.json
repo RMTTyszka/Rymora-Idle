@@ -22,6 +22,14 @@
   "gossip": {
 	"testSeconds": 20
   },
+  "houses": {
+	"testSeconds": 10,
+	"unitWorth": {
+	  "plank": 50,
+	  "ingot": 125,
+	  "herb": 37.5
+	}
+  },
   "creatureLevel": {
 	"skillCount": 10,
 	"attributeCount": 3,

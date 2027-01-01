@@ -48,6 +48,7 @@ public sealed record GameConfig(
     public PlaceLevelConfig PlaceLevels { get; init; } = PlaceLevelConfig.Default;
     public AnimalConfig Animals { get; init; } = AnimalConfig.Default;
     public GossipConfig Gossip { get; init; } = GossipConfig.Default;
+    public HouseConfig Houses { get; init; } = HouseConfig.Default;
     public CreatureLevelConfig CreatureLevel { get; init; } = CreatureLevelConfig.Default;
     public double GroundLootLifetimeSeconds { get; init; } = Loot.LootGround.LifetimeSeconds;
 
@@ -153,6 +154,9 @@ public sealed record GameConfig(
 
         if (Gossip is null || !Gossip.IsValid())
             throw new ArgumentOutOfRangeException(nameof(Gossip), "A Gossip test needs a positive time.");
+
+        if (Houses is null || !Houses.IsValid())
+            throw new ArgumentOutOfRangeException(nameof(Houses), "Building a house needs a positive test time and a positive worth for every material.");
 
         if (CreatureLevel is null || !CreatureLevel.IsValid())
             throw new ArgumentOutOfRangeException(nameof(CreatureLevel), "The creature level needs positive skill and attribute counts and a positive divisor.");

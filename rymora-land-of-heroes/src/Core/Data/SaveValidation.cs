@@ -3,6 +3,7 @@ using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Discovery;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Party;
 
 namespace RymoraLandOfHeroes.Core.Data;
@@ -84,6 +85,8 @@ public static class SaveValidation
         {
             throw new InvalidOperationException($"SelectedPartyId not found in save: {save.SelectedPartyId}.");
         }
+
+        ValidateHouse(save.House, powers);
 
         foreach (var loot in save.GroundLoot ?? [])
         {
@@ -371,6 +374,12 @@ public static class SaveValidation
             throw new InvalidOperationException($"Party {partyId} has an invalid crafting action.");
         }
 
+        if (request.ActionType == nameof(PartyActionType.Build) && (!Enum.TryParse<HousePart>(request.ItemId, out _)
+            || request.EndType is not (nameof(PartyActionEndType.ByCount) or nameof(PartyActionEndType.UntilStopped)) || request.TimeToExecute <= 0))
+        {
+            throw new InvalidOperationException($"Party {partyId} has an invalid building action.");
+        }
+
         if (request.ActionType == nameof(PartyActionType.Gossip) && (string.IsNullOrWhiteSpace(request.ItemId)
             || request.EndType != nameof(PartyActionEndType.ByCount) || request.LimitCount is not > 0 || request.TimeToExecute <= 0))
         {
@@ -452,6 +461,39 @@ public static class SaveValidation
             {
                 throw new InvalidOperationException($"Party {partyId} Program step references missing Macro: {step.MacroId}.");
             }
+        }
+    }
+
+    private static void ValidateHouse(HouseSaveData? house, PowerCatalog? powers)
+    {
+        if (house is null)
+        {
+            return;
+        }
+
+        var parts = house.Site?.Parts ?? [];
+        if (house.Position is null || string.IsNullOrWhiteSpace(house.BuiltTypeId) && house.Site is null
+            || house.Site is { } site && (string.IsNullOrWhiteSpace(site.TypeId) || site.Parts.Select(part => part.Part).Distinct().Count() != parts.Count
+                || parts.Any(part => !Enum.IsDefined(part.Part) || part.Progress < 0)))
+        {
+            throw new InvalidOperationException("The save has an invalid house.");
+        }
+
+        ValidateInventory("The house storage", house.Storage ?? []);
+        foreach (var deposit in parts.SelectMany(part => part.Deposits ?? []))
+        {
+            ValidateInventory("The house site", [deposit]);
+        }
+
+        foreach (var animal in house.KeptAnimals ?? [])
+        {
+            ValidateCreature(animal.Creature, powers);
+        }
+
+        foreach (var mount in house.KeptMounts ?? [])
+        {
+            ValidateCreature(mount, powers);
+            ValidateInventory(mount.Name, mount.InventoryItems ?? []);
         }
     }
 

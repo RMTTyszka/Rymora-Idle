@@ -61,7 +61,14 @@ public enum ActivityEventKind
     AnimalTrained,
     AnimalReleased,
     AnimalDied,
-    AnimalRanAway
+    AnimalRanAway,
+    HouseStarted,
+    HouseBuilt,
+    ItemStored,
+    ItemTaken,
+    ItemPlacedInSite,
+    AnimalKept,
+    AnimalTaken
 }
 
 public sealed record ActivityHistoryEntry(

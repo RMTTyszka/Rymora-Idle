@@ -4,6 +4,7 @@ using System.Linq;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Party;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
@@ -39,6 +40,7 @@ internal sealed class StepLabels(GameApplication application, Func<TilePosition,
         { Action: PartyPlanAction.TrainAnimal } => $"{step.Amount} points",
         { Action: PartyPlanAction.Craft } => step.Amount == int.MaxValue ? "as many as possible" : $"{step.Amount} times",
         { Action: PartyPlanAction.Gossip, Amount: > 1 } => $"{step.Amount} times",
+        { Action: PartyPlanAction.Build } => $"{step.Amount} tests",
         _ => string.Empty
     };
 
@@ -63,6 +65,8 @@ internal sealed class StepLabels(GameApplication application, Func<TilePosition,
         PartyPlanAction.UseItem => $"Use {ItemOf(step)}",
         PartyPlanAction.EmptyBackpack => $"Empty backpack · {BackpackLabels.Describe(step.Discards!)}",
         PartyPlanAction.Gossip => $"Gossip at {application.World.GetTaverns(position).FirstOrDefault(tavern => tavern.Id == step.TargetId)?.Name ?? locationName(position)}",
+        PartyPlanAction.Build => $"Build {DescribePart(step)} at {locationName(position)}",
+        PartyPlanAction.Deposit => DescribeDeposit(step),
         PartyPlanAction.Loot => $"Collect ground loot at {locationName(position)}",
         PartyPlanAction.Revive => $"Revive at the church in {locationName(position)}",
         _ => EnumLabels.Words(step.Action)
@@ -74,6 +78,21 @@ internal sealed class StepLabels(GameApplication application, Func<TilePosition,
         SaleMode.KeepUnits => $"Sell {ItemOf(step)} · keep {step.Amount:N0}",
         _ => $"Sell {step.Amount:N0} × {ItemOf(step)}"
     };
+
+    private static string DescribePart(PartyPlanStep step) =>
+        Enum.TryParse<HousePart>(step.TargetId, out var part) ? HouseLabels.Part(part) : "the house";
+
+    private string DescribeDeposit(PartyPlanStep step)
+    {
+        var destination = string.Equals(step.TargetId, GameApplication.StorageDestination, StringComparison.OrdinalIgnoreCase)
+            ? "the house storage" : $"the house · {DescribePart(step)}";
+        return step.Sale switch
+        {
+            SaleMode.All => $"Deposit all {ItemOf(step)} in {destination}",
+            SaleMode.KeepUnits => $"Deposit {ItemOf(step)} in {destination} · keep {step.Amount:N0}",
+            _ => $"Deposit {step.Amount:N0} × {ItemOf(step)} in {destination}"
+        };
+    }
 
     private string DescribeTraining(PartyPlanStep step, TilePosition position)
     {

@@ -2,6 +2,7 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Training;
 
@@ -66,8 +67,35 @@ public sealed class WorldState
         FindPlace(position)?.Workshops?.Where(workshop => workshop.Kind == kind).ToArray() ?? [];
     public bool HasWorkshop(TilePosition position, Workshop kind) => GetWorkshops(position, kind).Count > 0;
 
-    /// <summary>Safe tiles never roll encounters: only a place can be marked as safe.</summary>
-    public bool IsSafe(TilePosition position) => _tiles.TryGetValue(position, out var tile) && IsSafe(tile);
+    /// <summary>The player's house, or null while nobody started one. There is one for the whole game.</summary>
+    public PlayerHouse? House { get; private set; }
+
+    /// <summary>
+    /// Whether the house can be started on <paramref name="position"/> (Ramiro, 2027-01-01): a walkable tile outside every place and
+    /// outside every region, while the game has no house yet.
+    /// </summary>
+    public bool CanBuildHouseAt(TilePosition position) =>
+        House is null && IsWalkable(position) && _tiles[position] is { Place: null, Region: null };
+
+    /// <summary>Puts the game's house on the map.</summary>
+    public void PlaceHouse(PlayerHouse house)
+    {
+        if (House is not null || !CanBuildHouseAt(house.Position))
+        {
+            throw new InvalidOperationException($"A house cannot be placed at {house.Position}.");
+        }
+
+        House = house;
+    }
+
+    /// <summary>Puts back the house a save held, wherever its tile is now on the map.</summary>
+    public void RestoreHouse(PlayerHouse house) => House = house;
+
+    /// <summary>Whether the finished house stands on <paramref name="position"/>.</summary>
+    public bool IsHouseAt(TilePosition position) => House is { IsBuilt: true } house && house.Position == position;
+
+    /// <summary>Safe tiles never roll encounters: a place marked as safe, and the tile of a finished house.</summary>
+    public bool IsSafe(TilePosition position) => _tiles.TryGetValue(position, out var tile) && (IsSafe(tile) || IsHouseAt(position));
 
     private static bool IsSafe(WorldTile tile) => tile.Place?.IsSafe == true;
 

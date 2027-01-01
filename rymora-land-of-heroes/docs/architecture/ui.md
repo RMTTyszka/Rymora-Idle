@@ -119,6 +119,12 @@ Late TODO:
 - The `Tavern` row of the local activities (and the tavern in the map menu, through `OpenMapScreen`) opens `HeroGossipPresenter` (`scenes/hero_gossip.tscn`), which works like the masters screen: a `Listener` button (picker modal with the living heroes), the count of gossips and of complete ones, a `Listen` button (`Add gossip` while drafting a plan), a panel with the test under way, and one row per gossip with its title (`???` until complete, then its text), progress and bar.
 - Everything it shows comes from `GameApplication.GetGossips` (`GossipStatus`: the gossip and the party's progress); it starts the action with `StartGossip` or adds a plan step, as every other action does.
 
+### 3.8 House
+
+- The `House` row of the local activities (and the house tile in the map menu, through `OpenMapScreen`) opens `HeroHousePresenter` (`scenes/hero_house.tscn`): header, the builder hero button (picker modal), a status line, the current build bar, and three tabs: Construction (one card per part with progress, deposited units and Build/Deposit buttons; the types to start or upgrade to), Storage (stored stacks, Store and Take) and Animals (kept animals and mounts, Keep and Take).
+- It rebuilds a tab only when the state it shows changes (`StateKey`). Buttons that can't work stay visible and explain why when clicked. While a plan is being drafted, Build and Deposit add plan steps; the instant actions (store, take, keep) are not available then and say so.
+- Everything comes from `GameApplication.House.cs`; the screen holds no rule.
+
 ---
 
 ## 4. Input

@@ -10,6 +10,7 @@ using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Economy;
 using RymoraLandOfHeroes.Core.Effects;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Party;
@@ -59,6 +60,7 @@ internal static class JsonGameContentLoader
             throw new InvalidOperationException("The map requires exactly one hazard level from 1 to 20.");
         var archetypes = LoadMonsterArchetypes("res://assets/data/content/monster_archetypes.json");
         var races = LoadRaces(raceRecords, effects);
+        var houseTypes = LoadHouseTypes("res://assets/data/content/house_types.json");
         var terrainTileDefinitions = LoadTerrainTiles("res://assets/data/world/terrain_tiles.json", creatureNames);
 
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
@@ -111,9 +113,10 @@ internal static class JsonGameContentLoader
             .Concat(effects.All.Select(item => (item.Id, item.Name)))
             .Concat(regionDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(zoneDefinitions.Select(item => (item.Id, item.Name)))
-            .Concat(places.Select(item => (item.Id, item.Name))));
+            .Concat(places.Select(item => (item.Id, item.Name)))
+            .Concat(houseTypes.Select(item => (item.Id, item.Name))));
 
-        return new GameContent(config, weapons, materials, items, regions, zones, creatures, terrainTiles, places, powers, effects, combatValues, hazardMaterials, otherEquipment, recipes, races, tileEncounters);
+        return new GameContent(config, weapons, materials, items, regions, zones, creatures, terrainTiles, places, powers, effects, combatValues, hazardMaterials, otherEquipment, recipes, races, tileEncounters, houseTypes);
     }
 
     /// <summary>Equipment with a crafting material kind can be crafted from any material of that kind; the rest cannot be crafted.</summary>
@@ -327,6 +330,7 @@ internal static class JsonGameContentLoader
             PlaceLevels = config.PlaceLevels,
             Animals = config.Animals,
             Gossip = config.Gossip,
+            Houses = config.Houses,
             CreatureLevel = config.CreatureLevel,
             GroundLootLifetimeSeconds = config.GroundLootLifetimeSeconds
         };
@@ -480,6 +484,11 @@ internal static class JsonGameContentLoader
         ReadJson<List<MonsterArchetypeDto>>(path).ConvertAll(archetype => new MonsterArchetype(archetype.Id, archetype.Name,
             archetype.SkillBonuses?.ToDictionary(item => ParseEnum<SkillType>(item.Key), item => item.Value),
             ParsePropertyBonuses(archetype.PropertyBonuses)));
+
+    private static IReadOnlyList<HouseType> LoadHouseTypes(string path) =>
+        ReadJson<List<HouseTypeDto>>(path).ConvertAll(type => new HouseType(type.Id, type.Name, type.TotalPerPart, type.MinimumMaterialLevel,
+            type.Parts.ConvertAll(ParseEnum<HousePart>), type.StorageWeight, type.Workstations, type.AllowsPlants, type.RaisesAnimals,
+            type.KeptAnimals, type.Sprite));
 
     private static IReadOnlyList<Race> LoadRaces(List<RaceDto> races, EffectCatalog effects) =>
         races.ConvertAll(race => new Race(race.Id, race.Name,
@@ -1030,6 +1039,7 @@ internal static class JsonGameContentLoader
         public PlaceLevelConfig PlaceLevels { get; set; } = PlaceLevelConfig.Default;
         public AnimalConfig Animals { get; set; } = AnimalConfig.Default;
         public GossipConfig Gossip { get; set; } = GossipConfig.Default;
+        public HouseConfig Houses { get; set; } = HouseConfig.Default;
         public CreatureLevelConfig CreatureLevel { get; set; } = CreatureLevelConfig.Default;
         public double GroundLootLifetimeSeconds { get; set; } = LootGround.LifetimeSeconds;
         public string StandardEquipmentOre { get; set; } = string.Empty;
@@ -1280,6 +1290,21 @@ internal static class JsonGameContentLoader
         public string Name { get; set; } = string.Empty;
         public Dictionary<string, float>? SkillBonuses { get; set; }
         public Dictionary<string, float>? PropertyBonuses { get; set; }
+    }
+
+    private sealed class HouseTypeDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public int TotalPerPart { get; set; }
+        public int MinimumMaterialLevel { get; set; } = 1;
+        public List<string> Parts { get; set; } = [];
+        public float StorageWeight { get; set; }
+        public int Workstations { get; set; }
+        public bool AllowsPlants { get; set; }
+        public bool RaisesAnimals { get; set; }
+        public int KeptAnimals { get; set; }
+        public SpriteDefinition? Sprite { get; set; }
     }
 
     private sealed class RaceDto

@@ -72,6 +72,8 @@ public sealed partial class GameApplication
             PartyPlanAction.Craft => IsPlannedHeroInParty(party, step.HeroId) && IsKnownOrder(step.Crafting!) && World.HasWorkshop(position, step.Crafting!.Recipe.Workshop),
             PartyPlanAction.Sell => World.HasMerchant(position),
             PartyPlanAction.Gossip => IsPlannedHeroInParty(party, step.HeroId) && HasGossip(position, step.TargetId!),
+            PartyPlanAction.Build => IsPlannedHeroInParty(party, step.HeroId) && CanPlanBuild(position, step.TargetId!),
+            PartyPlanAction.Deposit => party.ItemCarriers.Any(carrier => carrier.Id == step.HeroId) && CanPlanDeposit(position, step.TargetId!),
             PartyPlanAction.UseItem => IsPlannedHeroInParty(party, step.HeroId),
             PartyPlanAction.Loot or PartyPlanAction.EmptyBackpack => true,
             PartyPlanAction.Revive => World.HasChurch(position),

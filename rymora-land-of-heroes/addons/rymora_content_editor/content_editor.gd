@@ -26,6 +26,7 @@ func _ready() -> void:
 	var equipment = EquipmentEditor.new()
 	equipment.name = "Equipment"
 	_tabs.add_child(equipment)
+	_add_catalog("Houses", RecordEditor.Catalog.HOUSES)
 	_add_catalog("Items", RecordEditor.Catalog.ITEMS)
 	var map_editor := MapEditor.new()
 	map_editor.name = "Map"

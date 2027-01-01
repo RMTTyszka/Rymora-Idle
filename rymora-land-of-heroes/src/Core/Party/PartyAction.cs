@@ -20,7 +20,8 @@ public enum PartyActionType
     Rest,
     Tame,
     TrainAnimal,
-    Gossip
+    Gossip,
+    Build
 }
 
 public enum PartyActionEndType

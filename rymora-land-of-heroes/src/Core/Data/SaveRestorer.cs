@@ -8,6 +8,7 @@ using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
@@ -38,7 +39,8 @@ public static class SaveRestorer
         ItemCatalog? currentItems = null,
         IMonsterDrops? monsterDrops = null,
         IReadOnlyList<Race>? races = null,
-        Func<string, MonsterTemplate?>? monsterOf = null)
+        Func<string, MonsterTemplate?>? monsterOf = null,
+        IReadOnlyList<HouseType>? houseTypes = null)
     {
         powers ??= PowerCatalog.Default;
         currentItems ??= ItemCatalog.Empty;
@@ -57,6 +59,11 @@ public static class SaveRestorer
                     Mount = member.Mount is { } mount ? RefreshFromTemplate(mount, null, monsterOf) : null
                 }).ToArray()
             }).ToArray(),
+            House = save.House is { } savedHouse ? savedHouse with
+            {
+                KeptAnimals = savedHouse.KeptAnimals?.Select(animal => animal with { Creature = RefreshFromTemplate(animal.Creature, null, monsterOf) }).ToArray(),
+                KeptMounts = savedHouse.KeptMounts?.Select(mount => RefreshFromTemplate(mount, null, monsterOf)).ToArray()
+            } : null,
             ActiveCombats = save.ActiveCombats.Select(combat => combat with
             {
                 Monsters = combat.Monsters.Select(monster => monster with
@@ -94,7 +101,13 @@ public static class SaveRestorer
             items: currentItems,
             monsterDrops: monsterDrops,
             equipment: new EquipmentCatalog(currentWeapons ?? [], equipmentById.Values, materials),
-            monsterOf: monsterOf);
+            monsterOf: monsterOf,
+            houseTypes: houseTypes);
+        if (save.House is { } houseSave)
+        {
+            world.RestoreHouse(RestoreHouse(houseSave, itemResolver, equipmentResolver, config, findRace, findLife, powers, effects, save.PlayTimeSeconds));
+        }
+
         application.Ground.Restore((save.GroundLoot ?? []).Select(loot => new GroundLoot(
             RestorePosition(loot.Position), itemResolver.Resolve(loot.Item), loot.ExpiresAtSeconds)));
         application.ActivityHistory.Restore(save.ActivityHistory ?? []);
@@ -229,6 +242,32 @@ public static class SaveRestorer
         party.EncounterState.Restore(save.TravelSecondsSinceEncounterReset, save.GatheringSecondsSinceEncounterReset);
 
         return party;
+    }
+
+    private static PlayerHouse RestoreHouse(HouseSaveData save, ItemResolver items, EquipmentResolver resolver, GameConfig config, Func<string, Race?> findRace,
+        Func<string, LifeConfig?> findLife, PowerCatalog powers, EffectCatalog effects, double playTimeSeconds)
+    {
+        var site = save.Site is { } saved
+            ? new HouseSite(saved.TypeId, saved.Parts.Select(part =>
+                new HousePartSite(part.Part, part.Progress, (part.Deposits ?? []).Select(items.Resolve))))
+            : null;
+        var house = new PlayerHouse(RestorePosition(save.Position), site, save.BuiltTypeId);
+        RestoreInventory(house.Storage, save.Storage ?? [], items, playTimeSeconds);
+        var animals = (save.KeptAnimals ?? []).Select(animal =>
+        {
+            var restored = RestoreAnimal(animal, resolver, config, findRace, findLife, powers);
+            RestoreLastingEffects(restored.Creature, animal.Creature, effects);
+            return restored;
+        }).ToArray();
+        var mounts = (save.KeptMounts ?? []).Select(mount =>
+        {
+            var restored = RestoreTamedCreature(mount, resolver, config, findRace, findLife, powers);
+            RestoreLastingEffects(restored, mount, effects);
+            RestoreInventory(restored.Inventory, mount.InventoryItems ?? [], items, playTimeSeconds);
+            return restored;
+        }).ToArray();
+        house.Restore(animals, mounts);
+        return house;
     }
 
     private static TamedAnimal RestoreAnimal(TamedAnimalSaveData save, EquipmentResolver resolver, GameConfig config, Func<string, Race?> findRace,
@@ -451,6 +490,7 @@ public static class SaveRestorer
             PartyActionType.Tame => config.Animals.TamingActionTime,
             PartyActionType.TrainAnimal => config.Animals.TrainingActionTime,
             PartyActionType.Gossip => config.Gossip.TestSeconds,
+            PartyActionType.Build => config.Houses.TestSeconds,
             _ => save.IsDirectGathering ? config.Collection.GetGatheringActionTime(action) : save.TimeToExecute
         };
         return new PartyActionRequest(

@@ -3,6 +3,7 @@ using RymoraLandOfHeroes.Core.Automation;
 using RymoraLandOfHeroes.Core.Combat;
 using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Loot;
 using RymoraLandOfHeroes.Core.Party;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
@@ -28,11 +29,26 @@ public static class SaveSnapshotBuilder
                 application.CombatStatistics.MonstersKilled.ToArray()),
             application.Ground.All.Select(loot => new GroundLootSaveData(
                 new TilePositionSaveData(loot.Position.X, loot.Position.Y), CreateItem(loot.Item), loot.ExpiresAtSeconds)).ToArray(),
-            application.Bestiary.Entries.ToArray());
+            application.Bestiary.Entries.ToArray(),
+            application.House is { } house ? CreateHouse(house) : null);
 
         SaveValidation.Validate(save);
         return save;
     }
+
+    private static HouseSaveData CreateHouse(PlayerHouse house) => new(
+        CreatePosition(house.Position),
+        house.BuiltTypeId,
+        house.Site is { } site
+            ? new HouseSiteSaveData(site.TypeId, site.Parts.Select(part =>
+                new HousePartSiteSaveData(part.Part, part.Progress, part.Deposits.Select(CreateItem).ToArray())).ToArray())
+            : null,
+        house.Storage.Items.Select(item => CreateItem(item, house.Storage)).ToArray(),
+        house.KeptAnimals.Select(CreateAnimal).ToArray(),
+        house.KeptMounts.Select(CreateCreature).ToArray());
+
+    private static TamedAnimalSaveData CreateAnimal(TamedAnimal animal) =>
+        new(CreateCreature(animal.Creature), animal.Terrain, animal.Focus?.Id, animal.TrainingProgress);
 
     private static PartySaveData CreateParty(GameParty party)
     {
@@ -87,7 +103,7 @@ public static class SaveSnapshotBuilder
             OwnSkillBonuses: creature.OwnStatBonuses.Skills.Count == 0 ? null : creature.OwnStatBonuses.Skills,
             PowerCooldowns: creature.PowerCooldowns.All.Count == 0 ? null : creature.PowerCooldowns.All.ToDictionary(),
             GossipProgress: creature.GossipProgress.Count == 0 ? null : creature.GossipProgress.ToDictionary(),
-            Companion: creature.Companion is { } animal ? new TamedAnimalSaveData(CreateCreature(animal.Creature), animal.Terrain, animal.Focus?.Id, animal.TrainingProgress) : null,
+            Companion: creature.Companion is { } animal ? CreateAnimal(animal) : null,
             Mount: creature.Mount is { } mount ? CreateCreature(mount) : null,
             PrioritizesMountInventory: creature.PrioritizesMountInventory);
     }

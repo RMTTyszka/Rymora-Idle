@@ -79,7 +79,7 @@ public partial class HeroDashboardPresenter
         }
 
         var knowsPlace = _application.KnowsPlace(party.Id, destination);
-        var showServices = knowsPlace || destination == party.Position;
+        var showServices = knowsPlace || destination == party.Position || _application.World.IsHouseAt(destination);
         var canAct = _canChooseActivity && (access.Kind == TileAccessKind.Here || _canTravelNow);
         var activities = new List<(string Category, int Level, MapActionChoice Choice)>();
         void Add(string category, string title, string? detail, Action pick, bool enabled = true, int level = 0) =>
@@ -90,6 +90,7 @@ public partial class HeroDashboardPresenter
         AddMapSales(Add, party, showServices, destination);
         AddMapGathering(Add, party, destination, access);
         AddMapAnimals(Add, party, destination, access);
+        AddMapHouse(Add, party, destination);
         AddMapServices(Add, showServices, destination);
         AddMapExplore(Add, party, destination, access);
 
