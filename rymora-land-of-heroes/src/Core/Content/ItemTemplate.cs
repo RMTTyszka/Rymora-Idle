@@ -9,12 +9,15 @@ public enum ItemUses
     None = 0,
     Ingredient = 1,
     Sellable = 2,
-    Consumable = 4
+    Consumable = 4,
+
+    /// <summary>Planted in the garden of the house (Ramiro, 2027-01-01): the herb whose recipe makes the item grows from it.</summary>
+    Seed = 8
 }
 
 public static class ItemUsesExtensions
 {
-    private const ItemUses AllUses = ItemUses.Ingredient | ItemUses.Sellable | ItemUses.Consumable;
+    private const ItemUses AllUses = ItemUses.Ingredient | ItemUses.Sellable | ItemUses.Consumable | ItemUses.Seed;
 
     /// <summary>Whether <paramref name="uses"/> only combines known uses.</summary>
     public static bool IsValid(this ItemUses uses) => (uses & ~AllUses) == 0;

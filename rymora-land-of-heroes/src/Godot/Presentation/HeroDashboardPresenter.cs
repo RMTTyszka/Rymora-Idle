@@ -785,7 +785,7 @@ public partial class HeroDashboardPresenter : Control
 
     private void AddGathering(TilePosition position, PartyActionType action, string title, string verb)
     {
-        if (_application.World.GetHazardTable(position, action) is null)
+        if (!_application.OffersGathering(position, action))
         {
             return;
         }

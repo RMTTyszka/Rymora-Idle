@@ -87,6 +87,7 @@ internal sealed class StepLabels(GameApplication application, Func<TilePosition,
     {
         var destination = string.Equals(step.TargetId, GameApplication.StorageDestination, StringComparison.OrdinalIgnoreCase) ? "the house storage"
             : string.Equals(step.TargetId, GameApplication.FurnitureDestination, StringComparison.OrdinalIgnoreCase) ? "the house furniture"
+            : string.Equals(step.TargetId, GameApplication.GardenDestination, StringComparison.OrdinalIgnoreCase) ? "the house garden"
             : $"the house · {DescribePart(step)}";
         return step.Sale switch
         {

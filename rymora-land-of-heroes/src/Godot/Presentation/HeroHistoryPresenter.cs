@@ -261,6 +261,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.WorkstationStarted => $"Started installing the {entry.Subject} in the house · {location}",
             ActivityEventKind.WorkstationInstalled => $"Installed the {entry.Subject} in the house · {location}",
             ActivityEventKind.FurniturePlaced => $"Placed {entry.Quantity:N0} × {crafted} in the house · {location}",
+            ActivityEventKind.SeedPlanted => $"Planted {entry.Quantity:N0} × {crafted} in the garden · {location}",
             ActivityEventKind.FurnitureTaken => $"Took {entry.Quantity:N0} × {crafted} from the house furniture · {location}",
             ActivityEventKind.HouseStarted => $"Started building the house: {entry.Subject} · {location}",
             ActivityEventKind.HouseBuilt => $"Finished the house: {entry.Subject} · {location}",

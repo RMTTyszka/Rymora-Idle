@@ -40,7 +40,11 @@ public sealed record HouseSaveData(
     IReadOnlyList<TamedAnimalSaveData>? KeptAnimals = null,
     IReadOnlyList<CreatureSaveData>? KeptMounts = null,
     IReadOnlyList<ItemSaveData>? Furniture = null,
-    IReadOnlyList<Workshop>? Workstations = null);
+    IReadOnlyList<Workshop>? Workstations = null,
+    IReadOnlyList<GardenPlotSaveData>? Garden = null);
+
+/// <summary>A seed planted in the garden: the herb it grows, the seed's level, the play time it was planted at and how many herbs were taken.</summary>
+public sealed record GardenPlotSaveData(string HerbId, int SeedLevel, double PlantedAtSeconds, int Harvested = 0);
 
 public sealed record HouseSiteSaveData(string TypeId, IReadOnlyList<HousePartSiteSaveData> Parts, Workshop? Workstation = null);
 

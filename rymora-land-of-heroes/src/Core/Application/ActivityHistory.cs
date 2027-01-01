@@ -73,7 +73,8 @@ public enum ActivityEventKind
     WorkstationStarted,
     WorkstationInstalled,
     FurniturePlaced,
-    FurnitureTaken
+    FurnitureTaken,
+    SeedPlanted
 }
 
 public sealed record ActivityHistoryEntry(

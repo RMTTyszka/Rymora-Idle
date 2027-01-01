@@ -14,7 +14,8 @@
     "raisesAnimals": false,
     "keptAnimals": 2,
     "permitPrice": 5900,
-    "furnitureSlots": 3
+    "furnitureSlots": 3,
+    "gardenPlots": 0
   },
   {
     "id": "8e053f54-a9e0-4fea-b62e-8a2a21411695",
@@ -32,7 +33,8 @@
     "raisesAnimals": false,
     "keptAnimals": 4,
     "permitPrice": 380000,
-    "furnitureSlots": 6
+    "furnitureSlots": 6,
+    "gardenPlots": 3
   },
   {
     "id": "2e3588ec-e182-493c-8705-aa44bff150da",
@@ -51,6 +53,7 @@
     "raisesAnimals": true,
     "keptAnimals": 8,
     "permitPrice": 24000000,
-    "furnitureSlots": 12
+    "furnitureSlots": 12,
+    "gardenPlots": 6
   }
 ]

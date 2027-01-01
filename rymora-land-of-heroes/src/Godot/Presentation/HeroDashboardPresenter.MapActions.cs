@@ -172,7 +172,7 @@ public partial class HeroDashboardPresenter
     {
         foreach (var (action, title, _) in GatheringKinds)
         {
-            if (_application.World.GetHazardTable(destination, action) is null)
+            if (!_application.OffersGathering(destination, action))
             {
                 continue;
             }

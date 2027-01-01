@@ -41,6 +41,7 @@ public partial class HeroHousePresenter : PanelContainer
     private VBoxContainer _construction = null!;
     private VBoxContainer _workstations = null!;
     private VBoxContainer _furniture = null!;
+    private VBoxContainer _garden = null!;
     private VBoxContainer _storage = null!;
     private VBoxContainer _animals = null!;
 
@@ -62,6 +63,7 @@ public partial class HeroHousePresenter : PanelContainer
         _construction = AddPage("Construction");
         _workstations = AddPage("Workstations");
         _furniture = AddPage("Furniture");
+        _garden = AddPage("Garden");
         _storage = AddPage("Storage");
         _animals = AddPage("Animals");
         content.AddChild(_tabs);
@@ -155,6 +157,7 @@ public partial class HeroHousePresenter : PanelContainer
             string.Join(',', _application.GetHouseSiteParts().Select(part => $"{part.Part}:{part.Progress}:{part.DepositedUnits}")),
             string.Join(',', house?.Storage.Items.Select(item => $"{item.Key}:{item.Level}:{item.Quantity}") ?? []),
             string.Join(',', house?.Furniture.Items.Select(item => $"{item.Key}:{item.Level}:{item.Quantity}") ?? []),
+            string.Join(',', _application.GetGarden().Select(plot => $"{plot.Herb}:{plot.Level}:{plot.HerbsLeft}:{plot.IsRipe}")),
             string.Join(',', house?.Workstations ?? []),
             string.Join(',', party.ItemCarriers.SelectMany(carrier => carrier.Inventory.Items.Select(item => $"{carrier.Id}:{item.Key}:{item.Level}:{item.Quantity}"))),
             string.Join(',', party.Members.Select(member => $"{member.Id}:{member.Companion?.Creature.Id}:{member.Mount?.Id}")),
@@ -191,11 +194,13 @@ public partial class HeroHousePresenter : PanelContainer
         Clear(_construction);
         Clear(_workstations);
         Clear(_furniture);
+        Clear(_garden);
         Clear(_storage);
         Clear(_animals);
         BuildConstruction(party);
         BuildWorkstations(party);
         BuildFurniture(party);
+        BuildGarden(party);
         BuildStorage(party);
         BuildAnimals(party);
     }
@@ -490,6 +495,39 @@ public partial class HeroHousePresenter : PanelContainer
     private string DescribeFurnitureBonus(ItemTemplate template) =>
         $"{_application.Effects.Find(template.Furniture!.EffectId)?.Name ?? "Unknown effect"} · {template.Furniture.DurationSeconds:N0} s after resting";
 
+    // Garden
+
+    private void BuildGarden(GameParty party)
+    {
+        var garden = _application.GetGarden();
+        _garden.AddChild(new Label { Text = $"Garden  ·  {garden.Count} / {_application.GardenPlots} plots", ThemeTypeVariation = "SectionTitle" });
+        var plant = new Button { Text = Drafting(party) ? "Add planting" : "Plant seeds", CustomMinimumSize = new Vector2(170, 36), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        plant.Pressed += () => PlantSeeds(party);
+        _garden.AddChild(plant);
+        _garden.AddChild(new Label
+        {
+            Text = $"Herbs ripen on their own and are harvested with Gather herbs on the map at the house. They have the level of the seed, at most {_application.GardenLevel}.",
+            ThemeTypeVariation = "SecondaryLabel", AutowrapMode = TextServer.AutowrapMode.WordSmart
+        });
+        foreach (var plot in garden)
+        {
+            var state = plot.IsRipe ? $"Ripe · {plot.HerbsLeft:N0} herbs left" : $"Ripens in {HouseLabels.Ripening(plot.SecondsToRipen)}";
+            _garden.AddChild(Card(plot.Herb, [$"Level {plot.Level}", state]));
+        }
+    }
+
+    private void PlantSeeds(GameParty party)
+    {
+        if (_application.GardenPlots == 0)
+        {
+            ShowNotice("The house has no garden.");
+            return;
+        }
+
+        ChooseDeposit(party, GameApplication.GardenDestination, "Garden", seed => _application.GetSeedHerb(seed) is not null,
+            "Nobody in the party carries seeds. Alchemy makes them from herbs.");
+    }
+
     // Animals
 
     private void BuildAnimals(GameParty party)
@@ -588,7 +626,7 @@ public partial class HeroHousePresenter : PanelContainer
     }
 
     /// <summary>A row of the screen: a title and lines of detail on the left, what the player can do on the right.</summary>
-    private static Control Card(string title, IEnumerable<string> lines, Control action, Control? below = null)
+    private static Control Card(string title, IEnumerable<string> lines, Control? action = null, Control? below = null)
     {
         var panel = new PanelContainer { ThemeTypeVariation = "ActivityRow" };
         var row = new HBoxContainer();
@@ -607,7 +645,11 @@ public partial class HeroHousePresenter : PanelContainer
         }
 
         row.AddChild(labels);
-        row.AddChild(action);
+        if (action is not null)
+        {
+            row.AddChild(action);
+        }
+
         panel.AddChild(row);
         return panel;
     }

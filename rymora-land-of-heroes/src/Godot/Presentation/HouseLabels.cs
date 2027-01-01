@@ -1,3 +1,4 @@
+using System;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Housing;
@@ -30,6 +31,11 @@ internal static class HouseLabels
 
     public static string Weight(float weight) => $"{weight:N0}";
 
+    /// <summary>How long a seed still takes to ripen, in the largest unit that fits.</summary>
+    public static string Ripening(float seconds) => seconds >= 3600 ? $"{seconds / 3600:0.#} h"
+        : seconds >= 60 ? $"{Math.Ceiling(seconds / 60):0} min"
+        : $"{Math.Ceiling(seconds):0} s";
+
     /// <summary>The limits of a type, one short line each, for the cards that offer it.</summary>
     public static string[] Details(HouseType type) =>
     [
@@ -37,7 +43,7 @@ internal static class HouseLabels
         $"Keeps {type.KeptAnimals} animals and mounts",
         $"{type.Workstations} workstations",
         $"{type.FurnitureSlots} pieces of furniture",
-        type.AllowsPlants ? "Plants allowed" : "No plants",
+        type.AllowsPlants ? $"Garden with {type.GardenPlots} plots" : "No garden",
         type.RaisesAnimals ? "Raises animals" : "Does not raise animals"
     ];
 }

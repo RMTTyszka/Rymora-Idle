@@ -28,6 +28,7 @@ var _storage_weight := LineEdit.new()
 var _workstations := LineEdit.new()
 var _kept_animals := LineEdit.new()
 var _furniture_slots := LineEdit.new()
+var _garden_plots := LineEdit.new()
 var _permit_price := CoinField.new(true)
 var _allows_plants := CheckBox.new()
 var _raises_animals := CheckBox.new()
@@ -54,6 +55,7 @@ func add_pages(add_page: Callable) -> void:
 	_add_input(features, "Workstations", _workstations)
 	_add_input(features, "Kept animals and mounts", _kept_animals)
 	_add_input(features, "Furniture slots", _furniture_slots)
+	_add_input(features, "Garden plots", _garden_plots)
 	for box: CheckBox in [_allows_plants, _raises_animals]:
 		box.toggled.connect(func(_pressed: bool) -> void: edited.emit())
 		features.add_child(box)
@@ -73,6 +75,7 @@ func display(record: Dictionary) -> void:
 	_workstations.text = Files.number_text(Files.field(record, "workstations"))
 	_kept_animals.text = Files.number_text(Files.field(record, "keptAnimals"))
 	_furniture_slots.text = Files.number_text(Files.field(record, "furnitureSlots"))
+	_garden_plots.text = Files.number_text(Files.field(record, "gardenPlots"))
 	_permit_price.set_copper(Files.field(record, "permitPrice"))
 	_allows_plants.button_pressed = Files.field(record, "allowsPlants", false) == true
 	_raises_animals.button_pressed = Files.field(record, "raisesAnimals", false) == true
@@ -106,6 +109,11 @@ func apply_to(record: Dictionary) -> Dictionary:
 	var furniture := _whole_number(_furniture_slots.text, 0)
 	if furniture < 0:
 		return _failure(PAGE_FEATURES, "Enter a whole number of furniture slots, zero or more.")
+	var plots := _whole_number(_garden_plots.text, 0)
+	if plots < 0:
+		return _failure(PAGE_FEATURES, "Enter a whole number of garden plots, zero or more.")
+	if plots > 0 and not _allows_plants.button_pressed:
+		return _failure(PAGE_FEATURES, "Only a house that allows plants has garden plots.")
 	var sprite := _sprite.serialize()
 	if not sprite.error.is_empty():
 		return _failure(PAGE_SPRITE, sprite.error)
@@ -116,6 +124,7 @@ func apply_to(record: Dictionary) -> Dictionary:
 	Files.set_field(record, "workstations", workstations)
 	Files.set_field(record, "keptAnimals", kept)
 	Files.set_field(record, "furnitureSlots", furniture)
+	Files.set_field(record, "gardenPlots", plots)
 	if price.copper == null:
 		Files.erase_field(record, "permitPrice")
 	else:

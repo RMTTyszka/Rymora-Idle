@@ -134,14 +134,20 @@ internal static class JsonGameContentLoader
     }
 
     /// <summary>
-    /// Alchemy recipes: a herb can name the potion and the elixir it brews, items of the items catalog that must be
-    /// consumable. A potion takes <see cref="AlchemyConfig.PotionHerbs"/> herbs and an elixir <see cref="AlchemyConfig.ElixirHerbs"/>.
+    /// Alchemy recipes: a herb can name the potion and the elixir it brews, items of the items catalog that must be consumable, and
+    /// the seed it makes for the garden, an item that must be a seed. A potion takes <see cref="AlchemyConfig.PotionHerbs"/> herbs,
+    /// an elixir <see cref="AlchemyConfig.ElixirHerbs"/> and a seed <see cref="AlchemyConfig.SeedHerbs"/>.
     /// </summary>
     private static IEnumerable<CraftingRecipe> LoadBrewRecipes(IReadOnlyList<MaterialDto> records, IReadOnlyList<MaterialItem> materials,
         ItemCatalog items, AlchemyConfig alchemy) =>
-        records.Zip(materials).SelectMany(pair => new[] { (Product: pair.First.Potion, Herbs: alchemy.PotionHerbs), (Product: pair.First.Elixir, Herbs: alchemy.ElixirHerbs) }
+        records.Zip(materials).SelectMany(pair => new[]
+            {
+                (Product: pair.First.Potion, Herbs: alchemy.PotionHerbs, Use: ItemUses.Consumable),
+                (Product: pair.First.Elixir, Herbs: alchemy.ElixirHerbs, Use: ItemUses.Consumable),
+                (Product: pair.First.Seed, Herbs: alchemy.SeedHerbs, Use: ItemUses.Seed)
+            }
             .Where(brew => !string.IsNullOrWhiteSpace(brew.Product))
-            .Select(brew => CraftingRecipe.Brew(RequireBrewProduct(pair.Second, brew.Product!, items), pair.Second, brew.Herbs)));
+            .Select(brew => CraftingRecipe.Brew(RequireBrewProduct(pair.Second, brew.Product!, items, brew.Use), pair.Second, brew.Herbs)));
 
     /// <summary>Items that name what crafting them takes, such as a sleeping bag: they are made at the workshop of that material.</summary>
     private static IEnumerable<CraftingRecipe> LoadItemRecipes(ItemCatalog items) =>
@@ -149,10 +155,10 @@ internal static class JsonGameContentLoader
             ? CraftingRecipe.Item(item, item.Crafting)
             : throw new InvalidOperationException($"Item {item.Name} cannot be crafted from {item.Crafting.Kind}."));
 
-    private static ItemTemplate RequireBrewProduct(MaterialItem herb, string productId, ItemCatalog items) =>
-        herb.Kind == MaterialKind.Herb && items.TryGet(productId, out var product) && product.Has(ItemUses.Consumable)
+    private static ItemTemplate RequireBrewProduct(MaterialItem herb, string productId, ItemCatalog items, ItemUses use) =>
+        herb.Kind == MaterialKind.Herb && items.TryGet(productId, out var product) && product.Has(use)
             ? product
-            : throw new InvalidOperationException($"Herb {herb.Name} brews {productId}, which must be a consumable item, and only herbs brew.");
+            : throw new InvalidOperationException($"Herb {herb.Name} brews {productId}, which must be a {use.ToString().ToLowerInvariant()} item, and only herbs brew.");
 
     private static CraftingRecipe CreateEquipmentRecipe(CraftingDto item)
     {
@@ -455,7 +461,8 @@ internal static class JsonGameContentLoader
         ReadJson<List<ItemDto>>(path).ConvertAll(item => new ItemTemplate(item.Id, item.Name, item.Level, item.Weight,
             (item.Ingredient ? ItemUses.Ingredient : ItemUses.None)
             | (item.Sellable ? ItemUses.Sellable : ItemUses.None)
-            | (item.Consumable ? ItemUses.Consumable : ItemUses.None),
+            | (item.Consumable ? ItemUses.Consumable : ItemUses.None)
+            | (item.Seed ? ItemUses.Seed : ItemUses.None),
             item.BasePrice, item.Icon, effect: LoadConsumableEffect(item, effects), restoration: LoadRestoration(item),
             crafting: item.CraftingMaterialKind is { } kind ? new ItemCrafting(kind, item.CraftingMaterialQuantity) : null,
             shelter: item.ShelterCoverage is { } coverage ? new RestShelter(coverage, item.ShelterReductionAtLevel1, item.ShelterReductionAtTopLevel) : null,
@@ -496,7 +503,7 @@ internal static class JsonGameContentLoader
     private static IReadOnlyList<HouseType> LoadHouseTypes(string path) =>
         ReadJson<List<HouseTypeDto>>(path).ConvertAll(type => new HouseType(type.Id, type.Name, type.TotalPerPart, type.MinimumMaterialLevel,
             type.Parts.ConvertAll(ParseEnum<HousePart>), type.StorageWeight, type.Workstations, type.AllowsPlants, type.RaisesAnimals,
-            type.KeptAnimals, type.Sprite, type.PermitPrice, type.FurnitureSlots));
+            type.KeptAnimals, type.Sprite, type.PermitPrice, type.FurnitureSlots, type.GardenPlots));
 
     private static IReadOnlyList<Race> LoadRaces(List<RaceDto> races, EffectCatalog effects) =>
         races.ConvertAll(race => new Race(race.Id, race.Name,
@@ -1208,6 +1215,7 @@ internal static class JsonGameContentLoader
         public List<string>? Terrains { get; set; }
         public string? Potion { get; set; }
         public string? Elixir { get; set; }
+        public string? Seed { get; set; }
     }
 
     private sealed class CreatureDto
@@ -1281,6 +1289,7 @@ internal static class JsonGameContentLoader
         public bool Ingredient { get; set; }
         public bool Sellable { get; set; }
         public bool Consumable { get; set; }
+        public bool Seed { get; set; }
         public string? Effect { get; set; }
         public float EffectSeconds { get; set; }
         public bool Elixir { get; set; }
@@ -1318,6 +1327,7 @@ internal static class JsonGameContentLoader
         public SpriteDefinition? Sprite { get; set; }
         public long? PermitPrice { get; set; }
         public int FurnitureSlots { get; set; }
+        public int GardenPlots { get; set; }
     }
 
     private sealed class RaceDto

@@ -13,7 +13,7 @@ const CraftingFields = preload("res://addons/rymora_content_editor/item_crafting
 const ShelterFields = preload("res://addons/rymora_content_editor/item_shelter_fields.gd")
 const FurnitureFields = preload("res://addons/rymora_content_editor/item_furniture_fields.gd")
 const CoinField = preload("res://addons/rymora_content_editor/coin_field.gd")
-const USES := {"ingredient": "Ingredient", "sellable": "Sellable", "consumable": "Consumable"}
+const USES := {"ingredient": "Ingredient", "sellable": "Sellable", "consumable": "Consumable", "seed": "Seed"}
 
 const ICON_SIZE := 64
 const ICON_FILTERS := ["*.png, *.webp, *.svg, *.jpg, *.jpeg ; Images"]

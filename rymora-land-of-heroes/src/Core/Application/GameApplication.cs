@@ -627,7 +627,7 @@ public sealed partial class GameApplication
     /// that ends a gathering when the backpack is full. A tile that names no materials never blocks.
     /// </summary>
     public bool CanCarryGathered(Creature hero, TilePosition position, PartyActionType action) =>
-        World.GetGatheringMaterials(position, action) is not { Count: > 0 } materials
+        GetGatheringMaterialsAt(position, action) is not { Count: > 0 } materials
         || materials.Any(material => CanReceive(hero, material.Weight));
 
     /// <summary>A group cannot travel or explore while one of its heroes carries more than they can.</summary>
@@ -876,12 +876,12 @@ public sealed partial class GameApplication
 
         if (World.DecidesGatheredMaterial(action))
         {
-            var available = World.GetGatheringMaterials(position, action) ?? [];
+            var available = GetGatheringMaterialsAt(position, action) ?? [];
             return available.Count > 0 && (!requireItem || available.Any(IsRequested));
         }
 
         return GatheringAction.For(action).IsAllowedOn(World.GetTerrain(position)) && itemName is not null && itemLevel is not null
-            && (World.GetGatheringMaterials(position, action) is not { } materials || materials.Any(IsRequested));
+            && (GetGatheringMaterialsAt(position, action) is not { } materials || materials.Any(IsRequested));
     }
 
     public void StopActivity(string partyId)
@@ -1750,7 +1750,7 @@ public sealed partial class GameApplication
         var gathering = GatheringAction.For(request.ActionType);
         var tileDecidesMaterial = World.DecidesGatheredMaterial(request.ActionType);
         var fixedMaterial = tileDecidesMaterial ? null : GetRequestedMaterial(party.Position, request, gathering.MaterialKind);
-        if (tileDecidesMaterial ? World.GetGatheringMaterials(party.Position, request.ActionType) is not { Count: > 0 } : fixedMaterial is null)
+        if (tileDecidesMaterial ? GetGatheringMaterialsAt(party.Position, request.ActionType) is not { Count: > 0 } : fixedMaterial is null)
         {
             GiveUpCurrentAction(party, "Collection action failed its current tile requirements.");
             return;
@@ -1765,6 +1765,8 @@ public sealed partial class GameApplication
 
         var bonus = World.GetGatheringBonus(request.ActionType);
         var inventoryFull = false;
+        var gardenEmpty = false;
+        var harvestsGarden = IsGardenHarvest(party.Position, request.ActionType);
         var previousCycles = state.ExecutedCount;
         var gathered = 0;
         var tileResults = tileDecidesMaterial ? new Dictionary<(string Name, int? Level, bool Collected), int>() : null;
@@ -1772,8 +1774,8 @@ public sealed partial class GameApplication
         var recordRoll = CreateRollRecorder(party);
         var hasEncounters = World.GetEncounters(party.Position, EncounterContext.Travel).Count > 0;
         EncounterTemplate? ambush = null;
-        MaterialItem SelectGatheredMaterial() =>
-            fixedMaterial ?? World.SelectGatheredMaterial(party.Position, request.ActionType, _randomSource, recordRoll)!;
+        MaterialItem? SelectGatheredMaterial() =>
+            fixedMaterial ?? SelectGatheredMaterialAt(party.Position, request.ActionType, recordRoll);
         bool TryCollect(MaterialItem material) => _gatheringAndCraftingTests.Roll(gatherer, gathering.Skill, material.Level, RollKind.Collection,
             recordRoll, material.Name, progressionChanceMultiplier: progressionChanceMultiplier).Passed;
         do
@@ -1781,6 +1783,11 @@ public sealed partial class GameApplication
             if (tileDecidesMaterial)
             {
                 state.CurrentMaterial ??= SelectGatheredMaterial();
+                if (state.CurrentMaterial is null)
+                {
+                    gardenEmpty = true;
+                    break;
+                }
             }
 
             var speed = GetCautiousSpeed(party, state, party.Position);
@@ -1793,7 +1800,7 @@ public sealed partial class GameApplication
                 break;
             }
 
-            var material = state.CurrentMaterial ?? SelectGatheredMaterial();
+            var material = state.CurrentMaterial ?? SelectGatheredMaterial()!;
             if (HolderWithRoomFor(gatherer, material.Weight) is not { } holder)
             {
                 inventoryFull = true;
@@ -1801,6 +1808,10 @@ public sealed partial class GameApplication
             }
 
             var collected = TryCollect(material) || TryCollect(material);
+            if (collected && harvestsGarden && !HarvestGarden(party.Position, material))
+            {
+                collected = false;
+            }
 
             if (collected)
             {
@@ -1839,6 +1850,10 @@ public sealed partial class GameApplication
             if (inventoryFull)
             {
                 StopBecauseInventoryIsFull(party, gatherer);
+            }
+            else if (gardenEmpty)
+            {
+                GiveUpCurrentAction(party, GardenEmptyReason);
             }
 
             return;
@@ -1884,6 +1899,12 @@ public sealed partial class GameApplication
             return;
         }
 
+        if (gardenEmpty)
+        {
+            GiveUpCurrentAction(party, GardenEmptyReason);
+            return;
+        }
+
         CompleteCurrentActionIfFinished(party, GetCurrentItemQuantity(party, request));
         if (ambush is not null)
         {
@@ -1895,7 +1916,7 @@ public sealed partial class GameApplication
     private MaterialItem? GetRequestedMaterial(TilePosition position, PartyActionRequest request, MaterialKind kind)
     {
         if (!string.IsNullOrEmpty(request.ItemId)
-            && World.GetGatheringMaterials(position, request.ActionType)?
+            && GetGatheringMaterialsAt(position, request.ActionType)?
                 .FirstOrDefault(item => item.Id.Equals(request.ItemId, StringComparison.OrdinalIgnoreCase)) is { } tileMaterial)
         {
             return tileMaterial;

@@ -154,6 +154,7 @@ public sealed partial class GameApplication
         House is { } house && house.Position == position
         && (string.Equals(destination, StorageDestination, StringComparison.OrdinalIgnoreCase)
             || string.Equals(destination, FurnitureDestination, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(destination, GardenDestination, StringComparison.OrdinalIgnoreCase)
             ? house.IsBuilt
             : CanPlanBuild(position, destination));
 
@@ -241,8 +242,8 @@ public sealed partial class GameApplication
     }
 
     /// <summary>
-    /// A party at the house puts <paramref name="deposit"/>, a Deposit step, into the building site or the storage: the step names the hero
-    /// or mount that gives, the stack, how much (as a sale does) and where (<c>storage</c> or a house part). It is an action done at once.
+    /// A party at the house puts <paramref name="deposit"/>, a Deposit step, into the building site, the storage, the furniture or the garden: the step names the hero
+    /// or mount that gives, the stack, how much (as a sale does) and where (<c>storage</c>, <c>furniture</c>, <c>garden</c> or a house part). It is an action done at once.
     /// </summary>
     private ActionStart Deposit(GameParty party, PartyPlanStep deposit)
     {
@@ -265,6 +266,7 @@ public sealed partial class GameApplication
 
         var refusal = IsStorageDeposit(deposit) ? StoreInHouse(party, house, giver, item, units)
             : IsFurnitureDeposit(deposit) ? PlaceFurniture(party, house, giver, item, units)
+            : IsGardenDeposit(deposit) ? PlantSeeds(party, house, giver, item, units)
             : PlaceInSite(party, house, giver, item, units, deposit.TargetId);
         return refusal is null ? ActionStart.Done : ActionStart.Refused(refusal);
     }

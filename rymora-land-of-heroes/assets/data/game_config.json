@@ -25,6 +25,8 @@
   "houses": {
 	"testSeconds": 10,
 	"workstationTotal": 2500,
+	"gardenGrowthSeconds": 3600,
+	"gardenYield": 10,
 	"unitWorth": {
 	  "plank": 50,
 	  "ingot": 125,
@@ -250,7 +252,8 @@
   },
   "alchemy": {
 	"potionHerbs": 5,
-	"elixirHerbs": 20
+	"elixirHerbs": 20,
+	"seedHerbs": 1
   },
   "characterCreation": {
 	"heroCount": 3,

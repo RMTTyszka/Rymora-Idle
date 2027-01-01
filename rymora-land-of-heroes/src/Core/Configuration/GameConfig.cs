@@ -134,7 +134,7 @@ public sealed record GameConfig(
         if (BandageCrafting is null || !BandageCrafting.IsValid())
             throw new ArgumentOutOfRangeException(nameof(BandageCrafting), "Bandage crafting settings are invalid.");
         if (Alchemy is null || !Alchemy.IsValid())
-            throw new ArgumentOutOfRangeException(nameof(Alchemy), "Alchemy needs a positive number of herbs for a potion and for an elixir.");
+            throw new ArgumentOutOfRangeException(nameof(Alchemy), "Alchemy needs a positive number of herbs for a potion, an elixir and a seed.");
 
         if (Collection.HuntingBonus is { IsValid: false } || Collection.HerbGatheringBonus is { IsValid: false })
             throw new ArgumentOutOfRangeException(nameof(Collection), "A gathering bonus needs a material id and a chance from 0 to 100.");
@@ -407,12 +407,12 @@ public sealed record CraftingConfig(float AttemptSeconds, int FailuresToLoseMate
     public float GetMaterialLossChance(float successChance) => MathF.Pow(1 - successChance, FailuresToLoseMaterial);
 }
 
-/// <summary>How many herbs a potion and an elixir take (Ramiro, 2026-12-24: 5 and 20).</summary>
-public sealed record AlchemyConfig(int PotionHerbs, int ElixirHerbs)
+/// <summary>How many herbs a potion and an elixir take (Ramiro, 2026-12-24: 5 and 20) and a seed for the garden (1, Ramiro 2027-01-01: made "from the herb").</summary>
+public sealed record AlchemyConfig(int PotionHerbs, int ElixirHerbs, int SeedHerbs = 1)
 {
-    public static AlchemyConfig Default { get; } = new(PotionHerbs: 5, ElixirHerbs: 20);
+    public static AlchemyConfig Default { get; } = new(PotionHerbs: 5, ElixirHerbs: 20, SeedHerbs: 1);
 
-    public bool IsValid() => PotionHerbs > 0 && ElixirHerbs > 0;
+    public bool IsValid() => PotionHerbs > 0 && ElixirHerbs > 0 && SeedHerbs > 0;
 }
 
 /// <summary>

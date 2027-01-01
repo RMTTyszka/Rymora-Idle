@@ -486,6 +486,11 @@ public static class SaveValidation
             throw new InvalidOperationException("The save has an invalid workstation.");
         }
 
+        if ((house.Garden ?? []).Any(plot => !new GardenPlot(plot.HerbId, plot.SeedLevel, plot.PlantedAtSeconds, plot.Harvested).IsValid()))
+        {
+            throw new InvalidOperationException("The save has an invalid garden plot.");
+        }
+
         foreach (var deposit in parts.SelectMany(part => part.Deposits ?? []))
         {
             ValidateInventory("The house site", [deposit]);

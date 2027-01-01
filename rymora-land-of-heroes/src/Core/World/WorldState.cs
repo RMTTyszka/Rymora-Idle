@@ -54,6 +54,10 @@ public sealed class WorldState
     public IReadOnlyList<MaterialItem> RareMaterials => _hazardMaterials.Values.SelectMany(materials => materials.Materials)
         .Where(material => material.IsRare).Distinct().ToArray();
 
+    /// <summary>The herb of <paramref name="herbId"/> that gathering herbs can collect, or null when none is.</summary>
+    public MaterialItem? FindHerb(string herbId) => _hazardMaterials.GetValueOrDefault(PartyActionType.GatherHerbs)?.Materials
+        .FirstOrDefault(herb => string.Equals(herb.Id, herbId, StringComparison.OrdinalIgnoreCase));
+
     public TerrainData GetTerrain(TilePosition position) => GetTile(position).Terrain;
     public IReadOnlyList<MasterDefinition> GetMasters(TilePosition position) => FindPlace(position)?.Masters ?? [];
     public IReadOnlyList<MerchantDefinition> GetMerchants(TilePosition position) => FindPlace(position)?.Merchants ?? [];
@@ -164,6 +168,11 @@ public sealed class WorldState
 
     public IReadOnlyList<EncounterTemplate> GetEncounters(TilePosition position, EncounterContext? context = null)
     {
+        if (IsHouseAt(position))
+        {
+            return [];
+        }
+
         var tile = GetTile(position);
         var contexts = context is { } selected ? new[] { selected } : Enum.GetValues<EncounterContext>();
         return contexts.SelectMany(option => GetEncountersForTile(tile, option))
@@ -302,7 +311,7 @@ public sealed class WorldState
         EncounterContext context = EncounterContext.Travel)
     {
         var tile = GetTile(position);
-        if (GetEncountersForTile(tile, context).Count == 0)
+        if (IsHouseAt(position) || GetEncountersForTile(tile, context).Count == 0)
         {
             return 0;
         }

@@ -15,6 +15,7 @@ public sealed class PlayerHouse
     private readonly List<TamedAnimal> _animals = [];
     private readonly List<Creature> _mounts = [];
     private readonly List<Workshop> _workstations = [];
+    private readonly List<GardenPlot> _garden = [];
 
     public PlayerHouse(TilePosition position, HouseSite? site, string? builtTypeId = null)
     {
@@ -41,6 +42,9 @@ public sealed class PlayerHouse
 
     /// <summary>The workshops installed in the house (Ramiro, 2027-01-01: the same as a place's, with the same function).</summary>
     public IReadOnlyList<Workshop> Workstations => _workstations;
+
+    /// <summary>The seeds planted in the garden, a plot each; a plot is free again once its herbs were all harvested.</summary>
+    public IReadOnlyList<GardenPlot> Garden => _garden;
 
     /// <summary>The tamed animals that fought with a party and stay at the house.</summary>
     public IReadOnlyList<TamedAnimal> KeptAnimals => _animals;
@@ -78,6 +82,18 @@ public sealed class PlayerHouse
     {
         _workstations.Clear();
         _workstations.AddRange(workstations.Distinct());
+    }
+
+    public void Plant(GardenPlot plot) => _garden.Add(plot);
+
+    /// <summary>Frees the plot of <paramref name="plot"/>.</summary>
+    public void Clear(GardenPlot plot) => _garden.Remove(plot);
+
+    /// <summary>Puts back the plots a save held.</summary>
+    public void RestoreGarden(IEnumerable<GardenPlot> plots)
+    {
+        _garden.Clear();
+        _garden.AddRange(plots);
     }
 
     public void KeepAnimal(TamedAnimal animal) => _animals.Add(animal);

@@ -29,7 +29,7 @@ internal sealed partial class DepositDialog : ConfirmationDialog
         Confirmed += () => _chosen!(_amount.Apply(_deposit!));
     }
 
-    /// <param name="destination">Where the units go, as a Deposit step names it: <see cref="GameApplication.StorageDestination"/> or a house part.</param>
+    /// <param name="destination">Where the units go, as a Deposit step names it: <see cref="GameApplication.StorageDestination"/>, furniture, garden or a house part.</param>
     /// <param name="destinationLabel">The destination as the player reads it.</param>
     internal void Open(Creature giver, Item item, string destination, string destinationLabel, bool planning, Action<PartyPlanStep> chosen)
     {
