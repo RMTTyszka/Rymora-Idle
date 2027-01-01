@@ -17,6 +17,8 @@ public sealed partial class GameApplication
     private const string NotAtHouseRefusal = "The party is not at the house.";
     private const string NoStorageRefusal = "The house has no storage yet.";
 
+    private static string NoPermitRefusal(HouseType type) => $"Building a {type.Name} needs its Building Charter. Buy it from a Chancellor at a Royal Chancery.";
+
     /// <summary>The kinds of house from the content.</summary>
     public IReadOnlyList<HouseType> HouseTypes { get; }
 
@@ -54,15 +56,15 @@ public sealed partial class GameApplication
 
         if (House is null)
         {
-            return World.CanBuildHouseAt(party.Position)
-                ? null
-                : "A house can only stand on a walkable tile outside every place and region.";
+            return !World.CanBuildHouseAt(party.Position)
+                ? "A house can only stand on a walkable tile outside every place and region."
+                : HasHousePermit(type) ? null : NoPermitRefusal(type);
         }
 
         return party.Position != House.Position ? "The house stands somewhere else."
             : House.Site is not null ? "The house is already being built."
             : string.Equals(House.BuiltTypeId, type.Id, StringComparison.OrdinalIgnoreCase) ? "The house already is of this type."
-            : null;
+            : HasHousePermit(type) ? null : NoPermitRefusal(type);
     }
 
     /// <summary>Starts the building site of <paramref name="typeId"/> where the party stands. Returns false when <see cref="WhyCannotStartHouse"/> refuses.</summary>
@@ -307,11 +309,53 @@ public sealed partial class GameApplication
     /// <summary>The player puts what <paramref name="deposit"/>, a Deposit step, takes from a backpack into the house now.</summary>
     public bool DepositItem(string partyId, PartyPlanStep deposit) => DoNow(partyId, deposit);
 
-    /// <summary>Why <paramref name="deposit"/> can't be done now, or null when it can.</summary>
-    public string? WhyCannotDeposit(string partyId, PartyPlanStep deposit)
+    /// <summary>As <see cref="DepositItem"/>, telling the player why nothing was deposited.</summary>
+    public bool TryDepositItem(string partyId, PartyPlanStep deposit, out string? refusal) => DoNow(partyId, deposit, out refusal);
+
+    /// <summary>Whether the player holds the kingdom's permission to build <paramref name="type"/>.</summary>
+    public bool HasHousePermit(HouseType type) => World.HasHousePermit(type.Id);
+
+    /// <summary>Whether the kingdom sells house permits where the party stands.</summary>
+    public bool SellsHousePermits(string partyId) => World.SellsHousePermits(Parties.Get(partyId).Position);
+
+    /// <summary>The party buys the permission for <paramref name="typeId"/> now (a step plans and macros have too).</summary>
+    public bool TryBuyPermit(string partyId, string typeId, out string? refusal) =>
+        DoNow(partyId, new PartyPlanStep(PartyPlanAction.BuyPermit, TargetId: typeId), out refusal);
+
+    /// <summary>
+    /// The permission is bought once for each house type and kept by the player; it is paid with the group's coins where the kingdom sells
+    /// it. It covers an upgrade to that type too.
+    /// </summary>
+    private ActionStart BuyPermit(GameParty party, string typeId)
     {
-        var party = Parties.Get(partyId);
-        return !CanStartLocalActivity(party) ? "The party can't do this right now." : Deposit(party, deposit).Refusal;
+        if (FindHouseType(typeId) is not { } type)
+        {
+            return ActionStart.Refused("This house size does not exist.");
+        }
+
+        if (!World.SellsHousePermits(party.Position))
+        {
+            return ActionStart.Refused("There is no Royal Chancery here: Building Charters are sold by its Chancellor.");
+        }
+
+        if (World.HasHousePermit(type.Id))
+        {
+            return ActionStart.Refused($"The party already has the Building Charter for {type.Name}.");
+        }
+
+        if (type.PermitPrice is not { } price)
+        {
+            return ActionStart.Refused($"The Chancellor is not selling the Building Charter for {type.Name} yet.");
+        }
+
+        if (!party.TrySpendCoins(price))
+        {
+            return ActionStart.Refused($"The party can't pay {price:N0} copper for the Building Charter.");
+        }
+
+        World.GrantHousePermit(type.Id);
+        RecordActivity(party, ActivityEventKind.HousePermitBought, subject: type.Name, coins: price);
+        return ActionStart.Done;
     }
 
     /// <summary>The storage's stacks, with the weight they use and the weight the finished type holds.</summary>

@@ -67,6 +67,7 @@ internal sealed class StepLabels(GameApplication application, Func<TilePosition,
         PartyPlanAction.Gossip => $"Gossip at {application.World.GetTaverns(position).FirstOrDefault(tavern => tavern.Id == step.TargetId)?.Name ?? locationName(position)}",
         PartyPlanAction.Build => $"Build {DescribePart(step)} at {locationName(position)}",
         PartyPlanAction.Deposit => DescribeDeposit(step),
+        PartyPlanAction.BuyPermit => $"Buy the Building Charter for {application.FindHouseType(step.TargetId)?.Name ?? "a house size"}",
         PartyPlanAction.Loot => $"Collect ground loot at {locationName(position)}",
         PartyPlanAction.Revive => $"Revive at the church in {locationName(position)}",
         _ => EnumLabels.Words(step.Action)

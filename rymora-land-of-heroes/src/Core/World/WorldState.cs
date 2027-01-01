@@ -77,6 +77,18 @@ public sealed class WorldState
     public bool CanBuildHouseAt(TilePosition position) =>
         House is null && IsWalkable(position) && _tiles[position] is { Place: null, Region: null };
 
+    private readonly HashSet<string> _housePermits = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The ids of the house types the player holds the kingdom's permission for (Ramiro, 2027-01-01). It belongs to the player, like the house.</summary>
+    public IReadOnlyCollection<string> HousePermits => _housePermits;
+
+    public bool HasHousePermit(string typeId) => _housePermits.Contains(typeId);
+
+    public void GrantHousePermit(string typeId) => _housePermits.Add(typeId);
+
+    /// <summary>Whether the kingdom sells house permits in the place on <paramref name="position"/>.</summary>
+    public bool SellsHousePermits(TilePosition position) => FindPlace(position)?.SellsHousePermits == true;
+
     /// <summary>Puts the game's house on the map.</summary>
     public void PlaceHouse(PlayerHouse house)
     {

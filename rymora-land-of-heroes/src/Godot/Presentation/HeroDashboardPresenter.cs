@@ -224,6 +224,7 @@ public partial class HeroDashboardPresenter : Control
 
     private void ConfigureHouse()
     {
+        AddChild(_permitPicker);
         _house = _stage.GetNode<HeroHousePresenter>("HeroHouse");
         _house.Bind(_application, LocationName);
         _house.Closed += () =>
@@ -707,6 +708,10 @@ public partial class HeroDashboardPresenter : Control
 
         AddAnimalActivities(party, position, drafting);
         AddHouseActivity(position);
+        if (showServices)
+        {
+            AddPermitActivity(drafting, position);
+        }
 
         if (_application.CanExplorePlace(party.Id, position))
         {

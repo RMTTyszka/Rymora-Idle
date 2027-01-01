@@ -5,7 +5,10 @@ using RymoraLandOfHeroes.Core.Training;
 
 namespace RymoraLandOfHeroes.Core.World;
 
-/// <summary>A place on the map. <c>Sprite</c> is the image the map draws for it, or null.</summary>
+/// <summary>
+/// A place on the map. <c>Sprite</c> is the image the map draws for it, or null. <c>SellsHousePermits</c> is where the kingdom sells the
+/// permission to build a house (Ramiro, 2027-01-01; later only in capitals).
+/// </summary>
 public sealed record PlaceDefinition(
     string Id,
     string Name,
@@ -18,7 +21,8 @@ public sealed record PlaceDefinition(
     IReadOnlyList<ChurchDefinition>? Churches = null,
     IReadOnlyList<WorkshopDefinition>? Workshops = null,
     IReadOnlyList<TavernDefinition>? Taverns = null,
-    SpriteDefinition? Sprite = null)
+    SpriteDefinition? Sprite = null,
+    bool SellsHousePermits = false)
 {
     public IReadOnlyList<PlaceLevel> Levels { get; init; } = Levels ?? [];
 

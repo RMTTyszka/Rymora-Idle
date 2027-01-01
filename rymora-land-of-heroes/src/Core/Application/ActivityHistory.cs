@@ -68,7 +68,8 @@ public enum ActivityEventKind
     ItemTaken,
     ItemPlacedInSite,
     AnimalKept,
-    AnimalTaken
+    AnimalTaken,
+    HousePermitBought
 }
 
 public sealed record ActivityHistoryEntry(

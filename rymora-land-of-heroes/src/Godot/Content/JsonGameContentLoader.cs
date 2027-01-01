@@ -488,7 +488,7 @@ internal static class JsonGameContentLoader
     private static IReadOnlyList<HouseType> LoadHouseTypes(string path) =>
         ReadJson<List<HouseTypeDto>>(path).ConvertAll(type => new HouseType(type.Id, type.Name, type.TotalPerPart, type.MinimumMaterialLevel,
             type.Parts.ConvertAll(ParseEnum<HousePart>), type.StorageWeight, type.Workstations, type.AllowsPlants, type.RaisesAnimals,
-            type.KeptAnimals, type.Sprite));
+            type.KeptAnimals, type.Sprite, type.PermitPrice));
 
     private static IReadOnlyList<Race> LoadRaces(List<RaceDto> races, EffectCatalog effects) =>
         races.ConvertAll(race => new Race(race.Id, race.Name,
@@ -849,7 +849,7 @@ internal static class JsonGameContentLoader
                 IsSafe: entry.IsSafe, IsStart: entry.IsStart,
                 Masters: masters?.ToArray(),
                 Merchants: merchants, Churches: churches, Workshops: workshops, Taverns: taverns,
-                Sprite: entry.Sprite);
+                Sprite: entry.Sprite, SellsHousePermits: entry.SellsHousePermits);
             places.Add(place);
         }
 
@@ -978,6 +978,7 @@ internal static class JsonGameContentLoader
         public Dictionary<string, double>? EncounterChances { get; set; }
         public bool IsSafe { get; set; }
         public bool IsStart { get; set; }
+        public bool SellsHousePermits { get; set; }
         public string? Id { get; set; }
         public string? Name { get; set; }
         public SpriteDefinition? Sprite { get; set; }
@@ -1305,6 +1306,7 @@ internal static class JsonGameContentLoader
         public bool RaisesAnimals { get; set; }
         public int KeptAnimals { get; set; }
         public SpriteDefinition? Sprite { get; set; }
+        public long? PermitPrice { get; set; }
     }
 
     private sealed class RaceDto

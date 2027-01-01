@@ -91,6 +91,7 @@ public partial class HeroDashboardPresenter
         AddMapGathering(Add, party, destination, access);
         AddMapAnimals(Add, party, destination, access);
         AddMapHouse(Add, party, destination);
+        AddMapPermits(Add, party, destination);
         AddMapServices(Add, showServices, destination);
         AddMapExplore(Add, party, destination, access);
 

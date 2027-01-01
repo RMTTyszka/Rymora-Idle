@@ -10,7 +10,7 @@ namespace RymoraLandOfHeroes.Core.Party;
 
 public enum PartyPlanStatus { Draft, Running, Completed, Stopped }
 
-public enum PartyPlanAction { Travel, Gather, Explore, Rest, Train, Craft, Sell, Gossip, Loot, Revive, Tame, TrainAnimal, UseItem, EmptyBackpack, Build, Deposit }
+public enum PartyPlanAction { Travel, Gather, Explore, Rest, Train, Craft, Sell, Gossip, Loot, Revive, Tame, TrainAnimal, UseItem, EmptyBackpack, Build, Deposit, BuyPermit }
 
 /// <summary>How much of a stack a Sell step sells (Ramiro, 2026-12-28).</summary>
 public enum SaleMode
@@ -57,6 +57,7 @@ public sealed record PartyPlanStep(
         PartyPlanAction.Gossip => HasTarget,
         PartyPlanAction.Build => Enum.TryParse<HousePart>(TargetId, out _) && Amount >= 0 && !string.IsNullOrWhiteSpace(HeroId),
         PartyPlanAction.Deposit => HasItem && HasTarget && !string.IsNullOrWhiteSpace(HeroId) && Enum.IsDefined(Sale) && (Sale == SaleMode.All || Amount > 0),
+        PartyPlanAction.BuyPermit => HasTarget,
         PartyPlanAction.Loot or PartyPlanAction.Revive or PartyPlanAction.Tame => true,
         _ => false
     };

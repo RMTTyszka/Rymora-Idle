@@ -103,6 +103,11 @@ public static class SaveRestorer
             equipment: new EquipmentCatalog(currentWeapons ?? [], equipmentById.Values, materials),
             monsterOf: monsterOf,
             houseTypes: houseTypes);
+        foreach (var typeId in save.HousePermits ?? [])
+        {
+            world.GrantHousePermit(typeId);
+        }
+
         if (save.House is { } houseSave)
         {
             world.RestoreHouse(RestoreHouse(houseSave, itemResolver, equipmentResolver, config, findRace, findLife, powers, effects, save.PlayTimeSeconds));

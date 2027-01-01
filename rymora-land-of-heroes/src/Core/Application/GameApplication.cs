@@ -517,10 +517,16 @@ public sealed partial class GameApplication
     /// <summary>
     /// Does at once, asked by the player, an action that takes no time. While the party records a macro, it becomes one of its steps.
     /// </summary>
-    private bool DoNow(string partyId, PartyPlanStep step)
+    private bool DoNow(string partyId, PartyPlanStep step) => DoNow(partyId, step, out _);
+
+    /// <summary>As <see cref="DoNow(string, PartyPlanStep)"/>, telling why it could not be done (or null when it was).</summary>
+    private bool DoNow(string partyId, PartyPlanStep step, out string? refusal)
     {
         var party = Parties.Get(partyId);
-        if (!step.IsValid() || !CanStartLocalActivity(party) || StartOf(party, step).Refusal is not null)
+        refusal = !step.IsValid() ? "This can't be done."
+            : !CanStartLocalActivity(party) ? "The party can't do this right now."
+            : StartOf(party, step).Refusal;
+        if (refusal is not null)
         {
             return false;
         }

@@ -141,6 +141,7 @@ public sealed partial class GameApplication
         PartyPlanAction.Gossip => StartOfGossip(party, step.HeroId, step.TargetId!, step.Amount),
         PartyPlanAction.Build => StartOfBuilding(party, step.HeroId, step.TargetId!, step.Amount),
         PartyPlanAction.Deposit => Deposit(party, step),
+        PartyPlanAction.BuyPermit => BuyPermit(party, step.TargetId!),
         PartyPlanAction.Loot => CollectGroundLoot(party) ? ActionStart.Done : ActionStart.Refused("There is no loot here the party can carry."),
         PartyPlanAction.Revive => ReviveHero(party) ? ActionStart.Done : ActionStart.Refused("There is no hero to revive here."),
         PartyPlanAction.UseItem => UseItem(party, step.HeroId, step.SubjectId!, step.ItemLevel),

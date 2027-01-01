@@ -348,13 +348,13 @@ public partial class HeroHousePresenter : PanelContainer
         {
             AddPlanStep(party, step);
         }
-        else if (_application.WhyCannotDeposit(party.Id, step) is { } reason)
-        {
-            ShowNotice(reason);
-        }
-        else if (_application.DepositItem(party.Id, step))
+        else if (_application.TryDepositItem(party.Id, step, out var refusal))
         {
             Sync();
+        }
+        else
+        {
+            ShowNotice(refusal!);
         }
     }
 

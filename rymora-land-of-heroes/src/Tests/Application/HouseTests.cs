@@ -30,6 +30,9 @@ public sealed class HouseTests
     /// <summary>A cottage part needs 1,000: 20 planks (worth 50) or 8 ingots (worth 125).</summary>
     private const int CottageTotal = 1_000;
 
+    /// <summary>What the test cottage's permit costs; the manor has no price set.</summary>
+    private const int CottagePermit = 200;
+
     [Fact]
     public void A_house_can_start_only_on_a_walkable_tile_outside_every_place_and_region()
     {
@@ -475,6 +478,101 @@ public sealed class HouseTests
         Assert.Equal(PassingProgress, restored.GetHouseSiteParts().First(part => part.Part == HousePart.Carpentry).Progress);
     }
 
+    [Fact]
+    public void A_house_needs_the_permit_of_its_size_for_the_first_house_and_for_an_upgrade()
+    {
+        var (app, party) = CreateApplication(withPermits: false, coins: CottagePermit);
+        Assert.False(app.StartHouse(party.Id, Cottage));
+        Assert.NotNull(app.WhyCannotStartHouse(party.Id, app.HouseTypes[0]));
+
+        party.Position = Town;
+        Assert.True(app.TryBuyPermit(party.Id, Cottage, out _));
+        party.Position = Field;
+        BuildTheCottage(app, party);
+
+        Assert.False(app.StartHouse(party.Id, Manor));
+        app.World.GrantHousePermit(Manor);
+        Assert.True(app.StartHouse(party.Id, Manor));
+    }
+
+    [Fact]
+    public void A_permit_is_bought_once_in_a_place_that_sells_them_with_the_groups_coins()
+    {
+        var (app, party) = CreateApplication(withPermits: false, coins: CottagePermit + 50);
+
+        Assert.False(app.TryBuyPermit(party.Id, Cottage, out var elsewhere));
+        Assert.NotNull(elsewhere);
+        party.Position = Town;
+        Assert.True(app.TryBuyPermit(party.Id, Cottage, out _));
+        Assert.Equal(50, party.Coins);
+        Assert.True(app.World.HasHousePermit(Cottage));
+        Assert.False(app.TryBuyPermit(party.Id, Cottage, out var again));
+        Assert.NotNull(again);
+        Assert.Equal(50, party.Coins);
+    }
+
+    [Fact]
+    public void A_permit_the_group_cannot_pay_or_with_no_price_set_is_not_bought()
+    {
+        var (app, party) = CreateApplication(withPermits: false, coins: CottagePermit - 1);
+        party.Position = Town;
+
+        Assert.False(app.TryBuyPermit(party.Id, Cottage, out var poor));
+        Assert.NotNull(poor);
+        Assert.False(app.TryBuyPermit(party.Id, Manor, out var unpriced));
+        Assert.NotNull(unpriced);
+        Assert.Equal(CottagePermit - 1, party.Coins);
+        Assert.Empty(app.World.HousePermits);
+    }
+
+    [Fact]
+    public void Buying_a_permit_is_a_plan_step()
+    {
+        var (app, party) = CreateApplication(withPermits: false, coins: CottagePermit);
+        party.Position = Town;
+
+        Assert.True(app.BeginPlan(party.Id));
+        Assert.True(app.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.BuyPermit, TargetId: Cottage)));
+        Assert.True(app.ExecutePlan(party.Id));
+        app.Update(1);
+
+        Assert.True(app.World.HasHousePermit(Cottage));
+        Assert.Equal(PartyPlanStatus.Completed, party.Plan!.Status);
+    }
+
+    [Fact]
+    public void A_plan_step_that_buys_a_permit_no_one_sells_here_cannot_be_added()
+    {
+        var (app, party) = CreateApplication(withPermits: false, coins: CottagePermit);
+
+        Assert.True(app.BeginPlan(party.Id));
+        Assert.False(app.AddPlanStep(party.Id, new PartyPlanStep(PartyPlanAction.BuyPermit, TargetId: Cottage)));
+    }
+
+    [Fact]
+    public void A_macro_records_the_purchase_of_a_permit()
+    {
+        var (app, party) = CreateApplication(withPermits: false, coins: CottagePermit);
+        party.Position = Town;
+        app.StartRecordingMacro(party.Id);
+
+        Assert.True(app.TryBuyPermit(party.Id, Cottage, out _));
+
+        Assert.Equal(new PartyPlanStep(PartyPlanAction.BuyPermit, TargetId: Cottage), party.Automation.Recording!.Actions[^1].Step);
+    }
+
+    [Fact]
+    public void The_permits_are_saved()
+    {
+        var (app, party) = CreateApplication(withPermits: false);
+        app.World.GrantHousePermit(Manor);
+
+        var save = JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(app.CreateSaveData(DateTimeOffset.UnixEpoch)))!;
+        var restored = SaveRestorer.Restore(save, CreateWorld(), app.Config, TestObjectMother.CreateMonster, houseTypes: app.HouseTypes);
+
+        Assert.Equal([Manor], restored.World.HousePermits);
+    }
+
     private static HousePartStatus Status(GameApplication app, HousePart part) => app.GetHouseSiteParts().First(status => status.Part == part);
 
     private static Item Plank(int level = 1, int quantity = 1) => new($"Plank {level}", level, 1, quantity, "plank", MaterialKind.Plank);
@@ -517,7 +615,7 @@ public sealed class HouseTests
     {
         var terrain = new TerrainData(TerrainType.Plain, true, 90, 1, 0, false, false, false);
         var zone = new ZoneData("outskirts", "Outskirts", 1, 0);
-        var place = new PlaceDefinition("town", "Town", Town);
+        var place = new PlaceDefinition("town", "Town", Town, SellsHousePermits: true);
         var region = new RegionData("woods", "Woods", 0, []);
         return new WorldState([
             new WorldTile(Field, terrain, null, zone),
@@ -531,9 +629,10 @@ public sealed class HouseTests
     /// A world with a field, a town and woods, and a game with a cottage (two parts, 1,000 each, storage 100, keeps 2) and a manor
     /// (three parts, 2,000 each). Every skill test rolls <paramref name="roll"/>.
     /// </summary>
-    private static (GameApplication App, GameParty Party) CreateApplication(int roll = Passing, int minimumLevel = 1, bool withSecondParty = false, int[]? sequence = null)
+    private static (GameApplication App, GameParty Party) CreateApplication(int roll = Passing, int minimumLevel = 1, bool withSecondParty = false, int[]? sequence = null,
+        bool withPermits = true, long coins = 0)
     {
-        var party = new GameParty("builders", Field);
+        var party = new GameParty("builders", Field, coins);
         party.AddMember(TestObjectMother.CreateCreature("Builder"));
         var parties = new List<GameParty> { party };
         if (withSecondParty)
@@ -543,11 +642,18 @@ public sealed class HouseTests
             parties.Add(second);
         }
 
-        var cottage = new HouseType(Cottage, "Cottage", CottageTotal, minimumLevel, [HousePart.Carpentry, HousePart.Blacksmithing], 100, 1, false, false, 2);
+        var cottage = new HouseType(Cottage, "Cottage", CottageTotal, minimumLevel, [HousePart.Carpentry, HousePart.Blacksmithing], 100, 1, false, false, 2,
+            PermitPrice: CottagePermit);
         var manor = new HouseType(Manor, "Manor", 2_000, 1, [HousePart.Carpentry, HousePart.Blacksmithing, HousePart.AnimalTaming], 300, 3, true, true, 4);
         var config = TestObjectMother.CreateGameConfig() with { SkillTests = SkillTestConfig.Default };
         var app = new GameApplication(CreateWorld(), parties, config, TestObjectMother.CreateMonster, sequence is null ? new FixedRandomSource(roll) : new SequenceRandomSource(sequence),
             progressionRandomSource: new FixedRandomSource(10_000), houseTypes: [cottage, manor]);
+        if (withPermits)
+        {
+            app.World.GrantHousePermit(Cottage);
+            app.World.GrantHousePermit(Manor);
+        }
+
         return (app, party);
     }
 }

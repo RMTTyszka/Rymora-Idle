@@ -32,6 +32,7 @@ const WORKSHOPS := {
 }
 const IS_SAFE := "isSafe"
 const IS_START := "isStart"
+const SELLS_HOUSE_PERMITS := "sellsHousePermits"
 const SPRITE := "sprite"
 const LEGACY_IS_CITY := "isCity"
 const LEGACY_WOODCUTTING := "woodcuttingMaterials"
@@ -57,6 +58,7 @@ var _id_input: LineEdit
 var _name_input: LineEdit
 var _is_safe := CheckBox.new()
 var _is_start := CheckBox.new()
+var _sells_house_permits := CheckBox.new()
 var _sprite_field := SpriteField.new()
 var _x_input: LineEdit
 var _y_input: LineEdit
@@ -194,6 +196,9 @@ func _build_general_page(page: VBoxContainer) -> void:
 	_is_start.text = "Starting place"
 	_is_start.toggled.connect(func(_value: bool) -> void: _mark_dirty())
 	flags.add_child(_is_start)
+	_sells_house_permits.text = "Royal Chancery"
+	_sells_house_permits.toggled.connect(func(_value: bool) -> void: _mark_dirty())
+	flags.add_child(_sells_house_permits)
 	_sprite_field.edited.connect(_mark_dirty)
 	page.add_child(_sprite_field)
 	_choose_position.text = "Pick position on map"
@@ -288,6 +293,7 @@ func _load_form(place: Dictionary) -> void:
 	_name_input.text = str(place.get("name", ""))
 	_is_safe.set_pressed_no_signal(place.get(Files.field_key(place, IS_SAFE), place.get(Files.field_key(place, LEGACY_IS_CITY), false)) == true)
 	_is_start.set_pressed_no_signal(place.get(Files.field_key(place, IS_START), false) == true)
+	_sells_house_permits.set_pressed_no_signal(place.get(Files.field_key(place, SELLS_HOUSE_PERMITS), false) == true)
 	_sprite_field.load_sprite(place.get(Files.field_key(place, SPRITE)))
 	_x_input.text = Files.number_text(place.get("x"))
 	_y_input.text = Files.number_text(place.get("y"))
@@ -458,6 +464,7 @@ func _save_place(automatic := false) -> void:
 	place.erase(Files.field_key(place, LEGACY_IS_CITY))
 	_set_flag(place, IS_SAFE, _is_safe.button_pressed)
 	_set_flag(place, IS_START, _is_start.button_pressed)
+	_set_flag(place, SELLS_HOUSE_PERMITS, _sells_house_permits.button_pressed)
 	if sprite.sprite == null:
 		place.erase(Files.field_key(place, SPRITE))
 	else:

@@ -257,6 +257,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.AnimalReleased => $"Released {entry.Subject} · {location}",
             ActivityEventKind.AnimalDied => $"{entry.Subject} died · {location}",
             ActivityEventKind.AnimalRanAway => $"Tamed {entry.Subject} (level {entry.Level}), but it ran away · {location}",
+            ActivityEventKind.HousePermitBought => $"Bought the Building Charter for {entry.Subject} for {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
             ActivityEventKind.HouseStarted => $"Started building the house: {entry.Subject} · {location}",
             ActivityEventKind.HouseBuilt => $"Finished the house: {entry.Subject} · {location}",
             ActivityEventKind.ItemStored => $"Stored {entry.Quantity:N0} × {crafted} in the house · {location}",

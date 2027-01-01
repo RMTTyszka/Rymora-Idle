@@ -25,7 +25,8 @@ public sealed record SaveData(
     CombatStatisticsSaveData? CombatStatistics = null,
     IReadOnlyList<GroundLootSaveData>? GroundLoot = null,
     IReadOnlyList<BestiaryEntry>? Bestiary = null,
-    HouseSaveData? House = null)
+    HouseSaveData? House = null,
+    IReadOnlyList<string>? HousePermits = null)
 {
     public const string CurrentVersion = "3";
 }

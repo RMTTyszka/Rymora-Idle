@@ -30,7 +30,8 @@ public static class SaveSnapshotBuilder
             application.Ground.All.Select(loot => new GroundLootSaveData(
                 new TilePositionSaveData(loot.Position.X, loot.Position.Y), CreateItem(loot.Item), loot.ExpiresAtSeconds)).ToArray(),
             application.Bestiary.Entries.ToArray(),
-            application.House is { } house ? CreateHouse(house) : null);
+            application.House is { } house ? CreateHouse(house) : null,
+            application.World.HousePermits.ToArray());
 
         SaveValidation.Validate(save);
         return save;

@@ -74,6 +74,7 @@ public sealed partial class GameApplication
             PartyPlanAction.Gossip => IsPlannedHeroInParty(party, step.HeroId) && HasGossip(position, step.TargetId!),
             PartyPlanAction.Build => IsPlannedHeroInParty(party, step.HeroId) && CanPlanBuild(position, step.TargetId!),
             PartyPlanAction.Deposit => party.ItemCarriers.Any(carrier => carrier.Id == step.HeroId) && CanPlanDeposit(position, step.TargetId!),
+            PartyPlanAction.BuyPermit => World.SellsHousePermits(position) && FindHouseType(step.TargetId)?.PermitPrice is not null,
             PartyPlanAction.UseItem => IsPlannedHeroInParty(party, step.HeroId),
             PartyPlanAction.Loot or PartyPlanAction.EmptyBackpack => true,
             PartyPlanAction.Revive => World.HasChurch(position),

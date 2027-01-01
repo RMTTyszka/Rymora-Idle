@@ -1,6 +1,9 @@
 using System;
+using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Housing;
+using RymoraLandOfHeroes.Core.Party;
 using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
@@ -8,10 +11,67 @@ namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
 /// <summary>The player's house in the activity list and in the map menu (Ramiro, 2027-01-01).</summary>
 public partial class HeroDashboardPresenter
 {
-    /// <summary>What the house row shows for a tile, so the list is built again when it changes.</summary>
-    private string DescribeHouse(TilePosition position) => _application.House is { } house
-        ? house.Position == position ? $"{house.BuiltTypeId}:{house.Site?.TypeId}" : string.Empty
-        : _application.World.CanBuildHouseAt(position) ? "can-build" : string.Empty;
+    private readonly PickerModal _permitPicker = new();
+
+    /// <summary>What the house and permit rows show for a tile, so the list is built again when it changes.</summary>
+    private string DescribeHouse(TilePosition position)
+    {
+        var house = _application.House is { } existing
+            ? existing.Position == position ? $"{existing.BuiltTypeId}:{existing.Site?.TypeId}" : string.Empty
+            : _application.World.CanBuildHouseAt(position) ? "can-build" : string.Empty;
+        return _application.World.SellsHousePermits(position) ? $"{house}|permits:{_application.World.HousePermits.Count}" : house;
+    }
+
+    /// <summary>The kingdom sells the permission to build each size of house here (Ramiro, 2027-01-01).</summary>
+    private void AddPermitActivity(bool drafting, TilePosition position)
+    {
+        if (!_application.World.SellsHousePermits(position))
+        {
+            return;
+        }
+
+        var (button, _, _) = AddRow(_activityList, "Royal Chancery", PermitSummary(), drafting ? "Add charter" : "Charters");
+        button.Pressed += OpenPermits;
+    }
+
+    private string PermitSummary() =>
+        $"{_application.HouseTypes.Count(_application.HasHousePermit)} of {_application.HouseTypes.Count} Building Charters owned";
+
+    private void AddMapPermits(AddMapActivity add, GameParty party, TilePosition destination)
+    {
+        if (_application.World.SellsHousePermits(destination))
+        {
+            add("Chancery", "Royal Chancery", PermitSummary(), () => OpenMapScreen(destination, OpenPermits));
+        }
+    }
+
+    /// <summary>Lists every house size with what the permit costs; choosing one buys it, or plans the purchase while drafting.</summary>
+    private void OpenPermits()
+    {
+        if (_application.Parties.Selected is not { } party)
+        {
+            return;
+        }
+
+        var choices = _application.HouseTypes.Select(type => new PickerChoice(type.Id, type.Name, PermitDetail(type))).ToArray();
+        _permitPicker.Open("Building Charters", choices, selectedId: null, picked => BuyPermit(party, picked!));
+    }
+
+    private string PermitDetail(HouseType type) => _application.HasHousePermit(type) ? "Owned"
+        : type.PermitPrice is { } price ? CoinLabels.Format(price, _application.Config.Currency) : "Not for sale yet";
+
+    private void BuyPermit(GameParty party, string typeId)
+    {
+        var step = new PartyPlanStep(PartyPlanAction.BuyPermit, TargetId: typeId);
+        if (party.Plan?.Status == PartyPlanStatus.Draft)
+        {
+            AddPlanStep(step);
+        }
+        else if (!_application.TryBuyPermit(party.Id, typeId, out var refusal))
+        {
+            ShowNotice(refusal!);
+        }
+    }
 
     private void AddHouseActivity(TilePosition position)
     {
