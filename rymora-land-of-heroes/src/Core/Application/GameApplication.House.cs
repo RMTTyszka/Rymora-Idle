@@ -465,7 +465,7 @@ public sealed partial class GameApplication
         var party = Parties.Get(partyId);
         var hero = party.Members.First(member => member.Id == heroId);
         var mount = hero.Mount!;
-        House!.KeepMount(mount, PlayTimeSeconds);
+        House!.KeepMount(mount);
         hero.SetMount(null);
         RecordActivity(party, ActivityEventKind.AnimalKept, subject: mount.Name, actor: hero);
         return true;

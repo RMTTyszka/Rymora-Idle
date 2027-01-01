@@ -22,7 +22,7 @@ public sealed partial class GameApplication
     private PlayerHouse? StableHouseAt(TilePosition position) =>
         House is { IsBuilt: true } house && house.Position == position && HasStable ? house : null;
 
-    private static IEnumerable<Creature> KeptCreatures(PlayerHouse house) => house.KeptAnimals.Select(animal => animal.Creature).Concat(house.KeptMounts);
+    private static IEnumerable<Creature> KeptCreatures(PlayerHouse house) => house.KeptAnimals.Select(animal => animal.Creature);
 
     private IReadOnlyList<MaterialItem> StableMaterialsOf(Creature creature) =>
         creature.TemplateId is { } id ? _monsterOf(id)?.StableMaterials ?? [] : [];
@@ -38,7 +38,7 @@ public sealed partial class GameApplication
             ? 0
             : Math.Clamp((int)Math.Floor((PlayTimeSeconds - since) / SecondsPerStableUnit), 0, Config.Houses.StableStock);
 
-    /// <summary>One kept creature that makes materials, for the house screen.</summary>
+    /// <summary>One kept animal that makes materials, for the house screen.</summary>
     public sealed record StableCreatureView(string Name, IReadOnlyList<string> Materials, int Ready);
 
     /// <summary>The kept creatures that make materials and how many units each has ready; empty without a stable.</summary>

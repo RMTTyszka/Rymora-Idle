@@ -77,6 +77,20 @@ public sealed class HouseStableTests
     }
 
     [Fact]
+    public void A_kept_mount_makes_no_materials_even_when_its_creature_lists_some()
+    {
+        var (app, party) = Stable();
+        var hero = party.Leader!;
+        hero.SetMount(TestObjectMother.CreateLeveledMonster(new CreatureTemplate(Sheep, null, Sheep), 1));
+        Assert.True(app.KeepMount(party.Id, hero.Id));
+
+        app.Update(3_600);
+
+        Assert.Equal(0, Ready(app));
+        Assert.Empty(app.House!.StableClocks);
+    }
+
+    [Fact]
     public void A_material_with_a_level_in_the_catalog_keeps_it()
     {
         var (app, party) = Stable(skillTests: TestObjectMother.EffortlessSkillTests);

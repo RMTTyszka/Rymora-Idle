@@ -116,17 +116,9 @@ public sealed class PlayerHouse
         return _animals.Remove(animal);
     }
 
-    public void KeepMount(Creature mount, double nowSeconds)
-    {
-        _mounts.Add(mount);
-        _stableClocks[mount.Id] = nowSeconds;
-    }
+    public void KeepMount(Creature mount) => _mounts.Add(mount);
 
-    public bool TakeMount(Creature mount)
-    {
-        _stableClocks.Remove(mount.Id);
-        return _mounts.Remove(mount);
-    }
+    public bool TakeMount(Creature mount) => _mounts.Remove(mount);
 
     /// <summary>Moves the time the kept creature <paramref name="creatureId"/> makes its materials from.</summary>
     public void SetStableClock(string creatureId, double seconds) => _stableClocks[creatureId] = seconds;
