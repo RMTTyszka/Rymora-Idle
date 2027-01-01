@@ -458,7 +458,15 @@ internal static class JsonGameContentLoader
             | (item.Consumable ? ItemUses.Consumable : ItemUses.None),
             item.BasePrice, item.Icon, effect: LoadConsumableEffect(item, effects), restoration: LoadRestoration(item),
             crafting: item.CraftingMaterialKind is { } kind ? new ItemCrafting(kind, item.CraftingMaterialQuantity) : null,
-            shelter: item.ShelterCoverage is { } coverage ? new RestShelter(coverage, item.ShelterReductionAtLevel1, item.ShelterReductionAtTopLevel) : null));
+            shelter: item.ShelterCoverage is { } coverage ? new RestShelter(coverage, item.ShelterReductionAtLevel1, item.ShelterReductionAtTopLevel) : null,
+            furniture: LoadFurniture(item, effects)));
+
+    /// <summary>The bonus a piece of furniture gives, or null when the item is not furniture. The effect must be in the effects catalog.</summary>
+    private static FurnitureBonus? LoadFurniture(ItemDto item, EffectCatalog effects) => string.IsNullOrWhiteSpace(item.FurnitureEffect)
+        ? null
+        : effects.Contains(item.FurnitureEffect) && item.FurnitureSeconds > 0
+            ? new FurnitureBonus(item.FurnitureEffect, item.FurnitureSeconds)
+            : throw new InvalidOperationException($"Furniture {item.Name} needs an existing effect and a positive duration.");
 
     /// <summary>What a consumable item restores at once, or null when it restores nothing.</summary>
     private static ItemRestoration? LoadRestoration(ItemDto item) => item.RestoresLife == 0 && item.RestoresSpiritPoints == 0
@@ -488,7 +496,7 @@ internal static class JsonGameContentLoader
     private static IReadOnlyList<HouseType> LoadHouseTypes(string path) =>
         ReadJson<List<HouseTypeDto>>(path).ConvertAll(type => new HouseType(type.Id, type.Name, type.TotalPerPart, type.MinimumMaterialLevel,
             type.Parts.ConvertAll(ParseEnum<HousePart>), type.StorageWeight, type.Workstations, type.AllowsPlants, type.RaisesAnimals,
-            type.KeptAnimals, type.Sprite, type.PermitPrice));
+            type.KeptAnimals, type.Sprite, type.PermitPrice, type.FurnitureSlots));
 
     private static IReadOnlyList<Race> LoadRaces(List<RaceDto> races, EffectCatalog effects) =>
         races.ConvertAll(race => new Race(race.Id, race.Name,
@@ -1283,6 +1291,8 @@ internal static class JsonGameContentLoader
         public ShelterCoverage? ShelterCoverage { get; set; }
         public int ShelterReductionAtLevel1 { get; set; }
         public int ShelterReductionAtTopLevel { get; set; }
+        public string? FurnitureEffect { get; set; }
+        public float FurnitureSeconds { get; set; }
     }
 
     private sealed class MonsterArchetypeDto
@@ -1307,6 +1317,7 @@ internal static class JsonGameContentLoader
         public int KeptAnimals { get; set; }
         public SpriteDefinition? Sprite { get; set; }
         public long? PermitPrice { get; set; }
+        public int FurnitureSlots { get; set; }
     }
 
     private sealed class RaceDto

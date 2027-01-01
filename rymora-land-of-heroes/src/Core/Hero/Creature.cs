@@ -286,6 +286,10 @@ public sealed class Creature
     public IReadOnlyList<LastingEffect> CarryItemEffect(EffectDefinition effect, ConsumableEffect use) =>
         LastingEffects.Add(effect, use.DurationSeconds, use.Elixir);
 
+    /// <summary>The creature carries the effect of the furniture it rested among, a Furniture bonus, for the furniture's play time.</summary>
+    public IReadOnlyList<LastingEffect> CarryFurnitureEffect(EffectDefinition effect, FurnitureBonus furniture) =>
+        LastingEffects.Add(effect, furniture.DurationSeconds, bonus: BonusType.Furniture);
+
     /// <summary>What an item the creature used restores at once: its life is a direct heal, which restrictions can stop.</summary>
     internal (float Life, int SpiritPoints) TakeRestoration(ItemRestoration restoration, IEffectRestrictions restrictions) =>
         (HealDirectly(restoration.Life, restrictions), RecoverSpiritPoints(restoration.SpiritPoints));

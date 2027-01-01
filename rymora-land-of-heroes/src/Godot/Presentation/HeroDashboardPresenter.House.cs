@@ -17,7 +17,7 @@ public partial class HeroDashboardPresenter
     private string DescribeHouse(TilePosition position)
     {
         var house = _application.House is { } existing
-            ? existing.Position == position ? $"{existing.BuiltTypeId}:{existing.Site?.TypeId}" : string.Empty
+            ? existing.Position == position ? $"{existing.BuiltTypeId}:{existing.Site?.TypeId}:{existing.Site?.Workstation}" : string.Empty
             : _application.World.CanBuildHouseAt(position) ? "can-build" : string.Empty;
         return _application.World.SellsHousePermits(position) ? $"{house}|permits:{_application.World.HousePermits.Count}" : house;
     }
@@ -98,8 +98,9 @@ public partial class HeroDashboardPresenter
             return null;
         }
 
-        return house.Site is { } site && _application.SiteHouseType is { } target
-            ? house.IsBuilt ? $"{_application.BuiltHouseType?.Name} · Upgrading to {target.Name}" : $"Building {target.Name}"
+        return house.Site is { } site
+            ? site.Workstation is { } workstation ? $"{_application.BuiltHouseType?.Name} · Installing the {workstation}"
+                : house.IsBuilt ? $"{_application.BuiltHouseType?.Name} · Upgrading to {_application.SiteName}" : $"Building {_application.SiteName}"
             : _application.BuiltHouseType?.Name ?? string.Empty;
     }
 

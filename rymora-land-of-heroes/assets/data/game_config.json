@@ -24,6 +24,7 @@
   },
   "houses": {
 	"testSeconds": 10,
+	"workstationTotal": 2500,
 	"unitWorth": {
 	  "plank": 50,
 	  "ingot": 125,

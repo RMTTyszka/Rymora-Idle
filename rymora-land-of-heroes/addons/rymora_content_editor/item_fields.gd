@@ -3,7 +3,7 @@ extends VBoxContainer
 
 ## Item fields besides name, level and weight: the icon, the base price, what the item can be used for and, for a
 ## consumable, the life and Spirit Points using it restores at once, the effect it gives, how long that effect lasts and
-## whether the item is an elixir. Any item can also name what crafting it takes and whether it shelters a Rest.
+## whether the item is an elixir. Any item can also name what crafting it takes, whether it shelters a Rest and the effect it gives as furniture.
 
 signal edited
 
@@ -11,6 +11,7 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const ConsumableFields = preload("res://addons/rymora_content_editor/consumable_fields.gd")
 const CraftingFields = preload("res://addons/rymora_content_editor/item_crafting_fields.gd")
 const ShelterFields = preload("res://addons/rymora_content_editor/item_shelter_fields.gd")
+const FurnitureFields = preload("res://addons/rymora_content_editor/item_furniture_fields.gd")
 const CoinField = preload("res://addons/rymora_content_editor/coin_field.gd")
 const USES := {"ingredient": "Ingredient", "sellable": "Sellable", "consumable": "Consumable"}
 
@@ -27,6 +28,7 @@ var _uses: Dictionary = {}
 var _consumable := ConsumableFields.new()
 var _crafting := CraftingFields.new()
 var _shelter := ShelterFields.new()
+var _furniture := FurnitureFields.new()
 
 
 func _init() -> void:
@@ -52,6 +54,8 @@ func _init() -> void:
 	add_child(_crafting)
 	_shelter.edited.connect(func() -> void: edited.emit())
 	add_child(_shelter)
+	_furniture.edited.connect(func() -> void: edited.emit())
+	add_child(_furniture)
 
 
 func display(record: Dictionary) -> void:
@@ -63,6 +67,7 @@ func display(record: Dictionary) -> void:
 	_consumable.display(record)
 	_crafting.display(record)
 	_shelter.display(record)
+	_furniture.display(record)
 	_show_consumable_fields()
 
 
@@ -81,6 +86,8 @@ func apply(record: Dictionary) -> String:
 	var error := _crafting.apply(record)
 	if error.is_empty():
 		error = _shelter.apply(record)
+	if error.is_empty():
+		error = _furniture.apply(record)
 	if not error.is_empty():
 		return error
 	if not _uses.consumable.button_pressed:

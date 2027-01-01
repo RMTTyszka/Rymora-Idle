@@ -480,6 +480,12 @@ public static class SaveValidation
         }
 
         ValidateInventory("The house storage", house.Storage ?? []);
+        ValidateInventory("The house furniture", house.Furniture ?? []);
+        if ((house.Workstations ?? []).Any(workshop => !Enum.IsDefined(workshop)) || house.Site is { Workstation: { } installing } && !Enum.IsDefined(installing))
+        {
+            throw new InvalidOperationException("The save has an invalid workstation.");
+        }
+
         foreach (var deposit in parts.SelectMany(part => part.Deposits ?? []))
         {
             ValidateInventory("The house site", [deposit]);

@@ -4,13 +4,14 @@ namespace RymoraLandOfHeroes.Core.Configuration;
 
 /// <summary>
 /// Building a house (Ramiro, 2027-01-01): how long one construction test takes (10 seconds) and how much progress a unit of
-/// each material is worth, set by how long it takes to gather (plank 50, ingot 125, herb 37.5).
+/// each material is worth, set by how long it takes to gather (plank 50, ingot 125, herb 37.5). Installing a workstation is
+/// built like a house part: <paramref name="WorkstationTotal"/> is the total its Carpentry and Blacksmithing parts each need.
 /// </summary>
-public sealed record HouseConfig(float TestSeconds, HouseUnitWorth UnitWorth)
+public sealed record HouseConfig(float TestSeconds, HouseUnitWorth UnitWorth, int WorkstationTotal)
 {
-    public static HouseConfig Default { get; } = new(10, new HouseUnitWorth(50, 125, 37.5f));
+    public static HouseConfig Default { get; } = new(10, new HouseUnitWorth(50, 125, 37.5f), 2_500);
 
-    public bool IsValid() => float.IsFinite(TestSeconds) && TestSeconds > 0 && UnitWorth?.IsValid() == true;
+    public bool IsValid() => float.IsFinite(TestSeconds) && TestSeconds > 0 && UnitWorth?.IsValid() == true && WorkstationTotal > 0;
 
     public float UnitWorthOf(MaterialKind kind) => kind switch
     {

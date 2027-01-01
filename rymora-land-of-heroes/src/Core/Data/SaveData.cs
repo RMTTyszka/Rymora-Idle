@@ -38,9 +38,11 @@ public sealed record HouseSaveData(
     HouseSiteSaveData? Site,
     IReadOnlyList<ItemSaveData>? Storage = null,
     IReadOnlyList<TamedAnimalSaveData>? KeptAnimals = null,
-    IReadOnlyList<CreatureSaveData>? KeptMounts = null);
+    IReadOnlyList<CreatureSaveData>? KeptMounts = null,
+    IReadOnlyList<ItemSaveData>? Furniture = null,
+    IReadOnlyList<Workshop>? Workstations = null);
 
-public sealed record HouseSiteSaveData(string TypeId, IReadOnlyList<HousePartSiteSaveData> Parts);
+public sealed record HouseSiteSaveData(string TypeId, IReadOnlyList<HousePartSiteSaveData> Parts, Workshop? Workstation = null);
 
 /// <summary>A part of a site: its progress and the materials waiting for it, the oldest first.</summary>
 public sealed record HousePartSiteSaveData(HousePart Part, int Progress, IReadOnlyList<ItemSaveData>? Deposits = null);
@@ -103,7 +105,7 @@ public sealed record CreatureSaveData(
 public sealed record TamedAnimalSaveData(CreatureSaveData Creature, TerrainType Terrain, string? TrainingFocus = null, int TrainingProgress = 0);
 
 /// <summary>An effect a hero carries beyond combat: which effect of the catalog, how much play time it has left, how long it has lasted and whether an elixir gave it.</summary>
-public sealed record LastingEffectSaveData(string EffectId, float RemainingSeconds, float ElapsedSeconds = 0, bool Elixir = false);
+public sealed record LastingEffectSaveData(string EffectId, float RemainingSeconds, float ElapsedSeconds = 0, bool Elixir = false, BonusType? Bonus = null);
 
 /// <summary>A saved stat is only its points: the divisor that turns them into a value is a rule, read from the config.</summary>
 public sealed record StatSaveData(float Points);

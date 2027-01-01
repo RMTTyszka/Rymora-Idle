@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Housing;
 
 namespace RymoraLandOfHeroes.GodotAdapter.Presentation;
@@ -22,6 +23,11 @@ internal static class HouseLabels
         ? $"{Material(kind)} of level {requirement.MinimumLevel} or more"
         : "Tests only";
 
+    public static string Workshop(Workshop workshop) => workshop.ToString();
+
+    /// <summary>What a workstation is for, read from the skill it tests.</summary>
+    public static string WorkshopUse(Workshop workshop) => $"Crafts with {HeroStatusLabels.Skill(workshop.Skill())}, as at a place";
+
     public static string Weight(float weight) => $"{weight:N0}";
 
     /// <summary>The limits of a type, one short line each, for the cards that offer it.</summary>
@@ -30,6 +36,7 @@ internal static class HouseLabels
         $"Storage {Weight(type.StorageWeight)}",
         $"Keeps {type.KeptAnimals} animals and mounts",
         $"{type.Workstations} workstations",
+        $"{type.FurnitureSlots} pieces of furniture",
         type.AllowsPlants ? "Plants allowed" : "No plants",
         type.RaisesAnimals ? "Raises animals" : "Does not raise animals"
     ];

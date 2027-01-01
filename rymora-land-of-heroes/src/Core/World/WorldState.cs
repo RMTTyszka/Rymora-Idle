@@ -64,7 +64,9 @@ public sealed class WorldState
         GetMerchants(position).FirstOrDefault(merchant => merchant.Buys(item));
     public bool HasChurch(TilePosition position) => GetChurches(position).Count > 0;
     public IReadOnlyList<WorkshopDefinition> GetWorkshops(TilePosition position, Workshop kind) =>
-        FindPlace(position)?.Workshops?.Where(workshop => workshop.Kind == kind).ToArray() ?? [];
+        (FindPlace(position)?.Workshops?.Where(workshop => workshop.Kind == kind) ?? [])
+        .Concat(IsHouseAt(position) && House!.Workstations.Contains(kind) ? [new WorkshopDefinition($"house-{kind}", $"{kind}", kind)] : [])
+        .ToArray();
     public bool HasWorkshop(TilePosition position, Workshop kind) => GetWorkshops(position, kind).Count > 0;
 
     /// <summary>The player's house, or null while nobody started one. There is one for the whole game.</summary>

@@ -121,7 +121,7 @@ Late TODO:
 
 ### 3.8 House
 
-- The `House` row of the local activities (and the house tile in the map menu, through `OpenMapScreen`) opens `HeroHousePresenter` (`scenes/hero_house.tscn`): header, the builder hero button (picker modal), a status line, the current build bar, and three tabs: Construction (one card per part with progress, deposited units and Build/Deposit buttons; the types to start or upgrade to), Storage (stored stacks, Store and Take) and Animals (kept animals and mounts, Keep and Take).
+- The `House` row of the local activities (and the house tile in the map menu, through `OpenMapScreen`) opens `HeroHousePresenter` (`scenes/hero_house.tscn`): header, the builder hero button (picker modal), a status line, the current build bar, and five tabs: Construction (one card per part with progress, deposited units and Build/Deposit buttons, for a type or a workstation site; the types to start or upgrade to), Workstations (a card per workshop with Install), Furniture (Place furniture and the placed pieces with their bonus and Take), Storage (stored stacks, Store and Take) and Animals (kept animals and mounts, Keep and Take).
 - It rebuilds a tab only when the state it shows changes (`StateKey`). Buttons that can't work stay visible and explain why when clicked. While a plan is being drafted, Build and Deposit add plan steps; the instant actions (store, take, keep) are not available then and say so.
 - Everything comes from `GameApplication.House.cs`; the screen holds no rule.
 

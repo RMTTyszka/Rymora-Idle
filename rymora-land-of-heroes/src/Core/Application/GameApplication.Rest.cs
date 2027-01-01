@@ -40,6 +40,11 @@ public sealed partial class GameApplication
     /// </summary>
     private bool PrepareRest(GameParty party, PartyActionState rest)
     {
+        if (rest.PassedTime <= 0)
+        {
+            RenewFurnitureBonuses(party);
+        }
+
         if (World.IsSafe(party.Position) || rest.Shelter is not null)
         {
             return true;

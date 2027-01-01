@@ -49,7 +49,7 @@ public sealed record ItemTemplate
 {
     public ItemTemplate(string id, string name, int level, float weight, ItemUses uses, long basePrice = 0,
         string icon = "", AnimaStoneLearning? animaStone = null, ConsumableEffect? effect = null, ItemRestoration? restoration = null,
-        ItemCrafting? crafting = null, RestShelter? shelter = null)
+        ItemCrafting? crafting = null, RestShelter? shelter = null, FurnitureBonus? furniture = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -80,6 +80,11 @@ public sealed record ItemTemplate
             throw new ArgumentException("A shelter needs a known coverage and reductions from 0 to 100 percent that do not fall with the level.", nameof(shelter));
         }
 
+        if (furniture is not null && !furniture.IsValid())
+        {
+            throw new ArgumentException("A piece of furniture needs an effect id and a positive duration.", nameof(furniture));
+        }
+
         if (restoration is not null && (!restoration.IsValid() || (uses & ItemUses.Consumable) == 0))
         {
             throw new ArgumentException("Only a consumable item can restore life or Spirit Points, with no negative amount.", nameof(restoration));
@@ -97,6 +102,7 @@ public sealed record ItemTemplate
         Restoration = restoration;
         Crafting = crafting;
         Shelter = shelter;
+        Furniture = furniture;
     }
 
     public string Id { get; }
@@ -121,6 +127,9 @@ public sealed record ItemTemplate
 
     /// <summary>What the item gives a party that rests outside a Safe place, or null when it gives nothing.</summary>
     public RestShelter? Shelter { get; }
+
+    /// <summary>What the item gives heroes who rest in a house where it stands, or null when it is not furniture.</summary>
+    public FurnitureBonus? Furniture { get; }
 
     /// <summary>Whether a hero can use the item, for what it restores or for its effect.</summary>
     public bool IsUsable => Effect is not null || Restoration is not null;

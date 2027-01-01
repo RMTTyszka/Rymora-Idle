@@ -11,6 +11,7 @@ namespace RymoraLandOfHeroes.Core.Housing;
 /// <param name="MinimumMaterialLevel">The lowest level of the materials the parts take.</param>
 /// <param name="StorageWeight">How much weight the storage holds.</param>
 /// <param name="PermitPrice">Copper the kingdom charges for the permission to build this size of house, or null while the price is not set (the permission can't be bought).</param>
+/// <param name="FurnitureSlots">How many pieces of furniture the house holds.</param>
 /// <param name="KeptAnimals">How many tamed animals and mounts, together, the house keeps.</param>
 public sealed record HouseType(
     string Id,
@@ -24,11 +25,12 @@ public sealed record HouseType(
     bool RaisesAnimals,
     int KeptAnimals,
     SpriteDefinition? Sprite = null,
-    long? PermitPrice = null)
+    long? PermitPrice = null,
+    int FurnitureSlots = 0)
 {
     public bool IsValid() => !string.IsNullOrWhiteSpace(Id) && !string.IsNullOrWhiteSpace(Name) && TotalPerPart > 0 && MinimumMaterialLevel > 0
         && Parts.Count > 0 && Parts.Distinct().Count() == Parts.Count && Parts.All(Enum.IsDefined)
-        && float.IsFinite(StorageWeight) && StorageWeight >= 0 && Workstations >= 0 && KeptAnimals >= 0 && PermitPrice is null or >= 0;
+        && float.IsFinite(StorageWeight) && StorageWeight >= 0 && Workstations >= 0 && KeptAnimals >= 0 && FurnitureSlots >= 0 && PermitPrice is null or >= 0;
 
     public bool HasPart(HousePart part) => Parts.Contains(part);
 

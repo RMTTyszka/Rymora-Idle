@@ -183,7 +183,7 @@ public static class SaveRestorer
 
     private static void RestoreLastingEffects(Creature creature, CreatureSaveData save, EffectCatalog effects) =>
         creature.LastingEffects.Restore(
-            (save.LastingEffects ?? []).Select(effect => (effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds, effect.Elixir)), effects.Find);
+            (save.LastingEffects ?? []).Select(effect => (effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds, effect.Elixir, effect.Bonus)), effects.Find);
 
     private static GameParty RestoreParty(
         PartySaveData save,
@@ -254,10 +254,12 @@ public static class SaveRestorer
     {
         var site = save.Site is { } saved
             ? new HouseSite(saved.TypeId, saved.Parts.Select(part =>
-                new HousePartSite(part.Part, part.Progress, (part.Deposits ?? []).Select(items.Resolve))))
+                new HousePartSite(part.Part, part.Progress, (part.Deposits ?? []).Select(items.Resolve))), saved.Workstation)
             : null;
         var house = new PlayerHouse(RestorePosition(save.Position), site, save.BuiltTypeId);
         RestoreInventory(house.Storage, save.Storage ?? [], items, playTimeSeconds);
+        RestoreInventory(house.Furniture, save.Furniture ?? [], items, playTimeSeconds);
+        house.RestoreWorkstations(save.Workstations ?? []);
         var animals = (save.KeptAnimals ?? []).Select(animal =>
         {
             var restored = RestoreAnimal(animal, resolver, config, findRace, findLife, powers);

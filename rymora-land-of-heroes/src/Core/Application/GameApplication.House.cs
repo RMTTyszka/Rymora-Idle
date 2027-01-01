@@ -30,8 +30,21 @@ public sealed partial class GameApplication
     /// <summary>The finished type the house works as, or null while the first one is still to be built.</summary>
     public HouseType? BuiltHouseType => FindHouseType(House?.BuiltTypeId);
 
-    /// <summary>The type being built, or null when nothing is.</summary>
-    public HouseType? SiteHouseType => FindHouseType(House?.Site?.TypeId);
+    /// <summary>The type being built, or null when nothing is or the site installs a workstation.</summary>
+    public HouseType? SiteHouseType => House?.Site is { Workstation: null } site ? FindHouseType(site.TypeId) : null;
+
+    /// <summary>What the site in progress builds, for showing and for the tests' subject: the type or the workstation.</summary>
+    public string? SiteName => House?.Site is { Workstation: { } workstation } ? workstation.ToString() : SiteHouseType?.Name;
+
+    /// <summary>What each part of the site in progress asks for; empty when nothing is being built.</summary>
+    public IReadOnlyList<HousePartRequirement> SiteRequirements() => House?.Site switch
+    {
+        { Workstation: not null } => WorkstationRequirements(),
+        not null => SiteHouseType?.Requirements(Config.Houses).ToArray() ?? [],
+        _ => []
+    };
+
+    private HousePartRequirement? SiteRequirementOf(HousePart part) => SiteRequirements().FirstOrDefault(requirement => requirement.Part == part);
 
     /// <summary>Whether the party stands on the house's tile.</summary>
     public bool IsAtHouse(string partyId) => House is { } house && Parties.Get(partyId).Position == house.Position;
@@ -41,8 +54,8 @@ public sealed partial class GameApplication
 
     /// <summary>The parts of the site being built, each with how far it has come; empty when nothing is being built.</summary>
     public IReadOnlyList<HousePartStatus> GetHouseSiteParts() =>
-        House?.Site is { } site && SiteHouseType is { } type
-            ? type.Requirements(Config.Houses).Select(requirement => site.Find(requirement.Part)?.StatusOf(requirement)).OfType<HousePartStatus>().ToArray()
+        House?.Site is { } site
+            ? SiteRequirements().Select(requirement => site.Find(requirement.Part)?.StatusOf(requirement)).OfType<HousePartStatus>().ToArray()
             : [];
 
     /// <summary>Why the party can't start <paramref name="type"/> here, or null when it can: a first house, or an upgrade of the one standing here.</summary>
@@ -111,12 +124,11 @@ public sealed partial class GameApplication
             return ActionStart.Refused(House is null ? "There is no house to build." : House.Site is null ? "The house has nothing to build." : NotAtHouseRefusal);
         }
 
-        if (!Enum.TryParse<HousePart>(partId, out var part) || SiteHouseType?.HasPart(part) != true || site.Find(part) is not { } partSite)
+        if (!Enum.TryParse<HousePart>(partId, out var part) || SiteRequirementOf(part) is not { } requirement || site.Find(part) is not { } partSite)
         {
             return ActionStart.Refused("The house is not built with that part.");
         }
 
-        var requirement = SiteHouseType.RequirementOf(part, Config.Houses);
         if (partSite.IsComplete(requirement))
         {
             return ActionStart.Refused($"{HousePartLabel(part)} is already done.");
@@ -135,12 +147,13 @@ public sealed partial class GameApplication
 
     /// <summary>Whether a Build step can be planned for the tile the plan has reached: the house stands there with that part to build.</summary>
     private bool CanPlanBuild(TilePosition position, string partId) =>
-        House is { Site: not null } house && house.Position == position && Enum.TryParse<HousePart>(partId, out var part) && SiteHouseType?.HasPart(part) == true;
+        House is { Site: not null } house && house.Position == position && Enum.TryParse<HousePart>(partId, out var part) && SiteRequirementOf(part) is not null;
 
     /// <summary>Whether a Deposit step can be planned at the tile the plan has reached, for the storage or a part of the site.</summary>
     private bool CanPlanDeposit(TilePosition position, string destination) =>
         House is { } house && house.Position == position
         && (string.Equals(destination, StorageDestination, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(destination, FurnitureDestination, StringComparison.OrdinalIgnoreCase)
             ? house.IsBuilt
             : CanPlanBuild(position, destination));
 
@@ -185,13 +198,13 @@ public sealed partial class GameApplication
             deltaTime -= remaining;
             state.MarkExecuted();
             var test = _skillTests.Roll(builder, part.Skill(), TrainingConfig.TestLevel, RollKind.Construction, CreateRollRecorder(party),
-                SiteHouseType!.Name, Config.Training.ProgressionLevel);
+                SiteName!, Config.Training.ProgressionLevel);
             partSite.Advance(test.Progress, requirement);
             GetRecordingForAction(party, state.Request)?.RecordCycles(party.Position,
                 new PartyPlanStep(PartyPlanAction.Build, Amount: 1, TargetId: part.ToString(), HeroId: builder.Id), cycles: 1);
-            if (House!.Site!.IsComplete(SiteHouseType, Config.Houses))
+            if (House!.Site!.IsComplete(SiteRequirements()))
             {
-                CompleteHouse(party, builder);
+                CompleteSite(party, builder);
                 FinishCurrentAction(party);
                 return;
             }
@@ -208,22 +221,23 @@ public sealed partial class GameApplication
         partSite = null!;
         requirement = null!;
         part = default;
-        if (House is not { Site: { } site } || SiteHouseType is not { } type || !Enum.TryParse(request.ItemId, out part)
-            || !type.HasPart(part) || site.Find(part) is not { } found)
+        if (House is not { Site: { } site } || !Enum.TryParse(request.ItemId, out part)
+            || SiteRequirementOf(part) is not { } found || site.Find(part) is not { } foundSite)
         {
             return false;
         }
 
-        partSite = found;
-        requirement = type.RequirementOf(part, Config.Houses);
+        partSite = foundSite;
+        requirement = found;
         return true;
     }
 
-    private void CompleteHouse(GameParty party, Creature builder)
+    private void CompleteSite(GameParty party, Creature builder)
     {
-        var type = SiteHouseType!;
-        House!.CompleteSite();
-        RecordActivity(party, ActivityEventKind.HouseBuilt, subject: type.Name, actor: builder);
+        var workstation = House!.Site!.Workstation;
+        var name = SiteName!;
+        House.CompleteSite();
+        RecordActivity(party, workstation is null ? ActivityEventKind.HouseBuilt : ActivityEventKind.WorkstationInstalled, subject: name, actor: builder);
     }
 
     /// <summary>
@@ -249,7 +263,9 @@ public sealed partial class GameApplication
             return ActionStart.Refused($"{giver.Name} has no {item.Name} above the units to keep.");
         }
 
-        var refusal = IsStorageDeposit(deposit) ? StoreInHouse(party, house, giver, item, units) : PlaceInSite(party, house, giver, item, units, deposit.TargetId);
+        var refusal = IsStorageDeposit(deposit) ? StoreInHouse(party, house, giver, item, units)
+            : IsFurnitureDeposit(deposit) ? PlaceFurniture(party, house, giver, item, units)
+            : PlaceInSite(party, house, giver, item, units, deposit.TargetId);
         return refusal is null ? ActionStart.Done : ActionStart.Refused(refusal);
     }
 
@@ -280,8 +296,8 @@ public sealed partial class GameApplication
 
     private string? PlaceInSite(GameParty party, PlayerHouse house, Creature giver, Item item, int units, string? partId)
     {
-        if (house.Site is not { } site || SiteHouseType is not { } type || !Enum.TryParse<HousePart>(partId, out var part)
-            || !type.HasPart(part) || site.Find(part) is not { } partSite)
+        if (house.Site is not { } site || !Enum.TryParse<HousePart>(partId, out var part)
+            || SiteRequirementOf(part) is not { } requirement || site.Find(part) is not { } partSite)
         {
             return "The house is not being built with that part.";
         }
@@ -291,7 +307,6 @@ public sealed partial class GameApplication
             return $"{item.Name} is locked.";
         }
 
-        var requirement = type.RequirementOf(part, Config.Houses);
         var accepted = Math.Min(units, partSite.AcceptedUnits(requirement, item));
         if (accepted <= 0)
         {
@@ -363,18 +378,21 @@ public sealed partial class GameApplication
         (House?.Storage.TotalWeight ?? 0, BuiltHouseType?.StorageWeight ?? 0);
 
     /// <summary>Hands units from the storage to a hero or mount of the party at the house, as heroes hand items to each other.</summary>
-    public bool TakeFromStorage(string partyId, Creature receiver, string itemKey, int itemLevel, int quantity)
+    public bool TakeFromStorage(string partyId, Creature receiver, string itemKey, int itemLevel, int quantity) =>
+        TakeFromHouse(partyId, receiver, house => house.Storage, ActivityEventKind.ItemTaken, itemKey, itemLevel, quantity);
+
+    private bool TakeFromHouse(string partyId, Creature receiver, Func<PlayerHouse, Inventory> shelf, ActivityEventKind kind, string itemKey, int itemLevel, int quantity)
     {
         var party = Parties.Get(partyId);
         if (quantity <= 0 || House is not { } house || party.Position != house.Position || !CanExchangeItems(party)
-            || !party.ItemCarriers.Contains(receiver) || house.Storage.GetItem(itemKey, itemLevel) is not { } item
-            || house.Storage.TakeItem(itemKey, itemLevel, quantity) is not { } taken)
+            || !party.ItemCarriers.Contains(receiver) || shelf(house).GetItem(itemKey, itemLevel) is not { } item
+            || shelf(house).TakeItem(itemKey, itemLevel, quantity) is not { } taken)
         {
             return false;
         }
 
         receiver.Inventory.AddItem(item.WithQuantity(quantity), taken);
-        RecordItem(party, ActivityEventKind.ItemTaken, item, quantity, HeroOf(party, receiver));
+        RecordItem(party, kind, item, quantity, HeroOf(party, receiver));
         return true;
     }
 

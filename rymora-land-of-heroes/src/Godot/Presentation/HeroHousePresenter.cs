@@ -4,6 +4,8 @@ using System.Linq;
 using Godot;
 using RymoraLandOfHeroes.Core.Application;
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Content;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Party;
@@ -37,6 +39,8 @@ public partial class HeroHousePresenter : PanelContainer
     private ProgressBar _currentBar = null!;
     private TabContainer _tabs = null!;
     private VBoxContainer _construction = null!;
+    private VBoxContainer _workstations = null!;
+    private VBoxContainer _furniture = null!;
     private VBoxContainer _storage = null!;
     private VBoxContainer _animals = null!;
 
@@ -56,6 +60,8 @@ public partial class HeroHousePresenter : PanelContainer
         content.AddChild(_current);
         _tabs = new TabContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         _construction = AddPage("Construction");
+        _workstations = AddPage("Workstations");
+        _furniture = AddPage("Furniture");
         _storage = AddPage("Storage");
         _animals = AddPage("Animals");
         content.AddChild(_tabs);
@@ -145,9 +151,11 @@ public partial class HeroHousePresenter : PanelContainer
     private string StateKey(GameParty party)
     {
         var house = _application.House;
-        return string.Join('|', party.Id, party.Position, Drafting(party), _heroId, house?.BuiltTypeId, house?.Site?.TypeId,
+        return string.Join('|', party.Id, party.Position, Drafting(party), _heroId, house?.BuiltTypeId, house?.Site?.TypeId, house?.Site?.Workstation,
             string.Join(',', _application.GetHouseSiteParts().Select(part => $"{part.Part}:{part.Progress}:{part.DepositedUnits}")),
             string.Join(',', house?.Storage.Items.Select(item => $"{item.Key}:{item.Level}:{item.Quantity}") ?? []),
+            string.Join(',', house?.Furniture.Items.Select(item => $"{item.Key}:{item.Level}:{item.Quantity}") ?? []),
+            string.Join(',', house?.Workstations ?? []),
             string.Join(',', party.ItemCarriers.SelectMany(carrier => carrier.Inventory.Items.Select(item => $"{carrier.Id}:{item.Key}:{item.Level}:{item.Quantity}"))),
             string.Join(',', party.Members.Select(member => $"{member.Id}:{member.Companion?.Creature.Id}:{member.Mount?.Id}")),
             string.Join(',', house?.KeptAnimals.Select(animal => animal.Creature.Id) ?? []),
@@ -181,9 +189,13 @@ public partial class HeroHousePresenter : PanelContainer
         _hero.Text = SelectedHero(party) is { } builder ? $"Builder: {builder.Name}" : "Choose builder";
         _status.Text = DescribeStatus(party);
         Clear(_construction);
+        Clear(_workstations);
+        Clear(_furniture);
         Clear(_storage);
         Clear(_animals);
         BuildConstruction(party);
+        BuildWorkstations(party);
+        BuildFurniture(party);
         BuildStorage(party);
         BuildAnimals(party);
     }
@@ -221,9 +233,10 @@ public partial class HeroHousePresenter : PanelContainer
     private void BuildConstruction(GameParty party)
     {
         var house = _application.House;
-        if (house?.Site is not null && _application.SiteHouseType is { } type)
+        if (house?.Site is { } site)
         {
-            var heading = house.IsBuilt ? $"Upgrading to {type.Name}" : $"Building {type.Name}";
+            var heading = site.Workstation is { } workstation ? $"Installing the {workstation}"
+                : house.IsBuilt ? $"Upgrading to {_application.SiteName}" : $"Building {_application.SiteName}";
             _construction.AddChild(new Label { Text = heading, ThemeTypeVariation = "SectionTitle" });
             foreach (var status in _application.GetHouseSiteParts())
             {
@@ -284,7 +297,8 @@ public partial class HeroHousePresenter : PanelContainer
         if (requirement.Material is not null)
         {
             var deposit = new Button { Text = Drafting(party) ? "Add deposit" : "Deposit", CustomMinimumSize = new Vector2(130, 36), Disabled = status.IsComplete };
-            deposit.Pressed += () => ChooseDeposit(party, requirement.Part.ToString(), HouseLabels.Part(requirement.Part), requirement);
+            deposit.Pressed += () => ChooseDeposit(party, requirement.Part.ToString(), HouseLabels.Part(requirement.Part), requirement.Accepts,
+                $"Nobody in the party carries {HouseLabels.Requirement(requirement).ToLowerInvariant()}.");
             buttons.AddChild(deposit);
         }
 
@@ -318,16 +332,15 @@ public partial class HeroHousePresenter : PanelContainer
     }
 
     /// <summary>Asks which stack goes into the site part or the storage, and how much.</summary>
-    private void ChooseDeposit(GameParty party, string destination, string destinationLabel, HousePartRequirement? requirement)
+    private void ChooseDeposit(GameParty party, string destination, string destinationLabel, Func<Item, bool> accepts, string nothingToDeposit)
     {
         var stacks = party.ItemCarriers
             .SelectMany(carrier => DisplayOrder.ByLevel(carrier.Inventory.Items, item => item.Level, HeroDashboardPresenter.ItemName)
-                .Where(item => requirement is null || requirement.Accepts(item)).Select(item => (Carrier: carrier, Item: item)))
+                .Where(accepts).Select(item => (Carrier: carrier, Item: item)))
             .ToArray();
         if (stacks.Length == 0)
         {
-            ShowNotice(requirement is null ? "Nobody in the party carries anything to store."
-                : $"Nobody in the party carries {HouseLabels.Requirement(requirement).ToLowerInvariant()}.");
+            ShowNotice(nothingToDeposit);
             return;
         }
 
@@ -384,36 +397,36 @@ public partial class HeroHousePresenter : PanelContainer
         }
 
         var store = new Button { Text = Drafting(party) ? "Add deposit" : "Store items", CustomMinimumSize = new Vector2(170, 36), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-        store.Pressed += () => ChooseDeposit(party, GameApplication.StorageDestination, "Storage", requirement: null);
+        store.Pressed += () => ChooseDeposit(party, GameApplication.StorageDestination, "Storage", _ => true, "Nobody in the party carries anything to store.");
         _storage.AddChild(store);
         foreach (var item in DisplayOrder.ByLevel(house.Storage.Items, item => item.Level, HeroDashboardPresenter.ItemName))
         {
             var take = new Button { Text = "Take", CustomMinimumSize = new Vector2(106, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-            take.Pressed += () => ChooseReceiver(party, item);
+            take.Pressed += () => ChooseReceiver(party, item, (receiver, units) => _application.TakeFromStorage(party.Id, receiver, item.Key, item.Level, units));
             _storage.AddChild(Card(HeroDashboardPresenter.ItemName(item), [$"Level {item.Level} · ×{item.Quantity:N0} · weight {HeroLoadView.Weight(item.Weight * item.Quantity)}"], take));
         }
     }
 
-    private void ChooseReceiver(GameParty party, Item item)
+    private void ChooseReceiver(GameParty party, Item item, Func<Creature, int, bool> takeUnits)
     {
         var receivers = party.ItemCarriers.Select(carrier => new PickerChoice(carrier.Id, carrier.Name,
             $"Load {HeroLoadView.Weight(carrier.Inventory.TotalWeight)}")).ToArray();
-        _picker.OpenUnlessSingle($"Take {HeroDashboardPresenter.ItemName(item)}", receivers, id => AskUnits(party, item, party.ItemCarriers.First(carrier => carrier.Id == id)));
+        _picker.OpenUnlessSingle($"Take {HeroDashboardPresenter.ItemName(item)}", receivers, id => AskUnits(party, item, party.ItemCarriers.First(carrier => carrier.Id == id), takeUnits));
     }
 
-    private void AskUnits(GameParty party, Item item, Creature receiver)
+    private void AskUnits(GameParty party, Item item, Creature receiver, Func<Creature, int, bool> takeUnits)
     {
         _takeDialog.Title = $"Take {HeroDashboardPresenter.ItemName(item)} · {receiver.Name}";
         _takeDialog.OkButtonText = "Take";
         _takeUnits.MaxValue = item.Quantity;
         _takeUnits.Value = item.Quantity;
-        _takeAction = () => Take(party, item, receiver);
+        _takeAction = () => Take(party, receiver, takeUnits);
         _takeDialog.PopupCentered(new Vector2I(380, 110));
     }
 
-    private void Take(GameParty party, Item item, Creature receiver)
+    private void Take(GameParty party, Creature receiver, Func<Creature, int, bool> takeUnits)
     {
-        if (!AtHouse(party) || Drafting(party) || !_application.TakeFromStorage(party.Id, receiver, item.Key, item.Level, (int)_takeUnits.Value))
+        if (!AtHouse(party) || Drafting(party) || !takeUnits(receiver, (int)_takeUnits.Value))
         {
             ShowNotice(Drafting(party) ? "Taking items happens when the party is at the house, not in a plan." : "The party can't take this right now.");
             return;
@@ -421,6 +434,61 @@ public partial class HeroHousePresenter : PanelContainer
 
         Sync();
     }
+
+    // Workstations
+
+    private void BuildWorkstations(GameParty party)
+    {
+        var house = _application.House;
+        var installed = _application.InstalledWorkstations;
+        _workstations.AddChild(new Label { Text = $"Workstations  ·  {installed.Count} / {_application.WorkstationLimit}", ThemeTypeVariation = "SectionTitle" });
+        if (house?.Site is { Workstation: { } installing })
+        {
+            _workstations.AddChild(new Label { Text = $"The {installing} is being installed: see Construction.", ThemeTypeVariation = "SecondaryLabel" });
+        }
+
+        foreach (var workshop in Enum.GetValues<Workshop>())
+        {
+            var isInstalled = installed.Contains(workshop);
+            var button = new Button { Text = isInstalled ? "Installed" : "Install", CustomMinimumSize = new Vector2(150, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            button.Pressed += () => InstallWorkstation(party, workshop);
+            _workstations.AddChild(Card(HouseLabels.Workshop(workshop), [HouseLabels.WorkshopUse(workshop)], button));
+        }
+    }
+
+    private void InstallWorkstation(GameParty party, Workshop workshop)
+    {
+        if (_application.WhyCannotInstallWorkstation(party.Id, workshop) is { } reason)
+        {
+            ShowNotice(reason);
+            return;
+        }
+
+        _application.StartWorkstation(party.Id, workshop);
+        _key = string.Empty;
+        Sync();
+    }
+
+    // Furniture
+
+    private void BuildFurniture(GameParty party)
+    {
+        var placed = _application.GetPlacedFurniture();
+        _furniture.AddChild(new Label { Text = $"Furniture  ·  {placed.Sum(entry => entry.Piece.Quantity)} / {_application.FurnitureSlots}", ThemeTypeVariation = "SectionTitle" });
+        var place = new Button { Text = Drafting(party) ? "Add deposit" : "Place furniture", CustomMinimumSize = new Vector2(170, 36), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        place.Pressed += () => ChooseDeposit(party, GameApplication.FurnitureDestination, "Furniture", piece => _application.GetFurniture(piece) is not null,
+            "Nobody in the party carries furniture.");
+        _furniture.AddChild(place);
+        foreach (var (piece, template) in placed)
+        {
+            var take = new Button { Text = "Take", CustomMinimumSize = new Vector2(106, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            take.Pressed += () => ChooseReceiver(party, piece, (receiver, units) => _application.TakeFurniture(party.Id, receiver, piece.Key, piece.Level, units));
+            _furniture.AddChild(Card(HeroDashboardPresenter.ItemName(piece), [$"×{piece.Quantity:N0}", DescribeFurnitureBonus(template)], take));
+        }
+    }
+
+    private string DescribeFurnitureBonus(ItemTemplate template) =>
+        $"{_application.Effects.Find(template.Furniture!.EffectId)?.Name ?? "Unknown effect"} · {template.Furniture.DurationSeconds:N0} s after resting";
 
     // Animals
 

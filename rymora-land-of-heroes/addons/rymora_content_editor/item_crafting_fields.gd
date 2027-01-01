@@ -8,7 +8,7 @@ signal edited
 
 const KIND := "craftingMaterialKind"
 const QUANTITY := "craftingMaterialQuantity"
-const KINDS := {"": "Not craftable", "Ingot": "Ingot", "Leather": "Leather", "Timber": "Timber"}
+const KINDS := {"": "Not craftable", "Ingot": "Ingot", "Leather": "Leather", "Timber": "Timber", "Plank": "Plank"}
 
 var _kind := OptionButton.new()
 var _quantity := LineEdit.new()

@@ -165,7 +165,7 @@ public sealed class Combatant
 	{
 		foreach (var lasting in Creature.LastingEffects.All)
 		{
-			_effects.Apply(new ActiveEffect(lasting.Definition, scaling: 1, lasting.RemainingSeconds, source: this, lasting.ElapsedSeconds));
+			_effects.Apply(new ActiveEffect(lasting.Definition, scaling: 1, lasting.RemainingSeconds, source: this, lasting.ElapsedSeconds, lasting.Bonus));
 		}
 	}
 

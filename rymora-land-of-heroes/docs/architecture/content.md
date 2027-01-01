@@ -186,7 +186,7 @@ Content files:
 - `assets/data/world/tile_encounters.json`
 - `assets/data/world/places.json`
 - `assets/data/content/items.json`
-- `assets/data/content/house_types.json` (house types: name, `totalPerPart`, `minimumMaterialLevel`, `parts`, `storageWeight`, `workstations`, `allowsPlants`, `raisesAnimals`, `keptAnimals`, optional `sprite`; the house costs and worths are in `game_config.json` under `houses`)
+- `assets/data/content/house_types.json` (house types: name, `totalPerPart`, `minimumMaterialLevel`, `parts`, `storageWeight`, `workstations`, `allowsPlants`, `raisesAnimals`, `keptAnimals`, optional `sprite`; the house costs and worths are in `game_config.json` under `houses`: `testSeconds`, `workstationTotal`, `unitWorth`; `furnitureSlots` limits the furniture)
 
 `regions.json` defines region tiles, encounter chance modifier and the region's own encounters. `zones.json` defines zone tiles, level and chance modifier. `terrain_tiles.json` defines tiles/biomes, terrain rules and gatherable materials.
 

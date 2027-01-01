@@ -5,6 +5,7 @@ using RymoraLandOfHeroes.Core.Common;
 using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
+using RymoraLandOfHeroes.Core.Effects;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Party;
@@ -16,9 +17,9 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 
 public sealed class HouseTests
 {
-    private const string Cottage = "cottage";
+    internal const string Cottage = "cottage";
     private const string Manor = "manor";
-    private static readonly TilePosition Field = new(0, 0);
+    internal static readonly TilePosition Field = new(0, 0);
     private static readonly TilePosition Town = new(1, 0);
     private static readonly TilePosition Woods = new(2, 0);
 
@@ -575,16 +576,16 @@ public sealed class HouseTests
 
     private static HousePartStatus Status(GameApplication app, HousePart part) => app.GetHouseSiteParts().First(status => status.Part == part);
 
-    private static Item Plank(int level = 1, int quantity = 1) => new($"Plank {level}", level, 1, quantity, "plank", MaterialKind.Plank);
+    internal static Item Plank(int level = 1, int quantity = 1) => new($"Plank {level}", level, 1, quantity, "plank", MaterialKind.Plank);
 
-    private static Item Ingot(int level = 1, int quantity = 1) => new($"Ingot {level}", level, 1, quantity, "ingot", MaterialKind.Ingot);
+    internal static Item Ingot(int level = 1, int quantity = 1) => new($"Ingot {level}", level, 1, quantity, "ingot", MaterialKind.Ingot);
 
     private static PartyPlanStep Deposit(Creature giver, string itemId, int level, HousePart? part, SaleMode mode, int amount = 0) =>
         new(PartyPlanAction.Deposit, TargetId: part?.ToString() ?? GameApplication.StorageDestination, SubjectId: itemId, ItemLevel: level,
             HeroId: giver.Id, Sale: mode, Amount: amount);
 
     /// <summary>Puts the materials of a whole part in the site, from the hero.</summary>
-    private static void Fill(GameApplication app, GameParty party, HousePart part, int planks = 0, int ingots = 0)
+    internal static void Fill(GameApplication app, GameParty party, HousePart part, int planks = 0, int ingots = 0)
     {
         var hero = party.Leader!;
         hero.Inventory.AddItem(part == HousePart.Carpentry ? Plank(quantity: planks) : Ingot(quantity: ingots), 0);
@@ -592,7 +593,7 @@ public sealed class HouseTests
     }
 
     /// <summary>Builds a part with every roll passing until it is full.</summary>
-    private static void BuildUntilDone(GameApplication app, GameParty party, HousePart part)
+    internal static void BuildUntilDone(GameApplication app, GameParty party, HousePart part)
     {
         Assert.True(app.StartBuilding(party.Id, party.Leader!.Id, part));
         for (var tests = 0; tests < 100 && !party.ActionQueue.IsIdle; tests++)
@@ -601,7 +602,7 @@ public sealed class HouseTests
         }
     }
 
-    private static void BuildTheCottage(GameApplication app, GameParty party)
+    internal static void BuildTheCottage(GameApplication app, GameParty party)
     {
         app.StartHouse(party.Id, Cottage);
         Fill(app, party, HousePart.Carpentry, planks: 20);
@@ -611,7 +612,7 @@ public sealed class HouseTests
         Assert.Equal(Cottage, app.BuiltHouseType?.Id);
     }
 
-    private static WorldState CreateWorld()
+    internal static WorldState CreateWorld()
     {
         var terrain = new TerrainData(TerrainType.Plain, true, 90, 1, 0, false, false, false);
         var zone = new ZoneData("outskirts", "Outskirts", 1, 0);
@@ -629,8 +630,8 @@ public sealed class HouseTests
     /// A world with a field, a town and woods, and a game with a cottage (two parts, 1,000 each, storage 100, keeps 2) and a manor
     /// (three parts, 2,000 each). Every skill test rolls <paramref name="roll"/>.
     /// </summary>
-    private static (GameApplication App, GameParty Party) CreateApplication(int roll = Passing, int minimumLevel = 1, bool withSecondParty = false, int[]? sequence = null,
-        bool withPermits = true, long coins = 0)
+    internal static (GameApplication App, GameParty Party) CreateApplication(int roll = Passing, int minimumLevel = 1, bool withSecondParty = false, int[]? sequence = null,
+        bool withPermits = true, long coins = 0, ItemCatalog? items = null, EffectCatalog? effects = null)
     {
         var party = new GameParty("builders", Field, coins);
         party.AddMember(TestObjectMother.CreateCreature("Builder"));
@@ -643,11 +644,11 @@ public sealed class HouseTests
         }
 
         var cottage = new HouseType(Cottage, "Cottage", CottageTotal, minimumLevel, [HousePart.Carpentry, HousePart.Blacksmithing], 100, 1, false, false, 2,
-            PermitPrice: CottagePermit);
+            PermitPrice: CottagePermit, FurnitureSlots: 2);
         var manor = new HouseType(Manor, "Manor", 2_000, 1, [HousePart.Carpentry, HousePart.Blacksmithing, HousePart.AnimalTaming], 300, 3, true, true, 4);
         var config = TestObjectMother.CreateGameConfig() with { SkillTests = SkillTestConfig.Default };
         var app = new GameApplication(CreateWorld(), parties, config, TestObjectMother.CreateMonster, sequence is null ? new FixedRandomSource(roll) : new SequenceRandomSource(sequence),
-            progressionRandomSource: new FixedRandomSource(10_000), houseTypes: [cottage, manor]);
+            progressionRandomSource: new FixedRandomSource(10_000), houseTypes: [cottage, manor], items: items, effects: effects);
         if (withPermits)
         {
             app.World.GrantHousePermit(Cottage);

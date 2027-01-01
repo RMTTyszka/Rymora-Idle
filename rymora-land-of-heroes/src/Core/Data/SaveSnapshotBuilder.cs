@@ -42,11 +42,13 @@ public static class SaveSnapshotBuilder
         house.BuiltTypeId,
         house.Site is { } site
             ? new HouseSiteSaveData(site.TypeId, site.Parts.Select(part =>
-                new HousePartSiteSaveData(part.Part, part.Progress, part.Deposits.Select(CreateItem).ToArray())).ToArray())
+                new HousePartSiteSaveData(part.Part, part.Progress, part.Deposits.Select(CreateItem).ToArray())).ToArray(), site.Workstation)
             : null,
         house.Storage.Items.Select(item => CreateItem(item, house.Storage)).ToArray(),
         house.KeptAnimals.Select(CreateAnimal).ToArray(),
-        house.KeptMounts.Select(CreateCreature).ToArray());
+        house.KeptMounts.Select(CreateCreature).ToArray(),
+        house.Furniture.Items.Select(item => CreateItem(item, house.Furniture)).ToArray(),
+        house.Workstations.ToArray());
 
     private static TamedAnimalSaveData CreateAnimal(TamedAnimal animal) =>
         new(CreateCreature(animal.Creature), animal.Terrain, animal.Focus?.Id, animal.TrainingProgress);
@@ -98,7 +100,7 @@ public static class SaveSnapshotBuilder
             creature.TemplateId,
             LastingEffects: creature.LastingEffects.All.Count == 0
                 ? null
-                : creature.LastingEffects.All.Select(effect => new LastingEffectSaveData(effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds, effect.Elixir)).ToArray(),
+                : creature.LastingEffects.All.Select(effect => new LastingEffectSaveData(effect.EffectId, effect.RemainingSeconds, effect.ElapsedSeconds, effect.Elixir, effect.Bonus)).ToArray(),
             PointsExcludeBonuses: true,
             OwnAttributeBonuses: creature.OwnStatBonuses.Attributes.Count == 0 ? null : creature.OwnStatBonuses.Attributes,
             OwnSkillBonuses: creature.OwnStatBonuses.Skills.Count == 0 ? null : creature.OwnStatBonuses.Skills,

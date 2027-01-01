@@ -1,7 +1,7 @@
 [
   {
     "id": "2e8d1d20-c656-41cc-a39b-e7da3fd34cc4",
-    "name": "Type 1",
+    "name": "Cottage",
     "totalPerPart": 5000,
     "minimumMaterialLevel": 1,
     "parts": [
@@ -13,11 +13,12 @@
     "allowsPlants": false,
     "raisesAnimals": false,
     "keptAnimals": 2,
-    "permitPrice": 5900
+    "permitPrice": 5900,
+    "furnitureSlots": 3
   },
   {
     "id": "8e053f54-a9e0-4fea-b62e-8a2a21411695",
-    "name": "Type 2",
+    "name": "Manor",
     "totalPerPart": 20000,
     "minimumMaterialLevel": 7,
     "parts": [
@@ -30,11 +31,12 @@
     "allowsPlants": true,
     "raisesAnimals": false,
     "keptAnimals": 4,
-    "permitPrice": 380000
+    "permitPrice": 380000,
+    "furnitureSlots": 6
   },
   {
     "id": "2e3588ec-e182-493c-8705-aa44bff150da",
-    "name": "Type 3",
+    "name": "Villa",
     "totalPerPart": 75000,
     "minimumMaterialLevel": 14,
     "parts": [
@@ -48,6 +50,7 @@
     "allowsPlants": true,
     "raisesAnimals": true,
     "keptAnimals": 8,
-    "permitPrice": 24000000
+    "permitPrice": 24000000,
+    "furnitureSlots": 12
   }
 ]

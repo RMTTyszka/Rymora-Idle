@@ -97,6 +97,10 @@ static func _clean_item(item: Dictionary, effect_id: String, counts: Dictionary)
 		for key in ["effect", "effectSeconds", "elixir"]:
 			Files.erase_field(item, key)
 		counts.items += 1
+	if Cleanup.has_text(item, "furnitureEffect", effect_id):
+		for key in ["furnitureEffect", "furnitureSeconds"]:
+			Files.erase_field(item, key)
+		counts.items += 1
 
 
 static func _clean_values(owner: Dictionary, key: String, effect_id: String, counts: Dictionary, counted: String, preserve_empty := false) -> void:

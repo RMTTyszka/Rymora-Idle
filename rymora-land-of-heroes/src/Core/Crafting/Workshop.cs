@@ -30,13 +30,13 @@ public static class WorkshopRules
 
     /// <summary>
     /// Equipment is crafted where its material is worked: metal at the forge, leather at the tannery, timber at the sawmill
-    /// and gems at the jeweler.
+    /// and gems at the jeweler. Planks are sawn pieces too: furniture is made of them at the sawmill (Ramiro, 2027-01-01).
     /// </summary>
     public static Workshop ForEquipmentMaterial(MaterialKind kind) => kind switch
     {
         MaterialKind.Ingot => Workshop.Forge,
         MaterialKind.Leather => Workshop.Tannery,
-        MaterialKind.Timber => Workshop.Sawmill,
+        MaterialKind.Timber or MaterialKind.Plank => Workshop.Sawmill,
         MaterialKind.Gem => Workshop.Jeweler,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Equipment cannot be crafted from this material.")
     };

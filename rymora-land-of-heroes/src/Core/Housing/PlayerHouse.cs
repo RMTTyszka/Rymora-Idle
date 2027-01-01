@@ -1,4 +1,5 @@
 using RymoraLandOfHeroes.Core.Common;
+using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Hero;
 using RymoraLandOfHeroes.Core.Party;
 
@@ -13,6 +14,7 @@ public sealed class PlayerHouse
 {
     private readonly List<TamedAnimal> _animals = [];
     private readonly List<Creature> _mounts = [];
+    private readonly List<Workshop> _workstations = [];
 
     public PlayerHouse(TilePosition position, HouseSite? site, string? builtTypeId = null)
     {
@@ -34,6 +36,12 @@ public sealed class PlayerHouse
     /// <summary>The storage: anything a party at the house leaves there, as much weight as the finished type holds.</summary>
     public Inventory Storage { get; } = new();
 
+    /// <summary>The furniture placed in the house, each piece a unit of an item of the catalog.</summary>
+    public Inventory Furniture { get; } = new();
+
+    /// <summary>The workshops installed in the house (Ramiro, 2027-01-01: the same as a place's, with the same function).</summary>
+    public IReadOnlyList<Workshop> Workstations => _workstations;
+
     /// <summary>The tamed animals that fought with a party and stay at the house.</summary>
     public IReadOnlyList<TamedAnimal> KeptAnimals => _animals;
 
@@ -45,11 +53,31 @@ public sealed class PlayerHouse
     /// <summary>Starts building <paramref name="type"/> on the tile, as an upgrade when a type is already finished.</summary>
     public void BeginSite(HouseType type) => Site = HouseSite.Start(type);
 
-    /// <summary>The site is finished: its type is the one the house works as now.</summary>
+    /// <summary>Starts installing <paramref name="workstation"/> in the finished house.</summary>
+    public void BeginWorkstationSite(Workshop workstation) =>
+        Site = HouseSite.StartWorkstation(BuiltTypeId ?? throw new InvalidOperationException("Only a finished house takes workstations."), workstation);
+
+    /// <summary>The site is finished: its type is the one the house works as now, or its workstation is installed.</summary>
     public void CompleteSite()
     {
-        BuiltTypeId = Site?.TypeId ?? throw new InvalidOperationException("The house has no site to complete.");
+        var site = Site ?? throw new InvalidOperationException("The house has no site to complete.");
+        if (site.Workstation is { } workstation)
+        {
+            _workstations.Add(workstation);
+        }
+        else
+        {
+            BuiltTypeId = site.TypeId;
+        }
+
         Site = null;
+    }
+
+    /// <summary>Puts back the workstations a save held.</summary>
+    public void RestoreWorkstations(IEnumerable<Workshop> workstations)
+    {
+        _workstations.Clear();
+        _workstations.AddRange(workstations.Distinct());
     }
 
     public void KeepAnimal(TamedAnimal animal) => _animals.Add(animal);
