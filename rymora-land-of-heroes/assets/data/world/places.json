@@ -4,6 +4,7 @@
     "name": "Rymora Crossing",
     "isSafe": true,
     "isStart": true,
+    "sellsHousePermits": true,
     "merchants": [
       {
         "id": "57583596-555f-4b77-9b5b-f23278ec6f69",
