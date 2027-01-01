@@ -50,7 +50,7 @@ internal sealed partial class SaleDialog : ConfirmationDialog
         }
 
         var units = _amount.Apply(_sale).UnitsToSell(_item.Quantity);
-        var price = CoinLabels.Format(_application.Pricing.GetPrice(_item, units), _application.Config.Currency);
+        var price = _application.Config.Currency.Format(_application.Pricing.GetPrice(_item, units));
         _preview.Text = $"{units:N0} of {_item.Quantity:N0} units now · {price}";
     }
 }

@@ -36,9 +36,9 @@ func _check_items() -> void:
 	items._weight.text = "-1"
 	_check(not items._apply_fields({}).is_empty(), "A negative weight is rejected")
 	items._weight.text = "1"
-	items._item_fields._price.text = "-5"
+	items._item_fields._price._inputs[3].text = "-5"
 	_check(not items._apply_fields({}).is_empty(), "A negative base price is rejected")
-	items._item_fields._price.text = "abc"
+	items._item_fields._price._inputs[3].text = "abc"
 	_check(not items._apply_fields({}).is_empty(), "A base price that is not a number is rejected")
 
 

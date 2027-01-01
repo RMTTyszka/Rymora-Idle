@@ -159,7 +159,7 @@ public partial class HeroDashboardPresenter
             var price = _application.Pricing.GetPrice(sale.Item, sale.Item.Quantity);
             var buyer = _application.FindBuyer(destination, sale.Item)!.Name;
             return new PickerChoice(index.ToString(), $"{ItemName(sale.Item)}  ×{sale.Item.Quantity:N0}",
-                $"{CoinLabels.Format(price, _application.Config.Currency)} · {buyer}{(showSeller ? $" · {sale.Seller.Name}" : "")}");
+                $"{_application.Config.Currency.Format(price)} · {buyer}{(showSeller ? $" · {sale.Seller.Name}" : "")}");
         }).ToArray();
         _stackPicker.Open("Sell items", choices, selectedId: null, picked =>
         {

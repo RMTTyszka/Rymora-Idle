@@ -58,7 +58,7 @@ public partial class HeroDashboardPresenter
     }
 
     private string PermitDetail(HouseType type) => _application.HasHousePermit(type) ? "Owned"
-        : type.PermitPrice is { } price ? CoinLabels.Format(price, _application.Config.Currency) : "Not for sale yet";
+        : type.PermitPrice is { } price ? _application.Config.Currency.Format(price) : "Not for sale yet";
 
     private void BuyPermit(GameParty party, string typeId)
     {

@@ -11,6 +11,7 @@ const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const ConsumableFields = preload("res://addons/rymora_content_editor/consumable_fields.gd")
 const CraftingFields = preload("res://addons/rymora_content_editor/item_crafting_fields.gd")
 const ShelterFields = preload("res://addons/rymora_content_editor/item_shelter_fields.gd")
+const CoinField = preload("res://addons/rymora_content_editor/coin_field.gd")
 const USES := {"ingredient": "Ingredient", "sellable": "Sellable", "consumable": "Consumable"}
 
 const ICON_SIZE := 64
@@ -21,7 +22,7 @@ var _icon_name := Label.new()
 var _icon_clear := Button.new()
 var _icon_dialog := FileDialog.new()
 var _icon_path := ""
-var _price := LineEdit.new()
+var _price := CoinField.new()
 var _uses: Dictionary = {}
 var _consumable := ConsumableFields.new()
 var _crafting := CraftingFields.new()
@@ -31,8 +32,8 @@ var _shelter := ShelterFields.new()
 func _init() -> void:
 	add_theme_constant_override("separation", 8)
 	_add_row("Icon", _build_icon_row())
-	_price.text_changed.connect(func(_text: String) -> void: edited.emit())
-	_add_row("Base price (copper)", _price)
+	_price.edited.connect(func() -> void: edited.emit())
+	_add_row("Base price", _price)
 	var flags := HBoxContainer.new()
 	flags.add_theme_constant_override("separation", 16)
 	for key in Files.keys_by_label(USES):
@@ -56,8 +57,7 @@ func _init() -> void:
 func display(record: Dictionary) -> void:
 	var icon: Variant = record.get("icon")
 	_show_icon(icon if icon is String else "")
-	var price: Variant = record.get("basePrice", 0)
-	_price.text = str(int(price)) if price is int or price is float else ""
+	_price.set_copper(record.get("basePrice", 0))
 	for key in _uses:
 		_uses[key].set_pressed_no_signal(record.get(key, false) == true)
 	_consumable.display(record)
@@ -68,10 +68,10 @@ func display(record: Dictionary) -> void:
 
 ## Writes the fields into [param record] and returns an error text, or an empty text when they are valid.
 func apply(record: Dictionary) -> String:
-	var price := _price.text.strip_edges()
-	if not price.is_valid_int() or price.to_int() < 0:
-		return "Enter a base price of zero or more."
-	record["basePrice"] = price.to_int()
+	var price := _price.copper()
+	if not price.error.is_empty():
+		return "Base price: %s" % price.error
+	record["basePrice"] = price.copper
 	if _icon_path.is_empty():
 		record.erase("icon")
 	else:

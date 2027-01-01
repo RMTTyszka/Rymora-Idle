@@ -71,7 +71,7 @@ public partial class HeroMastersPresenter : PanelContainer
         _hero.Disabled = party.IsTraining;
         _hero.Text = SelectedHero(party) is { } trainee ? $"Trainee: {trainee.Name}" : "Choose trainee";
         _trainee.Text = TraineeText(party);
-        _coins.Text = CoinLabels.Format(party.Coins, _application.Config.Currency);
+        _coins.Text = _application.Config.Currency.Format(party.Coins);
         var planning = party.Plan?.Status == PartyPlanStatus.Draft;
         if (planning)
             _training.Hide();
@@ -218,7 +218,7 @@ public partial class HeroMastersPresenter : PanelContainer
         var training = _application.Config.Training;
         labels.AddChild(new Label
         {
-            Text = $"{CoinLabels.Format(technique.Price, _application.Config.Currency)}  ·  {training.RequiredProgress} progress  ·  "
+            Text = $"{_application.Config.Currency.Format(technique.Price)}  ·  {training.RequiredProgress} progress  ·  "
                 + $"test every {TrainingLabels.Duration(training.GetTestSeconds(technique.TrainingSeconds))}",
             ThemeTypeVariation = "SecondaryLabel"
         });

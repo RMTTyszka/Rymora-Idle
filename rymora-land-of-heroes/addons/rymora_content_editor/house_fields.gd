@@ -7,14 +7,13 @@ extends VBoxContainer
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const CoinField = preload("res://addons/rymora_content_editor/coin_field.gd")
 const SpriteField = preload("res://addons/rymora_content_editor/sprite_field.gd")
 
 const PAGE_CONSTRUCTION := "Construction"
 const PAGE_FEATURES := "Features"
 const PAGE_SPRITE := "Sprite"
 const INT_MAX := 2147483647
-## Largest whole price the editor writes: a JSON number stays exact up to 2^53.
-const PRICE_MAX := 9007199254740992
 const PARTS := {
 	"Carpentry": "Carpentry (planks)",
 	"Blacksmithing": "Blacksmithing (ingots)",
@@ -28,7 +27,7 @@ var _minimum_level := LineEdit.new()
 var _storage_weight := LineEdit.new()
 var _workstations := LineEdit.new()
 var _kept_animals := LineEdit.new()
-var _permit_price := LineEdit.new()
+var _permit_price := CoinField.new(true)
 var _allows_plants := CheckBox.new()
 var _raises_animals := CheckBox.new()
 var _sprite := SpriteField.new()
@@ -46,7 +45,9 @@ func add_pages(add_page: Callable) -> void:
 		_part_boxes[part] = box
 	_add_input(construction, "Total needed by each part", _total)
 	_add_input(construction, "Minimum material level", _minimum_level)
-	_add_input(construction, "Building Charter price (copper)", _permit_price)
+	_add_label(construction, "Building Charter price")
+	_permit_price.edited.connect(func() -> void: edited.emit())
+	construction.add_child(_permit_price)
 	var features: VBoxContainer = add_page.call(PAGE_FEATURES)
 	_add_input(features, "Storage weight", _storage_weight)
 	_add_input(features, "Workstations", _workstations)
@@ -69,7 +70,7 @@ func display(record: Dictionary) -> void:
 	_storage_weight.text = Files.number_text(Files.field(record, "storageWeight"))
 	_workstations.text = Files.number_text(Files.field(record, "workstations"))
 	_kept_animals.text = Files.number_text(Files.field(record, "keptAnimals"))
-	_permit_price.text = Files.number_text(Files.field(record, "permitPrice"))
+	_permit_price.set_copper(Files.field(record, "permitPrice"))
 	_allows_plants.button_pressed = Files.field(record, "allowsPlants", false) == true
 	_raises_animals.button_pressed = Files.field(record, "raisesAnimals", false) == true
 	_sprite.load_sprite(Files.field(record, "sprite"))
@@ -87,12 +88,9 @@ func apply_to(record: Dictionary) -> Dictionary:
 	var level := _whole_number(_minimum_level.text, 1)
 	if level < 0:
 		return _failure(PAGE_CONSTRUCTION, "Enter a whole minimum level of one or more.")
-	var price := -1
-	if not _permit_price.text.strip_edges().is_empty():
-		var text := _permit_price.text.strip_edges()
-		price = text.to_int() if text.is_valid_int() and text.to_int() <= PRICE_MAX else -1
-		if price < 0:
-			return _failure(PAGE_CONSTRUCTION, "Enter a whole Building Charter price in copper, zero or more, or leave it empty while it is not set.")
+	var price := _permit_price.copper()
+	if not price.error.is_empty():
+		return _failure(PAGE_CONSTRUCTION, "Building Charter price: %s Leave it empty while it is not set." % price.error)
 	var weight := Files.number(_storage_weight.text)
 	if is_nan(weight) or weight < 0.0:
 		return _failure(PAGE_FEATURES, "Enter a storage weight of zero or more.")
@@ -111,10 +109,10 @@ func apply_to(record: Dictionary) -> Dictionary:
 	Files.set_field(record, "storageWeight", weight)
 	Files.set_field(record, "workstations", workstations)
 	Files.set_field(record, "keptAnimals", kept)
-	if price < 0:
+	if price.copper == null:
 		Files.erase_field(record, "permitPrice")
 	else:
-		Files.set_field(record, "permitPrice", price)
+		Files.set_field(record, "permitPrice", price.copper)
 	Files.set_field(record, "allowsPlants", _allows_plants.button_pressed)
 	Files.set_field(record, "raisesAnimals", _raises_animals.button_pressed)
 	if sprite.sprite == null:

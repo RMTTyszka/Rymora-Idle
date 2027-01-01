@@ -9,10 +9,10 @@ signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const Options = preload("res://addons/rymora_content_editor/option_choices.gd")
+const CoinField = preload("res://addons/rymora_content_editor/coin_field.gd")
 const CombatValues = preload("res://addons/rymora_content_editor/combat_values.gd")
 const POWERS_PATH := "res://assets/data/content/powers.json"
 const KINDS := {"Power": "Power", "Condition": "Condition", "Value": "Value"}
-const MAX_PRICE := 999999999
 const MAX_TRAINING_SECONDS := 2592000
 const KIND_WIDTH := 120
 const ITEM_WIDTH := 180
@@ -177,7 +177,7 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	var power := SearchablePicker.option()
 	var condition := SearchablePicker.option()
 	var value := SearchablePicker.option()
-	var price := _spin(0, MAX_PRICE, "copper", 140)
+	var price := CoinField.new()
 	var time := _spin(1, MAX_TRAINING_SECONDS, "s", 120)
 	kind.custom_minimum_size.x = KIND_WIDTH
 	power.custom_minimum_size.x = ITEM_WIDTH
@@ -187,7 +187,7 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	_fill(power, _powers, str(Files.field(original, "powerId", "")))
 	_fill(condition, CombatValues.CONDITIONS, str(Files.field(original, "condition", "Always")))
 	_fill(value, _value_choices, _saved_value_id(Files.field(original, "value", null)))
-	price.value = _number(Files.field(original, "price", 0), 0)
+	price.set_copper(Files.field(original, "price", 0))
 	time.value = _number(Files.field(original, "trainingSeconds", 60), 60)
 	_field_control(fields, "Type", kind)
 	var power_field := _field_control(fields, "Power", power)
@@ -211,14 +211,16 @@ func _add_technique(master: Dictionary, original: Dictionary) -> void:
 	)
 	for option in [power, condition, value]:
 		option.item_selected.connect(func(_index: int) -> void: _changed())
-	for spin in [price, time]:
-		spin.value_changed.connect(func(_value: float) -> void: _changed())
+	price.edited.connect(_changed)
+	time.value_changed.connect(func(_value: float) -> void: _changed())
 
 
 func _serialize_technique(technique: Dictionary) -> Dictionary:
 	var kind := Options.value(technique.kind)
-	for spin in [technique.price, technique.time]:
-		spin.apply()
+	technique.time.apply()
+	var price: Dictionary = technique.price.copper()
+	if not price.error.is_empty():
+		return {}
 	var entry: Dictionary = technique.source.duplicate(true)
 	for key in ["powerId", "condition", "value"]:
 		entry.erase(Files.field_key(entry, key))
@@ -243,7 +245,7 @@ func _serialize_technique(technique: Dictionary) -> Dictionary:
 			return {}
 	Files.set_field(entry, "id", technique.id)
 	Files.set_field(entry, "kind", kind)
-	Files.set_field(entry, "price", int(technique.price.value))
+	Files.set_field(entry, "price", price.copper)
 	Files.set_field(entry, "trainingSeconds", int(technique.time.value))
 	return entry
 

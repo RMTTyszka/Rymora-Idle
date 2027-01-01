@@ -238,7 +238,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.CollectionFailed => entry.Quantity == 1
                 ? $"Gathering failed · {location}"
                 : $"{entry.Quantity:N0} failed gathering attempts · {location}",
-            ActivityEventKind.ItemSold => $"Sold {entry.Quantity:N0} × {crafted} for {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
+            ActivityEventKind.ItemSold => $"Sold {entry.Quantity:N0} × {crafted} for {_application.Config.Currency.Format(entry.Coins)} · {location}",
             ActivityEventKind.ItemLooted => $"Looted {entry.Quantity:N0} × {crafted} · {location}",
             ActivityEventKind.LootLeftOnGround => $"Left {entry.Quantity:N0} × {crafted} on the ground · {location}",
             ActivityEventKind.ItemDiscarded => $"Threw away {entry.Quantity:N0} × {crafted} · {location}",
@@ -257,7 +257,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.AnimalReleased => $"Released {entry.Subject} · {location}",
             ActivityEventKind.AnimalDied => $"{entry.Subject} died · {location}",
             ActivityEventKind.AnimalRanAway => $"Tamed {entry.Subject} (level {entry.Level}), but it ran away · {location}",
-            ActivityEventKind.HousePermitBought => $"Bought the Building Charter for {entry.Subject} for {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
+            ActivityEventKind.HousePermitBought => $"Bought the Building Charter for {entry.Subject} for {_application.Config.Currency.Format(entry.Coins)} · {location}",
             ActivityEventKind.HouseStarted => $"Started building the house: {entry.Subject} · {location}",
             ActivityEventKind.HouseBuilt => $"Finished the house: {entry.Subject} · {location}",
             ActivityEventKind.ItemStored => $"Stored {entry.Quantity:N0} × {crafted} in the house · {location}",
@@ -282,7 +282,7 @@ public partial class HeroHistoryPresenter : PanelContainer
             ActivityEventKind.HeroJoinedParty => $"Joined party {entry.Subject}",
             ActivityEventKind.HeroLeftParty => $"Left party {entry.Subject}",
             ActivityEventKind.PartyLeaderChanged => $"Became leader of party {entry.Subject}",
-            ActivityEventKind.TrainingStarted => $"Started training with {entry.Subject} for {CoinLabels.Format(entry.Coins, _application.Config.Currency)} · {location}",
+            ActivityEventKind.TrainingStarted => $"Started training with {entry.Subject} for {_application.Config.Currency.Format(entry.Coins)} · {location}",
             ActivityEventKind.TrainingCompleted => $"Finished training with {entry.Subject} · {location}",
             ActivityEventKind.CraftingStarted => $"Started crafting {crafted} · {location}",
             ActivityEventKind.ItemCrafted => $"Crafted {entry.Quantity:N0} × {crafted} · {location}",

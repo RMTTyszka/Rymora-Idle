@@ -775,7 +775,7 @@ public partial class HeroDashboardPresenter : Control
             var price = _application.Pricing.GetPrice(item, item.Quantity);
             var title = $"{ItemName(item)}  ×{item.Quantity:N0}";
             var buyer = _application.FindBuyer(position, item)!.Name;
-            var description = $"{CoinLabels.Format(price, _application.Config.Currency)} for the stack · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
+            var description = $"{_application.Config.Currency.Format(price)} for the stack · {buyer}{(showSeller ? $" · {seller.Name}" : "")}";
             var (button, _, _) = AddRow(_activityList, title, description, drafting ? "Add sale" : "Sell", "Sell items", item.Level);
             var stack = new SaleItem(seller, item);
             button.Pressed += () => ChooseSaleAmount(stack, sale => StartPlannableActivity(sale, id => _application.SellItem(id, sale)));

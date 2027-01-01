@@ -75,7 +75,7 @@ public partial class HeroInventoryPresenter : PanelContainer
         }
 
         var party = _application.Parties.Selected;
-        _coins.Text = party is null ? "" : CoinLabels.Format(party.Coins, _application.Config.Currency);
+        _coins.Text = party is null ? "" : _application.Config.Currency.Format(party.Coins);
         var heroes = _application.Parties.All.SelectMany(group => group.Members.Select(hero => (Hero: hero, group.Position))).ToArray();
         var carriers = DisplayOrder.ByName(heroes, entry => entry.Hero.Name)
             .SelectMany(entry => entry.Hero.Mount is { } mount

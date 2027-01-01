@@ -350,7 +350,7 @@ public sealed partial class GameApplication
 
         if (!party.TrySpendCoins(price))
         {
-            return ActionStart.Refused($"The party can't pay {price:N0} copper for the Building Charter.");
+            return ActionStart.Refused($"The party can't pay {Config.Currency.Format(price)} for the Building Charter.");
         }
 
         World.GrantHousePermit(type.Id);

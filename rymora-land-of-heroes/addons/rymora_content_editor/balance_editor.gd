@@ -2,6 +2,7 @@
 extends VBoxContainer
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
+const CoinField = preload("res://addons/rymora_content_editor/coin_field.gd")
 const CONFIG_PATH := "res://assets/data/game_config.json"
 const VALIDATOR_PATH := "res://src/Godot/Content/BalanceConfigValidator.cs"
 
@@ -71,6 +72,8 @@ const LABELS := {
 	"monsterMagicLevels.chances.#.chancePercent": "Monster gear roll %d: chance",
 	"carrying.riderBodyWeight": "Rider body weight on a mount",
 }
+## Settings that are prices: shown as gold, silver and copper, stored as copper.
+const COIN_SETTINGS := ["selling.basePrices"]
 const UNITS := {
 	"placeLevels.victoriesBeforeBoss": "weight",
 	"encounterProbability": "%",
@@ -93,7 +96,6 @@ const UNITS := {
 	"powerDelay.fullReductionTotal": "test total",
 	"collection.levelChances": "%",
 	"combatStrategy.lifePercents": "%",
-	"selling.basePrices": "copper",
 	"itemLevelBonuses.weaponAttackSpeedPerLevel": "points per level",
 	"itemLevelBonuses.feetAttackSpeedPerLevel": "points per level",
 	"attackSpeed.percentPerPoint": "% per point",
@@ -230,7 +232,14 @@ func _add_setting(section: String, path: Array, labels: Array, value: Variant) -
 
 	var input: Control
 	var original_text := str(value)
-	if value is bool:
+	var is_coin := (value is int or value is float) and _is_coin(labels)
+	if is_coin:
+		var coins := CoinField.new()
+		coins.set_copper(value)
+		coins.edited.connect(_mark_dirty)
+		original_text = str(int(value))
+		input = coins
+	elif value is bool:
 		var toggle := CheckBox.new()
 		toggle.button_pressed = value
 		toggle.toggled.connect(func(_enabled: bool) -> void: _mark_dirty())
@@ -251,7 +260,7 @@ func _add_setting(section: String, path: Array, labels: Array, value: Variant) -
 	row.add_child(unit)
 	_section(section).add_child(row)
 	_fields.append({
-		"section": section, "path": path, "input": input, "row": row, "type": typeof(value),
+		"section": section, "path": path, "input": input, "row": row, "type": typeof(value), "coin": is_coin,
 		"original": original_text, "label": label.text,
 		"search": ("%s %s %s %s" % [section, label.text, field_path, unit.text]).to_lower(),
 	})
@@ -299,6 +308,14 @@ func _save_config() -> void:
 		var value: Variant
 		if field.type == TYPE_BOOL:
 			value = field.input.button_pressed
+		elif field.coin:
+			var amount: Dictionary = field.input.copper()
+			if not amount.error.is_empty():
+				_status.text = "%s: %s" % [field.label, amount.error]
+				return
+			if str(amount.copper) == field.original:
+				continue
+			value = amount.copper
 		else:
 			var input: String = field.input.text
 			if input == field.original:
@@ -335,7 +352,9 @@ func _save_config() -> void:
 	_source = saved.source
 	_dirty = false
 	for field in _fields:
-		if field.type != TYPE_BOOL:
+		if field.coin:
+			field.original = str(field.input.copper().copper)
+		elif field.type != TYPE_BOOL:
 			field.original = field.input.text
 	_status.text = "Global settings saved. Changes take effect when the game starts again."
 
@@ -374,6 +393,15 @@ static func _display_path(path: Array) -> String:
 	for part: String in path:
 		names.append(part.capitalize())
 	return " / ".join(names)
+
+
+static func _is_coin(path: Array) -> bool:
+	var prefix := ""
+	for part: String in path:
+		prefix = part if prefix.is_empty() else "%s.%s" % [prefix, part]
+		if prefix in COIN_SETTINGS:
+			return true
+	return false
 
 
 static func _unit(path: Array) -> String:

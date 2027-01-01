@@ -53,15 +53,19 @@ func _run() -> void:
 	monster.configure(RecordEditor.Catalog.MONSTERS)
 	root.add_child(monster)
 	monster.reload_data()
-	monster._display_record(1)
-	var monster_id: String = monster._record_at(1).id
+	var monster_index := 0
+	for index in monster._records.size():
+		if monster._record_at(index).id == regions_before[0].encounters[0].monsters[0].creatureId:
+			monster_index = index
+	monster._display_record(monster_index)
+	var monster_id: String = monster._record_at(monster_index).id
 	_check(regions_before[0].encounters[0].monsters[0].creatureId == monster_id, "The test creature is referenced by an encounter")
 	_check(monster._key.editable, "Existing creature name should be editable")
 	monster._key.text = "Renamed test creature"
 	monster._mark_dirty()
 	monster._save_record()
 	var new_creatures: Array = Files.read_array(RecordEditor.PATHS[RecordEditor.Catalog.MONSTERS]).data
-	_check(new_creatures[1].id == monster_id and new_creatures[1].name == "Renamed test creature", "Creature rename preserves GUID")
+	_check(new_creatures[monster_index].id == monster_id and new_creatures[monster_index].name == "Renamed test creature", "Creature rename preserves GUID")
 	_check(Files.read_array(REGIONS).data == regions_before, "Creature rename preserves encounter references")
 	var monsters := MonsterCatalog.new()
 	monsters.reload()

@@ -274,7 +274,8 @@
   },
   "currency": {
 	"copperPerSilver": 100,
-	"silverPerGold": 100
+	"silverPerGold": 100,
+	"goldPerPlatinum": 100
   },
   "selling": {
 	"basePrices": {
@@ -289,7 +290,7 @@
 	  "Herb": 188,
 	  "Gem": 375
 	},
-	"levelGrowth": 3.16227766,
+	"levelGrowth": 1.5,
 	"rareMultiplier": 5,
 	"equipmentMultiplier": 1.5
   }
