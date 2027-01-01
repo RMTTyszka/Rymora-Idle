@@ -47,7 +47,7 @@ public partial class HeroDashboardPresenter
             return;
         }
 
-        var summary = $"{animal.Creature.Name} · Level {animal.Level}";
+        var summary = $"{animal.Creature.Name} · {EnumLabels.SexOf(animal.Creature)} · Level {animal.Level}";
         if (_application.CanTrainAt(position))
         {
             var atHighestLevel = _application.IsAtHighestLevel(animal);
@@ -77,7 +77,7 @@ public partial class HeroDashboardPresenter
         {
             var mount = owner.Mount!;
             var speed = _application.MountTraitsOf(mount) is { } traits ? $" · +{traits.SpeedPercent:0.#}% travel speed" : string.Empty;
-            var (release, _, _) = AddRow(_activityList, "Mount", $"{mount.Name} · {owner.Name}{speed}", "Release");
+            var (release, _, _) = AddRow(_activityList, "Mount", $"{mount.Name} · {EnumLabels.SexOf(mount)} · {owner.Name}{speed}", "Release");
             release.Pressed += () => ConfirmRelease("Release mount", $"Release {mount.Name}? It leaves for good, with everything it carries.", id => _application.ReleaseMount(id, owner.Id));
             _animalButtons.Add(release);
         }

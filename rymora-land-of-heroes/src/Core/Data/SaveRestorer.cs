@@ -294,6 +294,11 @@ public static class SaveRestorer
     {
         var creature = RestoreCreature(save, resolver, config, findRace, findLife, !save.PointsExcludeBonuses);
         RestoreKnowledge(creature, save.Knowledge ?? CombatKnowledgeData.Empty, powers);
+        if (save.Sex is { } sex)
+        {
+            creature.AssignSex(sex);
+        }
+
         return creature;
     }
 

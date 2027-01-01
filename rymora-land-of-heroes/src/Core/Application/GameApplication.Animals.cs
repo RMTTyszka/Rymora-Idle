@@ -185,6 +185,7 @@ public sealed partial class GameApplication
         var id = World.SelectTamableCreature(party.Position, Config.EncounterTuning.SecondaryPoolChance, CreateRollRecorder(party))!;
         var isMount = _monsterOf(id)?.IsMountable == true;
         var creature = _monsterFactory(new CreatureTemplate(id, null, id), level);
+        creature.AssignSex(DrawSex());
         if (isMount ? hero.Mount is not null : party.IsAnimalOwned)
         {
             RecordActivity(party, ActivityEventKind.AnimalRanAway, subject: creature.Name, level: level, actor: hero);
@@ -245,6 +246,20 @@ public sealed partial class GameApplication
         }
 
         return animal.Protects(World.GetTerrain(party.Position).Type, World.GetLocationLevel(party.Position));
+    }
+
+    /// <summary>Female with the chance the config gives, male otherwise.</summary>
+    private Sex DrawSex() => _randomSource.NextInclusive(1, 100) <= Config.Animals.FemaleChancePercent ? Sex.Female : Sex.Male;
+
+    /// <summary>A creature tamed before sex existed gets one drawn, once: it is saved with it from then on.</summary>
+    private void GiveSexToTamedCreatures()
+    {
+        var kept = House is { } house ? house.KeptAnimals.Select(animal => animal.Creature).Concat(house.KeptMounts) : [];
+        var withParty = Parties.All.SelectMany(party => party.Members).SelectMany(hero => new[] { hero.Companion?.Creature, hero.Mount });
+        foreach (var creature in withParty.OfType<Creature>().Concat(kept).Where(creature => creature.Sex is null))
+        {
+            creature.AssignSex(DrawSex());
+        }
     }
 
     /// <summary>After a combat, the animals that fell are gone for good.</summary>

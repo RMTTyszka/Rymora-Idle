@@ -313,6 +313,11 @@ public sealed class Creature
     /// <summary>Takes <paramref name="mount"/> as the mount, in place of the one the hero had.</summary>
     public void SetMount(Creature? mount) => Mount = mount;
 
+    /// <summary>The sex of a tamed animal or mount, drawn when it was tamed; null for a hero or a monster, which have none.</summary>
+    public Sex? Sex { get; private set; }
+
+    public void AssignSex(Sex sex) => Sex = sex;
+
     /// <summary>Whether combat loot goes into the mount's inventory before the hero's own (Ramiro, 2026-12-28).</summary>
     public bool PrioritizesMountInventory { get; set; }
 

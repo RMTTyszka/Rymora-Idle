@@ -110,7 +110,8 @@ public static class SaveSnapshotBuilder
             GossipProgress: creature.GossipProgress.Count == 0 ? null : creature.GossipProgress.ToDictionary(),
             Companion: creature.Companion is { } animal ? CreateAnimal(animal) : null,
             Mount: creature.Mount is { } mount ? CreateCreature(mount) : null,
-            PrioritizesMountInventory: creature.PrioritizesMountInventory);
+            PrioritizesMountInventory: creature.PrioritizesMountInventory,
+            Sex: creature.Sex);
     }
 
     private static IReadOnlyDictionary<string, StatSaveData> CreateStats<TStat>(StatBlock<TStat> stats)

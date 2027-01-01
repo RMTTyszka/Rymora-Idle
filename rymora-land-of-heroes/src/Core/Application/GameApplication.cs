@@ -115,6 +115,7 @@ public sealed partial class GameApplication
         _lootDistributor = new LootDistributor(config.Carrying);
         PlayTimeSeconds = playTimeSeconds;
         TeachHeroesTheStartPlace();
+        GiveSexToTamedCreatures();
     }
 
     public WorldState World { get; }

@@ -35,6 +35,36 @@ public sealed class AnimalTamingTests
         Assert.Equal(animalLevel, app.GetTamedAnimalLevel(Grove));
     }
 
+    [Theory]
+    [InlineData(100, Sex.Female)]
+    [InlineData(0, Sex.Male)]
+    public void A_tamed_animal_is_female_with_the_chance_of_the_config_and_male_otherwise(int femaleChancePercent, Sex expected)
+    {
+        var (app, party) = CreateApplication(femaleChancePercent: femaleChancePercent);
+
+        app.StartTamingActivity(party.Id, party.Leader!.Id);
+        app.Update(30);
+
+        Assert.Equal(expected, party.Leader!.Companion!.Creature.Sex);
+    }
+
+    [Fact]
+    public void An_animal_from_a_save_without_sex_gets_one_drawn_once_and_keeps_it()
+    {
+        var (app, party) = CreateApplication(femaleChancePercent: 100);
+        party.Leader!.SetCompanion(new TamedAnimal(TestObjectMother.CreateLeveledMonster(new CreatureTemplate(Wolf, null, Wolf), 1), TerrainType.Plain));
+        var withoutSex = JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(app.CreateSaveData(DateTimeOffset.UnixEpoch)))!;
+
+        var loaded = SaveRestorer.Restore(withoutSex, CreateWorld(1, [Wolf], null, false), app.Config, TestObjectMother.CreateLeveledMonster);
+        Assert.Equal(Sex.Female, loaded.Parties.Get(party.Id).Leader!.Companion!.Creature.Sex);
+
+        var saved = JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(loaded.CreateSaveData(DateTimeOffset.UnixEpoch)))!;
+        var never = app.Config with { Animals = app.Config.Animals with { FemaleChancePercent = 0 } };
+        var reloaded = SaveRestorer.Restore(saved, CreateWorld(1, [Wolf], null, false), never, TestObjectMother.CreateLeveledMonster);
+
+        Assert.Equal(Sex.Female, reloaded.Parties.Get(party.Id).Leader!.Companion!.Creature.Sex);
+    }
+
     [Fact]
     public void Taming_tests_animal_taming_with_charisma()
     {
@@ -394,11 +424,12 @@ public sealed class AnimalTamingTests
 
     private static (GameApplication App, GameParty Party) CreateApplication(
         int placeLevel = 1, IReadOnlyList<string>? tamable = null, int maxLevel = 20, float encounterProbability = 0, GameParty? otherParty = null, GameParty? thirdParty = null, bool hardTests = false,
-        bool safePlace = false, int progressPerLevel = 500, IReadOnlyDictionary<string, double>? tamableChances = null, bool stable = false)
+        bool safePlace = false, int progressPerLevel = 500, IReadOnlyDictionary<string, double>? tamableChances = null, bool stable = false,
+        int femaleChancePercent = 50)
     {
         var party = new GameParty("tamer", Grove);
         party.AddMember(TestObjectMother.CreateCreature("Tamer"));
-        var config = TestObjectMother.CreateGameConfig(encounterProbability) with { Animals = new AnimalConfig(30, 10, maxLevel, progressPerLevel) };
+        var config = TestObjectMother.CreateGameConfig(encounterProbability) with { Animals = new AnimalConfig(30, 10, maxLevel, progressPerLevel, femaleChancePercent) };
         if (hardTests)
         {
             config = config with { SkillTests = SkillTestConfig.Default };

@@ -541,14 +541,14 @@ public partial class HeroHousePresenter : PanelContainer
         {
             var take = new Button { Text = "Take", CustomMinimumSize = new Vector2(106, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
             take.Pressed += () => ChooseKeeper(party, "Take animal", hero => _application.WhyCannotTakeAnimal(party.Id, hero.Id, animal), hero => _application.TakeAnimal(party.Id, hero.Id, animal));
-            _animals.AddChild(Card(animal.Creature.Name, StableLines($"Animal · Level {animal.Level}", animal.Creature.Name, stable), take));
+            _animals.AddChild(Card(animal.Creature.Name, StableLines($"Animal · {EnumLabels.SexOf(animal.Creature)} · Level {animal.Level}", animal.Creature.Name, stable), take));
         }
 
         foreach (var mount in house?.KeptMounts ?? [])
         {
             var take = new Button { Text = "Take", CustomMinimumSize = new Vector2(106, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
             take.Pressed += () => ChooseKeeper(party, "Take mount", hero => _application.WhyCannotTakeMount(party.Id, hero.Id, mount), hero => _application.TakeMount(party.Id, hero.Id, mount));
-            _animals.AddChild(Card(mount.Name, StableLines("Mount", mount.Name, stable), take));
+            _animals.AddChild(Card(mount.Name, StableLines($"Mount · {EnumLabels.SexOf(mount)}", mount.Name, stable), take));
         }
 
         _animals.AddChild(new Label { Text = "With the party", ThemeTypeVariation = "SectionTitle" });
@@ -556,13 +556,13 @@ public partial class HeroHousePresenter : PanelContainer
         {
             if (hero.Companion is { } companion)
             {
-                _animals.AddChild(PartyCreatureCard(party, companion.Creature.Name, $"Animal · {hero.Name}", hero,
+                _animals.AddChild(PartyCreatureCard(party, companion.Creature.Name, $"Animal · {EnumLabels.SexOf(companion.Creature)} · {hero.Name}", hero,
                     () => _application.WhyCannotKeepAnimal(party.Id, hero.Id), () => _application.KeepAnimal(party.Id, hero.Id)));
             }
 
             if (hero.Mount is { } mount)
             {
-                _animals.AddChild(PartyCreatureCard(party, mount.Name, $"Mount · {hero.Name}", hero,
+                _animals.AddChild(PartyCreatureCard(party, mount.Name, $"Mount · {EnumLabels.SexOf(mount)} · {hero.Name}", hero,
                     () => _application.WhyCannotKeepMount(party.Id, hero.Id), () => _application.KeepMount(party.Id, hero.Id)));
             }
         }

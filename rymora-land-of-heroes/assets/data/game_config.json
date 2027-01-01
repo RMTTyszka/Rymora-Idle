@@ -17,7 +17,8 @@
 	"tamingActionTime": 30,
 	"trainingActionTime": 10,
 	"maxLevel": 20,
-	"progressPerLevel": 500
+	"progressPerLevel": 500,
+	"femaleChancePercent": 50
   },
   "gossip": {
 	"testSeconds": 20

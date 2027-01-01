@@ -29,9 +29,9 @@ internal sealed partial class TamedTag : PanelContainer
     }
 
     public static TamedTag ForAnimal(Creature owner, TamedAnimal animal) => new(owner, TamedKind.Animal, animal.Creature.Name,
-        $"{animal.Creature.Name} · Level {animal.Level} · {EnumLabels.Words(animal.Terrain)}");
+        $"{animal.Creature.Name} · {EnumLabels.SexOf(animal.Creature)} · Level {animal.Level} · {EnumLabels.Words(animal.Terrain)}");
 
-    public static TamedTag ForMount(Creature owner, Creature mount) => new(owner, TamedKind.Mount, mount.Name, $"Mount · {mount.Name}");
+    public static TamedTag ForMount(Creature owner, Creature mount) => new(owner, TamedKind.Mount, mount.Name, $"Mount · {mount.Name} · {EnumLabels.SexOf(mount)}");
 
     public override Variant _GetDragData(Vector2 atPosition)
     {

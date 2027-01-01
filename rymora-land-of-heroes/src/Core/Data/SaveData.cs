@@ -107,7 +107,8 @@ public sealed record CreatureSaveData(
     IReadOnlyDictionary<string, float>? PowerCooldowns = null,
     IReadOnlyDictionary<string, int>? GossipProgress = null,
     CreatureSaveData? Mount = null,
-    bool PrioritizesMountInventory = false);
+    bool PrioritizesMountInventory = false,
+    Sex? Sex = null);
 
 /// <summary>The animal a hero tamed: the creature as it stands and the terrain it was tamed on.</summary>
 public sealed record TamedAnimalSaveData(CreatureSaveData Creature, TerrainType Terrain, string? TrainingFocus = null, int TrainingProgress = 0);
