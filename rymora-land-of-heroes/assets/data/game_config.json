@@ -27,6 +27,8 @@
 	"workstationTotal": 2500,
 	"gardenGrowthSeconds": 3600,
 	"gardenYield": 10,
+	"stableUnitsPerHour": 10,
+	"stableStock": 100,
 	"unitWorth": {
 	  "plank": 50,
 	  "ingot": 125,
@@ -156,6 +158,7 @@
 	"fishingActionTime": 15,
 	"herbGatheringActionTime": 7.5,
 	"prospectingActionTime": 15,
+	"stableActionTime": 15,
 	"progressionReferenceTime": 3,
 	"levelChances": [[100], [90, 10], [30, 60, 10]],
 	"rareChance": 1,
@@ -253,7 +256,8 @@
   "alchemy": {
 	"potionHerbs": 5,
 	"elixirHerbs": 20,
-	"seedHerbs": 1
+	"seedHerbs": 1,
+	"seedPriceMultiplier": 2
   },
   "characterCreation": {
 	"heroCount": 3,

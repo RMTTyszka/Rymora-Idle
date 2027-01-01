@@ -7,6 +7,7 @@ using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Data;
 using RymoraLandOfHeroes.Core.Hero;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.Tests.ObjectMothers;
 using RymoraLandOfHeroes.Core.World;
@@ -141,7 +142,7 @@ public sealed class AnimalTamingTests
     [Fact]
     public void A_plan_step_to_tame_ends_with_the_animal_and_lets_the_next_step_run()
     {
-        var (app, party) = CreateApplication(safePlace: true, progressPerLevel: 1);
+        var (app, party) = CreateApplication(stable: true, progressPerLevel: 1);
         var hero = party.Leader!;
 
         Assert.True(app.BeginPlan(party.Id));
@@ -182,7 +183,7 @@ public sealed class AnimalTamingTests
     [Fact]
     public void A_full_training_bar_gives_the_animal_a_point_in_the_skill_or_attribute_trained_and_not_a_level()
     {
-        var (app, party) = CreateApplication(safePlace: true, progressPerLevel: 1);
+        var (app, party) = CreateApplication(stable: true, progressPerLevel: 1);
         var animal = party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 3);
         var strength = animal.Creature.Attributes[AttributeType.Strength].Points;
 
@@ -197,7 +198,7 @@ public sealed class AnimalTamingTests
     [Fact]
     public void Passed_tests_fill_the_bar_before_the_point_comes_and_the_bar_belongs_to_what_is_trained()
     {
-        var (app, party) = CreateApplication(safePlace: true, progressPerLevel: 100_000);
+        var (app, party) = CreateApplication(stable: true, progressPerLevel: 100_000);
         var animal = party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
         var agility = animal.Creature.Attributes[AttributeType.Agility].Points;
 
@@ -230,7 +231,7 @@ public sealed class AnimalTamingTests
     [Fact]
     public void Training_stops_when_the_animal_reaches_the_highest_level_and_is_unavailable_from_then()
     {
-        var (app, party) = CreateApplication(safePlace: true, maxLevel: 3);
+        var (app, party) = CreateApplication(stable: true, maxLevel: 3);
         var animal = party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 3);
 
         Assert.True(app.IsAtHighestLevel(animal));
@@ -239,7 +240,7 @@ public sealed class AnimalTamingTests
     }
 
     [Fact]
-    public void An_animal_is_trained_only_in_a_safe_place()
+    public void An_animal_is_trained_only_at_a_house_with_a_stable_and_not_at_any_safe_place()
     {
         var (app, party) = CreateApplication();
         party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
@@ -248,6 +249,10 @@ public sealed class AnimalTamingTests
         Assert.False(app.StartAnimalTrainingActivity(party.Id, party.Leader!.Id, AnimalFocus.Of(SkillType.Parry)));
 
         (app, party) = CreateApplication(safePlace: true);
+        party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
+        Assert.False(app.CanTrainAnimal(party.Id, party.Leader!.Id));
+
+        (app, party) = CreateApplication(stable: true);
         party.Leader!.SetCompanionForTest(Wolf, TerrainType.Plain, 1);
         Assert.True(app.CanTrainAnimal(party.Id, party.Leader!.Id));
     }
@@ -389,7 +394,7 @@ public sealed class AnimalTamingTests
 
     private static (GameApplication App, GameParty Party) CreateApplication(
         int placeLevel = 1, IReadOnlyList<string>? tamable = null, int maxLevel = 20, float encounterProbability = 0, GameParty? otherParty = null, GameParty? thirdParty = null, bool hardTests = false,
-        bool safePlace = false, int progressPerLevel = 500, IReadOnlyDictionary<string, double>? tamableChances = null)
+        bool safePlace = false, int progressPerLevel = 500, IReadOnlyDictionary<string, double>? tamableChances = null, bool stable = false)
     {
         var party = new GameParty("tamer", Grove);
         party.AddMember(TestObjectMother.CreateCreature("Tamer"));
@@ -400,7 +405,12 @@ public sealed class AnimalTamingTests
         }
 
         var app = new GameApplication(CreateWorld(placeLevel, tamable ?? [Wolf], tamableChances, safePlace), new[] { party, otherParty, thirdParty }.OfType<GameParty>(), config, TestObjectMother.CreateLeveledMonster,
-            new FixedRandomSource(hardTests ? 1 : 100));
+            new FixedRandomSource(hardTests ? 1 : 100), houseTypes: [new HouseType("villa", "Villa", 1, 1, [HousePart.Carpentry], 0, 0, false, true, 0)]);
+        if (stable)
+        {
+            app.World.RestoreHouse(new PlayerHouse(Grove, null, "villa"));
+        }
+
         return (app, party);
     }
 }

@@ -29,7 +29,8 @@ public partial class HeroDashboardPresenter : Control
         (PartyActionType.Hunt, "Hunting", "Hunt"),
         (PartyActionType.Fish, "Fishing", "Fish"),
         (PartyActionType.GatherHerbs, "Herb gathering", "Gather"),
-        (PartyActionType.Prospect, "Prospecting", "Prospect")
+        (PartyActionType.Prospect, "Prospecting", "Prospect"),
+        (PartyActionType.TendStable, "Stable", "Collect")
     ];
 
     private readonly List<(Button Button, PartyActionType Action, string Verb)> _gatherButtons = new();
@@ -882,6 +883,7 @@ public partial class HeroDashboardPresenter : Control
             PartyActionType.Fish => "Fishing",
             PartyActionType.GatherHerbs => "Gathering herbs",
             PartyActionType.Prospect => "Prospecting",
+            PartyActionType.TendStable => "Collecting from the stable",
             PartyActionType.Explore => _application.GetExplorationLevel(party.Id) is { } level ? $"Exploring · Level {level}" : "Exploring",
             PartyActionType.Rest => "Resting",
             PartyActionType.Train => "Training",

@@ -260,6 +260,7 @@ public static class SaveRestorer
         RestoreInventory(house.Storage, save.Storage ?? [], items, playTimeSeconds);
         RestoreInventory(house.Furniture, save.Furniture ?? [], items, playTimeSeconds);
         house.RestoreWorkstations(save.Workstations ?? []);
+        house.RestoreStableClocks((save.StableClocks ?? []).Select(clock => KeyValuePair.Create(clock.CreatureId, clock.SinceSeconds)));
         house.RestoreGarden((save.Garden ?? []).Select(plot => new GardenPlot(plot.HerbId, plot.SeedLevel, plot.PlantedAtSeconds, plot.Harvested)));
         var animals = (save.KeptAnimals ?? []).Select(animal =>
         {

@@ -19,7 +19,7 @@ namespace RymoraLandOfHeroes.Core.Tests.Application;
 public sealed class HouseTests
 {
     internal const string Cottage = "cottage";
-    private const string Manor = "manor";
+    internal const string Manor = "manor";
     internal static readonly TilePosition Field = new(0, 0);
     private static readonly TilePosition Town = new(1, 0);
     private static readonly TilePosition Woods = new(2, 0);
@@ -633,7 +633,8 @@ public sealed class HouseTests
     /// </summary>
     internal static (GameApplication App, GameParty Party) CreateApplication(int roll = Passing, int minimumLevel = 1, bool withSecondParty = false, int[]? sequence = null,
         bool withPermits = true, long coins = 0, ItemCatalog? items = null, EffectCatalog? effects = null, int gardenPlots = 0,
-        IReadOnlyList<CraftingRecipe>? recipes = null, IReadOnlyDictionary<PartyActionType, HazardMaterials>? hazardMaterials = null)
+        IReadOnlyList<CraftingRecipe>? recipes = null, IReadOnlyDictionary<PartyActionType, HazardMaterials>? hazardMaterials = null,
+        Func<string, MonsterTemplate?>? monsterOf = null, SkillTestConfig? skillTests = null, IRandomSource? random = null)
     {
         var party = new GameParty("builders", Field, coins);
         party.AddMember(TestObjectMother.CreateCreature("Builder"));
@@ -648,9 +649,9 @@ public sealed class HouseTests
         var cottage = new HouseType(Cottage, "Cottage", CottageTotal, minimumLevel, [HousePart.Carpentry, HousePart.Blacksmithing], 100, 1, gardenPlots > 0, false, 2,
             PermitPrice: CottagePermit, FurnitureSlots: 2, GardenPlots: gardenPlots);
         var manor = new HouseType(Manor, "Manor", 2_000, 1, [HousePart.Carpentry, HousePart.Blacksmithing, HousePart.AnimalTaming], 300, 3, true, true, 4);
-        var config = TestObjectMother.CreateGameConfig() with { SkillTests = SkillTestConfig.Default };
-        var app = new GameApplication(CreateWorld(hazardMaterials), parties, config, TestObjectMother.CreateMonster, sequence is null ? new FixedRandomSource(roll) : new SequenceRandomSource(sequence),
-            progressionRandomSource: new FixedRandomSource(10_000), recipes: recipes, houseTypes: [cottage, manor], items: items, effects: effects);
+        var config = TestObjectMother.CreateGameConfig() with { SkillTests = skillTests ?? SkillTestConfig.Default };
+        var app = new GameApplication(CreateWorld(hazardMaterials), parties, config, TestObjectMother.CreateMonster, random ?? (sequence is null ? new FixedRandomSource(roll) : new SequenceRandomSource(sequence)),
+            progressionRandomSource: new FixedRandomSource(10_000), recipes: recipes, houseTypes: [cottage, manor], items: items, effects: effects, monsterOf: monsterOf);
         if (withPermits)
         {
             app.World.GrantHousePermit(Cottage);

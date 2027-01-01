@@ -108,7 +108,7 @@ public sealed partial class GameApplication
         _gatheringAndCraftingTests = new SkillTester(config.SkillTests, _randomSource, _progressionRandomSource, config.SkillTests.GatheringAndCrafting);
         _items = items ?? ItemCatalog.Empty;
         _equipment = equipment ?? EquipmentCatalog.Empty;
-        Pricing = new ItemPricing(config.Selling, world.RareMaterials, CraftingRecipes, _items);
+        Pricing = new ItemPricing(config.Selling, world.RareMaterials, CraftingRecipes, _items, config.Alchemy.SeedPriceMultiplier);
         _monsterDrops = monsterDrops ?? NoMonsterDrops.Instance;
         _monsterSheets = new MonsterSheetBuilder(config.Bestiary, powers);
         _lootRoller = new LootRoller(_randomSource);
@@ -412,9 +412,10 @@ public sealed partial class GameApplication
                 PartyActionType.Fish => ActivityEventKind.FishingStarted,
                 PartyActionType.GatherHerbs => ActivityEventKind.HerbGatheringStarted,
                 PartyActionType.Prospect => ActivityEventKind.ProspectingStarted,
+                PartyActionType.TendStable => ActivityEventKind.StableCollectionStarted,
                 _ => ActivityEventKind.WoodcuttingStarted
             };
-            RecordActivity(party, kind, subject: World.DecidesGatheredMaterial(request.ActionType) ? null : request.ItemName,
+            RecordActivity(party, kind, subject: DecidesGatheredMaterial(request.ActionType) ? null : request.ItemName,
                 actor: ActingHero(party, request), materialKind: GatheringAction.For(request.ActionType).MaterialKind);
         }
         else if (request.ActionType == PartyActionType.Explore)
@@ -874,7 +875,7 @@ public sealed partial class GameApplication
         bool IsRequested(MaterialItem item) => item.Level == itemLevel
             && (string.Equals(item.Id, itemName, StringComparison.OrdinalIgnoreCase) || string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
 
-        if (World.DecidesGatheredMaterial(action))
+        if (DecidesGatheredMaterial(action))
         {
             var available = GetGatheringMaterialsAt(position, action) ?? [];
             return available.Count > 0 && (!requireItem || available.Any(IsRequested));
@@ -1748,7 +1749,7 @@ public sealed partial class GameApplication
     {
         var request = state.Request;
         var gathering = GatheringAction.For(request.ActionType);
-        var tileDecidesMaterial = World.DecidesGatheredMaterial(request.ActionType);
+        var tileDecidesMaterial = DecidesGatheredMaterial(request.ActionType);
         var fixedMaterial = tileDecidesMaterial ? null : GetRequestedMaterial(party.Position, request, gathering.MaterialKind);
         if (tileDecidesMaterial ? GetGatheringMaterialsAt(party.Position, request.ActionType) is not { Count: > 0 } : fixedMaterial is null)
         {
@@ -1765,11 +1766,11 @@ public sealed partial class GameApplication
 
         var bonus = World.GetGatheringBonus(request.ActionType);
         var inventoryFull = false;
-        var gardenEmpty = false;
-        var harvestsGarden = IsGardenHarvest(party.Position, request.ActionType);
+        var houseEmpty = false;
+        var harvestedHouse = HarvestedHouseAt(party.Position, request.ActionType);
         var previousCycles = state.ExecutedCount;
         var gathered = 0;
-        var tileResults = tileDecidesMaterial ? new Dictionary<(string Name, int? Level, bool Collected), int>() : null;
+        var tileResults = tileDecidesMaterial ? new Dictionary<(string Name, int? Level, bool Collected, MaterialKind? Kind), int>() : null;
         Dictionary<int, int>? bonusResults = null;
         var recordRoll = CreateRollRecorder(party);
         var hasEncounters = World.GetEncounters(party.Position, EncounterContext.Travel).Count > 0;
@@ -1785,7 +1786,7 @@ public sealed partial class GameApplication
                 state.CurrentMaterial ??= SelectGatheredMaterial();
                 if (state.CurrentMaterial is null)
                 {
-                    gardenEmpty = true;
+                    houseEmpty = true;
                     break;
                 }
             }
@@ -1808,7 +1809,7 @@ public sealed partial class GameApplication
             }
 
             var collected = TryCollect(material) || TryCollect(material);
-            if (collected && harvestsGarden && !HarvestGarden(party.Position, material))
+            if (collected && harvestedHouse is not null && !TakeFromHouse(harvestedHouse, request.ActionType, material))
             {
                 collected = false;
             }
@@ -1829,7 +1830,7 @@ public sealed partial class GameApplication
 
             if (tileResults is not null)
             {
-                var result = (material.Name, Level: LevelToTell(material), collected);
+                var result = (material.Name, Level: LevelToTell(material), collected, material.Kind);
                 tileResults[result] = tileResults.GetValueOrDefault(result) + 1;
             }
 
@@ -1851,9 +1852,9 @@ public sealed partial class GameApplication
             {
                 StopBecauseInventoryIsFull(party, gatherer);
             }
-            else if (gardenEmpty)
+            else if (houseEmpty)
             {
-                GiveUpCurrentAction(party, GardenEmptyReason);
+                GiveUpCurrentAction(party, HouseHarvestEmptyReason(request.ActionType));
             }
 
             return;
@@ -1864,7 +1865,7 @@ public sealed partial class GameApplication
             foreach (var (result, quantity) in tileResults)
             {
                 RecordActivity(party, result.Collected ? ActivityEventKind.ItemGathered : ActivityEventKind.CollectionFailed,
-                    subject: result.Name, quantity: quantity, actor: gatherer, materialKind: gathering.MaterialKind, level: result.Level);
+                    subject: result.Name, quantity: quantity, actor: gatherer, materialKind: result.Kind, level: result.Level);
             }
         }
         else if (gathered > 0)
@@ -1899,9 +1900,9 @@ public sealed partial class GameApplication
             return;
         }
 
-        if (gardenEmpty)
+        if (houseEmpty)
         {
-            GiveUpCurrentAction(party, GardenEmptyReason);
+            GiveUpCurrentAction(party, HouseHarvestEmptyReason(request.ActionType));
             return;
         }
 
@@ -1913,7 +1914,7 @@ public sealed partial class GameApplication
     }
 
     /// <summary>The material a gathering request names: the tile's own record of it, or else the copy kept in the request.</summary>
-    private MaterialItem? GetRequestedMaterial(TilePosition position, PartyActionRequest request, MaterialKind kind)
+    private MaterialItem? GetRequestedMaterial(TilePosition position, PartyActionRequest request, MaterialKind? kind)
     {
         if (!string.IsNullOrEmpty(request.ItemId)
             && GetGatheringMaterialsAt(position, request.ActionType)?

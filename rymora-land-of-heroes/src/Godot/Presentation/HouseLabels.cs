@@ -44,6 +44,6 @@ internal static class HouseLabels
         $"{type.Workstations} workstations",
         $"{type.FurnitureSlots} pieces of furniture",
         type.AllowsPlants ? $"Garden with {type.GardenPlots} plots" : "No garden",
-        type.RaisesAnimals ? "Raises animals" : "Does not raise animals"
+        type.RaisesAnimals ? "Has a stable" : "No stable"
     ];
 }

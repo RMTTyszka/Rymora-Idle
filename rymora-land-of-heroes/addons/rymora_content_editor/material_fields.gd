@@ -3,15 +3,13 @@ extends VBoxContainer
 
 ## Material fields beyond name, level and weight: rarity for every kind, and the color, element, terrains and brews
 ## only some kinds carry. A herb names the potion and the elixir Alchemy brews from it, and what those do is edited here
-## too, written back to the items and effects catalogs. A herb that is not rare also names the seed Alchemy makes from it
-## for the garden of the house: an item of the items catalog marked as a seed.
+## too, written back to the items and effects catalogs.
 
 signal edited
 
 const Files = preload("res://addons/rymora_content_editor/content_files.gd")
 const MapPicker = preload("res://addons/rymora_content_editor/map_picker.gd")
 const BrewFields = preload("res://addons/rymora_content_editor/brew_fields.gd")
-const SearchablePicker = preload("res://src/Godot/Presentation/searchable_picker.gd")
 const ITEMS_PATH := "res://assets/data/content/items.json"
 const EFFECTS_PATH := "res://assets/data/content/effects.json"
 const BREWING_KINDS := ["Herb"]
@@ -32,9 +30,6 @@ var _element_row := VBoxContainer.new()
 var _terrain_row := VBoxContainer.new()
 var _terrain_grid := GridContainer.new()
 var _brew_rows := VBoxContainer.new()
-var _seed_row := VBoxContainer.new()
-var _seed_picker := SearchablePicker.option()
-var _seed_id := ""
 var _potion := BrewFields.new("Potion", false)
 var _elixir := BrewFields.new("Elixir", true)
 ## The items and effects catalogs as last read: {items, effects, items_source, effects_source}. The brews write into this
@@ -59,12 +54,6 @@ func _init() -> void:
 	_add_row(_element_row, "Element", _element)
 	_terrain_grid.columns = 3
 	_add_row(_terrain_row, "Terrains", _terrain_grid)
-	_seed_picker.fit_to_longest_item = false
-	_seed_picker.item_selected.connect(func(index: int) -> void:
-		_seed_id = str(_seed_picker.get_item_metadata(index))
-		edited.emit()
-	)
-	_add_row(_seed_row, "Seed", _seed_picker)
 	_brew_rows.add_theme_constant_override("separation", 16)
 	add_child(_brew_rows)
 	for brew in [_potion, _elixir]:
@@ -77,7 +66,6 @@ func show_kind(kind: String) -> void:
 	_element_row.visible = kind in ELEMENTAL_KINDS
 	_terrain_row.visible = kind in TERRAIN_KINDS
 	_brew_rows.visible = kind in BREWING_KINDS
-	_seed_row.visible = kind in BREWING_KINDS
 	_load_terrains()
 
 
@@ -94,8 +82,6 @@ func display(record: Dictionary) -> void:
 	for key in _terrains:
 		_terrains[key].button_pressed = terrains is Array and terrains.has(key)
 	_read_catalogs()
-	_seed_id = str(record.get("seed", ""))
-	_fill_seeds()
 	_potion.display(_catalogs, str(record.get("potion", "")))
 	_elixir.display(_catalogs, str(record.get("elixir", "")))
 
@@ -113,7 +99,6 @@ func apply(record: Dictionary, kind: String) -> String:
 	_store(record, "terrains", terrains, kind in TERRAIN_KINDS)
 	_store(record, "potion", _potion.selected_id(), kind in BREWING_KINDS)
 	_store(record, "elixir", _elixir.selected_id(), kind in BREWING_KINDS)
-	_store(record, "seed", _seed_id, kind in BREWING_KINDS and not _rare.button_pressed)
 	if kind not in BREWING_KINDS:
 		return ""
 	for brew in [_potion, _elixir]:
@@ -133,27 +118,6 @@ func save_brews() -> String:
 		error = Files.save_array(EFFECTS_PATH, _catalogs.effects, _catalogs.effects_source)
 	_read_catalogs()
 	return error
-
-
-## Lists the items marked as seeds, so a seed added or removed in the Items editor shows up here.
-func _fill_seeds() -> void:
-	_seed_picker.clear()
-	_seed_picker.add_item("None")
-	_seed_picker.set_item_metadata(0, "")
-	var seeds: Array = _catalogs.get("items", []).filter(func(item: Variant) -> bool:
-		return item is Dictionary and item.get("seed", false) == true and item.get("id") is String and item.get("name") is String)
-	seeds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Files.name_before(a.name, b.name))
-	var selected := 0
-	for item: Dictionary in seeds:
-		_seed_picker.add_item(item.name)
-		_seed_picker.set_item_metadata(_seed_picker.item_count - 1, item.id)
-		if str(item.id).nocasecmp_to(_seed_id) == 0:
-			selected = _seed_picker.item_count - 1
-	if selected == 0 and not _seed_id.is_empty():
-		_seed_picker.add_item(_seed_id + " (missing)")
-		_seed_picker.set_item_metadata(_seed_picker.item_count - 1, _seed_id)
-		selected = _seed_picker.item_count - 1
-	_seed_picker.select(selected)
 
 
 func _read_catalogs() -> void:

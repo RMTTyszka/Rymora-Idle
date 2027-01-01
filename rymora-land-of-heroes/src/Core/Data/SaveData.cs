@@ -41,7 +41,11 @@ public sealed record HouseSaveData(
     IReadOnlyList<CreatureSaveData>? KeptMounts = null,
     IReadOnlyList<ItemSaveData>? Furniture = null,
     IReadOnlyList<Workshop>? Workstations = null,
-    IReadOnlyList<GardenPlotSaveData>? Garden = null);
+    IReadOnlyList<GardenPlotSaveData>? Garden = null,
+    IReadOnlyList<StableClockSaveData>? StableClocks = null);
+
+/// <summary>The play time a kept creature started making its stable materials from.</summary>
+public sealed record StableClockSaveData(string CreatureId, double SinceSeconds);
 
 /// <summary>A seed planted in the garden: the herb it grows, the seed's level, the play time it was planted at and how many herbs were taken.</summary>
 public sealed record GardenPlotSaveData(string HerbId, int SeedLevel, double PlantedAtSeconds, int Harvested = 0);

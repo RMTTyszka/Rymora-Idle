@@ -3,6 +3,7 @@ using RymoraLandOfHeroes.Core.Configuration;
 using RymoraLandOfHeroes.Core.Content;
 using RymoraLandOfHeroes.Core.Crafting;
 using RymoraLandOfHeroes.Core.Economy;
+using RymoraLandOfHeroes.Core.Housing;
 using RymoraLandOfHeroes.Core.Party;
 using RymoraLandOfHeroes.Core.World;
 
@@ -85,6 +86,19 @@ public sealed class ItemPricingTests
         var pricing = new ItemPricing(Selling, [], [], new ItemCatalog([template]));
 
         Assert.Equal(expected, pricing.GetUnitPrice(Item.FromTemplate(template, 1)));
+    }
+
+    [Fact]
+    public void A_seed_is_worth_twice_its_herb_at_its_level()
+    {
+        var mint = new MaterialItem("Mint", 0, 0.5f, "mint", MaterialKind.Herb);
+        var seed = GardenSeed.TemplateOf(mint);
+        var selling = Selling with { BasePrices = new Dictionary<MaterialKind, long> { [MaterialKind.Herb] = 10 }, LevelGrowth = 2 };
+        var pricing = new ItemPricing(selling, [], [], new ItemCatalog([seed]), seedPriceMultiplier: 2);
+
+        Assert.Equal(20, pricing.GetUnitPrice(Item.FromTemplate(seed, 1)));
+        Assert.Equal(80, pricing.GetUnitPrice(Item.FromTemplate(seed, 1) with { Level = 3 }));
+        Assert.Equal(pricing.GetUnitPrice(new Item("Mint", 3, 0.5f, 1, "mint", MaterialKind.Herb)) * 2, pricing.GetUnitPrice(Item.FromTemplate(seed, 1) with { Level = 3 }));
     }
 
     [Fact]

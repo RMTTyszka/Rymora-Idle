@@ -407,12 +407,12 @@ public sealed record CraftingConfig(float AttemptSeconds, int FailuresToLoseMate
     public float GetMaterialLossChance(float successChance) => MathF.Pow(1 - successChance, FailuresToLoseMaterial);
 }
 
-/// <summary>How many herbs a potion and an elixir take (Ramiro, 2026-12-24: 5 and 20) and a seed for the garden (1, Ramiro 2027-01-01: made "from the herb").</summary>
-public sealed record AlchemyConfig(int PotionHerbs, int ElixirHerbs, int SeedHerbs = 1)
+/// <summary>How many herbs a potion and an elixir take (Ramiro, 2026-12-24: 5 and 20) and a seed for the garden (1, Ramiro 2027-01-01: made "from the herb"); a seed is worth <see cref="SeedPriceMultiplier"/> times its herb.</summary>
+public sealed record AlchemyConfig(int PotionHerbs, int ElixirHerbs, int SeedHerbs = 1, double SeedPriceMultiplier = 2)
 {
-    public static AlchemyConfig Default { get; } = new(PotionHerbs: 5, ElixirHerbs: 20, SeedHerbs: 1);
+    public static AlchemyConfig Default { get; } = new(PotionHerbs: 5, ElixirHerbs: 20, SeedHerbs: 1, SeedPriceMultiplier: 2);
 
-    public bool IsValid() => PotionHerbs > 0 && ElixirHerbs > 0 && SeedHerbs > 0;
+    public bool IsValid() => PotionHerbs > 0 && ElixirHerbs > 0 && SeedHerbs > 0 && double.IsFinite(SeedPriceMultiplier) && SeedPriceMultiplier > 0;
 }
 
 /// <summary>
@@ -560,6 +560,9 @@ public sealed record CollectionConfig(
     public GatheringBonusConfig? HuntingBonus { get; init; }
     public GatheringBonusConfig? HerbGatheringBonus { get; init; }
 
+    /// <summary>How long one cycle of collecting what the animals of the stable made lasts.</summary>
+    public float StableActionTime { get; init; } = 15;
+
     public float GetProgressionChanceMultiplier(PartyActionType action)
     {
         if (!float.IsFinite(ProgressionReferenceTime) || ProgressionReferenceTime <= 0)
@@ -580,6 +583,7 @@ public sealed record CollectionConfig(
             PartyActionType.Fish => FishingActionTime,
             PartyActionType.GatherHerbs => HerbGatheringActionTime,
             PartyActionType.Prospect => ProspectingActionTime,
+            PartyActionType.TendStable => StableActionTime,
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
         if (!float.IsFinite(duration) || duration <= 0)

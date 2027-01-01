@@ -16,6 +16,7 @@ public sealed class PlayerHouse
     private readonly List<Creature> _mounts = [];
     private readonly List<Workshop> _workstations = [];
     private readonly List<GardenPlot> _garden = [];
+    private readonly Dictionary<string, double> _stableClocks = [];
 
     public PlayerHouse(TilePosition position, HouseSite? site, string? builtTypeId = null)
     {
@@ -96,13 +97,58 @@ public sealed class PlayerHouse
         _garden.AddRange(plots);
     }
 
-    public void KeepAnimal(TamedAnimal animal) => _animals.Add(animal);
+    /// <summary>
+    /// The play time each kept creature started making its materials from, by creature id. Every unit it made is worth one period
+    /// of the stable's rate after that time; collecting a unit moves the time on by one period.
+    /// </summary>
+    public IReadOnlyDictionary<string, double> StableClocks => _stableClocks;
 
-    public bool TakeAnimal(TamedAnimal animal) => _animals.Remove(animal);
+    /// <summary>Leaves <paramref name="animal"/> at the house at play time <paramref name="nowSeconds"/>, when it starts making its materials.</summary>
+    public void KeepAnimal(TamedAnimal animal, double nowSeconds)
+    {
+        _animals.Add(animal);
+        _stableClocks[animal.Creature.Id] = nowSeconds;
+    }
 
-    public void KeepMount(Creature mount) => _mounts.Add(mount);
+    public bool TakeAnimal(TamedAnimal animal)
+    {
+        _stableClocks.Remove(animal.Creature.Id);
+        return _animals.Remove(animal);
+    }
 
-    public bool TakeMount(Creature mount) => _mounts.Remove(mount);
+    public void KeepMount(Creature mount, double nowSeconds)
+    {
+        _mounts.Add(mount);
+        _stableClocks[mount.Id] = nowSeconds;
+    }
+
+    public bool TakeMount(Creature mount)
+    {
+        _stableClocks.Remove(mount.Id);
+        return _mounts.Remove(mount);
+    }
+
+    /// <summary>Moves the time the kept creature <paramref name="creatureId"/> makes its materials from.</summary>
+    public void SetStableClock(string creatureId, double seconds) => _stableClocks[creatureId] = seconds;
+
+    /// <summary>Starts every kept creature's materials over at <paramref name="nowSeconds"/>, for when the house becomes a stable.</summary>
+    public void ResetStableClocks(double nowSeconds)
+    {
+        foreach (var id in _stableClocks.Keys.ToArray())
+        {
+            _stableClocks[id] = nowSeconds;
+        }
+    }
+
+    /// <summary>Puts back the times a save held.</summary>
+    public void RestoreStableClocks(IEnumerable<KeyValuePair<string, double>> clocks)
+    {
+        _stableClocks.Clear();
+        foreach (var (id, seconds) in clocks)
+        {
+            _stableClocks[id] = seconds;
+        }
+    }
 
     /// <summary>Brings back what a save held: the finished type, the animals and the mounts.</summary>
     public void Restore(IEnumerable<TamedAnimal> animals, IEnumerable<Creature> mounts)

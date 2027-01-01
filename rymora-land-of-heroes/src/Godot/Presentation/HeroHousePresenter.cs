@@ -158,6 +158,7 @@ public partial class HeroHousePresenter : PanelContainer
             string.Join(',', house?.Storage.Items.Select(item => $"{item.Key}:{item.Level}:{item.Quantity}") ?? []),
             string.Join(',', house?.Furniture.Items.Select(item => $"{item.Key}:{item.Level}:{item.Quantity}") ?? []),
             string.Join(',', _application.GetGarden().Select(plot => $"{plot.Herb}:{plot.Level}:{plot.HerbsLeft}:{plot.IsRipe}")),
+            string.Join(',', _application.GetStable().Select(entry => $"{entry.Name}:{entry.Ready}")),
             string.Join(',', house?.Workstations ?? []),
             string.Join(',', party.ItemCarriers.SelectMany(carrier => carrier.Inventory.Items.Select(item => $"{carrier.Id}:{item.Key}:{item.Level}:{item.Quantity}"))),
             string.Join(',', party.Members.Select(member => $"{member.Id}:{member.Companion?.Creature.Id}:{member.Mount?.Id}")),
@@ -534,19 +535,20 @@ public partial class HeroHousePresenter : PanelContainer
     {
         var house = _application.House;
         var limit = _application.BuiltHouseType?.KeptAnimals ?? 0;
+        var stable = _application.GetStable();
         _animals.AddChild(new Label { Text = $"Kept at the house  ·  {house?.KeptCount ?? 0} / {limit}", ThemeTypeVariation = "SectionTitle" });
         foreach (var animal in house?.KeptAnimals ?? [])
         {
             var take = new Button { Text = "Take", CustomMinimumSize = new Vector2(106, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
             take.Pressed += () => ChooseKeeper(party, "Take animal", hero => _application.WhyCannotTakeAnimal(party.Id, hero.Id, animal), hero => _application.TakeAnimal(party.Id, hero.Id, animal));
-            _animals.AddChild(Card(animal.Creature.Name, [$"Animal · Level {animal.Level}"], take));
+            _animals.AddChild(Card(animal.Creature.Name, StableLines($"Animal · Level {animal.Level}", animal.Creature.Name, stable), take));
         }
 
         foreach (var mount in house?.KeptMounts ?? [])
         {
             var take = new Button { Text = "Take", CustomMinimumSize = new Vector2(106, 36), SizeFlagsVertical = SizeFlags.ShrinkCenter };
             take.Pressed += () => ChooseKeeper(party, "Take mount", hero => _application.WhyCannotTakeMount(party.Id, hero.Id, mount), hero => _application.TakeMount(party.Id, hero.Id, mount));
-            _animals.AddChild(Card(mount.Name, ["Mount"], take));
+            _animals.AddChild(Card(mount.Name, StableLines("Mount", mount.Name, stable), take));
         }
 
         _animals.AddChild(new Label { Text = "With the party", ThemeTypeVariation = "SectionTitle" });
@@ -565,6 +567,12 @@ public partial class HeroHousePresenter : PanelContainer
             }
         }
     }
+
+    /// <summary>The card lines of a kept creature: what it is and, when it makes materials at the stable, which and how many are ready.</summary>
+    private static IEnumerable<string> StableLines(string kind, string name, IReadOnlyList<GameApplication.StableCreatureView> stable) =>
+        stable.FirstOrDefault(entry => entry.Name == name) is { } made
+            ? [kind, $"Makes {string.Join(", ", made.Materials)} · {made.Ready:N0} ready to collect"]
+            : [kind];
 
     private Control PartyCreatureCard(GameParty party, string name, string detail, Creature hero, Func<string?> why, Func<bool> keep)
     {

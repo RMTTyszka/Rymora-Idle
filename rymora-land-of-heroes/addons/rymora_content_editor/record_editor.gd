@@ -37,7 +37,7 @@ const PATHS := [
 	"res://assets/data/content/house_types.json",
 ]
 const MONSTER_REFERENCES := [MonsterFields.WEAPONS_PATH, MonsterFields.EQUIPMENT_PATH,
-	PowerFields.POWERS_PATH, PATHS[Catalog.ITEMS], PATHS[Catalog.ARCHETYPES], PATHS[Catalog.RACES]]
+	PowerFields.POWERS_PATH, PATHS[Catalog.ITEMS], PATHS[Catalog.ARCHETYPES], PATHS[Catalog.RACES], PATHS[Catalog.MATERIALS]]
 const ID_KEYED := [Catalog.ARCHETYPES, Catalog.RACES, Catalog.HOUSES]
 const NAME_KEYED := [Catalog.MATERIALS, Catalog.MONSTERS, Catalog.ITEMS]
 const LEVELED := [Catalog.MATERIALS, Catalog.ITEMS]
@@ -540,8 +540,9 @@ func _refresh_references() -> void:
 		var powers_error := _monster_powers.reload_powers()
 		_monster_strategy.reload_catalogs()
 		var items_error := _drop_fields.reload_items()
+		var materials_error := _monster_tamable.reload_materials()
 		if _reference_error.is_empty():
-			_reference_error = items_error if not items_error.is_empty() else powers_error
+			_reference_error = items_error if not items_error.is_empty() else powers_error if not powers_error.is_empty() else materials_error
 		_reload_named_records(Catalog.ARCHETYPES, _archetypes)
 		_reload_named_records(Catalog.RACES, _races)
 		if _monster_archetype.item_count > 0:

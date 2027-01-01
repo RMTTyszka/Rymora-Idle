@@ -61,7 +61,7 @@ internal sealed class CreatureCatalog : IMonsterDrops
             new LifeConfig(creature.BaseLife ?? config.Life.BaseLife, creature.VitalityLifeMultiplier ?? config.Life.VitalityLifeMultiplier),
             creature.Sprite, ResolveEquipment(creature, gear, materialOf), creature.AttributeBonuses, creature.SkillBonuses,
             ResolveRace(creature, racesById), ResolveDrops(creature, items, raceStones), creature.Strategy, creature.PowerIds, creature.PropertyBonuses, creature.Traits,
-            creature.Rank, ResolveExtraWeapons(creature, gear, materialOf), creature.Tamable, creature.Mount),
+            creature.Rank, ResolveExtraWeapons(creature, gear, materialOf), creature.Tamable, creature.Mount, creature.StableMaterials),
             StringComparer.OrdinalIgnoreCase);
     }
 
@@ -280,7 +280,8 @@ internal sealed record CreatureDefinition(
     MonsterRankProfile Rank = default,
     IReadOnlyList<ExtraWeaponDefinition>? ExtraWeapons = null,
     bool Tamable = false,
-    MountTraits? Mount = null);
+    MountTraits? Mount = null,
+    IReadOnlyList<MaterialItem>? StableMaterials = null);
 
 /// <summary>An extra weapon as the content stores it: the main-hand weapon ids it is drawn from, or a natural weapon, never both.</summary>
 internal sealed record ExtraWeaponDefinition(IReadOnlyList<string> Weapons, NaturalGear? Natural);

@@ -21,8 +21,8 @@ public sealed class HouseGardenTests
 
     private static readonly MaterialItem Mint = new("Mint", 0, 0.5f, "mint", MaterialKind.Herb);
     private static readonly MaterialItem MoonBloom = new("Moon Bloom", 0, 0.5f, "moon-bloom", MaterialKind.Herb, IsRare: true);
-    private static readonly ItemTemplate MintSeed = new("mint-seed", "Mint Seed", 1, 0.1f, ItemUses.Seed | ItemUses.Sellable);
-    private static readonly ItemTemplate MoonSeed = new("moon-seed", "Moon Seed", 1, 0.1f, ItemUses.Seed);
+    private static readonly ItemTemplate MintSeed = GardenSeed.TemplateOf(Mint);
+    private static readonly ItemTemplate MoonSeed = new(GardenSeed.IdOf(MoonBloom.Id), "Moon Bloom Seed", 1, 0.1f, ItemUses.Seed);
     private static readonly ItemTemplate Pebble = new("pebble", "Pebble", 1, 0.1f, ItemUses.Sellable);
 
     private static readonly Dictionary<PartyActionType, HazardMaterials> Herbs = new()
@@ -32,13 +32,16 @@ public sealed class HouseGardenTests
     };
 
     [Fact]
-    public void A_seed_grows_the_herb_that_the_apothecary_makes_it_from()
+    public void Every_herb_that_is_not_rare_has_a_seed_named_after_it_that_grows_that_herb()
     {
         var (app, _) = Garden();
 
         Assert.Equal(Mint.Id, app.GetSeedHerb(new Item("Mint Seed", 3, 0.1f, 1, MintSeed.Id))?.Id);
         Assert.Null(app.GetSeedHerb(new Item("Pebble", 1, 0.1f, 1, Pebble.Id)));
-        Assert.Equal(AlchemyConfigSeedHerbs, app.Recipes.Single(recipe => recipe.ProductItemId == MintSeed.Id).MaterialQuantity);
+        Assert.Equal("Mint Seed", MintSeed.Name);
+        Assert.Equal(Mint.Weight, MintSeed.Weight);
+        Assert.True(GardenSeed.HasSeed(Mint));
+        Assert.False(GardenSeed.HasSeed(MoonBloom));
     }
 
     [Fact]
@@ -189,12 +192,10 @@ public sealed class HouseGardenTests
         Assert.Equal(app.House!.Garden.Single().PlantedAtSeconds, plot.PlantedAtSeconds);
     }
 
-    private const int AlchemyConfigSeedHerbs = 1;
-
     private static (GameApplication App, GameParty Party) Garden(int plots = Plots, int roll = 100, int minimumLevel = 1)
     {
         var (app, party) = CreateApplication(roll, minimumLevel, items: new ItemCatalog([MintSeed, MoonSeed, Pebble]), gardenPlots: plots,
-            recipes: [CraftingRecipe.Brew(MintSeed, Mint, AlchemyConfigSeedHerbs)], hazardMaterials: Herbs);
+            hazardMaterials: Herbs);
         return (app, party);
     }
 

@@ -238,6 +238,11 @@ public sealed partial class GameApplication
         var workstation = House!.Site!.Workstation;
         var name = SiteName!;
         House.CompleteSite();
+        if (workstation is null && HasStable)
+        {
+            House.ResetStableClocks(PlayTimeSeconds);
+        }
+
         RecordActivity(party, workstation is null ? ActivityEventKind.HouseBuilt : ActivityEventKind.WorkstationInstalled, subject: name, actor: builder);
     }
 
@@ -443,7 +448,7 @@ public sealed partial class GameApplication
         var party = Parties.Get(partyId);
         var hero = party.Members.First(member => member.Id == heroId);
         var animal = hero.Companion!;
-        House!.KeepAnimal(animal);
+        House!.KeepAnimal(animal, PlayTimeSeconds);
         hero.SetCompanion(null);
         RecordActivity(party, ActivityEventKind.AnimalKept, subject: animal.Creature.Name, actor: hero);
         return true;
@@ -460,7 +465,7 @@ public sealed partial class GameApplication
         var party = Parties.Get(partyId);
         var hero = party.Members.First(member => member.Id == heroId);
         var mount = hero.Mount!;
-        House!.KeepMount(mount);
+        House!.KeepMount(mount, PlayTimeSeconds);
         hero.SetMount(null);
         RecordActivity(party, ActivityEventKind.AnimalKept, subject: mount.Name, actor: hero);
         return true;

@@ -11,10 +11,13 @@ public sealed class ItemPricing
     private readonly IReadOnlyList<MaterialItem> _rareMaterials;
     private readonly IReadOnlyList<CraftingRecipe> _recipes;
     private readonly ItemCatalog _items;
+    private readonly double _seedPriceMultiplier;
 
+    /// <param name="seedPriceMultiplier">How many times a seed is worth its herb.</param>
     public ItemPricing(SellingConfig config, IReadOnlyList<MaterialItem> rareMaterials, IReadOnlyList<CraftingRecipe> recipes,
-        ItemCatalog? items = null)
+        ItemCatalog? items = null, double seedPriceMultiplier = 2)
     {
+        _seedPriceMultiplier = seedPriceMultiplier;
         _config = config;
         _rareMaterials = rareMaterials;
         _recipes = recipes;
@@ -40,9 +43,9 @@ public sealed class ItemPricing
         return quantity <= 0 ? 0 : unitPrice > long.MaxValue / quantity ? long.MaxValue : unitPrice * quantity;
     }
 
-    private double PriceItem(Item item) => _items.TryGet(item.Id, out var template) && template.Has(ItemUses.Sellable)
-        ? _config.GetItemPrice(template.BasePrice, item.Level)
-        : 0;
+    private double PriceItem(Item item) => !_items.TryGet(item.Id, out var template) || !template.Has(ItemUses.Sellable) ? 0
+        : template.Has(ItemUses.Seed) ? _seedPriceMultiplier * _config.GetMaterialPrice(MaterialKind.Herb, item.Level, isRare: false)
+        : _config.GetItemPrice(template.BasePrice, item.Level);
 
     private double PriceMaterial(Item item) => item.Kind is { } kind
         ? _config.GetMaterialPrice(kind, item.Level, IsRare(SourceId(item), item.Name))

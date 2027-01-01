@@ -49,7 +49,8 @@ public static class SaveSnapshotBuilder
         house.KeptMounts.Select(CreateCreature).ToArray(),
         house.Furniture.Items.Select(item => CreateItem(item, house.Furniture)).ToArray(),
         house.Workstations.ToArray(),
-        house.Garden.Select(plot => new GardenPlotSaveData(plot.HerbId, plot.SeedLevel, plot.PlantedAtSeconds, plot.Harvested)).ToArray());
+        house.Garden.Select(plot => new GardenPlotSaveData(plot.HerbId, plot.SeedLevel, plot.PlantedAtSeconds, plot.Harvested)).ToArray(),
+        house.StableClocks.Select(clock => new StableClockSaveData(clock.Key, clock.Value)).ToArray());
 
     private static TamedAnimalSaveData CreateAnimal(TamedAnimal animal) =>
         new(CreateCreature(animal.Creature), animal.Terrain, animal.Focus?.Id, animal.TrainingProgress);

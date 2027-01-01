@@ -10,7 +10,7 @@ using GameParty = RymoraLandOfHeroes.Core.Party.Party;
 namespace RymoraLandOfHeroes.Core.Application;
 
 /// <summary>
-/// The garden ("horta") of the house (Ramiro, 2027-01-01): a seed, made from a herb at the Apothecary, is planted in a plot with a
+/// The garden ("horta") of the house (Ramiro, 2027-01-01): a seed, made from a herb at the Apothecary (every herb that is not rare has its own, see <see cref="GardenSeed"/>), is planted in a plot with a
 /// Deposit step. It ripens after the time of the game config and then holds that many herbs, which gathering herbs at the house
 /// harvests: the same action, test and cycle as anywhere, with the herbs of the plots instead of the terrain's. The harvested
 /// herb has the level of the seed, at most the level of the house. Rare herbs cannot be planted.
@@ -19,8 +19,6 @@ public sealed partial class GameApplication
 {
     /// <summary>The destination a Deposit step names for planting seeds.</summary>
     public const string GardenDestination = "garden";
-
-    private const string GardenEmptyReason = "The garden has no ripe herb left to harvest.";
 
     private static bool IsGardenDeposit(PartyPlanStep deposit) =>
         string.Equals(deposit.TargetId, GardenDestination, StringComparison.OrdinalIgnoreCase);
@@ -35,13 +33,9 @@ public sealed partial class GameApplication
     private PlayerHouse? GardenHouseAt(TilePosition position) =>
         House is { IsBuilt: true } house && house.Position == position && GardenPlots > 0 ? house : null;
 
-    /// <summary>The herb a seed grows, or null when <paramref name="stack"/> is not a seed or its herb is not known.</summary>
+    /// <summary>The herb a seed grows, or null when <paramref name="stack"/> is not the seed of a herb of the game.</summary>
     public MaterialItem? GetSeedHerb(Item stack) =>
-        !string.IsNullOrWhiteSpace(stack.Id) && _items.TryGet(stack.Id, out var template) && template.Has(ItemUses.Seed)
-        && Recipes.FirstOrDefault(recipe => recipe.Workshop == Workshop.Apothecary && recipe.MaterialId is not null
-            && string.Equals(recipe.ProductItemId, stack.Id, StringComparison.OrdinalIgnoreCase))?.MaterialId is { } herbId
-            ? World.FindHerb(herbId)
-            : null;
+        GardenSeed.HerbIdOf(stack.Id) is { } herbId && World.FindHerb(herbId) is { } herb && GardenSeed.HasSeed(herb) ? herb : null;
 
     /// <summary>One plot of the garden, for the house screen.</summary>
     public sealed record GardenPlotView(string Herb, int Level, bool IsRipe, int HerbsLeft, float SecondsToRipen);
@@ -91,23 +85,12 @@ public sealed partial class GameApplication
         return null;
     }
 
-    /// <summary>Whether gathering <paramref name="action"/> at <paramref name="position"/> harvests the garden of the house.</summary>
+    /// <summary>Whether gathering herbs at <paramref name="position"/> harvests the garden of the house.</summary>
     private bool IsGardenHarvest(TilePosition position, PartyActionType action) =>
         action == PartyActionType.GatherHerbs && GardenHouseAt(position) is not null;
 
-    /// <summary>Whether <paramref name="action"/> can be offered at <paramref name="position"/>: the tile's hazard gives it materials, or it is the garden's harvest.</summary>
-    public bool OffersGathering(TilePosition position, PartyActionType action) =>
-        IsGardenHarvest(position, action) || World.GetHazardTable(position, action) is not null;
-
-    /// <summary>What <paramref name="action"/> can collect at <paramref name="position"/> now, or null when the player picks the material.</summary>
-    private IReadOnlyList<MaterialItem>? GetGatheringMaterialsAt(TilePosition position, PartyActionType action) =>
-        IsGardenHarvest(position, action) ? RipeHerbs(GardenHouseAt(position)!).Select(ripe => ripe.Herb).Distinct().ToArray()
-            : World.GetGatheringMaterials(position, action);
-
-    /// <summary>The material one cycle collects: the herb of the oldest plot that has some left in the garden, otherwise what the tile gives.</summary>
-    private MaterialItem? SelectGatheredMaterialAt(TilePosition position, PartyActionType action, Action<RollResult> recordRoll) =>
-        IsGardenHarvest(position, action) ? RipeHerbs(GardenHouseAt(position)!).Select(ripe => ripe.Herb).FirstOrDefault()
-            : World.SelectGatheredMaterial(position, action, _randomSource, recordRoll);
+    private IReadOnlyList<MaterialItem> GardenMaterialsAt(TilePosition position) =>
+        RipeHerbs(GardenHouseAt(position)!).Select(ripe => ripe.Herb).Distinct().ToArray();
 
     private IEnumerable<(GardenPlot Plot, MaterialItem Herb)> RipeHerbs(PlayerHouse house) => house.Garden
         .Where(plot => plot.HerbsLeft(PlayTimeSeconds, Config.Houses.GardenGrowthSeconds, Config.Houses.GardenYield) > 0)
@@ -116,10 +99,9 @@ public sealed partial class GameApplication
         .Select(ripe => (ripe.Plot, Herb: ripe.Herb! with { Level = HerbLevelOf(ripe.Plot) }));
 
     /// <summary>Takes one <paramref name="herb"/> from the oldest plot that has it ripe; false when no plot has it any more.</summary>
-    private bool HarvestGarden(TilePosition position, MaterialItem herb)
+    private bool HarvestGarden(PlayerHouse house, MaterialItem herb)
     {
-        if (GardenHouseAt(position) is not { } house
-            || RipeHerbs(house).FirstOrDefault(ripe => ripe.Herb == herb) is not { Plot: { } plot })
+        if (RipeHerbs(house).FirstOrDefault(ripe => ripe.Herb == herb) is not { Plot: { } plot })
         {
             return false;
         }

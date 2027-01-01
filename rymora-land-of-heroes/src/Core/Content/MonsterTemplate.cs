@@ -14,13 +14,14 @@ public sealed class MonsterTemplate
         Race? race = null, IReadOnlyList<ItemDrop>? drops = null, IReadOnlyList<CombatStrategyRule>? strategy = null,
         IReadOnlyList<string>? powerIds = null, IReadOnlyDictionary<PropertyType, float>? propertyBonuses = null, CreatureTraits? traits = null,
         MonsterRankProfile rank = default, IReadOnlyList<EquipmentPool>? extraWeapons = null, bool tamable = false,
-        MountTraits? mount = null)
+        MountTraits? mount = null, IReadOnlyList<MaterialItem>? stableMaterials = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(archetype);
         ArgumentNullException.ThrowIfNull(equipment);
         Name = name;
         Tamable = tamable;
+        StableMaterials = stableMaterials is null ? [] : [.. stableMaterials];
         Mount = mount is null || mount.IsValid ? mount
             : throw new ArgumentException($"Monster {name} has an invalid mount speed.", nameof(mount));
         Rank = rank;
@@ -57,6 +58,9 @@ public sealed class MonsterTemplate
     public MountTraits? Mount { get; }
 
     public bool IsMountable => Mount is not null;
+
+    /// <summary>The materials the creature gives while it is kept at a house with a stable (Ramiro, 2027-01-01); none when it gives nothing.</summary>
+    public IReadOnlyList<MaterialItem> StableMaterials { get; }
 
     /// <summary>The rank of the monster and what makes up for its damage.</summary>
     public MonsterRankProfile Rank { get; }

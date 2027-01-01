@@ -121,3 +121,12 @@ The skill and the test formula are still to be defined.
 - **Idea:** "Potions" that are thrown at others. They always carry harmful effects; the potions a creature drinks are used only on itself.
 - **Pending decisions:** how they are made, aimed and resisted, and their effects.
 - **Source:** conversation about using items in combat (2026-12-25).
+
+## Animals
+
+### Breeding at the stable
+
+- **Status:** possibility for the future (Ramiro, 2027-01-01: he wants a complex breeding system, not a simple one).
+- **Idea:** animals kept at a house with a stable can breed and have offspring. Today raising animals only gives materials.
+- **Pending decisions:** everything: who can breed, what the offspring inherit, how long it takes, how it relates to the animal limits of the house.
+- **Source:** conversation about the stable (2027-01-01).

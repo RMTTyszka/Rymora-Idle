@@ -110,8 +110,8 @@ public sealed partial class GameApplication
     /// <summary>Whether the region or the terrain where <paramref name="position"/> lies has animals to tame and the place has a level to tame them at.</summary>
     public bool IsTamingAvailableAt(TilePosition position) => CanTameAt(position);
 
-    /// <summary>Whether <paramref name="position"/> is a safe place, the only kind where an animal is trained.</summary>
-    public bool CanTrainAt(TilePosition position) => World.IsSafe(position);
+    /// <summary>Whether <paramref name="position"/> is the house with a stable, the only place where an animal is trained (Ramiro, 2027-01-01).</summary>
+    public bool CanTrainAt(TilePosition position) => StableHouseAt(position) is not null;
 
     private bool CanTameAt(TilePosition position) => World.HasTamableAnimals(position);
 

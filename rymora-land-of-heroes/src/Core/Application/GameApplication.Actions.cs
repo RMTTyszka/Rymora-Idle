@@ -204,7 +204,7 @@ public sealed partial class GameApplication
             && AnimalFocus.TryParse(focusId, out _) && CanTrainAt(party.Position)
             ? new ActionStart(new PartyActionRequest(PartyActionType.TrainAnimal, EndTypeOf(points, PartyActionEndType.ByCount),
                 Config.Animals.TrainingActionTime, LimitCount: LimitOf(points), ItemId: focusId, HeroId: trainer.Id))
-            : ActionStart.Refused("The hero can't train an animal here: there is none, it is at the highest level, the skill or attribute to train is unknown, or the place is not safe.");
+            : ActionStart.Refused("The hero can't train an animal here: there is none, it is at the highest level, the skill or attribute to train is unknown, or the house has no stable here.");
 
     /// <param name="seconds">How long to explore for, or 0 to explore until stopped.</param>
     private ActionStart StartOfExploration(GameParty party, int seconds)

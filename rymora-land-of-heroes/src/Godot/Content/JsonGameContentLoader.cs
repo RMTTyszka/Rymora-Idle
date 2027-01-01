@@ -46,14 +46,15 @@ internal static class JsonGameContentLoader
         var otherEquipment = LoadEquipment(EquipmentPath);
         var materialRecords = ReadJson<List<MaterialDto>>("res://assets/data/content/materials.json");
         var materialItems = ToMaterials(materialRecords);
-        var creatureDefinitions = LoadCreatures(creatureRecords, powers, effects);
+        var creatureDefinitions = LoadCreatures(creatureRecords, powers, effects, materialItems);
         var raceStones = LoadRaceStones(raceRecords, powers);
         var creatureNames = creatureDefinitions.Where(creature => !string.IsNullOrWhiteSpace(creature.Id))
             .ToDictionary(creature => creature.Id, creature => creature.Name, StringComparer.OrdinalIgnoreCase);
         var items = new ItemCatalog(LoadItems("res://assets/data/content/items.json", effects)
             .Concat(creatureDefinitions.Where(creature => creature.AnimaStone is not null)
                 .Select(creature => creature.AnimaStone!.Item))
-            .Concat(raceStones.Values.Select(drop => drop.Item)));
+            .Concat(raceStones.Values.Select(drop => drop.Item))
+            .Concat(materialItems.Where(GardenSeed.HasSeed).Select(GardenSeed.TemplateOf)));
         var regionDefinitions = LoadRegions("res://assets/data/world/regions.json", creatureNames);
         var zoneDefinitions = LoadZones("res://assets/data/world/zones.json");
         if (zoneDefinitions.Count != 20 || !zoneDefinitions.Select(zone => zone.Level).Order().SequenceEqual(Enumerable.Range(1, 20)))
@@ -66,7 +67,7 @@ internal static class JsonGameContentLoader
         var weapons = new RuntimeWeaponCatalog(weaponTemplates);
         var materials = new RuntimeMaterialCatalog(materialItems);
         var hazardMaterials = LoadHazardMaterials(materialItems, GroupHerbsByTerrain(materialRecords, materialItems), config.Collection);
-        var recipes = LoadRecipes().Concat(LoadBrewRecipes(materialRecords, materialItems, items, config.Alchemy)).Concat(LoadItemRecipes(items)).ToArray();
+        var recipes = LoadRecipes().Concat(LoadBrewRecipes(materialRecords, materialItems, items, config.Alchemy)).Concat(LoadSeedRecipes(materialItems, config.Alchemy)).Concat(LoadItemRecipes(items)).ToArray();
         var regions = new RuntimeRegionCatalog(regionDefinitions);
         var zones = new RuntimeZoneCatalog(zoneDefinitions);
         var standardMaterial = new StandardEquipmentMaterial(materials.GetMaterial(standardEquipmentOre), config.Smelting, recipes);
@@ -104,7 +105,7 @@ internal static class JsonGameContentLoader
             .Concat(regionDefinitions.Select(region => ($"Region {region.Name}", region.Tamables))), config.Animals.MaxLevel);
         ValidateContentIds(weaponTemplates.Cast<IEquipmentTemplate>().Concat(otherEquipment).Select(item => (item.Id, item.Name))
             .Concat(materialItems.Select(item => (item.Id, item.Name)))
-            .Concat(items.All.Select(item => (item.Id, item.Name)))
+            .Concat(items.All.Where(item => !item.Has(ItemUses.Seed)).Select(item => (item.Id, item.Name)))
             .Concat(creatureDefinitions.Select(item => (item.Id, item.Name)))
             .Concat(encounterTemplates.Select(item => (item.Id, item.Name)))
             .Concat(archetypes.Select(item => (item.Id, item.Name)))
@@ -134,20 +135,18 @@ internal static class JsonGameContentLoader
     }
 
     /// <summary>
-    /// Alchemy recipes: a herb can name the potion and the elixir it brews, items of the items catalog that must be consumable, and
-    /// the seed it makes for the garden, an item that must be a seed. A potion takes <see cref="AlchemyConfig.PotionHerbs"/> herbs,
-    /// an elixir <see cref="AlchemyConfig.ElixirHerbs"/> and a seed <see cref="AlchemyConfig.SeedHerbs"/>.
+    /// Alchemy recipes: a herb can name the potion and the elixir it brews, items of the items catalog that must be
+    /// consumable. A potion takes <see cref="AlchemyConfig.PotionHerbs"/> herbs and an elixir <see cref="AlchemyConfig.ElixirHerbs"/>.
     /// </summary>
     private static IEnumerable<CraftingRecipe> LoadBrewRecipes(IReadOnlyList<MaterialDto> records, IReadOnlyList<MaterialItem> materials,
         ItemCatalog items, AlchemyConfig alchemy) =>
-        records.Zip(materials).SelectMany(pair => new[]
-            {
-                (Product: pair.First.Potion, Herbs: alchemy.PotionHerbs, Use: ItemUses.Consumable),
-                (Product: pair.First.Elixir, Herbs: alchemy.ElixirHerbs, Use: ItemUses.Consumable),
-                (Product: pair.First.Seed, Herbs: alchemy.SeedHerbs, Use: ItemUses.Seed)
-            }
+        records.Zip(materials).SelectMany(pair => new[] { (Product: pair.First.Potion, Herbs: alchemy.PotionHerbs), (Product: pair.First.Elixir, Herbs: alchemy.ElixirHerbs) }
             .Where(brew => !string.IsNullOrWhiteSpace(brew.Product))
-            .Select(brew => CraftingRecipe.Brew(RequireBrewProduct(pair.Second, brew.Product!, items, brew.Use), pair.Second, brew.Herbs)));
+            .Select(brew => CraftingRecipe.Brew(RequireBrewProduct(pair.Second, brew.Product!, items), pair.Second, brew.Herbs)));
+
+    /// <summary>The seed every herb that is not rare has: <see cref="AlchemyConfig.SeedHerbs"/> of the herb brew its seed at the Apothecary.</summary>
+    private static IEnumerable<CraftingRecipe> LoadSeedRecipes(IReadOnlyList<MaterialItem> materials, AlchemyConfig alchemy) =>
+        materials.Where(GardenSeed.HasSeed).Select(herb => CraftingRecipe.Brew(GardenSeed.TemplateOf(herb), herb, alchemy.SeedHerbs));
 
     /// <summary>Items that name what crafting them takes, such as a sleeping bag: they are made at the workshop of that material.</summary>
     private static IEnumerable<CraftingRecipe> LoadItemRecipes(ItemCatalog items) =>
@@ -155,10 +154,10 @@ internal static class JsonGameContentLoader
             ? CraftingRecipe.Item(item, item.Crafting)
             : throw new InvalidOperationException($"Item {item.Name} cannot be crafted from {item.Crafting.Kind}."));
 
-    private static ItemTemplate RequireBrewProduct(MaterialItem herb, string productId, ItemCatalog items, ItemUses use) =>
-        herb.Kind == MaterialKind.Herb && items.TryGet(productId, out var product) && product.Has(use)
+    private static ItemTemplate RequireBrewProduct(MaterialItem herb, string productId, ItemCatalog items) =>
+        herb.Kind == MaterialKind.Herb && items.TryGet(productId, out var product) && product.Has(ItemUses.Consumable)
             ? product
-            : throw new InvalidOperationException($"Herb {herb.Name} brews {productId}, which must be a {use.ToString().ToLowerInvariant()} item, and only herbs brew.");
+            : throw new InvalidOperationException($"Herb {herb.Name} brews {productId}, which must be a consumable item, and only herbs brew.");
 
     private static CraftingRecipe CreateEquipmentRecipe(CraftingDto item)
     {
@@ -294,7 +293,8 @@ internal static class JsonGameContentLoader
             {
                 Chances = new GatheringChances(config.Collection.LevelChances, config.Collection.RareChance),
                 HuntingBonus = config.Collection.HuntingBonus,
-                HerbGatheringBonus = config.Collection.HerbGatheringBonus
+                HerbGatheringBonus = config.Collection.HerbGatheringBonus,
+                StableActionTime = config.Collection.StableActionTime
             },
             new TravelConfig(config.Travel.ActionTime, config.Travel.MovementSpeed),
             new CombatConfig(
@@ -461,8 +461,7 @@ internal static class JsonGameContentLoader
         ReadJson<List<ItemDto>>(path).ConvertAll(item => new ItemTemplate(item.Id, item.Name, item.Level, item.Weight,
             (item.Ingredient ? ItemUses.Ingredient : ItemUses.None)
             | (item.Sellable ? ItemUses.Sellable : ItemUses.None)
-            | (item.Consumable ? ItemUses.Consumable : ItemUses.None)
-            | (item.Seed ? ItemUses.Seed : ItemUses.None),
+            | (item.Consumable ? ItemUses.Consumable : ItemUses.None),
             item.BasePrice, item.Icon, effect: LoadConsumableEffect(item, effects), restoration: LoadRestoration(item),
             crafting: item.CraftingMaterialKind is { } kind ? new ItemCrafting(kind, item.CraftingMaterialQuantity) : null,
             shelter: item.ShelterCoverage is { } coverage ? new RestShelter(coverage, item.ShelterReductionAtLevel1, item.ShelterReductionAtTopLevel) : null,
@@ -532,7 +531,8 @@ internal static class JsonGameContentLoader
         return stones;
     }
 
-    private static IReadOnlyList<CreatureDefinition> LoadCreatures(List<CreatureDto> creatures, PowerCatalog powers, EffectCatalog effects) =>
+    private static IReadOnlyList<CreatureDefinition> LoadCreatures(List<CreatureDto> creatures, PowerCatalog powers, EffectCatalog effects,
+        IReadOnlyList<MaterialItem> materials) =>
         creatures.ConvertAll(creature => new CreatureDefinition(
             creature.Name,
             creature.Archetype,
@@ -561,7 +561,9 @@ internal static class JsonGameContentLoader
             (creature.ExtraWeapons ?? []).ConvertAll(weapon => new ExtraWeaponDefinition(weapon.Weapons ?? [],
                 weapon.Natural is null ? null : ParseNaturalGear(weapon.Natural))),
             creature.Tamable,
-            creature.MountSpeedPercent is { } speed ? new MountTraits(speed) : null));
+            creature.MountSpeedPercent is { } speed ? new MountTraits(speed) : null,
+            (creature.StableMaterials ?? []).ConvertAll(id => materials.FirstOrDefault(material => string.Equals(material.Id, id, StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException($"Creature {creature.Name} gives {id} at a stable, which is not a material."))));
 
     private static MonsterRankProfile ParseRank(CreatureDto creature) => new(
         string.IsNullOrWhiteSpace(creature.Rank) ? MonsterRank.Normal : ParseEnum<MonsterRank>(creature.Rank),
@@ -1138,6 +1140,7 @@ internal static class JsonGameContentLoader
         public float FishingActionTime { get; set; }
         public float HerbGatheringActionTime { get; set; }
         public float ProspectingActionTime { get; set; }
+        public float StableActionTime { get; set; } = 15;
         public float ProgressionReferenceTime { get; set; }
         public List<List<int>> LevelChances { get; set; } = [];
         public int RareChance { get; set; }
@@ -1215,7 +1218,6 @@ internal static class JsonGameContentLoader
         public List<string>? Terrains { get; set; }
         public string? Potion { get; set; }
         public string? Elixir { get; set; }
-        public string? Seed { get; set; }
     }
 
     private sealed class CreatureDto
@@ -1240,6 +1242,7 @@ internal static class JsonGameContentLoader
         public List<string>? RankAbilities { get; set; }
         public bool Tamable { get; set; }
         public float? MountSpeedPercent { get; set; }
+        public List<string>? StableMaterials { get; set; }
         public List<ExtraWeaponDto>? ExtraWeapons { get; set; }
         public List<CombatStrategyRule>? Strategy { get; set; }
         public List<string>? PowerIds { get; set; }
@@ -1289,7 +1292,6 @@ internal static class JsonGameContentLoader
         public bool Ingredient { get; set; }
         public bool Sellable { get; set; }
         public bool Consumable { get; set; }
-        public bool Seed { get; set; }
         public string? Effect { get; set; }
         public float EffectSeconds { get; set; }
         public bool Elixir { get; set; }

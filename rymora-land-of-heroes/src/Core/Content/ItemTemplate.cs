@@ -11,7 +11,7 @@ public enum ItemUses
     Sellable = 2,
     Consumable = 4,
 
-    /// <summary>Planted in the garden of the house (Ramiro, 2027-01-01): the herb whose recipe makes the item grows from it.</summary>
+    /// <summary>Planted in the garden of the house (Ramiro, 2027-01-01). Only the seeds derived from herbs (<c>GardenSeed</c>) have it.</summary>
     Seed = 8
 }
 
