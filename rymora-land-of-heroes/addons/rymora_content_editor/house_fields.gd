@@ -13,6 +13,8 @@ const PAGE_CONSTRUCTION := "Construction"
 const PAGE_FEATURES := "Features"
 const PAGE_SPRITE := "Sprite"
 const INT_MAX := 2147483647
+## Largest whole price the editor writes: a JSON number stays exact up to 2^53.
+const PRICE_MAX := 9007199254740992
 const PARTS := {
 	"Carpentry": "Carpentry (planks)",
 	"Blacksmithing": "Blacksmithing (ingots)",
@@ -87,7 +89,8 @@ func apply_to(record: Dictionary) -> Dictionary:
 		return _failure(PAGE_CONSTRUCTION, "Enter a whole minimum level of one or more.")
 	var price := -1
 	if not _permit_price.text.strip_edges().is_empty():
-		price = _whole_number(_permit_price.text, 0)
+		var text := _permit_price.text.strip_edges()
+		price = text.to_int() if text.is_valid_int() and text.to_int() <= PRICE_MAX else -1
 		if price < 0:
 			return _failure(PAGE_CONSTRUCTION, "Enter a whole Building Charter price in copper, zero or more, or leave it empty while it is not set.")
 	var weight := Files.number(_storage_weight.text)

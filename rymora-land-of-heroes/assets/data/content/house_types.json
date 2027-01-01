@@ -12,7 +12,8 @@
     "workstations": 1,
     "allowsPlants": false,
     "raisesAnimals": false,
-    "keptAnimals": 2
+    "keptAnimals": 2,
+    "permitPrice": 5900
   },
   {
     "id": "8e053f54-a9e0-4fea-b62e-8a2a21411695",
@@ -28,7 +29,8 @@
     "workstations": 3,
     "allowsPlants": true,
     "raisesAnimals": false,
-    "keptAnimals": 4
+    "keptAnimals": 4,
+    "permitPrice": 24000000
   },
   {
     "id": "2e3588ec-e182-493c-8705-aa44bff150da",
@@ -45,6 +47,7 @@
     "workstations": 6,
     "allowsPlants": true,
     "raisesAnimals": true,
-    "keptAnimals": 8
+    "keptAnimals": 8,
+    "permitPrice": 280000000000
   }
 ]
